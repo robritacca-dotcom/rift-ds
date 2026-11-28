@@ -126,8 +126,11 @@
 }
 
 /* Logos: the mark at two sizes on one baseline */
+/* Brand: the wordmark sized to the neighbouring illustrations' width,
+   shrinking with the card so it never meets the edges */
 .brandLogo {
-  height: var(--icon-size-1200);
+  inline-size: min(152px, 72%);
+  block-size: auto;
 }
 
 .logoMarks {

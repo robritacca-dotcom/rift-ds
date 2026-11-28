@@ -46,7 +46,7 @@
 }
 
 @layer rift.preset {
-  html[data-brand="forest"] {
+  html[data-brand="forest"], html[data-brand="forest"] [data-theme="light"] {
     --color-action-primary-bg: var(--primitive-green-07);
     --color-action-primary-bg-active: var(--primitive-green-09);
     --color-action-primary-bg-hover: var(--primitive-green-08);
@@ -235,6 +235,46 @@
     --primitive-neutral-01-a01: rgba(229, 232, 230, 0.01);
     --primitive-neutral-01-a60: rgba(229, 232, 230, 0.6);
     --primitive-neutral-01-a82: rgba(229, 232, 230, 0.82);
+    --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
+    --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);
+    --shadow-table-pinned: 0 0 16px rgba(0, 0, 0, 0.5);
+  }
+
+  html[data-brand="forest"] [data-theme="dark"] {
+    --color-action-primary-bg: var(--primitive-green-07);
+    --color-action-primary-bg-active: var(--primitive-green-09);
+    --color-action-primary-bg-hover: var(--primitive-green-08);
+    --color-action-primary-border: var(--primitive-green-07);
+    --color-action-primary-border-secondary: var(--primitive-green-08);
+    --color-action-primary-border-tertiary: var(--primitive-green-07);
+    --color-action-primary-text: var(--primitive-green-02);
+    --color-action-primary-text-active: var(--primitive-green-02);
+    --color-action-primary-text-secondary: var(--primitive-green-10);
+    --color-action-primary-text-tertiary: var(--primitive-green-07);
+    --color-ai-gradient-end: var(--primitive-green-09);
+    --color-ai-gradient-mid: var(--primitive-green-07);
+    --color-ai-gradient-start: var(--primitive-green-03);
+    --color-ambient-1: #C2A147;
+    --color-ambient-2: #4E9A6C;
+    --color-ambient-3: #7E6899;
+    --color-ambient-4: #446E93;
+    --color-ambient-5: #709282;
+    --color-ambient-6: #A7BCB2;
+    --color-bg-app-shell: var(--primitive-neutral-09);
+    --color-bg-app-surface: var(--primitive-neutral-11);
+    --color-bg-container-primary-semi: var(--primitive-neutral-09-a60);
+    --color-bg-page-primary: var(--primitive-neutral-10);
+    --color-core-accent-amber: #C97F3F;
+    --color-core-accent-cobalt: #446E93;
+    --color-core-accent-coral: #B45E4A;
+    --color-core-accent-gold: #C2A147;
+    --color-core-accent-mint: #4E9A6C;
+    --color-core-accent-violet: #7E6899;
+    --color-core-ui-primary: var(--primitive-green-07);
+    --color-core-ui-secondary: var(--primitive-green-09);
+    --color-input-border-hover: var(--primitive-green-08);
+    --color-input-border-selected: var(--primitive-green-08);
+    --color-trend-up: var(--color-core-accent-mint);
     --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
     --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);
     --shadow-table-pinned: 0 0 16px rgba(0, 0, 0, 0.5);

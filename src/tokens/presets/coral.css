@@ -118,7 +118,7 @@
 }
 
 @layer rift.preset {
-  html[data-brand="coral"], html[data-brand="getaway"] {
+  html[data-brand="coral"], html[data-brand="getaway"], html[data-brand="coral"] [data-theme="light"], html[data-brand="getaway"] [data-theme="light"] {
     --color-action-primary-bg: var(--primitive-red-07);
     --color-action-primary-bg-active: var(--primitive-red-09);
     --color-action-primary-bg-hover: var(--primitive-red-08);
@@ -253,6 +253,43 @@
     --color-action-primary-border-secondary: var(--primitive-red-08);
     --color-action-primary-text-active: var(--primitive-red-01);
     --color-action-primary-text-tertiary: var(--primitive-red-07);
+    --color-core-ui-secondary: var(--primitive-red-09);
+    --color-input-border-hover: var(--primitive-red-08);
+    --color-input-border-selected: var(--primitive-red-08);
+    --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
+    --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);
+    --shadow-table-pinned: 0 0 16px rgba(0, 0, 0, 0.5);
+  }
+
+  html[data-brand="coral"] [data-theme="dark"], html[data-brand="getaway"] [data-theme="dark"] {
+    --color-action-primary-bg: var(--primitive-red-07);
+    --color-action-primary-bg-active: var(--primitive-red-09);
+    --color-action-primary-bg-hover: var(--primitive-red-08);
+    --color-action-primary-border: var(--primitive-red-07);
+    --color-action-primary-border-secondary: var(--primitive-red-08);
+    --color-action-primary-border-tertiary: var(--primitive-red-07);
+    --color-action-primary-text: var(--primitive-neutral-00);
+    --color-action-primary-text-active: var(--primitive-red-01);
+    --color-action-primary-text-secondary: var(--primitive-red-10);
+    --color-action-primary-text-tertiary: var(--primitive-red-07);
+    --color-ai-gradient-end: var(--primitive-red-09);
+    --color-ai-gradient-mid: var(--primitive-red-07);
+    --color-ai-gradient-start: var(--primitive-red-03);
+    --color-ambient-1: #FFC24B;
+    --color-ambient-2: #2EBFA5;
+    --color-ambient-3: #C86B98;
+    --color-ambient-4: #5E7BD0;
+    --color-ambient-5: #E6708C;
+    --color-ambient-6: #F0A7B8;
+    --color-chat-bubble-sent-bg: var(--primitive-red-08);
+    --color-chat-bubble-sent-text: var(--primitive-neutral-00);
+    --color-core-accent-amber: #FF8E3C;
+    --color-core-accent-cobalt: #5E7BD0;
+    --color-core-accent-coral: #FF5A5F;
+    --color-core-accent-gold: #FFC24B;
+    --color-core-accent-mint: #2EBFA5;
+    --color-core-accent-violet: #C86B98;
+    --color-core-ui-primary: var(--primitive-red-07);
     --color-core-ui-secondary: var(--primitive-red-09);
     --color-input-border-hover: var(--primitive-red-08);
     --color-input-border-selected: var(--primitive-red-08);

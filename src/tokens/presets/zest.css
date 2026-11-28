@@ -46,7 +46,7 @@
 }
 
 @layer rift.preset {
-  html[data-brand="zest"] {
+  html[data-brand="zest"], html[data-brand="zest"] [data-theme="light"] {
     --color-action-primary-bg: var(--primitive-green-11);
     --color-action-primary-bg-active: #182A13;
     --color-action-primary-bg-hover: var(--primitive-green-10);
@@ -251,6 +251,50 @@
     --primitive-neutral-01-a01: rgba(232, 233, 231, 0.01);
     --primitive-neutral-01-a60: rgba(232, 233, 231, 0.6);
     --primitive-neutral-01-a82: rgba(232, 233, 231, 0.82);
+    --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
+    --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);
+    --shadow-table-pinned: 0 0 16px rgba(0, 0, 0, 0.5);
+  }
+
+  html[data-brand="zest"] [data-theme="dark"] {
+    --color-action-primary-bg: var(--primitive-green-07);
+    --color-action-primary-bg-active: var(--primitive-green-05);
+    --color-action-primary-bg-hover: var(--primitive-green-06);
+    --color-action-primary-border: var(--primitive-green-07);
+    --color-action-primary-border-secondary: var(--primitive-green-08);
+    --color-action-primary-border-tertiary: var(--primitive-green-07);
+    --color-action-primary-text: var(--primitive-green-11);
+    --color-action-primary-text-active: var(--primitive-green-11);
+    --color-action-primary-text-secondary: var(--primitive-green-10);
+    --color-action-primary-text-tertiary: var(--primitive-green-07);
+    --color-ai-gradient-end: var(--primitive-green-09);
+    --color-ai-gradient-mid: var(--primitive-green-07);
+    --color-ai-gradient-start: var(--primitive-green-03);
+    --color-ambient-1: #FFE14D;
+    --color-ambient-2: #8AE86E;
+    --color-ambient-3: #B18CFF;
+    --color-ambient-4: #5AA9E6;
+    --color-ambient-5: #B3F0A1;
+    --color-ambient-6: #D0F6C5;
+    --color-bg-app-shell: var(--primitive-neutral-09);
+    --color-bg-app-surface: var(--primitive-neutral-11);
+    --color-bg-container-primary-semi: var(--primitive-neutral-09-a60);
+    --color-bg-page-primary: var(--primitive-neutral-10);
+    --color-brand-mark-end: var(--color-action-primary-bg-active);
+    --color-chat-bubble-sent-bg: var(--primitive-green-06);
+    --color-chat-bubble-sent-text: var(--primitive-green-11);
+    --color-core-accent-amber: #FFA94D;
+    --color-core-accent-cobalt: #5AA9E6;
+    --color-core-accent-coral: #FF7A66;
+    --color-core-accent-gold: #FFE14D;
+    --color-core-accent-mint: #8AE86E;
+    --color-core-accent-violet: #B18CFF;
+    --color-core-ui-primary: var(--primitive-green-07);
+    --color-core-ui-secondary: var(--primitive-green-09);
+    --color-input-border-hover: var(--primitive-green-08);
+    --color-input-border-selected: var(--primitive-green-08);
+    --color-status-positive-text: var(--primitive-green-01);
+    --color-text-display: var(--color-text-primary);
     --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
     --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);
     --shadow-table-pinned: 0 0 16px rgba(0, 0, 0, 0.5);

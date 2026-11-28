@@ -46,7 +46,7 @@
 }
 
 @layer rift.preset {
-  html[data-brand="marquee"] {
+  html[data-brand="marquee"], html[data-brand="marquee"] [data-theme="light"] {
     --color-action-primary-bg: var(--primitive-yellow-07);
     --color-action-primary-bg-active: var(--primitive-yellow-05);
     --color-action-primary-bg-hover: var(--primitive-yellow-06);
@@ -192,5 +192,44 @@
     --primitive-neutral-01-a01: rgba(220, 224, 225, 0.01);
     --primitive-neutral-01-a60: rgba(220, 224, 225, 0.6);
     --primitive-neutral-01-a82: rgba(220, 224, 225, 0.82);
+  }
+
+  html[data-brand="marquee"] [data-theme="dark"] {
+    --color-action-primary-bg: var(--primitive-yellow-07);
+    --color-action-primary-bg-active: var(--primitive-yellow-05);
+    --color-action-primary-bg-hover: var(--primitive-yellow-06);
+    --color-action-primary-border: var(--primitive-yellow-07);
+    --color-action-primary-border-secondary: var(--primitive-yellow-08);
+    --color-action-primary-border-tertiary: var(--primitive-yellow-07);
+    --color-action-primary-text: var(--primitive-yellow-11);
+    --color-action-primary-text-active: var(--primitive-yellow-11);
+    --color-action-primary-text-secondary: var(--primitive-yellow-10);
+    --color-action-primary-text-tertiary: var(--primitive-yellow-07);
+    --color-ai-gradient-end: var(--primitive-yellow-09);
+    --color-ai-gradient-mid: var(--primitive-yellow-07);
+    --color-ai-gradient-start: var(--primitive-yellow-03);
+    --color-ambient-1: #C9C340;
+    --color-ambient-2: #1E4A52;
+    --color-ambient-3: #4F7F8C;
+    --color-ambient-4: #8C8730;
+    --color-ambient-5: #173840;
+    --color-ambient-6: #D2643E;
+    --color-brand-mark: var(--primitive-neutral-01);
+    --color-brand-mark-end: var(--primitive-neutral-01);
+    --color-core-accent-amber: #D69A3E;
+    --color-core-accent-cobalt: #4F7F8C;
+    --color-core-accent-coral: #D2643E;
+    --color-core-accent-gold: #C9C340;
+    --color-core-accent-mint: #7FA58C;
+    --color-core-accent-violet: #8E7FA6;
+    --color-core-ui-primary: var(--primitive-yellow-07);
+    --color-core-ui-secondary: var(--primitive-yellow-09);
+    --color-input-border-hover: var(--primitive-yellow-08);
+    --color-input-border-selected: var(--primitive-yellow-08);
+    --color-product-mark: var(--primitive-neutral-01);
+    --color-text-display: var(--primitive-yellow-07);
+    --shadow-floating: none;
+    --shadow-modal: none;
+    --shadow-table-pinned: none;
   }
 }

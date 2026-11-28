@@ -16,6 +16,11 @@
  *     files), so the light block applies in both modes and the dark
  *     block, more specific, overrides it where dark differs. Anything a
  *     theme does not split (the faces, the radius ramp) is declared once.
+ *     An element that pins a theme inside the page (AppLayout pins dark by
+ *     default) matches the base theme block itself, so the light block also
+ *     selects a nested [data-theme="light"], and a third block selects a
+ *     nested [data-theme="dark"] with the base dark file's names at the
+ *     values dark mode resolves, so a pinned region keeps the preset.
  *     Any unlayered rule outranks the whole layer, so a consumer's plain
  *     :root override of one token wins under every preset in both modes
  *     (src/tokens/tokens.css owns the layer contract).
@@ -179,6 +184,13 @@ export function brandAliasOf(id, preset) {
   return slug && slug !== id ? slug : null;
 }
 
+/** Every token the base dark file declares under [data-theme="dark"]. */
+const BASE_DARK_NAMES = new Set(
+  [...readFileSync(join(repoRoot, 'src', 'tokens', 'tokens-dark.css'), 'utf8').matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)].map(
+    (m) => m[1],
+  ),
+);
+
 /** The layer order every token stylesheet states, so whichever loads first fixes it. */
 export const LAYER_ORDER = '@layer rift.tokens, rift.preset;';
 
@@ -200,9 +212,25 @@ export function buildPresetCss(id, preset, presetOverrides, source) {
   const alias = brandAliasOf(id, preset);
   const both = (suffix) =>
     [`html[data-brand="${id}"]${suffix}`, ...(alias ? [`html[data-brand="${alias}"]${suffix}`] : [])].join(', ');
-  const blocks = [block(both(''), light, lightNames)];
+  /* A pinned element inside the page (AppLayout's data-theme="dark" by
+     default) matches the base theme block itself, which re-declares that
+     theme's tokens on it at base values, so the preset has to declare them
+     there too or the element drops to the base look. A nested light pin
+     re-declares every base light token, so it takes the whole light block;
+     a nested dark pin re-declares only the base dark file's names, so it
+     takes just those, each at the value dark mode on the root resolves
+     (dark over light), leaving the rest to inherit from <html> with any
+     consumer override intact. */
+  const nestedDarkNames = [...new Set([...lightNames, ...Object.keys(dark)])]
+    .filter((name) => BASE_DARK_NAMES.has(name))
+    .sort();
+  const nestedDark = { ...light, ...dark };
+  const blocks = [block(`${both('')}, ${both(' [data-theme="light"]')}`, light, lightNames)];
   if (darkNames.length > 0) {
     blocks.push(block(both('[data-theme="dark"]'), dark, darkNames));
+  }
+  if (nestedDarkNames.length > 0) {
+    blocks.push(block(both(' [data-theme="dark"]'), nestedDark, nestedDarkNames));
   }
   const fonts = fontFaceBlocks(preset, source);
   return (

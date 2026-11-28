@@ -46,7 +46,7 @@
 }
 
 @layer rift.preset {
-  html[data-brand="warm"], html[data-brand="ember"] {
+  html[data-brand="warm"], html[data-brand="ember"], html[data-brand="warm"] [data-theme="light"], html[data-brand="ember"] [data-theme="light"] {
     --color-action-primary-bg: #B85A3C;
     --color-action-primary-bg-active: var(--primitive-orange-09);
     --color-action-primary-bg-hover: var(--primitive-orange-08);
@@ -213,5 +213,37 @@
     --primitive-neutral-01-a01: rgba(237, 233, 229, 0.01);
     --primitive-neutral-01-a60: rgba(237, 233, 229, 0.6);
     --primitive-neutral-01-a82: rgba(237, 233, 229, 0.82);
+  }
+
+  html[data-brand="warm"] [data-theme="dark"], html[data-brand="ember"] [data-theme="dark"] {
+    --color-action-primary-bg: var(--primitive-orange-07);
+    --color-action-primary-bg-active: var(--primitive-orange-05);
+    --color-action-primary-bg-hover: var(--primitive-orange-06);
+    --color-action-primary-border: var(--primitive-orange-07);
+    --color-action-primary-border-secondary: var(--primitive-orange-08);
+    --color-action-primary-border-tertiary: var(--primitive-orange-07);
+    --color-action-primary-text: var(--primitive-orange-11);
+    --color-action-primary-text-active: var(--primitive-orange-11);
+    --color-action-primary-text-secondary: var(--primitive-orange-10);
+    --color-action-primary-text-tertiary: var(--primitive-orange-07);
+    --color-ai-gradient-end: var(--primitive-orange-09);
+    --color-ai-gradient-mid: var(--primitive-orange-07);
+    --color-ai-gradient-start: var(--primitive-orange-03);
+    --color-ambient-1: #E7C175;
+    --color-ambient-2: #7FAE8F;
+    --color-ambient-3: #A5789F;
+    --color-ambient-4: #5E6FA8;
+    --color-ambient-5: #E6A792;
+    --color-ambient-6: #F0C9BC;
+    --color-core-accent-amber: #E0955C;
+    --color-core-accent-cobalt: #5E6FA8;
+    --color-core-accent-coral: #D4695F;
+    --color-core-accent-gold: #E7C175;
+    --color-core-accent-mint: #7FAE8F;
+    --color-core-accent-violet: #A5789F;
+    --color-core-ui-primary: var(--primitive-orange-07);
+    --color-core-ui-secondary: var(--primitive-orange-09);
+    --color-input-border-hover: var(--primitive-orange-08);
+    --color-input-border-selected: var(--primitive-orange-08);
   }
 }

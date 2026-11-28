@@ -46,7 +46,7 @@
 }
 
 @layer rift.preset {
-  html[data-brand="violet"], html[data-brand="velvet"] {
+  html[data-brand="violet"], html[data-brand="velvet"], html[data-brand="violet"] [data-theme="light"], html[data-brand="velvet"] [data-theme="light"] {
     --color-action-primary-bg: var(--primitive-purple-07);
     --color-action-primary-bg-active: var(--primitive-purple-09);
     --color-action-primary-bg-hover: var(--primitive-purple-08);
@@ -283,6 +283,46 @@
     --primitive-purple-09: #482474;
     --primitive-purple-10: #2B1545;
     --primitive-purple-11: #201034;
+    --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
+    --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);
+    --shadow-table-pinned: 0 0 16px rgba(0, 0, 0, 0.5);
+  }
+
+  html[data-brand="violet"] [data-theme="dark"], html[data-brand="velvet"] [data-theme="dark"] {
+    --color-action-primary-bg: var(--primitive-purple-07);
+    --color-action-primary-bg-active: var(--primitive-purple-09);
+    --color-action-primary-bg-hover: var(--primitive-purple-08);
+    --color-action-primary-border: var(--primitive-purple-07);
+    --color-action-primary-border-secondary: var(--primitive-purple-08);
+    --color-action-primary-border-tertiary: var(--primitive-purple-07);
+    --color-action-primary-text: var(--primitive-neutral-00);
+    --color-action-primary-text-active: var(--primitive-neutral-00);
+    --color-action-primary-text-secondary: var(--primitive-purple-10);
+    --color-action-primary-text-tertiary: var(--primitive-purple-07);
+    --color-ai-gradient-end: var(--primitive-purple-09);
+    --color-ai-gradient-mid: var(--primitive-purple-07);
+    --color-ai-gradient-start: var(--primitive-purple-03);
+    --color-ambient-1: #D9BE7A;
+    --color-ambient-2: #6BAE9E;
+    --color-ambient-3: #9E47EF;
+    --color-ambient-4: #6A5BE0;
+    --color-ambient-5: #A57BCE;
+    --color-ambient-6: #C7AEE1;
+    --color-brand-mark: var(--primitive-purple-04);
+    --color-brand-mark-end: var(--primitive-purple-03);
+    --color-chat-bubble-sent-bg: var(--primitive-purple-09);
+    --color-chat-bubble-sent-text: var(--primitive-purple-02);
+    --color-core-accent-amber: #D9915E;
+    --color-core-accent-cobalt: #6A5BE0;
+    --color-core-accent-coral: #D96BA8;
+    --color-core-accent-gold: #D9BE7A;
+    --color-core-accent-mint: #6BAE9E;
+    --color-core-accent-violet: #9E47EF;
+    --color-core-ui-primary: var(--primitive-purple-07);
+    --color-core-ui-secondary: var(--primitive-purple-09);
+    --color-input-border-hover: var(--primitive-purple-08);
+    --color-input-border-selected: var(--primitive-purple-08);
+    --color-product-mark: var(--primitive-purple-04);
     --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
     --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);
     --shadow-table-pinned: 0 0 16px rgba(0, 0, 0, 0.5);

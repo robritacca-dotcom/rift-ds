@@ -154,6 +154,7 @@
 
 .askChipIcon {
   --icon-size: var(--icon-size-500);
+  display: inline-flex;
   line-height: 1;
 }
 

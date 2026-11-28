@@ -16,6 +16,7 @@ import { useChatWidget } from "rift-ds/chat";
 import { SITE_PALETTE_OPEN_EVENT } from "./palette-bus";
 import styles from "./SitePalette.module.css";
 import { ASSISTANT_NAME } from "@/config/brand.generated";
+import BrandMark from "@/components/BrandMark/BrandMark";
 import { BREAKPOINT_TABLET_PX, mediaAbove } from "rift-ds/tokens/breakpoints";
 
 /* Above the tablet step, where the page rail shows: desktopOnly pages (the
@@ -156,7 +157,7 @@ export function SitePaletteMount() {
           id: "open-chat",
           label: "Ask the site chat",
           description: "Answers questions about the system",
-          icon: "forum",
+          icon: <BrandMark />,
           keywords: ["ai", "help", "assistant"],
           onSelect: () => setChatOpen(true),
         },
@@ -181,7 +182,7 @@ export function SitePaletteMount() {
           label: trimmedQuery,
           description: "Get an answer from the site chat",
           // The AI-ring chip — the system's "a model answers here" signal,
-          // worn as a passive badge, wearing the FAB's own face (forum +
+          // worn as a passive badge, wearing the FAB's own face (the mark +
           // the "Ask" label) so the row points at the surface it opens;
           // the chip replaces the row's leading icon rather than repeating
           // it. aria-hidden because the group heading already says it, and
@@ -189,10 +190,8 @@ export function SitePaletteMount() {
           // button inside the option row would nest interactive controls.
           trailing: (
             <span className={styles.askChip} aria-hidden="true">
-              <span
-                className={`material-symbols-rounded ${styles.askChipIcon}`}
-              >
-                forum
+              <span className={styles.askChipIcon}>
+                <BrandMark />
               </span>
               Ask {ASSISTANT_NAME}
             </span>

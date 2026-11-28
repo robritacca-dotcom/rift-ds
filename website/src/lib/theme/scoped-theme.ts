@@ -34,18 +34,27 @@ const TOKEN_SCOPE =
 const DARK = /\[data-theme=["']?dark/;
 const BRAND = /\[data-brand=["']?([\w-]+)/;
 
+/* A region inside the page that pins its own mode: the preset stylesheets
+   also select `html[data-brand] [data-theme="light|dark"]`, so a pinned
+   element (AppLayout pins dark) keeps the preset. */
+const NESTED_PIN = /^\[data-theme=["']?(light|dark)["']?\]$/;
+
 /** The scoped twin of a token-scope selector, or null when it is not one. */
 function scopedSelector(selectorText: string): string | null {
   const scoped: string[] = [];
   for (const part of selectorText.split(",").map((s) => s.trim())) {
-    if (!TOKEN_SCOPE.test(part)) return null;
-    const brand = BRAND.exec(part)?.[1];
+    const [root, nested, ...extra] = part.split(/\s+/);
+    if (extra.length > 0 || !TOKEN_SCOPE.test(root)) return null;
+    const pin = nested === undefined ? null : NESTED_PIN.exec(nested)?.[1];
+    if (nested !== undefined && !pin) return null;
+    const brand = BRAND.exec(root)?.[1];
     /* A preset rule outranks the dark base scope on the root element, so its
        twin doubles the attribute to hold the same order here. */
     const target = brand
       ? `[${THEME_SCOPE_ATTRIBUTE}="${brand}"]${SCOPE}`
       : SCOPE;
-    scoped.push(DARK.test(part) ? `[data-theme="dark"] ${target}` : target);
+    const twin = DARK.test(root) ? `[data-theme="dark"] ${target}` : target;
+    scoped.push(pin ? `${twin} [data-theme="${pin}"]` : twin);
   }
   return scoped.join(", ");
 }

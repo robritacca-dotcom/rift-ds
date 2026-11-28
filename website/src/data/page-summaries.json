@@ -605,6 +605,39 @@
         }
       ]
     },
+    "/foundations/brand": {
+      "title": "Brand",
+      "text": "Every place the brand shows, drawn from the files the site uses.",
+      "chips": [
+        {
+          "id": "mark",
+          "label": "How is the mark sized?",
+          "prompt": "How is the brand mark sized beside text and in a button?"
+        }
+      ],
+      "starters": [
+        {
+          "id": "theme",
+          "label": "Does the logo take the theme?"
+        },
+        {
+          "id": "light",
+          "label": "Why does the beam change?"
+        },
+        {
+          "id": "icons",
+          "label": "Why do the icons stay dark?"
+        },
+        {
+          "id": "cards",
+          "label": "How are the share cards made?"
+        },
+        {
+          "id": "change",
+          "label": "Where do I change the tagline?"
+        }
+      ]
+    },
     "/foundations/colour-mode": {
       "title": "Colour and mode",
       "text": "Every semantic colour token with its light and dark values, and how the theme swap works.",

@@ -15,7 +15,9 @@ import styles from "./RiftLogo.module.css";
  * header size. The lettering is filled with the brand mark tokens, the
  * same two the old mark's gradient read, so it takes each theme's logo
  * tone in light and dark alike; DS takes the text colour. The beam is the
- * brand's own light and keeps its colours under every theme. The paths
+ * brand's own light and keeps its colours under every theme: the kit's
+ * bright beam on dark, and a deeper cut of the same hues on light, where
+ * the bright cyan would vanish into the page. The paths
  * live beside this file in paths.ts.
  */
 export default function RiftLogo({
@@ -33,6 +35,8 @@ export default function RiftLogo({
   const ribbon = `${id}-ribbon`;
   const fringe = `${id}-fringe`;
   const hot = `${id}-hot`;
+  const ribbonDeep = `${id}-ribbon-deep`;
+  const fringeDeep = `${id}-fringe-deep`;
   return (
     <svg
       viewBox={RIFT_LOGO_VIEW_BOX}
@@ -69,6 +73,22 @@ export default function RiftLogo({
           <stop offset="0.9" stopColor="#BE1029" />
           <stop offset="1" stopColor="#BE1029" stopOpacity="0" />
         </linearGradient>
+        {/* The beam's deep cut, for a light ground: the same journey from
+            teal to red in the tones BrandMark's deep stem uses, so the
+            light reads on white instead of vanishing into it. */}
+        <linearGradient id={ribbonDeep} gradientUnits="userSpaceOnUse" x1="552" y1="0" x2="1086" y2="0">
+          <stop offset="0" stopColor="#0A6F80" />
+          <stop offset="0.66" stopColor="#0B8396" />
+          <stop offset="0.8" stopColor="#1F5FA8" stopOpacity="0.6" />
+          <stop offset="1" stopColor="#3B3FA0" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id={fringeDeep} gradientUnits="userSpaceOnUse" x1="622" y1="0" x2="962" y2="0">
+          <stop offset="0" stopColor="#C98A00" stopOpacity="0" />
+          <stop offset="0.1" stopColor="#C98A00" />
+          <stop offset="0.45" stopColor="#D61F69" />
+          <stop offset="0.8" stopColor="#BE1029" />
+          <stop offset="1" stopColor="#BE1029" stopOpacity="0" />
+        </linearGradient>
         <linearGradient id={hot} gradientUnits="userSpaceOnUse" x1="580" y1="0" x2="976" y2="0">
           <stop offset="0" stopColor="#FFFFFF" stopOpacity="0" />
           <stop offset="0.14" stopColor="#FFFFFF" />
@@ -78,8 +98,10 @@ export default function RiftLogo({
       </defs>
       <path d={RIFT_LOGO_LETTERS} fill={`url(#${chrome})`} fillRule="evenodd" />
       <path className={styles.ds} d={RIFT_LOGO_DS} fillRule="evenodd" />
-      <path d={RIFT_LOGO_FRINGE} fill={`url(#${fringe})`} />
-      <path d={RIFT_LOGO_RIBBON} fill={`url(#${ribbon})`} />
+      <path className={styles.bright} d={RIFT_LOGO_FRINGE} fill={`url(#${fringe})`} />
+      <path className={styles.bright} d={RIFT_LOGO_RIBBON} fill={`url(#${ribbon})`} />
+      <path className={styles.deep} d={RIFT_LOGO_FRINGE} fill={`url(#${fringeDeep})`} />
+      <path className={styles.deep} d={RIFT_LOGO_RIBBON} fill={`url(#${ribbonDeep})`} />
       <path className={styles.hot} d={RIFT_LOGO_HOT} fill={`url(#${hot})`} />
     </svg>
   );

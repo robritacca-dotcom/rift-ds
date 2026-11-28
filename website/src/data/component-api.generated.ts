@@ -24044,9 +24044,9 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "icon",
-            "type": "string",
+            "type": "string | ReactNode",
             "required": false,
-            "description": "The button's icon.",
+            "description": "The button's icon: a Material Symbol name, or a custom element (a brand mark) drawn in the icon slot.",
             "defaultValue": "'forum'"
           },
           {

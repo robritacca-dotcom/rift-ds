@@ -163,6 +163,7 @@ const componentCategoryItems: MegaItem[] = componentCategoryMetadata.map(
    (declared before them in file order, so these builders run lazily). */
 const FOUNDATION_ICONS: Record<string, string> = {
   "/foundations/accessibility": "accessibility_new",
+  "/foundations/brand": "verified",
   "/foundations/elevation": "layers",
   "/foundations/icons": "apps",
   "/foundations/layout": "responsive_layout",
@@ -433,6 +434,7 @@ export const componentsSidebarGroups: SidebarGroup[] = componentCategoryMetadata
 export const foundationsSidebarLinks: NavLink[] = [
   { href: "/foundations", label: "Contents" },
   { href: "/foundations/accessibility", label: "Accessibility", description: "What the build enforces" },
+  { href: "/foundations/brand", label: "Brand", description: "The logo, the mark, the icons and the share cards" },
   { href: "/foundations/elevation", label: "Elevation", description: "The shadow and depth tokens" },
   { href: "/foundations/icons", label: "Icons", description: "The icon font and its size scale" },
   { href: "/foundations/layout", label: "Layout", description: "The breakpoints, the site frame and the three app shell modes" },

@@ -136,7 +136,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | label | `string` | no | `'Ask'` | The floating button's text. |
-| icon | `string` | no | `'forum'` | The button's icon. |
+| icon | `string \| ReactNode` | no | `'forum'` | The button's icon: a Material Symbol name, or a custom element (a brand mark) drawn in the icon slot. |
 | summary | `(AiButtonSummary & { chips?: { id: string; label: string; prompt: string; }[]; })` | no |  | A TLDR panel the button summons on hover: a pre-written summary and prompt chips. A tapped chip opens the chat and sends the chip's `prompt`. The launcher hands it to the closed button's AiButton, which opens the panel on pointer hover; it does no device or hydration gating of its own, so a host that wants the panel on hover-capable devices only, or kept out of server HTML, passes `summary` only there. |
 | hidden | `boolean` | no | `false` | Render nothing at all: for routes that carry no chrome. Note: not the native `hidden` attribute, which keeps an element mounted and only hides it; the launcher unmounts its button and panel, and spreads no native attributes. |
 | fab | `boolean` | no | `true` | Whether the closed launcher shows its floating button. Defaults to true. `false` keeps the panel and drops only the button, for a host that opens the chat from a control of its own, such as an AiButton in its top bar: that control calls `setOpen(true)` from `useChatWidget()` and sets `returnFocusRef.current` to itself, so closing the panel hands focus back. It also calls `preloadChatWidget` on hover and focus, as the floating button does. |

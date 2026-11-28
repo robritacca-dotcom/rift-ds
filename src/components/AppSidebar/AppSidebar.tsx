@@ -360,18 +360,20 @@ function DefaultLogo() {
     <svg
       width="24"
       height="24"
-      viewBox="0 0 24 24"
-      fill="none"
+      viewBox="-4 -4 104 104"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      {/* The brand mark — a column with two outer spikes — in currentColor
-          so it follows the sidebar's own text colour through both themes.
-          Hand-mirrored from website/src/config/brand-mark.ts; the library
-          cannot import from the website, so a change there moves here. */}
-      <path d="M12 1.5 V22.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M6.5 7 V12 L2 16.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M17.5 7 V12 L22 16.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      {/* The brand mark (a stem between two arms that break away at 45°)
+          in currentColor, so it follows the sidebar's own text colour
+          through both themes. Hand-mirrored from
+          website/src/config/brand-mark.ts; the library cannot import from
+          the website, so a change there moves here. */}
+      <path
+        d="M20.5 31L31.5 25L31.5 50.28L17.78 64L2.22 64L20.5 45.72ZM64.5 31L75.5 25L75.5 45.72L93.78 64L78.22 64L64.5 50.28Z"
+        fill="currentColor"
+      />
+      <path d="M42 11L54 5L54 85L42 91Z" fill="currentColor" />
     </svg>
   );
 }

@@ -126,6 +126,10 @@
 }
 
 /* Logos: the mark at two sizes on one baseline */
+.brandLogo {
+  height: var(--icon-size-1200);
+}
+
 .logoMarks {
   display: flex;
   align-items: flex-end;

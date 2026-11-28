@@ -54,8 +54,8 @@ const readTakeover = () => window.matchMedia(TAKEOVER_QUERY).matches;
 export interface ChatLauncherProps {
   /** The floating button's text. */
   label?: string;
-  /** The button's icon. */
-  icon?: string;
+  /** The button's icon: a Material Symbol name, or a custom element (a brand mark) drawn in the icon slot. */
+  icon?: string | ReactNode;
   /**
    * A TLDR panel the button summons on hover: a pre-written summary and
    * prompt chips. A tapped chip opens the chat and sends the chip's

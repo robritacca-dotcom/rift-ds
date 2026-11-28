@@ -1,61 +1,54 @@
 import { useId } from "react";
-import { BRAND_MARK_PATHS, BRAND_MARK_STROKE_WIDTH } from "@/config/brand-mark";
+import { BRAND_MARK_PATH, BRAND_MARK_VIEW_BOX } from "@/config/brand-mark";
+import styles from "./BrandMark.module.css";
 
 /**
- * The brand mark, inline: the component the footer and the immersive
- * stages' toolbar pill render (the pill took it off the static file so a
- * re-themed stage re-themes the mark). The header bar and its drawer wear
- * the logo instead, RiftLogo, which reads the same two tokens. The favicon routes draw the same
- * paths from @/config/brand-mark, so the mark cannot fork. The gradient
- * reads the brand mark tokens, which alias the action fill unless a theme
- * gives the logo a tone of its own, so the mark wears whichever theme is on:
- * gold under Volt in dark (ink in light, where Volt inverts the action
- * fill), ink under Smoke, teal in the shipped look. The favicons keep the frozen teals (browser chrome cannot read
- * CSS variables).
+ * The brand mark, inline: the footer, the chat's header, its openers and
+ * the immersive stages' toolbar render it. The header bar wears the logo
+ * instead, RiftLogo, whose lettering reads the same two tokens.
+ *
+ * The whole mark is filled with the brand mark tokens, as the logo's
+ * lettering is, so it wears whichever theme is on: they alias the action
+ * fill unless a theme gives the logo a tone of its own.
+ *
+ * It is drawn in a square box with an icon's margin, so it sizes like an
+ * icon: by default the slot's --icon-size (the default step where no slot
+ * sets one), or, as a number, that many pixels square for specimens.
  */
 export default function BrandMark({
-  size = 24,
+  size = "icon",
   className,
 }: {
-  size?: number;
+  /** The box's size: `"icon"` takes the slot's --icon-size; a number is pixels. */
+  size?: "icon" | number;
   className?: string;
 }) {
-  /* The mark renders several times per document (the footer, a
-     stage's toolbar pill), so the gradient id must be per-instance. */
+  /* The mark renders several times per document, so the gradient id is
+     per instance. */
   const gradientId = useId();
+  const fixed = typeof size === "number";
   return (
     <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
+      viewBox={BRAND_MARK_VIEW_BOX}
+      width={fixed ? size : undefined}
+      height={fixed ? size : undefined}
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
+      className={[
+        styles.mark,
+        fixed ? undefined : styles.icon,
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
       aria-hidden="true"
     >
-      {BRAND_MARK_PATHS.map((d) => (
-        <path
-          key={d}
-          d={d}
-          stroke={`url(#${gradientId})`}
-          strokeWidth={BRAND_MARK_STROKE_WIDTH}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ))}
       <defs>
-        <linearGradient
-          id={gradientId}
-          x1="12"
-          y1="4"
-          x2="12"
-          y2="20"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop style={{ stopColor: "var(--color-brand-mark)" }} />
+        <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="0" y1="5" x2="0" y2="91">
+          <stop offset="0" style={{ stopColor: "var(--color-brand-mark)" }} />
           <stop offset="1" style={{ stopColor: "var(--color-brand-mark-end)" }} />
         </linearGradient>
       </defs>
+      <path d={BRAND_MARK_PATH} fill={`url(#${gradientId})`} />
     </svg>
   );
 }

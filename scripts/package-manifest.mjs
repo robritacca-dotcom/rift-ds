@@ -39,7 +39,7 @@ export { PACKAGE_NAME, REPOSITORY_URL };
 // build when the three disagree; the release skill owns the bump procedure.
 export const PACKAGE_VERSION = '1.40.0';
 export const PACKAGE_DESCRIPTION =
-  'An AI-ready React design system: accessible components on composable tokens, light/dark theming, and CSS-variable overrides.';
+  'An open-source, AI-native React design system: accessible components on composable tokens, light/dark theming, and CSS-variable overrides.';
 
 /**
  * Public subpaths. `srcJs` entries get types+import conditions in the
@@ -208,6 +208,7 @@ export function distManifest(rootPkg) {
       'css-variables',
       'dark-mode',
       'typescript',
+      'ai-native',
       'ai-ready',
       'ai-agents',
       'claude-code',

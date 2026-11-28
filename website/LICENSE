@@ -1,0 +1,24 @@
+Copyright (c) 2026 Robert Ritacca. All rights reserved.
+
+This licence covers everything in this folder, website/, which builds the
+Rift DS website. It replaces the MIT licence at the root of the repository
+for this folder, from the commit that adds this file onwards.
+
+The website's code, pages, writing, page designs and the brand assets in it
+are not licensed for reuse. You may read the source to learn from it, but you
+may not copy it, host it, or publish a site built from it.
+
+Two parts of this folder are open, under the MIT licence at the root of the
+repository, because they exist to be used with the package:
+
+- the files the site publishes for use with the rift-ds package: the
+  component registry in public/r/, the schemas in public/schema/, the agent
+  skills in public/skill/, the agent starter (public/AGENTS.md), the
+  component markdown in public/components/ and the design specs the site
+  republishes;
+- code samples shown on the site's pages, which you may copy into your own
+  projects.
+
+The Rift DS name, the logo, the mark and the brand's other assets are not
+licensed here or under the MIT licence. See TRADEMARKS.md at the root of the
+repository.

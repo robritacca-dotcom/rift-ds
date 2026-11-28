@@ -71,7 +71,9 @@ for (const file of walk(appSrcDir, (n) => n === 'route.ts' || n === 'route.tsx')
 
 /* Next's metadata file conventions become routes without a route.ts:
    app/icon.tsx serves /icon, app/manifest.ts serves /manifest.webmanifest,
-   and so on. Registered under the URLs Next serves them at. */
+   and so on. Registered under the URLs Next serves them at. A convention may
+   carry a number when a segment has several (icon1.png, icon2.svg), and a
+   static file (an image, not a .tsx) is also served under its own name. */
 const METADATA_ROUTES = {
   'favicon.ico': '/favicon.ico',
   icon: '/icon',
@@ -82,16 +84,16 @@ const METADATA_ROUTES = {
   'opengraph-image': '/opengraph-image',
   'twitter-image': '/twitter-image',
 };
-for (const file of walk(appSrcDir, (n) =>
-  Object.keys(METADATA_ROUTES).some((base) => n === base || n.startsWith(`${base}.`)),
-)) {
+const METADATA_BASE = (name) =>
+  Object.keys(METADATA_ROUTES).find((b) => name === b || new RegExp(`^${b.replace('.', '\\.')}\\d*\\.`).test(name));
+const STATIC_METADATA = /\.(ico|png|jpe?g|gif|svg)$/;
+for (const file of walk(appSrcDir, (n) => Boolean(METADATA_BASE(n)))) {
   const dir = '/' + relative(appSrcDir, dirname(file)).split(sep).join('/');
-  const base = Object.keys(METADATA_ROUTES).find((b) => {
-    const name = file.split(sep).pop();
-    return name === b || name.startsWith(`${b}.`);
-  });
+  const name = file.split(sep).pop();
+  const base = METADATA_BASE(name);
   const prefix = dir === '/' ? '' : dir;
   targets.add(prefix + METADATA_ROUTES[base]);
+  if (STATIC_METADATA.test(name)) targets.add(`${prefix}/${name}`);
 }
 
 /* Files served from website/public, at their URL paths. */

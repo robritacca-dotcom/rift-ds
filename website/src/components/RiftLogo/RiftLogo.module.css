@@ -16,7 +16,24 @@
 }
 
 /* On a light ground the white core of the beam has nothing to glow
-   against, so it goes. */
-:global(:root:not([data-theme="dark"])) .hot {
+   against, so it goes, and the beam takes its deep cut. The nearest pinned
+   mode decides, so a light panel on a dark page draws the light logo. */
+.bright,
+.hot {
   display: none;
+}
+
+:global([data-theme="dark"]) .bright,
+:global([data-theme="dark"]) .hot {
+  display: inline;
+}
+
+:global([data-theme="dark"]) .deep,
+:global([data-theme="dark"] [data-theme="light"]) .bright,
+:global([data-theme="dark"] [data-theme="light"]) .hot {
+  display: none;
+}
+
+:global([data-theme="dark"] [data-theme="light"]) .deep {
+  display: inline;
 }

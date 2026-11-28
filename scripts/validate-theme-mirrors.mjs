@@ -6,8 +6,8 @@
  * and the design spec to the token CSS and the generated token registry,
  * so a token rename or retune that misses a mirror fails the build instead
  * of shipping silently. Companion to validate-token-references.mjs, which
- * owns the NEUTRALS table, the chart SSR fallbacks, the getCSSVar literals
- * and the ogImage blob mirror; this script owns the rest:
+ * owns the NEUTRALS table, the chart SSR fallbacks and the getCSSVar
+ * literals; this script owns the rest:
  *
  * 1. CHROMATIC_RAMPS (website/src/lib/theme/theme-overrides.ts) — the
  *    playground's copy of the chromatic primitive ramps, held to

@@ -10,7 +10,7 @@ import HomeBento from "@/components/HomeBento/HomeBento";
 import HomeFaq from "@/components/HomeFaq/HomeFaq";
 import HomeChatFrame from "@/components/HomeChatFrame/HomeChatFrame";
 import HomeDashboardFrame from "@/components/HomeDashboardFrame/HomeDashboardFrame";
-import { AUTHOR_NAME, AUTHOR_URL, FIGMA_URL, NPM_URL, REPOSITORY_URL, STORYBOOK_URL } from "@/config/brand.generated";
+import { AUTHOR_NAME, AUTHOR_URL, BRAND_TAGLINE, FIGMA_URL, NPM_URL, REPOSITORY_URL, STORYBOOK_URL } from "@/config/brand.generated";
 import { THEME_SELECTOR_ORDER, themeSelectorTiles } from "@/lib/theme/presets";
 import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
 import { applyBrand, readBrand, SERVED_THEME_ID, subscribeBrand } from "@/lib/theme/brand";
@@ -1461,7 +1461,7 @@ export default function DesignSystemLanding() {
               and the glass buttons frosting it. */}
           <div className={styles.heroInner}>
           {/* The tagline is the h1: the nav wordmark owns the name. */}
-          <h1 className={styles.pageTitle}>The open-source, AI-native design system</h1>
+          <h1 className={styles.pageTitle}>{BRAND_TAGLINE}</h1>
           <RotatingSubtitle />
           <FadeDivider className={styles.heroDivider} />
           {/* The counts, under a rule: every figure imports from the registry export that

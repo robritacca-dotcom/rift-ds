@@ -962,10 +962,10 @@
         },
         {
           "name": "icon",
-          "type": "string",
-          "typeKind": "primitive",
+          "type": "string | ReactNode",
+          "typeKind": "other",
           "required": false,
-          "description": "The button's icon.",
+          "description": "The button's icon: a Material Symbol name, or a custom element (a brand mark) drawn in the icon slot.",
           "default": "forum"
         },
         {

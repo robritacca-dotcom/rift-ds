@@ -23,6 +23,14 @@ export const BRAND_NAME = 'Rift DS';
 /** The short form: wordmarks, the library's own logo defaults. */
 export const BRAND_SHORT = 'Rift';
 
+/**
+ * The tagline, wherever it stands alone: the home page's h1, the site
+ * title, the installed app's name, the homepage share card's description
+ * and the brand page. A sentence that describes the system (the npm
+ * description, the structured data) words it in its own clause.
+ */
+export const BRAND_TAGLINE = 'The open-source, AI-native design system';
+
 /** The site chat's public name — the FAB, the palette's ask row. */
 export const ASSISTANT_NAME = 'Rift AI';
 

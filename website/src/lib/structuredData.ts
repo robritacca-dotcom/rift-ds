@@ -44,7 +44,7 @@ export function buildDesignSystemJsonLd() {
     "@type": "SoftwareApplication",
     name: BRAND_NAME,
     description:
-      "An AI-ready React design system: Claude Code builds the components from written specs, generated registries keep the docs from drifting, and every token chains to a primitive you can override.",
+      "An open-source, AI-native React design system: Claude Code builds the components from written specs, generated registries keep the docs from drifting, and every token chains to a primitive you can override.",
     applicationCategory: "DeveloperApplication",
     operatingSystem: "Web",
     url: `${SITE_URL}/overview`,

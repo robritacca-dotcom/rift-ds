@@ -6,6 +6,7 @@ import { ChatLauncher, useChatWidget } from "rift-ds/chat";
 import { isChromeless } from "@/config/chromeless";
 import { getPageSummary } from "@/data/page-summaries";
 import { ASSISTANT_NAME } from "@/config/brand.generated";
+import BrandMark from "@/components/BrandMark/BrandMark";
 import { useSiteWidgetProps } from "./useSiteWidgetProps";
 import { SITE_EVENTS, trackEvent } from "@/lib/analytics";
 
@@ -53,6 +54,7 @@ export function SiteChatMount() {
   return (
     <ChatLauncher
       label={`Ask ${ASSISTANT_NAME}`}
+      icon={<BrandMark />}
       hidden={isChromeless(pathname)}
       panelLabel="Site chat"
       summary={

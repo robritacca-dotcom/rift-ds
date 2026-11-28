@@ -57,7 +57,7 @@ export function useSiteWidgetProps(): Pick<
   return {
     title: ASSISTANT_NAME,
     /* The inline mark, not the static file: it reads the brand mark tokens, so it wears whichever theme is on. */
-    logo: <BrandMark size={20} />,
+    logo: <BrandMark />,
     /* The last pair is tied: "AI" alone on a line is a widow at the docked
        panel's width. */
     tagline: "Ask about the system, the tokens, design, or AI",

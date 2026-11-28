@@ -683,6 +683,9 @@ export const pageScreens: Record<string, PageScreen> = {
   "/foundations/accessibility": {
     "section": "Site pages"
   },
+  "/foundations/brand": {
+    "section": "Site pages"
+  },
   "/foundations/colour-mode": {
     "section": "Site pages"
   },

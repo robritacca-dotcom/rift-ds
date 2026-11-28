@@ -1,37 +1,25 @@
 /**
- * The brand mark's geometry and colours — one home, consumed by the
- * BrandMark component, the favicon routes, and the static /mark.svg.
+ * The brand mark's geometry, in one place, read by the BrandMark component.
+ * The mark is the brand kit's: a slanted stem between two arms that break
+ * away at 45°, drawn whole in one tone.
  *
- * The Rift mark: one full-height column and two shorter outer spikes
- * that run beside it, then break away at 45°. The outer legs sit at
- * x=6.5 and 17.5, deliberately wide of the column, so the three strokes
- * stay distinct at 16px; the first draft had them at x=9 and closed up
- * into a blob below 24px. Round caps throughout, matching the pill
- * buttons and the card radius. (Replaced the codename's chevron spine
- * on 2026-09-24; the geometry is still open to iteration.)
- *
- * Every renderer reads from here — the BrandMark component, both
- * favicon routes — but two copies are hand-mirrored and must move with
- * it: website/public/logos/mark.svg (the static file the showcase pages,
- * SiteChat and Storybook's Logos story load by URL) and the DefaultLogo
- * in the library's AppSidebar, which cannot import from the website.
+ * Two copies are hand-mirrored and must move with it:
+ * website/public/logos/mark.svg (the static file a lab loads by URL) and
+ * the DefaultLogo in the library's AppSidebar, which cannot import from
+ * the website. The favicon, the app icon and the share cards are the
+ * brand kit's own renders (website/src/app/icon2.svg, apple-icon.png and
+ * the opengraph images), so they always show the kit's dark tile.
  */
 
-/** Stroke paths on a 24×24 viewBox: the column, then the left and right legs. */
-export const BRAND_MARK_PATHS = [
-  "M12 1.5 V22.5",
-  "M6.5 7 V12 L2 16.5",
-  "M17.5 7 V12 L22 16.5",
-];
-
-export const BRAND_MARK_STROKE_WIDTH = 2.4;
+/** The two arms and the stem, on the kit's 96-unit grid. */
+export const BRAND_MARK_PATH =
+  "M20.5 31L31.5 25L31.5 50.28L17.78 64L2.22 64L20.5 45.72ZM64.5 31L75.5 25L75.5 45.72L93.78 64L78.22 64L64.5 50.28ZM42 11L54 5L54 85L42 91Z";
 
 /**
- * Gradient stops for the FAVICON ROUTES ONLY (ImageResponse renders
- * server-side and cannot resolve CSS variables) — the shipped action
- * teals, frozen. The in-page BrandMark component reads the live action
- * tokens instead, so the mark re-themes with every data-brand swap;
- * browser-chrome icons stay the brand's home colours by nature.
+ * The view box: a square around the drawing with the margin an icon
+ * font's glyph keeps inside its box, so the mark sits in the same bounding
+ * box as every icon beside it and never spills past it. The drawing spans
+ * 92 by 86 units and is centred in the 104-unit square, which leaves it
+ * about 83% of the box, as a Material Symbol fills its own.
  */
-export const BRAND_MARK_COLOR_TOP = "#3CA5C6";
-export const BRAND_MARK_COLOR_BOTTOM = "#0E6E8F";
+export const BRAND_MARK_VIEW_BOX = "-4 -4 104 104";

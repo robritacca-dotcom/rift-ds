@@ -103,7 +103,7 @@ readme = readme.replace(
 const rawBase = `${REPOSITORY_URL.replace('https://github.com/', 'https://raw.githubusercontent.com/')}/main`;
 readme = readme.replace(
   bannerMarker,
-  `$1<a href="${SITE_URL}"><img src="${rawBase}/.github/readme-banner.jpg" alt="Rift DS, the AI-ready React design system" width="100%"></a>$2`
+  `$1<a href="${SITE_URL}"><img src="${rawBase}/.github/readme-banner.jpg" alt="Rift DS, the open-source, AI-native design system" width="100%"></a>$2`
 );
 
 // The author credit. README.md ships inside the npm tarball, so this is the

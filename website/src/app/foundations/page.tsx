@@ -1,4 +1,5 @@
 import BrandMark from "@/components/BrandMark/BrandMark";
+import RiftLogo from "@/components/RiftLogo/RiftLogo";
 import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
 import TocCard from "../../components/TocCard/TocCard";
 import PageLinks from "../../components/PageLinks/PageLinks";
@@ -37,6 +38,11 @@ export default function FoundationsPage() {
       </div>
 
       <div className={`${styles.tocGrid} animate-in animate-delay-2`}>
+        {/* Brand: the logo itself, in the theme that is on */}
+        <TocCard disc href="/foundations/brand" title="Brand">
+          <RiftLogo className={styles.brandLogo} />
+        </TocCard>
+
         {/* Elevation */}
         <TocCard disc href="/foundations/elevation" title="Elevation">
           <div className={styles.elevationScene}>

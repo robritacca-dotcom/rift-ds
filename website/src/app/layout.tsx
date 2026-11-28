@@ -13,7 +13,7 @@ import "rift-ds/fonts/material-symbols.css";
 import { Nunito_Sans } from "next/font/google";
 import "./globals.css";
 import { buildDesignSystemJsonLd, buildWebsiteJsonLd, SITE_URL } from "@/lib/structuredData";
-import { AUTHOR_NAME, AUTHOR_URL, BRAND_NAME, GA_ID, TITLE_SUFFIX } from "@/config/brand.generated";
+import { AUTHOR_NAME, AUTHOR_URL, BRAND_NAME, BRAND_TAGLINE, GA_ID, TITLE_SUFFIX } from "@/config/brand.generated";
 import { BASE_THEME_ID, LEGACY_BASE_THEME_ID, SERVED_THEME_ID } from "@/lib/theme/brand";
 import {
   BACKGROUND_ATTR,
@@ -43,7 +43,7 @@ const nunitoSans = Nunito_Sans({
 // Kept under 160 characters so search results render it whole.
 const SITE_DESCRIPTION = `${BRAND_NAME}: a free, open source React design system for AI products. Tokens, components, themes and templates, published to npm and enforced by the build.`;
 
-const SITE_TITLE = `${BRAND_NAME} · An open source, AI-ready React design system`;
+const SITE_TITLE = `${BRAND_NAME} · ${BRAND_TAGLINE}`;
 
 export const metadata: Metadata = {
   title: {

@@ -1,0 +1,12 @@
+/* The brand mark: a square box, like an icon's. The view box keeps the
+   drawing inside the box with an icon's margin (brand-mark.ts owns it). */
+.mark {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* The slot's icon size, or the default step where no slot sets one. */
+.icon {
+  width: var(--icon-size, var(--icon-size-600));
+  height: var(--icon-size, var(--icon-size-600));
+}

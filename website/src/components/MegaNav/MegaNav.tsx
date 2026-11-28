@@ -8,6 +8,7 @@ import { AiButton } from "rift-ds/components/AiButton/AiButton";
 import { Button } from "rift-ds/components/Button/Button";
 import { preloadChatWidget, useChatWidget, useTakeoverViewport } from "rift-ds/chat";
 import { ASSISTANT_NAME } from "@/config/brand.generated";
+import BrandMark from "@/components/BrandMark/BrandMark";
 import ThemeToggle from "../ThemeToggle/ThemeToggle";
 import BrandSwitcher from "../BrandSwitcher/BrandSwitcher";
 import BackgroundSwitcher from "../BackgroundSwitcher/BackgroundSwitcher";
@@ -116,7 +117,7 @@ export default function MegaNav() {
     <AiButton
       className={styles.chatBtn}
       size="compact"
-      icon="forum"
+      icon={<BrandMark />}
       iconOnly
       label={`Ask ${ASSISTANT_NAME}`}
       // The chat's code loads on first open; this button is an opener too,
@@ -190,7 +191,7 @@ export default function MegaNav() {
         <div className={styles.drawerActions}>
           <AiButton
             className={styles.drawerCta}
-            icon="forum"
+            icon={<BrandMark />}
             label={`Ask ${ASSISTANT_NAME}`}
             onPointerEnter={preloadChatWidget}
             onFocus={preloadChatWidget}

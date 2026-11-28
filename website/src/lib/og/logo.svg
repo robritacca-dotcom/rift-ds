@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-48 -216 1200 312" role="img"><title>RIFT DS</title>
+  <defs>
+    <linearGradient id="chrome" gradientUnits="userSpaceOnUse" x1="0" y1="-168" x2="0" y2="0"><stop offset="0" stop-color="#7EAEDB"/><stop offset="0.22" stop-color="#93B4DF"/><stop offset="0.5" stop-color="#A5B8DF"/><stop offset="0.78" stop-color="#B3BDEA"/><stop offset="0.94" stop-color="#BACBF2"/><stop offset="1" stop-color="#9DBDE6"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2FAFF" stop-opacity="0.9"/><stop offset="0.3" stop-color="#F2FAFF" stop-opacity="0.2"/><stop offset="0.62" stop-color="#3E6FA8" stop-opacity="0"/><stop offset="1" stop-color="#3E6FA8" stop-opacity="0.6"/></linearGradient>
+    <linearGradient id="ribbon" gradientUnits="userSpaceOnUse" x1="552" y1="0" x2="1086" y2="0"><stop offset="0" stop-color="#19F3F5"/><stop offset="0.16" stop-color="#12FEF8"/><stop offset="0.66" stop-color="#16F4F6"/><stop offset="0.76" stop-color="#19C8E0"/><stop offset="0.87" stop-color="#2A7FD0" stop-opacity="0.45"/><stop offset="1" stop-color="#5B4FD0" stop-opacity="0"/></linearGradient>
+    <linearGradient id="fringe" gradientUnits="userSpaceOnUse" x1="622" y1="0" x2="962" y2="0"><stop offset="0" stop-color="#C7F089" stop-opacity="0"/><stop offset="0.08" stop-color="#F8DA2B"/><stop offset="0.33" stop-color="#F5C431"/><stop offset="0.42" stop-color="#F19D5F"/><stop offset="0.48" stop-color="#F96069"/><stop offset="0.56" stop-color="#FA5DA9"/><stop offset="0.68" stop-color="#F86FBD"/><stop offset="0.78" stop-color="#EE1E2D"/><stop offset="0.9" stop-color="#BE1029"/><stop offset="1" stop-color="#BE1029" stop-opacity="0"/></linearGradient>
+    <linearGradient id="hot" gradientUnits="userSpaceOnUse" x1="580" y1="0" x2="976" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="0.14" stop-color="#FFFFFF"/><stop offset="0.8" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+    <clipPath id="clip-r"><path d="M0 0L90.72 -168L381.72 -168L350.4 -110L281 -62L263 -62L375.84 0L265.7 0L116.32 -82.08L72 0ZM136.8 -120L271 -120L251.6 -96L123.84 -96Z" clip-rule="evenodd"/></clipPath><clipPath id="clip-i"><path d="M316 0L406.72 -168L478.72 -168L388 0Z" clip-rule="evenodd"/></clipPath><clipPath id="clip-ft"><path d="M412 0L502.72 -168L1051 -168L955 -120L877.8 -120L813 0L741 0L805.8 -120L548.8 -120L535.84 -96L696.4 -96L651.6 -48L509.92 -48L484 0Z" clip-rule="evenodd"/></clipPath><clipPath id="clip-shard"><path d="M405.52 12L451.5 12L387.16 46Z" clip-rule="evenodd"/></clipPath>
+    <path id="b-ribbon" d="M552 -121L640 -147C760 -147 860 -139.5 930 -138.5C972 -138 1004 -148 1051 -168L1074 -179C1040 -157 1006 -128.5 950 -127.5C880 -126.5 760 -129.5 640 -129C612 -128.8 580 -124 552 -121Z"/>
+    <path id="b-fringe" d="M622 -128.9C760 -129.6 880 -126.6 950 -127.5L962 -119.5C880 -116 800 -120.5 740 -123.4C700 -124.6 660 -124.4 640 -124.2Z"/>
+  </defs>
+  <g>
+  <g>
+    <path d="M316 0L406.72 -168L478.72 -168L388 0Z" fill="url(#chrome)" fill-rule="evenodd"/>
+    <path d="M316 0L406.72 -168L478.72 -168L388 0Z" fill="none" stroke="url(#edge)" stroke-width="3.2" clip-path="url(#clip-i)"/>
+    <path d="M412 0L502.72 -168L1051 -168L955 -120L877.8 -120L813 0L741 0L805.8 -120L548.8 -120L535.84 -96L696.4 -96L651.6 -48L509.92 -48L484 0Z" fill="url(#chrome)" fill-rule="evenodd"/>
+    <path d="M412 0L502.72 -168L1051 -168L955 -120L877.8 -120L813 0L741 0L805.8 -120L548.8 -120L535.84 -96L696.4 -96L651.6 -48L509.92 -48L484 0Z" fill="none" stroke="url(#edge)" stroke-width="3.2" clip-path="url(#clip-ft)"/>
+    <path d="M405.52 12L451.5 12L387.16 46Z" fill="url(#chrome)" fill-rule="evenodd"/>
+    <path d="M405.52 12L451.5 12L387.16 46Z" fill="none" stroke="url(#edge)" stroke-width="3.2" clip-path="url(#clip-shard)"/>
+    <path d="M0 0L90.72 -168L381.72 -168L350.4 -110L281 -62L263 -62L375.84 0L265.7 0L116.32 -82.08L72 0ZM136.8 -120L271 -120L251.6 -96L123.84 -96Z" fill="url(#chrome)" fill-rule="evenodd"/>
+    <path d="M0 0L90.72 -168L381.72 -168L350.4 -110L281 -62L263 -62L375.84 0L265.7 0L116.32 -82.08L72 0ZM136.8 -120L271 -120L251.6 -96L123.84 -96Z" fill="none" stroke="url(#edge)" stroke-width="3.2" clip-path="url(#clip-r)"/>
+  </g>
+  <path d="M847 0L885.88 -72L947.88 -72C973.88 -72 988.48 -62 978.76 -44L969.04 -26C960.4 -10 941 0 921 0ZM887.72 -18L907.16 -54L933.16 -54C945.16 -54 949.23 -49.5 945.18 -42L938.7 -30C934.65 -22.5 925.72 -18 917.72 -18ZM1101.18 -72L1027.68 -72C1009.68 -72 992.82 -63 985.8 -50L984.18 -47C977.7 -35 983.38 -27 1001.38 -27L1032.88 -27C1035.88 -27 1036.8 -25 1035.45 -22.5C1034.1 -20 1031.02 -18 1028.02 -18L976.52 -18L947.8 0L1026.8 0C1044.8 0 1061.66 -9 1068.68 -22L1070.3 -25C1076.78 -37 1071.1 -45 1053.1 -45L1021.6 -45C1018.6 -45 1017.68 -47 1019.03 -49.5C1020.38 -52 1023.46 -54 1026.46 -54L1077.46 -54Z" fill="#F7EFFF" fill-rule="evenodd"/>
+  </g>
+  <g>
+    <use href="#b-fringe" fill="url(#fringe)"/>
+    <use href="#b-ribbon" fill="url(#ribbon)"/>
+    <path d="M580 -130.5C690 -145 860 -138.6 976 -133.4C860 -129.4 700 -133 580 -130.5Z" fill="url(#hot)"/>
+  </g>
+</svg>

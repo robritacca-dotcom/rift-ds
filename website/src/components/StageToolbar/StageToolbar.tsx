@@ -102,10 +102,10 @@ export default function StageToolbar({
       <header className={styles.toolbar}>
       <div className={styles.trail}>
         <Link href="/" className={styles.logo} aria-label="Home">
-          {/* The inline mark, not the static file: its gradient reads the
-              live action tokens, so an immersive stage that re-themes the
+          {/* The inline mark, not the static file: its arms read the
+              live brand mark tokens, so an immersive stage that re-themes the
               page (the playground) re-themes the mark with it. */}
-          <BrandMark size={24} />
+          <BrandMark />
         </Link>
         {title && <span className={styles.title}>{title}</span>}
         {badge && <Badge label={badge} variant="info" />}

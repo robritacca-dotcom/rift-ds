@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><title>RIFT DS</title>
+  <defs>
+    <linearGradient id="f-line" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F2FFFE"/>
+      <stop offset="0.25" stop-color="#12FEF8"/>
+      <stop offset="0.65" stop-color="#19C8E0"/>
+      <stop offset="1" stop-color="#EF112D"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="#050B03"/>
+  <g transform="translate(2.4 2.2) scale(0.2833)">
+    <path d="M20.5 31L31.5 25L31.5 50.28L17.78 64L2.22 64L20.5 45.72ZM64.5 31L75.5 25L75.5 45.72L93.78 64L78.22 64L64.5 50.28Z" fill="#B3BDEA"/>
+    <path d="M42 11L54 5L54 85L42 91Z" fill="url(#f-line)"/>
+  </g>
+</svg>

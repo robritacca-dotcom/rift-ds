@@ -648,8 +648,9 @@ export default function GetStartedPage() {
               <CodeBlock code={SHADCN_SNIPPET} language="bash" showCopy onCopied={countInstall("shadcn")} />
               <h3 id="clone" className={styles.subheading}>The whole repo</h3>
               <p className={styles.sectionNote}>
-                Use this to run or fork the system itself. Everything is MIT licensed, this site
-                included, and one install brings up both Storybook and these docs.
+                Use this to run or fork the system itself. The package is MIT licensed; the
+                website&rsquo;s own code and pages are not, and a fork needs its own name and logo.
+                One install brings up both Storybook and these docs.
               </p>
               <CodeBlock code={CLONE_SNIPPET} language="bash" showCopy onCopied={countInstall("clone")} />
             </div>

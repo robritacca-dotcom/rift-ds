@@ -155,7 +155,7 @@ export default function FeedbackForm({ discordUrl }: { discordUrl: string }) {
         segments={KIND_SEGMENTS}
         value={kind}
         onValueChange={(value) => setKind(value as FeedbackKind)}
-        ariaLabel="What you're sending"
+        aria-label="What you're sending"
         fullWidth
       />
 

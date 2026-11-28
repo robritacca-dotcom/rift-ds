@@ -48,8 +48,9 @@ const SOCIAL_ICONS: Record<string, ReactNode> = {
 };
 
 /* The icon row skips GitHub (the Elsewhere column already links it) and
-   Email (the site publishes no direct contact channel; the repository is
-   the way to reach the project). */
+   Email (the site publishes no direct contact channel for the maintainer:
+   feedback goes through /feedback, and the repository is the way to reach
+   the project). */
 const socialIconProfiles = SOCIAL_PROFILES.filter(
   (profile) => profile.label in SOCIAL_ICONS
 );
@@ -154,7 +155,7 @@ export default function SiteFooter() {
 
       <div className={styles.bottomBar}>
         <p className={styles.bottomText}>
-          &copy; {new Date().getFullYear()} {BRAND_NAME} · MIT licensed
+          &copy; {new Date().getFullYear()} {BRAND_NAME} · Package MIT licensed
         </p>
         {/* The author credit. Its own row item rather than a third clause
             on the copyright line, so the name reads as a credit rather than

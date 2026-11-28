@@ -11,21 +11,11 @@
  * checks.
  *
  * The target set is deliberately concrete: prerendered pages are the .html
- * files Next wrote, not patterns derived from the app tree — so a link to
- * /writing/nonexistent-essay fails even though a [slug] pattern would have
- * matched it. Route handlers (route.ts) and public files are matched by
- * path, redirects by their source.
- *
- * The one exception is a dynamic [slug] route that renders on demand (ISR)
- * rather than prerendering: its real pages never land in the .html route
- * list, so its valid targets come from the registry that owns which slugs
- * exist. /writing/[slug] builds from the live Substack feed, which is
- * unreachable from CI's build — so generateStaticParams returns nothing and
- * NONE of the essays prerender there, even though every one is a live 200 via
- * ISR. We register the essay slugs from the committed essays.json registry
- * (the validated source of truth) so a link to a real essay resolves whether
- * or not it prerendered. This keeps the check's teeth: only registry slugs
- * are added, never the [slug] pattern, so /writing/<unknown> still fails.
+ * files Next wrote, not patterns derived from the app tree, so a link to a
+ * page that never built fails even where a [slug] pattern would have matched
+ * it. Route handlers (route.ts) and public files are matched by path,
+ * redirects by their source, and Next's metadata files (the icons, the share
+ * cards, the manifest) by the URL each is served at.
  */
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { SITE_URL } from './brand.mjs';
@@ -72,8 +62,10 @@ for (const file of walk(appSrcDir, (n) => n === 'route.ts' || n === 'route.tsx')
 /* Next's metadata file conventions become routes without a route.ts:
    app/icon.tsx serves /icon, app/manifest.ts serves /manifest.webmanifest,
    and so on. Registered under the URLs Next serves them at. A convention may
-   carry a number when a segment has several (icon1.png, icon2.svg), and a
-   static file (an image, not a .tsx) is also served under its own name. */
+   carry a number when a segment has several (icon1.png, icon2.svg). A
+   generated one (a .tsx or .ts) is served at its bare route; a static file
+   (an image) only under its own name with its extension, so a link to the
+   bare route of a static card or icon fails here as it would live. */
 const METADATA_ROUTES = {
   'favicon.ico': '/favicon.ico',
   icon: '/icon',
@@ -92,8 +84,8 @@ for (const file of walk(appSrcDir, (n) => Boolean(METADATA_BASE(n)))) {
   const name = file.split(sep).pop();
   const base = METADATA_BASE(name);
   const prefix = dir === '/' ? '' : dir;
-  targets.add(prefix + METADATA_ROUTES[base]);
   if (STATIC_METADATA.test(name)) targets.add(`${prefix}/${name}`);
+  else targets.add(prefix + METADATA_ROUTES[base]);
 }
 
 /* Files served from website/public, at their URL paths. */

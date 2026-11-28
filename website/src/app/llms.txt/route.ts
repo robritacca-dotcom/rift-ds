@@ -48,7 +48,7 @@ export function GET() {
     "",
     "> An open-source, AI-native design system built by Claude Code from published specs (CLAUDE.md, design.md, content-design.md) and shipped to npm as an open React component library, with the docs site it builds.",
     "",
-    `Designed and built by ${AUTHOR_NAME} (${AUTHOR_URL}), who writes the specs Claude Code builds from. MIT licensed.`,
+    `Designed and built by ${AUTHOR_NAME} (${AUTHOR_URL}), who writes the specs Claude Code builds from. The package is MIT licensed; the website and the Rift DS brand are not.`,
     "",
     `[${AGENT_STARTER_FILE}](${AGENT_STARTER_URL}) is the starter for a coding agent building with the package: the install, the setup, the rules and where to look things up, in one short file to save at a project root.`,
     "",

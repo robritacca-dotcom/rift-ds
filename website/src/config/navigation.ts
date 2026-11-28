@@ -589,10 +589,10 @@ export const TITLE_TEMPLATE = `%s · ${TITLE_SUFFIX}`;
  */
 export const SECTION_OG_IMAGE_SEGMENTS = ["/components", "/foundations"];
 
-/** The og:image for a page: its section's own card when one exists, else the root card. */
+/** The og:image for a page: its section's own card when one exists, else the root card. A section card is a generated route (opengraph-image.tsx); the root card is the brand kit's static file, served under its own name with the extension. */
 function ogImageForPath(path?: string): string {
   const section = SECTION_OG_IMAGE_SEGMENTS.find((s) => path?.startsWith(`${s}/`));
-  return `${section ?? ""}/opengraph-image`;
+  return section ? `${section}/opengraph-image` : "/opengraph-image.jpg";
 }
 
 /**

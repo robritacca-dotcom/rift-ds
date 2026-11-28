@@ -1118,7 +1118,7 @@ ${componentDocLines()}
 
 ### Author
 
-Designed and built by ${AUTHOR_NAME} (${AUTHOR_URL}), who writes the specs Claude Code builds from. The site footer credits the same person on every page. MIT licensed.`;
+Designed and built by ${AUTHOR_NAME} (${AUTHOR_URL}), who writes the specs Claude Code builds from. The site footer credits the same person on every page. The package is MIT licensed; the website and the Rift DS brand are not (website/LICENSE and TRADEMARKS.md in the repository).`;
 }
 
 /* ============================================================

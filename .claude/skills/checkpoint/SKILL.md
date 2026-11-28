@@ -15,9 +15,9 @@ Save the session's work-in-progress to a remote branch, then keep working on it.
 
 ## When invoked
 
-Use this skill when asked to save unfinished work — phrases like "checkpoint", "save my progress", "back this up", "push to the branch". When the work is finished and should go live, that's `ship`; to save and *stop* working on it, that's `park`.
+Use this skill when asked to save unfinished work — phrases like "checkpoint", "save my progress", "back this up", "push to the branch". When the work is finished and should go live, that's `send`; to save and *stop* working on it, that's `park`.
 
-**If asked to "merge and push"**: that's the retired ambiguous skill name, and it now maps onto more than one verb. Confirm the intended end state before doing anything: `ship` (merge into `main`, push, deploy), `checkpoint` (push the branch, keep working), or `land` (combine several pieces of pending work into a local `main`, pushing nothing).
+**If asked to "merge and push"**: that's the retired ambiguous skill name, and it now maps onto more than one verb. Confirm the intended end state before doing anything: `send` (merge into `main`, push, deploy), `checkpoint` (push the branch, keep working), or `land` (combine several pieces of pending work into a local `main`, pushing nothing).
 
 ## Instructions
 
@@ -27,7 +27,7 @@ Use this skill when asked to save unfinished work — phrases like "checkpoint",
 
 2. **Survey the tree**: run `git status --short` and classify every entry as in scope (this session's work) or out of scope (predates the session or wasn't part of the requested work). **Never run `git add -A`, `git add .`, or `git add` on a directory** — always add explicit file paths. Out-of-scope files stay out and are named in the report.
 
-3. **Quick check, not the full verify**: run `npm run lint`; if the session touched `website/`, also run `npm --prefix website run lint` (root ESLint ignores the website workspace, so the root lint alone carries no signal about website work). This is a backup, not a release — the full `verify` (several minutes) is `ship`'s job. **A lint failure does not block the push**: the whole point is that the work is saved even mid-mess. But flag any failure loudly in the report so it isn't a surprise at ship time.
+3. **Quick check, not the full verify**: run `npm run lint`; if the session touched `website/`, also run `npm --prefix website run lint` (root ESLint ignores the website workspace, so the root lint alone carries no signal about website work). This is a backup, not a release — the full `verify` (several minutes) is `send`'s job. **A lint failure does not block the push**: the whole point is that the work is saved even mid-mess. But flag any failure loudly in the report so it isn't a surprise at ship time.
 
 4. **Commit in the repo's conventional style** (`feat(scope):`, `fix(scope):`, `chore(scope):`, with a short why in the body) — checkpoint commits eventually reach `main` through a merge, so they are real history, not throwaways. One commit is fine if the work is one concern; split if it's clearly several.
 
@@ -37,7 +37,7 @@ Use this skill when asked to save unfinished work — phrases like "checkpoint",
    - The branch name and each commit (hash + subject)
    - Lint status, including any failure being flagged rather than fixed
    - Every file deliberately left out and why
-   - The closing line: work is backed up, session continues on the branch; say `ship` when it should go live, `park` to set it aside
+   - The closing line: work is backed up, session continues on the branch; say `send` when it should go live, `park` to set it aside
 
 ## Guardrails
 
@@ -45,4 +45,4 @@ Use this skill when asked to save unfinished work — phrases like "checkpoint",
 - Never force-push, never rewrite pushed history
 - Never commit `.env*` or anything credential-shaped — even if explicitly staged by mistake
 - If there is nothing in scope to commit, say so and stop — don't invent a commit
-- Never chain into `ship` automatically — going live is always a separate, explicit ask
+- Never chain into `send` automatically — going live is always a separate, explicit ask

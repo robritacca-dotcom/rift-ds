@@ -217,9 +217,9 @@ export default function AboutDsPage() {
               Claude Code drives the pipeline through{" "}
               <Link href="/skills" className={styles.inlineLink}>skills</Link>{" "}
               named for their end state. A change sits in one of four
-              states, and checkpoint, park, land, and ship move it between
-              them. Audit skills read and fix but never deploy; only ship
-              and super-ship, which runs a full drift audit first, reach
+              states, and checkpoint, park, land, and send move it between
+              them. Audit skills read and fix but never deploy; only send
+              and full-send, which runs a full drift audit first, reach
               production.
             </p>
             <ArchitectureMap

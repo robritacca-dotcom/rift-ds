@@ -13,11 +13,11 @@ metadata:
 
 The served-site checks in `verify` render at one desktop width, apart from the hydration smoke's phone pass, which catches only a page that scrolls sideways on its handful of routes, so an element that breaks on a phone or a tablet reaches no check. This skill closes that gap. `scripts/check-responsive-layout.mjs` loads every static route at every width step the breakpoint modules declare and measures the layout; this skill judges what it finds, fixes the real breaks, and reports. The script's doc block owns the routes, the width ladder, what each kind of finding means, its options, and the `ACCEPTED` list.
 
-**Never commit, push, or deploy.** Fixes land in the working tree for the owner to review, unless `super-ship` invoked this skill, in which case its rules on committing apply.
+**Never commit, push, or deploy.** Fixes land in the working tree for the owner to review, unless `full-send` invoked this skill, in which case its rules on committing apply.
 
 ## When invoked
 
-Run when asked to "run the responsive sweep", "check every page at every size", or QA the layout before a release, and as a step of `super-ship`. For one page or component, `visual-review` is faster.
+Run when asked to "run the responsive sweep", "check every page at every size", or QA the layout before a release, and as a step of `full-send`. For one page or component, `visual-review` is faster.
 
 ## What it can and cannot see
 

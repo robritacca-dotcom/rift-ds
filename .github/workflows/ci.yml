@@ -15,7 +15,7 @@ name: CI
 # static files cannot reach the package or Storybook, so the jobs and steps
 # marked `site-only` stand down for it too. The served-site sweeps still
 # run. scripts/site-only-change.mjs owns the allowlist and the reasoning;
-# `npm run verify:site` is the ship skill's quick local run for that path,
+# `npm run verify:site` is the send skill's quick local run for that path,
 # and it is deliberately lighter than this one.
 
 on:

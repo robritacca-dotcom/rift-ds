@@ -9,7 +9,7 @@ metadata:
 
 # dependency-advisory
 
-CI's library job runs `npm audit --audit-level=high --omit=dev`, which judges the shipped dependency tree against the registry's advisory feed rather than the code (dev-only tooling is outside the gate; the comment beside that step in `.github/workflows/ci.yml` records why). A new advisory can therefore turn `main` red with no change in the repo, and the response is the same small ritual every time. This skill is that ritual. **It ends with a verified local fix; making it live is `ship`'s job.**
+CI's library job runs `npm audit --audit-level=high --omit=dev`, which judges the shipped dependency tree against the registry's advisory feed rather than the code (dev-only tooling is outside the gate; the comment beside that step in `.github/workflows/ci.yml` records why). A new advisory can therefore turn `main` red with no change in the repo, and the response is the same small ritual every time. This skill is that ritual. **It ends with a verified local fix; making it live is `send`'s job.**
 
 ## When invoked
 
@@ -19,7 +19,7 @@ Run when CI's audit step fails, when `npm audit` locally reports a high or criti
 
 - **Fix the advisory, nothing else.** No opportunistic upgrades of unrelated packages; a dependency refresh is its own change. A fix that rides along with other work hides the one line a reviewer needs to see.
 - **Never `npm audit fix --force`.** It takes semver-major bumps without asking. A fix that needs a major is a decision for the owner, not a flag.
-- **Never push, merge, or deploy.** Hand off to `ship` at the end.
+- **Never push, merge, or deploy.** Hand off to `send` at the end.
 
 ## Instructions
 
@@ -63,4 +63,4 @@ A patched transitive dependency can still change behaviour, and the site build e
 
 ### 6. Commit and hand off
 
-Commit only the manifest and lockfile changes (and, when the bump was to `harfbuzzjs` or `wawoff2`, the site icon font the next chain run re-cuts with them: `scripts/generate-site-icons.mjs` owns why) as `chore(deps): <what was bumped> for the <package> advisory`, naming the advisory id, its severity, why it reached this repo, and whether the change was lockfile only. Then hand off: **saying `ship` makes it live.** Report the advisory, the route taken, the `npm ls` and audit results, and the verify result.
+Commit only the manifest and lockfile changes (and, when the bump was to `harfbuzzjs` or `wawoff2`, the site icon font the next chain run re-cuts with them: `scripts/generate-site-icons.mjs` owns why) as `chore(deps): <what was bumped> for the <package> advisory`, naming the advisory id, its severity, why it reached this repo, and whether the change was lockfile only. Then hand off: **saying `send` makes it live.** Report the advisory, the route taken, the `npm ls` and audit results, and the verify result.

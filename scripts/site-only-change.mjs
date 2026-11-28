@@ -18,7 +18,7 @@
  *   library's lint and type check with them (the library is untouched by
  *   definition). It keeps the whole validate-registry chain, the website's
  *   lint and build, the built-HTML checks and the hydration smoke. That is
- *   the `ship` skill's quick tier: CI still runs the two sweeps after the
+ *   the `send` skill's quick tier: CI still runs the two sweeps after the
  *   push, beside the deploy, so a break only they catch shows up minutes
  *   after it is live rather than before. The skill's triage step owns the
  *   judgement of when that trade is acceptable; this file owns only the
@@ -35,7 +35,7 @@
  *   exits 1 with the offending paths when the change is not site-only, so
  *   the lighter run cannot stand in for a change that needs the full one.
  *
- *   `--triage` (used by the ship skill): prints the lightest tier the
+ *   `--triage` (used by the send skill): prints the lightest tier the
  *   changed paths allow (`labs`, `site` or `full`), each changed file with
  *   its line counts, and every path that forced the full tier. It always
  *   exits 0: it reports, and the skill decides.
@@ -116,7 +116,7 @@ const MUST_BE_FULL = [
   'website/src/data/component-sizes.json',
   'website/public/schema/components.json',
   '.github/workflows/ci.yml',
-  '.claude/skills/ship/SKILL.md',
+  '.claude/skills/send/SKILL.md',
   'design.md',
 ];
 const MUST_BE_SITE = [

@@ -803,6 +803,6 @@
   {"step": "validate-keyboard-patterns", "check": "a pattern no table defines", "file": "src/components/registry.json", "find": "\"pattern\": \"splitter\"", "replace": "\"pattern\": \"splitterr\"", "expect": "is not a pattern in keyboard-patterns.json"},
   {"step": "validate-keyboard-patterns", "check": "a row the story never asserts", "file": "src/components/keyboard-patterns.json", "find": "\"id\": \"collapse\"", "replace": "\"id\": \"collapsed\"", "expect": "never reports this row as asserted"},
   {"step": "validate-keyboard-patterns", "check": "an unclassified component", "file": "src/components/registry.json", "find": ",\n      \"keys\": { \"by\": \"platform\", \"note\": \"A native date input: the browser owns its keys and its picker.\" }", "replace": "", "expect": "DateInput: unclassified"},
-  {"step": "validate-skills-registry", "check": "a repo skill the skills CLI can see", "file": ".claude/skills/ship/SKILL.md", "find": "metadata:\n  internal: true\n", "replace": "", "expect": "Repo skills visible to"},
+  {"step": "validate-skills-registry", "check": "a repo skill the skills CLI can see", "file": ".claude/skills/send/SKILL.md", "find": "metadata:\n  internal: true\n", "replace": "", "expect": "Repo skills visible to"},
   {"step": "validate-skills-registry", "check": "skills.sh.json names another folder", "file": "skills.sh.json", "find": "./website/public/skill", "replace": "./website/public/skills", "expect": "skills.sh.json must exist at the repo root"}
 ]

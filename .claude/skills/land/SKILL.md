@@ -15,15 +15,15 @@ Resolve **all** the pending work in the repo in one pass. Some of it is finished
 
 The end state: a local, unpushed `main` carrying the work that was worth keeping and passing `npm run verify`, with everything discarded archived to a recoverable tag and every branch and worktree that no longer earns its place gone.
 
-One of the shipping verbs (CLAUDE.md's Shipping vocabulary owns the roster). `ship` makes one line of work live, `checkpoint` saves it, `park` shelves it; `land` is the one that runs when several of them have piled up and it is no longer obvious what is worth shipping.
+One of the shipping verbs (CLAUDE.md's Shipping vocabulary owns the roster). `send` makes one line of work live, `checkpoint` saves it, `park` shelves it; `land` is the one that runs when several of them have piled up and it is no longer obvious what is worth shipping.
 
 ## When invoked
 
 Use this skill when pending work has accumulated and needs sorting out — phrases like "land the work", "combine my branches", "clean up the branches", "what's worth shipping". It is the right skill whether the work arrived from parallel sessions, from experiments that were parked and forgotten, or from a working tree that drifted.
 
-**If asked to "merge and push"**: that's the retired ambiguous skill name, and it now maps onto more than one verb. Confirm the intended end state before doing anything: `ship` (merge into `main`, push, deploy), `checkpoint` (push the branch, keep working), or `land` (combine several pieces of pending work into a local `main`, pushing nothing).
+**If asked to "merge and push"**: that's the retired ambiguous skill name, and it now maps onto more than one verb. Confirm the intended end state before doing anything: `send` (merge into `main`, push, deploy), `checkpoint` (push the branch, keep working), or `land` (combine several pieces of pending work into a local `main`, pushing nothing).
 
-**It never pushes and never deploys.** Landing is local, deliberately: a batch of accumulated work reaching the live site (`SITE_URL` in `scripts/brand.mjs` is the authority) is a decision, not a side effect of tidying up. When `main` is landed and green, `ship` takes it live.
+**It never pushes and never deploys.** Landing is local, deliberately: a batch of accumulated work reaching the live site (`SITE_URL` in `scripts/brand.mjs` is the authority) is a decision, not a side effect of tidying up. When `main` is landed and green, `send` takes it live.
 
 ## Instructions
 
@@ -124,7 +124,7 @@ The default is that **nothing lands and nothing is deleted until it is named**. 
 
 If predicted conflicts make the order matter, recommend one: fewest conflicts first, so the hardest merge happens against the most complete `main` and gets resolved once.
 
-**Mixed candidates.** When a branch is partly worth landing, offer to land a subset by `git cherry-pick <sha>` rather than forcing all-or-nothing, and archive the full branch before deleting the remainder. This is the one place cherry-picking is sanctioned; `ship` bans it because there it means dodging a merge, which is a different act from deliberately selecting commits.
+**Mixed candidates.** When a branch is partly worth landing, offer to land a subset by `git cherry-pick <sha>` rather than forcing all-or-nothing, and archive the full branch before deleting the remainder. This is the one place cherry-picking is sanctioned; `send` bans it because there it means dodging a merge, which is a different act from deliberately selecting commits.
 
 ### 6. Land what lands
 
@@ -150,7 +150,7 @@ Uncommitted piles that were approved for landing get committed on `main` in the 
 
 Landed work can make a sentence elsewhere in the repo false, and no validator can see it. This runs before the verify so its fixes are covered by the same green run.
 
-`land` has an exact anchor for the scope, which `ship`'s equivalent check does not — it works from "this session's diff", while here everything landed in this run is one range:
+`land` has an exact anchor for the scope, which `send`'s equivalent check does not — it works from "this session's diff", while here everything landed in this run is one range:
 
 ```bash
 git diff --name-only <pre-land-sha>..main
@@ -210,11 +210,11 @@ For every candidate marked **Keep**: change nothing. No commits, no deletions, n
 - Prose the landed work invalidated, and the fix — or explicitly that nothing drifted
 - The `npm run verify` result and the pre-land SHA as the unwind handle
 - Branches and worktrees removed, local and remote
-- Closing line: `main` carries unpushed commits and nothing deployed. Say `ship` to take it live, or leave it local.
+- Closing line: `main` carries unpushed commits and nothing deployed. Say `send` to take it live, or leave it local.
 
 ## Guardrails
 
-- **Never push work, ever** — not `main`, not a branch. The one outward-facing action is step 9's deletion of an already-archived remote branch. This skill ends local. Deploying is `ship`, always a separate ask
+- **Never push work, ever** — not `main`, not a branch. The one outward-facing action is step 9's deletion of an already-archived remote branch. This skill ends local. Deploying is `send`, always a separate ask
 - **Never delete anything that was not archived first.** No `-D`, no remote deletion, no worktree removal without a tag already written
 - Never remove a worktree with uncommitted changes, and never reach for `--force`, `git reset --hard`, or `git checkout -f` inside a worktree this session did not create. Those changes are the only copy, and another session may still be writing them
 - Never land, commit, or delete anything not explicitly approved, and never read "clean up" as blanket permission to delete

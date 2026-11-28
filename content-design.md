@@ -60,7 +60,7 @@ Each surface has its own shape. The full standard for a surface lives in one pla
 | `design.md` spec sections | None | Bold BEM class opener, then prose and tables | Specs state rules, not sales points | `design.md` |
 | Skill `displayDescription` + `invoke` frontmatter, and the category labels and descriptions in `.claude/skills/registry.json` | None | 1–3 factual sentences; invoke phrases are short imperative fragments; a category is a one-word label and one or two sentences on what its skills have in common; a recurring skill states plainly how it runs today, never a schedule nothing keeps | Both render on the public /skills page (descriptions as card copy, invoke phrases as chips); describe what it does, not how clever it is | This file |
 | Release notes | "You" allowed | What's new, what breaks, how to install | Written for a consumer, not a maintainer | `.claude/skills/release/SKILL.md` |
-| Commit bodies | None | 1–3 sentences of why | The diff shows what; the body explains why | `.claude/skills/ship/SKILL.md` |
+| Commit bodies | None | 1–3 sentences of why | The diff shows what; the body explains why | `.claude/skills/send/SKILL.md` |
 | Audit and loop reports | None | Findings in plain English | The reader is a designer, not an analyst | The invoking skill |
 | UI microcopy (labels, empty states, errors) | Imperative | A few words | Describe the next action, not the current state | Microcopy section below |
 | Site background menu rows (`website/src/data/site-backgrounds.json` — the header menu's title and subtitle per background) | None | A one-word name and one verbless fragment, no full stop | Name what the background is, never sell it; the row reads at a glance beside the theme menu's rows | This file + the site-backgrounds validator |

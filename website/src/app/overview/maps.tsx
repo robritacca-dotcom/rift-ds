@@ -128,12 +128,12 @@ export const pipelineMap: ArchMap = {
   ],
 };
 
-/** Four states a change can be in; the ship skills are the transitions between them. */
+/** Four states a change can be in; the shipping skills are the transitions between them. */
 export const operatorsMap: ArchMap = {
   id: "operators",
   title: "The operator layer",
   label:
-    "Audit skills read the repo and the live site and produce branch work; the ship skills checkpoint, park, land, ship and super-ship move a change between four states: working tree, branches, main, and live.",
+    "Audit skills read the repo and the live site and produce branch work; the shipping skills checkpoint, park, land, send and full-send move a change between four states: working tree, branches, main, and live.",
   width: 1920,
   height: 920,
   nodes: [
@@ -152,8 +152,8 @@ export const operatorsMap: ArchMap = {
     { id: "checkpoint", from: "working-tree", to: "branches", label: "checkpoint · save, keep working", bend: -60 },
     { id: "park", from: "working-tree", to: "branches", label: "park · save, back to a clean main", bend: 110 },
     { id: "land", from: "branches", to: "main", label: "land · triage all, merge local, never push", bend: -60 },
-    { id: "ship", from: "main", to: "live", label: "ship · push, watch CI, prove it live", bend: -60 },
-    { id: "super-ship", from: "working-tree", to: "live", fromSide: "bottom", toSide: "bottom", label: "super-ship · drift-audit first, then ship the lot", kind: "accent", bend: 260 },
+    { id: "send", from: "main", to: "live", label: "send · push, watch CI, prove it live", bend: -60 },
+    { id: "full-send", from: "working-tree", to: "live", fromSide: "bottom", toSide: "bottom", label: "full-send · drift-audit first, then ship the lot", kind: "accent", bend: 260 },
   ],
 };
 

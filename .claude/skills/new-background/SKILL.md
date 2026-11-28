@@ -40,7 +40,7 @@ Read the owners before changing anything; this skill holds no copy of their fact
 
 5. **Re-shoot what shows it.** The playground's template stills (`scripts/capture-template-thumbnails.mjs`) if a template's ground changed, and the README banner (`scripts/capture-readme-banner.mjs`) if the home page's first screen did. Both are by-hand refreshes with no generator, by design; CLAUDE.md's Screenshot surfaces entry owns that rule.
 
-6. **Finish.** `npm run validate-registry`, then the `ship` skill, which also offers the visual review for a background change.
+6. **Finish.** `npm run validate-registry`, then the `send` skill, which also offers the visual review for a background change.
 
 ## Guardrails
 

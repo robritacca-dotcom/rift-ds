@@ -3,7 +3,7 @@
 # without a deploy — ISR regenerates pages at runtime, which is exactly how
 # the 2026-09-06 blank-site outage appeared on a deployment that had shipped
 # green. A failed run emails the workflow's last committer (GitHub's default
-# for scheduled failures); the fix path is the same as ship's step 8 — treat
+# for scheduled failures); the fix path is the same as send's step 8 — treat
 # it as an active outage.
 #
 # GitHub pauses cron workflows after 60 days without repo activity; a push

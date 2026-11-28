@@ -1,23 +1,23 @@
 ---
-name: ship
-description: Make finished work live on the deployed site (SITE_URL in scripts/brand.mjs is the authority). Triage the change, run the verify its tier needs (the full one unless the change is confined to the site or to labs and plainly safe), commit, merge branch work into main when needed, push, watch CI go green, then prove the deployed site actually renders with the live hydration smoke. Use when asked to ship it, make it live, push to main, or deploy this. If asked to "merge and push" (a retired skill name), confirm the intended end state — ship, checkpoint, or land — before acting.
+name: send
+description: Make finished work live on the deployed site (SITE_URL in scripts/brand.mjs is the authority). Triage the change, run the verify its tier needs (the full one unless the change is confined to the site or to labs and plainly safe), commit, merge branch work into main when needed, push, watch CI go green, then prove the deployed site actually renders with the live hydration smoke. Use when asked to send it, ship it, make it live, push to main, or deploy this. If asked to "merge and push" (a retired skill name), confirm the intended end state — send, checkpoint, or land — before acting.
 icon: publish
 displayDescription: "Makes finished work live on the deployed site. Surveys the tree so unrelated files never get swept into a commit, triages the change from its paths and its diff, runs the verify that tier needs before anything is committed (the full local verify mirroring CI, or a quicker run when the change is confined to the site and plainly safe), merges branch work into main when needed, pushes, confirms the CI run goes green, then loads the deployed site in a real browser to prove it renders (a deploy is not done at HTTP 200), and reports exactly what deployed."
-invoke: ["ship it","make it live","push to main","deploy this"]
+invoke: ["send it","ship it","make it live","push to main","deploy this"]
 category: ship
 metadata:
   internal: true
 ---
 
-# ship
+# send
 
 Make finished work live on the live site (`SITE_URL` in `scripts/brand.mjs` is the authority for where that is) — triaged and verified green first, no unrelated files swept in, a clear report after. The end state is always the same: the work is on `main`, pushed, and deployed.
 
 ## When invoked
 
-Use this skill when asked to make completed work live — phrases like "ship it", "make it live", "push to main", "deploy this". This skill always ends with a deploy; to save progress without deploying, that's `checkpoint` (or `park` to also return to main).
+Use this skill when asked to make completed work live — phrases like "send it", "ship it", "make it live", "push to main", "deploy this". This skill always ends with a deploy; to save progress without deploying, that's `checkpoint` (or `park` to also return to main).
 
-**If asked to "merge and push"**: that's the retired ambiguous skill name, and it now maps onto more than one verb. Confirm the intended end state before doing anything: `ship` (merge into `main`, push, deploy), `checkpoint` (push the branch, keep working), or `land` (combine several pieces of pending work into a local `main`, pushing nothing).
+**If asked to "merge and push"**: that's the retired ambiguous skill name, and it now maps onto more than one verb. Confirm the intended end state before doing anything: `send` (merge into `main`, push, deploy), `checkpoint` (push the branch, keep working), or `land` (combine several pieces of pending work into a local `main`, pushing nothing).
 
 ## Instructions
 
@@ -48,7 +48,7 @@ Use this skill when asked to make completed work live — phrases like "ship it"
 
    A change that stays at the lighter tier is one like a retuned value in a site registry, a spacing or position tweak in a page's CSS, a copy edit, or a swapped image: presentational, small, and readable in full.
 
-   **c. Say the verdict in two or three lines before running anything**: what changed, the tier, and for a lighter tier what is skipped and why this change cannot reach it. Then proceed without asking. The owner can stop it, and "ship full" (or any ask for the full verify) forces `full` whatever the triage says.
+   **c. Say the verdict in two or three lines before running anything**: what changed, the tier, and for a lighter tier what is skipped and why this change cannot reach it. Then proceed without asking. The owner can stop it, and any ask for the full verify forces `full` whatever the triage says.
 
    **d. Run that tier's verify**:
    ```bash

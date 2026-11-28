@@ -17,7 +17,7 @@
  *     mismatch (time-, random-, and environment-dependent renders).
  *
  *   node scripts/smoke-hydration.mjs <production origin — SITE_URL in scripts/brand.mjs>
- *     Checks a live origin. The `ship` skill runs this against production
+ *     Checks a live origin. The `send` skill runs this against production
  *     after every deploy, because the outage's trigger (Vercel's internal
  *     pathname during the root route's ISR regeneration) exists only there —
  *     no local run can reproduce it, so the live site must be looked at.

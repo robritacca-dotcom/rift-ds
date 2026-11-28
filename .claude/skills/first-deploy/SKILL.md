@@ -10,7 +10,7 @@ metadata:
 
 # first-deploy
 
-The one-time sequence from a repo that builds green to a site, package, and monitoring that exist in public. Once every box here is ticked, this skill is history — the `ship` and `release` skills own everything recurring.
+The one-time sequence from a repo that builds green to a site, package, and monitoring that exist in public. Once every box here is ticked, this skill is history — the `send` and `release` skills own everything recurring.
 
 ## When invoked
 
@@ -32,7 +32,7 @@ The Vercel project serves `SITE_URL`, Storybook serves `STORYBOOK_URL` (both in 
 
 ### 2. Monitoring wakes up — DONE
 
-The cron in `.github/workflows/uptime.yml` runs on schedule against production, and the "inoperable until first deploy" notes in `ship` are retired.
+The cron in `.github/workflows/uptime.yml` runs on schedule against production, and the "inoperable until first deploy" notes in `send` are retired.
 
 ### 3. The package exists — DONE
 

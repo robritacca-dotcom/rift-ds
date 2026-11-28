@@ -1235,6 +1235,43 @@
           "label": "Are all the props in Figma?"
         }
       ]
+    },
+    "/feedback": {
+      "title": "Feedback",
+      "text": "A form for feedback or a request about any components, templates or the site, with the Discord for a conversation instead.",
+      "chips": [
+        {
+          "id": "kept",
+          "label": "What happens to my note?",
+          "prompt": "What happens to feedback I send from this page, and how long is it kept?"
+        }
+      ],
+      "starters": [
+        {
+          "id": "kept",
+          "label": "How long is feedback kept?"
+        },
+        {
+          "id": "email",
+          "label": "Do I have to leave an email?"
+        },
+        {
+          "id": "several",
+          "label": "Can I name several components?"
+        },
+        {
+          "id": "request",
+          "label": "How do I request a component?"
+        },
+        {
+          "id": "discord",
+          "label": "Is there a Discord?"
+        },
+        {
+          "id": "read",
+          "label": "Who reads my feedback?"
+        }
+      ]
     }
   },
   "essays": {}

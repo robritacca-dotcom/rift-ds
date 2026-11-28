@@ -5,6 +5,7 @@
  * can be pointed here as it gets touched.
  */
 import {
+  DISCORD_URL,
   FIGMA_URL,
   NPM_URL,
   REPOSITORY_URL,
@@ -39,4 +40,5 @@ export const PROJECT_LINKS: ExternalLink[] = [
   { label: "npm", href: NPM_URL },
   { label: "Storybook", href: STORYBOOK_URL },
   ...(SHOW_FIGMA_LINKS ? [{ label: "Figma community", href: FIGMA_URL }] : []),
+  { label: "Discord", href: DISCORD_URL },
 ];

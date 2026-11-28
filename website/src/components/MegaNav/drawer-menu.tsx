@@ -5,8 +5,8 @@ import type { DrillMenuEntry, DrillMenuItem } from "rift-ds/components/DrillMenu
 import type { SiteHeaderDrawerItem } from "rift-ds/components/SiteHeader/SiteHeader";
 import { componentsSidebarGroups, type MegaItem } from "@/config/navigation";
 import { SHOW_FIGMA_LINKS } from "@/config/social";
-import { AUTHOR_NAME, AUTHOR_URL, FIGMA_URL, NPM_URL, REPOSITORY_URL, STORYBOOK_URL } from "@/config/brand.generated";
-import { AuthorMarkIcon, FigmaIcon, GitHubIcon, NpmIcon, StorybookIcon } from "@/components/BrandIcons/BrandIcons";
+import { AUTHOR_NAME, AUTHOR_URL, DISCORD_URL, FIGMA_URL, NPM_URL, REPOSITORY_URL, STORYBOOK_URL } from "@/config/brand.generated";
+import { AuthorMarkIcon, DiscordIcon, FigmaIcon, GitHubIcon, NpmIcon, StorybookIcon } from "@/components/BrandIcons/BrandIcons";
 import { themeSegments, useThemeSetting } from "@/components/ThemeToggle/ThemeToggle";
 import { themeTiles } from "@/lib/theme/theme-tiles.generated";
 import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
@@ -37,7 +37,7 @@ const mark = (glyph: React.ReactNode) => <span className={styles.drawerMark}>{gl
 
 /**
  * Where the system lives off-site, in the order a phone visitor wants it:
- * the repo, the package, the kit and the stories before the agent tooling
+ * the repo, the package, the kit, the stories and the Discord before the agent tooling
  * and the registry, then the author. The landing page's link row
  * and the footer's credit, given the room a full-screen menu has.
  */
@@ -48,6 +48,7 @@ const RESOURCES: DrillMenuItem[] = [
     ? [{ label: "Figma kit", description: "Every component, drawn", href: FIGMA_URL, icon: mark(<FigmaIcon />), external: true }]
     : []),
   { label: "Storybook", description: "Every component's stories", href: STORYBOOK_URL, icon: mark(<StorybookIcon />), external: true },
+  { label: "Discord", description: "Questions, ideas and what you build", href: DISCORD_URL, icon: mark(<DiscordIcon />), external: true },
   { label: "MCP endpoint", description: "Connect a coding agent", href: "/api/mcp", icon: "hub" },
   { label: "AGENTS.md", description: "The agent starter file", href: "/AGENTS.md", icon: "description" },
   { label: "shadcn registry", description: "Add components with the shadcn CLI", href: "/docs/get-started#shadcn-registry", icon: "terminal" },

@@ -1,0 +1,113 @@
+/* ============================================
+   FEEDBACK PAGE
+   Standalone page in the privacy page's centred column: a heading, the form
+   on one raised card, and two quiet notes under it.
+   ============================================ */
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-1000);
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+  /* No top offset of its own: the site frame's top gap puts the h1 at the
+     same height as every other page's */
+  padding: 0 var(--padding-400) var(--gap-2000);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-400);
+  align-items: center;
+  text-align: center;
+}
+
+.title {
+  font-family: var(--font-display-2-family);
+  font-size: var(--font-display-2-size);
+  font-weight: var(--font-display-2-weight);
+  line-height: var(--font-display-2-line-height);
+  letter-spacing: var(--font-display-2-letter-spacing);
+  color: var(--color-text-display);
+  margin: 0;
+}
+
+.subtitle {
+  font-family: var(--font-sub-display-family);
+  font-size: var(--font-sub-display-size);
+  font-weight: var(--font-sub-display-weight);
+  line-height: var(--font-sub-display-line-height);
+  letter-spacing: var(--font-sub-display-letter-spacing);
+  color: var(--color-text-display);
+  margin: 0;
+}
+
+.card {
+  width: 100%;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+}
+
+/* Field leaves its layout to the consumer: the same column the inputs draw. */
+.ratingField {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-200);
+}
+
+.contactRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--gap-400);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Off-screen rather than display: none, which some bots read as a sign to
+   skip the field. */
+.honeypot {
+  position: absolute;
+  inset-inline-start: -10000px;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-200);
+  text-align: center;
+}
+
+.note {
+  margin: 0;
+  font-family: var(--font-paragraph-family);
+  font-size: var(--font-paragraph-size);
+  line-height: var(--font-paragraph-line-height);
+  color: var(--color-text-secondary);
+}
+
+.note a,
+.form a {
+  color: var(--color-action-primary-bg);
+  font-weight: var(--font-paragraph-emphasis-weight);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  transition: text-decoration-color var(--motion-duration-base) var(--motion-ease-standard);
+}
+
+.note a:hover,
+.form a:hover {
+  text-decoration-color: currentColor;
+}

@@ -1,0 +1,6 @@
+/* Why a send failed, under the note it was sending, so the reader still sees what Send will post. */
+.error {
+  display: block;
+  margin-block-start: var(--gap-100);
+  color: var(--color-status-error-text);
+}

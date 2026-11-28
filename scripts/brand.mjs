@@ -96,6 +96,9 @@ export const SITE_URL = 'https://rift-ds.com';
 /** The source repository. */
 export const REPOSITORY_URL = 'https://github.com/robritacca-dotcom/rift-ds';
 
+/** The community Discord server's invite link. */
+export const DISCORD_URL = 'https://discord.gg/vyPeaCdmnP';
+
 /** The deployed Storybook (its own Vercel project, built from main). */
 export const STORYBOOK_URL = 'https://storybook.rift-ds.com';
 

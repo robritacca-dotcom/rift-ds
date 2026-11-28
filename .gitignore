@@ -63,6 +63,9 @@ evals/merchant-chat/runs/
 # Chat-quality loop local reports (never committed — they quote visitor questions)
 evals/chat/loop-reports/
 
+# Feedback-review loop local reports (never committed: they quote visitors)
+feedback-reports/
+
 # Local working notes — not for the public repo
 notes/
 

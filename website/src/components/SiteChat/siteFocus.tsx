@@ -73,12 +73,17 @@ function screenState() {
   };
 }
 
-/** The request's context: the page, the highlight when there is one, and the screen around them. */
-export function siteContextString(path: string | null, focus: SiteFocus | null) {
+/**
+ * The request's context: the page, the highlight when there is one, the
+ * screen around them, and a feedback card's receipt on the one message its
+ * Send makes (checked by the route, lib/feedback-receipt.ts).
+ */
+export function siteContextString(path: string | null, focus: SiteFocus | null, feedback?: string | null) {
   const screen = screenState();
-  if (!focus) return JSON.stringify({ path, screen });
+  const receipt = feedback ? { feedback } : {};
+  if (!focus) return JSON.stringify({ path, screen, ...receipt });
   const { text, kind, source, heading, around, column, row } = focus;
-  return JSON.stringify({ path, highlight: { text, kind, source, heading, around, column, row }, screen });
+  return JSON.stringify({ path, highlight: { text, kind, source, heading, around, column, row }, screen, ...receipt });
 }
 
 /* The prop a props-table cell names, as Component.prop. */

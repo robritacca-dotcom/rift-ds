@@ -39,6 +39,7 @@
 
 import { sanitisePath, sanitiseSelection, selectionLines, type ChatSelection } from "rift-ds/chat/server";
 import type { ChatTransportMessage } from "rift-ds/chat";
+import { verifyFeedbackReceipt, type FeedbackReceipt } from "@/lib/feedback-receipt";
 import { tokenRegistry } from "rift-ds/tokens/registry";
 import { THEME_IDS, tokenValue } from "rift-ds/tokens/values";
 import { componentApi } from "@/data/component-api.generated";
@@ -69,6 +70,8 @@ interface SiteContext {
   path: string | null;
   highlight?: ChatSelection;
   screen?: ScreenState;
+  /** Present only on the message a feedback card's Send made, from its checked receipt. */
+  feedback?: FeedbackReceipt;
 }
 
 /* Markup the corpus writes and a rendered page does not, then case and spacing. */
@@ -116,7 +119,7 @@ export function sanitiseSiteContext(value: unknown): string | null {
     const path = sanitisePath(value);
     return path ? JSON.stringify({ path }) : null;
   }
-  let raw: { path?: unknown; highlight?: unknown; screen?: unknown };
+  let raw: { path?: unknown; highlight?: unknown; screen?: unknown; feedback?: unknown };
   try {
     raw = JSON.parse(value);
   } catch {
@@ -127,7 +130,9 @@ export function sanitiseSiteContext(value: unknown): string | null {
   if (highlight) context.highlight = highlight;
   const screen = sanitiseScreen(raw?.screen);
   if (screen) context.screen = screen;
-  return context.path || context.highlight ? JSON.stringify(context) : null;
+  const feedback = verifyFeedbackReceipt(raw?.feedback);
+  if (feedback) context.feedback = feedback;
+  return context.path || context.highlight || context.feedback ? JSON.stringify(context) : null;
 }
 
 /* The library components each page draws, from the dependency graph's page → component edges. */
@@ -333,10 +338,26 @@ const SCREEN_PREAMBLE =
   "This section is what they are looking at, from the site's own data. Answer about it directly, as someone looking at the same screen: when they say this, here, that or it, they mean something on it. " +
   "Never tell them you cannot see their screen. The one thing this cannot tell you is what they did in a live demo since the page loaded (a toggle, a picked state); when that matters, say which state you are describing.";
 
+/**
+ * Whether this message was a feedback card's Send, from the receipt the
+ * feedback route signed when it stored the note: the one fact a typed "send
+ * it" can never supply (lib/feedback-receipt.ts). Absent on every other
+ * message; the draft tool's description tells the model what that means.
+ */
+function feedbackLines(feedback: FeedbackReceipt | undefined): string[] {
+  if (!feedback) return [];
+  return [
+    "# Feedback sent",
+    `The visitor's latest message is their press of Send on the feedback card you drafted, and the ${feedback.kind} is sent: the site stored it and confirmed it with a signed receipt, so this is certain. ` +
+      "Reply with one sentence saying it is sent to the site's author and thanking them, then carry on. Never say it still needs sending, that you cannot send it, or that they should press Send, and do not draft it again.",
+    "",
+  ];
+}
+
 /** The trailing system block for a checked context: the visitor's screen, the pages they named, then what they highlighted. */
 export function siteContextBlock(context: string, conversation?: { messages: readonly ChatTransportMessage[] }): string | null {
-  const { path, highlight, screen } = JSON.parse(context) as SiteContext;
-  const lines = ["# The visitor's screen", SCREEN_PREAMBLE];
+  const { path, highlight, screen, feedback } = JSON.parse(context) as SiteContext;
+  const lines = [...feedbackLines(feedback), "# The visitor's screen", SCREEN_PREAMBLE];
   if (path) {
     lines.push("", `## The page: ${path}`, ...(pageScreenLines(path) ?? ["The site publishes nothing about this page beyond its path."]));
   }

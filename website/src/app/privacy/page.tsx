@@ -74,6 +74,22 @@ export default function PrivacyPage() {
         </div>
 
         <div className={`${styles.section} animate-in animate-delay-3`}>
+          <h2 className={styles.sectionTitle}>Feedback</h2>
+          <p className={styles.body}>
+            The feedback page keeps what you send, and so does the site
+            chat when it drafts a note for you and you press Send on it: whether it is feedback or
+            a request, the components and templates you picked, your message,
+            and your star rating, name and email if you give them. It carries the same
+            scrambled stand-in for your network address the chat uses, so
+            abuse can be spotted. The site&apos;s author reads every note and
+            uses Claude, Anthropic&apos;s model, to sort and summarise them,
+            so the notes are sent to Anthropic for that. An email is used
+            only to reply to that note, never added to a list. Everything is
+            deleted within a year.
+          </p>
+        </div>
+
+        <div className={`${styles.section} animate-in animate-delay-3`}>
           <h2 className={styles.sectionTitle}>Registry downloads</h2>
           <p className={styles.body}>
             When a tool fetches a component from the shadcn registry, the
@@ -90,9 +106,9 @@ export default function PrivacyPage() {
           <h2 className={styles.sectionTitle}>What this site does not do</h2>
           <p className={styles.body}>
             No accounts. No advertising. Nothing is sold or shared for
-            marketing. The only data collected is the analytics, the chat logs
-            and the registry tally above, and all three are used only to run
-            and improve the site. The
+            marketing. The only data collected is the analytics, the chat logs,
+            the feedback and the registry tally above, and all of it is used
+            only to run and improve the site. The
             machine-readable endpoint at /api/mcp stores nothing: it reads
             published data and answers. An image or a DESIGN.md you drop on
             the playground never leaves your browser: it is read there to

@@ -20,6 +20,7 @@ import styles from "./SiteFooter.module.css";
    to it. It is a text file, not a page, so it is a plain anchor (`file`). */
 const siteLinks = [
   { href: "/", label: "Home" },
+  { href: "/feedback", label: "Feedback" },
   { href: "/privacy", label: "Privacy" },
   { href: "/llms.txt", label: "For agents", file: true },
 ];

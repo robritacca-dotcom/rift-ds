@@ -677,6 +677,9 @@ export const pageScreens: Record<string, PageScreen> = {
   "/docs/shaders": {
     "section": "Site pages"
   },
+  "/feedback": {
+    "section": "Site pages"
+  },
   "/foundations": {
     "section": "Site pages"
   },

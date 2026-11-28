@@ -10,6 +10,7 @@ export const BIN_NAME: string = "rift-ds";
 export const BRAND_NAME: string = "Rift DS";
 export const BRAND_SHORT: string = "Rift";
 export const BRAND_TAGLINE: string = "The open-source, AI-native design system";
+export const DISCORD_URL: string = "https://discord.gg/vyPeaCdmnP";
 export const FIGMA_FILE_URL: string = "https://www.figma.com/design/CkhwrFylqmbc0dI123ll6h/Rift-DS";
 export const FIGMA_URL: string = "https://www.figma.com/community/file/1701820123445795117";
 export const GA_ID: string = "G-Y279CKE2RL";

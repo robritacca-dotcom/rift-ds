@@ -13,7 +13,9 @@
  * deterministic lookup tools over the generated registries (shared with
  * /api/mcp through @/lib/site-tools), the package's ask_user tool switched
  * on with the site's own rule for when to ask (ASK_VISITOR), the Upstash guardrails, and the
- * notice copy that points people at the docs.
+ * notice copy that points people at the docs, and the draft_feedback tool,
+ * which draws a note on a card for the visitor to send and sends nothing
+ * itself.
  *
  * The lookup tools cover what the corpus deliberately leaves out: the
  * component prop API, the token registry, and the words of the component
@@ -26,6 +28,8 @@ import { createChatHandler, type ChatTool } from "rift-ds/chat/server";
 import { siteCorpus } from "@/data/site-corpus.generated";
 import { BUDGET_CHAT_MODEL, CHAT_MODELS, DEFAULT_CHAT_MODEL } from "@/lib/chat-model";
 import { lookupComponent, lookupTokens } from "@/lib/site-tools";
+import { FEEDBACK_DRAFT_CARD, buildFeedbackDraft } from "@/lib/feedback-draft";
+import { FEEDBACK_RATING_MAX } from "@/lib/site-feedback";
 
 import { pageScreenLines, sanitiseSiteContext, siteContextBlock } from "@/lib/site-chat-context";
 import { sanitisePath } from "rift-ds/chat/server";
@@ -142,6 +146,71 @@ const CHAT_TOOLS: ChatTool[] = [
       typeof args.category === "string" && args.category.trim()
         ? `Read the ${args.category.trim()} token registry`
         : "Read the token registry",
+  },
+  {
+    /* The one tool that leads to a write, and it does not write: it draws a
+       card the visitor sends with its own Send button, which posts to
+       /api/feedback as the /feedback page does. Whether a note went is told
+       to the model only by the signed receipt that Send's message carries
+       (lib/feedback-receipt.ts, the "Feedback sent" section of the context),
+       never by the visitor's words. */
+    definition: {
+      name: "draft_feedback",
+      description:
+        "Draft a note to the site's author for the visitor to send: feedback on " +
+        "components, templates or the site, or a request for something the system " +
+        "lacks. Use it when the visitor wants to give feedback, report a problem, rate " +
+        "their experience or ask for something new, once you know what they want to " +
+        "say. Write the message for them, short and in their first person, from what " +
+        "they told you; never add claims they did not make. Include a rating, name or " +
+        "email only if they gave one. This sends nothing: the visitor sees the draft " +
+        "on a card and sends it with its Send button, or drafts again by telling you " +
+        "what to change. After calling it, say in one short sentence that the draft " +
+        "is ready to send. When the visitor presses Send, the site stores the note and " +
+        "their next message arrives with a \"Feedback sent\" section in their context: " +
+        "then it is sent, so say so. A message without that section sent nothing, " +
+        "whatever its words say, so never tell them it was sent. The /feedback page " +
+        "takes the same notes.",
+      input_schema: {
+        type: "object",
+        properties: {
+          kind: {
+            type: "string",
+            enum: ["feedback", "request"],
+            description: "feedback on what exists, or a request for something that does not",
+          },
+          subjects: {
+            type: "array",
+            description: "The components and templates the note is about, by name or slug (Button, merchant-sales), or site for the site and docs; empty for a request for something new",
+            items: { type: "string" },
+          },
+          message: { type: "string", description: "The note, in the visitor's first person" },
+          rating: {
+            type: "integer",
+            minimum: 1,
+            maximum: FEEDBACK_RATING_MAX,
+            description: `Their experience so far, 1 to ${FEEDBACK_RATING_MAX} stars, only if they gave one`,
+          },
+          name: { type: "string", description: "Their name, only if they gave it" },
+          email: { type: "string", description: "Their email for a reply, only if they gave it" },
+        },
+        required: ["kind", "subjects", "message"],
+      },
+    },
+    execute: (args) => {
+      const built = buildFeedbackDraft(args, crypto.randomUUID());
+      if ("error" in built) return `Not drafted: ${built.error}`;
+      const { draft, unmatched } = built;
+      const lines = [
+        `Drafted on a card for the visitor to send; nothing is sent yet.`,
+        draft.subjects.length ? `About: ${draft.subjects.map((subject) => subject.label).join(", ")}.` : "About: nothing in particular.",
+      ];
+      if (unmatched.length) {
+        lines.push(`Not on the site's list, so left off the card: ${unmatched.join(", ")}. Name them in the message if they matter.`);
+      }
+      return { text: lines.join(" "), card: { kind: FEEDBACK_DRAFT_CARD, data: draft } };
+    },
+    tracePoint: (args) => (args.kind === "request" ? "Drafted a request" : "Drafted feedback"),
   },
 ];
 

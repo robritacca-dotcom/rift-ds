@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation";
 import { SplitButton } from "rift-ds/components/SplitButton/SplitButton";
 import { ToastProvider, useToast } from "rift-ds/components/Toast/Toast";
 import { SITE_EVENTS, trackEvent } from "@/lib/analytics";
-import { FIGMA_URL, NPM_URL, REPOSITORY_URL } from "@/config/brand.generated";
+import { DISCORD_URL, FIGMA_URL, NPM_URL, REPOSITORY_URL } from "@/config/brand.generated";
 import { SHOW_FIGMA_LINKS } from "@/config/social";
-import { FigmaIcon, GitHubIcon, NpmIcon } from "@/components/BrandIcons/BrandIcons";
+import { DiscordIcon, FigmaIcon, GitHubIcon, NpmIcon } from "@/components/BrandIcons/BrandIcons";
 import styles from "./GetStartedSplit.module.css";
 
 /** The agent starter, served from website/public. */
@@ -23,7 +23,7 @@ const openExternal = (url: string) => () => window.open(url, "_blank", "noopener
  * menu copies the agent starter for a coding agent, then links to the MCP
  * endpoint's page and to where
  * the system lives off-site: the npm package, the repo and, while the
- * site links to Figma, the Figma kit. Without a clipboard
+ * site links to Figma, the Figma kit, then the community Discord. Without a clipboard
  * (or on a failed fetch) the file opens in a new tab instead. A copy
  * confirms itself with a toast; the stack portals to the body and sits
  * bottom-centre, clear of the chat launcher in the corner.
@@ -82,6 +82,7 @@ function GetStartedSplitButton({ onNavigate }: GetStartedSplitProps) {
         ...(SHOW_FIGMA_LINKS
           ? [{ label: "Figma kit", iconRight: "open_in_new", icon: <span className={styles.mark} aria-hidden="true"><FigmaIcon /></span>, onClick: openExternal(FIGMA_URL) }]
           : []),
+        { label: "Discord", iconRight: "open_in_new", icon: <span className={styles.mark} aria-hidden="true"><DiscordIcon /></span>, onClick: openExternal(DISCORD_URL) },
       ]}
     />
   );

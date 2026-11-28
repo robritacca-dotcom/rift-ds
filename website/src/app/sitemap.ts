@@ -75,6 +75,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticRoutes = [
     "",
     "/privacy",
+    "/feedback",
     "/playground",
     "/graph",
     ...docsSidebarLinks.map((l) => l.href),

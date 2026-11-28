@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import {
   ChatProvider,
   type ChatArtifactRenderers,
@@ -10,6 +10,10 @@ import {
   type ThreadsOptions,
 } from "rift-ds/chat";
 import { FALLBACK_FOLLOWUPS } from "@/lib/chat-followups";
+import type { FeedbackDraft } from "@/lib/feedback-draft";
+import { FEEDBACK_DRAFT_CARD } from "@/lib/feedback-draft-kind";
+import { deferComponent } from "rift-ds/behaviors/deferComponent";
+import { takeFeedbackReceipt } from "./feedbackReceipt";
 import { SiteFocusProvider, siteContextString, useSiteFocus } from "./siteFocus";
 
 /**
@@ -27,6 +31,9 @@ import { SiteFocusProvider, siteContextString, useSiteFocus } from "./siteFocus"
  * playground and the chat home template) mount their own with a
  * scripted transport.
  *
+ * The live chat can draft a feedback note on a card (FeedbackDraftCard),
+ * which the visitor sends to /api/feedback themselves.
+ *
  * The live chat follows what the visitor highlights on the page
  * (SiteFocusProvider in ./siteFocus), sent with each question beside the
  * path; a staged chat, with its own transport, follows nothing.
@@ -43,7 +50,7 @@ export function SiteChatProvider({
   transport?: ChatTransport;
   /** The seat the panel opens in. The site docks right; the playground's stage card is a floating one. */
   defaultPlacement?: ChatPlacement;
-  /** Draws a scripted transport's cards; the live route sends none. */
+  /** Draws a scripted transport's cards; the live route's one card, a feedback draft, is always drawn. */
   renderers?: ChatCardRenderers;
   /** Draws a scripted transport's live artifacts; the live route sends none. */
   artifactRenderers?: ChatArtifactRenderers;
@@ -58,7 +65,7 @@ export function SiteChatProvider({
       followups="/api/chat/followups"
       feedback="/api/chat/feedback"
       fallbackFollowups={FALLBACK_FOLLOWUPS}
-      renderers={renderers}
+      renderers={transport ? renderers : LIVE_RENDERERS}
       artifactRenderers={artifactRenderers}
       threads={threads}
       defaultPlacement={defaultPlacement}
@@ -69,13 +76,34 @@ export function SiteChatProvider({
   return transport ? provider : <SiteFocusProvider>{provider}</SiteFocusProvider>;
 }
 
-/* The package's provider, sending the page and the highlight as the request's context. */
+/* The live route's one card: a feedback note the chat drafted, for the
+   visitor to send. A closed panel costs nothing: the provider mounts on every
+   page, so the card (and the ActionCard it draws) loads only when a reply
+   first carries one. */
+const DeferredFeedbackDraftCard = deferComponent<FeedbackDraft>(() =>
+  import("./FeedbackDraftCard").then((module) => module.FeedbackDraftCard),
+);
+
+const LIVE_RENDERERS: ChatCardRenderers = {
+  [FEEDBACK_DRAFT_CARD]: (data: unknown) => (
+    <Suspense fallback={null}>
+      <DeferredFeedbackDraftCard.Component {...(data as FeedbackDraft)} />
+    </Suspense>
+  ),
+};
+
+/* The package's provider, sending the page and the highlight as the request's
+   context, and, on the one message a feedback card's Send makes, the receipt
+   that proves the note was stored. */
 function FocusedChatProvider(props: ComponentProps<typeof ChatProvider>) {
   const { focus } = useSiteFocus();
   const latest = useRef(focus);
   useEffect(() => {
     latest.current = focus;
   }, [focus]);
-  const getContext = useCallback(() => siteContextString(window.location.pathname, latest.current), []);
+  const getContext = useCallback(
+    () => siteContextString(window.location.pathname, latest.current, takeFeedbackReceipt()),
+    [],
+  );
   return <ChatProvider {...props} getContext={getContext} />;
 }

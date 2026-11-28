@@ -79,6 +79,7 @@
     "prebuild": "npm run validate-registry",
     "graph": "node scripts/generate-dependency-graph.mjs",
     "registry-downloads": "node scripts/registry-downloads.mjs",
+    "feedback": "node scripts/site-feedback.mjs",
     "build": "tsc -b",
     "lint": "eslint .",
     "test": "vitest run",

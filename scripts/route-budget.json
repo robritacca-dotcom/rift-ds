@@ -150,7 +150,8 @@
       "html": 66000
     },
     "/skills": {
-      "html": 181000
+      "html": 181000,
+      "js": 459000
     },
     "/templates/analytics": {
       "js": 706000,

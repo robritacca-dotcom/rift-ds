@@ -341,7 +341,7 @@ Stated at the level of **token roles**: which colour, radius, typeface or shadow
 - **One face per family role, one weight per tier.** Heading and body faces chain through `--font-family-heading` and `--font-family-body`; which weight each tier carries is the theme's call.
 - **The logo and each type tier can take a tone apart from the action colour**; a display or heading rule never uses the primary text colour (`scripts/validate-tier-colours.mjs`).
 - **The primary-action token is reserved for actions**, or it stops meaning "click here".
-- **Shape is a per-element-type token, never a per-instance choice.** Change the token, not the component.
+- **Shape is a per-element-type token, never a per-instance choice.** Change the token, not the component. The one departure: a mark (an avatar, a logo, an icon or pixel tile) can be drawn as a true circle through the shared `--ds-mark-radius` hook, by its own `round` or a table's `roundMarks`; design.md's Border Radius Scale owns it.
 - **Five status roles** (`info`, `positive`, `warning`, `error`, `neutral`), shared through the `--color-status-*` set.
 - **Depth is token-owned**: surfaces separate through the container ramp, and the only shadows are the elevation tokens.
 - **Platform fidelity is the one sanctioned departure** from the type and depth rules: the iOS and Android variants of the mobile navigation components, under the `platform` directive category.

@@ -65,6 +65,13 @@ type TableOwnProps = {
    */
   frameless?: boolean;
   /**
+   * Draws every mark in the cells (an Avatar, an AvatarGroup, an Icon tile,
+   * a PixelAvatar tile, a logo) as a true circle whatever the theme's radius,
+   * through the shared mark hook, `--ds-mark-radius`. A wide picture is not a
+   * mark and keeps its corners.
+   */
+  roundMarks?: boolean;
+  /**
    * With `frameless`, makes the first column the row's outer control: a
    * 40px column, its content centred, that sits inside the tile's start and
    * shows on hover, on keyboard focus, when checked, or while any row is
@@ -105,6 +112,7 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
       bordered = false,
       columnDividers = false,
       frameless = false,
+      roundMarks = false,
       outerControl = false,
       caption,
       captionHidden = false,
@@ -128,6 +136,7 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
       columnDividers && !frameless ? `${baseClass}--column-dividers` : '',
       frameless ? `${baseClass}--frameless` : '',
       outer ? `${baseClass}--outer-control` : '',
+      roundMarks ? `${baseClass}--round-marks` : '',
       className,
     ]
       .filter(Boolean)

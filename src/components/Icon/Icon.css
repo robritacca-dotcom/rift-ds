@@ -48,8 +48,13 @@
 .ds-icon--tile {
   width: var(--control-height-default);
   height: var(--control-height-default);
-  border-radius: var(--radius-pill);
+  border-radius: var(--ds-mark-radius, var(--radius-pill));
   background-color: var(--color-icon-bg);
+}
+
+/* Round: the shared mark hook at a true circle, as Avatar's `round`. */
+.ds-icon--round {
+  --ds-mark-radius: 50%;
 }
 
 /* On the tile's fill the default glyph takes the primary text colour, the

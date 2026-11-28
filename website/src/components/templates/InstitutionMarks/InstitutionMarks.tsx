@@ -2,7 +2,8 @@ import React from "react";
 import styles from "./InstitutionMarks.module.css";
 
 /* Invented banks for the money templates: a plausible name and a corporate
-   mark of one or two flat colours on a round tile, drawn so a screen can
+   mark of one or two flat colours on a tile at the theme's pill radius (or
+   a true circle with `round`), drawn so a screen can
    show a household's banks without naming or drawing a real one. The
    colours are each mark's own, not theme roles: a bank's mark is fixed art,
    an off-token exception like PublisherMarks' brand colours. Each glyph is
@@ -45,22 +46,25 @@ export const INSTITUTION_MARKS = {
 
 export type InstitutionMarkId = keyof typeof INSTITUTION_MARKS;
 
-/** An invented bank's mark on its round tile, named for assistive technology unless `decorative`. */
+/** An invented bank's mark on its tile, named for assistive technology unless `decorative`. */
 export function InstitutionMark({
   id,
   decorative = false,
+  round = false,
   className,
 }: {
   id: InstitutionMarkId;
   /** Hide the mark from assistive technology when its name is written beside it. */
   decorative?: boolean;
+  /** A true circle whatever the theme's radius, as Avatar's `round`; without it the tile follows the theme's pill, unless a table's `roundMarks` rounds it. */
+  round?: boolean;
   className?: string;
 }) {
   const mark = INSTITUTION_MARKS[id];
   const { scale, cx, cy } = mark.fit;
   return (
     <span
-      className={[styles.mark, className].filter(Boolean).join(" ")}
+      className={[styles.mark, round && styles.round, className].filter(Boolean).join(" ")}
       style={{ background: mark.bg }}
     >
       <svg

@@ -78,8 +78,14 @@
 
 .ds-pixel-avatar--tile {
   padding: calc(var(--icon-size) / 16);
-  border-radius: var(--radius-200);
+  /* The shared mark hook: `round` or a container's `roundMarks`. */
+  border-radius: var(--ds-mark-radius, var(--radius-200));
   background-color: color-mix(in srgb, var(--ds-pixel-avatar-ink) 16%, transparent);
+}
+
+/* Round: the shared mark hook at a true circle, as Avatar's `round`. */
+.ds-pixel-avatar--round {
+  --ds-mark-radius: 50%;
 }
 
 } /* @layer rift.components */

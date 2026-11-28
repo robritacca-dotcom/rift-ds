@@ -143,7 +143,8 @@
   width: var(--icon-size-600);
   height: var(--icon-size-600);
   overflow: hidden;
-  border-radius: var(--radius-200);
+  /* The shared mark hook: a container's `roundMarks` rounds it. */
+  border-radius: var(--ds-mark-radius, var(--radius-200));
   background-color: var(--color-bg-container-secondary);
   color: var(--color-text-secondary);
   transition: background-color var(--motion-duration-base) var(--motion-ease-standard);

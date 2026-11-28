@@ -17,6 +17,7 @@ const meta = {
       control: 'select',
       options: ['sm', 'md', 'lg'],
     },
+    round: { control: 'boolean' },
     status: {
       control: 'select',
       options: [undefined, 'online', 'away', 'offline', 'busy'],
@@ -77,6 +78,18 @@ export const Square: Story = {
       <Avatar shape="square" size="sm" name="Northwind Trading" />
       <Avatar shape="square" name="Harbor Freight Lines" />
       <Avatar shape="square" size="lg" aria-label="Unnamed organisation" />
+    </div>
+  ),
+};
+
+/** A true circle whatever the theme's radius, for a person or an organisation. Pick a theme that squares the pill off to see it hold. */
+export const Round: Story = {
+  render: () => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+      <Avatar round src={demoAvatar3} alt="Jane Doe" />
+      <Avatar round name="Jane Doe" />
+      <Avatar round shape="square" name="Northwind Trading" />
+      <Avatar round shape="square" aria-label="Unnamed organisation" />
     </div>
   ),
 };

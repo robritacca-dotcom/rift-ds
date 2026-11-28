@@ -55,7 +55,8 @@
   height: var(--icon-size-500);
   /* Concentric with the pill: its radius less the inset between them. A
      squared theme squares the badge with it. */
-  border-radius: calc(var(--radius-pill) - var(--ds-source-chip-inset));
+  /* The shared mark hook: a container's `roundMarks` rounds it. */
+  border-radius: var(--ds-mark-radius, calc(var(--radius-pill) - var(--ds-source-chip-inset)));
   /* A solid inverse disc, so the numeral carries the weight a logo's
      full-colour disc does: dark on light in dark mode, light on dark in
      light mode. It holds through hover and press — the pill's wash moves

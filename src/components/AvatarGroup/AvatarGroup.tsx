@@ -15,6 +15,12 @@ type AvatarGroupOwnProps = {
    */
   size?: 'sm' | 'md' | 'lg';
   /**
+   * Draw every avatar in the stack, its ring and the overflow counter as a
+   * true circle whatever the theme's radius, through the shared mark hook
+   * (`--ds-mark-radius`) the avatars read.
+   */
+  round?: boolean;
+  /**
    * Accessible label for the overflow counter. Defaults to "N more" (for
    * example "4 more"), with N the number of hidden avatars. Pass a function
    * given that count to localise or add context, e.g.
@@ -39,10 +45,10 @@ export interface AvatarGroupProps
  * legible on any surface.
  */
 export const AvatarGroup = React.forwardRef<HTMLDivElement, AvatarGroupProps>(
-  ({ children, max = 5, size = 'md', overflowLabel, className = '', ...rest }, ref) => {
+  ({ children, max = 5, size = 'md', round = false, overflowLabel, className = '', ...rest }, ref) => {
     const baseClass = 'ds-avatar-group';
 
-    const classes = [baseClass, `${baseClass}--${size}`, className]
+    const classes = [baseClass, `${baseClass}--${size}`, round ? `${baseClass}--round` : '', className]
       .filter(Boolean)
       .join(' ');
 

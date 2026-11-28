@@ -1,3 +1,4 @@
+import type React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { Badge } from '../Badge/Badge';
@@ -6,6 +7,10 @@ import { Button } from '../Button/Button';
 import { IconButton } from '../IconButton/IconButton';
 import { Input } from '../Input/Input';
 import { Checkbox } from '../Checkbox/Checkbox';
+import { Avatar } from '../Avatar/Avatar';
+import { AvatarGroup } from '../AvatarGroup/AvatarGroup';
+import { Icon } from '../Icon/Icon';
+import { PixelAvatar } from '../PixelAvatar/PixelAvatar';
 import '../../fonts/material-symbols.css';
 
 const meta = {
@@ -195,6 +200,63 @@ export const WithIcons: Story = {
         },
       },
     ],
+  },
+};
+
+const markCell = (mark: React.ReactNode, text: string) => (
+  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+    {mark}
+    {text}
+  </span>
+);
+
+/**
+ * `roundMarks` draws every mark in the cells as a true circle whatever the
+ * theme's radius: avatars of a person and an organisation, an icon tile and a
+ * pixel tile alike. Pick a theme that squares its pill off to see it hold.
+ */
+export const RoundMarks: Story = {
+  args: {
+    roundMarks: true,
+    columns: [
+      { key: 'account', header: 'Account', width: '45%' },
+      { key: 'owners', header: 'Owners' },
+    ],
+    rows: [
+      {
+        id: '1',
+        cells: {
+          account: markCell(<Avatar shape="square" size="sm" name="Northwind Trading" aria-label="" aria-hidden />, 'Operating account'),
+          owners: (
+            <AvatarGroup size="sm" aria-label="Owners">
+              <Avatar name="Ada Lovelace" />
+              <Avatar name="Grace Hopper" />
+            </AvatarGroup>
+          ),
+        },
+      },
+      {
+        id: '2',
+        cells: {
+          account: markCell(<Icon name="home" tile size="500" />, 'Property'),
+          owners: markCell(<Avatar size="sm" name="Alan Turing" alt="" aria-hidden />, 'Alan Turing'),
+        },
+      },
+      {
+        id: '3',
+        cells: {
+          account: markCell(<PixelAvatar name="Side project" variant="tile" />, 'Side project'),
+          owners: markCell(<Avatar size="sm" name="Katherine Johnson" alt="" aria-hidden />, 'Katherine Johnson'),
+        },
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const marks = canvasElement.querySelectorAll('.ds-avatar, .ds-icon--tile, .ds-pixel-avatar--tile, .ds-avatar-group__item');
+    await expect(marks.length).toBeGreaterThan(0);
+    for (const mark of marks) {
+      await expect(getComputedStyle(mark).borderTopLeftRadius).toBe('50%');
+    }
   },
 };
 

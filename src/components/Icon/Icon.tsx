@@ -17,6 +17,8 @@ type IconOwnProps = {
   label?: string;
   /** Sets the glyph on a round tile of the icon fill, the mark at the head of a stat card or a list row. */
   tile?: boolean;
+  /** With `tile`, draws the tile as a true circle whatever the theme's radius. A container's `roundMarks` (Table, DataTable) does the same for every tile inside it. */
+  round?: boolean;
   /** Additional CSS classes */
   className?: string;
 };
@@ -35,6 +37,7 @@ export function Icon({
   filled = false,
   label,
   tile = false,
+  round = false,
   className = '',
   style,
   ref,
@@ -46,6 +49,7 @@ export function Icon({
     `ds-icon--${tone}`,
     filled ? 'ds-icon--filled' : '',
     tile ? 'ds-icon--tile' : '',
+    tile && round ? 'ds-icon--round' : '',
     className,
   ]
     .filter(Boolean)

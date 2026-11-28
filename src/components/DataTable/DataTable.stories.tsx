@@ -5,6 +5,7 @@ import { DataTable, periodColumns, totalOf, type DataTableColumn, type DataTable
 import { Button } from '../Button/Button';
 import { Badge } from '../Badge/Badge';
 import { TableToolbar } from '../TableToolbar/TableToolbar';
+import { Avatar } from '../Avatar/Avatar';
 
 const statusVariant = {
   Shipped: 'positive',
@@ -55,6 +56,7 @@ const meta = {
       options: ['default', 'compact'],
     },
     striped: { control: 'boolean' },
+    roundMarks: { control: 'boolean' },
     selectable: { control: 'boolean' },
     searchable: { control: 'boolean' },
   },
@@ -70,6 +72,34 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   args: {},
+};
+
+/** `roundMarks` draws every mark in the table as a true circle whatever the theme's radius, as Table's does. */
+export const RoundMarks: Story = {
+  args: {
+    roundMarks: true,
+    columns: [
+      {
+        key: 'name',
+        header: 'Customer',
+        sortable: true,
+        render: (row) => (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <Avatar size="sm" name={String(row.values.name)} alt="" aria-hidden />
+            {String(row.values.name)}
+          </span>
+        ),
+      },
+      ...columns.slice(1),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const marks = canvasElement.querySelectorAll('.ds-avatar');
+    await expect(marks.length).toBeGreaterThan(0);
+    for (const mark of marks) {
+      await expect(getComputedStyle(mark).borderTopLeftRadius).toBe('50%');
+    }
+  },
 };
 
 export const FullyWired: Story = {

@@ -12,7 +12,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-pill); /* 999px */
+  /* --ds-mark-radius is the shared mark hook: `round`, or a container's
+     `roundMarks`, sets it to a circle; unset, the avatar keeps its token. */
+  border-radius: var(--ds-mark-radius, var(--radius-pill)); /* 999px */
   background-color: var(--color-bg-container-secondary);
   flex-shrink: 0;
 }
@@ -41,9 +43,8 @@
    A logo is fitted whole, never cropped to the box.
    ============================================ */
 
-.ds-avatar--square,
-.ds-avatar--square .ds-avatar__image {
-  border-radius: var(--radius-300);
+.ds-avatar--square {
+  border-radius: var(--ds-mark-radius, var(--radius-300));
 }
 
 .ds-avatar--square .ds-avatar__image {
@@ -59,7 +60,19 @@
   height: 100%;
   object-fit: cover;
   display: block;
-  border-radius: var(--radius-pill);
+  border-radius: inherit;
+}
+
+/* ============================================
+   ROUND
+   A true circle whatever the theme's radius, on either shape: a theme may
+   square the pill off, and a circle is geometry, not a step on the radius
+   scale. It sets the shared mark hook, so a container's `roundMarks` and
+   an avatar's own `round` are the same rule.
+   ============================================ */
+
+.ds-avatar--round {
+  --ds-mark-radius: 50%;
 }
 
 /* ============================================

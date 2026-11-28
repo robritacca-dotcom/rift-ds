@@ -37,6 +37,13 @@
   color: var(--color-text-primary);
 }
 
+/* Round marks: the shared mark hook at a true circle, so every Avatar,
+   Icon tile, PixelAvatar tile and logo in the table draws round whatever
+   the theme's radius. */
+.ds-table--round-marks {
+  --ds-mark-radius: 50%;
+}
+
 /* The plain table clips its own rounded corners. The bordered table does
    not: its wrapper is the scroll container and clips for it, which leaves
    the table itself free of overflow so sticky headers and pinned columns can

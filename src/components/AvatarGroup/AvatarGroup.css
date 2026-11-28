@@ -22,12 +22,19 @@
 .ds-avatar-group__item {
   position: relative;
   display: inline-flex;
-  border-radius: var(--radius-pill);
+  border-radius: var(--ds-mark-radius, var(--radius-pill));
   box-shadow: 0 0 0 var(--border-050) var(--color-bg-page-primary);
 }
 
 .ds-avatar-group__item + .ds-avatar-group__item {
   margin-inline-start: calc(var(--gap-200) * -1);
+}
+
+/* Round: sets the shared mark hook, so the avatars, their rings and the
+   counter all draw a true circle whatever the theme's radius. */
+
+.ds-avatar-group--round {
+  --ds-mark-radius: 50%;
 }
 
 /* Overflow counter */

@@ -840,6 +840,13 @@ type DataTableOwnProps<R extends DataTableRow = DataTableRow> = {
    */
   frameless?: boolean;
   /**
+   * Draws every mark in the table (an Avatar, an AvatarGroup, an Icon tile,
+   * a PixelAvatar tile, a logo) as a true circle whatever the theme's radius,
+   * through the shared mark hook, `--ds-mark-radius`, as Table's `roundMarks`
+   * does. A wide picture is not a mark and keeps its corners.
+   */
+  roundMarks?: boolean;
+  /**
    * With `frameless`, hangs the first utility column (the row grip of
    * `reorderableRows`, else the checkbox of `selectable`) as the row's outer
    * control: inside the tile's start, showing on hover, on keyboard focus,
@@ -1029,6 +1036,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   columnLabels,
   columnDividers = false,
   frameless: framelessProp = false,
+  roundMarks = false,
   outerControl = false,
   cellText = 'wrap',
   rowActions,
@@ -3686,7 +3694,14 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   ));
 
   const hasChrome = searchable || Boolean(toolbar);
-  const classes = [baseClass, refreshing ? `${baseClass}--refreshing` : '', className].filter(Boolean).join(' ');
+  const classes = [
+    baseClass,
+    refreshing ? `${baseClass}--refreshing` : '',
+    roundMarks ? `${baseClass}--round-marks` : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
   const tableClasses = [
     'ds-table',
     `ds-table--${size}`,

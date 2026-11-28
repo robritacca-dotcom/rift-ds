@@ -29,6 +29,13 @@
   width: 100%;
 }
 
+/* Round marks: the shared mark hook at a true circle, so every Avatar,
+   Icon tile, PixelAvatar tile and logo in the table draws round whatever
+   the theme's radius. */
+.ds-data-table--round-marks {
+  --ds-mark-radius: 50%;
+}
+
 /* ============================================
    TOOLBAR
    ============================================ */

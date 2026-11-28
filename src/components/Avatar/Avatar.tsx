@@ -17,6 +17,8 @@ type AvatarOwnProps = {
   size?: 'sm' | 'md' | 'lg';
   /** `circle` for a person; `square` for an organisation (a company, a bank, a vendor, an integration): rounded corners on the radius scale, a logo fitted whole rather than cropped, and a building glyph when there is no image or name. */
   shape?: 'circle' | 'square';
+  /** Draw a true circle whatever the theme's radius, for either shape. Without it a `circle` follows the theme's pill radius, which a theme may square off, and a `square` keeps its rounded corners. A container's `roundMarks` (Table, DataTable) does the same for every avatar inside it. */
+  round?: boolean;
   /**
    * Which of the six fills the initials sit on. Picked from the name when
    * unset, so a person keeps one colour everywhere; `neutral` keeps the
@@ -50,6 +52,7 @@ export const Avatar = React.forwardRef<HTMLSpanElement, AvatarProps>(
       name,
       size = 'md',
       shape = 'circle',
+      round = false,
       fill,
       status,
       statusLabel,
@@ -68,7 +71,7 @@ export const Avatar = React.forwardRef<HTMLSpanElement, AvatarProps>(
     const fillIndex = name?.trim() && fill !== 'neutral' ? (fill ?? avatarFill(name.trim())) : null;
     const fillClass = fillIndex ? `${baseClass}--fill-${fillIndex}` : '';
 
-    const classes = [baseClass, sizeClass, shape === 'square' ? `${baseClass}--square` : '', fillClass, className]
+    const classes = [baseClass, sizeClass, shape === 'square' ? `${baseClass}--square` : '', round ? `${baseClass}--round` : '', fillClass, className]
       .filter(Boolean)
       .join(' ');
 

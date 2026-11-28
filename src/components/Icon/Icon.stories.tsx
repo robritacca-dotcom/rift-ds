@@ -10,6 +10,7 @@ const meta = {
   argTypes: {
     size: { control: 'inline-radio', options: ['500', '600', '800', '1200'] },
     tone: { control: 'inline-radio', options: ['default', 'neutral', 'inherit'] },
+    round: { control: 'boolean' },
   },
   args: { name: 'settings' },
 } satisfies Meta<typeof Icon>;
@@ -56,6 +57,11 @@ export const Filled: Story = {
 /** On a round tile: the mark at the head of a stat card or a list row. */
 export const Tile: Story = {
   args: { name: 'payments', tile: true, size: '500' },
+};
+
+/** A tile as a true circle whatever the theme's radius. */
+export const RoundTile: Story = {
+  args: { name: 'payments', tile: true, round: true, size: '500' },
 };
 
 /** With a label it is an image with that name, for an icon that carries meaning on its own. */

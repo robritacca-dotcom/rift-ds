@@ -441,6 +441,9 @@ export default function HouseholdAccounts() {
         <DataTable
           caption="Every account the Marlowes hold, today"
           frameless={!mobile}
+          /* Every bank mark, property tile and owner portrait as a circle,
+             whatever the theme does to its pill radius. */
+          roundMarks
           locale={LOCALE}
           columns={COLUMNS}
           rows={ROWS}

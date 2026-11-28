@@ -27,6 +27,7 @@ const meta = {
       options: ['sm', 'md', 'lg'],
     },
     max: { control: { type: 'number', min: 1 } },
+    round: { control: 'boolean' },
   },
   args: {
     children: team,
@@ -48,6 +49,13 @@ export const NoOverflow: Story = {
         <Avatar name="Alan Turing" />
       </>
     ),
+  },
+};
+
+/** Every avatar, its ring and the counter as a true circle whatever the theme's radius. */
+export const Round: Story = {
+  args: {
+    round: true,
   },
 };
 

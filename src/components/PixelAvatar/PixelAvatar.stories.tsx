@@ -18,6 +18,7 @@ const meta = {
       control: 'select',
       options: ['plain', 'tile'],
     },
+    round: { control: 'boolean' },
     label: { control: 'text' },
     ink: {
       control: 'select',
@@ -79,6 +80,17 @@ export const Tile: Story = {
     <div style={{ ...row, maxWidth: '420px' }}>
       {NAMES.slice(0, 7).map((name) => (
         <PixelAvatar key={name} name={name} size="xl" variant="tile" label={name} />
+      ))}
+    </div>
+  ),
+};
+
+/** Tiles as true circles whatever the theme's radius. */
+export const RoundTile: Story = {
+  render: () => (
+    <div style={{ ...row, maxWidth: '420px' }}>
+      {NAMES.slice(0, 7).map((name) => (
+        <PixelAvatar key={name} name={name} size="xl" variant="tile" round label={name} />
       ))}
     </div>
   ),

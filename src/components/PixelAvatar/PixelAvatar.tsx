@@ -31,6 +31,8 @@ type PixelAvatarOwnProps = {
   ink?: PixelInk;
   /** `plain` draws the character alone; `tile` seats it on a rounded wash of its own ink, for a larger standalone mark. */
   variant?: 'plain' | 'tile';
+  /** With `variant="tile"`, draws the tile as a true circle whatever the theme's radius. A container's `roundMarks` (Table, DataTable) does the same for every tile inside it. */
+  round?: boolean;
   /**
    * Accessible name. Omit it when the mark sits beside the name it was
    * drawn from, which is the usual case: the character is then decorative
@@ -107,7 +109,7 @@ function spriteCells(name: string): [number, number][] {
  * client draw the same sprite and it renders from a Server Component.
  */
 export const PixelAvatar = React.forwardRef<HTMLSpanElement, PixelAvatarProps>(
-  ({ name, size = 'md', variant = 'plain', ink: inkOverride, label, className = '', ...rest }, ref) => {
+  ({ name, size = 'md', variant = 'plain', round = false, ink: inkOverride, label, className = '', ...rest }, ref) => {
     const baseClass = 'ds-pixel-avatar';
     const ink = inkOverride ?? pixelAvatarInk(name);
 
@@ -116,6 +118,7 @@ export const PixelAvatar = React.forwardRef<HTMLSpanElement, PixelAvatarProps>(
       `${baseClass}--${size}`,
       `${baseClass}--${variant}`,
       `${baseClass}--ink-${ink}`,
+      variant === 'tile' && round ? `${baseClass}--round` : '',
       className,
     ]
       .filter(Boolean)

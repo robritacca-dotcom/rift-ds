@@ -1,4 +1,4 @@
-/* A bank's mark: a round tile at the avatar's size, its hairline the
+/* A bank's mark: a tile at the theme's pill radius at the avatar's size, its hairline the
    table's own so a white tile still reads on a white row. */
 .mark {
   display: inline-flex;
@@ -6,6 +6,12 @@
   width: var(--control-height-default);
   height: var(--control-height-default);
   overflow: hidden;
-  border-radius: var(--radius-pill);
+  /* The library's shared mark hook: `round`, or a table's `roundMarks`. */
+  border-radius: var(--ds-mark-radius, var(--radius-pill));
   box-shadow: inset 0 0 0 var(--border-025) var(--color-table-border);
+}
+
+/* A true circle whatever the theme's radius, as Avatar's `round`. */
+.round {
+  --ds-mark-radius: 50%;
 }

@@ -78,9 +78,9 @@ export default function AppLayoutPage() {
           (the default), the content in a raised surface of its own; flush, the rail on the
           shell colour behind a hairline with the content crisp beside it; or floating, the
           rail as a card on the shell colour with the content crisp around it. The component
-          pins itself to the dark theme by default, which is why the demos below appear
-          dark; pass theme=&quot;inherit&quot; to drop the pin and let the layout follow the
-          surrounding data-theme like any other component.
+          pins itself to the dark theme by default; pass theme=&quot;inherit&quot; to drop the
+          pin and let the layout follow the surrounding data-theme like any other component,
+          as the demos below do.
         </p>
       </div>
 
@@ -89,6 +89,7 @@ export default function AppLayoutPage() {
         <SectionTitle title="Expanded sidebar" />
         <div className={styles.layoutDemo}>
           <AppLayout
+            theme="inherit"
             sections={demoSections}
             profile={demoProfile}
             activeKey="dashboard"
@@ -108,6 +109,7 @@ export default function AppLayoutPage() {
         <SectionTitle title="Collapsed by default" />
         <div className={styles.layoutDemo}>
           <AppLayout
+            theme="inherit"
             sections={demoSections}
             profile={demoProfile}
             activeKey="analytics"
@@ -127,6 +129,7 @@ export default function AppLayoutPage() {
         <SectionTitle title="Floating layout" />
         <div className={styles.layoutDemo}>
           <AppLayout
+            theme="inherit"
             sections={demoSections}
             profile={demoProfile}
             activeKey="dashboard"
@@ -146,6 +149,7 @@ export default function AppLayoutPage() {
         <SectionTitle title="Flush layout" />
         <div className={styles.layoutDemo}>
           <AppLayout
+            theme="inherit"
             sections={demoSections}
             profile={demoProfile}
             activeKey="dashboard"
@@ -172,6 +176,7 @@ export default function AppLayoutPage() {
         </p>
         <div className={styles.layoutDemo}>
           <AppLayout
+            theme="inherit"
             sections={demoSections}
             profile={demoProfile}
             activeKey="dashboard"

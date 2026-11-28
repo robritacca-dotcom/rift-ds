@@ -68,6 +68,14 @@
           "default": "plain"
         },
         {
+          "name": "round",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "With `variant=\"tile\"`, draws the tile as a true circle whatever the theme's radius. A container's `roundMarks` (Table, DataTable) does the same for every tile inside it.",
+          "default": false
+        },
+        {
           "name": "label",
           "type": "string",
           "typeKind": "primitive",

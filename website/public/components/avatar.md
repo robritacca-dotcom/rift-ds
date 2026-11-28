@@ -21,6 +21,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 | name | `string` | no |  | User's name — used for initials fallback |
 | size | `"sm" \| "md" \| "lg"` | no | `'md'` | Avatar size |
 | shape | `"circle" \| "square"` | no | `'circle'` | `circle` for a person; `square` for an organisation (a company, a bank, a vendor, an integration): rounded corners on the radius scale, a logo fitted whole rather than cropped, and a building glyph when there is no image or name. |
+| round | `boolean` | no | `false` | Draw a true circle whatever the theme's radius, for either shape. Without it a `circle` follows the theme's pill radius, which a theme may square off, and a `square` keeps its rounded corners. A container's `roundMarks` (Table, DataTable) does the same for every avatar inside it. |
 | fill | `"neutral" \| AvatarFill` | no |  | Which of the six fills the initials sit on. Picked from the name when unset, so a person keeps one colour everywhere; `neutral` keeps the plain grey. An AvatarGroup sets it on its avatars so neighbours in the stack differ. |
 | status | `"online" \| "away" \| "offline" \| "busy"` | no |  | Online status indicator |
 | statusLabel | `string` | no |  | Accessible name for the status dot. Defaults to the `status` value itself (e.g. "online"). |

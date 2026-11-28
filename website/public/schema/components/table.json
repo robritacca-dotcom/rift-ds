@@ -81,6 +81,14 @@
           "default": false
         },
         {
+          "name": "roundMarks",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Draws every mark in the cells (an Avatar, an AvatarGroup, an Icon tile,\na PixelAvatar tile, a logo) as a true circle whatever the theme's radius,\nthrough the shared mark hook, `--ds-mark-radius`. A wide picture is not a\nmark and keeps its corners.",
+          "default": false
+        },
+        {
           "name": "outerControl",
           "type": "boolean",
           "typeKind": "primitive",

@@ -63,6 +63,14 @@
           "default": "circle"
         },
         {
+          "name": "round",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Draw a true circle whatever the theme's radius, for either shape. Without it a `circle` follows the theme's pill radius, which a theme may square off, and a `square` keeps its rounded corners. A container's `roundMarks` (Table, DataTable) does the same for every avatar inside it.",
+          "default": false
+        },
+        {
           "name": "fill",
           "type": "\"neutral\" | AvatarFill",
           "typeKind": "enum",

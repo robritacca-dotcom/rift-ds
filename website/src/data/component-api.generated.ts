@@ -2986,6 +2986,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'circle'"
           },
           {
+            "name": "round",
+            "type": "boolean",
+            "required": false,
+            "description": "Draw a true circle whatever the theme's radius, for either shape. Without it a `circle` follows the theme's pill radius, which a theme may square off, and a `square` keeps its rounded corners. A container's `roundMarks` (Table, DataTable) does the same for every avatar inside it.",
+            "defaultValue": "false"
+          },
+          {
             "name": "fill",
             "type": "\"neutral\" | AvatarFill",
             "required": false,
@@ -3070,6 +3077,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
               "sm"
             ],
             "defaultValue": "'md'"
+          },
+          {
+            "name": "round",
+            "type": "boolean",
+            "required": false,
+            "description": "Draw every avatar in the stack, its ring and the overflow counter as a\ntrue circle whatever the theme's radius, through the shared mark hook\n(`--ds-mark-radius`) the avatars read.",
+            "defaultValue": "false"
           },
           {
             "name": "overflowLabel",
@@ -7637,6 +7651,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "false"
           },
           {
+            "name": "roundMarks",
+            "type": "boolean",
+            "required": false,
+            "description": "Draws every mark in the table (an Avatar, an AvatarGroup, an Icon tile,\na PixelAvatar tile, a logo) as a true circle whatever the theme's radius,\nthrough the shared mark hook, `--ds-mark-radius`, as Table's `roundMarks`\ndoes. A wide picture is not a mark and keeps its corners.",
+            "defaultValue": "false"
+          },
+          {
             "name": "outerControl",
             "type": "boolean",
             "required": false,
@@ -11756,6 +11777,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "false"
           },
           {
+            "name": "round",
+            "type": "boolean",
+            "required": false,
+            "description": "With `tile`, draws the tile as a true circle whatever the theme's radius. A container's `roundMarks` (Table, DataTable) does the same for every tile inside it.",
+            "defaultValue": "false"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -15469,6 +15497,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
               "tile"
             ],
             "defaultValue": "'plain'"
+          },
+          {
+            "name": "round",
+            "type": "boolean",
+            "required": false,
+            "description": "With `variant=\"tile\"`, draws the tile as a true circle whatever the theme's radius. A container's `roundMarks` (Table, DataTable) does the same for every tile inside it.",
+            "defaultValue": "false"
           },
           {
             "name": "label",
@@ -19694,6 +19729,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "boolean",
             "required": false,
             "description": "Draws the table with no frame: no outline, no header band and no column\ndividers, the first and last columns' content flush with the page, and\na hovered row lifted into a raised tile that reaches past the columns.\nThe page needs room for that reach on both sides (`--padding-400`).\nWins over `bordered`. On a phone (a viewport under `BREAKPOINT_PHONE_PX`)\nit is drawn as the plain table, the outer control as an ordinary column.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "roundMarks",
+            "type": "boolean",
+            "required": false,
+            "description": "Draws every mark in the cells (an Avatar, an AvatarGroup, an Icon tile,\na PixelAvatar tile, a logo) as a true circle whatever the theme's radius,\nthrough the shared mark hook, `--ds-mark-radius`. A wide picture is not a\nmark and keeps its corners.",
             "defaultValue": "false"
           },
           {

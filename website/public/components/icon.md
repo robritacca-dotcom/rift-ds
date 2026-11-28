@@ -22,6 +22,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 | filled | `boolean` | no | `false` | Draws the filled form of the glyph, as a selected nav item does. |
 | label | `string` | no |  | What the icon means, when it carries meaning no text beside it says. With a label the icon is an image with that name; without one it is decorative and hidden from assistive tech. |
 | tile | `boolean` | no | `false` | Sets the glyph on a round tile of the icon fill, the mark at the head of a stat card or a list row. |
+| round | `boolean` | no | `false` | With `tile`, draws the tile as a true circle whatever the theme's radius. A container's `roundMarks` (Table, DataTable) does the same for every tile inside it. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard

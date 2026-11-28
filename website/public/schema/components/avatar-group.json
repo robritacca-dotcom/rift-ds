@@ -45,6 +45,14 @@
           "default": "md"
         },
         {
+          "name": "round",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Draw every avatar in the stack, its ring and the overflow counter as a\ntrue circle whatever the theme's radius, through the shared mark hook\n(`--ds-mark-radius`) the avatars read.",
+          "default": false
+        },
+        {
           "name": "overflowLabel",
           "type": "string | ((count: number) => string)",
           "typeKind": "other",

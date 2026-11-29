@@ -184,7 +184,12 @@ const DrawerFromTooltippedTrigger = () => {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <IconButton icon="menu" label="Open navigation" variant="tertiary" onClick={() => setOpen(true)} />
+      {/* Out of the pointer's reach: the story is about focus a modal moves,
+          and a test runner's pointer resting over the opener would open its
+          tooltip by hover the moment the drawer's scrim leaves. */}
+      <span style={{ pointerEvents: 'none' }}>
+        <IconButton icon="menu" label="Open navigation" variant="tertiary" onClick={() => setOpen(true)} />
+      </span>
       <Drawer open={open} onOpenChange={setOpen} title="Navigation">
         <p style={{ margin: 0 }}>Drawer content.</p>
       </Drawer>
@@ -204,18 +209,6 @@ export const QuietUnderAModal: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const opener = canvas.getByRole('button', { name: 'Open navigation' });
-    const log: string[] = [];
-    const t0 = performance.now();
-    const note = (what: string) => log.push(`${Math.round(performance.now() - t0)}ms ${what}`);
-    for (const type of ['focus', 'blur', 'focusin', 'focusout', 'mouseenter', 'mouseleave', 'mouseover', 'pointerenter', 'keydown', 'keyup', 'click']) {
-      document.addEventListener(type, (event) => {
-        const target = event.target as Element | null;
-        note(`${type} on ${target?.nodeName ?? '?'}[${target instanceof Element ? target.getAttribute('aria-label') ?? target.className : ''}] trusted=${event.isTrusted} hasFocus=${document.hasFocus()}`);
-      }, true);
-    }
-    for (const type of ['focus', 'blur']) window.addEventListener(type, (event) => { if (event.target === window) note(`WINDOW ${type}`); });
-    const visibleTips = () => screen.queryAllByRole('tooltip', { hidden: true }).filter((tip) => tip.classList.contains('ds-tooltip__panel--visible')).map((tip) => tip.textContent);
-    note(`start hasFocus=${document.hasFocus()} active=${document.activeElement?.nodeName}`);
     opener.focus();
     await userEvent.keyboard('{Enter}');
     const drawer = await screen.findByRole('dialog');
@@ -223,14 +216,12 @@ export const QuietUnderAModal: Story = {
     // Longer than any show delay: nothing opened for the moved focus, and
     // the opener's tooltip went when the modal took the page.
     await new Promise((resolve) => setTimeout(resolve, 450));
-    note(`CHECK1 visible=${JSON.stringify(visibleTips())}`);
-    if (visibleTips().length) throw new Error('DIAG1\n' + log.join('\n'));
+    await expect(screen.queryAllByRole('tooltip', { hidden: true }).some((tip) => tip.classList.contains('ds-tooltip__panel--visible'))).toBe(false);
 
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(opener));
     await new Promise((resolve) => setTimeout(resolve, 450));
-    note(`CHECK2 visible=${JSON.stringify(visibleTips())}`);
-    if (tooltipShown('Open navigation')) throw new Error('DIAG2\n' + log.join('\n'));
+    await expect(tooltipShown('Open navigation')).toBe(false);
   },
 };

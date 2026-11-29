@@ -3,6 +3,7 @@ import './Stat.css';
 import '../../fonts/material-symbols.css';
 import { DEFAULT_LOCALE, formatNumber } from '../../behaviors/locale';
 import { Icon } from '../Icon/Icon';
+import { Skeleton } from '../Skeleton/Skeleton';
 
 /** Props owned by Stat itself — everything else falls through to the root div. */
 type StatOwnProps = {
@@ -37,6 +38,10 @@ type StatOwnProps = {
   children?: React.ReactNode;
   /** The BCP 47 locale a number `value` is written in, such as `ar-EG`. Defaults to `en-US`. This component can render from a Server Component, so it takes the prop alone and reads no LocaleProvider. */
   locale?: string;
+  /** Holds a placeholder where the value goes, and one for the delta when a `delta` is passed, while the figure is being fetched. The label, icon and caption stay. */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes */
   className?: string;
 };
@@ -70,6 +75,8 @@ export const Stat = React.forwardRef<HTMLDivElement, StatProps>(
       captionPlacement = 'head',
       children,
       locale = DEFAULT_LOCALE,
+      loading = false,
+      loadingLabel = 'Loading',
       className = '',
       ...rest
     },
@@ -95,7 +102,15 @@ export const Stat = React.forwardRef<HTMLDivElement, StatProps>(
 
     const parts = (
       <>
-        <span className={`${baseClass}__value`}>{typeof value === 'number' ? formatNumber(value, locale) : value}</span>
+        <span className={`${baseClass}__value`}>
+          {loading ? (
+            <Skeleton variant="rectangular" loadingLabel={loadingLabel} />
+          ) : typeof value === 'number' ? (
+            formatNumber(value, locale)
+          ) : (
+            value
+          )}
+        </span>
         {captionInLabel ? (
           <span className={`${baseClass}__label ${baseClass}__label--captioned`}>
             <span className={`${baseClass}__label-text`}>{label}</span>
@@ -104,7 +119,12 @@ export const Stat = React.forwardRef<HTMLDivElement, StatProps>(
         ) : (
           <span className={`${baseClass}__label`}>{label}</span>
         )}
-        {delta && (
+        {delta && loading && (
+          <span className={`${baseClass}__delta`}>
+            <Skeleton variant="rectangular" aria-hidden="true" />
+          </span>
+        )}
+        {delta && !loading && (
           <span className={`${baseClass}__delta ${baseClass}__delta--${trend}`}>
             <span className="material-symbols-rounded" aria-hidden="true">
               {TREND_ICONS[trend]}
@@ -116,7 +136,7 @@ export const Stat = React.forwardRef<HTMLDivElement, StatProps>(
     );
 
     return (
-      <div {...rest} ref={ref} className={classes}>
+      <div {...rest} ref={ref} className={classes} aria-busy={loading || undefined}>
         {/* A container query styles only what sits inside the container,
             so `auto` lays its parts out on an inner body the root measures. */}
         {hasHead && (

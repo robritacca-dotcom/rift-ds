@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 - Import: `import { Card } from 'rift-ds';`
 - Deep import: `import { Card } from 'rift-ds/components/Card/Card';`
 - Rendering: client component (declares 'use client')
-- Size: 0.8 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 0.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/card
 - Schema: https://rift-ds.com/schema/components/card.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

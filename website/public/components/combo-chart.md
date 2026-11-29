@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 - Import: `import { ComboChart } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { ComboChart } from 'rift-ds/components/Chart/ComboChart';`
 - Rendering: client component (declares 'use client')
-- Size: 2.4 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 3.6 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/combo-chart
 - Schema: https://rift-ds.com/schema/components/combo-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -34,6 +34,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 | secondaryAxisFormatter | `((value: number) => string)` | no |  | Tick formatter for the line series' axis when `secondaryAxis` draws it, such as a percent. Defaults to a short number in the chart's locale. |
 | bare | `boolean` | no | `false` | Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface |
 | onActiveChange | `ChartActiveHandler` | no |  | Called when the active point changes: with the row of `data` under the pointer or the keyboard cursor and its index, and with `null, null` once neither is on the plot. For a headline figure that follows the cursor. |
+| loading | `boolean` | no | `false` | Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched. Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about. |
+| loadingLabel | `string` | no | `'Loading chart'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes on the wrapper |
 
 ## Keyboard

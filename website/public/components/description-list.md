@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 - Import: `import { DescriptionList } from 'rift-ds';`
 - Deep import: `import { DescriptionList } from 'rift-ds/components/DescriptionList/DescriptionList';`
 - Rendering: server-renderable (no 'use client')
-- Size: 6.5 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 6.8 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/description-list
 - Schema: https://rift-ds.com/schema/components/description-list.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -28,6 +28,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 | copyLabel | `((term: string) => string)` | no | `` (term: string) => (term ? `Copy ${term}` : 'Copy') `` | The copy button's accessible name, given the entry's term when it is text and an empty string when it is not. Defaults to "Copy <term>", or "Copy". |
 | copiedLabel | `string` | no | `'Copied'` | The copy button's accessible name for a moment after a copy. Defaults to "Copied". |
 | onValueCopy | `((value: string) => void)` | no |  | Called after a value is put on the clipboard, so a host can confirm it or count it. Only reaches a list rendered from a client component. |
+| loading | `boolean` | no | `false` | Holds a placeholder line in place of every value while they are being fetched. The terms stay, and copy buttons and actions wait. |
+| loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes. |
 
 ## DescriptionListItem props

@@ -90,6 +90,22 @@
           "description": "Accessible description of the trend, e.g. \"Revenue, trending up\". When\nomitted the SVG is decorative and hidden from assistive technology."
         },
         {
+          "name": "loading",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Draws a quiet placeholder line, pulsing, in place of the trend while its data is being fetched. `data` is ignored meanwhile.",
+          "default": false
+        },
+        {
+          "name": "loadingLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Accessible name announced while `loading`.",
+          "default": "Loading"
+        },
+        {
           "name": "className",
           "type": "string",
           "typeKind": "primitive",
@@ -104,6 +120,6 @@
     "by": "none"
   },
   "size": {
-    "gzip": 902
+    "gzip": 985
   }
 }

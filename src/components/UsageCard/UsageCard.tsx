@@ -1,5 +1,6 @@
 import React from 'react';
 import { Meter } from '../Meter/Meter';
+import { Skeleton } from '../Skeleton/Skeleton';
 import '../Chart/Chart.css';
 import './UsageCard.css';
 import '../../behaviors/chat-card.css';
@@ -38,6 +39,10 @@ type UsageCardOwnProps = {
   bare?: boolean;
   /** The BCP 47 locale each meter's readout is written in, such as `ar-EG`. Defaults to `en-US`. This component can render from a Server Component, so it takes the prop alone and reads no LocaleProvider. */
   locale?: string;
+  /** Holds a placeholder row per budget, a label line over a bar, while the usage is being fetched: as many as `items` holds, or two when it is empty. */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes */
   className?: string;
 };
@@ -67,6 +72,8 @@ export const UsageCard = React.forwardRef<HTMLDivElement, UsageCardProps>(
       thresholds,
       bare = false,
       locale = DEFAULT_LOCALE,
+      loading = false,
+      loadingLabel = 'Loading',
       className = '',
       ...rest
     },
@@ -98,8 +105,15 @@ export const UsageCard = React.forwardRef<HTMLDivElement, UsageCardProps>(
             </div>
           </div>
         )}
-        <div className={`${baseClass}__items`}>
-          {items.map((item, index) => (
+        <div className={`${baseClass}__items`} aria-busy={loading || undefined}>
+          {loading &&
+            Array.from({ length: items.length || 2 }, (_, index) => (
+              <div key={index} className={`${baseClass}__item ${baseClass}__item--loading`}>
+                <Skeleton variant="text" width="40%" {...(index === 0 ? { loadingLabel } : { 'aria-hidden': true })} />
+                <Skeleton variant="rectangular" className={`${baseClass}__bar-placeholder`} aria-hidden="true" />
+              </div>
+            ))}
+          {!loading && items.map((item, index) => (
             <div key={`${item.label}-${index}`} className={`${baseClass}__item`}>
               <Meter
                 label={item.label}

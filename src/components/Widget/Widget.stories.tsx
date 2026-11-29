@@ -360,3 +360,9 @@ export const LongDescription: Story = {
     await expect(description.scrollWidth).toBeLessThanOrEqual(description.clientWidth + 1);
   },
 };
+
+/** While its data is being fetched, the component holds a placeholder in its own shape. */
+export const Loading: Story = {
+  ...Default,
+  args: { ...Default.args, loading: true },
+};

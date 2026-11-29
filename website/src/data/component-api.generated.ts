@@ -2075,6 +2075,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.\nBefore its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading chart'"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -3388,6 +3402,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "typeRefs": [
               "ChartActiveHandler"
             ]
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.\nBefore its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading chart'"
           },
           {
             "name": "className",
@@ -5621,6 +5649,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.\nBefore its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading chart'"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -6690,6 +6732,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Additional CSS classes",
             "defaultValue": "''"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Draws the grid with every day empty, pulsing, while the activity is being fetched: the weeks `days` covers, or half a year when it is empty.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading'"
           }
         ]
       }
@@ -8677,6 +8733,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "((value: string) => void)",
             "required": false,
             "description": "Called after a value is put on the clipboard, so a host can confirm it or count it. Only reaches a list rendered from a client component."
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds a placeholder line in place of every value while they are being fetched. The terms stay, and copy buttons and actions wait.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading'"
           },
           {
             "name": "className",
@@ -10984,6 +11054,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "deprecated": "The funnel now draws true trapezoids sized by value, so a\nheight floor no longer applies; the prop is ignored."
           },
           {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.\nBefore its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading chart'"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -11123,6 +11207,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'projected'"
           },
           {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds placeholder rows, a label line beside a placeholder bar, in place of the timeline while the plan is being fetched: as many as `items` holds, or four when it is empty.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading'"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -11248,6 +11346,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "The BCP 47 locale the value is written in when no `formatValue` is given, such as `ar-EG`. Defaults to `en-US`. This component can render from a Server Component, so it takes the prop alone and reads no LocaleProvider.",
             "defaultValue": "'en-US'"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Draws the empty dial, pulsing, with a placeholder where the reading goes, while the value is being fetched. The label stays.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading'"
           },
           {
             "name": "className",
@@ -13248,6 +13360,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.\nBefore its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading chart'"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -14548,6 +14674,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "The BCP 47 locale the tab counts are written in, such as `ar-EG`. Defaults to the nearest LocaleProvider's, else `en-US`."
           },
           {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds three placeholder rows, a mark beside two lines, in the list while the notifications are being fetched. The header, tabs and footer stay.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading'"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -15313,6 +15453,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface",
             "defaultValue": "false"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.\nBefore its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading chart'"
           },
           {
             "name": "className",
@@ -16184,6 +16338,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "false"
           },
           {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.\nBefore its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading chart'"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -16297,6 +16465,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface",
             "defaultValue": "false"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.\nBefore its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading chart'"
           },
           {
             "name": "className",
@@ -16820,6 +17002,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'en-US'"
           },
           {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds placeholder rows, a label line beside placeholder bars on the hour grid, while the rows are being fetched: as many as `rows` holds, or four when it is empty. The axis stays.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading'"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -17025,6 +17221,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface",
             "defaultValue": "false"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.\nBefore its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading chart'"
           },
           {
             "name": "className",
@@ -18658,6 +18868,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "Accessible description of the trend, e.g. \"Revenue, trending up\". When\nomitted the SVG is decorative and hidden from assistive technology."
           },
           {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Draws a quiet placeholder line, pulsing, in place of the trend while its data is being fetched. `data` is ignored meanwhile.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading'"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -19158,6 +19382,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.\nBefore its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading chart'"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -19270,6 +19508,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "The BCP 47 locale a number `value` is written in, such as `ar-EG`. Defaults to `en-US`. This component can render from a Server Component, so it takes the prop alone and reads no LocaleProvider.",
             "defaultValue": "'en-US'"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds a placeholder where the value goes, and one for the delta when a `delta` is passed, while the figure is being fetched. The label, icon and caption stay.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading'"
           },
           {
             "name": "className",
@@ -19757,6 +20009,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Whether to visually hide the caption (still available to screen readers)",
             "defaultValue": "false"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds placeholder rows under the header while the rows are being fetched: as many as `rows` holds, or five when it is empty.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading'"
           },
           {
             "name": "className",
@@ -20926,6 +21192,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "Fires with the full new list of folded groups when a heading is pressed."
           },
           {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds five placeholder rows, a title line each, in place of the groups while the threads are being fetched.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading'"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -21254,6 +21534,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "Rendered above the profile row while the panel is collapsed, in `footerSlot`'s place: the same controls at their smallest, such as a SegmentedControl's or ThemeToggle's `cycle` circle, stacked and centred on the rail's axis. AppSidebar's contract: the two forms share one cell and crossfade with the panel, and whichever is hidden is inert."
           },
           {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds placeholder rows in the history while the threads are being fetched. The header, search and footer stay.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading'"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -21563,6 +21857,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "The BCP 47 locale the marker numbers are written in, such as `ar-EG`. Defaults to `en-US`. Timeline can render from a Server Component, so it takes the prop alone and reads no LocaleProvider.",
             "defaultValue": "'en-US'"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds placeholder entries, a marker beside two lines, while the entries are being fetched: as many as `items` holds, or three when it is empty.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading'"
           },
           {
             "name": "className",
@@ -22421,6 +22729,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "Called with the node's ID when a row is selected via click, Enter, or\nSpace. Intentionally shadows the native `select` event handler, which\nhas no meaning on a tree widget."
           },
           {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds placeholder rows, indented like a folder and its files, in place of the tree while its nodes are being fetched.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading'"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -22510,6 +22832,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'Size'"
           },
           {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.\nBefore its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading chart'"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -22574,6 +22910,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "The BCP 47 locale each meter's readout is written in, such as `ar-EG`. Defaults to `en-US`. This component can render from a Server Component, so it takes the prop alone and reads no LocaleProvider.",
             "defaultValue": "'en-US'"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds a placeholder row per budget, a label line over a bar, while the usage is being fetched: as many as `items` holds, or two when it is empty.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading'"
           },
           {
             "name": "className",
@@ -22759,6 +23109,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "The BCP 47 locale the count is written in, such as `ar-EG`. Defaults to `en-US`. This component can render from a Server Component, so it takes the prop alone and reads no LocaleProvider.",
             "defaultValue": "'en-US'"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds three placeholder rows in the body, in place of `children`, while the tile's content is being fetched. The header and footer stay.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading'"
           },
           {
             "name": "className",

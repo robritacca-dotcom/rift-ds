@@ -1,0 +1,30 @@
+/* ============================================
+   LOADING IMAGE
+   The one placeholder for a picture that is
+   still downloading: the Skeleton fill in the
+   image's own box, pulsing, until the file has
+   loaded (LoadingImage.tsx sets and clears the
+   class). Behind `scripting: enabled`, because
+   only a script can clear it.
+   ============================================ */
+
+@layer rift.tokens, rift.preset, rift.components;
+
+@layer rift.components {
+
+@media (scripting: enabled) {
+  .ds-image--loading {
+    background-color: var(--color-bg-container-secondary);
+    /* ds-allow(motion): the pulse needs a symmetric in-out curve and no
+       --motion-ease-* token provides one; the duration is tokenized. */
+    animation: ds-image-pulse var(--motion-duration-loop-shimmer) ease-in-out infinite alternate;
+  }
+}
+
+@keyframes ds-image-pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+
+} /* @layer rift.components */

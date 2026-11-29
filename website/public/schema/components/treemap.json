@@ -90,6 +90,22 @@
           "default": "Size"
         },
         {
+          "name": "loading",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.\nBefore its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.",
+          "default": false
+        },
+        {
+          "name": "loadingLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Accessible name announced while `loading`.",
+          "default": "Loading chart"
+        },
+        {
           "name": "className",
           "type": "string",
           "typeKind": "primitive",
@@ -114,6 +130,6 @@
     "by": "none"
   },
   "size": {
-    "gzip": 2486
+    "gzip": 3716
   }
 }

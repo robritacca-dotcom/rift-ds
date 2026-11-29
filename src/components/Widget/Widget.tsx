@@ -4,6 +4,7 @@ import './Widget.css';
 import { DEFAULT_LOCALE, formatNumber } from '../../behaviors/locale';
 import { WidgetDisclosure } from './WidgetDisclosure';
 import { warnOnce } from '../../behaviors/devWarning';
+import { Skeleton } from '../Skeleton/Skeleton';
 import '../../fonts/material-symbols.css';
 
 /* ============================================
@@ -38,6 +39,10 @@ type WidgetOwnProps = {
   children?: React.ReactNode;
   /** The BCP 47 locale the count is written in, such as `ar-EG`. Defaults to `en-US`. This component can render from a Server Component, so it takes the prop alone and reads no LocaleProvider. */
   locale?: string;
+  /** Holds three placeholder rows in the body, in place of `children`, while the tile's content is being fetched. The header and footer stay. */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes */
   className?: string;
 };
@@ -45,6 +50,13 @@ type WidgetOwnProps = {
 export interface WidgetProps
   extends WidgetOwnProps,
     Omit<React.ComponentPropsWithoutRef<'section'>, keyof WidgetOwnProps> {}
+
+/** The title and description widths of the rows a loading tile holds. */
+const LOADING_ROW_WIDTHS = [
+  ['56%', '36%'],
+  ['44%', '52%'],
+  ['62%', '30%'],
+];
 
 /**
  * Widget — a titled tile for a dashboard or a home screen: a heading with an
@@ -71,12 +83,25 @@ export const Widget = React.forwardRef<HTMLElement, WidgetProps>(
       onOpenChange,
       children,
       locale = DEFAULT_LOCALE,
+      loading = false,
+      loadingLabel = 'Loading',
       className = '',
       ...rest
     },
     ref,
   ) => {
     const baseClass = 'ds-widget';
+    const body = loading
+      ? LOADING_ROW_WIDTHS.map(([title, description], index) => (
+          <div key={index} className="ds-widget-row ds-widget-row--loading">
+            <span className="ds-widget-row__main">
+              {/* One placeholder carries the name; the rest are decoration. */}
+              <Skeleton variant="text" width={title} {...(index === 0 ? { loadingLabel } : { 'aria-hidden': true })} />
+              <Skeleton variant="text" width={description} aria-hidden="true" />
+            </span>
+          </div>
+        ))
+      : children;
     const hasDescription = description != null && description !== false && description !== '';
     const hasFooter = footer != null && footer !== false;
     // useId is one of the hooks a Server Component may call, so the tile
@@ -121,7 +146,9 @@ export const Widget = React.forwardRef<HTMLElement, WidgetProps>(
             defaultOpen={defaultOpen}
             onOpenChange={onOpenChange}
           >
-            <div className={`${baseClass}__body`}>{children}</div>
+            <div className={`${baseClass}__body`} aria-busy={loading || undefined}>
+              {body}
+            </div>
             {footerNode}
           </WidgetDisclosure>
         ) : (
@@ -136,7 +163,9 @@ export const Widget = React.forwardRef<HTMLElement, WidgetProps>(
               </div>
               {action && <span className={`${baseClass}__action`}>{action}</span>}
             </header>
-            <div className={`${baseClass}__body`}>{children}</div>
+            <div className={`${baseClass}__body`} aria-busy={loading || undefined}>
+              {body}
+            </div>
             {footerNode}
           </>
         )}

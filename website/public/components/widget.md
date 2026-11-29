@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 - Import: `import { Widget } from 'rift-ds';`
 - Deep import: `import { Widget } from 'rift-ds/components/Widget/Widget';`
 - Rendering: server-renderable (no 'use client')
-- Size: 1.8 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 2.2 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/widget
 - Schema: https://rift-ds.com/schema/components/widget.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -35,6 +35,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 | onOpenChange | `((open: boolean) => void)` | no |  | Called with the new open state when the reader folds or unfolds a collapsible section. |
 | children | `ReactNode` | no |  | The tile's body: WidgetRows, WidgetGroups, a chart, a figure, a form, anything. |
 | locale | `string` | no | `'en-US'` | The BCP 47 locale the count is written in, such as `ar-EG`. Defaults to `en-US`. This component can render from a Server Component, so it takes the prop alone and reads no LocaleProvider. |
+| loading | `boolean` | no | `false` | Holds three placeholder rows in the body, in place of `children`, while the tile's content is being fetched. The header and footer stay. |
+| loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## WidgetGrid props

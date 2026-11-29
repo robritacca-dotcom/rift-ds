@@ -164,6 +164,7 @@ export const INTERNAL_PARTS = [
   { file: 'Widget/WidgetDisclosure', reason: "Widget's disclosure toggle; Widget is the public surface" },
   { file: 'DescriptionList/DescriptionListCopy', reason: "the copy button a DescriptionList row carries, the client island of a server component; DescriptionList is the public surface" },
   { file: 'Chart/ActiveReporter', reason: "reports the active point from inside each cartesian chart's tooltip content; the charts are the public surface, through onActiveChange and the ChartActiveHandler type" },
+  { file: 'Chart/ChartSkeleton', reason: "the placeholder each recharts chart draws in its body until its marks exist; the charts are the public surface, through loading and loadingLabel" },
 ];
 
 /** Exports map pointing at ./src — lives in the root package.json. */

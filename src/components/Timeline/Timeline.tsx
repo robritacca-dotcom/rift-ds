@@ -3,6 +3,7 @@ import './Timeline.css';
 import '../../fonts/material-symbols.css';
 import { mirrorClass } from '../../behaviors/direction';
 import { DEFAULT_LOCALE, formatNumber } from '../../behaviors/locale';
+import { Skeleton } from '../Skeleton/Skeleton';
 
 export interface TimelineItem {
   /** Step or event title */
@@ -55,6 +56,10 @@ export interface TimelineDefaultProps {
   numbered?: boolean;
   /** The BCP 47 locale the marker numbers are written in, such as `ar-EG`. Defaults to `en-US`. Timeline can render from a Server Component, so it takes the prop alone and reads no LocaleProvider. */
   locale?: string;
+  /** Holds placeholder entries, a marker beside two lines, while the entries are being fetched: as many as `items` holds, or three when it is empty. */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes */
   className?: string;
 }
@@ -67,6 +72,10 @@ export interface TimelineCompanyProps {
   items: TimelineCompany[];
   /** Text shown in place of the end date for a role marked `present` */
   presentLabel?: string;
+  /** Holds placeholder entries, a marker beside two lines, while the entries are being fetched: as many as `items` holds, or three when it is empty. */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes */
   className?: string;
 }
@@ -161,6 +170,8 @@ export const Timeline = React.forwardRef<HTMLOListElement, TimelineProps>((
     numbered = false,
     locale = DEFAULT_LOCALE,
     presentLabel = 'Present',
+    loading = false,
+    loadingLabel = 'Loading',
     className = '',
     ...props
   }: TimelineProps &
@@ -168,6 +179,36 @@ export const Timeline = React.forwardRef<HTMLOListElement, TimelineProps>((
     Pick<TimelineCompanyProps, 'presentLabel'>,
   ref,
 ) => {
+  if (loading) {
+    const { variant, items, ...rest } = props;
+    const company = variant === 'company';
+    const classes = [
+      BASE_CLASS,
+      `${BASE_CLASS}--${company ? 'vertical' : orientation}`,
+      company && `${BASE_CLASS}--company`,
+      `${BASE_CLASS}--loading`,
+      className,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return (
+      <ol {...rest} ref={ref} className={classes} aria-busy="true">
+        {Array.from({ length: items.length || 3 }, (_, index) => (
+          <li key={index} className={`${BASE_CLASS}__item`}>
+            <span className={`${BASE_CLASS}__marker${company ? ` ${BASE_CLASS}__marker--logo` : ''}`} aria-hidden="true">
+              {company && <Skeleton variant="circular" aria-hidden="true" />}
+            </span>
+            <div className={`${BASE_CLASS}__content ${BASE_CLASS}__content--loading`}>
+              {/* One placeholder carries the name; the rest are decoration. */}
+              <Skeleton variant="text" width="40%" {...(index === 0 ? { loadingLabel } : { 'aria-hidden': true })} />
+              <Skeleton variant="text" width="80%" aria-hidden="true" />
+            </div>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+
   if (props.variant === 'company') {
     return <CompanyTimeline {...props} presentLabel={presentLabel} className={className} ref={ref} />;
   }

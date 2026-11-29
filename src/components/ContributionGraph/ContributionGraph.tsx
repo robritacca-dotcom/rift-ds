@@ -71,6 +71,10 @@ type ContributionGraphOwnProps = {
   cellLabel?: (count: number, date: Date) => string;
   /** Additional CSS classes */
   className?: string;
+  /** Draws the grid with every day empty, pulsing, while the activity is being fetched: the weeks `days` covers, or half a year when it is empty. */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
 };
 
 export interface ContributionGraphProps
@@ -126,6 +130,9 @@ const buildMonthLabels = (weeks: (ContributionDay | null)[][], monthNames: strin
   return labels;
 };
 
+/** The weeks a loading graph with no days draws: half a year, every day a placeholder. */
+const LOADING_WEEKS: null[][] = Array.from({ length: 26 }, () => Array.from({ length: 7 }, () => null));
+
 /**
  * ContributionGraph renders a GitHub-style contribution heatmap:
  * one cell per day, arranged in weekday rows and week columns,
@@ -150,10 +157,14 @@ export const ContributionGraph = React.forwardRef<HTMLDivElement, ContributionGr
   monthLabels: monthLabelsProp,
   cellLabel: cellLabelProp,
   className = '',
+  loading = false,
+  loadingLabel = 'Loading',
   ...rest
 }, ref) => {
-  const weeks = buildWeeks(days, weekStartsOn ?? weekStartOf(locale));
-  const monthLabels = buildMonthLabels(weeks, monthsOr(monthLabelsProp, locale));
+  const builtWeeks = buildWeeks(days, weekStartsOn ?? weekStartOf(locale));
+  // With nothing to lay out yet, the placeholder is half a year of empty weeks.
+  const weeks = loading && builtWeeks.length === 0 ? LOADING_WEEKS : builtWeeks;
+  const monthLabels = loading ? [] : buildMonthLabels(weeks, monthsOr(monthLabelsProp, locale));
   const cellLabel = cellLabelProp ?? cellLabelFor(locale);
 
   const chartClass = 'ds-chart';
@@ -205,10 +216,11 @@ export const ContributionGraph = React.forwardRef<HTMLDivElement, ContributionGr
         )}
 
         <div
-          className="ds-contribution-graph__grid"
+          className={`ds-contribution-graph__grid${loading ? ' ds-contribution-graph__grid--loading' : ''}`}
           style={{ gridTemplateColumns: columnTemplate }}
-          role="img"
-          aria-label={gridLabel ?? caption ?? 'Contribution activity'}
+          role={loading ? 'status' : 'img'}
+          aria-busy={loading || undefined}
+          aria-label={loading ? loadingLabel : (gridLabel ?? caption ?? 'Contribution activity')}
         >
           {weeks.map((week, weekIndex) => (
             <div
@@ -218,7 +230,9 @@ export const ContributionGraph = React.forwardRef<HTMLDivElement, ContributionGr
               style={{ '--ds-contribution-week': weekIndex } as React.CSSProperties}
             >
               {week.map((day, dayIndex) =>
-                day ? (
+                loading ? (
+                  <div key={dayIndex} className="ds-contribution-graph__cell ds-contribution-graph__cell--level-0" />
+                ) : day ? (
                   <div
                     key={day.date}
                     className={`ds-contribution-graph__cell ds-contribution-graph__cell--level-${day.level}`}

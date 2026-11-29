@@ -150,6 +150,22 @@
           "description": "Fires with the full new list of folded groups when a heading is pressed."
         },
         {
+          "name": "loading",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Holds five placeholder rows, a title line each, in place of the groups while the threads are being fetched.",
+          "default": false
+        },
+        {
+          "name": "loadingLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Accessible name announced while `loading`.",
+          "default": "Loading"
+        },
+        {
           "name": "className",
           "type": "string",
           "typeKind": "primitive",
@@ -218,7 +234,7 @@
     "note": "Its threads are a list of buttons; the rename field commits on Enter and cancels on Escape."
   },
   "size": {
-    "gzip": 10863
+    "gzip": 11192
   },
   "alternatives": [
     {

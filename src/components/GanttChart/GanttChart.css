@@ -317,4 +317,14 @@ button.ds-gantt__bar:focus-visible {
   }
 }
 
+/* Loading: a label line beside a placeholder bar on each row, in the
+   Skeleton fill. */
+
+.ds-gantt__bar.ds-gantt__bar--loading {
+  position: absolute;
+  height: var(--ds-gantt-bar-height);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-bg-container-secondary);
+}
+
 } /* @layer rift.components */

@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 - Import: `import { TreeView } from 'rift-ds';`
 - Deep import: `import { TreeView } from 'rift-ds/components/TreeView/TreeView';`
 - Rendering: client component (declares 'use client')
-- Size: 2.0 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 2.4 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/tree-view
 - Schema: https://rift-ds.com/schema/components/tree-view.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -27,6 +27,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 | selectedId | `string` | no |  | Selected node ID (controlled) — pair with `onSelect` |
 | defaultSelectedId | `string` | no |  | ID of the initially selected node (uncontrolled) |
 | onSelect | `((id: string) => void)` | no |  | Called with the node's ID when a row is selected via click, Enter, or Space. Intentionally shadows the native `select` event handler, which has no meaning on a tree widget. |
+| loading | `boolean` | no | `false` | Holds placeholder rows, indented like a folder and its files, in place of the tree while its nodes are being fetched. |
+| loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard

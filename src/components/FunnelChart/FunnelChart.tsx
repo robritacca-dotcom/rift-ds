@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import { getChartSeriesColors } from '../Chart/palette';
 import { useChartAnimation } from '../Chart/useChartAnimation';
+import { ChartSkeleton } from '../Chart/ChartSkeleton';
 import '../Chart/Chart.css';
 import './FunnelChart.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
@@ -62,6 +63,13 @@ type FunnelChartOwnProps = {
    * height floor no longer applies; the prop is ignored.
    */
   minStageShare?: number;
+  /**
+   * Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.
+   * Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.
+   */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes */
   className?: string;
 };
@@ -142,6 +150,8 @@ export const FunnelChart = React.forwardRef<HTMLDivElement, FunnelChartProps>(
       summaryLabel,
       emptyLabel = 'Funnel, no data',
       minStageShare,
+      loading = false,
+      loadingLabel = 'Loading chart',
       className = '',
       locale: localeProp,
       ...rest
@@ -187,8 +197,13 @@ export const FunnelChart = React.forwardRef<HTMLDivElement, FunnelChartProps>(
             </div>
           </div>
         )}
-        <div className={`${chartClass}__body`} role="img" aria-label={ariaLabel}>
-          <ResponsiveContainer width="100%" height={height}>
+        <div
+          className={`${chartClass}__body`}
+          role={loading ? undefined : 'img'}
+          aria-label={loading ? undefined : ariaLabel}
+        >
+          <ChartSkeleton shape="funnel" height={height} loading={loading} loadingLabel={loadingLabel} />
+          {!loading && <ResponsiveContainer width="100%" height={height}>
             {/* The labels sit beyond each stage's right edge, and the first
                 stage spans the whole width, so the chart keeps room on the
                 right for the longest label (an estimate at the label size:
@@ -226,7 +241,7 @@ export const FunnelChart = React.forwardRef<HTMLDivElement, FunnelChartProps>(
                 )}
               </Funnel>
             </RechartsFunnelChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer>}
         </div>
       </div>
     );

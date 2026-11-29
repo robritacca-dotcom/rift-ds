@@ -196,3 +196,9 @@ export const HorizontalNarrow: Story = {
     }
   },
 };
+
+/** While its data is being fetched, the component holds a placeholder in its own shape. */
+export const Loading: Story = {
+  ...Default,
+  args: { ...Default.args, loading: true },
+};

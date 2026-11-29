@@ -184,3 +184,11 @@ export const CollapsibleSections: Story = {
     await expect(heading).toHaveAttribute('aria-expanded', 'true');
   },
 };
+
+/** While its data is being fetched, the component holds a placeholder in its own shape. */
+export const Loading: Story = {
+  ...Default,
+  args: { ...Default.args, loading: true },
+  // Default's interaction test reads the rows this state replaces.
+  play: undefined,
+};

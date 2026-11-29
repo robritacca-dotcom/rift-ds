@@ -12,6 +12,7 @@ import {
 import type { ChartSummaryItem } from './BarChart';
 import { getChartSeriesColors, readTokenPx } from './palette';
 import { useChartAnimation } from './useChartAnimation';
+import { ChartSkeleton } from './ChartSkeleton';
 import './Chart.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { formatNumber } from '../../behaviors/locale';
@@ -64,6 +65,13 @@ type PieChartOwnProps = {
   showLegend?: boolean;
   /** Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface */
   bare?: boolean;
+  /**
+   * Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.
+   * Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.
+   */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes on the wrapper */
   className?: string;
 };
@@ -113,6 +121,8 @@ export const PieChart = React.forwardRef<HTMLDivElement, PieChartProps>(({
   outerRadius = '90%',
   showLegend = true,
   bare = false,
+  loading = false,
+  loadingLabel = 'Loading chart',
   className = '',
   locale: localeProp,
   ...rest
@@ -137,6 +147,16 @@ export const PieChart = React.forwardRef<HTMLDivElement, PieChartProps>(({
     (props: any) => <PieChartTooltip {...props} locale={locale} />,
     [locale],
   );
+
+  // The placeholder's hole, in its viewBox units (a radius of 50): a percentage
+  // maps straight across, and pixels are read against the chart's height,
+  // the side that bounds the pie in all but a very narrow box.
+  const skeletonHole =
+    typeof innerRadius === 'string'
+      ? (parseFloat(innerRadius) / 100) * 50 || 0
+      : height > 0
+        ? (innerRadius * 100) / height
+        : 0;
 
   return (
     <div
@@ -169,7 +189,8 @@ export const PieChart = React.forwardRef<HTMLDivElement, PieChartProps>(({
       )}
 
       <div className={`${baseClass}__body`}>
-        <ResponsiveContainer width="100%" height={height}>
+        <ChartSkeleton shape="pie" height={height} loading={loading} loadingLabel={loadingLabel} hole={skeletonHole} />
+        {!loading && <ResponsiveContainer width="100%" height={height}>
           <RechartsPieChart>
             <Pie
               {...animation}
@@ -202,7 +223,7 @@ export const PieChart = React.forwardRef<HTMLDivElement, PieChartProps>(({
               />
             )}
           </RechartsPieChart>
-        </ResponsiveContainer>
+        </ResponsiveContainer>}
       </div>
     </div>
   );

@@ -596,4 +596,14 @@
   }
 }
 
+/* ============================================
+   LOADING — placeholder rows under the header,
+   each line in a box one text line tall, so a
+   loading row is as tall as a row of text
+   ============================================ */
+
+.ds-table__cell-content--loading {
+  min-height: 1lh;
+}
+
 } /* @layer rift.components */

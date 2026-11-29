@@ -14,6 +14,7 @@ import type { ChartActiveHandler, ChartSummaryItem } from './BarChart';
 import { ActiveReporter } from './ActiveReporter';
 import { getChartSeriesColors, readTokenPx } from './palette';
 import { useChartAnimation } from './useChartAnimation';
+import { ChartSkeleton } from './ChartSkeleton';
 import './Chart.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { formatAxisNumber, formatNumber } from '../../behaviors/locale';
@@ -74,6 +75,13 @@ type StackedBarChartOwnProps = {
    * neither is on the plot. For a headline figure that follows the cursor.
    */
   onActiveChange?: ChartActiveHandler;
+  /**
+   * Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.
+   * Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.
+   */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes on the wrapper */
   className?: string;
 };
@@ -122,6 +130,8 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
   height = 350,
   yAxisFormatter,
   bare = false,
+  loading = false,
+  loadingLabel = 'Loading chart',
   className = '',
   onActiveChange,
   locale: localeProp,
@@ -197,7 +207,8 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
       )}
 
       <div className={`${baseClass}__body`}>
-        <ResponsiveContainer width="100%" height={height}>
+        <ChartSkeleton shape="stacked-bar" height={height} loading={loading} loadingLabel={loadingLabel} />
+        {!loading && <ResponsiveContainer width="100%" height={height}>
           <RechartsBarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: -12 }}>
             <CartesianGrid vertical={false} stroke={gridColor} />
             <XAxis
@@ -230,7 +241,7 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
               />
             ))}
           </RechartsBarChart>
-        </ResponsiveContainer>
+        </ResponsiveContainer>}
       </div>
     </div>
   );

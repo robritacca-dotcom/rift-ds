@@ -172,4 +172,24 @@
   margin-inline-start: var(--gap-050);
 }
 
+/* Loading: every day an empty cell, the whole grid pulsing in place of the
+   mount sweep. */
+
+.ds-contribution-graph__grid--loading {
+  /* ds-allow(motion): the pulse needs a symmetric in-out curve and no
+     --motion-ease-* token provides one; the duration is tokenized. */
+  animation: ds-contribution-graph-pulse var(--motion-duration-loop-shimmer) ease-in-out infinite alternate;
+}
+
+.ds-contribution-graph__grid--loading .ds-contribution-graph__cell {
+  background-color: var(--color-bg-container-secondary);
+  animation: none;
+}
+
+@keyframes ds-contribution-graph-pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+
 } /* @layer rift.components */

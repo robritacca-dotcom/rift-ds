@@ -264,4 +264,23 @@
   color: inherit;
 }
 
+/* ============================================
+   LOADING — a placeholder where the value and
+   the delta go, each one text line tall, so
+   the tile keeps its height when they land
+   ============================================ */
+
+.ds-stat__value > .ds-skeleton {
+  width: 5ch;
+  max-width: 100%;
+  height: calc(1lh - var(--padding-300));
+  margin-block: var(--padding-150);
+}
+
+.ds-stat__delta > .ds-skeleton {
+  width: 8ch;
+  height: calc(1lh - var(--padding-200));
+  margin-block: var(--padding-100);
+}
+
 } /* @layer rift.components */

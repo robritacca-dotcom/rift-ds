@@ -137,6 +137,22 @@
           "description": "Called after a value is put on the clipboard, so a host can confirm it or count it. Only reaches a list rendered from a client component."
         },
         {
+          "name": "loading",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Holds a placeholder line in place of every value while they are being fetched. The terms stay, and copy buttons and actions wait.",
+          "default": false
+        },
+        {
+          "name": "loadingLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Accessible name announced while `loading`.",
+          "default": "Loading"
+        },
+        {
           "name": "className",
           "type": "string",
           "typeKind": "primitive",
@@ -235,6 +251,6 @@
     }
   ],
   "size": {
-    "gzip": 6450
+    "gzip": 6790
   }
 }

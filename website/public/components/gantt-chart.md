@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 - Import: `import { GanttChart } from 'rift-ds';`
 - Deep import: `import { GanttChart } from 'rift-ds/components/GanttChart/GanttChart';`
 - Rendering: server-renderable (no 'use client')
-- Size: 2.1 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 2.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/gantt-chart
 - Schema: https://rift-ds.com/schema/components/gantt-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -36,6 +36,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 | rangeLabel | `((start: string, end: string) => string)` | no | `` (start: string, end: string) => `${start} to ${end}` `` | The span in a bar's tooltip and accessible text, given its first and last day already formatted in `locale`. Defaults to "<start> to <end>". |
 | progressLabel | `((percent: number) => string)` | no | `` (percent: number) => `${percent}% complete` `` | The completion in a bar's tooltip and accessible text, given the rounded percentage. Defaults to "<percent>% complete". |
 | projectedLabel | `string` | no | `'projected'` | The word a `projected` bar's tooltip and accessible text carries. Defaults to "projected". |
+| loading | `boolean` | no | `false` | Holds placeholder rows, a label line beside a placeholder bar, in place of the timeline while the plan is being fetched: as many as `items` holds, or four when it is empty. |
+| loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard

@@ -70,6 +70,22 @@
           "description": "Called with the node's ID when a row is selected via click, Enter, or\nSpace. Intentionally shadows the native `select` event handler, which\nhas no meaning on a tree widget."
         },
         {
+          "name": "loading",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Holds placeholder rows, indented like a folder and its files, in place of the tree while its nodes are being fetched.",
+          "default": false
+        },
+        {
+          "name": "loadingLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Accessible name announced while `loading`.",
+          "default": "Loading"
+        },
+        {
           "name": "className",
           "type": "string",
           "typeKind": "primitive",
@@ -142,7 +158,7 @@
     }
   ],
   "size": {
-    "gzip": 2033
+    "gzip": 2411
   },
   "alternatives": [
     {

@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 - Import: `import { Stat } from 'rift-ds';`
 - Deep import: `import { Stat } from 'rift-ds/components/Stat/Stat';`
 - Rendering: server-renderable (no 'use client')
-- Size: 1.4 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.8 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/stat
 - Schema: https://rift-ds.com/schema/components/stat.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -27,6 +27,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 | captionPlacement | `"head" \| "label"` | no | `'head'` | Where the caption sits: `head`, at the far end of the top row beside the icon, or `label`, a second line under the label. Defaults to `head`. |
 | children | `ReactNode` | no |  | Shown after the value, label and delta, such as a Sparkline of the metric's recent history or an AvatarGroup of who it counts. |
 | locale | `string` | no | `'en-US'` | The BCP 47 locale a number `value` is written in, such as `ar-EG`. Defaults to `en-US`. This component can render from a Server Component, so it takes the prop alone and reads no LocaleProvider. |
+| loading | `boolean` | no | `false` | Holds a placeholder where the value goes, and one for the delta when a `delta` is passed, while the figure is being fetched. The label, icon and caption stay. |
+| loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard

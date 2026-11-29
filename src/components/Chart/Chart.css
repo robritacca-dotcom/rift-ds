@@ -111,6 +111,110 @@
 }
 
 /* ============================================
+   SKELETON — the outline of the chart type,
+   drawn in the body until the marks exist.
+   recharts draws nothing before it has measured
+   its container in the browser, so the server
+   markup carries this instead of an empty box;
+   it leaves the moment recharts mounts its
+   wrapper. With `loading` it holds the body
+   (ChartSkeleton.tsx).
+   ============================================ */
+
+.ds-chart__skeleton {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ds-chart__body:has(.recharts-wrapper) > .ds-chart__skeleton {
+  display: none;
+}
+
+/* While the host is loading there is no chart under it, so the placeholder
+   is in flow and its own height holds the body. */
+.ds-chart__skeleton--held {
+  position: relative;
+  inset: auto;
+}
+
+/* A cartesian drawing sits where the plot will: clear of the value axis on
+   the left and the category axis underneath. */
+.ds-chart__skeleton--plotted {
+  /* ds-allow(spacing): recharts' own axis metrics (a 60px value axis less the charts' -12px margin, a 30px category axis), which no token carries */
+  padding: var(--padding-200) var(--padding-100) 30px 48px; /* ds-allow(physical): recharts draws the value axis on the screen's left in either reading direction */
+}
+
+.ds-chart__skeleton-drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  /* ds-allow(motion): the pulse needs a symmetric in-out curve and no
+     --motion-ease-* token provides one; the duration is tokenized. */
+  animation: ds-chart-skeleton-pulse var(--motion-duration-loop-shimmer) ease-in-out infinite alternate;
+}
+
+.ds-chart__skeleton-mark {
+  fill: var(--color-bg-container-secondary);
+}
+
+.ds-chart__skeleton-mark--soft {
+  opacity: 0.6;
+}
+
+/* Tiles and funnel bands are parted by a surface-coloured stroke, as the
+   real ones are. */
+.ds-chart__skeleton-mark--tile {
+  stroke: var(--color-bg-container-primary);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.ds-chart__skeleton-grid {
+  fill: none;
+  stroke: var(--color-divider);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.ds-chart__skeleton-line,
+.ds-chart__skeleton-dots,
+.ds-chart__skeleton-ring {
+  fill: none;
+  stroke: var(--color-bg-container-secondary);
+}
+
+/* A thin mark is too little ink to read in the Skeleton fill, so lines and
+   dots take the next container step. */
+.ds-chart__skeleton-line,
+.ds-chart__skeleton-dots {
+  stroke: var(--color-bg-container-tertiary);
+}
+
+.ds-chart__skeleton-line {
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.ds-chart__skeleton-dots {
+  stroke-width: 10px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+@keyframes ds-chart-skeleton-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.5;
+  }
+}
+
+/* ============================================
    BARE MODE — the chart sits inside another
    panel that supplies the surface, so its own
    card chrome would double-frame it

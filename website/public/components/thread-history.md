@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 - Import: `import { ThreadHistory } from 'rift-ds';`
 - Deep import: `import { ThreadHistory } from 'rift-ds/components/ThreadHistory/ThreadHistory';`
 - Rendering: server-renderable (no 'use client')
-- Size: 10.9 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 11.2 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/thread-history
 - Schema: https://rift-ds.com/schema/components/thread-history.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -37,6 +37,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 | collapsibleSections | `boolean` | no | `false` | Let the reader fold each labelled group under its heading: the heading becomes a toggle with a chevron, and the rows glide shut beneath it. |
 | collapsedSections | `string[]` | no | `[]` | The folded groups, by each group's `id` (its `label` when it has none). Controlled: pair it with `onCollapsedSectionsChange`. Needs `collapsibleSections`. |
 | onCollapsedSectionsChange | `((collapsedSections: string[]) => void)` | no |  | Fires with the full new list of folded groups when a heading is pressed. |
+| loading | `boolean` | no | `false` | Holds five placeholder rows, a title line each, in place of the groups while the threads are being fetched. |
+| loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes |
 | linkComponent | `LinkComponent` | no |  | The component its links render with, such as Next.js's `Link`, so they navigate through the app's router; a plain `<a>` when unset. This component can render on the server, so it never reads a LinkProvider: pass the prop even under one. |
 

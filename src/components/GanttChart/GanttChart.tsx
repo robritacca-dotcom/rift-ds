@@ -1,6 +1,7 @@
 import React from 'react';
 import { DEFAULT_LOCALE } from '../../behaviors/locale';
 import '../Chart/Chart.css';
+import { Skeleton } from '../Skeleton/Skeleton';
 import './GanttChart.css';
 import '../../behaviors/visually-hidden.css';
 
@@ -91,6 +92,10 @@ type GanttChartOwnProps = {
   progressLabel?: (percent: number) => string;
   /** The word a `projected` bar's tooltip and accessible text carries. Defaults to "projected". */
   projectedLabel?: string;
+  /** Holds placeholder rows, a label line beside a placeholder bar, in place of the timeline while the plan is being fetched: as many as `items` holds, or four when it is empty. */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes */
   className?: string;
 };
@@ -100,6 +105,14 @@ export interface GanttChartProps
     Omit<React.ComponentPropsWithoutRef<'div'>, keyof GanttChartOwnProps | 'children'> {}
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** Where a loading row's placeholder bar sits, as a start and a length in percent of the track, cycled down the rows: a staircase, the way a plan reads. */
+const LOADING_BARS: [number, number][] = [
+  [4, 30],
+  [22, 26],
+  [40, 34],
+  [62, 28],
+];
 
 /** Parse an ISO date string in local time (avoids UTC day-shift). */
 const parseDay = (date: string) => new Date(`${date}T00:00:00`);
@@ -165,6 +178,8 @@ export const GanttChart = React.forwardRef<HTMLDivElement, GanttChartProps>(
       rangeLabel = defaultRangeLabel,
       progressLabel = defaultProgressLabel,
       projectedLabel = 'projected',
+      loading = false,
+      loadingLabel = 'Loading',
       className = '',
       ...rest
     },
@@ -361,7 +376,38 @@ export const GanttChart = React.forwardRef<HTMLDivElement, GanttChartProps>(
           </div>
         )}
         <div className={`${chartClass}__body ${baseClass}__body`}>
-          {drawable && (
+          {loading && (
+            <div className={`${baseClass}__scroll`}>
+              <div className={`${baseClass}__canvas`}>
+                <ul className={`${baseClass}__list`} aria-busy="true">
+                  {Array.from({ length: items.length || 4 }, (_, index) => {
+                    const [left, width] = LOADING_BARS[index % LOADING_BARS.length];
+                    return (
+                      <li key={index} className={`${baseClass}__row`}>
+                        <div className={`${baseClass}__label`}>
+                          {/* One placeholder carries the name; the rest are decoration. */}
+                          <Skeleton
+                            variant="text"
+                            width="70%"
+                            {...(index === 0 ? { loadingLabel } : { 'aria-hidden': true })}
+                          />
+                        </div>
+                        <div className={`${baseClass}__track`}>
+                          <Skeleton
+                            variant="rectangular"
+                            className={`${baseClass}__bar ${baseClass}__bar--loading`}
+                            style={{ left: `${left}%`, width: `${width}%` }}
+                            aria-hidden="true"
+                          />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </div>
+          )}
+          {drawable && !loading && (
             <div className={`${baseClass}__scroll`}>
               <div className={`${baseClass}__canvas`}>
                 <div className={`${baseClass}__axis`} aria-hidden="true">

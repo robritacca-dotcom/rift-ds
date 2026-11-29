@@ -316,4 +316,20 @@
   color: inherit;
 }
 
+/* Loading: each placeholder row holds a round mark in the media slot beside
+   a title line and a body line. */
+
+.ds-notification-center__placeholder {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--gap-200);
+  min-width: 0;
+}
+
+.ds-notification-item--loading .ds-skeleton--circular {
+  width: var(--icon-size-800);
+  height: var(--icon-size-800);
+}
+
 } /* @layer rift.components */

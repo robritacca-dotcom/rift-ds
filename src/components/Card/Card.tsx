@@ -4,6 +4,7 @@ import React from 'react';
 import { useLinkComponent, type LinkComponent } from '../../behaviors/LinkProvider';
 import './Card.css';
 import '../../fonts/material-symbols.css';
+import { LoadingImage } from '../../behaviors/LoadingImage';
 
 /** Props owned by Card itself — everything else falls through to the DOM node. */
 type CardOwnProps = {
@@ -94,7 +95,7 @@ export const Card = React.forwardRef<HTMLDivElement | HTMLAnchorElement, CardPro
             {cover ? (
               <div className="ds-card--case-study__cover-slot">{cover}</div>
             ) : coverSrc ? (
-              <img
+              <LoadingImage
                 src={coverSrc}
                 alt={coverAlt ?? `${title} cover`}
                 className="ds-card--case-study__cover-image"

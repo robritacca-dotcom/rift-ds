@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 - Import: `import { ImageCompare } from 'rift-ds';`
 - Deep import: `import { ImageCompare } from 'rift-ds/components/ImageCompare/ImageCompare';`
 - Rendering: client component (declares 'use client')
-- Size: 1.1 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.3 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/image-compare
 - Schema: https://rift-ds.com/schema/components/image-compare.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

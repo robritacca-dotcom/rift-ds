@@ -15,6 +15,7 @@ import type { ChartActiveHandler, ChartSummaryItem } from './BarChart';
 import { ActiveReporter } from './ActiveReporter';
 import { getChartSeriesColors, readTokenPx } from './palette';
 import { useChartAnimation } from './useChartAnimation';
+import { ChartSkeleton } from './ChartSkeleton';
 import './Chart.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { formatAxisNumber, formatNumber } from '../../behaviors/locale';
@@ -81,6 +82,13 @@ type AreaChartOwnProps = {
    * neither is on the plot. For a headline figure that follows the cursor.
    */
   onActiveChange?: ChartActiveHandler;
+  /**
+   * Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.
+   * Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.
+   */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes on the wrapper */
   className?: string;
 };
@@ -130,6 +138,8 @@ export const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(({
   height = 350,
   showLegend = true,
   bare = false,
+  loading = false,
+  loadingLabel = 'Loading chart',
   className = '',
   onActiveChange,
   yAxisFormatter,
@@ -205,7 +215,8 @@ export const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(({
       )}
 
       <div className={`${baseClass}__body`}>
-        <ResponsiveContainer width="100%" height={height}>
+        <ChartSkeleton shape="area" height={height} loading={loading} loadingLabel={loadingLabel} />
+        {!loading && <ResponsiveContainer width="100%" height={height}>
           <RechartsAreaChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: -12 }}>
             <defs>
               {series.map((s, i) => {
@@ -250,7 +261,7 @@ export const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(({
               <Legend wrapperStyle={{ color: textSecondary, fontSize: textSize }} />
             )}
           </RechartsAreaChart>
-        </ResponsiveContainer>
+        </ResponsiveContainer>}
       </div>
     </div>
   );

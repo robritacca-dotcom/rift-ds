@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import './ImageCompare.css';
 import '../../fonts/material-symbols.css';
+import { LoadingImage } from '../../behaviors/LoadingImage';
 
 /** Props owned by ImageCompare itself — everything else falls through to the root node. */
 type ImageCompareOwnProps = {
@@ -163,7 +164,7 @@ export const ImageCompare = React.forwardRef<HTMLDivElement, ImageCompareProps>(
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
       >
-        <img className={`${baseClass}__after`} src={afterSrc} alt={afterAlt} draggable={false} />
+        <LoadingImage className={`${baseClass}__after`} src={afterSrc} alt={afterAlt} draggable={false} />
         <div className={`${baseClass}__before-clip`}>
           <img className={`${baseClass}__before`} src={beforeSrc} alt={beforeAlt} draggable={false} />
         </div>

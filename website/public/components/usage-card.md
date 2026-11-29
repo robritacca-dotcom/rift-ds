@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 - Import: `import { UsageCard } from 'rift-ds';`
 - Deep import: `import { UsageCard } from 'rift-ds/components/UsageCard/UsageCard';`
 - Rendering: server-renderable (no 'use client')
-- Size: 1.2 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/usage-card
 - Schema: https://rift-ds.com/schema/components/usage-card.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -22,6 +22,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 | thresholds | `{ warning?: number; error?: number; }` | no |  | Fractions of an item's max where its fill recolours to warning and then error |
 | bare | `boolean` | no | `false` | Chrome off (no border, padding, or fill) for use inside a panel that supplies the surface |
 | locale | `string` | no | `'en-US'` | The BCP 47 locale each meter's readout is written in, such as `ar-EG`. Defaults to `en-US`. This component can render from a Server Component, so it takes the prop alone and reads no LocaleProvider. |
+| loading | `boolean` | no | `false` | Holds a placeholder row per budget, a label line over a bar, while the usage is being fetched: as many as `items` holds, or two when it is empty. |
+| loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard

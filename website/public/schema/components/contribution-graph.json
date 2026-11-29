@@ -150,6 +150,22 @@
           "required": false,
           "description": "Additional CSS classes",
           "default": ""
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Draws the grid with every day empty, pulsing, while the activity is being fetched: the weeks `days` covers, or half a year when it is empty.",
+          "default": false
+        },
+        {
+          "name": "loadingLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Accessible name announced while `loading`.",
+          "default": "Loading"
         }
       ]
     }
@@ -172,6 +188,6 @@
     "by": "none"
   },
   "size": {
-    "gzip": 1806
+    "gzip": 1910
   }
 }

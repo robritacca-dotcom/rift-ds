@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 - Import: `import { FunnelChart } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { FunnelChart } from 'rift-ds/components/FunnelChart/FunnelChart';`
 - Rendering: client component (declares 'use client')
-- Size: 1.8 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 3.0 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/funnel-chart
 - Schema: https://rift-ds.com/schema/components/funnel-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -26,6 +26,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 | summaryLabel | `((data: FunnelStage[]) => string)` | no |  | The chart's accessible name, summarising every stage, given `data` when it holds at least one stage. Defaults to "Funnel: " then each stage's label and reading (its `displayValue`, else the value in the reader's locale), comma-separated, e.g. "Funnel: Visits 12,400, Sign-ups 3,100". |
 | emptyLabel | `string` | no | `'Funnel, no data'` | The chart's accessible name when `data` is empty. Defaults to "Funnel, no data". |
 | minStageShare | `number` | no |  | Floor percentage from the stepped-bar rendering this chart used to have. Deprecated: The funnel now draws true trapezoids sized by value, so a height floor no longer applies; the prop is ignored. |
+| loading | `boolean` | no | `false` | Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched. Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about. |
+| loadingLabel | `string` | no | `'Loading chart'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard

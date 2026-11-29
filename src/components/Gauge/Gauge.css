@@ -123,4 +123,27 @@
   color: var(--color-text-secondary);
 }
 
+/* ============================================
+   LOADING — the empty dial, pulsing, with a
+   placeholder where the reading goes
+   ============================================ */
+
+.ds-gauge--loading .ds-gauge__track {
+  /* ds-allow(motion): the pulse needs a symmetric in-out curve and no
+     --motion-ease-* token provides one; the duration is tokenized. */
+  animation: ds-gauge-pulse var(--motion-duration-loop-shimmer) ease-in-out infinite alternate;
+}
+
+.ds-gauge__value > .ds-skeleton {
+  width: 3ch;
+  height: calc(1lh - var(--padding-300));
+  margin-block: var(--padding-150);
+}
+
+@keyframes ds-gauge-pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+
 } /* @layer rift.components */

@@ -111,3 +111,9 @@ export const FewWeeks: Story = {
     return { days, fill: false, caption: `${total} contributions in the last 11 weeks` };
   })(),
 };
+
+/** While its data is being fetched, the component holds a placeholder in its own shape. */
+export const Loading: Story = {
+  ...Default,
+  args: { ...Default.args, loading: true },
+};

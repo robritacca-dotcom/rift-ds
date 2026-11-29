@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 - Import: `import { Timeline } from 'rift-ds';`
 - Deep import: `import { Timeline } from 'rift-ds/components/Timeline/Timeline';`
 - Rendering: server-renderable (no 'use client')
-- Size: 1.4 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.8 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/timeline
 - Schema: https://rift-ds.com/schema/components/timeline.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -21,6 +21,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.40.0. The same dat
 | orientation | `"horizontal" \| "vertical"` | no | `'vertical'` | `vertical` timeline (default) or `horizontal` stepper |
 | numbered | `boolean` | no | `false` | Number the markers 1..n instead of dots |
 | locale | `string` | no | `'en-US'` | The BCP 47 locale the marker numbers are written in, such as `ar-EG`. Defaults to `en-US`. Timeline can render from a Server Component, so it takes the prop alone and reads no LocaleProvider. |
+| loading | `boolean` | no | `false` | Holds placeholder entries, a marker beside two lines, while the entries are being fetched: as many as `items` holds, or three when it is empty. |
+| loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes |
 | presentLabel | `string` | no | `'Present'` | Text shown in place of the end date for a role marked `present` |
 

@@ -37,18 +37,6 @@
   margin-bottom: 0;
 }
 
-.fontLink {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-  text-decoration-thickness: 1px;
-  transition: color var(--motion-duration-base) var(--motion-ease-standard);
-}
-
-.fontLink:hover {
-  color: var(--color-action-primary-bg);
-}
-
 /* ============================================
    INTRO SECTION
    ============================================ */

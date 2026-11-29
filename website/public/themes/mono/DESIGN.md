@@ -67,25 +67,25 @@ typography:
   heading-1:
     fontFamily: "'Montserrat', sans-serif"
     fontSize: 30px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 44px
     letterSpacing: 0.015em
   heading-2:
     fontFamily: "'Montserrat', sans-serif"
     fontSize: 26px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 32px
     letterSpacing: 0.015em
   heading-3:
     fontFamily: "'Montserrat', sans-serif"
     fontSize: 22px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 28px
     letterSpacing: 0.015em
   title:
     fontFamily: "'Inter', sans-serif"
     fontSize: 16px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 24px
     letterSpacing: -0.01em
   body-md:
@@ -201,10 +201,10 @@ Montserrat headings over Inter text. Levels inside a tier share a weight and ste
 | `display-lg` | Montserrat | 96px | 400 | 1.05 | 0.02em |
 | `display-md` | Montserrat | 64px | 400 | 1.1 | 0.015em |
 | `sub-display` | Montserrat | 30px | 400 | 44px | 0.015em |
-| `heading-1` | Montserrat | 30px | 700 | 44px | 0.015em |
-| `heading-2` | Montserrat | 26px | 700 | 32px | 0.015em |
-| `heading-3` | Montserrat | 22px | 700 | 28px | 0.015em |
-| `title` | Inter | 16px | 700 | 24px | -0.01em |
+| `heading-1` | Montserrat | 30px | 600 | 44px | 0.015em |
+| `heading-2` | Montserrat | 26px | 600 | 32px | 0.015em |
+| `heading-3` | Montserrat | 22px | 600 | 28px | 0.015em |
+| `title` | Inter | 16px | 600 | 24px | -0.01em |
 | `body-md` | Inter | 16px | 400 | 24px | 0 |
 | `body-emphasis` | Inter | 16px | 500 | 24px | -0.01em |
 | `body-sm` | Inter | 14px | 400 | 20px | 0 |

@@ -229,10 +229,11 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     typeScale: 100,
     motionScale: 100,
     elevation: "flat",
-    // One step heavier than the base look on both display and headings,
-    // so the large numbers and titles hold their own on the white ground.
+    // Display runs one step heavier than the base look, so the large
+    // numbers hold their own on the white ground. Headings keep the base
+    // weight: Montserrat is wide, and at 700 its titles read as slabs.
     displayWeight: 400,
-    headingWeight: 700,
+    headingWeight: SHIPPED_HEADING_WEIGHT,
     bodyWeight: SHIPPED_BODY_WEIGHT,
     tracking: 0,
     iconWeight: SHIPPED_ICON_WEIGHT,

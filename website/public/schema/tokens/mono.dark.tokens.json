@@ -2726,7 +2726,7 @@
     },
     "heading-1-weight": {
       "$type": "fontWeight",
-      "$value": 700
+      "$value": 600
     },
     "heading-2-family": {
       "$type": "fontFamily",
@@ -2747,7 +2747,7 @@
     },
     "heading-2-weight": {
       "$type": "fontWeight",
-      "$value": 700
+      "$value": 600
     },
     "heading-3-family": {
       "$type": "fontFamily",
@@ -2768,7 +2768,7 @@
     },
     "heading-3-weight": {
       "$type": "fontWeight",
-      "$value": 700
+      "$value": 600
     },
     "line-height-1100": {
       "$type": "dimension",
@@ -3104,7 +3104,7 @@
     },
     "title-body-weight": {
       "$type": "fontWeight",
-      "$value": 700
+      "$value": 600
     }
   },
   "gap": {

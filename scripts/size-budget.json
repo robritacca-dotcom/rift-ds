@@ -18,14 +18,14 @@
     "WorldMap": 117000
   },
   "subpaths": {
-    ".": 373000,
+    ".": 374000,
     "./behaviors/LinkProvider": 600,
     "./behaviors/deferComponent": 800,
     "./behaviors/LocaleProvider": 700,
     "./behaviors/VisuallyHidden": 500,
     "./behaviors/shortcuts": 2800,
     "./behaviors/useScrollLock": 900,
-    "./charts": 8700,
+    "./charts": 10400,
     "./chat": 85500,
     "./chat/actions": 2000,
     "./chat/demo": 41000,

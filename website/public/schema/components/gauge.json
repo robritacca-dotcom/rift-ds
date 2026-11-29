@@ -133,6 +133,22 @@
           "default": "en-US"
         },
         {
+          "name": "loading",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Draws the empty dial, pulsing, with a placeholder where the reading goes, while the value is being fetched. The label stays.",
+          "default": false
+        },
+        {
+          "name": "loadingLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Accessible name announced while `loading`.",
+          "default": "Loading"
+        },
+        {
           "name": "className",
           "type": "string",
           "typeKind": "primitive",

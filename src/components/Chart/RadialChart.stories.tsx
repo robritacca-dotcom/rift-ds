@@ -68,3 +68,8 @@ export const HighValues: Story = {
     subtitle: undefined,
   },
 };
+
+/** While the host is still fetching, the chart holds the outline of its own type in place of the drawing. */
+export const Loading: Story = {
+  args: { loading: true },
+};

@@ -5,6 +5,7 @@ import type { AttachmentStatus, FileKind } from './fileTypes';
 import '../../fonts/material-symbols.css';
 import './Attachment.css';
 import '../../behaviors/visually-hidden.css';
+import { LoadingImage } from '../../behaviors/LoadingImage';
 
 /* The barrel only walks a folder's .tsx modules, so the file-type model
    reaches the package root by being re-exported here (StreamingText's
@@ -241,7 +242,7 @@ export const AttachmentTile = React.forwardRef<HTMLDivElement, AttachmentTilePro
     if (showPreview) {
       content = (
         <>
-          <img className={`${baseClass}__preview`} src={previewSrc} alt={previewAlt ?? name} />
+          <LoadingImage className={`${baseClass}__preview`} src={previewSrc} alt={previewAlt ?? name} />
           {(previewMark ?? kind !== 'image') && (
             <span className={`${baseClass}__corner`}>{cornerMark}</span>
           )}

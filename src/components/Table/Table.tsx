@@ -8,6 +8,7 @@ import './Table.css';
 import { ScrollRegion } from '../../behaviors/ScrollRegion';
 import '../../behaviors/visually-hidden.css';
 import { warnOnce } from '../../behaviors/devWarning';
+import { Skeleton } from '../Skeleton/Skeleton';
 
 export interface TableColumn {
   /** Unique column identifier, used as the key into each row's cells */
@@ -85,6 +86,10 @@ type TableOwnProps = {
   caption?: string;
   /** Whether to visually hide the caption (still available to screen readers) */
   captionHidden?: boolean;
+  /** Holds placeholder rows under the header while the rows are being fetched: as many as `rows` holds, or five when it is empty. */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes */
   className?: string;
 };
@@ -92,6 +97,10 @@ type TableOwnProps = {
 export interface TableProps
   extends TableOwnProps,
     Omit<React.ComponentPropsWithoutRef<'table'>, keyof TableOwnProps> {}
+
+/** How many placeholder rows a loading table with no rows shows, and the widths their lines cycle through. */
+const LOADING_ROWS = 5;
+const LOADING_WIDTHS = ['72%', '48%', '84%', '60%'];
 
 /**
  * Table component from Figma design system.
@@ -116,6 +125,8 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
       outerControl = false,
       caption,
       captionHidden = false,
+      loading = false,
+      loadingLabel = 'Loading',
       className = '',
       ...rest
     },
@@ -147,7 +158,7 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
     const outsideCaption = framed && caption && !captionHidden;
 
     const table = (
-      <table {...rest} ref={ref} className={classes}>
+      <table {...rest} ref={ref} className={classes} aria-busy={loading || undefined}>
         {caption && (
           <caption
             className={
@@ -180,7 +191,24 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
         </thead>
 
         <tbody className={`${baseClass}__body`}>
-          {rows.map((row) => (
+          {loading &&
+            Array.from({ length: rows.length || LOADING_ROWS }, (_, rowIndex) => (
+              <tr key={rowIndex} className={`${baseClass}__row ${baseClass}__row--loading`}>
+                {columns.map((col, index) => (
+                  <td key={col.key} className={`${baseClass}__cell`}>
+                    <div className={`${baseClass}__cell-content ${baseClass}__cell-content--loading`}>
+                      {/* One placeholder carries the name; the rest are decoration. */}
+                      <Skeleton
+                        variant="text"
+                        width={LOADING_WIDTHS[(rowIndex + index) % LOADING_WIDTHS.length]}
+                        {...(rowIndex === 0 && index === 0 ? { loadingLabel } : { 'aria-hidden': true })}
+                      />
+                    </div>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          {!loading && rows.map((row) => (
             <tr
               key={row.id}
               className={[

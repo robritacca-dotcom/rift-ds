@@ -28,6 +28,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | rowHeaderLabel | `string` | no | `'Name'` | The header of the label column. Defaults to "Name". |
 | onBarClick | `((bar: ResourceTimelineBar, row: ResourceTimelineRow) => void)` | no |  | Called with the bar and its row when a bar is pressed; bars are buttons only when it is set. |
 | locale | `string` | no | `'en-US'` | The BCP 47 locale the times are written in, such as `de-DE`. Defaults to `en-US`. This component can render from a Server Component, so it takes the prop alone and reads no LocaleProvider. |
+| loading | `boolean` | no | `false` | Holds placeholder rows, a label line beside placeholder bars on the hour grid, while the rows are being fetched: as many as `rows` holds, or four when it is empty. The axis stays. |
+| loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard

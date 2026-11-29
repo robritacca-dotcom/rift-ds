@@ -215,4 +215,15 @@
   }
 }
 
+/* Loading: a placeholder line where each value goes, in a box one text line
+   tall, so the list keeps its height when the values land. */
+
+.ds-description-list__details--loading {
+  min-height: 1lh;
+}
+
+.ds-description-list__details--loading > .ds-skeleton {
+  width: 60%;
+}
+
 } /* @layer rift.components */

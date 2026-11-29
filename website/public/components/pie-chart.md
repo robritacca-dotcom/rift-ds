@@ -26,6 +26,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | outerRadius | `string \| number` | no | `'90%'` | Outer radius: pixels, or a percentage of the room the plot has once the header and legend take theirs. Defaults to `'90%'`, so the pie fits any `height` without running into its legend. |
 | showLegend | `boolean` | no | `true` | Show legend |
 | bare | `boolean` | no | `false` | Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface |
+| loading | `boolean` | no | `false` | Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched. Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about. |
+| loadingLabel | `string` | no | `'Loading chart'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes on the wrapper |
 
 ## Keyboard

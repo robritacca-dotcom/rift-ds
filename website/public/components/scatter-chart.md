@@ -28,6 +28,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | height | `number` | no | `350` | Chart area height in pixels |
 | yAxisFormatter | `((value: number) => string)` | no |  | Y-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale. |
 | bare | `boolean` | no | `false` | Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface |
+| loading | `boolean` | no | `false` | Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched. Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about. |
+| loadingLabel | `string` | no | `'Loading chart'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes on the wrapper |
 
 ## Keyboard

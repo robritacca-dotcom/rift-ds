@@ -10,6 +10,7 @@ import { DropdownMenu, type DropdownMenuEntry } from '../DropdownMenu/DropdownMe
 import './NotificationCenter.css';
 import '../../behaviors/visually-hidden.css';
 import '../../fonts/material-symbols.css';
+import { Skeleton } from '../Skeleton/Skeleton';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { useLinkComponent, type LinkComponent } from '../../behaviors/LinkProvider';
 
@@ -241,6 +242,10 @@ type NotificationCenterOwnProps = {
   emptyStateLabels?: Partial<Pick<EmptyStateProps, 'title' | 'description'>>;
   /** The BCP 47 locale the tab counts are written in, such as `ar-EG`. Defaults to the nearest LocaleProvider's, else `en-US`. */
   locale?: string;
+  /** Holds three placeholder rows, a mark beside two lines, in the list while the notifications are being fetched. The header, tabs and footer stay. */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes */
   className?: string;
   /** The notifications, newest first — typically NotificationItems. */
@@ -250,6 +255,13 @@ type NotificationCenterOwnProps = {
 export interface NotificationCenterProps
   extends NotificationCenterOwnProps,
     Omit<React.ComponentPropsWithoutRef<'section'>, keyof NotificationCenterOwnProps> {}
+
+/** The title and body widths of the rows a loading list holds. */
+const LOADING_ROW_WIDTHS = [
+  ['58%', '82%'],
+  ['46%', '70%'],
+  ['64%', '76%'],
+];
 
 /**
  * NotificationCenter is the persistent inbox for everything that happened
@@ -287,6 +299,8 @@ export const NotificationCenter = React.forwardRef<HTMLElement, NotificationCent
       seeAllLabel = 'See all',
       linkComponent,
       locale: localeProp,
+      loading = false,
+      loadingLabel = 'Loading',
       className = '',
       children,
       ...rest
@@ -386,8 +400,26 @@ export const NotificationCenter = React.forwardRef<HTMLElement, NotificationCent
           role={hasTabs ? 'tabpanel' : undefined}
           id={hasTabs ? panelId : undefined}
           aria-label={hasTabs && activeTabIndex >= 0 ? tabs[activeTabIndex].label : undefined}
+          aria-busy={loading || undefined}
         >
-          {hasItems
+          {loading
+            ? LOADING_ROW_WIDTHS.map(([titleWidth, bodyWidth], index) => (
+                <div key={index} className="ds-notification-item ds-notification-item--loading">
+                  <span className="ds-notification-item__media">
+                    <Skeleton variant="circular" aria-hidden="true" />
+                  </span>
+                  <div className={`${baseClass}__placeholder`}>
+                    {/* One placeholder carries the name; the rest are decoration. */}
+                    <Skeleton
+                      variant="text"
+                      width={titleWidth}
+                      {...(index === 0 ? { loadingLabel } : { 'aria-hidden': true })}
+                    />
+                    <Skeleton variant="text" width={bodyWidth} aria-hidden="true" />
+                  </div>
+                </div>
+              ))
+            : hasItems
             ? children
             : emptyState ?? (
                 <EmptyState

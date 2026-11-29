@@ -15,6 +15,7 @@ import type { ChartActiveHandler, ChartSummaryItem } from './BarChart';
 import { ActiveReporter } from './ActiveReporter';
 import { getChartSeriesColors, readTokenPx } from './palette';
 import { useChartAnimation } from './useChartAnimation';
+import { ChartSkeleton } from './ChartSkeleton';
 import './Chart.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { formatAxisNumber, formatNumber } from '../../behaviors/locale';
@@ -85,6 +86,13 @@ type LineChartOwnProps = {
    * neither is on the plot. For a headline figure that follows the cursor.
    */
   onActiveChange?: ChartActiveHandler;
+  /**
+   * Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.
+   * Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.
+   */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes on the wrapper */
   className?: string;
 };
@@ -133,6 +141,8 @@ export const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(({
   height = 350,
   showLegend = true,
   bare = false,
+  loading = false,
+  loadingLabel = 'Loading chart',
   className = '',
   onActiveChange,
   yAxisFormatter,
@@ -221,7 +231,8 @@ export const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(({
       )}
 
       <div className={`${baseClass}__body`}>
-        <ResponsiveContainer width="100%" height={height}>
+        <ChartSkeleton shape="line" height={height} loading={loading} loadingLabel={loadingLabel} />
+        {!loading && <ResponsiveContainer width="100%" height={height}>
           <RechartsLineChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: -12 }}>
             <CartesianGrid vertical={false} stroke={gridColor} />
             <XAxis
@@ -255,7 +266,7 @@ export const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(({
               <Legend wrapperStyle={{ color: textSecondary, fontSize: textSize }} />
             )}
           </RechartsLineChart>
-        </ResponsiveContainer>
+        </ResponsiveContainer>}
       </div>
     </div>
   );

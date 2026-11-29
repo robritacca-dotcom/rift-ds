@@ -61,4 +61,15 @@
   color: var(--color-text-secondary);
 }
 
+/* Loading: a label line over a bar the height of the compact meter's track. */
+
+.ds-usage-card__item--loading {
+  gap: var(--gap-200);
+}
+
+.ds-usage-card__bar-placeholder.ds-skeleton {
+  height: var(--padding-100);
+  border-radius: var(--radius-pill);
+}
+
 } /* @layer rift.components */

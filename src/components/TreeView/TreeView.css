@@ -122,4 +122,16 @@
   list-style: none;
 }
 
+/* Loading: placeholder lines on the rows' own inset and indent, in a box one
+   text line tall, with no hover. */
+
+.ds-treeview__row--loading {
+  min-height: 1lh;
+  cursor: default;
+}
+
+.ds-treeview__row--loading:hover {
+  background-color: transparent;
+}
+
 } /* @layer rift.components */

@@ -205,6 +205,10 @@ type ThreadPanelOwnProps = {
   footerAction?: React.ReactNode;
   /** Rendered above the profile row while the panel is collapsed, in `footerSlot`'s place: the same controls at their smallest, such as a SegmentedControl's or ThemeToggle's `cycle` circle, stacked and centred on the rail's axis. AppSidebar's contract: the two forms share one cell and crossfade with the panel, and whichever is hidden is inert. */
   collapsedFooterSlot?: React.ReactNode;
+  /** Holds placeholder rows in the history while the threads are being fetched. The header, search and footer stay. */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes */
   className?: string;
   /**
@@ -341,6 +345,8 @@ export const ThreadPanel = React.forwardRef<HTMLDivElement, ThreadPanelProps>(
       footerSlot,
       footerAction,
       collapsedFooterSlot,
+      loading = false,
+      loadingLabel = 'Loading',
       className = '',
       linkComponent,
       ...rest
@@ -668,6 +674,8 @@ export const ThreadPanel = React.forwardRef<HTMLDivElement, ThreadPanelProps>(
             collapsedSections={collapsedSections}
             onCollapsedSectionsChange={onCollapsedSectionsChange}
             linkComponent={linkComponent}
+            loading={loading}
+            loadingLabel={loadingLabel}
           />
         </div>
 

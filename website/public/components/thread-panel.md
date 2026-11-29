@@ -64,6 +64,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | footerSlot | `ReactNode` | no |  | Rendered in the footer above the profile row — a theme toggle, a storage meter. Fades out while collapsed, AppSidebar's contract. |
 | footerAction | `ReactNode` | no |  | Rendered below the profile row as the panel's last word, such as a full-width Button back to an index. AppSidebar's contract: it fills the panel's width, fades out with the labels while collapsed and is inert then. |
 | collapsedFooterSlot | `ReactNode` | no |  | Rendered above the profile row while the panel is collapsed, in `footerSlot`'s place: the same controls at their smallest, such as a SegmentedControl's or ThemeToggle's `cycle` circle, stacked and centred on the rail's axis. AppSidebar's contract: the two forms share one cell and crossfade with the panel, and whichever is hidden is inert. |
+| loading | `boolean` | no | `false` | Holds placeholder rows in the history while the threads are being fetched. The header, search and footer stay. |
+| loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes |
 | linkComponent | `LinkComponent` | no |  | The component its links render with, such as Next.js's `Link`, so they navigate through the app's router; a plain `<a>` when unset. This component can render on the server, so it never reads a LinkProvider: pass the prop even under one. |
 

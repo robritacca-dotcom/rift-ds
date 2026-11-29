@@ -36,6 +36,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | rangeLabel | `((start: string, end: string) => string)` | no | `` (start: string, end: string) => `${start} to ${end}` `` | The span in a bar's tooltip and accessible text, given its first and last day already formatted in `locale`. Defaults to "<start> to <end>". |
 | progressLabel | `((percent: number) => string)` | no | `` (percent: number) => `${percent}% complete` `` | The completion in a bar's tooltip and accessible text, given the rounded percentage. Defaults to "<percent>% complete". |
 | projectedLabel | `string` | no | `'projected'` | The word a `projected` bar's tooltip and accessible text carries. Defaults to "projected". |
+| loading | `boolean` | no | `false` | Holds placeholder rows, a label line beside a placeholder bar, in place of the timeline while the plan is being fetched: as many as `items` holds, or four when it is empty. |
+| loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard

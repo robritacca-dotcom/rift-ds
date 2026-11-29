@@ -40,6 +40,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | emptyState | `ReactNode` | no |  | What to render when there are no children — defaults to a built-in empty state. |
 | emptyStateLabels | `Partial<Pick<EmptyStateProps, "title" \| "description">>` | no |  | The built-in empty state's copy, merged over the English defaults: title "Nothing new", description "Notifications will collect here as they arrive." Ignored when `emptyState` is set. |
 | locale | `string` | no |  | The BCP 47 locale the tab counts are written in, such as `ar-EG`. Defaults to the nearest LocaleProvider's, else `en-US`. |
+| loading | `boolean` | no | `false` | Holds three placeholder rows, a mark beside two lines, in the list while the notifications are being fetched. The header, tabs and footer stay. |
+| loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes |
 | children | `ReactNode` | no |  | The notifications, newest first — typically NotificationItems. |
 

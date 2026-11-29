@@ -1,5 +1,6 @@
 import React from 'react';
 import { DescriptionListCopy } from './DescriptionListCopy';
+import { Skeleton } from '../Skeleton/Skeleton';
 import '../../behaviors/visually-hidden.css';
 import './DescriptionList.css';
 
@@ -45,6 +46,10 @@ type DescriptionListOwnProps = {
   copiedLabel?: string;
   /** Called after a value is put on the clipboard, so a host can confirm it or count it. Only reaches a list rendered from a client component. */
   onValueCopy?: (value: string) => void;
+  /** Holds a placeholder line in place of every value while they are being fetched. The terms stay, and copy buttons and actions wait. */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes. */
   className?: string;
 };
@@ -54,14 +59,18 @@ export interface DescriptionListProps
     Omit<React.ComponentPropsWithRef<'dl'>, keyof DescriptionListOwnProps> {}
 
 /** What the list hands each entry: its own settings, read by every item it renders. */
-type EntrySettings = Pick<DescriptionListOwnProps, 'emptyValue' | 'copyLabel' | 'copiedLabel' | 'onValueCopy'>;
+type EntrySettings = Pick<DescriptionListOwnProps, 'emptyValue' | 'copyLabel' | 'copiedLabel' | 'onValueCopy' | 'loading' | 'loadingLabel'> & {
+  /** Whether this entry's placeholder carries the loading name; the rest are decoration. */
+  announce?: boolean;
+};
 
 const isEmpty = (value: React.ReactNode) => value == null || value === false || value === '';
 const textOf = (value: React.ReactNode) => (typeof value === 'string' || typeof value === 'number' ? String(value) : null);
 
 function renderEntry(
   { term, details, id, action, copyable, emphasis }: DescriptionListEntry,
-  settings: Required<Pick<EntrySettings, 'emptyValue' | 'copyLabel' | 'copiedLabel'>> & Pick<EntrySettings, 'onValueCopy'>,
+  settings: Required<Pick<EntrySettings, 'emptyValue' | 'copyLabel' | 'copiedLabel'>> &
+    Pick<EntrySettings, 'onValueCopy' | 'loading' | 'loadingLabel' | 'announce'>,
   className = '',
   rest: React.ComponentPropsWithoutRef<'div'> = {},
   ref?: React.Ref<HTMLDivElement>,
@@ -75,6 +84,14 @@ function renderEntry(
   return (
     <div {...rest} ref={ref} id={id ?? rest.id} className={classes}>
       <dt className="ds-description-list__term">{term}</dt>
+      {settings.loading ? (
+        <dd className="ds-description-list__details ds-description-list__details--loading">
+          <Skeleton
+            variant="text"
+            {...(settings.announce ? { loadingLabel: settings.loadingLabel } : { 'aria-hidden': true })}
+          />
+        </dd>
+      ) : (
       <dd className="ds-description-list__details">
         <span className={`ds-description-list__value${empty ? ' ds-description-list__value--empty' : ''}`}>
           {empty ? settings.emptyValue : details}
@@ -93,6 +110,7 @@ function renderEntry(
           </span>
         )}
       </dd>
+      )}
     </div>
   );
 }
@@ -121,12 +139,15 @@ export function DescriptionList({
   copyLabel = DEFAULT_COPY_LABEL,
   copiedLabel = 'Copied',
   onValueCopy,
+  loading = false,
+  loadingLabel = 'Loading',
   className = '',
   style,
   ref,
   ...rest
 }: DescriptionListProps) {
-  const settings = { emptyValue, copyLabel, copiedLabel, onValueCopy };
+  const settings = { emptyValue, copyLabel, copiedLabel, onValueCopy, loading, loadingLabel };
+  const itemCount = items?.length ?? 0;
   const classes = [
     'ds-description-list',
     `ds-description-list--${layout}`,
@@ -143,17 +164,19 @@ export function DescriptionList({
 
   // Written-out items take the list's settings through a prop the list sets,
   // since a server-renderable list has no context to hand them down.
-  const composed = React.Children.map(children, (child) =>
+  const composed = React.Children.map(children, (child, index) =>
     React.isValidElement<DescriptionListItemProps>(child) && child.type === DescriptionListItem
-      ? React.cloneElement(child, { [SETTINGS_PROP]: settings } as Partial<DescriptionListItemProps>)
+      ? React.cloneElement(child, {
+          [SETTINGS_PROP]: { ...settings, announce: itemCount === 0 && index === 0 },
+        } as Partial<DescriptionListItemProps>)
       : child,
   );
 
   return (
     <div className="ds-description-list__frame">
-      <dl {...rest} ref={ref} className={classes} style={resolvedStyle}>
+      <dl {...rest} ref={ref} className={classes} style={resolvedStyle} aria-busy={loading || undefined}>
         {items?.map((entry, index) => (
-          <React.Fragment key={entry.id ?? index}>{renderEntry(entry, settings)}</React.Fragment>
+          <React.Fragment key={entry.id ?? index}>{renderEntry(entry, { ...settings, announce: index === 0 })}</React.Fragment>
         ))}
         {composed}
       </dl>
@@ -191,6 +214,9 @@ export function DescriptionListItem({
     copyLabel: passed?.copyLabel ?? DEFAULT_COPY_LABEL,
     copiedLabel: passed?.copiedLabel ?? 'Copied',
     onValueCopy: passed?.onValueCopy,
+    loading: passed?.loading,
+    loadingLabel: passed?.loadingLabel,
+    announce: passed?.announce,
   };
   return renderEntry(
     { term, details: details ?? children, action, copyable, emphasis },

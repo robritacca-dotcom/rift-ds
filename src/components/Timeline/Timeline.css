@@ -376,4 +376,19 @@
   overflow-wrap: break-word;
 }
 
+/* ============================================
+   LOADING — the markers and the line stay, and
+   each entry holds two placeholder lines
+   ============================================ */
+
+.ds-timeline__content--loading {
+  flex: 1;
+  gap: var(--gap-200);
+}
+
+.ds-timeline__marker--logo > .ds-skeleton {
+  width: 100%;
+  height: 100%;
+}
+
 } /* @layer rift.components */

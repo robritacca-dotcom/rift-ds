@@ -24,6 +24,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | width | `number` | no | `120` | ViewBox width. Also the default rendered width; the SVG scales to its container when sized externally via CSS. Intentionally shadows the native SVG `width` attribute, which it sets. |
 | height | `number` | no | `32` | ViewBox height. Also the default rendered height; the SVG scales to its container when sized externally via CSS. Intentionally shadows the native SVG `height` attribute, which it sets. |
 | label | `string` | no |  | Accessible description of the trend, e.g. "Revenue, trending up". When omitted the SVG is decorative and hidden from assistive technology. |
+| loading | `boolean` | no | `false` | Draws a quiet placeholder line, pulsing, in place of the trend while its data is being fetched. `data` is ignored meanwhile. |
+| loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard

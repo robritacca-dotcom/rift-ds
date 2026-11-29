@@ -516,4 +516,15 @@
   }
 }
 
+/* Loading: a title line in a box the size of a thread row, on the row's own
+   inset. */
+
+.ds-thread-history__row--loading {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  height: 40px; /* ds-allow(spacing): the thread row's own height */
+  padding-inline: var(--padding-200) var(--padding-300);
+}
+
 } /* @layer rift.components */

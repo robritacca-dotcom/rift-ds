@@ -73,7 +73,8 @@
     "./components/DatePicker/MonthGrid": null,
     "./components/Widget/WidgetDisclosure": null,
     "./components/DescriptionList/DescriptionListCopy": null,
-    "./components/Chart/ActiveReporter": null
+    "./components/Chart/ActiveReporter": null,
+    "./components/Chart/ChartSkeleton": null
   },
   "scripts": {
     "validate-registry": "node scripts/run-chain.mjs",

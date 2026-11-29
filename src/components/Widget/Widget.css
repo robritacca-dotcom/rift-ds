@@ -344,4 +344,11 @@
   margin-bottom: var(--gap-400);
 }
 
+/* Loading: each placeholder row holds a title line over a description line. */
+
+.ds-widget-row--loading .ds-widget-row__main {
+  flex: 1;
+  gap: var(--gap-200);
+}
+
 } /* @layer rift.components */

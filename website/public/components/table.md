@@ -31,6 +31,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | outerControl | `boolean` | no | `false` | With `frameless`, makes the first column the row's outer control: a 40px column, its content centred, that sits inside the tile's start and shows on hover, on keyboard focus, when checked, or while any row is checked. Put a drag grip or a checkbox in it. The page needs 40px of room on the table's start side for it. Leave at least one other column without a width: when every column has one, the browser stretches them all, the control's with them. |
 | caption | `string` | no |  | Accessible caption for the table |
 | captionHidden | `boolean` | no | `false` | Whether to visually hide the caption (still available to screen readers) |
+| loading | `boolean` | no | `false` | Holds placeholder rows under the header while the rows are being fetched: as many as `rows` holds, or five when it is empty. |
+| loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard

@@ -12,6 +12,7 @@ import {
 import type { ChartSummaryItem } from './BarChart';
 import { getChartSeriesColors, readTokenPx } from './palette';
 import { useChartAnimation } from './useChartAnimation';
+import { ChartSkeleton } from './ChartSkeleton';
 import './Chart.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { formatNumber } from '../../behaviors/locale';
@@ -69,6 +70,13 @@ type RadialChartOwnProps = {
   centerSublabel?: string;
   /** Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface */
   bare?: boolean;
+  /**
+   * Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.
+   * Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.
+   */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes on the wrapper */
   className?: string;
 };
@@ -122,6 +130,8 @@ export const RadialChart = React.forwardRef<HTMLDivElement, RadialChartProps>(({
   centerLabel,
   centerSublabel,
   bare = false,
+  loading = false,
+  loadingLabel = 'Loading chart',
   className = '',
   locale: localeProp,
   ...rest
@@ -185,7 +195,8 @@ export const RadialChart = React.forwardRef<HTMLDivElement, RadialChartProps>(({
       )}
 
       <div className={`${baseClass}__body`}>
-        <ResponsiveContainer width="100%" height={height}>
+        <ChartSkeleton shape="radial" height={height} loading={loading} loadingLabel={loadingLabel} />
+        {!loading && <ResponsiveContainer width="100%" height={height}>
           <RechartsRadialBarChart
             cx="50%"
             cy="50%"
@@ -221,7 +232,7 @@ export const RadialChart = React.forwardRef<HTMLDivElement, RadialChartProps>(({
               />
             )}
           </RechartsRadialBarChart>
-        </ResponsiveContainer>
+        </ResponsiveContainer>}
         {centerLabel && (
           <div className={`${baseClass}__radial-center`}>
             <span className={`${baseClass}__radial-center-value`}>{centerLabel}</span>

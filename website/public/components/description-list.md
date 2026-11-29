@@ -28,6 +28,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | copyLabel | `((term: string) => string)` | no | `` (term: string) => (term ? `Copy ${term}` : 'Copy') `` | The copy button's accessible name, given the entry's term when it is text and an empty string when it is not. Defaults to "Copy <term>", or "Copy". |
 | copiedLabel | `string` | no | `'Copied'` | The copy button's accessible name for a moment after a copy. Defaults to "Copied". |
 | onValueCopy | `((value: string) => void)` | no |  | Called after a value is put on the clipboard, so a host can confirm it or count it. Only reaches a list rendered from a client component. |
+| loading | `boolean` | no | `false` | Holds a placeholder line in place of every value while they are being fetched. The terms stay, and copy buttons and actions wait. |
+| loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes. |
 
 ## DescriptionListItem props

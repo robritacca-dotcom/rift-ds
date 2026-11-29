@@ -3,6 +3,7 @@ import { DEFAULT_LOCALE, plainSpaces } from "../../behaviors/locale";
 import { ScrollRegion } from "../../behaviors/ScrollRegion";
 import "../../behaviors/visually-hidden.css";
 import "../../behaviors/direction.css";
+import { Skeleton } from "../Skeleton/Skeleton";
 import "./ResourceTimeline.css";
 
 /** The accents a bar can take, the core accent roles the calendar's events use. */
@@ -51,6 +52,10 @@ type ResourceTimelineOwnProps = {
   onBarClick?: (bar: ResourceTimelineBar, row: ResourceTimelineRow) => void;
   /** The BCP 47 locale the times are written in, such as `de-DE`. Defaults to `en-US`. This component can render from a Server Component, so it takes the prop alone and reads no LocaleProvider. */
   locale?: string;
+  /** Holds placeholder rows, a label line beside placeholder bars on the hour grid, while the rows are being fetched: as many as `rows` holds, or four when it is empty. The axis stays. */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes */
   className?: string;
 };
@@ -62,6 +67,14 @@ export interface ResourceTimelineProps
       React.ComponentPropsWithRef<"div">,
       keyof ResourceTimelineOwnProps | "children"
     > {}
+
+/** Where a loading row's placeholder bars sit, as a start and a length in percent of the track, cycled down the rows. */
+const LOADING_BARS: [number, number][][] = [
+  [[6, 26], [48, 18]],
+  [[22, 34]],
+  [[10, 16], [38, 30]],
+  [[30, 22], [64, 20]],
+];
 
 /** Minutes since midnight for `HH:MM`, or null when it is not a time. */
 const minutesOf = (time: string): number | null => {
@@ -86,6 +99,8 @@ export function ResourceTimeline({
   rowHeaderLabel = "Name",
   onBarClick,
   locale = DEFAULT_LOCALE,
+  loading = false,
+  loadingLabel = "Loading",
   className = "",
   style,
   ref,
@@ -141,8 +156,40 @@ export function ResourceTimeline({
             ))}
           </div>
         </div>
-        <ul className="ds-resource-timeline__rows">
-          {rows.map((row) => (
+        <ul className="ds-resource-timeline__rows" aria-busy={loading || undefined}>
+          {loading &&
+            Array.from({ length: rows.length || 4 }, (_, index) => (
+              <li key={index} className="ds-resource-timeline__row ds-resource-timeline__row--loading">
+                <span className="ds-resource-timeline__label">
+                  {/* One placeholder carries the name; the rest are decoration. */}
+                  <Skeleton
+                    variant="text"
+                    width="70%"
+                    {...(index === 0 ? { loadingLabel } : { "aria-hidden": true })}
+                  />
+                </span>
+                <div className="ds-resource-timeline__track">
+                  {hours.map((h) => (
+                    <span
+                      key={h}
+                      className="ds-resource-timeline__gridline"
+                      style={{ insetInlineStart: `${at(h * 60)}%` }}
+                      aria-hidden="true"
+                    />
+                  ))}
+                  {LOADING_BARS[index % LOADING_BARS.length].map(([start, size]) => (
+                    <Skeleton
+                      key={start}
+                      variant="rectangular"
+                      className="ds-resource-timeline__bar ds-resource-timeline__bar--loading"
+                      style={{ insetInlineStart: `${start}%`, inlineSize: `${size}%` }}
+                      aria-hidden="true"
+                    />
+                  ))}
+                </div>
+              </li>
+            ))}
+          {!loading && rows.map((row) => (
             <li key={row.id} className="ds-resource-timeline__row">
               <span className="ds-resource-timeline__label">{row.label}</span>
               <div className="ds-resource-timeline__track">

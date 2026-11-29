@@ -8,6 +8,7 @@ import { renderTypeMark } from './typeMark';
 import { AttachmentViewer, type AttachmentViewerProps } from './AttachmentViewer';
 import './Attachment.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
+import { LoadingImage } from '../../behaviors/LoadingImage';
 
 /** Props owned by AttachmentGroup itself — everything else falls through to the root element. */
 type AttachmentGroupOwnProps = {
@@ -172,7 +173,7 @@ export const AttachmentGroup = React.forwardRef<HTMLDivElement, AttachmentGroupP
          attributes alone cannot, since the capped box sizes on `auto`. */
       const sized = Boolean(single.width && single.height);
       const image = (
-        <img
+        <LoadingImage
           className={[`${baseClass}__single-image`, sized && `${baseClass}__single-image--sized`]
             .filter(Boolean)
             .join(' ')}

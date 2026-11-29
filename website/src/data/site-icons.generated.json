@@ -1,7 +1,7 @@
 {
   "$comment": "The icons in the website's cut of the icon font, and the fingerprints of what it was cut from. Written by scripts/generate-site-icons.mjs; never edited by hand.",
-  "from": "1b74d4db970892d2f21423947eecf6ff0c7865e02878d91c371eb114f21735a9",
-  "font": "4a914e53bfe4d12d8c1b75062a277a123e73d7e8f54c0308119cc70ac0cb8b44",
+  "from": "2259b66ab105882c1670a268b9c6a4279099a55773d796e3b7cd8d069e0b2318",
+  "font": "248ea2b62800ecc83bfc4a0b5d2ca9ff5cee2e132298763894510a1179833544",
   "icons": [
     "ac_unit",
     "access_time",
@@ -574,6 +574,7 @@
     "question_answer",
     "queue",
     "quiz",
+    "radar",
     "radio",
     "radio_button_checked",
     "radio_button_unchecked",

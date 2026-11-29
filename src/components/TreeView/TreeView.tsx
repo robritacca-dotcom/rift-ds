@@ -2,6 +2,7 @@
 
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import './TreeView.css';
+import { Skeleton } from '../Skeleton/Skeleton';
 import '../../fonts/material-symbols.css';
 import { logicalArrowKey, mirrorClass } from '../../behaviors/direction';
 import { useTypeahead } from '../../behaviors/typeahead';
@@ -37,6 +38,10 @@ type TreeViewOwnProps = {
    * has no meaning on a tree widget.
    */
   onSelect?: (id: string) => void;
+  /** Holds placeholder rows, indented like a folder and its files, in place of the tree while its nodes are being fetched. */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes */
   className?: string;
 };
@@ -44,6 +49,15 @@ type TreeViewOwnProps = {
 export interface TreeViewProps
   extends TreeViewOwnProps,
     Omit<React.ComponentPropsWithoutRef<'ul'>, keyof TreeViewOwnProps> {}
+
+/** The depth and line width of each row a loading tree holds. */
+const LOADING_ROWS: [number, string][] = [
+  [0, '40%'],
+  [1, '56%'],
+  [1, '44%'],
+  [0, '36%'],
+  [1, '52%'],
+];
 
 /** A node counts as a branch only when it actually has children to show. */
 const isBranchNode = (node: TreeViewNode): boolean =>
@@ -66,6 +80,8 @@ export const TreeView = React.forwardRef<HTMLUListElement, TreeViewProps>(
       selectedId,
       defaultSelectedId,
       onSelect,
+      loading = false,
+      loadingLabel = 'Loading',
       className = '',
       ...rest
     },
@@ -322,6 +338,26 @@ export const TreeView = React.forwardRef<HTMLUListElement, TreeViewProps>(
     };
 
     const classes = [baseClass, className].filter(Boolean).join(' ');
+
+    // While loading there are no nodes to move between, so the list drops the
+    // tree role and its rows are plain placeholders.
+    if (loading) {
+      return (
+        <ul {...rest} ref={ref} className={classes} aria-busy="true">
+          {LOADING_ROWS.map(([depth, width], index) => (
+            <li key={index} className={`${baseClass}__item`}>
+              <div
+                className={`${baseClass}__row ${baseClass}__row--loading`}
+                style={{ '--ds-treeview-depth': depth } as React.CSSProperties}
+              >
+                {/* One placeholder carries the name; the rest are decoration. */}
+                <Skeleton variant="text" width={width} {...(index === 0 ? { loadingLabel } : { 'aria-hidden': true })} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      );
+    }
 
     return (
       <ul {...rest} ref={ref} role="tree" className={classes}>

@@ -1,5 +1,6 @@
 import React from 'react';
 import '../Chart/Chart.css';
+import { Skeleton } from '../Skeleton/Skeleton';
 import './Gauge.css';
 import { DEFAULT_LOCALE, formatNumber } from '../../behaviors/locale';
 
@@ -55,6 +56,10 @@ type GaugeOwnProps = {
   strokeWidth?: number;
   /** The BCP 47 locale the value is written in when no `formatValue` is given, such as `ar-EG`. Defaults to `en-US`. This component can render from a Server Component, so it takes the prop alone and reads no LocaleProvider. */
   locale?: string;
+  /** Draws the empty dial, pulsing, with a placeholder where the reading goes, while the value is being fetched. The label stays. */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes */
   className?: string;
 };
@@ -94,6 +99,8 @@ export const Gauge = React.forwardRef<HTMLDivElement, GaugeProps>(
       size = 120,
       strokeWidth = 12,
       locale = DEFAULT_LOCALE,
+      loading = false,
+      loadingLabel = 'Loading',
       className = '',
       ...rest
     },
@@ -117,6 +124,7 @@ export const Gauge = React.forwardRef<HTMLDivElement, GaugeProps>(
       bare && `${chartClass}--bare`,
       baseClass,
       `${baseClass}--${resolvedTone}`,
+      loading && `${baseClass}--loading`,
       className,
     ]
       .filter(Boolean)
@@ -146,12 +154,16 @@ export const Gauge = React.forwardRef<HTMLDivElement, GaugeProps>(
           <div
             className={`${baseClass}__dial`}
             style={{ width: size, height: size }}
-            role="meter"
-            aria-valuenow={value}
-            aria-valuemin={min}
-            aria-valuemax={max}
-            aria-valuetext={displayValue}
-            aria-label={label ?? restAriaLabel}
+            {...(loading
+              ? { role: 'status', 'aria-busy': true, 'aria-label': loadingLabel }
+              : {
+                  role: 'meter',
+                  'aria-valuenow': value,
+                  'aria-valuemin': min,
+                  'aria-valuemax': max,
+                  'aria-valuetext': displayValue,
+                  'aria-label': label ?? restAriaLabel,
+                })}
           >
             <svg
               className={`${baseClass}__svg`}
@@ -173,7 +185,7 @@ export const Gauge = React.forwardRef<HTMLDivElement, GaugeProps>(
                 strokeDasharray={`${SWEEP_UNITS} ${100 - SWEEP_UNITS}`}
                 transform={`rotate(135 ${center} ${center})`}
               />
-              {valueUnits > 0 && (
+              {valueUnits > 0 && !loading && (
                 <circle
                   className={`${baseClass}__arc`}
                   cx={center}
@@ -188,7 +200,11 @@ export const Gauge = React.forwardRef<HTMLDivElement, GaugeProps>(
             </svg>
             {(showValue || label) && (
               <div className={`${baseClass}__center`}>
-                {showValue && <span className={`${baseClass}__value`}>{displayValue}</span>}
+                {showValue && (
+                  <span className={`${baseClass}__value`}>
+                    {loading ? <Skeleton variant="rectangular" aria-hidden="true" /> : displayValue}
+                  </span>
+                )}
                 {label && <span className={`${baseClass}__label`}>{label}</span>}
               </div>
             )}

@@ -35,6 +35,10 @@ type SparklineOwnProps = {
    * omitted the SVG is decorative and hidden from assistive technology.
    */
   label?: string;
+  /** Draws a quiet placeholder line, pulsing, in place of the trend while its data is being fetched. `data` is ignored meanwhile. */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes */
   className?: string;
 };
@@ -42,6 +46,9 @@ type SparklineOwnProps = {
 export interface SparklineProps
   extends SparklineOwnProps,
     Omit<React.ComponentPropsWithoutRef<'svg'>, keyof SparklineOwnProps | 'children'> {}
+
+/** The series the loading placeholder draws: a soft rise, so it reads as a trend line at rest. */
+const LOADING_SERIES = [4, 5, 4.5, 6, 5.5, 7];
 
 /** Round to 2 decimals so the path markup stays compact. */
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -105,12 +112,17 @@ export const Sparkline = React.forwardRef<SVGSVGElement, SparklineProps>(
       width = 120,
       height = 32,
       label,
+      loading = false,
+      loadingLabel = 'Loading',
       className = '',
       ...rest
     },
     ref,
   ) => {
     const baseClass = 'ds-sparkline';
+    // The placeholder is a fixed, gentle series through the same geometry,
+    // so it sits where the real line will.
+    const series = loading ? LOADING_SERIES : data;
 
     // `negative` is the legacy spelling of `error`; both draw the falling
     // trend colour under the original `--negative` class.
@@ -120,6 +132,7 @@ export const Sparkline = React.forwardRef<SVGSVGElement, SparklineProps>(
       baseClass,
       `${baseClass}--${variant}`,
       `${baseClass}--${toneClass}`,
+      loading ? `${baseClass}--loading` : '',
       className,
     ]
       .filter(Boolean)
@@ -132,13 +145,13 @@ export const Sparkline = React.forwardRef<SVGSVGElement, SparklineProps>(
     const innerWidth = Math.max(width - pad * 2, 0);
     const innerHeight = Math.max(height - pad * 2, 0);
 
-    const min = Math.min(...data);
-    const max = Math.max(...data);
+    const min = Math.min(...series);
+    const max = Math.max(...series);
     const range = max - min;
 
-    const points = data.map((value, i) => ({
+    const points = series.map((value, i) => ({
       x: round(
-        data.length < 2 ? pad + innerWidth : pad + (i / (data.length - 1)) * innerWidth,
+        series.length < 2 ? pad + innerWidth : pad + (i / (series.length - 1)) * innerWidth,
       ),
       // A flat series (range 0) draws a horizontal midline instead of dividing by zero.
       y: round(
@@ -168,9 +181,10 @@ export const Sparkline = React.forwardRef<SVGSVGElement, SparklineProps>(
         width={width}
         height={height}
         xmlns="http://www.w3.org/2000/svg"
-        role={label ? 'img' : undefined}
-        aria-label={label}
-        aria-hidden={label ? undefined : true}
+        role={loading ? 'status' : label ? 'img' : undefined}
+        aria-label={loading ? loadingLabel : label}
+        aria-busy={loading || undefined}
+        aria-hidden={loading || label ? undefined : true}
       >
         {areaPath && <path className={`${baseClass}__fill`} d={areaPath} />}
         {linePath && (
@@ -183,7 +197,7 @@ export const Sparkline = React.forwardRef<SVGSVGElement, SparklineProps>(
             pathLength={100}
           />
         )}
-        {showDot && lastPoint && (
+        {showDot && !loading && lastPoint && (
           <circle
             className={`${baseClass}__dot`}
             cx={lastPoint.x}

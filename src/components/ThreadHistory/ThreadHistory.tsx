@@ -9,6 +9,7 @@ import type {
   ThreadPanelThreadAction,
   ThreadPanelThreadStatus,
 } from '../ThreadPanel/ThreadPanel';
+import { Skeleton } from '../Skeleton/Skeleton';
 import './ThreadHistory.css';
 import '../../behaviors/direction.css';
 import '../../behaviors/visually-hidden.css';
@@ -60,6 +61,10 @@ type ThreadHistoryOwnProps = {
   collapsedSections?: string[];
   /** Fires with the full new list of folded groups when a heading is pressed. */
   onCollapsedSectionsChange?: (collapsedSections: string[]) => void;
+  /** Holds five placeholder rows, a title line each, in place of the groups while the threads are being fetched. */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes */
   className?: string;
   /**
@@ -76,6 +81,9 @@ export interface ThreadHistoryProps
     Omit<React.ComponentPropsWithRef<'nav'>, keyof ThreadHistoryOwnProps> {}
 
 const baseClass = 'ds-thread-history';
+
+/** The title widths of the rows a loading history holds. */
+const LOADING_ROW_WIDTHS = ['72%', '54%', '80%', '46%', '64%'];
 
 /** How each thread status draws its StatusDot: fill for "wants you",
     colour for what it wants, the pulse for live. */
@@ -251,6 +259,8 @@ export function ThreadHistory({
   collapsibleSections = false,
   collapsedSections = [],
   onCollapsedSectionsChange,
+  loading = false,
+  loadingLabel = 'Loading',
   className = '',
   linkComponent,
   ref,
@@ -319,7 +329,17 @@ export function ThreadHistory({
         .filter(Boolean)
         .join(' ')}
     >
-          {groups.map(
+          {loading && (
+            <ul className={`${baseClass}__list`} aria-busy="true">
+              {LOADING_ROW_WIDTHS.map((width, index) => (
+                <li key={index} className={`${baseClass}__row ${baseClass}__row--loading`}>
+                  {/* One placeholder carries the name; the rest are decoration. */}
+                  <Skeleton variant="text" width={width} {...(index === 0 ? { loadingLabel } : { 'aria-hidden': true })} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {!loading && groups.map(
             (group, index) =>
               group.threads.length > 0 && (
                 <div

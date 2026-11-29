@@ -79,4 +79,24 @@
   color: var(--color-text-secondary);
 }
 
+/* Loading: a quiet placeholder line in a container step, whatever the tone,
+   pulsing in place of the draw-on. */
+
+.ds-sparkline.ds-sparkline--loading {
+  color: var(--color-bg-container-tertiary);
+}
+
+.ds-sparkline--loading .ds-sparkline__line,
+.ds-sparkline--loading .ds-sparkline__fill {
+  /* ds-allow(motion): the pulse needs a symmetric in-out curve and no
+     --motion-ease-* token provides one; the duration is tokenized. */
+  animation: ds-sparkline-pulse var(--motion-duration-loop-shimmer) ease-in-out infinite alternate;
+}
+
+@keyframes ds-sparkline-pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+
 } /* @layer rift.components */

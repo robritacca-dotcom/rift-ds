@@ -197,4 +197,16 @@ button.ds-resource-timeline__bar:focus-visible {
   --ds-resource-timeline-accent: var(--color-core-accent-mint);
 }
 
+/* Loading: the hour grid stays, and each row holds placeholder bars where
+   bookings will sit, in the Skeleton fill with no accent edge. */
+
+.ds-resource-timeline__bar.ds-resource-timeline__bar--loading {
+  position: absolute;
+  display: block;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background-color: var(--color-bg-container-secondary);
+}
+
 } /* @layer rift.components */

@@ -14,6 +14,7 @@ import {
 import type { ChartSummaryItem } from './BarChart';
 import { getChartSeriesColors, readTokenPx } from './palette';
 import { useChartAnimation } from './useChartAnimation';
+import { ChartSkeleton } from './ChartSkeleton';
 import './Chart.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { formatAxisNumber, formatNumber } from '../../behaviors/locale';
@@ -68,6 +69,13 @@ type RadarChartOwnProps = {
   height?: number;
   /** Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface */
   bare?: boolean;
+  /**
+   * Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched.
+   * Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about.
+   */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes on the wrapper */
   className?: string;
 };
@@ -115,6 +123,8 @@ export const RadarChart = React.forwardRef<HTMLDivElement, RadarChartProps>(({
   summaryItems,
   height = 350,
   bare = false,
+  loading = false,
+  loadingLabel = 'Loading chart',
   className = '',
   locale: localeProp,
   ...rest
@@ -224,7 +234,8 @@ export const RadarChart = React.forwardRef<HTMLDivElement, RadarChartProps>(({
       )}
 
       <div className={`${baseClass}__body`}>
-        <ResponsiveContainer width="100%" height={height} onResize={(width) => setBodyWidth(width)}>
+        <ChartSkeleton shape="radar" height={height} loading={loading} loadingLabel={loadingLabel} />
+        {!loading && <ResponsiveContainer width="100%" height={height} onResize={(width) => setBodyWidth(width)}>
           <RechartsRadarChart data={data} cx="50%" cy="50%" outerRadius={outerRadius}>
             <PolarGrid stroke={gridColor} />
             <PolarAngleAxis dataKey={categoryKey} tick={renderAngleTick} />
@@ -252,7 +263,7 @@ export const RadarChart = React.forwardRef<HTMLDivElement, RadarChartProps>(({
               />
             )}
           </RechartsRadarChart>
-        </ResponsiveContainer>
+        </ResponsiveContainer>}
       </div>
     </div>
   );

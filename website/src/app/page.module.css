@@ -189,6 +189,16 @@
       var(--motion-ease-emphasized) both;
   }
 
+  /* The first phrase on load: already in place, solid, with no sweep in.
+     It holds for the cycle's two thirds after the sweep, and its
+     animationend brings the second phrase on, whose sweep wipes it out. */
+  .subPhraseStill {
+    visibility: visible;
+    background-image: linear-gradient(var(--color-text-display), var(--color-text-display));
+    background-position: 0% 0;
+    animation: subPhraseHold calc(var(--motion-duration-loop-shimmer) * 2) linear both;
+  }
+
   .subPhraseOut {
     visibility: visible;
     background-image: linear-gradient(
@@ -207,6 +217,13 @@
   }
   33.333%,
   100% {
+    background-position: 0% 0;
+  }
+}
+
+@keyframes subPhraseHold {
+  from,
+  to {
     background-position: 0% 0;
   }
 }
@@ -1235,13 +1252,6 @@
   justify-content: center;
 }
 
-/* The world map fills its box, so the wrapper owns the height — the same
-   contract the showcase page's frames follow */
-.mapFrame {
-  width: 100%;
-  height: 260px;
-}
-
 /* The gantt's structural sizes are component-scoped custom properties, so
    the card narrows the label rail and the smallest track to fit a one-third
    column without the sideways scroll the defaults would force */
@@ -1313,7 +1323,7 @@
    landing component reads the same 1023px query), and the window shrinks
    to a short band: a phone-height wall of drifting cards would swallow
    the page, so the travel is a glimpse rather than a screenful. */
-/* ds-allow(breakpoint): content-driven: the width the collage needs for three escalators (see above); DesignSystemLanding reads the same query. */
+/* ds-allow(breakpoint): content-driven: the width the collage needs for three escalators (see above); HomeCollage reads the same query. */
 @media (max-width: 1023px) {
   .collage {
     grid-template-columns: minmax(0, 1fr);

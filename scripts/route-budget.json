@@ -7,9 +7,8 @@
   },
   "routes": {
     "/": {
-      "js": 792000,
-      "css": 189000,
-      "html": 284000
+      "js": 673000,
+      "css": 189000
     },
     "/blueprints/claude": {
       "html": 83000
@@ -27,11 +26,11 @@
     },
     "/components/ai-chat": {
       "js": 589000,
-      "css": 159000,
+      "css": 167000,
       "html": 75000
     },
     "/components/app-sidebar": {
-      "html": 37000
+      "html": 39000
     },
     "/components/composer": {
       "html": 37000
@@ -51,49 +50,49 @@
       "css": 145000
     },
     "/components/thread-panel": {
-      "html": 32500
+      "html": 34000
     },
     "/components/world-map": {
       "html": 354000
     },
     "/docs/blocks/app-shell": {
-      "css": 159000,
+      "css": 169000,
       "js": 482000
     },
     "/docs/blocks/dashboard": {
-      "css": 159000,
+      "css": 169000,
       "js": 482000
     },
     "/docs/blocks/docs": {
-      "css": 159000,
+      "css": 169000,
       "js": 482000
     },
     "/docs/blocks/landing": {
-      "css": 159000,
+      "css": 169000,
       "js": 482000
     },
     "/docs/blocks/notifications": {
-      "css": 159000,
+      "css": 169000,
       "js": 482000
     },
     "/docs/blocks/planner": {
-      "css": 159000,
+      "css": 169000,
       "js": 482000
     },
     "/docs/blocks/pricing": {
-      "css": 159000,
+      "css": 169000,
       "js": 482000
     },
     "/docs/blocks/settings": {
-      "css": 159000,
+      "css": 169000,
       "js": 482000
     },
     "/docs/blocks/shader-scene": {
-      "css": 159000,
+      "css": 169000,
       "js": 482000
     },
     "/docs/blocks/sign-in": {
-      "css": 159000,
+      "css": 169000,
       "js": 482000
     },
     "/foundations/layout": {
@@ -104,27 +103,26 @@
       "css": 142000
     },
     "/labs/glass-chat": {
-      "css": 131000
+      "css": 138000
     },
     "/labs/horizon": {
-      "css": 131000
+      "css": 138000
     },
     "/labs/marketing": {
       "js": 594000,
-      "css": 160000
+      "css": 167000
     },
     "/labs/raceway-chat": {
       "js": 555000,
       "html": 52000,
-      "css": 136000
+      "css": 143000
     },
     "/labs/rift": {
-      "css": 131000
+      "css": 138000
     },
     "/labs/site-frame": {
-      "js": 794000,
-      "css": 190000,
-      "html": 285000
+      "js": 675000,
+      "css": 190000
     },
     "/labs/site-frame/components": {
       "js": 628000,
@@ -133,10 +131,10 @@
     },
     "/labs/tables": {
       "html": 64000,
-      "css": 134000
+      "css": 140000
     },
     "/labs/tables/full": {
-      "css": 131000
+      "css": 137000
     },
     "/overview": {
       "html": 54000
@@ -155,15 +153,15 @@
     },
     "/templates/analytics": {
       "js": 706000,
-      "css": 165000,
+      "css": 171000,
       "html": 131000
     },
     "/templates/chat-home": {
       "js": 605000,
-      "css": 144000
+      "css": 147000
     },
     "/templates/household-accounts": {
-      "css": 152000
+      "css": 162000
     },
     "/templates/merchant-sales": {
       "js": 667000,
@@ -174,10 +172,22 @@
       "css": 145000
     },
     "/templates/roadmap-planner": {
-      "css": 132000
+      "css": 138000
     },
     "/templates/team-calendar": {
-      "css": 131000
+      "css": 137000
+    },
+    "/components/event-calendar": {
+      "html": 33000
+    },
+    "/labs/rtl": {
+      "css": 134000
+    },
+    "/templates/docs": {
+      "css": 138000
+    },
+    "/templates/relay-console": {
+      "css": 135000
     }
   },
   "images": {

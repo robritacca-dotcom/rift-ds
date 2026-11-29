@@ -87,4 +87,7 @@
   font-weight: var(--font-paragraph-weight);
   line-height: var(--font-paragraph-line-height);
   color: var(--color-text-primary);
+  /* A long inline call (`useOptionalToast()?.toast(...)`) breaks rather
+     than running past the column on a small phone. */
+  overflow-wrap: break-word;
 }

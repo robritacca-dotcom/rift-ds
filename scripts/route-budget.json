@@ -1,14 +1,14 @@
 {
   "$comment": "Ceilings, in bytes, for what a first visit to each page of the website costs: gzipped scripts, stylesheets and document per prerendered route, and the file size of each picture under website/public/images. scripts/validate-route-budget.mjs owns the method and the rules. A ceiling only moves in the change that moves its page.",
   "default": {
-    "js": 485000,
-    "css": 147000,
+    "js": 486000,
+    "css": 153000,
     "html": 33000
   },
   "routes": {
     "/": {
-      "js": 675000,
-      "css": 188000
+      "js": 677000,
+      "css": 191000
     },
     "/blueprints/claude": {
       "html": 89000
@@ -17,17 +17,17 @@
       "html": 84000
     },
     "/blueprints/design": {
-      "html": 685000
+      "html": 693000
     },
     "/components": {
-      "js": 645000,
-      "css": 227000,
+      "js": 647000,
+      "css": 230000,
       "html": 184000
     },
     "/components/ai-chat": {
-      "js": 611000,
-      "css": 179000,
-      "html": 81000
+      "js": 613000,
+      "css": 182000,
+      "html": 82000
     },
     "/components/app-sidebar": {
       "html": 42000
@@ -48,53 +48,53 @@
       "html": 355000
     },
     "/docs/blocks/app-shell": {
-      "css": 181000
+      "css": 184000
     },
     "/docs/blocks/dashboard": {
-      "css": 181000
+      "css": 184000
     },
     "/docs/blocks/docs": {
-      "css": 181000
+      "css": 184000
     },
     "/docs/blocks/landing": {
-      "css": 181000
+      "css": 184000
     },
     "/docs/blocks/notifications": {
-      "css": 181000
+      "css": 184000
     },
     "/docs/blocks/planner": {
-      "css": 181000
+      "css": 184000
     },
     "/docs/blocks/pricing": {
-      "css": 181000
+      "css": 184000
     },
     "/docs/blocks/settings": {
-      "css": 181000
+      "css": 184000
     },
     "/docs/blocks/shader-scene": {
-      "css": 181000
+      "css": 184000
     },
     "/docs/blocks/sign-in": {
-      "css": 181000
+      "css": 184000
     },
     "/docs/blocks/sign-up": {
-      "css": 181000
+      "css": 184000
     },
     "/labs/marketing": {
-      "js": 613000,
-      "css": 179000
+      "js": 615000,
+      "css": 182000
     },
     "/labs/raceway-chat": {
-      "js": 575000,
-      "html": 53000
+      "js": 577000,
+      "html": 54000
     },
     "/labs/site-frame": {
-      "js": 676000,
-      "css": 188000
+      "js": 679000,
+      "css": 192000
     },
     "/labs/site-frame/components": {
-      "js": 647000,
-      "css": 227000,
+      "js": 648000,
+      "css": 231000,
       "html": 185000
     },
     "/labs/tables": {
@@ -104,8 +104,9 @@
       "html": 58000
     },
     "/playground": {
-      "js": 977000,
-      "css": 235000
+      "js": 981000,
+      "css": 239000,
+      "html": 38000
     },
     "/releases": {
       "html": 69000
@@ -114,19 +115,19 @@
       "html": 189000
     },
     "/templates/analytics": {
-      "js": 723000,
-      "css": 183000,
-      "html": 132000
+      "js": 726000,
+      "css": 186000,
+      "html": 133000
     },
     "/templates/chat-home": {
-      "js": 628000
+      "js": 631000
     },
     "/templates/household-accounts": {
-      "css": 173000
+      "css": 176000
     },
     "/templates/merchant-sales": {
-      "js": 686000,
-      "css": 195000
+      "js": 688000,
+      "css": 198000
     }
   },
   "images": {

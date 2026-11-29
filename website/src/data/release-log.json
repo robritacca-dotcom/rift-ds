@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.41.0",
+      "date": "2026-11-29",
+      "title": "Frameless tables and round marks",
+      "body": [
+        "Table and DataTable take `frameless`: no outline, header band or column dividers, the outer columns flush with the page, and a hovered row lifted into a tile. `outerControl` hangs the first column or the row’s checkbox just inside that tile. Both draw as an ordinary table on a phone.",
+        "Avatars, logos, icon tiles and pixel tiles take `round` to draw as a true circle whatever the theme’s corners, and `roundMarks` on a table rounds every mark inside it. The floating app shell moves to a crisp surface beside a solid rail, and its raised edge gets a token of its own, `--color-bg-app-shell-border`.",
+        "SiteHeader’s phone drawer scrolls again, DrillMenu draws a level’s overview as one of its rows, a region that pins its own mode keeps the theme preset, and the shader scenes no longer stutter on a busy page. Smoke gets a white ground in light mode and colour that reads as colour."
+      ]
+    },
+    {
       "version": "1.40.0",
       "date": "2026-11-27",
       "title": "AppToolbar, PaymentCard and popups on top",

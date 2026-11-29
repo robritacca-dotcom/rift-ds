@@ -14637,6 +14637,19 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'Mark all as read'"
           },
           {
+            "name": "onMarkAllUnread",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Fires when Mark all as unread is chosen from the header's options menu,\nthe item after Mark all as read. Disabled while the list is empty."
+          },
+          {
+            "name": "markAllUnreadLabel",
+            "type": "string",
+            "required": false,
+            "description": "The options menu's mark-all-unread item. Default \"Mark all as unread\".",
+            "defaultValue": "'Mark all as unread'"
+          },
+          {
             "name": "onClearAll",
             "type": "(() => void)",
             "required": false,
@@ -14764,6 +14777,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "The BCP 47 locale the tab counts are written in, such as `ar-EG`. Defaults to the nearest LocaleProvider's, else `en-US`."
           },
           {
+            "name": "maxVisibleItems",
+            "type": "number",
+            "required": false,
+            "description": "How many rows the list shows at full height before it scrolls: up to\nsix by default, whatever their heights, with no scrollbar; from the\nseventh on, the list stays as tall as its first six and the rest are a\nscroll away behind a thin scrollbar. Pass `Infinity` to show every row\nand let the host bound the panel.",
+            "defaultValue": "6"
+          },
+          {
+            "name": "roundMarks",
+            "type": "boolean",
+            "required": false,
+            "description": "Draws every mark in the rows (an Avatar, an icon tile, a logo) as a true\ncircle whatever the theme's radius, through the shared mark hook,\n`--ds-mark-radius`, as Table's `roundMarks` does. On by default; pass\n`false` to give the marks the theme's own radius.",
+            "defaultValue": "true"
+          },
+          {
             "name": "loading",
             "type": "boolean",
             "required": false,
@@ -14799,7 +14826,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "title",
             "type": "string",
             "required": true,
-            "description": "One-line headline, e.g. who did what.\nNote: this shadows the native `title` tooltip attribute, which NotificationItem does not expose."
+            "description": "One-line headline, e.g. who did what. A title longer than the row is\ncut with an ellipsis and keeps its full text as the hover tooltip; put\nthe detail in the copy, which wraps in full.\nNote: this shadows the native `title` tooltip attribute, which NotificationItem does not expose."
           },
           {
             "name": "time",
@@ -14811,7 +14838,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "unread",
             "type": "boolean",
             "required": false,
-            "description": "Marks the notification as not yet read: a dot beside the time and emphasised title.",
+            "description": "Marks the notification as not yet read: a dot beside the time, an emphasised title, and the title and copy in the primary text colour.",
             "defaultValue": "false"
           },
           {
@@ -14825,13 +14852,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "media",
             "type": "string | ReactNode",
             "required": false,
-            "description": "Leading visual — a Material Symbol name (string) or a custom element (e.g. an Avatar)."
+            "description": "Leading visual: a Material Symbol name (string), drawn on an icon tile,\nor a custom element with a ground of its own, such as an Avatar or a\nlogo tile. A mark never stands bare in a row."
           },
           {
             "name": "actions",
             "type": "ReactNode",
             "required": false,
-            "description": "Action row under the body — typically compact Buttons like \"Reply\" or \"Retry\"."
+            "description": "Action row under the body: compact Buttons, each with a leading icon, in one of three forms, the\nprimary, the neutral primary (`variant=\"primary\" tone=\"neutral\"`) or\nthe neutral secondary (`variant=\"secondary\" tone=\"neutral\"`)."
           },
           {
             "name": "onSelect",
@@ -14849,14 +14876,64 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "onDismiss",
             "type": "(() => void)",
             "required": false,
-            "description": "Clears this one notification. A compact close button sits at the row's\nend, shown on hover and focus (and always on a touch screen), above the\nrow's own click."
+            "description": "Clears this one notification, as the last item of the row's options\nmenu. The row fades and folds shut first, and this fires once it has\ngone, so the rows under it slide up instead of jumping. With any of `onDismiss`, `onMarkRead`, `onMarkUnread` or\n`menuItems`, a compact options button takes the place of the time and\nthe unread dot at the row's end while the row is hovered or holds focus,\nabove the row's own click; on a touch screen it always shows, beside\nthem."
+          },
+          {
+            "name": "dismissItemLabel",
+            "type": "string",
+            "required": false,
+            "description": "The options menu's dismiss item. Default \"Dismiss\".",
+            "defaultValue": "'Dismiss'"
           },
           {
             "name": "dismissLabel",
             "type": "((title: string) => string)",
             "required": false,
-            "description": "The dismiss button's accessible name, from the title. Default \"Dismiss <title>\".",
-            "defaultValue": "(itemTitle: string) => `Dismiss ${itemTitle}`"
+            "description": "No longer drawn: the dismiss is an item of the row's options menu,\nlabelled by `dismissItemLabel`.",
+            "deprecated": "Use `dismissItemLabel` and `optionsLabel` instead."
+          },
+          {
+            "name": "onMarkRead",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Marks this one notification as read: the first item of the row's options menu while the item is `unread`."
+          },
+          {
+            "name": "markReadLabel",
+            "type": "string",
+            "required": false,
+            "description": "The options menu's mark-as-read item. Default \"Mark as read\".",
+            "defaultValue": "'Mark as read'"
+          },
+          {
+            "name": "onMarkUnread",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Marks this one notification as unread again: the first item of the row's options menu once the item is read."
+          },
+          {
+            "name": "markUnreadLabel",
+            "type": "string",
+            "required": false,
+            "description": "The options menu's mark-as-unread item. Default \"Mark as unread\".",
+            "defaultValue": "'Mark as unread'"
+          },
+          {
+            "name": "menuItems",
+            "type": "DropdownMenuEntry[]",
+            "required": false,
+            "description": "More items for the row's options menu, after the read item and before\nDismiss: repeat the row's `actions` here, so every action is in the\nmenu as well as on the row.",
+            "defaultValue": "[]",
+            "typeRefs": [
+              "DropdownMenuEntry"
+            ]
+          },
+          {
+            "name": "optionsLabel",
+            "type": "((title: string) => string)",
+            "required": false,
+            "description": "The options button's accessible name and tooltip, from the title. Default \"Options for <title>\".",
+            "defaultValue": "(itemTitle: string) => `Options for ${itemTitle}`"
           },
           {
             "name": "linkComponent",

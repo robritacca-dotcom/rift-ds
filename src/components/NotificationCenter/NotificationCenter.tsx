@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { MOTION_EXIT_SYNC_MS } from '../../tokens/motion';
 import { EmptyState, type EmptyStateProps } from '../EmptyState/EmptyState';
 import { Badge } from '../Badge/Badge';
 import { Button } from '../Button/Button';
+import { Icon } from '../Icon/Icon';
 import { IconButton } from '../IconButton/IconButton';
 import { Tabs } from '../Tabs/Tabs';
 import { DropdownMenu, type DropdownMenuEntry } from '../DropdownMenu/DropdownMenu';
@@ -26,19 +28,29 @@ export interface NotificationCenterTab {
 /** Props owned by NotificationItem itself — everything else falls through to the root element. */
 type NotificationItemOwnProps = {
   /**
-   * One-line headline, e.g. who did what.
+   * One-line headline, e.g. who did what. A title longer than the row is
+   * cut with an ellipsis and keeps its full text as the hover tooltip; put
+   * the detail in the copy, which wraps in full.
    * Note: this shadows the native `title` tooltip attribute, which NotificationItem does not expose.
    */
   title: string;
   /** When it happened, as already-formatted text like "2m" or "Mon". */
   time?: string;
-  /** Marks the notification as not yet read: a dot beside the time and emphasised title. */
+  /** Marks the notification as not yet read: a dot beside the time, an emphasised title, and the title and copy in the primary text colour. */
   unread?: boolean;
   /** Visually hidden text announcing the unread dot. Defaults to "Unread". */
   unreadLabel?: string;
-  /** Leading visual — a Material Symbol name (string) or a custom element (e.g. an Avatar). */
+  /**
+   * Leading visual: a Material Symbol name (string), drawn on an icon tile,
+   * or a custom element with a ground of its own, such as an Avatar or a
+   * logo tile. A mark never stands bare in a row.
+   */
   media?: string | React.ReactNode;
-  /** Action row under the body — typically compact Buttons like "Reply" or "Retry". */
+  /**
+   * Action row under the body: compact Buttons, each with a leading icon, in one of three forms, the
+   * primary, the neutral primary (`variant="primary" tone="neutral"`) or
+   * the neutral secondary (`variant="secondary" tone="neutral"`).
+   */
   actions?: React.ReactNode;
   /**
    * Opens the notification. The title becomes a button whose hit area
@@ -50,13 +62,40 @@ type NotificationItemOwnProps = {
   /** Opens the notification at this address instead: the title becomes a link covering the row. */
   href?: string;
   /**
-   * Clears this one notification. A compact close button sits at the row's
-   * end, shown on hover and focus (and always on a touch screen), above the
-   * row's own click.
+   * Clears this one notification, as the last item of the row's options
+   * menu. The row fades and folds shut first, and this fires once it has
+   * gone, so the rows under it slide up instead of jumping. With any of `onDismiss`, `onMarkRead`, `onMarkUnread` or
+   * `menuItems`, a compact options button takes the place of the time and
+   * the unread dot at the row's end while the row is hovered or holds focus,
+   * above the row's own click; on a touch screen it always shows, beside
+   * them.
    */
   onDismiss?: () => void;
-  /** The dismiss button's accessible name, from the title. Default "Dismiss <title>". */
+  /** The options menu's dismiss item. Default "Dismiss". */
+  dismissItemLabel?: string;
+  /**
+   * No longer drawn: the dismiss is an item of the row's options menu,
+   * labelled by `dismissItemLabel`.
+   *
+   * @deprecated Use `dismissItemLabel` and `optionsLabel` instead.
+   */
   dismissLabel?: (title: string) => string;
+  /** Marks this one notification as read: the first item of the row's options menu while the item is `unread`. */
+  onMarkRead?: () => void;
+  /** The options menu's mark-as-read item. Default "Mark as read". */
+  markReadLabel?: string;
+  /** Marks this one notification as unread again: the first item of the row's options menu once the item is read. */
+  onMarkUnread?: () => void;
+  /** The options menu's mark-as-unread item. Default "Mark as unread". */
+  markUnreadLabel?: string;
+  /**
+   * More items for the row's options menu, after the read item and before
+   * Dismiss: repeat the row's `actions` here, so every action is in the
+   * menu as well as on the row.
+   */
+  menuItems?: DropdownMenuEntry[];
+  /** The options button's accessible name and tooltip, from the title. Default "Options for <title>". */
+  optionsLabel?: (title: string) => string;
   /**
    * The component the row's link renders with, such as Next.js's `Link`, so
    * it navigates through the app's router. Wins over a LinkProvider's; a
@@ -90,7 +129,14 @@ export const NotificationItem = React.forwardRef<HTMLElement, NotificationItemPr
       onSelect,
       href,
       onDismiss,
-      dismissLabel = (itemTitle: string) => `Dismiss ${itemTitle}`,
+      dismissItemLabel = 'Dismiss',
+      dismissLabel: _dismissLabel,
+      onMarkRead,
+      markReadLabel = 'Mark as read',
+      onMarkUnread,
+      markUnreadLabel = 'Mark as unread',
+      menuItems = [],
+      optionsLabel = (itemTitle: string) => `Options for ${itemTitle}`,
       linkComponent,
       className = '',
       children,
@@ -102,16 +148,53 @@ export const NotificationItem = React.forwardRef<HTMLElement, NotificationItemPr
     const Link = useLinkComponent(linkComponent);
     const interactive = Boolean(href || onSelect);
 
-    const classes = [baseClass, unread ? `${baseClass}--unread` : '', interactive ? `${baseClass}--interactive` : '', className]
+    // Dismissing plays the row's exit before the host is told: the row's
+    // height is pinned where it stands, the leaving class folds it shut,
+    // and `onDismiss` fires when the exit has run.
+    const rowRef = useRef<HTMLElement | null>(null);
+    const setRowRef = (node: HTMLElement | null) => {
+      rowRef.current = node;
+      if (typeof ref === 'function') ref(node);
+      else if (ref) ref.current = node;
+    };
+    const [leaving, setLeaving] = useState(false);
+    const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+    useEffect(() => () => clearTimeout(leaveTimer.current), []);
+    const dismiss = () => {
+      if (!onDismiss || leaving) return;
+      const row = rowRef.current;
+      if (row) row.style.setProperty('--ds-notification-item-height', `${row.offsetHeight}px`);
+      setLeaving(true);
+      leaveTimer.current = setTimeout(onDismiss, MOTION_EXIT_SYNC_MS);
+    };
+    // The row's options menu: the read item its state offers, the host's
+    // items (the row's own actions, repeated), then Dismiss set apart.
+    const lead: DropdownMenuEntry[] = [
+      ...(unread && onMarkRead ? [{ label: markReadLabel, icon: 'mark_email_read', onClick: onMarkRead }] : []),
+      ...(!unread && onMarkUnread ? [{ label: markUnreadLabel, icon: 'mark_email_unread', onClick: onMarkUnread }] : []),
+      ...menuItems,
+    ];
+    const options: DropdownMenuEntry[] = [
+      ...lead,
+      ...(onDismiss
+        ? [
+            ...(lead.length > 0 ? [{ type: 'separator' as const }] : []),
+            { label: dismissItemLabel, icon: 'close', onClick: dismiss },
+          ]
+        : []),
+    ];
+    const hasOptions = options.length > 0;
+
+    const classes = [baseClass, unread ? `${baseClass}--unread` : '', interactive ? `${baseClass}--interactive` : '', leaving ? `${baseClass}--leaving` : '', className]
       .filter(Boolean)
       .join(' ');
 
     return (
-      <article {...rest} ref={ref} className={classes}>
+      <article {...rest} ref={setRowRef} className={classes}>
         {media && (
           <span className={`${baseClass}__media`} aria-hidden="true">
             {typeof media === 'string' ? (
-              <span className="material-symbols-rounded">{media}</span>
+              <Icon name={media} size="500" tile />
             ) : (
               media
             )}
@@ -120,27 +203,39 @@ export const NotificationItem = React.forwardRef<HTMLElement, NotificationItemPr
         <div className={`${baseClass}__body`}>
           <div className={`${baseClass}__top`}>
             {href ? (
-              <Link href={href} className={`${baseClass}__title ${baseClass}__open`} onClick={onSelect}>
+              <Link href={href} className={`${baseClass}__title ${baseClass}__open`} title={title} onClick={onSelect}>
                 {title}
               </Link>
             ) : onSelect ? (
-              <button type="button" className={`${baseClass}__title ${baseClass}__open`} onClick={onSelect}>
+              <button type="button" className={`${baseClass}__title ${baseClass}__open`} title={title} onClick={onSelect}>
                 {title}
               </button>
             ) : (
-              <span className={`${baseClass}__title`}>{title}</span>
+              <span className={`${baseClass}__title`} title={title}>{title}</span>
             )}
-            {/* The dismiss sits just before the time, so the time and the
-                dot hang at the row's end whether it shows or not. */}
-            {onDismiss && (
-              <span className={`${baseClass}__dismiss`}>
-                <IconButton icon="close" label={dismissLabel(title)} variant="tertiary" size="compact" onClick={onDismiss} />
-              </span>
-            )}
-            {time && <span className={`${baseClass}__time`}>{time}</span>}
-            {unread && (
-              <span className={`${baseClass}__dot`}>
-                <span className="ds-visually-hidden">{unreadLabel}</span>
+            {(hasOptions || time || unread) && (
+              <span className={`${baseClass}__end`}>
+                {/* Where there is a hover, the options button lies over the
+                    time and the dot and takes their place while the row is
+                    hovered, holds focus or has its menu open; with nothing
+                    to cover, or on a touch screen, it sits beside them. */}
+                {hasOptions && (
+                  <span
+                    className={`${baseClass}__dismiss${time || unread ? ` ${baseClass}__dismiss--over` : ''}`}
+                  >
+                    <DropdownMenu
+                      align="end"
+                      items={options}
+                      trigger={<IconButton icon="more_horiz" label={optionsLabel(title)} variant="tertiary" size="compact" />}
+                    />
+                  </span>
+                )}
+                {time && <span className={`${baseClass}__time`}>{time}</span>}
+                {unread && (
+                  <span className={`${baseClass}__dot`}>
+                    <span className="ds-visually-hidden">{unreadLabel}</span>
+                  </span>
+                )}
               </span>
             )}
           </div>
@@ -174,6 +269,13 @@ type NotificationCenterOwnProps = {
   onMarkAllRead?: () => void;
   /** The options menu's mark-all-read item. Default "Mark all as read". */
   markAllLabel?: string;
+  /**
+   * Fires when Mark all as unread is chosen from the header's options menu,
+   * the item after Mark all as read. Disabled while the list is empty.
+   */
+  onMarkAllUnread?: () => void;
+  /** The options menu's mark-all-unread item. Default "Mark all as unread". */
+  markAllUnreadLabel?: string;
   /** Fires when Clear all is chosen from the header's options menu, a destructive item that empties the inbox. */
   onClearAll?: () => void;
   /** The options menu's clear-all item. Default "Clear all". */
@@ -242,6 +344,21 @@ type NotificationCenterOwnProps = {
   emptyStateLabels?: Partial<Pick<EmptyStateProps, 'title' | 'description'>>;
   /** The BCP 47 locale the tab counts are written in, such as `ar-EG`. Defaults to the nearest LocaleProvider's, else `en-US`. */
   locale?: string;
+  /**
+   * How many rows the list shows at full height before it scrolls: up to
+   * six by default, whatever their heights, with no scrollbar; from the
+   * seventh on, the list stays as tall as its first six and the rest are a
+   * scroll away behind a thin scrollbar. Pass `Infinity` to show every row
+   * and let the host bound the panel.
+   */
+  maxVisibleItems?: number;
+  /**
+   * Draws every mark in the rows (an Avatar, an icon tile, a logo) as a true
+   * circle whatever the theme's radius, through the shared mark hook,
+   * `--ds-mark-radius`, as Table's `roundMarks` does. On by default; pass
+   * `false` to give the marks the theme's own radius.
+   */
+  roundMarks?: boolean;
   /** Holds three placeholder rows, a mark beside two lines, in the list while the notifications are being fetched. The header, tabs and footer stay. */
   loading?: boolean;
   /** Accessible name announced while `loading`. */
@@ -281,6 +398,8 @@ export const NotificationCenter = React.forwardRef<HTMLElement, NotificationCent
       tabsLabel,
       onMarkAllRead,
       markAllLabel = 'Mark all as read',
+      onMarkAllUnread,
+      markAllUnreadLabel = 'Mark all as unread',
       onClearAll,
       clearAllLabel = 'Clear all',
       menuItems = [],
@@ -299,6 +418,8 @@ export const NotificationCenter = React.forwardRef<HTMLElement, NotificationCent
       seeAllLabel = 'See all',
       linkComponent,
       locale: localeProp,
+      maxVisibleItems = 6,
+      roundMarks = true,
       loading = false,
       loadingLabel = 'Loading',
       className = '',
@@ -334,28 +455,63 @@ export const NotificationCenter = React.forwardRef<HTMLElement, NotificationCent
 
     const hasItems = React.Children.count(children) > 0;
 
+    // The list is held to the height of its first `maxVisibleItems` rows,
+    // and scrolls to the rest. Rows differ in height, so the cap is
+    // measured, after every render (rows arrive, leave and change) and when
+    // the list's width changes (copy rewraps), and written to the DOM,
+    // never to state.
+    const listRef = useRef<HTMLDivElement | null>(null);
+    useLayoutEffect(() => {
+      const list = listRef.current;
+      if (!list) return;
+      const measure = () => {
+        const rows = list.querySelectorAll<HTMLElement>(':scope > .ds-notification-item');
+        if (loading || !(maxVisibleItems >= 1) || rows.length <= maxVisibleItems) {
+          list.style.maxHeight = '';
+          return;
+        }
+        const last = rows[Math.floor(maxVisibleItems) - 1];
+        const inset = parseFloat(getComputedStyle(list).paddingBottom) || 0;
+        const height = last.getBoundingClientRect().bottom - list.getBoundingClientRect().top + list.scrollTop + inset;
+        list.style.maxHeight = `${Math.ceil(height)}px`;
+      };
+      measure();
+      if (typeof ResizeObserver === 'undefined') return;
+      let width = list.clientWidth;
+      const observer = new ResizeObserver(() => {
+        if (list.clientWidth === width) return;
+        width = list.clientWidth;
+        measure();
+      });
+      observer.observe(list);
+      return () => observer.disconnect();
+    });
+
     // The header's options menu: Mark all as read first, the host's items,
     // then Clear all set apart as the destructive one.
     const options: DropdownMenuEntry[] = [
       ...(onMarkAllRead
         ? [{ label: markAllLabel, icon: 'done_all', onClick: onMarkAllRead, disabled: unreadCount === 0 }]
         : []),
+      ...(onMarkAllUnread
+        ? [{ label: markAllUnreadLabel, icon: 'mark_email_unread', onClick: onMarkAllUnread, disabled: !hasItems }]
+        : []),
       ...menuItems,
       ...(onClearAll
         ? [
-            ...(onMarkAllRead || menuItems.length > 0 ? [{ type: 'separator' as const }] : []),
+            ...(onMarkAllRead || onMarkAllUnread || menuItems.length > 0 ? [{ type: 'separator' as const }] : []),
             { label: clearAllLabel, icon: 'delete_sweep', onClick: onClearAll, destructive: true, disabled: !hasItems },
           ]
         : []),
     ];
 
-    const classes = [baseClass, className].filter(Boolean).join(' ');
+    const classes = [baseClass, roundMarks ? `${baseClass}--round-marks` : '', className].filter(Boolean).join(' ');
 
     return (
       <section {...rest} ref={ref} className={classes}>
         <header className={`${baseClass}__header`}>
           <div className={`${baseClass}__heading`}>
-            <span className={`${baseClass}__title`}>{title}</span>
+            <span className={`${baseClass}__title`} title={title}>{title}</span>
             {/* The live region stays mounted, so the count reaching zero is
                 announced as well as each step down to it. */}
             {/* With filter tabs the Unread tab carries the count, so the
@@ -396,6 +552,7 @@ export const NotificationCenter = React.forwardRef<HTMLElement, NotificationCent
 
         {/* The list is the panel the tabs control — tabpanel only when tabs exist. */}
         <div
+          ref={listRef}
           className={`${baseClass}__list`}
           role={hasTabs ? 'tabpanel' : undefined}
           id={hasTabs ? panelId : undefined}

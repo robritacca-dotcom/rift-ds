@@ -30,8 +30,8 @@ const sampleItems = (
       media={<Avatar name="Livia Saris" size="sm" />}
       actions={
         <>
-          <Button variant="secondary" size="compact" label="Reply" />
-          <Button variant="tertiary" size="compact" label="View thread" />
+          <Button variant="primary" tone="neutral" size="compact" iconLeft="reply" label="Reply" />
+          <Button variant="secondary" tone="neutral" size="compact" iconLeft="forum" label="View thread" />
         </>
       }
     >
@@ -42,7 +42,7 @@ const sampleItems = (
       time="18m"
       unread
       media="cloud_done"
-      actions={<Button variant="secondary" size="compact" label="Download" />}
+      actions={<Button variant="primary" tone="neutral" size="compact" iconLeft="download" label="Download" />}
     >
       The nightly backup finished and is ready to download.
     </NotificationItem>
@@ -59,8 +59,8 @@ const sampleItems = (
       media="error"
       actions={
         <>
-          <Button variant="secondary" size="compact" label="Retry" />
-          <Button variant="tertiary" size="compact" label="View logs" />
+          <Button variant="primary" tone="neutral" size="compact" iconLeft="refresh" label="Retry" />
+          <Button variant="secondary" tone="neutral" size="compact" iconLeft="article" label="View logs" />
         </>
       }
     >
@@ -94,8 +94,8 @@ const filterableNotifications = [
     media: <Avatar name="Livia Saris" size="sm" />,
     actions: (
       <>
-        <Button variant="secondary" size="compact" label="Reply" />
-        <Button variant="tertiary" size="compact" label="View thread" />
+        <Button variant="primary" tone="neutral" size="compact" iconLeft="reply" label="Reply" />
+        <Button variant="secondary" tone="neutral" size="compact" iconLeft="forum" label="View thread" />
       </>
     ),
     body: 'Can you review the new empty state before we ship the dashboard?',
@@ -106,7 +106,7 @@ const filterableNotifications = [
     time: '18m',
     unread: true,
     media: 'cloud_done',
-    actions: <Button variant="secondary" size="compact" label="Download" />,
+    actions: <Button variant="primary" tone="neutral" size="compact" iconLeft="download" label="Download" />,
     body: 'The nightly backup finished and is ready to download.',
   },
   {
@@ -126,8 +126,8 @@ const filterableNotifications = [
     media: 'error',
     actions: (
       <>
-        <Button variant="secondary" size="compact" label="Retry" />
-        <Button variant="tertiary" size="compact" label="View logs" />
+        <Button variant="primary" tone="neutral" size="compact" iconLeft="refresh" label="Retry" />
+        <Button variant="secondary" tone="neutral" size="compact" iconLeft="article" label="View logs" />
       </>
     ),
     body: 'The build stopped while validating the application routes.',
@@ -216,6 +216,7 @@ function InteractiveInbox() {
     <NotificationCenter
       unreadCount={unread.length}
       onMarkAllRead={() => setUnread([])}
+      onMarkAllUnread={() => setUnread(INBOX.map((item) => item.id))}
       onClearAll={() => {
         setCleared(true);
         setUnread([]);
@@ -241,6 +242,9 @@ function InteractiveInbox() {
           time={item.time}
           unread={unread.includes(item.id)}
           onSelect={() => setUnread((ids) => ids.filter((id) => id !== item.id))}
+          onMarkRead={() => setUnread((ids) => ids.filter((id) => id !== item.id))}
+          onMarkUnread={() => setUnread((ids) => [...ids, item.id])}
+          menuItems={[{ label: 'Open', icon: 'open_in_new', onClick: () => {} }]}
         >
           {item.text}
         </NotificationItem>
@@ -250,9 +254,19 @@ function InteractiveInbox() {
 }
 
 /**
+ * The rows' avatars and icon tiles are true circles by default.
+ * `roundMarks={false}` gives them the radius the theme gives a mark.
+ */
+export const ThemeRadiusMarks: Story = {
+  args: { ...Default.args, roundMarks: false },
+  render: Default.render,
+};
+
+/**
  * An inbox whose rows open, on CommandPalette's rhythm: opening a row reads
- * it, so it unbolds and loses its dot but stays in the list; the header's
- * options menu holds Mark all as read, the host's items and Clear all; the
+ * it, so it unbolds and loses its dot but stays in the list; each row's
+ * options menu marks it read or unread; the header's options menu holds
+ * Mark all as read, Mark all as unread, the host's items and Clear all; the
  * Unread tab shows the empty state once nothing is unread, and the inbox
  * once it is cleared; See all sits in the footer.
  */

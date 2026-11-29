@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { NotificationCenter } from 'rift-ds';`
 - Deep import: `import { NotificationCenter } from 'rift-ds/components/NotificationCenter/NotificationCenter';`
 - Rendering: client component (declares 'use client')
-- Size: 14.6 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 15.4 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/notification-center
 - Schema: https://rift-ds.com/schema/components/notification-center.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -22,6 +22,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | tabsLabel | `string` | no |  | Accessible name of the filter tablist. Defaults to "<title> filters". |
 | onMarkAllRead | `(() => void)` | no |  | Fires when Mark all as read is chosen from the header's options menu. The item is disabled while `unreadCount` is zero. |
 | markAllLabel | `string` | no | `'Mark all as read'` | The options menu's mark-all-read item. Default "Mark all as read". |
+| onMarkAllUnread | `(() => void)` | no |  | Fires when Mark all as unread is chosen from the header's options menu, the item after Mark all as read. Disabled while the list is empty. |
+| markAllUnreadLabel | `string` | no | `'Mark all as unread'` | The options menu's mark-all-unread item. Default "Mark all as unread". |
 | onClearAll | `(() => void)` | no |  | Fires when Clear all is chosen from the header's options menu, a destructive item that empties the inbox. |
 | clearAllLabel | `string` | no | `'Clear all'` | The options menu's clear-all item. Default "Clear all". |
 | menuItems | `DropdownMenuEntry[]` | no | `[]` | More items for the header's options menu, after Mark all as read and before Clear all, such as notification settings or a link to the full page. |
@@ -40,6 +42,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | emptyState | `ReactNode` | no |  | What to render when there are no children — defaults to a built-in empty state. |
 | emptyStateLabels | `Partial<Pick<EmptyStateProps, "title" \| "description">>` | no |  | The built-in empty state's copy, merged over the English defaults: title "Nothing new", description "Notifications will collect here as they arrive." Ignored when `emptyState` is set. |
 | locale | `string` | no |  | The BCP 47 locale the tab counts are written in, such as `ar-EG`. Defaults to the nearest LocaleProvider's, else `en-US`. |
+| maxVisibleItems | `number` | no | `6` | How many rows the list shows at full height before it scrolls: up to six by default, whatever their heights, with no scrollbar; from the seventh on, the list stays as tall as its first six and the rest are a scroll away behind a thin scrollbar. Pass `Infinity` to show every row and let the host bound the panel. |
+| roundMarks | `boolean` | no | `true` | Draws every mark in the rows (an Avatar, an icon tile, a logo) as a true circle whatever the theme's radius, through the shared mark hook, `--ds-mark-radius`, as Table's `roundMarks` does. On by default; pass `false` to give the marks the theme's own radius. |
 | loading | `boolean` | no | `false` | Holds three placeholder rows, a mark beside two lines, in the list while the notifications are being fetched. The header, tabs and footer stay. |
 | loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
 | className | `string` | no | `''` | Additional CSS classes |
@@ -49,16 +53,23 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| title | `string` | yes |  | One-line headline, e.g. who did what. Note: this shadows the native `title` tooltip attribute, which NotificationItem does not expose. |
+| title | `string` | yes |  | One-line headline, e.g. who did what. A title longer than the row is cut with an ellipsis and keeps its full text as the hover tooltip; put the detail in the copy, which wraps in full. Note: this shadows the native `title` tooltip attribute, which NotificationItem does not expose. |
 | time | `string` | no |  | When it happened, as already-formatted text like "2m" or "Mon". |
-| unread | `boolean` | no | `false` | Marks the notification as not yet read: a dot beside the time and emphasised title. |
+| unread | `boolean` | no | `false` | Marks the notification as not yet read: a dot beside the time, an emphasised title, and the title and copy in the primary text colour. |
 | unreadLabel | `string` | no | `'Unread'` | Visually hidden text announcing the unread dot. Defaults to "Unread". |
-| media | `string \| ReactNode` | no |  | Leading visual — a Material Symbol name (string) or a custom element (e.g. an Avatar). |
-| actions | `ReactNode` | no |  | Action row under the body — typically compact Buttons like "Reply" or "Retry". |
+| media | `string \| ReactNode` | no |  | Leading visual: a Material Symbol name (string), drawn on an icon tile, or a custom element with a ground of its own, such as an Avatar or a logo tile. A mark never stands bare in a row. |
+| actions | `ReactNode` | no |  | Action row under the body: compact Buttons, each with a leading icon, in one of three forms, the primary, the neutral primary (`variant="primary" tone="neutral"`) or the neutral secondary (`variant="secondary" tone="neutral"`). |
 | onSelect | `(() => void)` | no |  | Opens the notification. The title becomes a button whose hit area covers the whole row, so the row hovers and clicks as one; the action row stays clickable on its own. Replaces the native `onSelect` attribute, which fires on text selection inside an input. |
 | href | `string` | no |  | Opens the notification at this address instead: the title becomes a link covering the row. |
-| onDismiss | `(() => void)` | no |  | Clears this one notification. A compact close button sits at the row's end, shown on hover and focus (and always on a touch screen), above the row's own click. |
-| dismissLabel | `((title: string) => string)` | no | `` (itemTitle: string) => `Dismiss ${itemTitle}` `` | The dismiss button's accessible name, from the title. Default "Dismiss <title>". |
+| onDismiss | `(() => void)` | no |  | Clears this one notification, as the last item of the row's options menu. The row fades and folds shut first, and this fires once it has gone, so the rows under it slide up instead of jumping. With any of `onDismiss`, `onMarkRead`, `onMarkUnread` or `menuItems`, a compact options button takes the place of the time and the unread dot at the row's end while the row is hovered or holds focus, above the row's own click; on a touch screen it always shows, beside them. |
+| dismissItemLabel | `string` | no | `'Dismiss'` | The options menu's dismiss item. Default "Dismiss". |
+| dismissLabel | `((title: string) => string)` | no |  | No longer drawn: the dismiss is an item of the row's options menu, labelled by `dismissItemLabel`. Deprecated: Use `dismissItemLabel` and `optionsLabel` instead. |
+| onMarkRead | `(() => void)` | no |  | Marks this one notification as read: the first item of the row's options menu while the item is `unread`. |
+| markReadLabel | `string` | no | `'Mark as read'` | The options menu's mark-as-read item. Default "Mark as read". |
+| onMarkUnread | `(() => void)` | no |  | Marks this one notification as unread again: the first item of the row's options menu once the item is read. |
+| markUnreadLabel | `string` | no | `'Mark as unread'` | The options menu's mark-as-unread item. Default "Mark as unread". |
+| menuItems | `DropdownMenuEntry[]` | no | `[]` | More items for the row's options menu, after the read item and before Dismiss: repeat the row's `actions` here, so every action is in the menu as well as on the row. |
+| optionsLabel | `((title: string) => string)` | no | `` (itemTitle: string) => `Options for ${itemTitle}` `` | The options button's accessible name and tooltip, from the title. Default "Options for <title>". |
 | linkComponent | `LinkComponent` | no |  | The component the row's link renders with, such as Next.js's `Link`, so it navigates through the app's router. Wins over a LinkProvider's; a plain `<a>` when neither is set. |
 | className | `string` | no | `''` | Additional CSS classes |
 | children | `ReactNode` | no |  | Supporting copy under the title. |

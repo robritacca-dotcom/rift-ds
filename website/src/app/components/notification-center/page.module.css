@@ -98,3 +98,10 @@
     min-width: 0;
   }
 }
+
+/* A bank's mark in a notification row, cut from the table size to the
+   row's media slot so it matches the avatar beside it. */
+.demoColumn .bankMark {
+  width: var(--icon-size-800);
+  height: var(--icon-size-800);
+}

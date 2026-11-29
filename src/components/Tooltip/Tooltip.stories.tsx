@@ -204,6 +204,18 @@ export const QuietUnderAModal: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const opener = canvas.getByRole('button', { name: 'Open navigation' });
+    const log: string[] = [];
+    const t0 = performance.now();
+    const note = (what: string) => log.push(`${Math.round(performance.now() - t0)}ms ${what}`);
+    for (const type of ['focus', 'blur', 'focusin', 'focusout', 'mouseenter', 'mouseleave', 'mouseover', 'pointerenter', 'keydown', 'keyup', 'click']) {
+      document.addEventListener(type, (event) => {
+        const target = event.target as Element | null;
+        note(`${type} on ${target?.nodeName ?? '?'}[${target instanceof Element ? target.getAttribute('aria-label') ?? target.className : ''}] trusted=${event.isTrusted} hasFocus=${document.hasFocus()}`);
+      }, true);
+    }
+    for (const type of ['focus', 'blur']) window.addEventListener(type, (event) => { if (event.target === window) note(`WINDOW ${type}`); });
+    const visibleTips = () => screen.queryAllByRole('tooltip', { hidden: true }).filter((tip) => tip.classList.contains('ds-tooltip__panel--visible')).map((tip) => tip.textContent);
+    note(`start hasFocus=${document.hasFocus()} active=${document.activeElement?.nodeName}`);
     opener.focus();
     await userEvent.keyboard('{Enter}');
     const drawer = await screen.findByRole('dialog');
@@ -211,12 +223,14 @@ export const QuietUnderAModal: Story = {
     // Longer than any show delay: nothing opened for the moved focus, and
     // the opener's tooltip went when the modal took the page.
     await new Promise((resolve) => setTimeout(resolve, 450));
-    await expect(screen.queryAllByRole('tooltip', { hidden: true }).some((tip) => tip.classList.contains('ds-tooltip__panel--visible'))).toBe(false);
+    note(`CHECK1 visible=${JSON.stringify(visibleTips())}`);
+    if (visibleTips().length) throw new Error('DIAG1\n' + log.join('\n'));
 
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(opener));
     await new Promise((resolve) => setTimeout(resolve, 450));
-    await expect(tooltipShown('Open navigation')).toBe(false);
+    note(`CHECK2 visible=${JSON.stringify(visibleTips())}`);
+    if (tooltipShown('Open navigation')) throw new Error('DIAG2\n' + log.join('\n'));
   },
 };

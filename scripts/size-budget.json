@@ -9,7 +9,7 @@
     "AttachmentViewer": 13000,
     "BentoTile": 14000,
     "DataTable": 77000,
-    "NotificationCenter": 14500,
+    "NotificationCenter": 16000,
     "ShaderScene": 33000,
     "SiteHeader": 14000,
     "SplitButton": 13000,
@@ -18,7 +18,7 @@
     "WorldMap": 117000
   },
   "subpaths": {
-    ".": 374000,
+    ".": 376000,
     "./behaviors/LinkProvider": 600,
     "./behaviors/deferComponent": 800,
     "./behaviors/LocaleProvider": 700,

@@ -78,13 +78,13 @@ type DatePickerOwnProps = {
    */
   weekStartsOn?: Weekday;
   /**
-   * The date the calendar treats as today: it carries the today ring and
+   * The date the calendar treats as today, as `YYYY-MM-DD`: it carries the today ring and
    * picks the month shown first when no `value` is set. Pass it to pin today
    * for a demo, a test, a time zone the device is not in, or a server render.
    * Unset, today is the device's date, read in the browser only: a server
    * render reads no clock and draws no today ring, and the browser adds it.
    */
-  today?: Date;
+  today?: string;
   /**
    * Drops the picker's own frame (border, fill, radius and padding), for a
    * surface that already draws one: a Popover, a Panel, a Dialog.

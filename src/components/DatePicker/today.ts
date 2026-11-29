@@ -21,9 +21,10 @@ const subscribeNothing = () => () => {};
 const deviceDay = () => formatDate(new Date());
 const noDay = () => null;
 
-/** The host's `today`, else the device's date once the browser has it, else null. */
-export function useToday(pinned: Date | undefined): Date | null {
+/** The host's `today` (`YYYY-MM-DD`), else the device's date once the browser has it, else null. */
+export function useToday(pinned: string | undefined): Date | null {
   const device = useSyncExternalStore(subscribeNothing, pinned ? noDay : deviceDay, noDay);
   const deviceDate = useMemo(() => parseDate(device), [device]);
-  return pinned ?? deviceDate;
+  const pinnedDate = useMemo(() => parseDate(pinned), [pinned]);
+  return pinnedDate ?? deviceDate;
 }

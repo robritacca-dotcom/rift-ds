@@ -217,7 +217,7 @@ export const KeyboardSelection: Story = {
  */
 export const FixedToday: Story = {
   args: {
-    today: new Date(2026, 4, 14),
+    today: '2026-05-14',
   },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('grid', { name: 'May 2026' })).toBeInTheDocument();
@@ -233,7 +233,7 @@ export const BareInPopover: Story = {
   args: {
     bare: true,
     value: '2026-05-20',
-    today: new Date(2026, 4, 14),
+    today: '2026-05-14',
   },
   render: (args) => (
     <Popover defaultOpen aria-label="Choose a date" content={<DatePicker {...args} />}>

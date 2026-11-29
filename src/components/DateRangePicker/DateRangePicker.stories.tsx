@@ -113,7 +113,7 @@ export const Disabled: Story = {
 export const FixedToday: Story = {
   args: {
     defaultValue: { start: null, end: null },
-    today: new Date(2026, 4, 14),
+    today: '2026-05-14',
   },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('grid', { name: 'May 2026' })).toBeInTheDocument();
@@ -129,7 +129,7 @@ export const FixedToday: Story = {
 export const BareInPopover: Story = {
   args: {
     bare: true,
-    today: new Date(2026, 10, 5),
+    today: '2026-11-05',
   },
   render: (args) => (
     <Popover defaultOpen aria-label="Choose a date range" content={<DateRangePicker {...args} />}>

@@ -9,14 +9,15 @@
   position: absolute;
   inset-block-start: 0;
   inset-inline: 0;
-  block-size: calc(var(--header-room) * var(--stage-scale, 1));
+  /* Its height (aspect-ratio) and side padding are set inline as shares of
+     the frame's width (HomeChatFrame.tsx), which is the stage's scale
+     without waiting for it to be measured. */
   z-index: 3;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   /* Only the narrowest frame ever closes the columns up to this. */
   gap: var(--gap-300);
-  padding-inline: calc(var(--gap-1000) * var(--stage-scale, 1));
   pointer-events: none;
 }
 
@@ -401,4 +402,141 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--gap-400);
+}
+
+/* ============================================
+   SKELETON
+   The card's shape before the live widget opens:
+   placed where the stage's card sits (the header's
+   strip above, the ground's margin around it, both
+   as fractions of the footprint set inline, so it
+   fits the frame before it is measured), then faded
+   out as the stage fades in over it.
+   ============================================ */
+
+.skeleton {
+  position: absolute;
+  z-index: 0;
+  display: grid;
+  grid-template-columns: 22% 1fr;
+  overflow: hidden;
+  border-radius: var(--radius-600);
+  border: var(--border-025) solid var(--color-bg-container-border);
+  background: var(--color-bg-container-primary);
+  pointer-events: none;
+  transition: opacity var(--motion-duration-slow) var(--motion-ease-standard);
+}
+
+.frame[data-ready] .skeleton {
+  opacity: 0;
+}
+
+/* One shimmer across the whole card: the skeleton's highlight sweeping
+   over its blocks, the Skeleton component's look without its stylesheet. */
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 50%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    color-mix(in srgb, var(--color-text-primary) 6%, transparent) 50%,
+    transparent 100%
+  );
+  /* ds-allow(motion): the skeleton's symmetric in-out curve (Skeleton.css),
+     which no --motion-ease-* token provides; the duration is tokenized. */
+  animation: skeletonSweep calc(var(--motion-duration-loop-shimmer) * 1.5) ease-in-out infinite;
+  pointer-events: none;
+}
+
+.frame[data-ready] .skeleton::after {
+  animation-play-state: paused;
+}
+
+@keyframes skeletonSweep {
+  from {
+    transform: translateX(calc(-100% * var(--ds-inline-sign, 1)));
+  }
+  to {
+    transform: translateX(calc(200% * var(--ds-inline-sign, 1)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+.bone {
+  display: block;
+  width: 100%;
+  height: 14px;
+  border-radius: var(--radius-200);
+  background-color: var(--color-bg-container-secondary);
+}
+
+.bones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--padding-150);
+}
+
+.skeletonRail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+  padding: var(--padding-500) var(--padding-400);
+  border-inline-end: var(--border-025) solid var(--color-bg-container-border);
+}
+
+.skeletonMain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+  min-width: 0;
+  padding: 7% 12% var(--padding-500);
+}
+
+.skeletonGreeting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+}
+
+.skeletonComposer {
+  height: 13%;
+  border-radius: var(--radius-400);
+}
+
+.skeletonBoard {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap-500);
+  min-height: 0;
+}
+
+/* The stage waits unseen until the widget has opened, then fades in over
+   the skeleton; the phone preview, reached by a press, shows at once. */
+.frame:not(.bare) .stage {
+  opacity: 0;
+  transition: opacity var(--motion-duration-slow) var(--motion-ease-standard);
+}
+
+.frame[data-ready] .stage {
+  opacity: 1;
+}
+
+/* Unmeasured (the server's paint) on a window too narrow for the header
+   (HEADER_MIN is the frame's width; the page's gutters put it near the
+   tablet step), the header stands down at once, as the measured frame
+   will. */
+@media (max-width: 959px) {
+  .frame:not([data-measured]) .header {
+    display: none;
+  }
 }

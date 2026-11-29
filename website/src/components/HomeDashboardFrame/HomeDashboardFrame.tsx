@@ -15,6 +15,7 @@ import {
   HEADER_ROOM,
   HEADER_TOGGLE_LABELS_MIN,
   PHONE,
+  headerStripStyle,
 } from "@/components/HomeChatFrame/HomeChatFrame";
 import chatStyles from "@/components/HomeChatFrame/HomeChatFrame.module.css";
 import styles from "./HomeDashboardFrame.module.css";
@@ -601,7 +602,7 @@ export default function HomeDashboardFrame() {
       {/* The header sits above the link, so a press on the toggle or its
           links does its own thing rather than opening the template. */}
       {showHeader && (
-        <div className={chatStyles.header}>
+        <div className={chatStyles.header} style={headerStripStyle(FOOTPRINT)}>
           <h2 className={chatStyles.headerTitle}>{TITLE}</h2>
           <SegmentedControl
             segments={DEVICE_SEGMENTS}

@@ -79,6 +79,18 @@ const ARTIFACT_RENDERERS = {
    ground it keeps clear above the chat for the header, in footprint pixels. */
 export const FOOTPRINT = { w: 1440, h: 1040 };
 export const HEADER_ROOM = 88;
+/* The stage's padding around the card, --gap-1000 in footprint pixels,
+   for the skeleton's placement before the frame is measured. */
+const STAGE_MARGIN = 40;
+
+/** The frame header's strip as shares of the frame's width: the header room
+    at the stage's scale for its height, the stage's margin for its sides.
+    Drawn by CSS from the first paint, so the strip never shifts when the
+    frame measures its scale. The dashboard frame's header shares it. */
+export const headerStripStyle = (footprint: { w: number }): React.CSSProperties => ({
+  aspectRatio: `${footprint.w} / ${HEADER_ROOM}`,
+  paddingInline: `${(STAGE_MARGIN / footprint.w) * 100}%`,
+});
 
 /* Where the header points: the chat's component page, its install guide,
    and the playground's Chat view the whole frame opens. */
@@ -237,6 +249,10 @@ export default function HomeChatFrame({
   const [staging, setStaging] = useState<Staging>({ file: null, mention: null });
   const [device, setDevice] = useState<Device>("desktop");
   const phone = device === "mobile";
+  /* The live chat has opened on the stage. Until then the frame shows its
+     skeleton (ChatSkeleton), painted from the server, and the stage waits
+     unseen beneath it, so a fresh load never sees the widget assemble. */
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const el = frameRef.current;
@@ -247,7 +263,10 @@ export default function HomeChatFrame({
   }, []);
 
   const scale = width > 0 ? width / footprint.w : 0;
-  const toggleLabels = width >= HEADER_TOGGLE_LABELS_MIN;
+  /* Unmeasured (the server's paint), the toggle keeps its labels, as the
+     desktop frame it nearly always is will; a narrow frame sheds them once
+     measured. */
+  const toggleLabels = width === 0 || width >= HEADER_TOGGLE_LABELS_MIN;
   const showHeader = !bare && (width === 0 || width >= HEADER_MIN);
   const [transport, setTransport] = useState(() => createSimTransport(FINANCE_SCRIPT.build()));
 
@@ -302,8 +321,18 @@ export default function HomeChatFrame({
     <div
       ref={frameRef}
       className={`${styles.frame} ${bare ? styles.bare : ""}`}
-      style={{ aspectRatio: `${footprint.w} / ${footprint.h}`, "--stage-scale": scale, "--header-room": `${HEADER_ROOM}px` } as React.CSSProperties}
+      data-measured={scale > 0 ? "" : undefined}
+      data-ready={ready ? "" : undefined}
+      style={{
+        aspectRatio: `${footprint.w} / ${footprint.h}`,
+        /* Unmeasured (the server's paint), the scale is left to the CSS
+           fallback of 1, the home page's footprint at full size, rather
+           than 0, which collapsed the header's strip and its margins. */
+        "--stage-scale": scale > 0 ? scale : undefined,
+        "--header-room": `${HEADER_ROOM}px`,
+      } as React.CSSProperties}
     >
+      {!bare && !phone && <ChatSkeleton footprint={footprint} />}
       {scale > 0 && (
         <div
           ref={stageRef}
@@ -333,6 +362,7 @@ export default function HomeChatFrame({
               setStaging={setStaging}
               phone={phone}
               footprint={footprint}
+              onOpen={() => setReady(true)}
             />
             {phone ? (
               <Phone>{widget}</Phone>
@@ -368,7 +398,15 @@ export default function HomeChatFrame({
       {/* The header sits above the link, so a press on the toggle or its
           links does its own thing rather than opening the playground. */}
       {showHeader && (
-        <div className={styles.header}>
+        <div
+          className={styles.header}
+          /* The strip is the stage's header room at the stage's scale, and
+             its sides line up with the card's: both are shares of the
+             frame's width, so CSS draws them from the first paint, before
+             the frame has measured its scale, and nothing shifts when it
+             has. */
+          style={headerStripStyle(footprint)}
+        >
           <h2 className={styles.headerTitle}>AI chat</h2>
           <SegmentedControl
             segments={DEVICE_SEGMENTS}
@@ -477,6 +515,7 @@ function Reel({
   setStaging,
   phone,
   footprint,
+  onOpen,
 }: {
   frameRef: React.RefObject<HTMLDivElement | null>;
   stageRef: React.RefObject<HTMLDivElement | null>;
@@ -487,6 +526,8 @@ function Reel({
   phone: boolean;
   /** The stage's footprint, for the cursor's entry point and the scale. */
   footprint: { w: number; h: number };
+  /** Called once the widget has opened and painted, to lift the skeleton. */
+  onOpen: () => void;
 }) {
   const chat = useChatWidget();
   /* The latest state and actions, read as the reel runs. The footprint
@@ -500,10 +541,25 @@ function Reel({
   });
   const [inView, setInView] = useState(false);
 
-  /* Open at mount, deferred so React's development double-mount opens once. */
+  /* Open at mount, deferred so React's development double-mount opens once.
+     The frame lifts its skeleton two frames later, once the open widget
+     has laid out and painted. */
+  const onOpenRef = useRef(onOpen);
   useEffect(() => {
-    const open = window.setTimeout(() => chatRef.current.setOpen(true), 0);
-    return () => window.clearTimeout(open);
+    onOpenRef.current = onOpen;
+  });
+  useEffect(() => {
+    let frame = 0;
+    const open = window.setTimeout(() => {
+      chatRef.current.setOpen(true);
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => onOpenRef.current());
+      });
+    }, 0);
+    return () => {
+      window.clearTimeout(open);
+      cancelAnimationFrame(frame);
+    };
   }, []);
 
   /* The reel starts when the frame is first seen, so a visitor arrives at
@@ -1019,4 +1075,66 @@ function Reel({
   }, [inView, stageRef, cursorRef, fileRef, setStaging, phone]);
 
   return null;
+}
+
+/** The chat card's shape before the live widget has opened: the history
+    rail, the greeting, the composer and the welcome board, as quiet
+    placeholder blocks in the card's own place on the ground. Drawn on the
+    server, so a fresh load shows the frame's final shape at once; it fades
+    as the stage fades in over it (HomeChatFrame.module.css). The desktop
+    card only: the phone preview is reached by a press, long after load. */
+function ChatSkeleton({ footprint }: { footprint: { w: number; h: number } }) {
+  /* The stage's padding (--gap-1000, 40px) and the header's strip, as
+     shares of the footprint, so the blocks land where the card will. */
+  const pct = (px: number, of: number) => `${(px / of) * 100}%`;
+  return (
+    <div
+      className={styles.skeleton}
+      aria-hidden="true"
+      style={{
+        insetBlock: `${pct(HEADER_ROOM, footprint.h)} ${pct(STAGE_MARGIN, footprint.h)}`,
+        insetInline: pct(STAGE_MARGIN, footprint.w),
+      }}
+    >
+      <div className={styles.skeletonRail}>
+        <Bone width="60%" />
+        <Bone height="36px" />
+        <Bones lines={3} />
+        <Bones lines={4} />
+      </div>
+      <div className={styles.skeletonMain}>
+        <div className={styles.skeletonGreeting}>
+          <Bone width="22%" />
+          <Bone width="48%" height="32px" />
+        </div>
+        <Bone className={styles.skeletonComposer} />
+        <div className={styles.skeletonBoard}>
+          <Bone height="100%" />
+          <Bone height="100%" />
+          <Bone height="100%" />
+          <Bone height="100%" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* The skeleton's blocks, drawn here rather than with the library's
+   Skeleton: importing that component into this module (which the
+   dashboard frame and the home page share) pulled its stylesheet into the
+   site's shared CSS chunks and grew every page that loads them. One
+   shimmer sweeps the whole card (.skeleton::after), not each block. */
+function Bone({ width, height, className }: { width?: string; height?: string; className?: string }) {
+  return <span className={`${styles.bone} ${className ?? ""}`} style={{ width, height }} />;
+}
+
+/** A paragraph of bones, the last line short. */
+function Bones({ lines }: { lines: number }) {
+  return (
+    <span className={styles.bones}>
+      {Array.from({ length: lines }, (_, i) => (
+        <Bone key={i} width={i === lines - 1 ? "75%" : undefined} />
+      ))}
+    </span>
+  );
 }

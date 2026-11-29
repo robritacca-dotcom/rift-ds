@@ -105,6 +105,19 @@ export function siteFrameNavFor(pathname: string): SiteFrameNavSource | undefine
 export const siteFrameRailFor = (pathname: string) =>
   !ANCHOR_NAV_EXCLUDED_ROUTES.has(pathname) && !ANCHOR_NAV_SELF_MANAGED_ROUTES.has(pathname);
 
+/**
+ * Where the reader's layout pick is kept, and the attribute that carries
+ * its dock on <html> before React runs. The root layout's pre-paint script
+ * copies a stored `edge` dock onto the attribute, so a returning reader who
+ * picked Full width never sees the contained header first;
+ * SiteFrame.module.css draws the header and footer full width from it until
+ * the frame hydrates with the same pick. lib/siteFrameLayout keeps the
+ * attribute in step with every later change.
+ */
+export const SITE_FRAME_DOCK_KEY = "site-frame-dock";
+export const SITE_FRAME_SIZE_KEY = "site-frame-size";
+export const SITE_FRAME_DOCK_ATTR = "data-site-frame-dock";
+
 /** The pairing of the dock and the contained size a reader picks between. */
 export type SiteFrameLayout = Pick<SiteFrameSettings, "sidebarDock" | "containedWidth">;
 

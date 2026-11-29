@@ -94,3 +94,20 @@
     margin: 0 calc(-1 * var(--primitive-padding-400)) calc(-1 * var(--primitive-padding-500));
   }
 }
+
+/* A reader who picked Full width: the root layout's pre-paint script marks
+   <html> with the stored edge dock before React runs, and these rules draw
+   the header and footer full width, with the edge gutter, from the first
+   paint. Once the frame hydrates SiteLayout draws the same from the pick
+   (an edge dock takes both to the window's edges), so nothing moves.
+   lib/siteFrameLayout drops the mark on a switch back to Contained. */
+:global(html[data-site-frame-dock="edge"]) .frame :global(.ds-site-layout__header),
+:global(html[data-site-frame-dock="edge"]) .frame :global(.ds-site-layout__footer) {
+  --ds-shell-content-max: none;
+}
+
+@media (min-width: 960px) {
+  :global(html[data-site-frame-dock="edge"]) .frame.frame {
+    --ds-shell-gutter: var(--ds-site-layout-edge-gutter, calc(var(--padding-500) + var(--padding-300)));
+  }
+}

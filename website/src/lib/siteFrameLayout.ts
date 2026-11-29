@@ -11,12 +11,18 @@
  */
 import { useSyncExternalStore } from "react";
 import { oneOf, readStoredChoice, subscribeStoredChoice, writeStoredChoice } from "./storedChoice";
-import { SITE_FRAME, type SiteFrameLayout } from "@/config/site-frame";
+import {
+  SITE_FRAME,
+  SITE_FRAME_DOCK_ATTR,
+  SITE_FRAME_DOCK_KEY,
+  SITE_FRAME_SIZE_KEY,
+  type SiteFrameLayout,
+} from "@/config/site-frame";
 
 export { SITE_FRAME_LAYOUTS, presetFor, type SiteFrameLayout } from "@/config/site-frame";
 
-const DOCK_KEY = "site-frame-dock";
-const SIZE_KEY = "site-frame-size";
+const DOCK_KEY = SITE_FRAME_DOCK_KEY;
+const SIZE_KEY = SITE_FRAME_SIZE_KEY;
 const CHANGE_EVENT = "site-frame-layout-change";
 const subscribe = subscribeStoredChoice(CHANGE_EVENT);
 const isDock = oneOf(["content", "edge"] as const);
@@ -34,6 +40,12 @@ export function useSiteFrameLayout(): SiteFrameLayout {
 
 /** Changes the layout, a preset's pair or one field of it, everywhere it shows. */
 export function setSiteFrameLayout(next: Partial<SiteFrameLayout>) {
-  if (next.sidebarDock) writeStoredChoice(DOCK_KEY, next.sidebarDock, CHANGE_EVENT);
+  if (next.sidebarDock) {
+    // The pre-paint attribute follows the pick, so its full-width header
+    // rule never outlives a switch back to Contained.
+    if (next.sidebarDock === "edge") document.documentElement.setAttribute(SITE_FRAME_DOCK_ATTR, "edge");
+    else document.documentElement.removeAttribute(SITE_FRAME_DOCK_ATTR);
+    writeStoredChoice(DOCK_KEY, next.sidebarDock, CHANGE_EVENT);
+  }
   if (next.containedWidth) writeStoredChoice(SIZE_KEY, next.containedWidth, CHANGE_EVENT);
 }

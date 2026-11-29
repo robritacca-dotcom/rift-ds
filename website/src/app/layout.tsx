@@ -22,6 +22,7 @@ import {
   DEFAULT_BACKGROUND,
   SCENE_BACKGROUND_IDS,
 } from "@/lib/shaders/background-storage";
+import { SITE_FRAME_DOCK_ATTR, SITE_FRAME_DOCK_KEY } from "@/config/site-frame";
 import { colorModeScript } from "rift-ds/components/ThemeToggle/colorMode";
 import { SiteChatProvider } from "@/components/SiteChat/SiteChatProvider";
 import { SiteLinkProvider } from "@/components/SiteLinkProvider/SiteLinkProvider";
@@ -142,6 +143,11 @@ ${colorModeScript()}
        lib/shaders/background-storage owns the key, the attribute and the
        list of ids the attribute carries. */
     var background = localStorage.getItem('${BACKGROUND_STORAGE_KEY}');
+    /* The layout pick (the header's layout switcher) too: a stored edge
+       dock runs the header and footer full width from the first paint
+       (SiteFrame.module.css), instead of the contained header swapping out
+       once the frame hydrates. */
+    if (localStorage.getItem('${SITE_FRAME_DOCK_KEY}') === 'edge') root.setAttribute('${SITE_FRAME_DOCK_ATTR}', 'edge');
   } catch (e) {}
   /* Nothing valid stored (a first visit, or private mode) is the served
      default, so a first visit paints the default scene, never the field

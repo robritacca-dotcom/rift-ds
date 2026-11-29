@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { ScatterChart } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { ScatterChart } from 'rift-ds/components/Chart/ScatterChart';`
 - Rendering: client component (declares 'use client')
-- Size: 2.0 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 3.3 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/scatter-chart
 - Schema: https://rift-ds.com/schema/components/scatter-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

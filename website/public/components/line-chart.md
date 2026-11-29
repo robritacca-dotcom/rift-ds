@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { LineChart } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { LineChart } from 'rift-ds/components/Chart/LineChart';`
 - Rendering: client component (declares 'use client')
-- Size: 2.3 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 3.6 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/line-chart
 - Schema: https://rift-ds.com/schema/components/line-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

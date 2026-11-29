@@ -8135,9 +8135,9 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "today",
-            "type": "Date",
+            "type": "string",
             "required": false,
-            "description": "The date the calendar treats as today: it carries the today ring and\npicks the month shown first when no `value` is set. Pass it to pin today\nfor a demo, a test, a time zone the device is not in, or a server render.\nUnset, today is the device's date, read in the browser only: a server\nrender reads no clock and draws no today ring, and the browser adds it."
+            "description": "The date the calendar treats as today, as `YYYY-MM-DD`: it carries the today ring and\npicks the month shown first when no `value` is set. Pass it to pin today\nfor a demo, a test, a time zone the device is not in, or a server render.\nUnset, today is the device's date, read in the browser only: a server\nrender reads no clock and draws no today ring, and the browser adds it."
           },
           {
             "name": "bare",
@@ -8368,9 +8368,9 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "today",
-            "type": "Date",
+            "type": "string",
             "required": false,
-            "description": "The date the calendar treats as today: it carries the today ring and\npicks the month shown first when no range is set. Pass it to pin today\nfor a demo, a test, a time zone the device is not in, or a server render.\nUnset, today is the device's date, read in the browser only: a server\nrender reads no clock and draws no today ring, and the browser adds it."
+            "description": "The date the calendar treats as today, as `YYYY-MM-DD`: it carries the today ring and\npicks the month shown first when no range is set. Pass it to pin today\nfor a demo, a test, a time zone the device is not in, or a server render.\nUnset, today is the device's date, read in the browser only: a server\nrender reads no clock and draws no today ring, and the browser adds it."
           },
           {
             "name": "bare",

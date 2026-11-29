@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { ResourceTimeline } from 'rift-ds';`
 - Deep import: `import { ResourceTimeline } from 'rift-ds/components/ResourceTimeline/ResourceTimeline';`
 - Rendering: server-renderable (no 'use client')
-- Size: 1.7 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 2.2 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/resource-timeline
 - Schema: https://rift-ds.com/schema/components/resource-timeline.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

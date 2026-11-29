@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { GanttChart } from 'rift-ds';`
 - Deep import: `import { GanttChart } from 'rift-ds/components/GanttChart/GanttChart';`
 - Rendering: server-renderable (no 'use client')
-- Size: 2.1 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 2.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/gantt-chart
 - Schema: https://rift-ds.com/schema/components/gantt-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

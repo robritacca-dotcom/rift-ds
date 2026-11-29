@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { RadialChart } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { RadialChart } from 'rift-ds/components/Chart/RadialChart';`
 - Rendering: client component (declares 'use client')
-- Size: 2.0 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 3.2 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/radial-chart
 - Schema: https://rift-ds.com/schema/components/radial-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

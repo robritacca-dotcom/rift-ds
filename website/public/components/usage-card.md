@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { UsageCard } from 'rift-ds';`
 - Deep import: `import { UsageCard } from 'rift-ds/components/UsageCard/UsageCard';`
 - Rendering: server-renderable (no 'use client')
-- Size: 1.2 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/usage-card
 - Schema: https://rift-ds.com/schema/components/usage-card.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

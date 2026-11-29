@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { ContributionGraph } from 'rift-ds';`
 - Deep import: `import { ContributionGraph } from 'rift-ds/components/ContributionGraph/ContributionGraph';`
 - Rendering: server-renderable (no 'use client')
-- Size: 1.8 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/contribution-graph
 - Schema: https://rift-ds.com/schema/components/contribution-graph.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

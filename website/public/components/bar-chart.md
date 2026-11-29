@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { BarChart } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { BarChart } from 'rift-ds/components/Chart/BarChart';`
 - Rendering: client component (declares 'use client')
-- Size: 2.1 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 3.4 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/bar-chart
 - Schema: https://rift-ds.com/schema/components/bar-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

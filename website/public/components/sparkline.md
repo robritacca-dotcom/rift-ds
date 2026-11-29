@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { Sparkline } from 'rift-ds';`
 - Deep import: `import { Sparkline } from 'rift-ds/components/Sparkline/Sparkline';`
 - Rendering: server-renderable (no 'use client')
-- Size: 0.9 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.0 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/sparkline
 - Schema: https://rift-ds.com/schema/components/sparkline.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

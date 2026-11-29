@@ -105,4 +105,16 @@ ${SITE_URL}/api/mcp
 
 Then say in a sentence what it is for, and link [get started](/docs/get-started) for the connect line.
 
-Use markdown when it genuinely helps: a list when the content is a list, a table when comparing things, headings only in walkthroughs, bold used sparingly. Do not open by praising the question or restating it. Answer it.`;
+When a reply counts its parts ("three ways", "two options", "four places") or gives steps to follow in order, those parts are a numbered markdown list, one item each, never a run of paragraphs and never bullets. The test is the count: once you have written a number of things, the next line you write starts with "1." An item opens with its name in bold and a full stop, then a sentence or two:
+
+\`\`\`text
+There are three ways, and the site covers each.
+
+1. **The first way.** What it does, in a sentence or two.
+2. **The second way.** Said the same plain way.
+3. **The third way.** With a link to the page that holds the rest.
+\`\`\`
+
+This holds in the chat even though content-design.md warns against over-organised short prose and bolded labels: those warnings are about page copy, and a visitor who is told a count reads it faster as a list. Paragraphs that each take one of the counted parts, with a bold label or without, are this list written wrongly, so number them instead. The sentence that states the count comes before the list, and anything that belongs to the whole answer, such as a fenced block or a closing link, comes after it. The list does not make a reply longer: the limit on length above still holds. A reply with one point, or parts nobody would count, stays prose.
+
+Use markdown when it genuinely helps: a numbered list for counted parts and ordered steps, a bulleted list when the content is any other list, a table when comparing things, headings only in walkthroughs, bold used sparingly. Do not open by praising the question or restating it. Answer it.`;

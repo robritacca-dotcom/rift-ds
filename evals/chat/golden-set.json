@@ -977,5 +977,23 @@
       "requiredFacts": [],
       "source": "screen"
     }
+  },
+  {
+    "description": "developer: an answer made of separate things is a numbered list (live session 2026-11-29: three ways came back as three bold-led paragraphs)",
+    "vars": {
+      "question": "How was Claude used here?",
+      "page": "/"
+    },
+    "assert": [
+      {
+        "type": "regex",
+        "value": "(^|\\n)1\\. [\\s\\S]*\\n2\\. "
+      }
+    ],
+    "metadata": {
+      "seat": "developer",
+      "requiredFacts": [],
+      "source": "screen"
+    }
   }
 ]

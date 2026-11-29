@@ -250,7 +250,7 @@ export default function HomeChatFrame({
   const [device, setDevice] = useState<Device>("desktop");
   const phone = device === "mobile";
   /* The live chat has opened on the stage. Until then the frame shows its
-     skeleton (ChatSkeleton), painted from the server, and the stage waits
+     skeleton (FrameSkeleton), painted from the server, and the stage waits
      unseen beneath it, so a fresh load never sees the widget assemble. */
   const [ready, setReady] = useState(false);
 
@@ -322,6 +322,7 @@ export default function HomeChatFrame({
       ref={frameRef}
       className={`${styles.frame} ${bare ? styles.bare : ""}`}
       data-measured={scale > 0 ? "" : undefined}
+      data-skeleton={bare ? undefined : ""}
       data-ready={ready ? "" : undefined}
       style={{
         aspectRatio: `${footprint.w} / ${footprint.h}`,
@@ -332,7 +333,7 @@ export default function HomeChatFrame({
         "--header-room": `${HEADER_ROOM}px`,
       } as React.CSSProperties}
     >
-      {!bare && !phone && <ChatSkeleton footprint={footprint} />}
+      {!bare && !phone && <FrameSkeleton footprint={footprint} />}
       {scale > 0 && (
         <div
           ref={stageRef}
@@ -1077,44 +1078,73 @@ function Reel({
   return null;
 }
 
-/** The chat card's shape before the live widget has opened: the history
-    rail, the greeting, the composer and the welcome board, as quiet
-    placeholder blocks in the card's own place on the ground. Drawn on the
-    server, so a fresh load shows the frame's final shape at once; it fades
-    as the stage fades in over it (HomeChatFrame.module.css). The desktop
-    card only: the phone preview is reached by a press, long after load. */
-function ChatSkeleton({ footprint }: { footprint: { w: number; h: number } }) {
+/** A frame's card before its live content has painted, as quiet
+    placeholder blocks in the card's own place on the ground: the chat's
+    history rail, greeting, composer and welcome board, or the analytics
+    dashboard's nav rail, heading, map and panels. Drawn on the server, so a
+    fresh load shows the frame's final shape at once; it fades as the stage
+    fades in over it (HomeChatFrame.module.css). The desktop card only: the
+    phone preview is reached by a press, long after load. The dashboard
+    frame shares it. */
+export function FrameSkeleton({
+  footprint,
+  kind = "chat",
+}: {
+  footprint: { w: number; h: number };
+  kind?: "chat" | "dashboard";
+}) {
   /* The stage's padding (--gap-1000, 40px) and the header's strip, as
      shares of the footprint, so the blocks land where the card will. */
   const pct = (px: number, of: number) => `${(px / of) * 100}%`;
   return (
     <div
-      className={styles.skeleton}
+      className={`${styles.skeleton} ${kind === "dashboard" ? styles.skeletonDashboard : ""}`}
       aria-hidden="true"
       style={{
         insetBlock: `${pct(HEADER_ROOM, footprint.h)} ${pct(STAGE_MARGIN, footprint.h)}`,
         insetInline: pct(STAGE_MARGIN, footprint.w),
       }}
     >
-      <div className={styles.skeletonRail}>
-        <Bone width="60%" />
-        <Bone height="36px" />
-        <Bones lines={3} />
-        <Bones lines={4} />
-      </div>
-      <div className={styles.skeletonMain}>
-        <div className={styles.skeletonGreeting}>
-          <Bone width="22%" />
-          <Bone width="48%" height="32px" />
-        </div>
-        <Bone className={styles.skeletonComposer} />
-        <div className={styles.skeletonBoard}>
-          <Bone height="100%" />
-          <Bone height="100%" />
-          <Bone height="100%" />
-          <Bone height="100%" />
-        </div>
-      </div>
+      {kind === "dashboard" ? (
+        <>
+          <div className={styles.skeletonRail}>
+            <Bone width="55%" height="20px" />
+            <Bones lines={6} />
+            <Bones lines={3} />
+          </div>
+          <div className={styles.skeletonDashMain}>
+            <Bone width="34%" height="28px" />
+            <Bone width="18%" height="24px" />
+            <Bone className={styles.skeletonMap} height="100%" />
+            <div className={styles.skeletonPanels}>
+              <Bone height="100%" />
+              <Bone height="100%" />
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className={styles.skeletonRail}>
+            <Bone width="60%" />
+            <Bone height="36px" />
+            <Bones lines={3} />
+            <Bones lines={4} />
+          </div>
+          <div className={styles.skeletonMain}>
+            <div className={styles.skeletonGreeting}>
+              <Bone width="22%" />
+              <Bone width="48%" height="32px" />
+            </div>
+            <Bone className={styles.skeletonComposer} />
+            <div className={styles.skeletonBoard}>
+              <Bone height="100%" />
+              <Bone height="100%" />
+              <Bone height="100%" />
+              <Bone height="100%" />
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

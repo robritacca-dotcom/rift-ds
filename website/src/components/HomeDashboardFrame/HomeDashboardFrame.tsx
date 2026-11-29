@@ -14,6 +14,7 @@ import {
   HEADER_MIN,
   HEADER_ROOM,
   HEADER_TOGGLE_LABELS_MIN,
+  FrameSkeleton,
   PHONE,
   headerStripStyle,
 } from "@/components/HomeChatFrame/HomeChatFrame";
@@ -549,12 +550,17 @@ export default function HomeDashboardFrame() {
     <div
       ref={frameRef}
       className={chatStyles.frame}
+      /* The dashboard's skeleton holds the card's place until the template
+         inside the frame has loaded (FrameSkeleton, HomeChatFrame.module.css). */
+      data-skeleton={phone ? undefined : ""}
+      data-ready={loaded === device ? "" : undefined}
       style={{
         aspectRatio: `${footprint.w} / ${footprint.h}`,
         "--stage-scale": scale,
         "--header-room": `${HEADER_ROOM}px`,
       } as React.CSSProperties}
     >
+      {!phone && <FrameSkeleton footprint={footprint} kind="dashboard" />}
       {scale > 0 && (
         <div
           ref={stageRef}

@@ -512,6 +512,38 @@
   border-radius: var(--radius-400);
 }
 
+/* The dashboard's shape: a narrower nav rail, then the heading, the map
+   and a chart panel beside a narrower list. */
+.skeletonDashboard {
+  grid-template-columns: 19% 1fr;
+}
+
+.skeletonDashMain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+  min-width: 0;
+  padding: var(--padding-500);
+}
+
+.skeletonMap {
+  flex: 1.3;
+  min-height: 0;
+  border-radius: var(--radius-400);
+}
+
+.skeletonPanels {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--gap-500);
+  min-height: 0;
+}
+
+.skeletonPanels > .bone {
+  border-radius: var(--radius-400);
+}
+
 .skeletonBoard {
   flex: 1;
   display: grid;
@@ -520,14 +552,16 @@
   min-height: 0;
 }
 
-/* The stage waits unseen until the widget has opened, then fades in over
-   the skeleton; the phone preview, reached by a press, shows at once. */
-.frame:not(.bare) .stage {
+/* A frame that draws a skeleton (data-skeleton) keeps its stage unseen
+   until its content has painted (data-ready), then fades it in over the
+   skeleton. Only those frames: a frame that never marks itself ready must
+   never be left with a stage it cannot show. */
+.frame[data-skeleton] .stage {
   opacity: 0;
   transition: opacity var(--motion-duration-slow) var(--motion-ease-standard);
 }
 
-.frame[data-ready] .stage {
+.frame[data-skeleton][data-ready] .stage {
   opacity: 1;
 }
 

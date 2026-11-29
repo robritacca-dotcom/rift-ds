@@ -250,16 +250,18 @@
   margin-top: var(--gap-400);
   /* Over a scene the divider colour is a dark line on a dark picture. The
      rule is drawn in a text colour and blended with the ground instead:
-     added to it in dark mode, multiplied into it in light, so it is always
-     a step lighter or darker than whatever the background paints there. At
-     about a third strength: a hairline, not a bar. */
+     screened onto it in dark mode, multiplied into it in light, so it is
+     always a step lighter or darker than whatever the background paints
+     there. At about a third strength: a hairline, not a bar. Screen, not
+     plus-lighter: Safari flashes a plus-lighter layer white over the live
+     scene canvas whenever the pointer moves. */
   background: linear-gradient(
     to right,
     transparent,
     color-mix(in srgb, var(--color-text-tertiary) 35%, transparent),
     transparent
   );
-  mix-blend-mode: plus-lighter;
+  mix-blend-mode: screen;
 }
 
 :global(html[data-theme="light"]) .heroDivider {
@@ -317,12 +319,12 @@
 }
 
 /* The counts' labels blend with the background band the same way the rule
-   does: the secondary text colour added to the ground in dark mode and
+   does: the secondary text colour screened onto the ground in dark mode and
    multiplied into it in light, so a label is always lighter or darker than
    the scene behind it, where a fixed grey is lost on a bright patch. */
 .statStrip :global(.ds-stat__label) {
   color: var(--color-text-secondary);
-  mix-blend-mode: plus-lighter;
+  mix-blend-mode: screen;
 }
 
 :global(html[data-theme="light"]) .statStrip :global(.ds-stat__label) {

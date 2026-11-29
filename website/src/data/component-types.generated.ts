@@ -174,6 +174,14 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       "ReactNode": "react"
     }
   },
+  "alert-dialog": {
+    "types": {},
+    "externalTypes": {
+      "HTMLElement": "typescript",
+      "ReactNode": "react",
+      "RefObject": "react"
+    }
+  },
   "anchor-nav": {
     "types": {
       "AnchorNavHeadingSource": {
@@ -751,6 +759,12 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       "ReactNode": "react"
     }
   },
+  "checkbox": {
+    "types": {},
+    "externalTypes": {
+      "ReactNode": "react"
+    }
+  },
   "checklist": {
     "types": {
       "ChecklistItem": {
@@ -1087,7 +1101,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "DataTableColumn": {
         "kind": "interface",
-        "definition": "interface DataTableColumn<R extends DataTableRow = DataTableRow> {\n  /** Unique column identifier, used as the key into each row's values. */\n  key: string;\n  /** Header label displayed in the column header. */\n  header: React.ReactNode;\n  /** Whether clicking this header sorts by the column. */\n  sortable?: boolean;\n  /** Optional column width (CSS value like '200px', '30%', 'auto'). */\n  width?: string;\n  /** Text alignment for cells in this column. `start` and `end` follow the reading direction (a typed column defaults to its type's: `end` for numbers, money and progress, `start` for text); `left` and `right` are screen sides. */\n  align?: 'start' | 'center' | 'end' | 'left' | 'right';\n  /** Render the cell for a row; defaults to the row's raw value for this key. */\n  render?: (row: R) => React.ReactNode;\n  /**\n   * Derives the column's value from the row's other values, such as a line's\n   * total from its quantity and unit price (`(values) => Number(values.quantity) * Number(values.price)`).\n   * The table reads it wherever it reads a value, so it sorts, filters, totals\n   * and groups, and it follows an edit to the cells it reads as the edit is\n   * made. A computed column is never editable.\n   */\n  compute?: (values: R['values']) => DataTableValue;\n  /** Whether this column names each row: its cells render as row headers, and its value names the row's checkbox (\"Select Ada Lovelace\"). One column per table. */\n  rowHeader?: boolean;\n  /** Narrowest width a resize can reach, in pixels. Defaults to what the header needs (its padding, two letters of label, and its sort glyph and menu button) or, for an editable column, its editor, whichever is wider. */\n  minWidth?: number;\n  /** Widest width a resize can reach, in pixels. */\n  maxWidth?: number;\n  /** Starts the column pinned to the start or end edge (logical, so right-to-left correct), where it stays while the rest scroll sideways. */\n  pin?: 'start' | 'end';\n  /** Whether this column can be resized. Defaults to the table's `resizableColumns`. */\n  resizable?: boolean;\n  /** Whether this column can be moved. Defaults to the table's `reorderableColumns`. */\n  reorderable?: boolean;\n  /** Whether this column can be hidden from its header menu. Defaults to true. */\n  hideable?: boolean;\n  /** Starts the column hidden, seeding `defaultHiddenColumns`. */\n  defaultHidden?: boolean;\n  /** Holds the column where it is: it cannot be resized, moved, hidden or unpinned, whatever the table allows. The row header is the usual one. */\n  locked?: boolean;\n  /** How this column's cell text fits. Defaults to the table's `cellText`. */\n  cellText?: DataTableCellText;\n  /**\n   * Makes the column's cells editable, with one of the library's fields\n   * (`text`, `textarea`, `number`, `select`, `multiselect`, `combobox`,\n   * `tags`, `date`, `time`, `checkbox`, `switch`) or a function that renders\n   * your own editor. A cell reads as text until it is edited; `checkbox` and\n   * `switch` are live controls in the cell, saved as they toggle.\n   */\n  editor?: DataTableEditorKind | ((context: DataTableEditorContext<R>) => React.ReactNode);\n  /** The choices of a `select`, `multiselect` or `combobox` editor. A cell shows the chosen option's label. */\n  options?: DataTableOption[];\n  /** Checks a new value before it is saved: return the message to show, or nothing when it passes. An error keeps the editor open. */\n  validate?: (value: DataTableValue, row: R) => string | null | undefined;\n  /** Whether a row's cell in this column can be edited, given the row. Defaults to true when the column has an `editor`. */\n  editable?: boolean | ((row: R) => boolean);\n  /** Whether the column can be filtered, from its header menu or a TableToolbar. Defaults to true. */\n  filterable?: boolean;\n  /**\n   * What the column holds, which sets everything the column does not set\n   * itself: how a cell is drawn (`render` still wins), its alignment, its\n   * sort, its filter's conditions, and the editor it opens when `editable`\n   * is set. `text`, `number`, `currency`, `date` (a `YYYY-MM-DD` value),\n   * `status` (a Badge in the option's `status` role, sorted in the options'\n   * order), `person` (an Avatar and the name, or a stack for a list),\n   * `tags` (a list, the first two shown), `progress` (0 to 100),\n   * `checkbox` (a check, or a live checkbox when editable) and `link` (a\n   * URL, shown without its scheme). An untyped column reads as text and\n   * filters by what its values look like.\n   */\n  type?: DataTableColumnType;\n  /** How a typed column formats its values: the locale, the currency, the digits after the point, the date style. */\n  format?: DataTableColumnFormat;\n  /** Whether the table can be grouped by this column, from its header menu or a TableToolbar. Defaults to false. */\n  groupable?: boolean;\n  /**\n   * The order this column's groups take, as the values they gather by\n   * (`['Revenue', 'Cost of sales', 'Expenses']`): the groups listed come\n   * first, in this order whichever way the column sorts, and any others\n   * follow in the column's own order. A `status` column already groups in\n   * its options' order.\n   */\n  groupOrder?: string[];\n  /**\n   * The calculation a group row shows in this column, and the totals\n   * footer's starting pick: `sum`, `avg`, `min`, `max`, `count`,\n   * `countDistinct` or `range`, formatted through the column's type, or a\n   * function of the column's values returning what to show.\n   */\n  aggregate?: DataTableAggregate | ((values: DataTableValue[], rows: R[]) => React.ReactNode);\n}",
+        "definition": "interface DataTableColumn<R extends DataTableRow = DataTableRow> {\n  /** Unique column identifier, used as the key into each row's values. */\n  key: string;\n  /** Header label displayed in the column header. */\n  header: React.ReactNode;\n  /** Whether clicking this header sorts by the column. */\n  sortable?: boolean;\n  /**\n   * The column's width, as any CSS width: `'200px'`, `'12rem'`, `'30%'`,\n   * `'auto'`. A table with a resizable or pinned column works in pixels: a\n   * pixel or rem width is taken as written, and any other value is laid out\n   * by the browser once and measured, so a percentage holds the share it had\n   * on that first layout. Either way the column is never narrower than its\n   * header's controls need (`minWidth` sets that floor yourself).\n   */\n  width?: string;\n  /** Text alignment for cells in this column. `start` and `end` follow the reading direction (a typed column defaults to its type's: `end` for numbers, money and progress, `start` for text); `left` and `right` are screen sides. */\n  align?: 'start' | 'center' | 'end' | 'left' | 'right';\n  /** Render the cell for a row; defaults to the row's raw value for this key. */\n  render?: (row: R) => React.ReactNode;\n  /**\n   * Derives the column's value from the row's other values, such as a line's\n   * total from its quantity and unit price (`(values) => Number(values.quantity) * Number(values.price)`).\n   * The table reads it wherever it reads a value, so it sorts, filters, totals\n   * and groups, and it follows an edit to the cells it reads as the edit is\n   * made. A computed column is never editable.\n   */\n  compute?: (values: R['values']) => DataTableValue;\n  /** Whether this column names each row: its cells render as row headers, and its value names the row's checkbox (\"Select Ada Lovelace\"). One column per table. */\n  rowHeader?: boolean;\n  /** Narrowest width a resize can reach, in pixels. Defaults to what the header needs (its padding, two letters of label, and its sort glyph and menu button) or, for an editable column, its editor, whichever is wider. */\n  minWidth?: number;\n  /** Widest width a resize can reach, in pixels. */\n  maxWidth?: number;\n  /** Starts the column pinned to the start or end edge (logical, so right-to-left correct), where it stays while the rest scroll sideways. */\n  pin?: 'start' | 'end';\n  /** Whether this column can be resized. Defaults to the table's `resizableColumns`. */\n  resizable?: boolean;\n  /** Whether this column can be moved. Defaults to the table's `reorderableColumns`. */\n  reorderable?: boolean;\n  /** Whether this column can be hidden from its header menu. Defaults to true. */\n  hideable?: boolean;\n  /** Starts the column hidden, seeding `defaultHiddenColumns`. */\n  defaultHidden?: boolean;\n  /** Holds the column where it is: it cannot be resized, moved, hidden or unpinned, whatever the table allows. The row header is the usual one. */\n  locked?: boolean;\n  /** How this column's cell text fits. Defaults to the table's `cellText`. */\n  cellText?: DataTableCellText;\n  /**\n   * Makes the column's cells editable, with one of the library's fields\n   * (`text`, `textarea`, `number`, `select`, `multiselect`, `combobox`,\n   * `tags`, `date`, `time`, `checkbox`, `switch`) or a function that renders\n   * your own editor. A cell reads as text until it is edited; `checkbox` and\n   * `switch` are live controls in the cell, saved as they toggle.\n   */\n  editor?: DataTableEditorKind | ((context: DataTableEditorContext<R>) => React.ReactNode);\n  /** The choices of a `select`, `multiselect` or `combobox` editor. A cell shows the chosen option's label. */\n  options?: DataTableOption[];\n  /** Checks a new value before it is saved: return the message to show, or nothing when it passes. An error keeps the editor open. */\n  validate?: (value: DataTableValue, row: R) => string | null | undefined;\n  /** Whether a row's cell in this column can be edited, given the row. Defaults to true when the column has an `editor`. */\n  editable?: boolean | ((row: R) => boolean);\n  /** Whether the column can be filtered, from its header menu or a TableToolbar. Defaults to true. */\n  filterable?: boolean;\n  /**\n   * What the column holds, which sets everything the column does not set\n   * itself: how a cell is drawn (`render` still wins), its alignment, its\n   * sort, its filter's conditions, and the editor it opens when `editable`\n   * is set. `text`, `number`, `currency`, `date` (a `YYYY-MM-DD` value),\n   * `status` (a Badge in the option's `status` role, sorted in the options'\n   * order), `person` (an Avatar and the name, or a stack for a list),\n   * `tags` (a list, the first two shown), `progress` (0 to 100),\n   * `checkbox` (a check, or a live checkbox when editable) and `link` (a\n   * URL, shown without its scheme). An untyped column reads as text and\n   * filters by what its values look like.\n   */\n  type?: DataTableColumnType;\n  /** How a typed column formats its values: the locale, the currency, the digits after the point, the date style. */\n  format?: DataTableColumnFormat;\n  /** Whether the table can be grouped by this column, from its header menu or a TableToolbar. Defaults to false. */\n  groupable?: boolean;\n  /**\n   * The order this column's groups take, as the values they gather by\n   * (`['Revenue', 'Cost of sales', 'Expenses']`): the groups listed come\n   * first, in this order whichever way the column sorts, and any others\n   * follow in the column's own order. A `status` column already groups in\n   * its options' order.\n   */\n  groupOrder?: string[];\n  /**\n   * The calculation a group row shows in this column, and the totals\n   * footer's starting pick: `sum`, `avg`, `min`, `max`, `count`,\n   * `countDistinct` or `range`, formatted through the column's type, or a\n   * function of the column's values returning what to show.\n   */\n  aggregate?: DataTableAggregate | ((values: DataTableValue[], rows: R[]) => React.ReactNode);\n}",
         "refs": [
           "DataTableAggregate",
           "DataTableCellText",
@@ -1398,7 +1412,9 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
   "dialog": {
     "types": {},
     "externalTypes": {
-      "ReactNode": "react"
+      "HTMLElement": "typescript",
+      "ReactNode": "react",
+      "RefObject": "react"
     }
   },
   "document-chip": {
@@ -1429,7 +1445,9 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
   "drawer": {
     "types": {},
     "externalTypes": {
-      "ReactNode": "react"
+      "HTMLElement": "typescript",
+      "ReactNode": "react",
+      "RefObject": "react"
     }
   },
   "drill-menu": {
@@ -1927,9 +1945,17 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "kind": "interface",
         "definition": "interface ChartSummaryItem {\n  /** Label shown above the value */\n  label: string;\n  /** Formatted value to display */\n  value: string | number;\n}"
       },
+      "LineChartSummaryItem": {
+        "kind": "interface",
+        "definition": "interface LineChartSummaryItem extends ChartSummaryItem {\n  /** The `dataKey` of the series this figure belongs to. The item then carries a swatch in that line's colour, so the header keys the lines. */\n  seriesKey?: string;\n}",
+        "description": "A summary stat in a line chart's header, which can be keyed to one of its lines.",
+        "refs": [
+          "ChartSummaryItem"
+        ]
+      },
       "LineSeriesConfig": {
         "kind": "interface",
-        "definition": "interface LineSeriesConfig {\n  /** Key in data for this series */\n  dataKey: string;\n  /** Display name (shown in tooltip) */\n  label: string;\n  /** Line colour — CSS value */\n  color?: string;\n  /** Dashed line */\n  strokeDasharray?: string;\n}"
+        "definition": "interface LineSeriesConfig {\n  /** Key in data for this series */\n  dataKey: string;\n  /** Display name (shown in the tooltip and the legend) */\n  label: string;\n  /** Line colour — CSS value */\n  color?: string;\n  /** Dashed line */\n  strokeDasharray?: string;\n}"
       }
     },
     "externalTypes": {
@@ -2409,6 +2435,12 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
     },
     "externalTypes": {}
   },
+  "radio-button": {
+    "types": {},
+    "externalTypes": {
+      "ReactNode": "react"
+    }
+  },
   "rating": {
     "types": {},
     "externalTypes": {
@@ -2500,10 +2532,12 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
     "types": {
       "SelectionCardOption": {
         "kind": "interface",
-        "definition": "interface SelectionCardOption {\n  /** Unique value for this option */\n  value: string;\n  /** Primary label */\n  label: string;\n  /** Optional description text below the label */\n  description?: string;\n  /** Whether this option is disabled */\n  disabled?: boolean;\n}"
+        "definition": "interface SelectionCardOption {\n  /** Unique value for this option */\n  value: string;\n  /** Primary label */\n  label: string;\n  /** Optional description text below the label */\n  description?: string;\n  /**\n   * Content at the end of the label's line, set apart from it: a price, a\n   * plan's seat count, a figure. Read as part of the card's name.\n   */\n  meta?: React.ReactNode;\n  /** A mark beside the label, such as a `Badge` saying \"Current\". Read as part of the card's name. */\n  badge?: React.ReactNode;\n  /** Whether this option is disabled */\n  disabled?: boolean;\n}"
       }
     },
-    "externalTypes": {}
+    "externalTypes": {
+      "ReactNode": "react"
+    }
   },
   "shader-field": {
     "types": {
@@ -2848,7 +2882,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
     "types": {
       "BarSeriesConfig": {
         "kind": "interface",
-        "definition": "interface BarSeriesConfig {\n  /** Key in data for this series */\n  dataKey: string;\n  /** Display name (shown in tooltip & legend) */\n  label: string;\n  /** Bar fill colour */\n  color?: string;\n}"
+        "definition": "interface BarSeriesConfig {\n  /** Key in data for this series */\n  dataKey: string;\n  /** Display name (shown in the tooltip and the legend) */\n  label: string;\n  /** Bar fill colour */\n  color?: string;\n}"
       },
       "ChartActiveHandler": {
         "kind": "type",
@@ -3255,6 +3289,12 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       "Partial": "typescript",
       "ReactNode": "react",
       "Record": "typescript"
+    }
+  },
+  "time-picker": {
+    "types": {},
+    "externalTypes": {
+      "ReactNode": "react"
     }
   },
   "timeline": {

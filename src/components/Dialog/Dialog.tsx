@@ -33,6 +33,15 @@ type DialogOwnProps = {
   dismissible?: boolean;
   /** Accessible name of the close button. */
   closeLabel?: string;
+  /**
+   * The element that takes focus when the panel opens: a ref to a field or
+   * button inside it. Without one, a child that focused itself on mount
+   * (`autoFocus`, when the dialog is mounted already open) keeps focus, and
+   * otherwise focus lands on the first control, which is the close button.
+   * The dialog stays mounted while closed, so `autoFocus` alone cannot move
+   * focus on a later open; pass this ref for that.
+   */
+  initialFocus?: React.RefObject<HTMLElement | null>;
   /** Additional CSS classes — applied to the portal container, not the panel */
   className?: string;
 };
@@ -63,6 +72,7 @@ export const Dialog = React.forwardRef<HTMLDivElement, DialogProps>(
       size = 'md',
       dismissible = true,
       closeLabel = 'Close dialog',
+      initialFocus,
       className = '',
       ...rest
     },
@@ -89,7 +99,15 @@ export const Dialog = React.forwardRef<HTMLDivElement, DialogProps>(
     // counted, so closing this dialog over another modal keeps its lock.
     // Backdrop dismissal stays below — it is this component's own DOM.
     const layer = useLayer({ open, dismissOnEscape: dismissible, onDismiss: () => onOpenChange(false) });
-    useFocusScope(panelRef, { active: open });
+    // Where focus lands on open: the host's ref, else a child that focused
+    // itself on mount (autoFocus), else the scope's own default.
+    const resolveInitialFocus = () => {
+      if (initialFocus?.current) return initialFocus.current;
+      const active = document.activeElement;
+      const panel = panelRef.current;
+      return active instanceof HTMLElement && panel && panel !== active && panel.contains(active) ? active : null;
+    };
+    useFocusScope(panelRef, { active: open, initialFocus: resolveInitialFocus });
     useScrollLock(open);
 
     // A press that began while a menu or popover was open above this layer was
@@ -121,7 +139,11 @@ export const Dialog = React.forwardRef<HTMLDivElement, DialogProps>(
           aria-describedby={description ? descId : rest['aria-describedby']}
           tabIndex={-1}
         >
-          <div className={`${baseClass}__header`}>
+          <div
+            className={[`${baseClass}__header`, dismissible ? '' : `${baseClass}__header--no-close`]
+              .filter(Boolean)
+              .join(' ')}
+          >
             <div className={`${baseClass}__heading`}>
               <h2 className={`${baseClass}__title`} id={titleId}>
                 {title}

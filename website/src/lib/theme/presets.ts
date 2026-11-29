@@ -30,6 +30,7 @@ import {
   type AccentSextet,
   type AdvancedColorState,
   tierToneOverrides,
+  textContrastRepairs,
   type ElevationVariant,
   type Overrides,
   type LogoEndTone,
@@ -1506,5 +1507,8 @@ export function presetOverrides(
   for (const [key, value] of Object.entries(tones)) {
     if (!(key in pinned)) merged[key] = value;
   }
+  /* Last of all: the quiet text roles and the link colour, held to the
+     text minimum against the greys and ramps as they finally stand. */
+  Object.assign(merged, textContrastRepairs(merged, theme, pinned));
   return merged;
 }

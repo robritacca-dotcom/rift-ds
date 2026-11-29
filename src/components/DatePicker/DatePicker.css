@@ -22,6 +22,22 @@
   box-sizing: border-box;
 }
 
+/* Bare: a Popover, Panel or Dialog around it already draws the surface,
+   so the picker gives up its own frame and sits flush in theirs. */
+.ds-date-picker--bare {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+}
+
+/* Pending: no value, no `today`, and the device's date not yet read. The
+   month holds its place unseen for that one paint, so no wrong month shows. */
+.ds-date-picker--pending .ds-date-picker__month-year,
+.ds-date-picker--pending .ds-date-picker__grid {
+  visibility: hidden;
+}
+
 /* ============================================
    HEADER
    ============================================ */

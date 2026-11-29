@@ -95,6 +95,17 @@
   color: var(--color-status-error-border);
 }
 
+/* The newer form: the error is a line of its own under the label, and the
+   helper keeps its colour beside it. */
+.ds-checkbox__error {
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  font-weight: var(--font-paragraph-sm-weight);
+  line-height: var(--font-paragraph-sm-line-height);
+  letter-spacing: var(--font-paragraph-sm-letter-spacing);
+  color: var(--color-status-error-border);
+}
+
 /* ============================================
    CHECKED and INDETERMINATE STATES
    Keyed on the box, so an indicator drawn by
@@ -126,6 +137,19 @@
 .ds-control-host:not(:disabled):not([aria-disabled='true']):hover .ds-checkbox__box--indeterminate {
   background-color: var(--color-action-primary-bg-hover);
   border-color: var(--color-action-primary-bg-hover);
+}
+
+/* ============================================
+   INVALID STATE
+   An empty box in error wears the error border,
+   as an invalid field does, at rest and on hover
+   (the hover rule above is more specific, so it
+   is named here). A ticked box keeps its fill.
+   ============================================ */
+
+.ds-checkbox--invalid .ds-checkbox__box:not(.ds-checkbox__box--checked):not(.ds-checkbox__box--indeterminate),
+.ds-checkbox--invalid.ds-control-host:not(:disabled):not([aria-disabled='true']):hover .ds-checkbox__box:not(.ds-checkbox__box--checked):not(.ds-checkbox__box--indeterminate) {
+  border-color: var(--color-status-error-border);
 }
 
 /* ============================================

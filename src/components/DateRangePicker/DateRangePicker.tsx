@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { isEnglish, rotateWeek, weekStartOf, weekdayHeadersIn, weekdayNamesIn, type Weekday } from '../../behaviors/locale';
 import { MonthGrid } from '../DatePicker/MonthGrid';
+import { PLACEHOLDER_MONTH, useToday } from '../DatePicker/today';
 import {
   EN_DAYS,
   addMonths,
@@ -89,6 +90,19 @@ type DateRangePickerOwnProps = {
   locale?: string;
   /** The first column of the grid, 0 (Sunday) to 6 (Saturday). Defaults to the first day of the week in `locale`. */
   weekStartsOn?: Weekday;
+  /**
+   * The date the calendar treats as today: it carries the today ring and
+   * picks the month shown first when no range is set. Pass it to pin today
+   * for a demo, a test, a time zone the device is not in, or a server render.
+   * Unset, today is the device's date, read in the browser only: a server
+   * render reads no clock and draws no today ring, and the browser adds it.
+   */
+  today?: Date;
+  /**
+   * Drops the picker's own frame (border, fill, radius and padding), for a
+   * surface that already draws one: a Popover, a Panel, a Dialog.
+   */
+  bare?: boolean;
   /** Additional CSS classes */
   className?: string;
 };
@@ -133,6 +147,8 @@ export function DateRangePicker({
   weekdayNames,
   locale: localeProp,
   weekStartsOn,
+  today: todayProp,
+  bare = false,
   className = '',
   onPointerLeave,
   ref,
@@ -157,9 +173,19 @@ export function DateRangePicker({
   );
   const weekdayFullNames = rotateWeek(weekdaysOr(weekdayNames, weekdayNamesIn(locale, 'long')), weekStart);
 
-  const today = useMemo(() => new Date(), []);
-  const initial = start ?? today;
-  const [view, setView] = useState({ year: initial.getFullYear(), month: initial.getMonth() });
+  // Today is the `today` prop, else the device's date read in the browser, so
+  // no render reads the clock (DatePicker's rule).
+  const today = useToday(todayProp);
+  // The first month in view is the picker's own once the reader has turned
+  // the page or chosen a preset; until then it follows the range's start,
+  // else today. With neither yet, the months hold their place hidden.
+  const [turned, setView] = useState<{ year: number; month: number } | null>(null);
+  const anchor = start ?? today;
+  const pending = turned === null && anchor === null;
+  const view = turned ?? {
+    year: (anchor ?? PLACEHOLDER_MONTH).getFullYear(),
+    month: (anchor ?? PLACEHOLDER_MONTH).getMonth(),
+  };
   const [focusedDate, setFocusedDate] = useState<Date | null>(null);
   const [hoverDate, setHoverDate] = useState<Date | null>(null);
   const pendingFocus = useRef(false);
@@ -174,7 +200,7 @@ export function DateRangePicker({
     if (!pendingFocus.current || !focusedDate) return;
     pendingFocus.current = false;
     rootRef.current?.querySelector<HTMLButtonElement>(`[data-date="${formatDate(focusedDate)}"]`)?.focus();
-  }, [focusedDate, view]);
+  }, [focusedDate, view.year, view.month]);
 
   const shown = Array.from({ length: months }, (_, i) => {
     const first = new Date(view.year, view.month + i, 1);
@@ -214,6 +240,9 @@ export function DateRangePicker({
   };
 
   const commit = (next: DateRange) => {
+    // A choice holds the months where they are: the view would otherwise
+    // follow the new start and shift under the pointer.
+    if (!turned) setView(view);
     if (!controlled) setUncontrolled(next);
     onValueChange?.(next);
   };
@@ -297,7 +326,7 @@ export function DateRangePicker({
     [focusedDate, start, today].find(
       (date): date is Date => date !== null && isInView(date) && !isDayDisabled(date),
     ) ?? null;
-  for (let d = new Date(firstShown); !tabStop && d <= lastShown; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+  for (let d = new Date(firstShown); !pending && !tabStop && d <= lastShown; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
     if (!isDayDisabled(d)) tabStop = d;
   }
 
@@ -317,6 +346,8 @@ export function DateRangePicker({
     baseClass,
     `${baseClass}--${size}`,
     disabled ? `${baseClass}--disabled` : '',
+    bare ? `${baseClass}--bare` : '',
+    pending ? `${baseClass}--pending` : '',
     className,
   ]
     .filter(Boolean)
@@ -399,7 +430,7 @@ export function DateRangePicker({
                 const position = positionOf(cell.date);
                 const chosenEnd = position === 'start' || position === 'end' || position === 'start-end';
                 const inSpan = Boolean(start && spanEnd && cell.date > start && cell.date < spanEnd);
-                const isToday = isSameDay(cell.date, today);
+                const isToday = today !== null && isSameDay(cell.date, today);
                 const dayDisabled = isDayDisabled(cell.date);
                 return {
                   className: [
@@ -437,9 +468,10 @@ export function DateRangePicker({
         ))}
       </div>
 
-      {/* Announces month navigation, as DatePicker does. */}
+      {/* Announces month navigation, as DatePicker does: empty until the
+          reader first turns the page. */}
       <span aria-live="polite" style={visuallyHidden}>
-        {titles.join(', ')}
+        {turned ? titles.join(', ') : ''}
       </span>
 
       {name && (

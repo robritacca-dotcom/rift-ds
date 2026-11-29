@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { DateRangePicker } from 'rift-ds';`
 - Deep import: `import { DateRangePicker } from 'rift-ds/components/DateRangePicker/DateRangePicker';`
 - Rendering: client component (declares 'use client')
-- Size: 4.5 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 4.6 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/date-range-picker
 - Schema: https://rift-ds.com/schema/components/date-range-picker.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -41,6 +41,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | weekdayNames | `string[]` | no |  | The weekday headers' spoken names: seven entries, Sunday first. Defaults to the weekday names in `locale`. |
 | locale | `string` | no |  | The BCP 47 locale the calendar is written and laid out in. Defaults to the nearest LocaleProvider's, else `en-US`. |
 | weekStartsOn | `Weekday` | no |  | The first column of the grid, 0 (Sunday) to 6 (Saturday). Defaults to the first day of the week in `locale`. |
+| today | `Date` | no |  | The date the calendar treats as today: it carries the today ring and picks the month shown first when no range is set. Pass it to pin today for a demo, a test, a time zone the device is not in, or a server render. Unset, today is the device's date, read in the browser only: a server render reads no clock and draws no today ring, and the browser adds it. |
+| bare | `boolean` | no | `false` | Drops the picker's own frame (border, fill, radius and padding), for a surface that already draws one: a Popover, a Panel, a Dialog. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard

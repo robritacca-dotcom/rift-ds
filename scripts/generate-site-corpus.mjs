@@ -1213,6 +1213,8 @@ const EXCLUDED_ROUTES = new Map([
     'the notifications block rendered full screen from the file the init bin ships: placeholder data in a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
   ['/docs/blocks/sign-in',
     'the sign-in block rendered full screen from the file the init bin ships: placeholder data in a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
+  ['/docs/blocks/sign-up',
+    'the sign-up block rendered full screen from the file the init bin ships: placeholder data in a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
   ['/docs/blocks/shader-scene',
     'the shader-scene block rendered full screen from the file the init bin ships: a starter scene and its sliders; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry, and writing a scene is the subject of /docs/shaders'],
   ['/docs/blocks/docs',

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, screen, waitFor } from 'storybook/test';
 import { AlertDialog } from './AlertDialog';
 import { Button } from '../Button/Button';
+import { Input } from '../Input/Input';
 
 const meta = {
   title: 'Components/AlertDialog',
@@ -119,6 +120,82 @@ export const InteractiveDestructive: Story = {
           onConfirm={() => console.log('Deleted')}
         />
       </>
+    );
+  },
+};
+
+/**
+ * A type-to-confirm delete. The field is the dialog's `children`,
+ * `initialFocus` puts the caret in it, `confirmDisabled` holds Delete until
+ * the name matches, and `confirmLoading` with `closeOnConfirm={false}` keeps
+ * the dialog open, and closed to Cancel and Escape, while the delete runs.
+ */
+export const TypeToConfirm: Story = {
+  args: { open: false, title: 'Delete the workspace?' },
+  render: function TypeToConfirmStory() {
+    const [open, setOpen] = useState(false);
+    const [typed, setTyped] = useState('');
+    const [deleting, setDeleting] = useState(false);
+    const fieldRef = useRef<HTMLInputElement>(null);
+
+    return (
+      <>
+        <Button label="Delete workspace" variant="secondary" tone="destructive" onClick={() => setOpen(true)} />
+        <AlertDialog
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (!next) setTyped('');
+          }}
+          title="Delete the workspace?"
+          description="This removes every project in it. It cannot be undone."
+          confirmLabel="Delete"
+          tone="destructive"
+          initialFocus={fieldRef}
+          confirmDisabled={typed !== 'atlas'}
+          confirmLoading={deleting}
+          closeOnConfirm={false}
+          onConfirm={() => setDeleting(true)}
+        >
+          <Input
+            ref={fieldRef}
+            label="Type atlas to confirm"
+            value={typed}
+            onValueChange={setTyped}
+          />
+          {deleting && (
+            <Button
+              label="Finish the delete"
+              variant="tertiary"
+              size="compact"
+              onClick={() => {
+                setDeleting(false);
+                setOpen(false);
+                setTyped('');
+              }}
+            />
+          )}
+        </AlertDialog>
+      </>
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Delete workspace' }));
+    const field = await screen.findByRole('textbox', { name: 'Type atlas to confirm' });
+    await waitFor(() => expect(field).toHaveFocus());
+    const confirm = screen.getByRole('button', { name: 'Delete' });
+    await expect(confirm).toBeDisabled();
+    await userEvent.keyboard('atlas');
+    await expect(confirm).toBeEnabled();
+    await userEvent.click(confirm);
+    // In flight: the dialog stays, and Escape no longer cancels it.
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete the workspace?' });
+    await userEvent.keyboard('{Escape}');
+    await expect(dialog).toBeVisible();
+    await expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Finish the delete' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog', { name: 'Delete the workspace?' })).toBeNull(),
     );
   },
 };

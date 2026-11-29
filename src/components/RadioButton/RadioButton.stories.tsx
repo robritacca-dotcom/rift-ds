@@ -148,6 +148,27 @@ export const GroupWithHelper: StoryObj<typeof RadioGroup> = {
   },
 };
 
+/** The newer error form: the message under the group, the helper text kept beside it. */
+export const GroupWithErrorText: StoryObj<typeof RadioGroup> = {
+  render: (args) => <RadioGroup {...args} />,
+  args: {
+    label: 'Billing cycle',
+    helperText: 'You can change it later.',
+    errorText: 'Choose a billing cycle to continue.',
+    required: true,
+    options: [
+      { label: 'Monthly', value: 'monthly' },
+      { label: 'Yearly', value: 'yearly' },
+    ],
+    onValueChange: fn(),
+  },
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole('radiogroup', { name: /Billing cycle/ });
+    await expect(group).toHaveAttribute('aria-invalid', 'true');
+    await expect(group).toHaveAccessibleDescription('Choose a billing cycle to continue. You can change it later.');
+  },
+};
+
 export const GroupError: StoryObj<typeof RadioGroup> = {
   render: (args) => <RadioGroup {...args} />,
   args: {

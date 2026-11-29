@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { Dialog } from 'rift-ds';`
 - Deep import: `import { Dialog } from 'rift-ds/components/Dialog/Dialog';`
 - Rendering: client component (declares 'use client')
-- Size: 5.9 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 6.0 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/dialog
 - Schema: https://rift-ds.com/schema/components/dialog.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -29,6 +29,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | size | `"sm" \| "md" \| "lg"` | no | `'md'` | Panel width |
 | dismissible | `boolean` | no | `true` | Whether ESC, backdrop click, and the close button can dismiss |
 | closeLabel | `string` | no | `'Close dialog'` | Accessible name of the close button. |
+| initialFocus | `RefObject<HTMLElement \| null>` | no |  | The element that takes focus when the panel opens: a ref to a field or button inside it. Without one, a child that focused itself on mount (`autoFocus`, when the dialog is mounted already open) keeps focus, and otherwise focus lands on the first control, which is the close button. The dialog stays mounted while closed, so `autoFocus` alone cannot move focus on a later open; pass this ref for that. |
 | className | `string` | no | `''` | Additional CSS classes — applied to the portal container, not the panel |
 
 ## Keyboard
@@ -44,4 +45,4 @@ Follows the WAI-ARIA dialog pattern (https://www.w3.org/WAI/ARIA/apg/patterns/di
 | Shift + Tab | Moves to the previous control inside, and from the first to the last. |
 | Escape | Closes it and returns focus to what opened it. |
 
-Types from other packages: `ReactNode` (react).
+Types from other packages: `HTMLElement` (typescript), `ReactNode` (react), `RefObject` (react).

@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { ButtonGroup } from 'rift-ds';`
 - Deep import: `import { ButtonGroup } from 'rift-ds/components/ButtonGroup/ButtonGroup';`
 - Rendering: server-renderable (no 'use client')
-- Size: 1.8 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/button-group
 - Schema: https://rift-ds.com/schema/components/button-group.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

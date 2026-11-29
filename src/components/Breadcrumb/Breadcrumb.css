@@ -7,8 +7,11 @@
 
 @layer rift.components {
 
+/* As wide as its trail and never wider than its container, so a host can
+   centre it or set it beside something; in normal flow it still fills the
+   row, as any block does. */
 .ds-breadcrumb {
-  width: 100%;
+  max-width: 100%;
 }
 
 /* ============================================

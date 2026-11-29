@@ -29,8 +29,9 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | size | `"default" \| "compact"` | no | `'default'` | Component size |
 | disabled | `boolean` | no | `false` | Whether the picker is disabled |
 | required | `boolean` | no | `false` | Whether the field is required |
-| error | `boolean` | no | `false` | Error state |
-| helperText | `string` | no |  | Helper or error message |
+| error | `boolean` | no | `false` | Error state: marks the control invalid and, in the older form without `errorText`, recolours the helper text as the error message. |
+| helperText | `string` | no |  | Helper text displayed below the control. With the older `error` flag and no `errorText`, it doubles as the error message. |
+| errorText | `ReactNode` | no |  | The error message, shown under the control while the helper text keeps its place. Setting it marks the control invalid; Field's spec owns the wiring. |
 | onValueChange | `((value: string) => void)` | no |  | Called with the newly selected 24-hour "HH:MM" value |
 | periodLabels | `{ am?: string; pm?: string; }` | no |  | The period suffixes a 12-hour time is written with, as "2:30 PM". Without them a 12-hour time is written the way `locale` writes it, period words included ("2:30 PM" in `en-US`). A partial set is merged over the English `{ am: 'AM', pm: 'PM' }`. Only read when `hourFormat` is `'12'`. |
 | className | `string` | no | `''` | Additional CSS classes, applied to the Field wrapper around the label, trigger and helper text, not to the trigger button the ref and the other props reach. |
@@ -47,3 +48,5 @@ Follows the WAI-ARIA combobox pattern (https://www.w3.org/WAI/ARIA/apg/patterns/
 | Arrow Down | With the list open, moves to the next option. |
 | Arrow Up | Moves to the previous option. |
 | Escape | Closes the list and keeps focus on the field. |
+
+Types from other packages: `ReactNode` (react).

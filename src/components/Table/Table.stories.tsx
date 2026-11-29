@@ -107,6 +107,68 @@ export const Bordered: Story = {
   },
 };
 
+/** The plain table draws a hairline under its header and between its rows, on the cells (a row's own border never paints in a separated table); the last row has none. */
+export const RowDividers: Story = {
+  args: { columns: textColumns, rows: textRows },
+  play: async ({ canvasElement }) => {
+    const ruleUnder = (selector: string) => {
+      const cell = canvasElement.querySelector<HTMLElement>(selector);
+      if (!cell) throw new Error(`${selector} did not render`);
+      const style = getComputedStyle(cell);
+      return style.borderBottomStyle === 'solid' && parseFloat(style.borderBottomWidth) > 0;
+    };
+    await expect(ruleUnder('.ds-table__header-cell')).toBe(true);
+    await expect(ruleUnder('.ds-table__body .ds-table__row:first-child .ds-table__cell')).toBe(true);
+    await expect(ruleUnder('.ds-table__body .ds-table__row:last-child .ds-table__cell')).toBe(false);
+  },
+};
+
+const wideColumns = [
+  { key: 'name', header: 'Name', rowHeader: true },
+  { key: 'role', header: 'Role' },
+  { key: 'email', header: 'Email' },
+  { key: 'team', header: 'Team' },
+  { key: 'office', header: 'Office' },
+  { key: 'started', header: 'Started' },
+];
+
+const wideRows = textRows.map((row, index) => ({
+  id: row.id,
+  cells: {
+    ...row.cells,
+    team: ['Brand studio', 'Platform', 'Growth', 'Insights'][index],
+    office: ['Vancouver', 'Lisbon', 'Nairobi', 'Sofia'][index],
+    started: ['March 2021', 'June 2019', 'January 2023', 'October 2020'][index],
+  },
+}));
+
+/** A table wider than its container scrolls inside it, and the edge it continues past fades out, so columns off screen are never a surprise. The fade follows the scroll: only a side that holds more is faded. */
+export const ScrollCue: Story = {
+  args: { columns: wideColumns, rows: wideRows, bordered: true, caption: 'Team' },
+  decorators: [
+    (Story) => (
+      <div style={{ width: '360px' }}>
+        <div style={{ whiteSpace: 'nowrap' }}>
+          <Story />
+        </div>
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const region = canvasElement.querySelector<HTMLElement>('.ds-table__wrapper');
+    if (!region) throw new Error('the scroll container did not render');
+    // At rest there is more toward the end only.
+    await waitFor(() => expect(region).toHaveAttribute('data-scroll-end'));
+    await expect(region).not.toHaveAttribute('data-scroll-start');
+    await expect(getComputedStyle(region).maskImage).toContain('linear-gradient');
+    // Scrolled to the far edge, the cue swaps sides.
+    region.scrollLeft = region.scrollWidth;
+    await waitFor(() => expect(region).toHaveAttribute('data-scroll-start'));
+    await expect(region).not.toHaveAttribute('data-scroll-end');
+    region.scrollLeft = 0;
+  },
+};
+
 // A total row: the rows above add up to it, under a heavier rule
 const totalRows = [
   { id: 'q1', cells: { name: 'Q1', role: 'Retainers', email: '$42,000' } },

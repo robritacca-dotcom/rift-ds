@@ -133,7 +133,7 @@
 
 .ds-list--marker-check .ds-list__tick {
   display: flex;
-  color: var(--color-status-positive-text);
+  color: var(--color-status-positive-icon);
 }
 
 .ds-list__tick-glyph {

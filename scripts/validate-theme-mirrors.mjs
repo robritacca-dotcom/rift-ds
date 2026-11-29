@@ -1000,6 +1000,24 @@ function checkNeutralRoleSteps() {
   }
   summaries.push(`NEUTRAL_ROLE_STEPS: ${rows.length} neutral roles match the steps tokens-light.css and tokens-dark.css paint them with`);
 
+  /* ACTION_MARK_REPAIRS, same file: the teal step each action-coloured
+     mark reads in each mode, which the text contrast repair starts from. */
+  const marks = [...(parseTsBlock(overridesSource, 'ACTION_MARK_REPAIRS', overridesRel) ?? '').matchAll(
+    /cssVar:\s*"(--[a-z0-9-]+)",\s*min:\s*[\d.]+,\s*shipped:\s*\{\s*light:\s*"(\d\d)",\s*dark:\s*"(\d\d)"\s*\}/g
+  )];
+  if (marks.length === 0) {
+    errors.push(`${overridesRel}: parsed no entries out of ACTION_MARK_REPAIRS — the mirror guard needs them`);
+  }
+  for (const [, cssVar, light, dark] of marks) {
+    for (const [decls, sheet, step] of [[lightDecls, 'tokens-light.css', light], [darkDecls, 'tokens-dark.css', dark]]) {
+      const value = decls.get(cssVar);
+      if (value !== `var(--primitive-teal-${step})`) {
+        errors.push(`${overridesRel}: ACTION_MARK_REPAIRS puts ${cssVar} on teal-${step} in ${sheet}, which sets it to ${value}`);
+      }
+    }
+  }
+  if (marks.length > 0) summaries.push(`ACTION_MARK_REPAIRS: ${marks.length} action-coloured marks start from the teal steps the token files give them`);
+
   /* NEUTRAL_SURFACE_STEPS, same file: every neutral step a mode's page and
      container surfaces point at must be in that mode's list, so the
      importer's surface rule cannot miss a surface the sheets add. */

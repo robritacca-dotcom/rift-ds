@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, screen, waitFor } from 'storybook/test';
+import { expect, screen, waitFor, within } from 'storybook/test';
 import { Dialog } from './Dialog';
 import { Drawer } from '../Drawer/Drawer';
 import { acquireScrollLock, releaseScrollLock } from '../../behaviors/useScrollLock';
@@ -185,6 +185,97 @@ export const NonDismissible: Story = {
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Action required' })).toBeNull(),
     );
+  },
+};
+
+/**
+ * `initialFocus` names where focus lands on open, so a type-to-confirm field
+ * takes the caret instead of the close button. The dialog stays mounted while
+ * closed, so the ref works on every open where `autoFocus` could not.
+ */
+export const InitialFocus: Story = {
+  render: (args) => {
+    const Demo = () => {
+      const [open, setOpen] = useState(false);
+      const fieldRef = useRef<HTMLInputElement>(null);
+      return (
+        <>
+          <Button label="Delete project" variant="secondary" onClick={() => setOpen(true)} />
+          <Dialog
+            {...args}
+            open={open}
+            onOpenChange={setOpen}
+            title="Delete the project?"
+            description="Type the project's name to confirm."
+            initialFocus={fieldRef}
+            footer={<Button label="Delete" variant="primary" tone="destructive" onClick={() => setOpen(false)} />}
+          >
+            <Input ref={fieldRef} label="Project name" />
+          </Dialog>
+        </>
+      );
+    };
+    return <Demo />;
+  },
+  play: async ({ canvas, userEvent }) => {
+    const opener = await canvas.findByRole('button', { name: 'Delete project' });
+    await userEvent.click(opener);
+    const field = await screen.findByRole('textbox', { name: 'Project name' });
+    await waitFor(() => expect(field).toHaveFocus());
+    // The second open lands there too: nothing was remounted in between.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(opener).toHaveFocus());
+    await userEvent.click(opener);
+    await waitFor(() => expect(field).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+  },
+};
+
+/**
+ * A save in flight turns `dismissible` off and back on. The header keeps the
+ * close button's box either way, so the title does not move or rewrap.
+ */
+export const DismissibleFlips: Story = {
+  render: (args) => {
+    const Demo = () => {
+      const [open, setOpen] = useState(false);
+      const [saving, setSaving] = useState(false);
+      return (
+        <>
+          <Button label="Open dialog" variant="secondary" onClick={() => setOpen(true)} />
+          <Dialog
+            {...args}
+            open={open}
+            onOpenChange={setOpen}
+            title="Rename the workspace"
+            dismissible={!saving}
+            footer={
+              <Button
+                label={saving ? 'Saving' : 'Save'}
+                variant="primary"
+                onClick={() => setSaving((value) => !value)}
+              />
+            }
+          >
+            <p style={{ margin: 0 }}>Saving holds the dialog open until it finishes.</p>
+          </Dialog>
+        </>
+      );
+    };
+    return <Demo />;
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Open dialog' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Rename the workspace' });
+    const title = within(dialog).getByRole('heading', { name: 'Rename the workspace' });
+    const header = title.closest('.ds-dialog__header') as HTMLElement;
+    await waitFor(() => expect(dialog).toBeVisible());
+    const before = { height: header.offsetHeight, width: title.offsetWidth };
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(within(dialog).queryByRole('button', { name: 'Close dialog' })).toBeNull());
+    await expect({ height: header.offsetHeight, width: title.offsetWidth }).toEqual(before);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Saving' }));
+    await userEvent.keyboard('{Escape}');
   },
 };
 

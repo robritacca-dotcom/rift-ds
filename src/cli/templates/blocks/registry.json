@@ -1,5 +1,5 @@
 {
-  "$comment": "The blocks: whole starting pages the init bin copies into a consumer's app, composed from the library alone. Each lists every file it writes, at its target path (app/** lands in the app router folder, components/** beside it). A file may belong to more than one block; init never overwrites, so the shared shell is written once. scripts/validate-blocks.mjs holds this file to the tree and the site's previews.",
+  "$comment": "The blocks: whole starting pages the init bin copies into a consumer's app, composed from the library alone. Each lists every file it writes, at its target path (app/** lands in the app router folder, components/** beside it). A file may belong to more than one block; init never overwrites, so the shared shell is written once. A block lists every page its own links reach, so nothing it writes points at a page that is not there: each app shell block carries the settings and notifications pages the shell's toolbar opens, and sign-in and sign-up carry each other. scripts/validate-blocks.mjs holds this file to the tree and the site's previews.",
   "blocks": [
     {
       "name": "app-shell",
@@ -10,7 +10,13 @@
         "components/blocks/AppShell.tsx",
         "components/blocks/AppShell.module.css",
         "app/starter/page.tsx",
-        "app/starter/page.module.css"
+        "app/starter/page.module.css",
+        "app/settings/page.tsx",
+        "app/settings/page.module.css",
+        "app/settings/Settings.tsx",
+        "app/notifications/page.tsx",
+        "app/notifications/page.module.css",
+        "app/notifications/Inbox.tsx"
       ]
     },
     {
@@ -22,7 +28,13 @@
         "components/blocks/AppShell.tsx",
         "components/blocks/AppShell.module.css",
         "app/dashboard/page.tsx",
-        "app/dashboard/page.module.css"
+        "app/dashboard/page.module.css",
+        "app/settings/page.tsx",
+        "app/settings/page.module.css",
+        "app/settings/Settings.tsx",
+        "app/notifications/page.tsx",
+        "app/notifications/page.module.css",
+        "app/notifications/Inbox.tsx"
       ]
     },
     {
@@ -35,7 +47,10 @@
         "components/blocks/AppShell.module.css",
         "app/settings/page.tsx",
         "app/settings/page.module.css",
-        "app/settings/Settings.tsx"
+        "app/settings/Settings.tsx",
+        "app/notifications/page.tsx",
+        "app/notifications/page.module.css",
+        "app/notifications/Inbox.tsx"
       ]
     },
     {
@@ -48,7 +63,10 @@
         "components/blocks/AppShell.module.css",
         "app/notifications/page.tsx",
         "app/notifications/page.module.css",
-        "app/notifications/Inbox.tsx"
+        "app/notifications/Inbox.tsx",
+        "app/settings/page.tsx",
+        "app/settings/page.module.css",
+        "app/settings/Settings.tsx"
       ]
     },
     {
@@ -62,7 +80,13 @@
         "app/planner/page.tsx",
         "app/planner/page.module.css",
         "app/planner/PlannerGrid.tsx",
-        "app/planner/Requests.tsx"
+        "app/planner/Requests.tsx",
+        "app/settings/page.tsx",
+        "app/settings/page.module.css",
+        "app/settings/Settings.tsx",
+        "app/notifications/page.tsx",
+        "app/notifications/page.module.css",
+        "app/notifications/Inbox.tsx"
       ]
     },
     {
@@ -71,6 +95,20 @@
       "description": "A centred sign-in card with email and password, remember me and a single sign-on route.",
       "route": "/sign-in",
       "files": [
+        "app/sign-in/page.tsx",
+        "app/sign-in/page.module.css",
+        "app/sign-up/page.tsx",
+        "app/sign-up/page.module.css"
+      ]
+    },
+    {
+      "name": "sign-up",
+      "label": "Sign up",
+      "description": "The sign-in card for a new account: name, email and a new password, agreement to the terms and a single sign-on route.",
+      "route": "/sign-up",
+      "files": [
+        "app/sign-up/page.tsx",
+        "app/sign-up/page.module.css",
         "app/sign-in/page.tsx",
         "app/sign-in/page.module.css"
       ]

@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { DataTable } from 'rift-ds';`
 - Deep import: `import { DataTable } from 'rift-ds/components/DataTable/DataTable';`
 - Rendering: client component (declares 'use client')
-- Size: 72.4 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 72.7 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/data-table
 - Schema: https://rift-ds.com/schema/components/data-table.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -71,7 +71,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | multiSort | `boolean` | no | `false` | Lets the table sort by several columns: Shift-click a header, or pick Add to sort from its menu, to add the column after the current sorts. Each sorted header shows its rank while more than one sorts. |
 | searchable | `boolean` | no | `false` | Shows the built-in search field, matching against every column's raw value. |
 | searchPlaceholder | `string` | no | `'Search'` | Placeholder for the search field. |
-| toolbar | `ReactNode` | no |  | Slot beside the search field for consumer-owned filter controls. |
+| toolbar | `ReactNode` | no |  | The table's own control bar, drawn in the frame's head beside the search field. Pass `<TableToolbar />` for the standard one (search, filters as chips, the Columns panel, the density switch and the result count, reading and setting this table's state with no props), so the controls sit in the table rather than in a row above it; any other node is a slot for controls of your own. |
 | size | `"default" \| "compact"` | no |  | The table's density, and the controls' with it: `default` rows with the search field and pager at the default row-control height, `compact` rows with both at the compact one. Controls inside the rows (checkboxes, grips, menu and action buttons) stay compact at either density, so a row's height is its text's. Defaults to `default`. Unlike a static size, it is state the reader can change from a TableToolbar's density switch: passing it controls that state, paired with `defaultSize` and `onSizeChange`. |
 | striped | `boolean` | no | `false` | Alternating row backgrounds, passed through to the underlying Table. |
 | caption | `string` | no |  | Accessible caption for the underlying table (visually hidden). |
@@ -244,7 +244,14 @@ interface DataTableColumn<R extends DataTableRow = DataTableRow> {
   header: React.ReactNode;
   /** Whether clicking this header sorts by the column. */
   sortable?: boolean;
-  /** Optional column width (CSS value like '200px', '30%', 'auto'). */
+  /**
+   * The column's width, as any CSS width: `'200px'`, `'12rem'`, `'30%'`,
+   * `'auto'`. A table with a resizable or pinned column works in pixels: a
+   * pixel or rem width is taken as written, and any other value is laid out
+   * by the browser once and measured, so a percentage holds the share it had
+   * on that first layout. Either way the column is never narrower than its
+   * header's controls need (`minWidth` sets that floor yourself).
+   */
   width?: string;
   /** Text alignment for cells in this column. `start` and `end` follow the reading direction (a typed column defaults to its type's: `end` for numbers, money and progress, `start` for text); `left` and `right` are screen sides. */
   align?: 'start' | 'center' | 'end' | 'left' | 'right';

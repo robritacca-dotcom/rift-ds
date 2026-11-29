@@ -98,6 +98,8 @@
   flex-direction: column;
   gap: var(--gap-050); /* 4px */
   min-width: 0;
+  /* Takes the row, so a heading's meta reaches the end of the line. */
+  flex: 1 1 auto;
 }
 
 .ds-selection-card__label {
@@ -116,6 +118,33 @@
   line-height: var(--font-paragraph-sm-line-height);
   letter-spacing: var(--font-paragraph-sm-letter-spacing);
   color: var(--color-text-secondary);
+}
+
+/* ============================================
+   HEADING — the label's line when a card carries
+   a badge or meta: the badge sits beside the
+   label, the meta at the line's end.
+   ============================================ */
+
+.ds-selection-card__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-050) var(--gap-200);
+}
+
+.ds-selection-card__badge {
+  display: inline-flex;
+}
+
+.ds-selection-card__meta {
+  margin-inline-start: auto;
+  font-family: var(--font-paragraph-emphasis-family);
+  font-size: var(--font-paragraph-emphasis-size);
+  font-weight: var(--font-paragraph-emphasis-weight);
+  line-height: var(--font-paragraph-emphasis-line-height);
+  letter-spacing: var(--font-paragraph-emphasis-letter-spacing);
+  color: var(--color-text-primary);
 }
 
 /* ============================================

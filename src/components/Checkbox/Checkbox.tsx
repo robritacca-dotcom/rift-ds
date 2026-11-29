@@ -8,10 +8,12 @@ import './Checkbox.css';
 type CheckboxOwnProps = {
   /** Label text */
   label?: string;
-  /** Helper or error message rendered under the label text */
+  /** Helper text rendered under the label text. With the older `error` flag and no `errorText`, it doubles as the error message. */
   helperText?: string;
-  /** Error state — recolours the helper text and marks the checkbox invalid */
+  /** Error state: marks the checkbox invalid, draws its box in the error colour and, in the older form without `errorText`, recolours the helper text as the error message. */
   error?: boolean;
+  /** The error message, shown under the label while the helper text keeps its place. Setting it marks the checkbox invalid. */
+  errorText?: React.ReactNode;
   /**
    * Whether the checkbox is checked, controlled. Leave undefined to let the
    * checkbox keep its own state, seeded from `defaultChecked`.
@@ -61,6 +63,7 @@ export const Checkbox = React.forwardRef<HTMLDivElement, CheckboxProps>(
       label,
       helperText,
       error = false,
+      errorText,
       checked: checkedProp,
       defaultChecked = false,
       indeterminate = false,
@@ -83,8 +86,11 @@ export const Checkbox = React.forwardRef<HTMLDivElement, CheckboxProps>(
     const isControlled = checkedProp !== undefined;
     const checked = isControlled ? checkedProp : internalChecked;
     const generatedId = useId();
+    const hasErrorText = errorText != null && errorText !== false && errorText !== '';
+    const invalid = error || hasErrorText;
     const helperId = helperText ? `${generatedId}-helper` : undefined;
-    const describedBy = helperId ?? rest['aria-describedby'];
+    const errorId = hasErrorText ? `${generatedId}-error` : undefined;
+    const describedBy = [errorId, helperId].filter(Boolean).join(' ') || rest['aria-describedby'];
 
     const classes = [
       baseClass,
@@ -93,8 +99,9 @@ export const Checkbox = React.forwardRef<HTMLDivElement, CheckboxProps>(
       checked ? `${baseClass}--checked` : '',
       indeterminate && !checked ? `${baseClass}--indeterminate` : '',
       disabled ? `${baseClass}--disabled` : '',
-      helperText ? `${baseClass}--has-helper` : '',
-      error ? `${baseClass}--error` : '',
+      helperText || hasErrorText ? `${baseClass}--has-helper` : '',
+      error && !hasErrorText ? `${baseClass}--error` : '',
+      invalid ? `${baseClass}--invalid` : '',
       className,
     ]
       .filter(Boolean)
@@ -132,7 +139,7 @@ export const Checkbox = React.forwardRef<HTMLDivElement, CheckboxProps>(
         aria-disabled={disabled}
         aria-label={rest['aria-label'] || ariaLabel || label}
         aria-describedby={describedBy}
-        aria-invalid={error || undefined}
+        aria-invalid={invalid || undefined}
         // A host that manages focus itself (a grid's roving cell) passes its own.
         tabIndex={disabled ? -1 : (rest.tabIndex ?? 0)}
       >
@@ -140,12 +147,19 @@ export const Checkbox = React.forwardRef<HTMLDivElement, CheckboxProps>(
         {/* Without a helper the label stays a bare span, so existing markup
             (and layout) is untouched; with one, label and helper stack in a
             text column beside the box. */}
-        {helperText ? (
+        {helperText || hasErrorText ? (
           <span className={`${baseClass}__text`}>
             {label && <span className={`${baseClass}__label`}>{label}</span>}
-            <span className={`${baseClass}__helper`} id={helperId}>
-              {helperText}
-            </span>
+            {hasErrorText && (
+              <span className={`${baseClass}__error`} id={errorId} aria-live="polite">
+                {errorText}
+              </span>
+            )}
+            {helperText && (
+              <span className={`${baseClass}__helper`} id={helperId}>
+                {helperText}
+              </span>
+            )}
           </span>
         ) : (
           label && <span className={`${baseClass}__label`}>{label}</span>
@@ -168,10 +182,12 @@ Checkbox.displayName = 'Checkbox';
 type CheckboxGroupOwnProps = {
   /** Group label */
   label?: string;
-  /** Helper or error message rendered below the group */
+  /** Helper text rendered below the group. With the older `error` flag and no `errorText`, it doubles as the error message. */
   helperText?: string;
-  /** Error state — recolours the helper text and marks the group invalid */
+  /** Error state: marks the group invalid and, in the older form without `errorText`, recolours the helper text as the error message. */
   error?: boolean;
+  /** The error message, shown under the group while the helper text keeps its place. Setting it marks the group invalid; Field's spec owns the wiring. */
+  errorText?: React.ReactNode;
   /** Marks the group required and renders the required marker on its label */
   required?: boolean;
   /**
@@ -216,6 +232,7 @@ export const CheckboxGroup = React.forwardRef<HTMLDivElement, CheckboxGroupProps
       label,
       helperText,
       error = false,
+      errorText,
       required = false,
       name,
       items,
@@ -245,7 +262,11 @@ export const CheckboxGroup = React.forwardRef<HTMLDivElement, CheckboxGroupProps
     const generatedId = useId();
     const groupId = id || generatedId;
     const labelId = label ? `${groupId}-label` : undefined;
-    const describedBy = helperText ? `${groupId}-helper` : rest['aria-describedby'];
+    const hasErrorText = errorText != null && errorText !== false && errorText !== '';
+    const describedBy =
+      [hasErrorText ? `${groupId}-error` : undefined, helperText ? `${groupId}-helper` : undefined]
+        .filter(Boolean)
+        .join(' ') || rest['aria-describedby'];
 
     const handleToggle = (itemValue: string) => {
       const next = values.includes(itemValue)
@@ -264,6 +285,7 @@ export const CheckboxGroup = React.forwardRef<HTMLDivElement, CheckboxGroupProps
         group
         label={label}
         helperText={helperText}
+        errorText={errorText}
         error={error}
         required={required}
         /* size deliberately not forwarded: Field's compact modifier would
@@ -273,7 +295,7 @@ export const CheckboxGroup = React.forwardRef<HTMLDivElement, CheckboxGroupProps
         role="group"
         aria-labelledby={labelId}
         aria-describedby={describedBy}
-        aria-invalid={error || undefined}
+        aria-invalid={error || hasErrorText || undefined}
       >
         <div className={`${baseClass}__items`}>
           {items.map((item) => (

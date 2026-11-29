@@ -4,6 +4,7 @@ import React from 'react';
 import { CheckboxIndicator } from '../Checkbox/Checkbox';
 import { RadioIndicator } from '../RadioButton/RadioButton';
 import { SwitchIndicator } from '../ToggleSwitch/ToggleSwitch';
+import { logicalArrowKey } from '../../behaviors/direction';
 import './SelectionCard.css';
 
 /* ============================================
@@ -17,6 +18,13 @@ export interface SelectionCardOption {
   label: string;
   /** Optional description text below the label */
   description?: string;
+  /**
+   * Content at the end of the label's line, set apart from it: a price, a
+   * plan's seat count, a figure. Read as part of the card's name.
+   */
+  meta?: React.ReactNode;
+  /** A mark beside the label, such as a `Badge` saying "Current". Read as part of the card's name. */
+  badge?: React.ReactNode;
   /** Whether this option is disabled */
   disabled?: boolean;
 }
@@ -106,12 +114,45 @@ export const SelectionCard = React.forwardRef<HTMLDivElement, SelectionCardProps
       onChange?.(next);
     };
 
-    const handleKeyDown = (e: React.KeyboardEvent, option: SelectionCardOption) => {
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>, option: SelectionCardOption) => {
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         handleSelect(option);
+        return;
       }
+      if (mode !== 'radio') return;
+      // The radio group pattern: the arrows move to the next or previous
+      // card that can be chosen and choose it; Home and End reach the ends.
+      const group = e.currentTarget.parentElement;
+      if (!group) return;
+      const cards = Array.from(
+        group.querySelectorAll<HTMLElement>(':scope > [role="radio"]:not([aria-disabled="true"])'),
+      );
+      const enabledOptions = options.filter((item) => !item.disabled);
+      const at = cards.indexOf(e.currentTarget);
+      if (at === -1 || cards.length !== enabledOptions.length) return;
+      const key = logicalArrowKey(e.key, group);
+      const to =
+        key === 'ArrowRight' || key === 'ArrowDown'
+          ? (at + 1) % cards.length
+          : key === 'ArrowLeft' || key === 'ArrowUp'
+            ? (at - 1 + cards.length) % cards.length
+            : key === 'Home'
+              ? 0
+              : key === 'End'
+                ? cards.length - 1
+                : -1;
+      if (to === -1) return;
+      e.preventDefault();
+      cards[to].focus();
+      handleSelect(enabledOptions[to]);
     };
+
+    // In radio mode the group is one tab stop: the chosen card, or the
+    // first that can be chosen when none is.
+    const firstEnabled = options.find((item) => !item.disabled);
+    const radioTabStop =
+      options.find((item) => !item.disabled && isSelected(item.value))?.value ?? firstEnabled?.value;
 
     const groupRole = mode === 'radio' ? 'radiogroup' : 'group';
     const itemRole = mode === 'radio' ? 'radio' : mode === 'toggle' ? 'switch' : 'checkbox';
@@ -144,12 +185,22 @@ export const SelectionCard = React.forwardRef<HTMLDivElement, SelectionCardProps
               role={itemRole}
               aria-checked={selected}
               aria-disabled={option.disabled}
-              tabIndex={option.disabled ? -1 : 0}
+              tabIndex={
+                option.disabled || (mode === 'radio' && option.value !== radioTabStop) ? -1 : 0
+              }
               onClick={() => handleSelect(option)}
               onKeyDown={(e) => handleKeyDown(e, option)}
             >
               <div className={`${baseClass}__content`}>
-                <span className={`${baseClass}__label`}>{option.label}</span>
+                {option.meta || option.badge ? (
+                  <span className={`${baseClass}__heading`}>
+                    <span className={`${baseClass}__label`}>{option.label}</span>
+                    {option.badge && <span className={`${baseClass}__badge`}>{option.badge}</span>}
+                    {option.meta && <span className={`${baseClass}__meta`}>{option.meta}</span>}
+                  </span>
+                ) : (
+                  <span className={`${baseClass}__label`}>{option.label}</span>
+                )}
                 {option.description && (
                   <span className={`${baseClass}__description`}>{option.description}</span>
                 )}

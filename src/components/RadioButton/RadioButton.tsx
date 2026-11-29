@@ -156,10 +156,12 @@ RadioButton.displayName = 'RadioButton';
 type RadioGroupOwnProps = {
   /** Group label */
   label?: string;
-  /** Helper or error message rendered below the group */
+  /** Helper text rendered below the group. With the older `error` flag and no `errorText`, it doubles as the error message. */
   helperText?: string;
-  /** Error state — recolours the helper text and marks the group invalid */
+  /** Error state: marks the group invalid and, in the older form without `errorText`, recolours the helper text as the error message. */
   error?: boolean;
+  /** The error message, shown under the group while the helper text keeps its place. Setting it marks the group invalid; Field's spec owns the wiring. */
+  errorText?: React.ReactNode;
   /** Marks the group required and renders the required marker on its label */
   required?: boolean;
   /**
@@ -202,6 +204,7 @@ export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
       label,
       helperText,
       error = false,
+      errorText,
       required = false,
       value: valueProp,
       defaultValue,
@@ -230,7 +233,11 @@ export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
     const generatedId = useId();
     const groupId = id || generatedId;
     const labelId = label ? `${groupId}-label` : undefined;
-    const describedBy = helperText ? `${groupId}-helper` : rest['aria-describedby'];
+    const hasErrorText = errorText != null && errorText !== false && errorText !== '';
+    const describedBy =
+      [hasErrorText ? `${groupId}-error` : undefined, helperText ? `${groupId}-helper` : undefined]
+        .filter(Boolean)
+        .join(' ') || rest['aria-describedby'];
 
     const handleSelect = (next: string) => {
       if (!isControlled) setInternalValue(next);
@@ -274,13 +281,14 @@ export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
         group
         label={label}
         helperText={helperText}
+        errorText={errorText}
         error={error}
         required={required}
         id={groupId}
         role="radiogroup"
         aria-labelledby={labelId}
         aria-describedby={describedBy}
-        aria-invalid={error || undefined}
+        aria-invalid={error || hasErrorText || undefined}
       >
         <div className={`${baseClass}__options`} onKeyDown={handleOptionsKeyDown}>
           {options.map((option) => (

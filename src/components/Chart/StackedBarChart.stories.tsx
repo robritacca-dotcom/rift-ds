@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, waitFor } from 'storybook/test';
 import { StackedBarChart } from './StackedBarChart';
 
 /* ============================================
@@ -83,5 +84,19 @@ export const CustomColors: Story = {
       { dataKey: 'tablet', label: 'Tablet', color: '#FFD166' },
     ],
     title: 'Custom Series Colours',
+  },
+};
+
+/** A stacked chart draws its legend by default, one entry per series; `showLegend={false}` removes it. */
+export const Legend: Story = {
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('.recharts-legend-item')).toHaveLength(3));
+  },
+};
+
+export const WithoutLegend: Story = {
+  args: { showLegend: false },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('.recharts-legend-item')).toBeNull();
   },
 };

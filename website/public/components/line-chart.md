@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { LineChart } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { LineChart } from 'rift-ds/components/Chart/LineChart';`
 - Rendering: client component (declares 'use client')
-- Size: 2.2 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 2.3 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/line-chart
 - Schema: https://rift-ds.com/schema/components/line-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -22,9 +22,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | series | `LineSeriesConfig[]` | yes |  | One or more line series to render |
 | title | `string` | no |  | Chart title, in the shared chart header; it also names the figure. Note: this replaces the native `title` tooltip attribute, which the chart does not expose. |
 | subtitle | `string` | no |  | Description text below the title |
-| summaryItems | `ChartSummaryItem[]` | no |  | Summary stats displayed in the header |
+| summaryItems | `LineChartSummaryItem[]` | no |  | Summary stats displayed in the header. An item that names a series through `seriesKey` carries that line's colour as a swatch. |
 | height | `number` | no | `350` | Chart area height in pixels |
 | yAxisFormatter | `((value: number) => string)` | no |  | Y-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale. |
+| showLegend | `boolean` | no | `true` | Show the legend under a multi-series chart. On by default; a chart with one line never draws it. |
 | bare | `boolean` | no | `false` | Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface |
 | onActiveChange | `ChartActiveHandler` | no |  | Called when the active point changes: with the row of `data` under the pointer or the keyboard cursor and its index, and with `null, null` once neither is on the plot. For a headline figure that follows the cursor. |
 | className | `string` | no | `''` | Additional CSS classes on the wrapper |
@@ -59,13 +60,24 @@ interface ChartSummaryItem {
 }
 ```
 
+### LineChartSummaryItem
+
+A summary stat in a line chart's header, which can be keyed to one of its lines.
+
+```ts
+interface LineChartSummaryItem extends ChartSummaryItem {
+  /** The `dataKey` of the series this figure belongs to. The item then carries a swatch in that line's colour, so the header keys the lines. */
+  seriesKey?: string;
+}
+```
+
 ### LineSeriesConfig
 
 ```ts
 interface LineSeriesConfig {
   /** Key in data for this series */
   dataKey: string;
-  /** Display name (shown in tooltip) */
+  /** Display name (shown in the tooltip and the legend) */
   label: string;
   /** Line colour — CSS value */
   color?: string;

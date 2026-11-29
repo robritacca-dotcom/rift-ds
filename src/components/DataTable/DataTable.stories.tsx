@@ -920,6 +920,71 @@ export const Grouped: Story = {
   },
 };
 
+const longStatus = 'Waiting on the customer to confirm the delivery address';
+
+/** Striped and grouped: a group row is a heading, so it is left out of the stripe and the records under it alternate from the first. A group's label runs past its first column over the empty cells beside it, so a long value is never cut to one column's width. */
+export const GroupedStriped: Story = {
+  args: {
+    columns: columns.map((col) =>
+      col.key === 'name'
+        ? { ...col, rowHeader: true, width: '140px', resizable: true }
+        : col.key === 'status'
+          ? { ...col, groupable: true, render: undefined }
+          : col,
+    ),
+    rows: rows.map((row) => (row.values.status === 'Waiting' ? { ...row, values: { ...row.values, status: longStatus } } : row)),
+    striped: true,
+    defaultGrouping: ['status'],
+    caption: 'Orders',
+  },
+  play: async ({ canvasElement }) => {
+    const group = await waitFor(() => {
+      const body = canvasElement.querySelector<HTMLElement>('tbody.ds-data-table__group');
+      if (!body) throw new Error('the groups did not render');
+      return body;
+    });
+    const tint = (row: Element) => getComputedStyle(row).backgroundColor;
+    const records = [...group.querySelectorAll('tr[data-row]')];
+    // The first record under the heading is plain, the second striped.
+    await expect(tint(records[1])).not.toBe(tint(records[0]));
+    await expect(tint(records[2])).toBe(tint(records[0]));
+    // The long label keeps its full width and runs past its 140px column.
+    const label = [...canvasElement.querySelectorAll<HTMLElement>('.ds-data-table__group-value')].find((el) =>
+      el.textContent?.includes(longStatus),
+    )!;
+    await waitFor(() => expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth));
+    const box = label.getBoundingClientRect();
+    await expect(box.width).toBeGreaterThan(label.closest('th')!.getBoundingClientRect().width);
+    // Its far end, over the next column, is the label itself: the empty cell beside it does not paint over it.
+    const atEnd = document.elementFromPoint(box.right - 4, box.top + box.height / 2);
+    await expect(label.contains(atEnd)).toBe(true);
+  },
+};
+
+/** A column's `width` takes any CSS width. Under resizable or pinned columns the table works in pixels, so a rem width resolves against the root size and lands exactly where the same width in pixels does. */
+export const ColumnWidthUnits: Story = {
+  args: {
+    columns: columns.map((col) =>
+      col.key === 'name'
+        ? { ...col, width: '12rem', resizable: true }
+        : col.key === 'updated'
+          ? { ...col, width: '192px' }
+          : col.key === 'status'
+            ? { ...col, width: '30%' }
+            : col,
+    ),
+    rows,
+    caption: 'Orders',
+  },
+  play: async ({ canvasElement }) => {
+    const widthOf = (key: string) =>
+      Math.round(canvasElement.querySelector<HTMLElement>(`thead th[data-col="${key}"]`)!.getBoundingClientRect().width);
+    // The story runs at the browser's 16px root, so 12rem is 192px.
+    await waitFor(() => expect(canvasElement.querySelector('.ds-data-table__grid--fixed')).not.toBeNull());
+    await waitFor(() => expect(widthOf('name')).toBe(widthOf('updated')));
+  },
+};
+
 /** Groups in an order of the host's choosing: the column's `groupOrder` lists them first, whichever way it sorts. */
 export const GroupOrder: Story = {
   args: {

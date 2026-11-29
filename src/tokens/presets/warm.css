@@ -56,7 +56,7 @@
     --color-action-primary-text: #FFFFFF;
     --color-action-primary-text-active: #FFFFFF;
     --color-action-primary-text-secondary: var(--primitive-orange-10);
-    --color-action-primary-text-tertiary: var(--primitive-orange-08);
+    --color-action-primary-text-tertiary: var(--primitive-orange-09);
     --color-ai-gradient-end: var(--primitive-orange-09);
     --color-ai-gradient-mid: var(--primitive-orange-07);
     --color-ai-gradient-start: var(--primitive-orange-03);
@@ -75,7 +75,7 @@
     --color-core-ui-primary: var(--primitive-orange-07);
     --color-core-ui-secondary: var(--primitive-orange-10);
     --color-input-border-hover: var(--primitive-orange-08);
-    --color-input-border-selected: var(--primitive-orange-07);
+    --color-input-border-selected: var(--primitive-orange-08);
     --font-family-heading: 'Lora', serif;
     --font-family-primary: 'Source Sans 3', sans-serif;
     --primitive-blue-00: #FAFBFD;
@@ -117,7 +117,7 @@
     --primitive-neutral-03-a80: rgba(188, 184, 180, 0.8);
     --primitive-neutral-04: #A4A09C;
     --primitive-neutral-05: #8C8884;
-    --primitive-neutral-06: #746F6C;
+    --primitive-neutral-06: #716C6A;
     --primitive-neutral-07: #3C3734;
     --primitive-neutral-07-a80: rgba(60, 55, 52, 0.8);
     --primitive-neutral-08: #302B28;
@@ -204,7 +204,6 @@
     --color-action-primary-text-active: var(--primitive-orange-11);
     --color-action-primary-text-tertiary: var(--primitive-orange-07);
     --color-core-ui-secondary: var(--primitive-orange-09);
-    --color-input-border-selected: var(--primitive-orange-08);
     --primitive-neutral-00: #FAF6F2;
     --primitive-neutral-00-a01: rgba(250, 246, 242, 0.01);
     --primitive-neutral-00-a60: rgba(250, 246, 242, 0.6);
@@ -213,6 +212,7 @@
     --primitive-neutral-01-a01: rgba(237, 233, 229, 0.01);
     --primitive-neutral-01-a60: rgba(237, 233, 229, 0.6);
     --primitive-neutral-01-a82: rgba(237, 233, 229, 0.82);
+    --primitive-neutral-06: #746F6C;
   }
 
   html[data-brand="warm"] [data-theme="dark"], html[data-brand="ember"] [data-theme="dark"] {

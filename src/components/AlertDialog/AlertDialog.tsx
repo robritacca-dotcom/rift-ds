@@ -22,6 +22,12 @@ type AlertDialogOwnProps = {
   title: string;
   /** Dialog description / body text */
   description?: string;
+  /**
+   * Content between the description and the actions: a type-to-confirm
+   * field, a checkbox, a short list of what will be removed. Keep it to what
+   * the decision needs; a form of its own belongs in a Dialog.
+   */
+  children?: React.ReactNode;
   /** Confirm button label */
   confirmLabel?: string;
   /** Cancel button label */
@@ -30,6 +36,31 @@ type AlertDialogOwnProps = {
   onConfirm?: () => void;
   /** Callback when cancel is clicked */
   onCancel?: () => void;
+  /**
+   * Whether the confirm action is unavailable, for a decision that needs
+   * something first: the name typed into a confirm field, a box ticked.
+   */
+  confirmDisabled?: boolean;
+  /**
+   * Whether the confirmed action is in flight. The confirm button shows its
+   * spinner and takes no press, and Cancel, Escape and the backdrop are held
+   * until it finishes, so the dialog cannot close under the work. Pair it
+   * with `closeOnConfirm={false}`.
+   */
+  confirmLoading?: boolean;
+  /**
+   * Whether pressing confirm also asks the dialog to close. `true` (the
+   * default) calls `onConfirm` and then `onOpenChange(false)`. `false` calls
+   * `onConfirm` only, so the host keeps the dialog open while the action
+   * runs (`confirmLoading`) and closes it when the action settles.
+   */
+  closeOnConfirm?: boolean;
+  /**
+   * The element that takes focus when the dialog opens: a ref to a field
+   * inside it, such as a type-to-confirm input. Without one, focus lands on
+   * Cancel, the safe action.
+   */
+  initialFocus?: React.RefObject<HTMLElement | null>;
   /**
    * Colour of the dialog's icon, title and confirm action: `destructive`
    * for dangerous or irreversible actions.
@@ -47,23 +78,29 @@ type AlertDialogOwnProps = {
 
 export interface AlertDialogProps
   extends AlertDialogOwnProps,
-    Omit<React.ComponentPropsWithoutRef<'div'>, keyof AlertDialogOwnProps | 'children' | 'role'> {}
+    Omit<React.ComponentPropsWithoutRef<'div'>, keyof AlertDialogOwnProps | 'role'> {}
 
 /**
  * AlertDialog component for important confirmations.
  * Renders a modal overlay with title, description,
- * and confirm / cancel actions. Traps focus and
- * supports ESC key dismissal.
+ * optional content the decision needs, and confirm /
+ * cancel actions. Traps focus and supports ESC key
+ * dismissal.
  */
 export const AlertDialog = React.forwardRef<HTMLDivElement, AlertDialogProps>(({
   open,
   onOpenChange,
   title,
   description,
+  children,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   onConfirm,
   onCancel,
+  confirmDisabled = false,
+  confirmLoading = false,
+  closeOnConfirm = true,
+  initialFocus,
   tone,
   variant,
   className = '',
@@ -84,23 +121,28 @@ export const AlertDialog = React.forwardRef<HTMLDivElement, AlertDialogProps>(({
   // SSR guard — only render portal on the client
   const mounted = useMounted();
 
+  // While the confirmed action runs, nothing closes the dialog under it.
   const handleCancel = useCallback(() => {
+    if (confirmLoading) return;
     onCancel?.();
     onOpenChange(false);
-  }, [onCancel, onOpenChange]);
+  }, [confirmLoading, onCancel, onOpenChange]);
 
   const handleConfirm = useCallback(() => {
+    if (confirmDisabled || confirmLoading) return;
     onConfirm?.();
-    onOpenChange(false);
-  }, [onConfirm, onOpenChange]);
+    if (closeOnConfirm) onOpenChange(false);
+  }, [confirmDisabled, confirmLoading, closeOnConfirm, onConfirm, onOpenChange]);
 
   // Shared overlay behaviors (src/behaviors/) — see Dialog. Escape cancels;
   // initial focus lands on the cancel button, so the safe action is one
-  // keypress away from the destructive one.
-  const layer = useLayer({ open, onDismiss: handleCancel });
+  // keypress away from the destructive one, unless the host names a field
+  // the decision starts in.
+  const layer = useLayer({ open, dismissOnEscape: !confirmLoading, onDismiss: handleCancel });
   useFocusScope(panelRef, {
     active: open,
     initialFocus: () =>
+      initialFocus?.current ??
       panelRef.current?.querySelector<HTMLElement>(`.${baseClass}__actions button:first-child`) ??
       null,
   });
@@ -154,16 +196,23 @@ export const AlertDialog = React.forwardRef<HTMLDivElement, AlertDialogProps>(({
           </p>
         )}
 
+        {children != null && children !== false && (
+          <div className={`${baseClass}__body`}>{children}</div>
+        )}
+
         <div className={`${baseClass}__actions`}>
           <Button
             label={cancelLabel}
             variant="tertiary"
+            disabled={confirmLoading}
             onClick={handleCancel}
           />
           <Button
             label={confirmLabel}
             variant={resolvedTone === 'destructive' ? 'secondary' : 'primary'}
             tone={resolvedTone}
+            disabled={confirmDisabled}
+            loading={confirmLoading}
             onClick={handleConfirm}
           />
         </div>

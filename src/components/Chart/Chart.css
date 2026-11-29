@@ -85,6 +85,21 @@
   color: var(--color-text-secondary);
 }
 
+/* A summary figure keyed to a series: the tooltip's dot, in that series'
+   colour, ahead of the label. */
+.ds-chart__summary-label:has(.ds-chart__summary-swatch) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-100);
+}
+
+.ds-chart__summary-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
 .ds-chart__summary-value {
   font-family: var(--font-heading-1-family);
   font-size: var(--font-heading-1-size);

@@ -38,8 +38,9 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | label | `string` | no |  | Group label |
-| helperText | `string` | no |  | Helper or error message rendered below the group |
-| error | `boolean` | no | `false` | Error state — recolours the helper text and marks the group invalid |
+| helperText | `string` | no |  | Helper text rendered below the group. With the older `error` flag and no `errorText`, it doubles as the error message. |
+| error | `boolean` | no | `false` | Error state: marks the group invalid and, in the older form without `errorText`, recolours the helper text as the error message. |
+| errorText | `ReactNode` | no |  | The error message, shown under the group while the helper text keeps its place. Setting it marks the group invalid; Field's spec owns the wiring. |
 | required | `boolean` | no | `false` | Marks the group required and renders the required marker on its label |
 | value | `string` | no |  | Currently selected value, controlled. Leave undefined to let the group keep its own selection, seeded from `defaultValue`. |
 | defaultValue | `string` | no |  | Selected value on first render when uncontrolled (`value` undefined). |
@@ -70,3 +71,5 @@ Follows the WAI-ARIA radio group pattern (https://www.w3.org/WAI/ARIA/apg/patter
 | Arrow Left | Moves to the previous option and chooses it. The opposite arrow in a right-to-left layout. |
 | End | Moves to the last option and chooses it. |
 | Home | Moves to the first option and chooses it. |
+
+Types from other packages: `ReactNode` (react).

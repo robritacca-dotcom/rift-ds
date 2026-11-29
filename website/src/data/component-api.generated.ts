@@ -1101,6 +1101,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "Dialog description / body text"
           },
           {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "description": "Content between the description and the actions: a type-to-confirm\nfield, a checkbox, a short list of what will be removed. Keep it to what\nthe decision needs; a form of its own belongs in a Dialog."
+          },
+          {
             "name": "confirmLabel",
             "type": "string",
             "required": false,
@@ -1125,6 +1131,33 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "(() => void)",
             "required": false,
             "description": "Callback when cancel is clicked"
+          },
+          {
+            "name": "confirmDisabled",
+            "type": "boolean",
+            "required": false,
+            "description": "Whether the confirm action is unavailable, for a decision that needs\nsomething first: the name typed into a confirm field, a box ticked.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "confirmLoading",
+            "type": "boolean",
+            "required": false,
+            "description": "Whether the confirmed action is in flight. The confirm button shows its\nspinner and takes no press, and Cancel, Escape and the backdrop are held\nuntil it finishes, so the dialog cannot close under the work. Pair it\nwith `closeOnConfirm={false}`.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "closeOnConfirm",
+            "type": "boolean",
+            "required": false,
+            "description": "Whether pressing confirm also asks the dialog to close. `true` (the\ndefault) calls `onConfirm` and then `onOpenChange(false)`. `false` calls\n`onConfirm` only, so the host keeps the dialog open while the action\nruns (`confirmLoading`) and closes it when the action settles.",
+            "defaultValue": "true"
+          },
+          {
+            "name": "initialFocus",
+            "type": "RefObject<HTMLElement | null>",
+            "required": false,
+            "description": "The element that takes focus when the dialog opens: a ref to a field\ninside it, such as a type-to-confirm input. Without one, focus lands on\nCancel, the safe action."
           },
           {
             "name": "tone",
@@ -4040,7 +4073,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "href",
             "type": "string",
             "required": false,
-            "description": "Navigation href — renders the card as an <a> tag"
+            "description": "Where the card goes. With it the card renders as a link in either\nvariant, through `linkComponent`: the default variant becomes a link\nnamed by its title and wears the interactive lift, and the case-study\nvariant links its whole tile. A case-study card without it, or one\nmarked `placeholder`, is a still tile that does not lift."
           },
           {
             "name": "coverSrc",
@@ -4615,14 +4648,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "helperText",
             "type": "string",
             "required": false,
-            "description": "Helper or error message rendered under the label text"
+            "description": "Helper text rendered under the label text. With the older `error` flag and no `errorText`, it doubles as the error message."
           },
           {
             "name": "error",
             "type": "boolean",
             "required": false,
-            "description": "Error state — recolours the helper text and marks the checkbox invalid",
+            "description": "Error state: marks the checkbox invalid, draws its box in the error colour and, in the older form without `errorText`, recolours the helper text as the error message.",
             "defaultValue": "false"
+          },
+          {
+            "name": "errorText",
+            "type": "ReactNode",
+            "required": false,
+            "description": "The error message, shown under the label while the helper text keeps its place. Setting it marks the checkbox invalid."
           },
           {
             "name": "checked",
@@ -4717,14 +4756,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "helperText",
             "type": "string",
             "required": false,
-            "description": "Helper or error message rendered below the group"
+            "description": "Helper text rendered below the group. With the older `error` flag and no `errorText`, it doubles as the error message."
           },
           {
             "name": "error",
             "type": "boolean",
             "required": false,
-            "description": "Error state — recolours the helper text and marks the group invalid",
+            "description": "Error state: marks the group invalid and, in the older form without `errorText`, recolours the helper text as the error message.",
             "defaultValue": "false"
+          },
+          {
+            "name": "errorText",
+            "type": "ReactNode",
+            "required": false,
+            "description": "The error message, shown under the group while the helper text keeps its place. Setting it marks the group invalid; Field's spec owns the wiring."
           },
           {
             "name": "required",
@@ -7363,7 +7408,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "toolbar",
             "type": "ReactNode",
             "required": false,
-            "description": "Slot beside the search field for consumer-owned filter controls."
+            "description": "The table's own control bar, drawn in the frame's head beside the\nsearch field. Pass `<TableToolbar />` for the standard one (search,\nfilters as chips, the Columns panel, the density switch and the result\ncount, reading and setting this table's state with no props), so the\ncontrols sit in the table rather than in a row above it; any other node\nis a slot for controls of your own."
           },
           {
             "name": "size",
@@ -8033,6 +8078,19 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
+            "name": "today",
+            "type": "Date",
+            "required": false,
+            "description": "The date the calendar treats as today: it carries the today ring and\npicks the month shown first when no `value` is set. Pass it to pin today\nfor a demo, a test, a time zone the device is not in, or a server render.\nUnset, today is the device's date, read in the browser only: a server\nrender reads no clock and draws no today ring, and the browser adds it."
+          },
+          {
+            "name": "bare",
+            "type": "boolean",
+            "required": false,
+            "description": "Drops the picker's own frame (border, fill, radius and padding), for a\nsurface that already draws one: a Popover, a Panel, a Dialog.",
+            "defaultValue": "false"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -8251,6 +8309,19 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "typeRefs": [
               "Weekday"
             ]
+          },
+          {
+            "name": "today",
+            "type": "Date",
+            "required": false,
+            "description": "The date the calendar treats as today: it carries the today ring and\npicks the month shown first when no range is set. Pass it to pin today\nfor a demo, a test, a time zone the device is not in, or a server render.\nUnset, today is the device's date, read in the browser only: a server\nrender reads no clock and draws no today ring, and the browser adds it."
+          },
+          {
+            "name": "bare",
+            "type": "boolean",
+            "required": false,
+            "description": "Drops the picker's own frame (border, fill, radius and padding), for a\nsurface that already draws one: a Popover, a Panel, a Dialog.",
+            "defaultValue": "false"
           },
           {
             "name": "className",
@@ -8814,6 +8885,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'Close dialog'"
           },
           {
+            "name": "initialFocus",
+            "type": "RefObject<HTMLElement | null>",
+            "required": false,
+            "description": "The element that takes focus when the panel opens: a ref to a field or\nbutton inside it. Without one, a child that focused itself on mount\n(`autoFocus`, when the dialog is mounted already open) keeps focus, and\notherwise focus lands on the first control, which is the close button.\nThe dialog stays mounted while closed, so `autoFocus` alone cannot move\nfocus on a later open; pass this ref for that."
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -9288,6 +9365,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Accessible name of the close button.",
             "defaultValue": "'Close drawer'"
+          },
+          {
+            "name": "initialFocus",
+            "type": "RefObject<HTMLElement | null>",
+            "required": false,
+            "description": "The element that takes focus when the panel opens: a ref to a field or\nbutton inside it. Without one, a child that focused itself on mount\n(`autoFocus`, when the drawer is mounted already open) keeps focus, and\notherwise focus lands on the first control, which is the close button.\nThe drawer stays mounted while closed, so `autoFocus` alone cannot move\nfocus on a later open; pass this ref for that."
           },
           {
             "name": "className",
@@ -13211,11 +13294,11 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "summaryItems",
-            "type": "ChartSummaryItem[]",
+            "type": "LineChartSummaryItem[]",
             "required": false,
-            "description": "Summary stats displayed in the header",
+            "description": "Summary stats displayed in the header. An item that names a series through `seriesKey` carries that line's colour as a swatch.",
             "typeRefs": [
-              "ChartSummaryItem"
+              "LineChartSummaryItem"
             ]
           },
           {
@@ -13230,6 +13313,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "((value: number) => string)",
             "required": false,
             "description": "Y-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale."
+          },
+          {
+            "name": "showLegend",
+            "type": "boolean",
+            "required": false,
+            "description": "Show the legend under a multi-series chart. On by default; a chart with one line never draws it.",
+            "defaultValue": "true"
           },
           {
             "name": "bare",
@@ -16410,14 +16500,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "helperText",
             "type": "string",
             "required": false,
-            "description": "Helper or error message rendered below the group"
+            "description": "Helper text rendered below the group. With the older `error` flag and no `errorText`, it doubles as the error message."
           },
           {
             "name": "error",
             "type": "boolean",
             "required": false,
-            "description": "Error state — recolours the helper text and marks the group invalid",
+            "description": "Error state: marks the group invalid and, in the older form without `errorText`, recolours the helper text as the error message.",
             "defaultValue": "false"
+          },
+          {
+            "name": "errorText",
+            "type": "ReactNode",
+            "required": false,
+            "description": "The error message, shown under the group while the helper text keeps its place. Setting it marks the group invalid; Field's spec owns the wiring."
           },
           {
             "name": "required",
@@ -19142,6 +19238,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "Y-axis tick formatter"
           },
           {
+            "name": "showLegend",
+            "type": "boolean",
+            "required": false,
+            "description": "Show the legend under a multi-series chart. On by default; a chart with one series never draws it.",
+            "defaultValue": "true"
+          },
+          {
             "name": "bare",
             "type": "boolean",
             "required": false,
@@ -21473,14 +21576,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "error",
             "type": "boolean",
             "required": false,
-            "description": "Error state",
+            "description": "Error state: marks the control invalid and, in the older form without `errorText`, recolours the helper text as the error message.",
             "defaultValue": "false"
           },
           {
             "name": "helperText",
             "type": "string",
             "required": false,
-            "description": "Helper or error message"
+            "description": "Helper text displayed below the control. With the older `error` flag and no `errorText`, it doubles as the error message."
+          },
+          {
+            "name": "errorText",
+            "type": "ReactNode",
+            "required": false,
+            "description": "The error message, shown under the control while the helper text keeps its place. Setting it marks the control invalid; Field's spec owns the wiring."
           },
           {
             "name": "onValueChange",

@@ -170,7 +170,31 @@ const CODE_PAIRINGS = ['keyword', 'string', 'function', 'constant', 'comment'].m
   4.5,
   `highlighted code (${role}) on a code block`,
 ]);
-const PAIRINGS = [...ACTION_PAIRINGS, ...TIER_PAIRINGS, ...CODE_PAIRINGS, ...LOGO_PAIRINGS];
+/** The quieter text roles and action-coloured text, against every surface
+    running text sits on. A fitted or tinted neutral scale moves the steps
+    these read, and a near-neutral action colour moves the link colour, so
+    each is held to the text minimum like the primary ink above. Added
+    after a playground import shipped tertiary text at 4.07:1 and a link
+    colour dimmer than body text in dark mode. */
+const QUIET_TEXT_PAIRINGS = [
+  ['--color-bg-page-primary', '--color-text-secondary', 4.5, 'secondary text on the page'],
+  ['--color-bg-container-primary', '--color-text-secondary', 4.5, 'secondary text on a card'],
+  ['--color-bg-page-primary', '--color-text-tertiary', 4.5, 'tertiary text on the page'],
+  ['--color-bg-container-primary', '--color-text-tertiary', 4.5, 'tertiary text on a card'],
+  ['--color-bg-app-surface', '--color-text-tertiary', 4.5, 'tertiary text on the app surface'],
+  ['--color-bg-page-primary', '--color-action-primary-text-tertiary', 4.5, 'Link and selected-option text on the page'],
+  ['--color-bg-container-primary', '--color-action-primary-text-tertiary', 4.5, 'Link and selected-option text on a card'],
+];
+/** A focused field's border: not text, but the only thing that says
+    which field has focus, so it needs the 3:1 graphic minimum (WCAG
+    1.4.11) against the surface the field sits on. A chart's lead series
+    is not held here: it is the action fill by design, and a theme keyed
+    on a light colour draws it light. */
+const MARK_PAIRINGS = [
+  ['--color-bg-page-primary', '--color-input-border-selected', 3, "a focused field's border on the page"],
+  ['--color-bg-container-primary', '--color-input-border-selected', 3, "a focused field's border on a card"],
+];
+const PAIRINGS = [...ACTION_PAIRINGS, ...TIER_PAIRINGS, ...QUIET_TEXT_PAIRINGS, ...MARK_PAIRINGS, ...CODE_PAIRINGS, ...LOGO_PAIRINGS];
 
 /** Pairings that genuinely fail today, keyed "<preset>|<theme>|<fill>|<foreground>"
     (the preset id "shipped" is the unthemed token files) and pinned with
@@ -296,7 +320,7 @@ const checkPairings = (id, theme, overrides, logoToned = false) => {
   };
   const pageBg = resolveRgb('--color-bg-page-primary', null);
   if (!pageBg) return;
-  for (const [fillName, fgName, min, usage] of logoToned ? PAIRINGS : [...ACTION_PAIRINGS, ...TIER_PAIRINGS, ...CODE_PAIRINGS]) {
+  for (const [fillName, fgName, min, usage] of logoToned ? PAIRINGS : [...ACTION_PAIRINGS, ...TIER_PAIRINGS, ...QUIET_TEXT_PAIRINGS, ...MARK_PAIRINGS, ...CODE_PAIRINGS]) {
     const fill = resolveRgb(fillName, pageBg);
     const fg = fill && resolveRgb(fgName, fill);
     if (!fill || !fg) continue;

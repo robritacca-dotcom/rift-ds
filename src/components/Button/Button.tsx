@@ -225,13 +225,15 @@ export const Button = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, Bu
 
     // Backwards compatibility: icon prop maps to iconLeft.
     // While loading, the spinner takes over the left icon slot so the label
-    // keeps its position and the button doesn't change width.
+    // keeps its position and the button doesn't change width. A button with
+    // text and no left icon has no slot to take: a spinner beside its label
+    // would widen it, so there the spinner sits centred over the label,
+    // which keeps its room and stays the accessible name.
     const spinnerSize = size === 'compact' ? 'sm' : 'md';
-    const leftIcon = isLoading ? (
-      <Spinner size={spinnerSize} tone="inherit" />
-    ) : (
-      iconLeft || icon
-    );
+    const spinner = <Spinner size={spinnerSize} tone="inherit" />;
+    const startIcon = iconLeft || icon;
+    const spinnerOverLabel = isLoading && !startIcon && text && Boolean(label);
+    const leftIcon = isLoading && !spinnerOverLabel ? spinner : startIcon;
 
     // A glyph's box carries its own side bearing, so beside a label the icon's
     // edge takes a step less padding than the text's (design.md, Button).
@@ -242,6 +244,7 @@ export const Button = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, Bu
       `${baseClass}--${resolvedState}`,
       `${baseClass}--${size}`,
       isLoading && `${baseClass}--loading`,
+      spinnerOverLabel && `${baseClass}--loading-over`,
       glass && `${baseClass}--glass`,
       text && label && leftIcon && `${baseClass}--icon-start`,
       text && label && iconRight && `${baseClass}--icon-end`,
@@ -280,6 +283,11 @@ export const Button = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, Bu
     const content = (
       <>
         {leftIcon && renderIcon(leftIcon)}
+        {spinnerOverLabel && (
+          <span className={`${baseClass}__icon ${baseClass}__spinner`} aria-hidden="true">
+            {spinner}
+          </span>
+        )}
         {text && <span className={`${baseClass}__text`}>{label}</span>}
         {iconRight && renderIcon(iconRight, 'right')}
       </>

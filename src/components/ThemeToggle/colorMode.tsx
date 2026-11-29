@@ -54,6 +54,13 @@ export type ColorModeScriptOptions = ColorModeOptions & {
   brandStorageKey?: string;
   /** The base theme's id, which applies by removing `data-brand` rather than setting it. Defaults to `tide`, the value of `BASE_THEME_ID` in `rift-ds/tokens/values`. */
   baseThemeId?: string;
+  /**
+   * The mode a first-time visitor opens in, before they have chosen one:
+   * `dark` for a dark-first app, `light` to ignore the operating system.
+   * It applies only while nothing is stored, so a visitor's own choice
+   * (`system` included) always wins. Default `system`.
+   */
+  defaultMode?: ColorModeSetting;
 };
 
 /**
@@ -61,7 +68,8 @@ export type ColorModeScriptOptions = ColorModeOptions & {
  * `data-theme-setting` and `data-theme` on `<html>` and, while the setting
  * is `system`, keeps `data-theme` following the operating system. Render it
  * inline in the document head, before anything paints. Storage being
- * unavailable (a private window) leaves the page on `system`.
+ * unavailable (a private window) leaves the page on `system`, or on
+ * `defaultMode` when one is given.
  *
  * It also puts the choice back when React wipes it. A hydration failure that
  * reaches the root (a browser extension editing the page before hydration
@@ -77,8 +85,15 @@ export function colorModeScript({
   storageKey = DEFAULT_COLOR_MODE_STORAGE_KEY,
   brandStorageKey,
   baseThemeId = 'tide',
+  defaultMode = 'system',
 }: ColorModeScriptOptions = {}): string {
   const key = JSON.stringify(storageKey);
+  // A stored `system` is a choice and beats a default mode; with no default
+  // the line stays byte-for-byte what it was.
+  const setting =
+    defaultMode === 'light' || defaultMode === 'dark'
+      ? `saved === 'light' || saved === 'dark' || saved === 'system' ? saved : '${defaultMode}'`
+      : `saved === 'light' || saved === 'dark' ? saved : 'system'`;
   // The brand half is written only when a host asks for it, so the default
   // script stays byte-for-byte what it was.
   const brand = brandStorageKey
@@ -94,7 +109,7 @@ export function colorModeScript({
   function apply() {
     var saved = null;
     try { saved = localStorage.getItem(${key}); } catch (e) {}
-    var setting = saved === 'light' || saved === 'dark' ? saved : 'system';
+    var setting = ${setting};
     root.setAttribute('data-theme-setting', setting);
     root.setAttribute('data-theme', setting === 'system' ? (media.matches ? 'dark' : 'light') : setting);${brand}
   }

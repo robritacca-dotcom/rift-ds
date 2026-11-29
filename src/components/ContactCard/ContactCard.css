@@ -79,9 +79,10 @@
   font-weight: var(--font-paragraph-sm-weight);
   line-height: var(--font-paragraph-sm-line-height);
   color: var(--color-text-tertiary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* The value is what the card is for (an email, a number), so it wraps
+     rather than ending in an ellipsis, breaking inside a long address
+     when it must. */
+  overflow-wrap: anywhere;
 }
 
 /* Actions */

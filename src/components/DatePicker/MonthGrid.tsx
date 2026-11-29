@@ -36,8 +36,8 @@ export type MonthGridProps = {
   label: string;
   /** The day numbers' format. */
   dayNumber: Intl.NumberFormat;
-  /** Today, for `aria-current="date"` and its ring. */
-  today: Date;
+  /** Today, for `aria-current="date"` and its ring; null while it is not yet known, which marks no day. */
+  today: Date | null;
   /** The state of each day. */
   dayState: (cell: MonthCell) => DayState;
   /** A day was pressed. */
@@ -96,7 +96,7 @@ export function MonthGrid({
             if (hideOutside && !cell.inMonth)
               return <div key={formatDate(cell.date)} className={`${baseClass}__gridcell`} role="gridcell" />;
             const state = dayState(cell);
-            const isToday = isSameDay(cell.date, today);
+            const isToday = today !== null && isSameDay(cell.date, today);
             return (
               <div
                 key={formatDate(cell.date)}

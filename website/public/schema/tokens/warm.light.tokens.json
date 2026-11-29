@@ -699,12 +699,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.4549,
-          0.4353,
-          0.4235
+          0.4431,
+          0.4235,
+          0.4157
         ],
         "alpha": 1,
-        "hex": "#746f6c"
+        "hex": "#716c6a"
       }
     },
     "neutral-07": {
@@ -1962,7 +1962,7 @@
     },
     "action-primary-text-tertiary": {
       "$type": "color",
-      "$value": "{primitive.orange-08}"
+      "$value": "{primitive.orange-09}"
     },
     "ai-button-bg": {
       "$type": "color",
@@ -2430,7 +2430,7 @@
     },
     "input-border-selected": {
       "$type": "color",
-      "$value": "{primitive.orange-07}"
+      "$value": "{primitive.orange-08}"
     },
     "input-indicator-border": {
       "$type": "color",

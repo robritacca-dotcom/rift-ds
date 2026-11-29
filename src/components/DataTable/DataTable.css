@@ -170,7 +170,7 @@
    columns; the panel clips its own body instead. */
 .ds-data-table__grid--fixed
   .ds-table__body
-  .ds-table__cell:not(.ds-data-table__cell--pinned-edge, .ds-data-table__detail-cell),
+  .ds-table__cell:not(.ds-data-table__cell--pinned-edge, .ds-data-table__detail-cell, .ds-data-table__group-cell),
 .ds-data-table__grid--fixed .ds-data-table__cell--pinned-edge > .ds-table__cell-content {
   overflow: hidden;
 }
@@ -208,7 +208,7 @@
   --ds-dt-tint: var(--color-table-row-hover-bg);
 }
 
-.ds-table--striped .ds-table__body .ds-table__row:nth-child(even) > .ds-data-table__cell--pinned {
+.ds-table--striped .ds-table__body .ds-table__row:nth-child(even of :where(:not([data-group-row]))) > .ds-data-table__cell--pinned {
   --ds-dt-tint: var(--color-table-row-stripe-bg);
 }
 
@@ -1047,9 +1047,22 @@
 }
 
 /* The group's label runs past its first column over the empty cells beside
-   it, so a long value is never clipped to one column's width. */
+   it, so a long value is never clipped to one column's width: the cell is
+   left out of the fixed grid's clip above, and while the cell beside it is
+   empty the label keeps its full width rather than shrinking to an
+   ellipsis. A pinned group cell still clips (nothing may spill out from
+   under a pinned edge), and beside a group total the value gives way. */
 .ds-data-table__group-cell,
 .ds-data-table__group-cell > .ds-table__cell-content {
+  overflow: visible;
+}
+
+.ds-data-table__grid--fixed .ds-data-table__group-cell.ds-data-table__cell--pinned:not(.ds-data-table__cell--pinned-edge) {
+  overflow: hidden;
+}
+
+.ds-data-table__group-cell:not(.ds-data-table__cell--pinned):has(+ .ds-table__cell:empty) .ds-data-table__group-value {
+  flex-shrink: 0;
   overflow: visible;
 }
 
@@ -1398,6 +1411,17 @@
    table's body (an app shell's surface inside one, else the page), and paints the frameless line and tile over it instead of
    its own tint.
    ============================================ */
+
+/* A side with a pinned column takes no scroll cue: the fade would wash
+   the column that is holding still, and its scrolling-edge shadow already
+   says something is under it. */
+.ds-table__wrapper:has(> .ds-table > .ds-table__head .ds-data-table__cell--pinned-start) {
+  --ds-table-cue-start: 0px;
+}
+
+.ds-table__wrapper:has(> .ds-table > .ds-table__head .ds-data-table__cell--pinned-end) {
+  --ds-table-cue-end: 0px;
+}
 
 .ds-table__wrapper.ds-data-table__frame--frameless {
   margin-inline: calc(-1 * var(--padding-400));

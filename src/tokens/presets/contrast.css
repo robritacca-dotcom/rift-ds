@@ -184,7 +184,7 @@
     --color-action-primary-border: var(--primitive-blue-07);
     --color-action-primary-border-secondary: var(--primitive-blue-08);
     --color-action-primary-text-active: var(--primitive-blue-02);
-    --color-action-primary-text-tertiary: var(--primitive-blue-07);
+    --color-action-primary-text-tertiary: var(--primitive-blue-05);
     --color-ai-gradient-end: var(--primitive-blue-08);
     --color-bg-app-shell: var(--primitive-neutral-09);
     --color-bg-app-surface: var(--primitive-neutral-11);
@@ -194,7 +194,7 @@
     --color-brand-mark-end: var(--primitive-blue-04);
     --color-core-ui-secondary: var(--primitive-blue-09);
     --color-input-border-hover: var(--primitive-blue-08);
-    --color-input-border-selected: var(--primitive-blue-08);
+    --color-input-border-selected: var(--primitive-blue-06);
     --color-product-mark: var(--primitive-blue-05);
     --primitive-blue-00: #F9FAFF;
     --primitive-blue-01: #F1F4FF;
@@ -228,7 +228,7 @@
     --color-action-primary-text: var(--primitive-blue-02);
     --color-action-primary-text-active: var(--primitive-blue-02);
     --color-action-primary-text-secondary: var(--primitive-blue-10);
-    --color-action-primary-text-tertiary: var(--primitive-blue-07);
+    --color-action-primary-text-tertiary: var(--primitive-blue-05);
     --color-ai-gradient-end: var(--primitive-blue-08);
     --color-bg-app-shell: var(--primitive-neutral-09);
     --color-bg-app-surface: var(--primitive-neutral-11);
@@ -247,7 +247,7 @@
     --color-core-ui-primary: var(--primitive-blue-07);
     --color-core-ui-secondary: var(--primitive-blue-09);
     --color-input-border-hover: var(--primitive-blue-08);
-    --color-input-border-selected: var(--primitive-blue-08);
+    --color-input-border-selected: var(--primitive-blue-06);
     --color-product-mark: var(--primitive-blue-05);
   }
 }

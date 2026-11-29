@@ -4,6 +4,7 @@ import React from "react";
 import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
 import { Stat } from "rift-ds/components/Stat/Stat";
 import { COMPONENT_COUNT } from "rift-ds/components/registry";
+import { Panel } from "rift-ds/components/Panel/Panel";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import PageLinks from "../../../components/PageLinks/PageLinks";
 import styles from "./page.module.css";
@@ -76,12 +77,37 @@ export default function StatPage() {
         </div>
       </section>
 
+      {/* KPI tiles */}
+      <section className={styles.section}>
+        <SectionTitle title="KPI tiles" />
+        <p className={styles.introBody}>
+          A Stat has no surface of its own. On a dashboard, give each one a Panel:
+          a grid of tiles, one metric in each, with deltaPlacement=&quot;auto&quot; so a
+          tile restacks when it gets narrow. This is the arrangement the dashboard
+          block ships. The figures here are demo data.
+        </p>
+        <div className={styles.kpiGrid}>
+          <Panel>
+            <Stat value="1,284" label="Open tasks" trend="down" delta="-6.2%" deltaPlacement="auto" />
+          </Panel>
+          <Panel>
+            <Stat value="92%" label="On-time delivery" trend="up" delta="+3.1%" deltaPlacement="auto" />
+          </Panel>
+          <Panel>
+            <Stat value="$24,380" label="Revenue this week" trend="up" delta="+8.4%" deltaPlacement="auto" />
+          </Panel>
+          <Panel>
+            <Stat value="18" label="Active projects" trend="neutral" delta="No change" deltaPlacement="auto" />
+          </Panel>
+        </div>
+      </section>
+
       {/* Metrics band */}
       <section className={styles.section}>
         <SectionTitle title="Metrics band" />
         <p className={styles.introBody}>
-          The intended composition: a row of stats leading a report, replacing
-          numbers buried in body copy. The figures here are demo data.
+          Bare on the page, a row of stats leads a report, replacing numbers
+          buried in body copy. The figures here are demo data.
         </p>
         <div className={styles.variantRow}>
           <Stat value="~900%" label="Successful generations" trend="up" delta="clash visualisation" />

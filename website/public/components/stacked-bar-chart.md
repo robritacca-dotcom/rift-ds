@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { StackedBarChart } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { StackedBarChart } from 'rift-ds/components/Chart/StackedBarChart';`
 - Rendering: client component (declares 'use client')
-- Size: 2.2 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 2.3 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/stacked-bar-chart
 - Schema: https://rift-ds.com/schema/components/stacked-bar-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -25,6 +25,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | summaryItems | `ChartSummaryItem[]` | no |  | Summary stats displayed in the header |
 | height | `number` | no | `350` | Chart area height in pixels |
 | yAxisFormatter | `((value: number) => string)` | no |  | Y-axis tick formatter |
+| showLegend | `boolean` | no | `true` | Show the legend under a multi-series chart. On by default; a chart with one series never draws it. |
 | bare | `boolean` | no | `false` | Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface |
 | onActiveChange | `ChartActiveHandler` | no |  | Called when the active point changes: with the row of `data` under the pointer or the keyboard cursor and its index, and with `null, null` once neither is on the plot. For a headline figure that follows the cursor. |
 | className | `string` | no | `''` | Additional CSS classes on the wrapper |
@@ -41,7 +42,7 @@ The chart takes focus and the arrow keys step through its data points, which is 
 interface BarSeriesConfig {
   /** Key in data for this series */
   dataKey: string;
-  /** Display name (shown in tooltip & legend) */
+  /** Display name (shown in the tooltip and the legend) */
   label: string;
   /** Bar fill colour */
   color?: string;

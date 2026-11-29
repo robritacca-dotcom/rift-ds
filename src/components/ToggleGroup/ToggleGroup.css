@@ -8,13 +8,14 @@
 @layer rift.components {
 
 /* A control strip on the input radius, filled like SegmentedControl's
-   track, so the group reads as one control rather than a hairline. */
+   track, so the group reads as one control rather than a hairline. The
+   root never clips: the end items round their own outer corners instead,
+   so a focused item's ring can sit outside the strip. */
 .ds-toggle-group {
   display: inline-flex;
   border: var(--border-025) solid var(--color-bg-container-border);
   border-radius: var(--radius-300);
   background-color: var(--color-bg-container-primary);
-  overflow: hidden;
   /* The row height, border included (--control-height-*); the items fill it. */
   box-sizing: border-box;
   height: var(--control-height-default);
@@ -49,6 +50,31 @@
 
 .ds-toggle-group__item .material-symbols-rounded {
   --icon-size: var(--icon-size-500);
+}
+
+/* The end items follow the strip's curve, one hairline inside it. */
+.ds-toggle-group__item:first-child {
+  border-start-start-radius: calc(var(--radius-300) - var(--border-025));
+  border-end-start-radius: calc(var(--radius-300) - var(--border-025));
+}
+
+.ds-toggle-group__item:last-child {
+  border-start-end-radius: calc(var(--radius-300) - var(--border-025));
+  border-end-end-radius: calc(var(--radius-300) - var(--border-025));
+}
+
+/* ============================================
+   ITEM — FOCUS
+   The system ring, outside the item. The focused
+   item is lifted so a filled neighbour never
+   paints over the ring.
+   ============================================ */
+
+.ds-toggle-group__item:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: 2px;
 }
 
 /* ============================================

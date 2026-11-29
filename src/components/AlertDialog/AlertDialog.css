@@ -115,6 +115,20 @@
 }
 
 /* ============================================
+   BODY
+   What the decision needs between the words and
+   the actions: a confirm field, a checkbox. It
+   only stacks; the content brings its own type.
+   ============================================ */
+
+.ds-alert-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300); /* 12px */
+  min-width: 0;
+}
+
+/* ============================================
    ACTIONS
    ============================================ */
 

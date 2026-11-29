@@ -202,6 +202,49 @@ export const ErrorState: Story = {
   },
 };
 
+/**
+ * The newer error form: the message under the label, the helper text kept
+ * beside it, and the empty box drawn in the error colour.
+ */
+export const WithErrorText: Story = {
+  args: {
+    label: 'Accept the terms',
+    helperText: 'They were last updated in March.',
+    errorText: 'Accept the terms to continue.',
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const box = canvas.getByRole('checkbox', { name: 'Accept the terms' });
+    await expect(box).toHaveAttribute('aria-invalid', 'true');
+    await expect(box).toHaveAccessibleDescription(
+      'Accept the terms to continue. They were last updated in March.',
+    );
+    const mark = canvasElement.querySelector('.ds-checkbox__box') as HTMLElement;
+    const message = canvasElement.querySelector('.ds-checkbox__error') as HTMLElement;
+    await expect(getComputedStyle(mark).borderColor).toBe(getComputedStyle(message).color);
+  },
+};
+
+/** A group's error message sits under the group, and the helper keeps its place. */
+export const GroupWithErrorText: GroupStory = {
+  render: (args) => <CheckboxGroup {...args} />,
+  args: {
+    label: 'Notification channels',
+    helperText: 'We only send what you pick.',
+    errorText: 'Pick at least one channel.',
+    required: true,
+    items: [
+      { label: 'Email', value: 'email' },
+      { label: 'SMS', value: 'sms' },
+    ],
+    values: [],
+  },
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole('group', { name: /Notification channels/ });
+    await expect(group).toHaveAttribute('aria-invalid', 'true');
+    await expect(group).toHaveAccessibleDescription('Pick at least one channel. We only send what you pick.');
+  },
+};
+
 export const GroupWithHelper: GroupStory = {
   render: (args) => <CheckboxGroup {...args} />,
   args: {

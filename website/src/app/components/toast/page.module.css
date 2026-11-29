@@ -80,3 +80,11 @@
   }
   .dsContent { max-width: 100%; min-width: 0; }
 }
+
+.sectionBody {
+  margin: 0;
+  font-size: var(--font-paragraph-size);
+  font-weight: var(--font-paragraph-weight);
+  line-height: var(--font-paragraph-line-height);
+  color: var(--color-text-primary);
+}

@@ -26,8 +26,9 @@ import type { BreadcrumbItem } from 'rift-ds/components/Breadcrumb/Breadcrumb';
 import { NotificationCenter, NotificationItem } from 'rift-ds/components/NotificationCenter/NotificationCenter';
 import { PageHeader } from 'rift-ds/components/PageHeader/PageHeader';
 import { useColorMode } from 'rift-ds/components/ThemeToggle/useColorMode';
+import { useLinkComponent } from 'rift-ds/behaviors/LinkProvider';
 import { BREAKPOINT_MOBILE_PX, mediaBelow } from 'rift-ds/tokens/breakpoints';
-import { SHIPPED_THEMES, shippedThemeOptions } from 'rift-ds/tokens/values';
+import { SHIPPED_THEMES, shippedThemeFor, shippedThemeOptions } from 'rift-ds/tokens/values';
 // Every shipped theme, so a Theme pick applies; keep only yours once you choose.
 import 'rift-ds/tokens/presets/presets.css';
 import styles from './AppShell.module.css';
@@ -134,6 +135,12 @@ export const SETTINGS_SECTIONS = [
   { id: 'security', label: 'Security', group: 'Account', description: 'How you sign in, and where you are signed in now.' },
 ] as const;
 
+/** Moves the page to a settings section's hash and tells whoever follows it. */
+function openSection(id: string) {
+  window.history.pushState(null, '', `#${id}`);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+}
+
 /** The navigation, with the settings sections linked from wherever the reader is. */
 function navFor(activeKey: string): AppSidebarSection[] {
   // On the settings page a section is a jump within it; anywhere else it
@@ -152,8 +159,8 @@ function navFor(activeKey: string): AppSidebarSection[] {
               href: `${base}#${entry.id}`,
               // A router's link (Next.js's) moves a hash without the
               // hashchange event the settings page follows, so on that page
-              // the link sets the hash itself.
-              ...(base === '' ? { onClick: () => window.location.assign(`#${entry.id}`) } : {}),
+              // the link moves the hash and says so itself.
+              ...(base === '' ? { onClick: () => openSection(entry.id) } : {}),
             })),
           }
         : item,
@@ -163,7 +170,8 @@ function navFor(activeKey: string): AppSidebarSection[] {
 
 /**
  * Where the toolbar's links go: the notifications and settings blocks'
- * pages. Relative, so they resolve beside the page they are on: every block
+ * pages, which every block that writes this shell writes too, so both
+ * resolve from the first one you add. Relative, so they resolve beside the page they are on: every block
  * is a top-level route in your app (`notifications` from /dashboard is
  * /notifications), and the rift-ds docs preview finds its own copies the
  * same way. Make them absolute ('/notifications') if your pages nest.
@@ -210,6 +218,10 @@ export function AppShell({ activeKey, activeSubKey, breadcrumb, title, descripti
   const brand = useSyncExternalStore(subscribeRoot, readBrand, () => null);
   const dark = useSyncExternalStore(subscribeRoot, readDark, () => false);
   const [unread, setUnread] = useState<string[]>(['payment', 'approval']);
+  // PageHeader renders on the server too, so it takes its link as a prop
+  // rather than reading the provider: hand it the app's router link here,
+  // or every breadcrumb click reloads the page.
+  const linkComponent = useLinkComponent();
 
   // The sidebar's Appearance section: each row shows its current choice and
   // opens the choices in the sidebar's panel, where a pick applies at once.
@@ -218,7 +230,8 @@ export function AppShell({ activeKey, activeSubKey, breadcrumb, title, descripti
   // them.
   const modeNow = MODES.find((option) => option.value === mode) ?? MODES[0];
   const themes = shippedThemeOptions(dark ? 'dark' : 'light');
-  const themeNow = SHIPPED_THEMES.find((theme) => theme.brand === brand) ?? SHIPPED_THEMES[0];
+  // By id or by display name: `data-brand` takes either.
+  const themeNow = shippedThemeFor(brand) ?? SHIPPED_THEMES[0];
   const swatch = (color?: string) => <span className={styles.swatch} style={{ backgroundColor: color }} />;
   const layoutNow = LAYOUTS.find((option) => option.value === layout) ?? LAYOUTS[0];
   const widthNow = WIDTHS.find((option) => option.value === width) ?? WIDTHS[0];
@@ -338,7 +351,13 @@ export function AppShell({ activeKey, activeSubKey, breadcrumb, title, descripti
         />
       }
     >
-      <PageHeader breadcrumb={breadcrumb} title={title} description={description} actions={actions} />
+      <PageHeader
+        breadcrumb={breadcrumb}
+        title={title}
+        description={description}
+        actions={actions}
+        linkComponent={linkComponent}
+      />
       {children}
     </AppLayout>
   );

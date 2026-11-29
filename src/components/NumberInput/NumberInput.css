@@ -119,7 +119,9 @@
    ERROR STATE
    ============================================ */
 
+/* The hover rule above is more specific, so the error border names it too. */
 .ds-numberinput--error .ds-numberinput__shell,
+.ds-numberinput--error .ds-numberinput__shell:hover:not(:focus-within),
 .ds-numberinput--error .ds-numberinput__shell:focus-within {
   border-color: var(--color-status-error-border);
 }

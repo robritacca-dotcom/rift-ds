@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect } from 'storybook/test';
 import { Chip } from './Chip';
 
 const meta = {
@@ -28,9 +29,24 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 // Non-clickable label chip — the default
+/** The pixel height a control-height token resolves to, read off a probe. */
+const controlHeight = (token: string) => {
+  const probe = document.createElement('div');
+  probe.style.height = `var(${token})`;
+  document.body.append(probe);
+  const height = probe.getBoundingClientRect().height;
+  probe.remove();
+  return height;
+};
+
 export const Default: Story = {
   args: {
     label: 'Chip',
+  },
+  // The default chip is the compact control height, hairline included.
+  play: async ({ canvasElement }) => {
+    const chip = canvasElement.querySelector('.ds-chip')!;
+    await expect(chip.getBoundingClientRect().height).toBe(controlHeight('--control-height-compact'));
   },
 };
 
@@ -46,6 +62,11 @@ export const Large: Story = {
     label: 'Large',
     icon: 'bolt',
     size: 'large',
+  },
+  // The large chip is the default control height.
+  play: async ({ canvasElement }) => {
+    const chip = canvasElement.querySelector('.ds-chip')!;
+    await expect(chip.getBoundingClientRect().height).toBe(controlHeight('--control-height-default'));
   },
 };
 

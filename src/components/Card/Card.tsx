@@ -21,9 +21,16 @@ type CardOwnProps = {
   /** Additional CSS classes */
   className?: string;
 
-  // ── Case-study variant props ──────────────────────────────────────────────
-  /** Navigation href — renders the card as an <a> tag */
+  /**
+   * Where the card goes. With it the card renders as a link in either
+   * variant, through `linkComponent`: the default variant becomes a link
+   * named by its title and wears the interactive lift, and the case-study
+   * variant links its whole tile. A case-study card without it, or one
+   * marked `placeholder`, is a still tile that does not lift.
+   */
   href?: string;
+
+  // ── Case-study variant props ──────────────────────────────────────────────
   /** Cover image src */
   coverSrc?: string;
   /**
@@ -57,8 +64,8 @@ export interface CardProps
 /**
  * Card renders a preview tile, or a case-study tile when `variant="case-study"`.
  *
- * Renders a `<div>`, or an `<a>` in the case-study variant when `href` is
- * supplied. Forwards a ref to whichever element it renders and spreads
+ * Renders a `<div>`, or a link in either variant when `href` is supplied.
+ * Forwards a ref to whichever element it renders and spreads
  * unrecognised props onto it.
  */
 export const Card = React.forwardRef<HTMLDivElement | HTMLAnchorElement, CardProps>(
@@ -132,6 +139,8 @@ export const Card = React.forwardRef<HTMLDivElement | HTMLAnchorElement, CardPro
         'ds-card',
         'ds-card--case-study',
         placeholder ? 'ds-card--case-study--placeholder' : '',
+        // A card that goes nowhere stays still under the pointer.
+        !placeholder && !href ? 'ds-card--case-study--static' : '',
         className,
       ]
         .filter(Boolean)
@@ -165,9 +174,26 @@ export const Card = React.forwardRef<HTMLDivElement | HTMLAnchorElement, CardPro
 
     // ── Default variant ───────────────────────────────────────────────────────
     const baseClass = 'ds-card';
-    const classes = [baseClass, interactive ? `${baseClass}--interactive` : '', className]
+    const classes = [baseClass, interactive || href ? `${baseClass}--interactive` : '', className]
       .filter(Boolean)
       .join(' ');
+
+    // With an href the card is a link, never a button: the link's own
+    // activation does the work, and its text (the title) names it.
+    if (href) {
+      return (
+        <Link
+          {...(rest as React.ComponentPropsWithoutRef<'a'>)}
+          ref={ref as React.Ref<HTMLAnchorElement>}
+          href={href}
+          className={classes}
+          onClick={onClick as unknown as React.MouseEventHandler<HTMLAnchorElement>}
+        >
+          <div className={`${baseClass}__preview`}>{children}</div>
+          <h3 className={`${baseClass}__title`}>{title}</h3>
+        </Link>
+      );
+    }
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
       onKeyDown?.(e);

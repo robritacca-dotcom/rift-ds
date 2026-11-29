@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
 import { SelectionCard } from './SelectionCard';
+import { Badge } from '../Badge/Badge';
 
 const meta: Meta<typeof SelectionCard> = {
   title: 'Components/SelectionCard',
@@ -166,6 +167,69 @@ export const Toggle: Story = {
         label: 'Beta features',
         description: 'Get early access to experimental features.',
       },
+    ],
+  },
+};
+
+/* ============================================
+   RADIO KEYBOARD
+   ============================================ */
+
+/**
+ * In radio mode the cards are one tab stop. Tab lands on the chosen card,
+ * the arrow keys move to the next or previous card and choose it, skipping a
+ * disabled one, and Home and End reach the ends.
+ */
+export const RadioKeyboard: Story = {
+  args: {
+    mode: 'radio',
+    'aria-label': 'Region',
+    defaultValue: 'eu',
+    options: [
+      { value: 'us', label: 'United States', description: 'Hosted in Virginia.' },
+      { value: 'eu', label: 'Europe', description: 'Hosted in Frankfurt.' },
+      { value: 'in', label: 'India', description: 'Not open yet.', disabled: true },
+      { value: 'ap', label: 'Asia Pacific', description: 'Hosted in Singapore.' },
+    ],
+  },
+  play: async ({ canvas, userEvent }) => {
+    const card = (name: RegExp) => canvas.getByRole('radio', { name });
+    await userEvent.tab();
+    await expect(card(/Europe/)).toHaveFocus();
+    await expect(card(/United States/)).toHaveAttribute('tabindex', '-1');
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(card(/Asia Pacific/)).toHaveFocus();
+    await expect(card(/Asia Pacific/)).toHaveAttribute('aria-checked', 'true');
+    await expect(card(/Europe/)).toHaveAttribute('aria-checked', 'false');
+    await userEvent.keyboard('{ArrowUp}');
+    await expect(card(/Europe/)).toHaveFocus();
+    await userEvent.keyboard('{Home}');
+    await expect(card(/United States/)).toHaveAttribute('aria-checked', 'true');
+    await userEvent.keyboard('{End}');
+    await expect(card(/Asia Pacific/)).toHaveFocus();
+  },
+};
+
+/* ============================================
+   RICH OPTIONS
+   ============================================ */
+
+/** A plan picker: `meta` carries each plan's price at the end of the label's line, and `badge` marks the current plan. */
+export const RichOptions: Story = {
+  args: {
+    mode: 'radio',
+    'aria-label': 'Plan',
+    defaultValue: 'team',
+    options: [
+      { value: 'solo', label: 'Solo', description: 'One seat, three projects.', meta: '$0' },
+      {
+        value: 'team',
+        label: 'Team',
+        description: 'Ten seats, unlimited projects.',
+        meta: '$24 a month',
+        badge: <Badge variant="info" label="Current" />,
+      },
+      { value: 'scale', label: 'Scale', description: 'Unlimited seats and audit logs.', meta: '$96 a month' },
     ],
   },
 };

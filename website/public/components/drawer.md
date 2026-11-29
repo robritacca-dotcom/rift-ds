@@ -29,6 +29,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | modal | `boolean` | no | `true` | Whether the drawer takes over the page. `true` (the default) draws the scrim, traps focus, locks scroll and makes the page behind inert. `false` leaves the page live beside the panel, for a detail view that follows a list: no scrim, no trap, and a press outside never closes it. Focus still moves into the panel on open; on close it returns to the opener only if it is still inside the panel. |
 | layout | `"floating" \| "flush"` | no | `'flush'` | How the panel meets the edge. `flush` (the default) runs to the edge with a hairline on the side facing the page; `floating` holds the panel off every edge as a raised, rounded card. |
 | closeLabel | `string` | no | `'Close drawer'` | Accessible name of the close button. |
+| initialFocus | `RefObject<HTMLElement \| null>` | no |  | The element that takes focus when the panel opens: a ref to a field or button inside it. Without one, a child that focused itself on mount (`autoFocus`, when the drawer is mounted already open) keeps focus, and otherwise focus lands on the first control, which is the close button. The drawer stays mounted while closed, so `autoFocus` alone cannot move focus on a later open; pass this ref for that. |
 | className | `string` | no | `''` | Additional CSS classes — applied to the portal container, not the panel |
 
 ## Keyboard
@@ -44,4 +45,4 @@ The modal drawer, the default follows the WAI-ARIA dialog pattern (https://www.w
 | Shift + Tab | Moves to the previous control inside, and from the first to the last. |
 | Escape | Closes it and returns focus to what opened it. |
 
-Types from other packages: `ReactNode` (react).
+Types from other packages: `HTMLElement` (typescript), `ReactNode` (react), `RefObject` (react).

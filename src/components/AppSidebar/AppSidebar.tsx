@@ -356,6 +356,7 @@ function isCount(badge: string | number) {
    INLINE LOGO SVG
    ============================================ */
 function DefaultLogo() {
+  const gradientId = `ds-app-sidebar-mark-${useId().replace(/:/g, '')}`;
   return (
     <svg
       width="24"
@@ -364,16 +365,24 @@ function DefaultLogo() {
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      {/* The brand mark (a stem between two arms that break away at 45°)
-          in currentColor, so it follows the sidebar's own text colour
-          through both themes. Hand-mirrored from
-          website/src/config/brand-mark.ts; the library cannot import from
-          the website, so a change there moves here. */}
+      {/* The brand mark (a stem between two arms that break away at 45°),
+          filled with the logo's own roles: --color-brand-mark running into
+          --color-brand-mark-end, top to bottom. Both follow the action
+          colour unless a theme gives the logo a tone of its own, so a
+          theme's logo colour shows here with no app code. Hand-mirrored
+          from website/src/config/brand-mark.ts; the library cannot import
+          from the website, so a change there moves here. */}
+      <defs>
+        <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="0" y1="5" x2="0" y2="91">
+          <stop offset="0" className="ds-app-sidebar__mark-start" />
+          <stop offset="1" className="ds-app-sidebar__mark-end" />
+        </linearGradient>
+      </defs>
       <path
         d="M20.5 31L31.5 25L31.5 50.28L17.78 64L2.22 64L20.5 45.72ZM64.5 31L75.5 25L75.5 45.72L93.78 64L78.22 64L64.5 50.28Z"
-        fill="currentColor"
+        fill={`url(#${gradientId})`}
       />
-      <path d="M42 11L54 5L54 85L42 91Z" fill="currentColor" />
+      <path d="M42 11L54 5L54 85L42 91Z" fill={`url(#${gradientId})`} />
     </svg>
   );
 }

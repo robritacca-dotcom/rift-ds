@@ -62,6 +62,15 @@ type DrawerOwnProps = {
   layout?: 'flush' | 'floating';
   /** Accessible name of the close button. */
   closeLabel?: string;
+  /**
+   * The element that takes focus when the panel opens: a ref to a field or
+   * button inside it. Without one, a child that focused itself on mount
+   * (`autoFocus`, when the drawer is mounted already open) keeps focus, and
+   * otherwise focus lands on the first control, which is the close button.
+   * The drawer stays mounted while closed, so `autoFocus` alone cannot move
+   * focus on a later open; pass this ref for that.
+   */
+  initialFocus?: React.RefObject<HTMLElement | null>;
   /** Additional CSS classes — applied to the portal container, not the panel */
   className?: string;
 };
@@ -97,6 +106,7 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
       modal = true,
       layout = 'flush',
       closeLabel = 'Close drawer',
+      initialFocus,
       className = '',
       ...rest
     },
@@ -129,8 +139,17 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
       passive: !modal,
       getElements: modal ? undefined : () => [panelRef.current],
     });
+    // Where focus lands on open: the host's ref, else a child that focused
+    // itself on mount (autoFocus), else the scope's own default.
+    const resolveInitialFocus = () => {
+      if (initialFocus?.current) return initialFocus.current;
+      const active = document.activeElement;
+      const panel = panelRef.current;
+      return active instanceof HTMLElement && panel && panel !== active && panel.contains(active) ? active : null;
+    };
     useFocusScope(panelRef, {
       active: open,
+      initialFocus: resolveInitialFocus,
       trap: modal,
       inertOutside: modal,
       // The page stays live beside a non-modal drawer, so by the time it

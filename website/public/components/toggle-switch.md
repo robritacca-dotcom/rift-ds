@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { ToggleSwitch } from 'rift-ds';`
 - Deep import: `import { ToggleSwitch } from 'rift-ds/components/ToggleSwitch/ToggleSwitch';`
 - Rendering: client component (declares 'use client')
-- Size: 2.1 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 2.2 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/toggle-switch
 - Schema: https://rift-ds.com/schema/components/toggle-switch.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

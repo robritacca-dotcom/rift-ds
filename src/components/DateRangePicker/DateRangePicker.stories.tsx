@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent } from 'storybook/test';
 import { DateRangePicker } from './DateRangePicker';
+import { Button } from '../Button/Button';
+import { Popover } from '../Popover/Popover';
 
 const meta = {
   title: 'Components/DateRangePicker',
@@ -102,4 +104,41 @@ export const Compact: Story = {
 
 export const Disabled: Story = {
   args: { disabled: true },
+};
+
+/**
+ * `today` pins the date the calendar treats as today, for a demo, a test or
+ * a server render: the ring sits on it and, with no range, its month leads.
+ */
+export const FixedToday: Story = {
+  args: {
+    defaultValue: { start: null, end: null },
+    today: new Date(2026, 4, 14),
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole('grid', { name: 'May 2026' })).toBeInTheDocument();
+    await expect(canvas.getByRole('grid', { name: 'June 2026' })).toBeInTheDocument();
+    const current = canvasElement.querySelectorAll('[aria-current="date"]');
+    await expect(current).toHaveLength(1);
+    await expect(current[0]).toHaveAttribute('data-date', '2026-05-14');
+    await expect(current[0]).toHaveClass('ds-date-picker__cell--today');
+  },
+};
+
+/** `bare` drops the picker's own frame, so inside a Popover there is one frame, the Popover's. */
+export const BareInPopover: Story = {
+  args: {
+    bare: true,
+    today: new Date(2026, 10, 5),
+  },
+  render: (args) => (
+    <Popover defaultOpen aria-label="Choose a date range" content={<DateRangePicker {...args} />}>
+      <Button variant="secondary">3 Nov to 12 Nov 2026</Button>
+    </Popover>
+  ),
+  play: async ({ canvasElement }) => {
+    const picker = canvasElement.ownerDocument.querySelector('.ds-date-range-picker');
+    await expect(picker).toHaveClass('ds-date-picker--bare');
+    await expect(getComputedStyle(picker as Element).borderTopWidth).toBe('0px');
+  },
 };

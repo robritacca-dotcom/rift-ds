@@ -110,7 +110,7 @@
     --color-action-primary-text: var(--primitive-green-11);
     --color-action-primary-text-active: var(--primitive-green-11);
     --color-action-primary-text-secondary: var(--primitive-green-10);
-    --color-action-primary-text-tertiary: var(--primitive-green-08);
+    --color-action-primary-text-tertiary: var(--primitive-green-09);
     --color-ai-gradient-end: var(--primitive-green-09);
     --color-ai-gradient-mid: var(--primitive-green-07);
     --color-ai-gradient-start: var(--primitive-green-03);
@@ -129,7 +129,7 @@
     --color-core-ui-primary: var(--primitive-green-07);
     --color-core-ui-secondary: var(--primitive-green-10);
     --color-input-border-hover: var(--primitive-green-08);
-    --color-input-border-selected: var(--primitive-green-07);
+    --color-input-border-selected: var(--primitive-green-09);
     --font-family-primary: 'IBM Plex Mono', monospace;
     --motion-duration-base: 160ms;
     --motion-duration-deliberate: 320ms;
@@ -164,7 +164,7 @@
     --primitive-neutral-03-a80: rgba(181, 189, 187, 0.8);
     --primitive-neutral-04: #9CA4A2;
     --primitive-neutral-05: #838B89;
-    --primitive-neutral-06: #69716F;
+    --primitive-neutral-06: #686F6E;
     --primitive-neutral-07: #2E3734;
     --primitive-neutral-07-a80: rgba(46, 55, 52, 0.8);
     --primitive-neutral-08: #222A28;
@@ -266,6 +266,7 @@
     --primitive-neutral-01-a01: rgba(232, 240, 238, 0.01);
     --primitive-neutral-01-a60: rgba(232, 240, 238, 0.6);
     --primitive-neutral-01-a82: rgba(232, 240, 238, 0.82);
+    --primitive-neutral-06: #69716F;
   }
 
   html[data-brand="terminal"] [data-theme="dark"] {

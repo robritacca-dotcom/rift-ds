@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { Table } from 'rift-ds';`
 - Deep import: `import { Table } from 'rift-ds/components/Table/Table';`
 - Rendering: server-renderable (no 'use client')
-- Size: 1.3 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/table
 - Schema: https://rift-ds.com/schema/components/table.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

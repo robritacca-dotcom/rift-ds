@@ -211,6 +211,21 @@ export const ClearableSearch: Story = {
   },
 };
 
+/** An invalid field keeps its error border under the pointer: hover never repaints it. */
+export const ErrorOnHover: Story = {
+  args: {
+    label: 'Email',
+    defaultValue: 'sam@',
+    errorText: 'Enter an email address like name@example.com.',
+  },
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole('textbox', { name: 'Email' });
+    const atRest = getComputedStyle(input).borderColor;
+    await userEvent.hover(input);
+    await expect(getComputedStyle(input).borderColor).toBe(atRest);
+  },
+};
+
 /** The newer error form: the message under the field, the helper text kept beside it. */
 export const WithErrorText: Story = {
   args: {

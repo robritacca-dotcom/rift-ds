@@ -25,7 +25,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | children | `ReactNode` | no |  | Preview content rendered inside the card (default variant only) |
 | interactive | `boolean` | no | `false` | Whether the card is interactive (hoverable) |
 | className | `string` | no | `''` | Additional CSS classes |
-| href | `string` | no |  | Navigation href — renders the card as an <a> tag |
+| href | `string` | no |  | Where the card goes. With it the card renders as a link in either variant, through `linkComponent`: the default variant becomes a link named by its title and wears the interactive lift, and the case-study variant links its whole tile. A case-study card without it, or one marked `placeholder`, is a still tile that does not lift. |
 | coverSrc | `string` | no |  | Cover image src |
 | cover | `ReactNode` | no |  | Cover content rendered in place of the image — for a cover that is drawn rather than photographed (an SVG, a chart, a live preview). Takes precedence over `coverSrc`, and fills the same fixed-ratio slot. |
 | coverAlt | `string` | no |  | Cover image alt text |

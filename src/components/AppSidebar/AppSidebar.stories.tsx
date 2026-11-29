@@ -118,6 +118,42 @@ export const Expanded: Story = {
 };
 
 /**
+ * The built-in mark wears the logo's own roles, so a theme that gives the
+ * logo a tone apart from the action colour recolours it with no app code.
+ * Here the two roles are set on a wrapper, as a theme sets them on the root.
+ */
+export const BrandMarkTone: Story = {
+  args: {
+    defaultExpanded: true,
+  },
+  decorators: [
+    (Story) => (
+      <div
+        data-testid="brand-tone"
+        style={
+          {
+            '--color-brand-mark': 'var(--color-status-info-border)',
+            '--color-brand-mark-end': 'var(--color-status-info-text)',
+          } as React.CSSProperties
+        }
+      >
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const [start, end] = Array.from(canvasElement.querySelectorAll('.ds-app-sidebar__logo-icon stop'));
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--color-status-info-border)';
+    canvasElement.querySelector('[data-testid="brand-tone"]')!.append(probe);
+    const expected = getComputedStyle(probe).color;
+    probe.remove();
+    await expect(getComputedStyle(start).stopColor).toBe(expected);
+    await expect(getComputedStyle(end).stopColor).not.toBe(expected);
+  },
+};
+
+/**
  * Below the mobile breakpoint the rail is a modal drawer. From the keyboard:
  * the trigger opens it and focus moves inside, Tab and Shift+Tab stay inside
  * it, and Escape closes it with focus back on the trigger.

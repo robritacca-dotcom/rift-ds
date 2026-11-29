@@ -256,12 +256,11 @@
     --color-action-primary-border-secondary: var(--primitive-purple-08);
     --color-action-primary-text: var(--primitive-neutral-00);
     --color-action-primary-text-active: var(--primitive-neutral-00);
-    --color-action-primary-text-tertiary: var(--primitive-purple-07);
+    --color-action-primary-text-tertiary: var(--primitive-purple-05);
     --color-brand-mark: var(--primitive-purple-04);
     --color-brand-mark-end: var(--primitive-purple-03);
     --color-core-ui-secondary: var(--primitive-purple-09);
     --color-input-border-hover: var(--primitive-purple-08);
-    --color-input-border-selected: var(--primitive-purple-08);
     --color-product-mark: var(--primitive-purple-04);
     --primitive-neutral-00: #FAF6FE;
     --primitive-neutral-00-a01: rgba(250, 246, 254, 0.01);
@@ -298,7 +297,7 @@
     --color-action-primary-text: var(--primitive-neutral-00);
     --color-action-primary-text-active: var(--primitive-neutral-00);
     --color-action-primary-text-secondary: var(--primitive-purple-10);
-    --color-action-primary-text-tertiary: var(--primitive-purple-07);
+    --color-action-primary-text-tertiary: var(--primitive-purple-05);
     --color-ai-gradient-end: var(--primitive-purple-09);
     --color-ai-gradient-mid: var(--primitive-purple-07);
     --color-ai-gradient-start: var(--primitive-purple-03);
@@ -321,7 +320,7 @@
     --color-core-ui-primary: var(--primitive-purple-07);
     --color-core-ui-secondary: var(--primitive-purple-09);
     --color-input-border-hover: var(--primitive-purple-08);
-    --color-input-border-selected: var(--primitive-purple-08);
+    --color-input-border-selected: var(--primitive-purple-07);
     --color-product-mark: var(--primitive-purple-04);
     --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
     --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);

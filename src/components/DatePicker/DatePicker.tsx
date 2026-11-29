@@ -6,6 +6,7 @@ import '../../fonts/material-symbols.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { isEnglish, rotateWeek, weekStartOf, weekdayHeadersIn, weekdayNamesIn, type Weekday } from '../../behaviors/locale';
 import { MonthGrid } from './MonthGrid';
+import { PLACEHOLDER_MONTH, useToday } from './today';
 import {
   EN_DAYS,
   dayLabelIn,
@@ -76,6 +77,19 @@ type DatePickerOwnProps = {
    * `de-DE`.
    */
   weekStartsOn?: Weekday;
+  /**
+   * The date the calendar treats as today: it carries the today ring and
+   * picks the month shown first when no `value` is set. Pass it to pin today
+   * for a demo, a test, a time zone the device is not in, or a server render.
+   * Unset, today is the device's date, read in the browser only: a server
+   * render reads no clock and draws no today ring, and the browser adds it.
+   */
+  today?: Date;
+  /**
+   * Drops the picker's own frame (border, fill, radius and padding), for a
+   * surface that already draws one: a Popover, a Panel, a Dialog.
+   */
+  bare?: boolean;
   /** Additional CSS classes */
   className?: string;
 };
@@ -115,6 +129,8 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       weekdayNames,
       locale: localeProp,
       weekStartsOn,
+      today: todayProp,
+      bare = false,
       className = '',
       ...rest
     },
@@ -137,14 +153,23 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       weekStart,
     );
 
-    const today = useMemo(() => new Date(), []);
-    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const [viewMonth, setViewMonth] = useState(
-      selectedDate ? selectedDate.getMonth() : today.getMonth(),
-    );
-    const [viewYear, setViewYear] = useState(
-      selectedDate ? selectedDate.getFullYear() : today.getFullYear(),
-    );
+    // Today is the `today` prop, else the device's date read in the browser:
+    // a render never reads the clock, so a prerender has nothing unstable
+    // in it and the server and the browser draw the same first paint.
+    const today = useToday(todayProp);
+    const todayStart = today
+      ? new Date(today.getFullYear(), today.getMonth(), today.getDate())
+      : null;
+    // The month in view is the picker's own once the reader has turned the
+    // page; until then it follows the selected day, else today. With neither
+    // (no `value`, no `today`, not yet mounted) the calendar holds its place
+    // with a hidden month, so nothing wrong is ever shown.
+    const [turned, setTurned] = useState<{ month: number; year: number } | null>(null);
+    const anchor = selectedDate ?? today;
+    const pending = turned === null && anchor === null;
+    const viewMonth = turned?.month ?? anchor?.getMonth() ?? PLACEHOLDER_MONTH.getMonth();
+    const viewYear = turned?.year ?? anchor?.getFullYear() ?? PLACEHOLDER_MONTH.getFullYear();
+    const setView = (month: number, year: number) => setTurned({ month, year });
     // The day that last held focus in the grid: the roving tab stop returns
     // to it while its month is in view.
     const [focusedDate, setFocusedDate] = useState<Date | null>(null);
@@ -168,6 +193,8 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       baseClass,
       `${baseClass}--${size}`,
       disabled ? `${baseClass}--disabled` : '',
+      bare ? `${baseClass}--bare` : '',
+      pending ? `${baseClass}--pending` : '',
       className,
     ]
       .filter(Boolean)
@@ -176,21 +203,13 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
 
     const goToPrevMonth = () => {
-      if (viewMonth === 0) {
-        setViewMonth(11);
-        setViewYear(viewYear - 1);
-      } else {
-        setViewMonth(viewMonth - 1);
-      }
+      if (viewMonth === 0) setView(11, viewYear - 1);
+      else setView(viewMonth - 1, viewYear);
     };
 
     const goToNextMonth = () => {
-      if (viewMonth === 11) {
-        setViewMonth(0);
-        setViewYear(viewYear + 1);
-      } else {
-        setViewMonth(viewMonth + 1);
-      }
+      if (viewMonth === 11) setView(0, viewYear + 1);
+      else setView(viewMonth + 1, viewYear);
     };
 
     const isDateDisabled = (date: Date): boolean => {
@@ -206,10 +225,7 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
 
     /** Moves focus to a day, turning the page first when it lies outside the month in view. */
     const moveFocusTo = (date: Date) => {
-      if (!isInView(date)) {
-        setViewMonth(date.getMonth());
-        setViewYear(date.getFullYear());
-      }
+      if (!isInView(date)) setView(date.getMonth(), date.getFullYear());
       setFocusedDate(date);
       pendingFocus.current = true;
     };
@@ -249,7 +265,7 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       [focusedDate, selectedDate, todayStart].find(
         (date): date is Date => date !== null && isInView(date) && !isDateDisabled(date),
       ) ?? null;
-    for (let d = 1; !tabStop && d <= daysInMonth; d++) {
+    for (let d = 1; !pending && !tabStop && d <= daysInMonth; d++) {
       const date = new Date(viewYear, viewMonth, d);
       if (!isDateDisabled(date)) tabStop = date;
     }
@@ -284,10 +300,12 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           render, so when prev/next replaces its text the change is spoken.
           The visible month-year span cannot do this job — it re-renders as
           part of the same header, and live regions that appear with their
-          text are unreliable.
+          text are unreliable. It is empty until the reader first turns the
+          page: the month the picker opens on is read from the heading, and
+          one resolved after mount must not be announced as a change.
         */}
         <span aria-live="polite" style={visuallyHidden}>
-          {monthTitle}
+          {turned ? monthTitle : ''}
         </span>
 
         <MonthGrid
@@ -303,7 +321,7 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           today={today}
           dayState={(cell) => {
             const isSelected = Boolean(selectedDate && isSameDay(cell.date, selectedDate));
-            const isToday = isSameDay(cell.date, today);
+            const isToday = today !== null && isSameDay(cell.date, today);
             return {
               className: [
                 !cell.inMonth ? `${baseClass}__cell--outside` : '',

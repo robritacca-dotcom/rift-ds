@@ -75,7 +75,14 @@ export interface DataTableColumn<R extends DataTableRow = DataTableRow> {
   header: React.ReactNode;
   /** Whether clicking this header sorts by the column. */
   sortable?: boolean;
-  /** Optional column width (CSS value like '200px', '30%', 'auto'). */
+  /**
+   * The column's width, as any CSS width: `'200px'`, `'12rem'`, `'30%'`,
+   * `'auto'`. A table with a resizable or pinned column works in pixels: a
+   * pixel or rem width is taken as written, and any other value is laid out
+   * by the browser once and measured, so a percentage holds the share it had
+   * on that first layout. Either way the column is never narrower than its
+   * header's controls need (`minWidth` sets that floor yourself).
+   */
   width?: string;
   /** Text alignment for cells in this column. `start` and `end` follow the reading direction (a typed column defaults to its type's: `end` for numbers, money and progress, `start` for text); `left` and `right` are screen sides. */
   align?: 'start' | 'center' | 'end' | 'left' | 'right';
@@ -719,7 +726,14 @@ type DataTableOwnProps<R extends DataTableRow = DataTableRow> = {
   searchable?: boolean;
   /** Placeholder for the search field. */
   searchPlaceholder?: string;
-  /** Slot beside the search field for consumer-owned filter controls. */
+  /**
+   * The table's own control bar, drawn in the frame's head beside the
+   * search field. Pass `<TableToolbar />` for the standard one (search,
+   * filters as chips, the Columns panel, the density switch and the result
+   * count, reading and setting this table's state with no props), so the
+   * controls sit in the table rather than in a row above it; any other node
+   * is a slot for controls of your own.
+   */
   toolbar?: React.ReactNode;
   /**
    * The table's density, and the controls' with it: `default` rows with the
@@ -1658,6 +1672,13 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     tableEl.querySelectorAll<HTMLElement>('thead th[data-col]').forEach((th) => {
       const key = th.dataset.col!;
       if (next[key] !== undefined || declaredPixels(byKey.get(key)?.width) !== undefined) return;
+      // A rem width is as exact as a pixel one once the root size is known,
+      // which it is here and not during render (the server has no document).
+      const rems = byKey.get(key)?.width?.trim().match(/^(\d+(?:\.\d+)?)rem$/);
+      if (rems) {
+        next[key] = Math.round(Number(rems[1]) * parseFloat(getComputedStyle(document.documentElement).fontSize));
+        return;
+      }
       const natural = Math.round(th.getBoundingClientRect().width);
       const truncates = (byKey.get(key)?.cellText ?? cellText) === 'truncate';
       next[key] = truncates ? Math.min(natural, TRUNCATE_START_WIDTH) : natural;

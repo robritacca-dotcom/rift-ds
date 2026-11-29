@@ -69,6 +69,7 @@ import {
   aiGradientTonalOverrides,
   advancedColorOverrides,
   tierToneOverrides,
+  textContrastRepairs,
   nearestRampFor,
   shippedNeutralHex,
   CHROMATIC_RAMPS,
@@ -1140,6 +1141,15 @@ export default function PlaygroundPage() {
         merged,
         theme === "dark" ? "dark" : "light"
       )
+    );
+    /* And the composer's closing pass: quiet text and link text held to
+       the text minimum on the greys and ramps as they finally stand. */
+    Object.assign(
+      merged,
+      textContrastRepairs(merged, theme === "dark" ? "dark" : "light", {
+        ...presetExtras.extraOverrides,
+        ...(theme === "dark" ? presetExtras.extraOverridesDark : undefined),
+      })
     );
     return merged;
   }, [actionPlan, theme, tintOn, tintSeed, tintStrength, radiusScale, pill, density, typeScale, motionScale, elevation, displayWeight, headingWeight, bodyWeight, tracking, iconWeight, iconFill, logoTone, logoEndTone, displayTone, headingTone, textTone, accents, presetExtras, advColors]);

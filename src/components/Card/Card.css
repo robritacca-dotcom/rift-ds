@@ -106,6 +106,17 @@
   box-shadow: none;
 }
 
+/* A case-study card with no href goes nowhere, so it does not lift or
+   offer a pointer; it keeps its full colour, unlike a placeholder. */
+.ds-card--case-study--static {
+  cursor: default;
+}
+
+.ds-card--case-study--static:hover {
+  transform: none;
+  box-shadow: none;
+}
+
 .ds-card--case-study__cover-wrap {
   width: 100%;
   aspect-ratio: 940 / 480;

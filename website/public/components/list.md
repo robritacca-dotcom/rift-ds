@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { List } from 'rift-ds';`
 - Deep import: `import { List } from 'rift-ds/components/List/List';`
 - Rendering: server-renderable (no 'use client')
-- Size: 2.4 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 2.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/list
 - Schema: https://rift-ds.com/schema/components/list.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

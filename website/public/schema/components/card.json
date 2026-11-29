@@ -63,7 +63,7 @@
           "type": "string",
           "typeKind": "primitive",
           "required": false,
-          "description": "Navigation href — renders the card as an <a> tag"
+          "description": "Where the card goes. With it the card renders as a link in either\nvariant, through `linkComponent`: the default variant becomes a link\nnamed by its title and wears the interactive lift, and the case-study\nvariant links its whole tile. A case-study card without it, or one\nmarked `placeholder`, is a still tile that does not lift."
         },
         {
           "name": "coverSrc",
@@ -152,7 +152,7 @@
     "by": "none"
   },
   "size": {
-    "gzip": 796
+    "gzip": 825
   },
   "alternatives": [
     {

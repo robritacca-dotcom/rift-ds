@@ -31,8 +31,9 @@
      shell sets both; a rail standing alone takes the same look. */
   background-color: var(--ds-shell-rail-bg, var(--color-bg-app-shell));
   border-inline-end: var(--border-025) solid var(--ds-shell-rail-divider, var(--color-bg-container-border));
-  /* The logo mark draws in currentColor; without a colour of its own the
-     rail inherited the host's, and the mark vanished on a dark host. */
+  /* A logo a host passes may draw in currentColor; without a colour of its
+     own the rail inherited the host's, and the mark vanished on a dark
+     host. The built-in mark wears the brand mark roles instead (below). */
   color: var(--color-text-primary);
   overflow: hidden;
   transition: width var(--motion-duration-slow) var(--motion-ease-emphasized);
@@ -185,6 +186,16 @@
   width: 24px;
   height: 24px;
   flex-shrink: 0;
+}
+
+/* The built-in mark's gradient: the logo's own roles, which follow the
+   action colour until a theme gives the logo a tone apart from it. */
+.ds-app-sidebar__mark-start {
+  stop-color: var(--color-brand-mark);
+}
+
+.ds-app-sidebar__mark-end {
+  stop-color: var(--color-brand-mark-end);
 }
 
 .ds-app-sidebar__logo-text {

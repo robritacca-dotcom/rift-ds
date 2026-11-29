@@ -11,6 +11,7 @@
 import { useState } from 'react';
 import { Badge } from 'rift-ds/components/Badge/Badge';
 import { Button } from 'rift-ds/components/Button/Button';
+import { CheckIcon } from 'rift-ds/components/Checkbox/Checkbox';
 import { Grid } from 'rift-ds/components/Grid/Grid';
 import { Heading } from 'rift-ds/components/Heading/Heading';
 import { Icon } from 'rift-ds/components/Icon/Icon';
@@ -70,7 +71,13 @@ const PLANS: Plan[] = [
   },
 ];
 
-const yes = <Icon name="check" size="500" label="Included" />;
+/* "Included" is drawn one way on the page: the tick a plan's feature list
+   wears in its card, at the same size and in the same colour. */
+const yes = (
+  <span className={styles.included} role="img" aria-label="Included">
+    <CheckIcon className={styles.tick} />
+  </span>
+);
 const no = <Icon name="remove" size="500" tone="neutral" label="Not included" />;
 
 const COMPARE_COLUMNS: TableColumn[] = [

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, waitFor } from 'storybook/test';
 import { LineChart } from './LineChart';
 
 const monthlyData = [
@@ -59,5 +60,27 @@ export const WithSummary: Story = {
       { label: 'Total', value: '2,450' },
       { label: 'Avg', value: 408 },
     ],
+  },
+};
+
+/** A chart with more than one line draws its legend by default, so the lines are keyed without any other work. */
+export const Legend: Story = {
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('.recharts-legend-item')).toHaveLength(2));
+  },
+};
+
+/** `showLegend={false}` leaves the key to the header: a summary item that names a series through `seriesKey` carries that line's colour. */
+export const SummaryKeyedToSeries: Story = {
+  args: {
+    showLegend: false,
+    summaryItems: [
+      { label: 'Desktop', value: 1224, seriesKey: 'desktop' },
+      { label: 'Mobile', value: 860, seriesKey: 'mobile' },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelectorAll('.ds-chart__summary-swatch')).toHaveLength(2);
+    await expect(canvasElement.querySelector('.recharts-legend-item')).toBeNull();
   },
 };

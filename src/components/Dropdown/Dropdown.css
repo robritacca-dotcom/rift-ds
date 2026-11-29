@@ -282,7 +282,9 @@
    ERROR STATE
    ============================================ */
 
-.ds-dropdown--error .ds-dropdown__trigger {
+/* The hover rule above is more specific, so the error border names it too. */
+.ds-dropdown--error .ds-dropdown__trigger,
+.ds-dropdown--error .ds-dropdown__trigger:hover:not(:focus-visible) {
   border-color: var(--color-status-error-border);
 }
 

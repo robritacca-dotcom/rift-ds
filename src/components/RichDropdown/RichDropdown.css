@@ -222,7 +222,9 @@
    ERROR STATE
    ============================================ */
 
-.ds-rich-dropdown--error .ds-rich-dropdown__trigger {
+/* The hover rule above is more specific, so the error border names it too. */
+.ds-rich-dropdown--error .ds-rich-dropdown__trigger,
+.ds-rich-dropdown--error .ds-rich-dropdown__trigger:hover:not(:focus-visible) {
   border-color: var(--color-status-error-border);
 }
 

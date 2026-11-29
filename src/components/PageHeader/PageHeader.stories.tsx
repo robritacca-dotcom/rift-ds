@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
 import { PageHeader } from './PageHeader';
 import { Button } from '../Button/Button';
+import { IconButton } from '../IconButton/IconButton';
+import { Tooltip } from '../Tooltip/Tooltip';
 
 const meta = {
   title: 'Components/PageHeader',
@@ -54,6 +56,32 @@ export const Narrow: Story = {
     const text = canvasElement.querySelector('.ds-page-header__text')!.getBoundingClientRect();
     const actions = canvasElement.querySelector('.ds-page-header__actions')!.getBoundingClientRect();
     await expect(actions.top).toBeGreaterThanOrEqual(text.bottom - 1);
+  },
+};
+
+/**
+ * Narrow, with actions of mixed kinds: a button inside a Tooltip fills the
+ * share its wrapper takes, and an icon-only action keeps its own box.
+ */
+export const NarrowMixedActions: Story = {
+  args: {
+    actions: (
+      <>
+        <Tooltip content="Download every project as a spreadsheet">
+          <Button label="Export" variant="secondary" />
+        </Tooltip>
+        <Button label="New project" iconLeft="add" />
+        <IconButton icon="more_horiz" label="More actions" />
+      </>
+    ),
+  },
+  decorators: Narrow.decorators,
+  play: async ({ canvas, canvasElement }) => {
+    const exportButton = canvas.getByRole('button', { name: 'Export' });
+    const wrapper = exportButton.parentElement!;
+    await expect(Math.abs(exportButton.getBoundingClientRect().width - wrapper.getBoundingClientRect().width)).toBeLessThan(1);
+    const more = canvasElement.querySelector('.ds-icon-button')!.getBoundingClientRect();
+    await expect(Math.abs(more.width - more.height)).toBeLessThan(1);
   },
 };
 

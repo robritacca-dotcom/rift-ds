@@ -3,7 +3,8 @@
 /**
  * The sign-in block: a centred card with email and password, a remember-me
  * choice and a single sign-on route. It checks the fields in the browser
- * and goes no further; connect `signIn` to your auth provider.
+ * and goes no further; connect `signIn` to your auth provider. It links to
+ * the sign-up block's page, which `init block sign-in` writes beside it.
  */
 
 import { useState, type FormEvent } from 'react';
@@ -15,6 +16,13 @@ import styles from './page.module.css';
 
 const PRODUCT_NAME = 'Acme';
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Where "Create an account" goes: the sign-up block's page. Relative, so it
+ * resolves beside this page (`sign-up` from /sign-in is /sign-up). Make it
+ * absolute ('/sign-up') if your pages nest.
+ */
+const SIGN_UP_ROUTE = 'sign-up';
 
 export default function SignInPage() {
   const [email, setEmail] = useState('');
@@ -87,7 +95,7 @@ export default function SignInPage() {
         />
 
         <p className={styles.footer}>
-          New here? <Button variant="tertiary" size="compact" label="Create an account" href="#" />
+          New here? <Button variant="tertiary" size="compact" label="Create an account" href={SIGN_UP_ROUTE} />
         </p>
       </main>
     </div>

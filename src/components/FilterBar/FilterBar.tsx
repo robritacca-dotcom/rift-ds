@@ -68,9 +68,14 @@ export interface FilterBarProps
  * opens a popover of options, active filters show their choice and grow a
  * clear button, and a clear-all appears once anything is active. State is one
  * map of filter id to active values, controlled or uncontrolled, so wiring it
- * to a DataTable is a single callback. Popovers are real listboxes: arrow
+ * to a list is a single callback. Popovers are real listboxes: arrow
  * keys move, Enter and Space toggle, Escape closes, focus never leaves the
  * chip.
+ *
+ * It is for a collection that is not a DataTable: a card grid, a feed, a
+ * list. A DataTable's filters belong in its own bar, `TableToolbar` in the
+ * table's `toolbar` slot, which reads the table's columns and shares one
+ * filter list with its headers.
  */
 export const FilterBar = React.forwardRef<HTMLDivElement, FilterBarProps>(
   (

@@ -1,4 +1,4 @@
-/* The pricing page's own layout is two rules. The plans' grid, the cards
+/* The pricing page's own layout is a few rules. The plans' grid, the cards
    and the table come from the components. */
 
 /* A plan's button runs the width of its card. */
@@ -12,4 +12,18 @@
 .tag {
   display: inline-flex;
   margin-block: calc(-1 * (var(--padding-050) + var(--border-025)));
+}
+
+/* The compare table's "included" mark is the feature lists' tick: List's
+   check marker, at its size and in the positive icon colour. */
+.included {
+  display: inline-flex;
+  color: var(--color-status-positive-icon);
+}
+
+.tick {
+  inline-size: var(--icon-size-500);
+  block-size: var(--icon-size-500);
+  padding: var(--padding-050);
+  box-sizing: border-box;
 }

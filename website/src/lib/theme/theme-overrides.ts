@@ -1709,6 +1709,117 @@ export function tierToneOverrides(tones: ThemeTones, current: Overrides, theme: 
   return overrides;
 }
 
+/* ---------- quiet text and link text hold their contrast ----------
+   The last pass of a composed theme. A fitted or tinted grey scale moves
+   the steps the secondary and tertiary text read, and a re-keyed action
+   ramp moves the link colour, so a theme can pass every other gate and
+   still write tertiary text at 4:1. This reads the greys and the action
+   ramp as everything above leaves them and repairs only what falls under
+   the text minimum on the page or a card; a theme that already holds gets
+   nothing. A grey role is repaired at its own step (the step's colour
+   moves away from the page by the least that holds, so secondary and
+   tertiary stay apart); the link colour and a focused field's border step
+   along their own ramp, and take the ink when no step of it holds. */
+
+/** WCAG AA for running text, the floor for every text role. */
+export const QUIET_TEXT_MIN_CONTRAST = 4.5;
+
+/** The action-coloured marks the pass holds, each with its minimum (text
+    for the link colour, the graphic minimum for a focused field's border)
+    and the teal step it reads when no theme re-points it. The steps mirror
+    tokens-light.css and tokens-dark.css by hand, held to both by
+    scripts/validate-theme-mirrors.mjs. */
+const ACTION_MARK_REPAIRS: ReadonlyArray<{ cssVar: string; min: number; shipped: { light: string; dark: string } }> = [
+  { cssVar: "--color-action-primary-text-tertiary", min: 4.5, shipped: { light: "09", dark: "04" } },
+  { cssVar: "--color-input-border-selected", min: 3, shipped: { light: "08", dark: "06" } },
+];
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+export function textContrastRepairs(
+  current: Overrides,
+  theme: "light" | "dark",
+  /** The roles a theme's extras name outright. A pinned role is left as
+      stated; a stated grey still moves, since a grey names no role and the
+      text that reads it has to be legible. */
+  pinned: Overrides = {}
+): Overrides {
+  const neutral = (step: string) =>
+    current[`--primitive-neutral-${step}`] ?? NEUTRALS.find((n) => n.step === step)!.hex;
+  /* The surfaces as the theme paints them, not the steps they usually
+     read: a theme may state its page outright, and dark mode's card is a
+     translucent grey over the page. A value this cannot read is left out. */
+  const primitive = (ramp: string, step: string) =>
+    ramp === "neutral"
+      ? NEUTRALS.some((n) => n.step === step) ? neutral(step) : null
+      : current[`--primitive-${ramp}-${step}`] ??
+        CHROMATIC_RAMPS.find((r) => r.name === ramp)?.steps.find(([s]) => s === step)?.[1] ??
+        null;
+  const surface = (value: string, under: string | null): string | null => {
+    const text = value.trim();
+    if (HEX.test(text)) return text;
+    const ref = /^var\(--primitive-([a-z]+)-(\d+)(?:-a(\d+))?\)$/.exec(text);
+    if (!ref) return null;
+    const hex = primitive(ref[1], ref[2]);
+    if (!hex || !HEX.test(hex)) return null;
+    if (!ref[3]) return hex;
+    return under ? rgbToHex(mix(hexToRgb(under), hexToRgb(hex), Number(ref[3]) / 100)) : null;
+  };
+  const dark = theme === "dark";
+  const page = surface(current["--color-bg-page-primary"] ?? `var(--primitive-neutral-${dark ? "10" : "01"})`, null);
+  const grounds = [
+    page,
+    surface(current["--color-bg-container-primary"] ?? `var(--primitive-neutral-${dark ? "09-a80" : "00"})`, page),
+    surface(current["--color-bg-app-surface"] ?? `var(--primitive-neutral-${dark ? "11" : "00"})`, page),
+  ].filter((hex): hex is string => hex !== null);
+  if (grounds.length === 0) return {};
+  const holds = (hex: string, min: number = QUIET_TEXT_MIN_CONTRAST) =>
+    HEX.test(hex) && grounds.every((ground) => contrastRatio(hex, ground) >= min);
+  const repairs: Overrides = {};
+
+  const pole = theme === "dark" ? WHITE : BLACK;
+  for (const { cssVar, step, darkStep } of NEUTRAL_ROLE_STEPS) {
+    if (cssVar !== "--color-text-secondary" && cssVar !== "--color-text-tertiary") continue;
+    /* A role a tone or an extra already points elsewhere is theirs. */
+    if (cssVar in current) continue;
+    const own = theme === "dark" ? darkStep : step;
+    const hex = neutral(own);
+    if (!HEX.test(hex) || holds(hex)) continue;
+    const from = hexToRgb(hex);
+    let low = 0;
+    let high = 1;
+    for (let i = 0; i < 16; i++) {
+      const mid = (low + high) / 2;
+      if (holds(rgbToHex(mix(from, pole, mid)))) high = mid;
+      else low = mid;
+    }
+    Object.assign(repairs, neutralStepOverrides(own, rgbToHex(mix(from, pole, high))));
+  }
+
+  /* The action-coloured marks drawn straight on a surface: each steps
+     along its own ramp, away from the page (deeper on a light one, lighter
+     on a dark one), to the first step that holds, and takes the ink when
+     none does. */
+  for (const { cssVar, min, shipped } of ACTION_MARK_REPAIRS) {
+    if (cssVar in pinned) continue;
+    const pointed = current[cssVar]?.trim();
+    const ref = pointed ? /^var\(--primitive-([a-z]+)-(\d+)\)$/.exec(pointed) : null;
+    if (pointed && !ref) continue;
+    const ramp = ref ? ref[1] : "teal";
+    const steps = ramp === "neutral" ? null : CHROMATIC_RAMPS.find((r) => r.name === ramp)?.steps;
+    if (!steps) continue;
+    const hexAt = (step: string, fallback: string) => current[`--primitive-${ramp}-${step}`] ?? fallback;
+    const at = steps.findIndex(([step]) => step === (ref ? ref[2] : shipped[theme]));
+    if (at < 0 || holds(hexAt(...steps[at]), min)) continue;
+    const onward = dark ? steps.slice(0, at).reverse() : steps.slice(at + 1);
+    const pick = onward.find(([step, fallback]) => holds(hexAt(step, fallback), min));
+    repairs[cssVar] = pick
+      ? `var(--primitive-${ramp}-${pick[0]})`
+      : `var(--primitive-neutral-${INK_STEP[theme]})`;
+  }
+  return repairs;
+}
+
 /** The weight levers' range. The floor and ceiling are what the picker
     faces are loaded at (see FONT_OPTIONS); a face that stops short of a
     stop renders its nearest weight. */
@@ -1926,6 +2037,10 @@ export function googleFontHref(googleParam: string): string {
 
 /* ---------- copy-paste CSS ---------- */
 
+/** The variables an exported stylesheet reads a face from before its
+    family name: the hook a self-hosted face (next/font) is pointed at. */
+export const FONT_HOOKS = { primary: "--font-theme-primary", heading: "--font-theme-heading" } as const;
+
 /** Prints a theme as paste-ready CSS: `overrides` in `:root`, and
     `darkOverrides` in a `[data-theme="dark"]` block when there are any.
     theme-export.ts decides what goes in each block; `headingFont` adds the
@@ -1936,6 +2051,14 @@ export function buildCssSnippet(
   darkOverrides?: Overrides,
   headingFont?: FontOption
 ): string {
+  /* A face is read from its hook first and by name second, so a project
+     that self-hosts it (next/font, which renames the family) points the
+     hook at its own variable, and one that loads the Google stylesheet
+     needs nothing more. */
+  const hooked = (family: string, hook: string) => {
+    const cut = family.indexOf(",");
+    return cut < 0 ? `var(${hook}, ${family})` : `var(${hook}, ${family.slice(0, cut)})${family.slice(cut)}`;
+  };
   const lines: string[] = [];
   const googleParams = [font.googleParam, headingFont?.googleParam].filter(
     (p, i, all): p is string => Boolean(p) && all.indexOf(p) === i
@@ -1946,15 +2069,21 @@ export function buildCssSnippet(
       ...googleParams.map(
         (p) => `   <link rel="stylesheet" href="${googleFontHref(p)}">`
       ),
+      `   or self-host ${googleParams.length > 1 ? "them" : "it"} (next/font) and set ${[
+        font.googleParam ? FONT_HOOKS.primary : null,
+        headingFont?.googleParam ? FONT_HOOKS.heading : null,
+      ]
+        .filter(Boolean)
+        .join(" and ")} to the loaded face.`,
       `*/`
     );
   }
   lines.push(":root {");
   if (font.family) {
-    lines.push(`  --font-family-primary: ${font.family};`);
+    lines.push(`  --font-family-primary: ${hooked(font.family, FONT_HOOKS.primary)};`);
   }
   if (headingFont?.family) {
-    lines.push(`  --font-family-heading: ${headingFont.family};`);
+    lines.push(`  --font-family-heading: ${hooked(headingFont.family, FONT_HOOKS.heading)};`);
   }
   for (const [name, value] of Object.entries(overrides)) {
     lines.push(`  ${name}: ${value};`);

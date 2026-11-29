@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, waitFor } from 'storybook/test';
 import { DatePicker } from './DatePicker';
+import { Button } from '../Button/Button';
+import { Popover } from '../Popover/Popover';
 import { DEFAULT_LOCALE } from '../../behaviors/locale';
 
 /** The default day name, as the component builds it, so the test reads like a screen reader would.
@@ -205,5 +207,42 @@ export const KeyboardSelection: Story = {
     await expect(args.onDateSelect).toHaveBeenLastCalledWith('2026-01-11');
     await expect(args.onDateSelect).toHaveBeenCalledTimes(2);
     await expect(tabStops()).toHaveLength(1);
+  },
+};
+
+/**
+ * `today` pins the date the calendar treats as today, for a demo, a test or
+ * a server render: the ring sits on it and, with no `value`, its month is
+ * the one shown.
+ */
+export const FixedToday: Story = {
+  args: {
+    today: new Date(2026, 4, 14),
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole('grid', { name: 'May 2026' })).toBeInTheDocument();
+    const current = canvasElement.querySelectorAll('[aria-current="date"]');
+    await expect(current).toHaveLength(1);
+    await expect(current[0]).toHaveAttribute('data-date', '2026-05-14');
+    await expect(current[0]).toHaveClass('ds-date-picker__cell--today');
+  },
+};
+
+/** `bare` drops the picker's own frame, so inside a Popover there is one frame, the Popover's. */
+export const BareInPopover: Story = {
+  args: {
+    bare: true,
+    value: '2026-05-20',
+    today: new Date(2026, 4, 14),
+  },
+  render: (args) => (
+    <Popover defaultOpen aria-label="Choose a date" content={<DatePicker {...args} />}>
+      <Button variant="secondary">20 May 2026</Button>
+    </Popover>
+  ),
+  play: async ({ canvasElement }) => {
+    const picker = canvasElement.ownerDocument.querySelector('.ds-date-picker');
+    await expect(picker).toHaveClass('ds-date-picker--bare');
+    await expect(getComputedStyle(picker as Element).borderTopWidth).toBe('0px');
   },
 };

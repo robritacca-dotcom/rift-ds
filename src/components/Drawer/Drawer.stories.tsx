@@ -217,6 +217,28 @@ export const NonDismissible: Story = {
 };
 
 /**
+ * `initialFocus` names where focus lands on open, so a filter drawer starts
+ * in its search field instead of on the close button.
+ */
+export const InitialFocus: Story = {
+  render: function InitialFocusStory(args) {
+    const fieldRef = React.useRef<HTMLInputElement>(null);
+    return (
+      <DrawerDemo {...args} title="Filter orders" triggerLabel="Open filters" initialFocus={fieldRef}>
+        <Input ref={fieldRef} label="Search customers" />
+      </DrawerDemo>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Open filters' }));
+    const field = await within(document.body).findByRole('textbox', { name: 'Search customers' });
+    await waitFor(() => expect(field).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+  },
+};
+
+/**
  * `layout="floating"` holds the panel off every edge as a raised card. It
  * is still modal here: the scrim, the focus trap and the scroll lock stay.
  */

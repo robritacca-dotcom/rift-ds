@@ -20,6 +20,7 @@
  */
 
 import type { ReactNode } from 'react';
+import { useLinkComponent } from 'rift-ds/behaviors/LinkProvider';
 import { AnchorNav } from 'rift-ds/components/AnchorNav/AnchorNav';
 import { BackToTop } from 'rift-ds/components/BackToTop/BackToTop';
 import { Breadcrumb, type BreadcrumbItem } from 'rift-ds/components/Breadcrumb/Breadcrumb';
@@ -123,6 +124,9 @@ export interface DocsShellProps {
 }
 
 export function DocsShell({ currentHref, breadcrumb, children }: DocsShellProps) {
+  // Breadcrumb renders on the server too, so it takes its link as a prop:
+  // hand it the app's router link, or a crumb reloads the page.
+  const linkComponent = useLinkComponent();
   return (
     <SiteLayout
       width={PAGE_WIDTH}
@@ -171,7 +175,7 @@ export function DocsShell({ currentHref, breadcrumb, children }: DocsShellProps)
         />
       }
     >
-      <Breadcrumb items={breadcrumb} />
+      <Breadcrumb items={breadcrumb} linkComponent={linkComponent} />
       <div className={styles.article}>{children}</div>
       <BackToTop focusTarget="docs-article" />
     </SiteLayout>

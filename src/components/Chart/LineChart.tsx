@@ -8,6 +8,7 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
+  Legend,
   ResponsiveContainer,
 } from 'recharts';
 import type { ChartActiveHandler, ChartSummaryItem } from './BarChart';
@@ -37,12 +38,18 @@ interface LineChartTooltipProps {
 export interface LineSeriesConfig {
   /** Key in data for this series */
   dataKey: string;
-  /** Display name (shown in tooltip) */
+  /** Display name (shown in the tooltip and the legend) */
   label: string;
   /** Line colour — CSS value */
   color?: string;
   /** Dashed line */
   strokeDasharray?: string;
+}
+
+/** A summary stat in a line chart's header, which can be keyed to one of its lines. */
+export interface LineChartSummaryItem extends ChartSummaryItem {
+  /** The `dataKey` of the series this figure belongs to. The item then carries a swatch in that line's colour, so the header keys the lines. */
+  seriesKey?: string;
 }
 
 /** Props owned by LineChart itself; everything else falls through to the root div. */
@@ -62,12 +69,14 @@ type LineChartOwnProps = {
   title?: string;
   /** Description text below the title */
   subtitle?: string;
-  /** Summary stats displayed in the header */
-  summaryItems?: ChartSummaryItem[];
+  /** Summary stats displayed in the header. An item that names a series through `seriesKey` carries that line's colour as a swatch. */
+  summaryItems?: LineChartSummaryItem[];
   /** Chart area height in pixels */
   height?: number;
   /** Y-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale. */
   yAxisFormatter?: (value: number) => string;
+  /** Show the legend under a multi-series chart. On by default; a chart with one line never draws it. */
+  showLegend?: boolean;
   /** Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface */
   bare?: boolean;
   /**
@@ -122,6 +131,7 @@ export const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(({
   subtitle,
   summaryItems,
   height = 350,
+  showLegend = true,
   bare = false,
   className = '',
   onActiveChange,
@@ -153,6 +163,10 @@ export const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(({
   const textSize = readTokenPx('--font-caption-size', '12px');
   const gridColor = getCSSVar('--color-divider', 'rgba(214, 214, 214, 0.8)');
   const seriesColors = getChartSeriesColors();
+  const colorOf = (dataKey: string | undefined) => {
+    const index = dataKey === undefined ? -1 : series.findIndex((s) => s.dataKey === dataKey);
+    return index < 0 ? undefined : series[index].color || seriesColors[index % seriesColors.length];
+  };
 
   const renderTooltip = useCallback(
     /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
@@ -186,7 +200,16 @@ export const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(({
             <div className={`${baseClass}__summary`}>
               {summaryItems.map((item, i) => (
                 <div key={i} className={`${baseClass}__summary-item`}>
-                  <span className={`${baseClass}__summary-label`}>{item.label}</span>
+                  <span className={`${baseClass}__summary-label`}>
+                    {colorOf(item.seriesKey) && (
+                      <span
+                        className={`${baseClass}__summary-swatch`}
+                        style={{ backgroundColor: colorOf(item.seriesKey) }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    {item.label}
+                  </span>
                   <span className={`${baseClass}__summary-value`}>
                     {typeof item.value === 'number' ? formatNumber(item.value, locale) : item.value}
                   </span>
@@ -228,6 +251,9 @@ export const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(({
                 activeDot={{ r: 4, strokeWidth: 0 }}
               />
             ))}
+            {showLegend && series.length > 1 && (
+              <Legend wrapperStyle={{ color: textSecondary, fontSize: textSize }} />
+            )}
           </RechartsLineChart>
         </ResponsiveContainer>
       </div>

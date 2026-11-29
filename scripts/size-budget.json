@@ -12,15 +12,17 @@
     "NotificationCenter": 14500,
     "ShaderScene": 33000,
     "SiteHeader": 14000,
+    "SplitButton": 13000,
     "TableToolbar": 44000,
     "ThreadPanel": 15000,
     "WorldMap": 117000
   },
   "subpaths": {
-    ".": 371200,
+    ".": 373000,
     "./behaviors/LinkProvider": 600,
     "./behaviors/deferComponent": 800,
     "./behaviors/LocaleProvider": 700,
+    "./behaviors/VisuallyHidden": 500,
     "./behaviors/shortcuts": 2800,
     "./behaviors/useScrollLock": 900,
     "./charts": 8700,

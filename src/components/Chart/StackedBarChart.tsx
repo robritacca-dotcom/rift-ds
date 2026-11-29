@@ -8,6 +8,7 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
+  Legend,
   ResponsiveContainer,
 } from 'recharts';
 import type { ChartActiveHandler, ChartSummaryItem } from './BarChart';
@@ -37,7 +38,7 @@ interface StackedTooltipProps {
 export interface BarSeriesConfig {
   /** Key in data for this series */
   dataKey: string;
-  /** Display name (shown in tooltip & legend) */
+  /** Display name (shown in the tooltip and the legend) */
   label: string;
   /** Bar fill colour */
   color?: string;
@@ -66,6 +67,8 @@ type StackedBarChartOwnProps = {
   height?: number;
   /** Y-axis tick formatter */
   yAxisFormatter?: (value: number) => string;
+  /** Show the legend under a multi-series chart. On by default; a chart with one series never draws it. */
+  showLegend?: boolean;
   /** Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface */
   bare?: boolean;
   /**
@@ -121,6 +124,7 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
   summaryItems,
   height = 350,
   yAxisFormatter,
+  showLegend = true,
   bare = false,
   className = '',
   onActiveChange,
@@ -229,6 +233,9 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
                 maxBarSize={32}
               />
             ))}
+            {showLegend && series.length > 1 && (
+              <Legend wrapperStyle={{ color: textSecondary, fontSize: textSize }} />
+            )}
           </RechartsBarChart>
         </ResponsiveContainer>
       </div>

@@ -73,7 +73,9 @@
    ERROR STATE
    ============================================ */
 
-.ds-textarea--error .ds-textarea__field {
+/* The hover rule above is more specific, so the error border names it too. */
+.ds-textarea--error .ds-textarea__field,
+.ds-textarea--error .ds-textarea__field:hover:not(:focus):not(:disabled) {
   border-color: var(--color-status-error-border);
 }
 

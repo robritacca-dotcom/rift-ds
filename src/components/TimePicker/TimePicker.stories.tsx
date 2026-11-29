@@ -97,6 +97,20 @@ export const ErrorState: Story = {
   },
 };
 
+/** The newer error form: the message under the field, the helper text kept beside it. */
+export const WithErrorText: Story = {
+  args: {
+    label: 'Start time',
+    helperText: 'Weekdays, 9 to 5',
+    errorText: 'Pick a start time.',
+  },
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole('combobox', { name: /Start time/ });
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(field).toHaveAccessibleDescription('Pick a start time. Weekdays, 9 to 5');
+  },
+};
+
 export const Disabled: Story = {
   args: {
     label: 'Start time',

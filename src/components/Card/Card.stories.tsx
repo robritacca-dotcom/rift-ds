@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { fn } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
 import { Card } from './Card';
 import { PHOTO_LANDSCAPE } from '../../stories/attachment-fixtures';
 
@@ -70,6 +70,26 @@ export const Interactive: Story = {
         <span style={{ fontSize: '56px', fontWeight: 600, color: 'var(--color-text-primary)' }}>Aa</span>
       </div>
     ),
+  },
+};
+
+/** With `href` the default card is a real link, named by its title, and wears the interactive lift. */
+export const DefaultLink: Story = {
+  args: {
+    variant: 'default',
+    title: 'Typography',
+    href: '#typography',
+    children: (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+        <span style={{ fontSize: '48px', fontWeight: 300, color: 'var(--color-text-primary)' }}>Aa</span>
+        <span style={{ fontSize: '56px', fontWeight: 600, color: 'var(--color-text-primary)' }}>Aa</span>
+      </div>
+    ),
+  },
+  play: async ({ canvas }) => {
+    const link = canvas.getByRole('link', { name: /Typography/ });
+    await expect(link).toHaveAttribute('href', '#typography');
+    await expect(link).toHaveClass('ds-card--interactive');
   },
 };
 

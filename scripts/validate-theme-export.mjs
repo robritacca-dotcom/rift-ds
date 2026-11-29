@@ -166,6 +166,9 @@ const themeSectionOf = (md) => {
   return md.slice(start, end < 0 ? undefined : end);
 };
 const agentsSections = {};
+if (!themeExport.PICK_THEME_STEP.test(starter)) {
+  errors.push(`website/public/AGENTS.md no longer carries the "Pick a shipped theme" step PICK_THEME_STEP in ${exportPath} matches, so a themed export would keep the starter's theme step beside its own; move the pattern with the starter`);
+}
 
 for (const [id, preset] of Object.entries(THEME_PRESETS)) {
   const md = themeExport.buildThemedAgentsMd(preset, context, starter);
@@ -173,7 +176,16 @@ for (const [id, preset] of Object.entries(THEME_PRESETS)) {
   if (!md.includes(starterOpening)) {
     errors.push(`preset "${id}": the themed AGENTS.md lost the starter's opening paragraph`);
   }
-  for (const section of starterSections) {
+  const custom = themeExport.buildThemeCss(preset) !== themeExport.PRISTINE_CSS;
+  if (custom && /Pick a shipped theme/.test(md.split('\n## theme.css')[0].replace(themeSectionOf(md), ''))) {
+    errors.push(`preset "${id}": the themed AGENTS.md still tells the reader to pick a shipped theme, which its own theme section forbids`);
+  }
+  for (const starterSection of starterSections) {
+    // One step differs by design: "pick a shipped theme" becomes "use this
+    // project's theme" in a file that carries one.
+    const section = custom
+      ? starterSection.replace(themeExport.PICK_THEME_STEP, (step) => md.split('\n').find((line) => line.startsWith("1. **Use this project's theme.**")) ?? step)
+      : starterSection;
     if (!md.includes(section)) {
       errors.push(`preset "${id}": the themed AGENTS.md does not carry the starter's "${section.split('\n')[0]}" section word for word`);
     }
@@ -202,6 +214,8 @@ for (const [id, preset] of Object.entries(THEME_PRESETS)) {
     }
     for (const [, name, wildcard] of text.matchAll(/`(--[a-z][a-z0-9-]*?)(-\*)?`/g)) {
       const key = `${name}${wildcard ?? ''}`;
+      // The font hooks are variables the project sets, not tokens.
+      if (Object.values(themeExport.FONT_HOOKS).includes(name)) continue;
       if (checked.has(key)) continue;
       checked.add(key);
       const resolves = wildcard

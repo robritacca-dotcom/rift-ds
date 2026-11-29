@@ -84,6 +84,15 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--gap-400); /* 16px */
+  /* The close button's height, held with or without it, so the header
+     does not move when `dismissible` flips while the dialog is open. */
+  min-height: var(--control-height-compact);
+}
+
+/* Without the close button its box is still reserved, so the title keeps
+   the same measure and never rewraps when the button comes back. */
+.ds-dialog__header--no-close {
+  padding-inline-end: calc(var(--control-height-compact) + var(--gap-400));
 }
 
 .ds-dialog__heading {

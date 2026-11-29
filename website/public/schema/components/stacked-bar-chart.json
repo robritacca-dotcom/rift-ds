@@ -88,6 +88,14 @@
           "description": "Y-axis tick formatter"
         },
         {
+          "name": "showLegend",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Show the legend under a multi-series chart. On by default; a chart with one series never draws it.",
+          "default": true
+        },
+        {
           "name": "bare",
           "type": "boolean",
           "typeKind": "primitive",
@@ -119,7 +127,7 @@
   "types": {
     "BarSeriesConfig": {
       "kind": "interface",
-      "definition": "interface BarSeriesConfig {\n  /** Key in data for this series */\n  dataKey: string;\n  /** Display name (shown in tooltip & legend) */\n  label: string;\n  /** Bar fill colour */\n  color?: string;\n}"
+      "definition": "interface BarSeriesConfig {\n  /** Key in data for this series */\n  dataKey: string;\n  /** Display name (shown in the tooltip and the legend) */\n  label: string;\n  /** Bar fill colour */\n  color?: string;\n}"
     },
     "ChartActiveHandler": {
       "kind": "type",
@@ -139,6 +147,6 @@
     "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer."
   },
   "size": {
-    "gzip": 2246
+    "gzip": 2290
   }
 }

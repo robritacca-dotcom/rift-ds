@@ -88,6 +88,13 @@
           "default": "Close dialog"
         },
         {
+          "name": "initialFocus",
+          "type": "RefObject<HTMLElement | null>",
+          "typeKind": "reference",
+          "required": false,
+          "description": "The element that takes focus when the panel opens: a ref to a field or\nbutton inside it. Without one, a child that focused itself on mount\n(`autoFocus`, when the dialog is mounted already open) keeps focus, and\notherwise focus lands on the first control, which is the close button.\nThe dialog stays mounted while closed, so `autoFocus` alone cannot move\nfocus on a later open; pass this ref for that."
+        },
+        {
           "name": "className",
           "type": "string",
           "typeKind": "primitive",
@@ -99,7 +106,9 @@
     }
   ],
   "externalTypes": {
-    "ReactNode": "react"
+    "HTMLElement": "typescript",
+    "ReactNode": "react",
+    "RefObject": "react"
   },
   "keyboard": [
     {
@@ -135,7 +144,7 @@
     }
   ],
   "size": {
-    "gzip": 5884
+    "gzip": 5959
   },
   "alternatives": [
     {

@@ -99,6 +99,12 @@ const SUBPATHS = [
   // same rule with it, so it is published; design.md's Performance section
   // owns the contract.
   { key: './behaviors/deferComponent', srcJs: './src/behaviors/deferComponent.ts', dist: './behaviors/deferComponent' },
+  // The visually-hidden helper: VisuallyHidden renders text that is read
+  // but not seen, in the one recipe every component uses, so an app's own
+  // hidden labels and live-region statuses never write the clip recipe a
+  // second time. Consumers need it for exactly that, so it is published;
+  // design.md's Components intro owns the contract.
+  { key: './behaviors/VisuallyHidden', srcJs: './src/behaviors/VisuallyHidden.tsx', dist: './behaviors/VisuallyHidden' },
   // The chat widget: the composed chat as one installable thing, in five
   // subpaths so the main barrel never pulls a peer a consumer did not ask
   // for. `./chat` needs react-markdown and remark-gfm, `./chat/server` the

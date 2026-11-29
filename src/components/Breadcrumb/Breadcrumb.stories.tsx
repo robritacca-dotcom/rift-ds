@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect } from 'storybook/test';
 import { Breadcrumb } from './Breadcrumb';
 
 const meta = {
@@ -23,6 +24,30 @@ export const Default: Story = {
       { label: 'Components', href: '/components' },
       { label: 'Breadcrumb' },
     ],
+  },
+};
+
+/** The nav is as wide as its trail, so a host can centre it. */
+export const Centred: Story = {
+  args: {
+    items: [
+      { label: 'Home', href: '/' },
+      { label: 'Components', href: '/components' },
+      { label: 'Breadcrumb' },
+    ],
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ display: 'flex', justifyContent: 'center' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const nav = canvasElement.querySelector('.ds-breadcrumb')!.getBoundingClientRect();
+    const host = canvasElement.querySelector('.ds-breadcrumb')!.parentElement!.getBoundingClientRect();
+    await expect(nav.width).toBeLessThan(host.width);
+    await expect(Math.abs(nav.left - host.left - (host.right - nav.right))).toBeLessThan(2);
   },
 };
 

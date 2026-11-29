@@ -55,6 +55,11 @@ const TREND_ICONS: Record<NonNullable<StatOwnProps['trend']>, string> = {
  * Stat component — a single headline metric with a label and an
  * optional trend delta. Compose several in a row for a metrics band.
  * Forwards a ref to the root div and spreads native attributes onto it.
+ *
+ * A Stat has no surface of its own. On a product screen each one sits in
+ * a Panel, one KPI tile per Stat in a grid (with `deltaPlacement="auto"`,
+ * so a narrow tile restacks); bare on the page it is a report's metrics
+ * band, set among prose.
  */
 export const Stat = React.forwardRef<HTMLDivElement, StatProps>(
   (

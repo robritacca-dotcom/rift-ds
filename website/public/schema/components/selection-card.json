@@ -89,8 +89,11 @@
   "types": {
     "SelectionCardOption": {
       "kind": "interface",
-      "definition": "interface SelectionCardOption {\n  /** Unique value for this option */\n  value: string;\n  /** Primary label */\n  label: string;\n  /** Optional description text below the label */\n  description?: string;\n  /** Whether this option is disabled */\n  disabled?: boolean;\n}"
+      "definition": "interface SelectionCardOption {\n  /** Unique value for this option */\n  value: string;\n  /** Primary label */\n  label: string;\n  /** Optional description text below the label */\n  description?: string;\n  /**\n   * Content at the end of the label's line, set apart from it: a price, a\n   * plan's seat count, a figure. Read as part of the card's name.\n   */\n  meta?: React.ReactNode;\n  /** A mark beside the label, such as a `Badge` saying \"Current\". Read as part of the card's name. */\n  badge?: React.ReactNode;\n  /** Whether this option is disabled */\n  disabled?: boolean;\n}"
     }
+  },
+  "externalTypes": {
+    "ReactNode": "react"
   },
   "keyboard": [
     {
@@ -106,9 +109,49 @@
           "text": "Ticks the box, or clears it when it is ticked."
         }
       ]
+    },
+    {
+      "pattern": "radio-group",
+      "part": "cards in radio mode",
+      "label": "Radio group",
+      "apg": "https://www.w3.org/WAI/ARIA/apg/patterns/radio/",
+      "rows": [
+        {
+          "keys": [
+            "Tab"
+          ],
+          "text": "Moves focus into the group at one option, and out of the group on the next press."
+        },
+        {
+          "keys": [
+            "ArrowRight"
+          ],
+          "text": "Moves to the next option and chooses it.",
+          "inline": true
+        },
+        {
+          "keys": [
+            "ArrowLeft"
+          ],
+          "text": "Moves to the previous option and chooses it.",
+          "inline": true
+        },
+        {
+          "keys": [
+            "End"
+          ],
+          "text": "Moves to the last option and chooses it."
+        },
+        {
+          "keys": [
+            "Home"
+          ],
+          "text": "Moves to the first option and chooses it."
+        }
+      ]
     }
   ],
   "size": {
-    "gzip": 3436
+    "gzip": 3828
   }
 }

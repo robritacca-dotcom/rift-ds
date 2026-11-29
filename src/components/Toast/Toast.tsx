@@ -62,7 +62,10 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 /**
  * Hook to access the toast API.
- * Must be used within a ToastProvider.
+ * Must be used within a ToastProvider: it throws without one. Where a
+ * provider may be missing (a component shared with a page outside it, or a
+ * framework pass that renders a page without its root layout), call
+ * `useOptionalToast` instead, which returns null there.
  */
 // eslint-disable-next-line react-refresh/only-export-components -- useToast is part of the Toast public API and lives with its provider
 export const useToast = (): ToastContextValue => {
@@ -75,7 +78,9 @@ export const useToast = (): ToastContextValue => {
 
 /**
  * The toast API when a ToastProvider surrounds the caller, else null: for a
- * component that joins the host's stack if there is one and brings its own if not.
+ * component that joins the host's stack if there is one and brings its own
+ * if not, and for any caller that may render outside the provider, where
+ * `useToast` would throw. Guard the call: `useOptionalToast()?.toast({ ... })`.
  */
 // eslint-disable-next-line react-refresh/only-export-components -- part of the Toast public API, beside useToast
 export const useOptionalToast = (): ToastContextValue | null => useContext(ToastContext);

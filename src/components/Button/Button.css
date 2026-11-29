@@ -579,7 +579,8 @@
 /* ============================================
    LOADING
    Keeps the variant's full-colour appearance (no disabled dim);
-   the spinner occupies the left icon slot and inherits its colour.
+   the spinner occupies the left icon slot and inherits its colour, or
+   sits over the label when the button has no left icon.
    ============================================ */
 
 .ds-button--loading {
@@ -595,6 +596,24 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* A button with text and no left icon keeps its width while loading: the
+   spinner sits centred over the label, and the label and any trailing icon
+   keep their room unseen. Opacity, never visibility: a hidden label would
+   leave the button with no accessible name. */
+.ds-button--loading-over {
+  position: relative;
+}
+
+.ds-button--loading-over .ds-button__spinner {
+  position: absolute;
+  inset: 0;
+}
+
+.ds-button--loading-over .ds-button__text,
+.ds-button--loading-over .ds-button__icon--right {
+  opacity: 0;
 }
 
 /* The generic icon-slot svg sizing must not distort the spinner —

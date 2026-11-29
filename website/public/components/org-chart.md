@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { OrgChart } from 'rift-ds';`
 - Deep import: `import { OrgChart } from 'rift-ds/components/OrgChart/OrgChart';`
 - Rendering: server-renderable (no 'use client')
-- Size: 1.4 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/org-chart
 - Schema: https://rift-ds.com/schema/components/org-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

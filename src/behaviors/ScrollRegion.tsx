@@ -9,6 +9,13 @@
  * scrolls nothing would only be one more Tab press. Overflow is measured
  * on mount and whenever the wrapper or its content resizes.
  *
+ * It also says which way there is more to see: while content is scrolled
+ * out of sight toward the start it carries `data-scroll-start`, toward the
+ * end `data-scroll-end` (logical sides, so they follow the reading
+ * direction). The attributes are written straight to the node on scroll,
+ * never through React state, and draw nothing by themselves: the owner's
+ * stylesheet turns them into its scroll cue (Table.css fades the edge).
+ *
  * Internal to the library (not a published subpath); Table's bordered
  * wrapper is the first user, so Table itself stays server-renderable.
  */
@@ -48,12 +55,27 @@ export function ScrollRegion({
       if (!caption.id) caption.id = captionId;
       setLabelledBy(caption.id);
     }
-    const measure = () => setOverflows(node.scrollWidth > node.clientWidth + 1);
+    // scrollLeft runs negative in a right-to-left container, so its size
+    // is the distance from the start edge in either direction.
+    const mark = () => {
+      const hidden = node.scrollWidth - node.clientWidth;
+      const from = Math.abs(node.scrollLeft);
+      node.toggleAttribute('data-scroll-start', hidden > 1 && from > 1);
+      node.toggleAttribute('data-scroll-end', hidden > 1 && from < hidden - 1);
+    };
+    const measure = () => {
+      setOverflows(node.scrollWidth > node.clientWidth + 1);
+      mark();
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     if (node.firstElementChild) observer.observe(node.firstElementChild);
-    return () => observer.disconnect();
+    node.addEventListener('scroll', mark, { passive: true });
+    return () => {
+      observer.disconnect();
+      node.removeEventListener('scroll', mark);
+    };
   }, [captionId]);
 
   return (

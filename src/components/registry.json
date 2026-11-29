@@ -1561,7 +1561,10 @@
       "description": "Large option cards for high-visibility choices like settings and onboarding, with radio, checkbox or per-card toggle indicators.",
       "category": "data-display",
       "client": true,
-      "partPatterns": [{ "pattern": "checkbox", "part": "cards" }]
+      "partPatterns": [
+        { "pattern": "checkbox", "part": "cards" },
+        { "pattern": "radio-group", "part": "cards in radio mode" }
+      ]
     },
     {
       "name": "ShaderField",

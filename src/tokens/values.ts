@@ -63,6 +63,30 @@ export const SHIPPED_THEMES: readonly ShippedTheme[] = THEME_IDS.map((id) => ({
 }));
 
 /**
+ * The id a theme name resolves to, or undefined for a name no shipped theme
+ * carries. A theme answers to its id ("contrast") and to its display name
+ * in any case ("Blueprint", "blueprint"), which is also an alias the preset
+ * stylesheets accept as a `data-brand` value, so a lookup from that
+ * attribute goes through here.
+ */
+export function resolveThemeId(name: string | null | undefined): string | undefined {
+  if (!name) return undefined;
+  if (name in tokenValues) return name;
+  const lower = name.toLowerCase();
+  return THEME_IDS.find((id) => id === lower || tokenValues[id].label.toLowerCase() === lower);
+}
+
+/**
+ * The shipped theme a `data-brand` value names, by id or by display name;
+ * the base look for no value, and undefined for a name no theme carries.
+ */
+export function shippedThemeFor(brand: string | null | undefined): ShippedTheme | undefined {
+  if (!brand) return SHIPPED_THEMES[0];
+  const id = resolveThemeId(brand);
+  return SHIPPED_THEMES.find((theme) => theme.id === id);
+}
+
+/**
  * The shipped themes as ThemePicker options: each theme's id as the value,
  * its display name, and its action colour in `mode` as the swatch. Pass
  * the list straight to `<ThemePicker themes={...} />`; the value it
@@ -77,7 +101,7 @@ export function shippedThemeOptions(mode: ThemeMode = 'light'): { value: string;
 }
 
 /** A token's resolved value in one theme and mode, or undefined when the
-    theme or the token is unknown. */
+    theme or the token is unknown. The theme is an id or a display name. */
 export function tokenValue(name: string, theme: string, mode: ThemeMode): string | undefined {
-  return tokenValues[theme]?.[mode]?.[name];
+  return tokenValues[resolveThemeId(theme) ?? theme]?.[mode]?.[name];
 }

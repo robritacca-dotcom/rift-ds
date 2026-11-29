@@ -56,7 +56,7 @@
     --color-action-primary-text: var(--primitive-yellow-07);
     --color-action-primary-text-active: var(--primitive-yellow-07);
     --color-action-primary-text-secondary: var(--primitive-yellow-10);
-    --color-action-primary-text-tertiary: var(--primitive-yellow-08);
+    --color-action-primary-text-tertiary: var(--primitive-yellow-10);
     --color-ai-gradient-end: var(--primitive-yellow-09);
     --color-ai-gradient-mid: var(--primitive-yellow-07);
     --color-ai-gradient-start: var(--primitive-yellow-03);
@@ -77,7 +77,7 @@
     --color-core-ui-primary: var(--primitive-yellow-07);
     --color-core-ui-secondary: var(--primitive-yellow-10);
     --color-input-border-hover: var(--primitive-yellow-08);
-    --color-input-border-selected: var(--primitive-yellow-07);
+    --color-input-border-selected: var(--primitive-yellow-09);
     --font-caption-letter-spacing: -0.01em;
     --font-display-1-letter-spacing: 0.01em;
     --font-display-1-weight: 500;
@@ -161,7 +161,7 @@
     --primitive-neutral-03-a80: rgba(191, 189, 185, 0.8);
     --primitive-neutral-04: #A6A4A0;
     --primitive-neutral-05: #8D8B87;
-    --primitive-neutral-06: #73716D;
+    --primitive-neutral-06: #706E6A;
     --primitive-neutral-07: #383632;
     --primitive-neutral-07-a80: rgba(56, 54, 50, 0.8);
     --primitive-neutral-08: #2C2A26;
@@ -262,6 +262,7 @@
     --primitive-neutral-01-a01: rgba(242, 240, 235, 0.01);
     --primitive-neutral-01-a60: rgba(242, 240, 235, 0.6);
     --primitive-neutral-01-a82: rgba(242, 240, 235, 0.82);
+    --primitive-neutral-06: #73716D;
   }
 
   html[data-brand="gold"] [data-theme="dark"], html[data-brand="volt"] [data-theme="dark"] {

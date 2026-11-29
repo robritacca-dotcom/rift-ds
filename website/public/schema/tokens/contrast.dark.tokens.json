@@ -1935,7 +1935,7 @@
     },
     "action-primary-text-tertiary": {
       "$type": "color",
-      "$value": "{primitive.blue-07}"
+      "$value": "{primitive.blue-05}"
     },
     "ai-button-bg": {
       "$type": "color",
@@ -2349,7 +2349,7 @@
     },
     "input-border-selected": {
       "$type": "color",
-      "$value": "{primitive.blue-08}"
+      "$value": "{primitive.blue-06}"
     },
     "input-indicator-border": {
       "$type": "color",

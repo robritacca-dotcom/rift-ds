@@ -56,7 +56,7 @@
     --color-action-primary-text: var(--primitive-green-07);
     --color-action-primary-text-active: var(--primitive-green-07);
     --color-action-primary-text-secondary: var(--primitive-green-10);
-    --color-action-primary-text-tertiary: var(--primitive-green-08);
+    --color-action-primary-text-tertiary: var(--primitive-green-09);
     --color-ai-gradient-end: var(--primitive-green-09);
     --color-ai-gradient-mid: var(--primitive-green-07);
     --color-ai-gradient-start: var(--primitive-green-03);
@@ -82,7 +82,7 @@
     --color-core-ui-primary: var(--primitive-green-07);
     --color-core-ui-secondary: var(--primitive-green-10);
     --color-input-border-hover: var(--primitive-green-08);
-    --color-input-border-selected: var(--primitive-green-07);
+    --color-input-border-selected: var(--primitive-green-09);
     --color-status-positive-text: var(--primitive-green-10);
     --color-text-display: var(--primitive-green-11);
     --font-display-1-letter-spacing: -0.025em;

@@ -1816,7 +1816,7 @@ function readTraits(doc: YamlMap, brand: string | undefined, bodyFamily: string)
   if (secondHex) {
     traits.push({
       kind: "second-action",
-      text: `It carries a second action colour (${secondHex}). Rift has one action colour; the second lands among the accents, for charts and the background field, never on a control.`,
+      text: `It carries a second action colour (${secondHex}). Rift has one action colour, so the second is left out. Set one of the six accents to it in the playground if charts and the background field should carry it; it never goes on a control.`,
     });
   }
   return traits;
@@ -1893,7 +1893,7 @@ export function readDesignMd(text: string, catalogue: FontCatalogue): DesignMdTh
           lever: "Shader",
           value: "Tuned",
           status: "approximated",
-          note: `The playground's shader ${fieldColours}, and ${shader.reasons.join("; ")}.`,
+          note: `The playground's shader ${fieldColours}. The Field, Horizon and Rift scenes are tuned to the file: ${shader.reasons.join("; ")}. Any other scene runs with its own settings.`,
         }
       : {
           lever: "Shader",

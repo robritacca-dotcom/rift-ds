@@ -15,8 +15,9 @@
   align-items: center;
   gap: var(--gap-200); /* 8px */
 
-  /* Spacing — 32px tall at default size */
-  padding: var(--padding-150) var(--padding-300); /* 6px 12px */
+  /* Spacing: 32px tall at the default size, the compact control height.
+     The hairline counts toward it, so the block padding gives it back. */
+  padding: calc(var(--padding-150) - var(--border-025)) var(--padding-300); /* 5px 12px */
 
   /* Shape */
   border: var(--border-025) solid var(--color-bg-container-border);
@@ -50,7 +51,8 @@
    ============================================ */
 
 .ds-chip--large {
-  padding: var(--padding-200) var(--padding-500); /* 8px 20px */
+  /* 40px tall, the default control height, hairline included. */
+  padding: calc(var(--padding-200) - var(--border-025)) var(--padding-500); /* 7px 20px */
   font-family: var(--font-paragraph-emphasis-family);
   font-size: var(--font-paragraph-emphasis-size);
   font-weight: var(--font-paragraph-emphasis-weight);

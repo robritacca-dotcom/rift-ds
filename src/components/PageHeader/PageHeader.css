@@ -66,14 +66,22 @@
     align-items: stretch;
   }
 
-  .ds-page-header__actions {
-    justify-content: stretch;
-  }
-
   /* Each action starts at its own width and grows to share the row, so a
      label never squeezes: actions that cannot fit side by side wrap. */
   .ds-page-header__actions > * {
     flex: 1 1 auto;
+  }
+
+  /* An action inside a Tooltip grows with its wrapper, or the wrapper
+     takes the room and the button sits at one end of it. */
+  .ds-page-header__actions > .ds-tooltip > .ds-button {
+    flex: 1 1 auto;
+  }
+
+  /* An icon-only action keeps its own box: the labelled ones share the row. */
+  .ds-page-header__actions > .ds-icon-button,
+  .ds-page-header__actions > .ds-tooltip:has(> .ds-icon-button) {
+    flex: 0 0 auto;
   }
 }
 

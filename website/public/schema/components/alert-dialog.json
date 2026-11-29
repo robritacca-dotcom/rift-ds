@@ -45,6 +45,13 @@
           "description": "Dialog description / body text"
         },
         {
+          "name": "children",
+          "type": "ReactNode",
+          "typeKind": "reference",
+          "required": false,
+          "description": "Content between the description and the actions: a type-to-confirm\nfield, a checkbox, a short list of what will be removed. Keep it to what\nthe decision needs; a form of its own belongs in a Dialog."
+        },
+        {
           "name": "confirmLabel",
           "type": "string",
           "typeKind": "primitive",
@@ -73,6 +80,37 @@
           "typeKind": "function",
           "required": false,
           "description": "Callback when cancel is clicked"
+        },
+        {
+          "name": "confirmDisabled",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Whether the confirm action is unavailable, for a decision that needs\nsomething first: the name typed into a confirm field, a box ticked.",
+          "default": false
+        },
+        {
+          "name": "confirmLoading",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Whether the confirmed action is in flight. The confirm button shows its\nspinner and takes no press, and Cancel, Escape and the backdrop are held\nuntil it finishes, so the dialog cannot close under the work. Pair it\nwith `closeOnConfirm={false}`.",
+          "default": false
+        },
+        {
+          "name": "closeOnConfirm",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Whether pressing confirm also asks the dialog to close. `true` (the\ndefault) calls `onConfirm` and then `onOpenChange(false)`. `false` calls\n`onConfirm` only, so the host keeps the dialog open while the action\nruns (`confirmLoading`) and closes it when the action settles.",
+          "default": true
+        },
+        {
+          "name": "initialFocus",
+          "type": "RefObject<HTMLElement | null>",
+          "typeKind": "reference",
+          "required": false,
+          "description": "The element that takes focus when the dialog opens: a ref to a field\ninside it, such as a type-to-confirm input. Without one, focus lands on\nCancel, the safe action."
         },
         {
           "name": "tone",
@@ -108,6 +146,11 @@
       ]
     }
   ],
+  "externalTypes": {
+    "HTMLElement": "typescript",
+    "ReactNode": "react",
+    "RefObject": "react"
+  },
   "keyboard": [
     {
       "pattern": "dialog",
@@ -142,7 +185,7 @@
     }
   ],
   "size": {
-    "gzip": 3906
+    "gzip": 4052
   },
   "alternatives": [
     {

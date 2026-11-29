@@ -152,6 +152,14 @@ export default function ToastPage() {
             <ToastTriggers />
           </section>
 
+          {/* Outside a provider */}
+          <section className={styles.section}>
+            <SectionTitle title="Outside a provider" />
+            <p className={styles.sectionBody}>
+              <code>useToast</code> needs a <code>ToastProvider</code> above it and throws without one. A component that may render where there is none, such as one shared with a page outside the provider, or a page a framework renders without its root layout, calls <code>useOptionalToast</code> from the same module. It returns the same API, or null when no provider surrounds it, so the call is guarded: <code>useOptionalToast()?.toast(...)</code>.
+            </p>
+          </section>
+
           <ComponentInstallStrip slug="toast" />
         </div>
 

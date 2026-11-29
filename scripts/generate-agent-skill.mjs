@@ -162,13 +162,21 @@ function presetLabels() {
   return Object.fromEntries(Object.entries(themes).map(([id, theme]) => [id, theme.label]));
 }
 
-/** The shipped themes a consumer picks from, by shown name: every preset
-    whose shown name has a stylesheet of its own (the base theme has none). */
+/** The shipped themes a consumer picks from, each with its shown name and
+    the id it ships under, in name order: every preset whose shown name has
+    a stylesheet of its own (the base theme has none). */
 function shippedThemes() {
   const files = new Set(presetIds());
-  return Object.values(presetLabels())
-    .filter((label) => files.has(label.toLowerCase()))
-    .sort();
+  return Object.entries(presetLabels())
+    .filter(([, label]) => files.has(label.toLowerCase()))
+    .map(([id, label]) => ({ id, label }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/** The base theme's shown name: the first theme in the generated values,
+    the look the token files carry with no preset. */
+function baseThemeLabel() {
+  return Object.values(presetLabels())[0];
 }
 
 /**
@@ -180,11 +188,16 @@ function shippedThemes() {
  * their own layout CSS; the one that did none of these came out flat.
  */
 function designChoices(origin) {
-  const themes = shippedThemes();
+  // Each theme with the id it ships under, since most ids are not the name.
+  const themes = shippedThemes().map(({ id, label }) => `${label} (\`${id}\`)`);
   const themeList = `${themes.slice(0, -1).join(', ')} and ${themes.at(-1)}`;
+  const renamed = shippedThemes().find(({ id, label }) => label.toLowerCase() !== id);
+  const alias = renamed
+    ? ` A theme also answers to its name in lower case (${renamed.label} applies as \`${renamed.id}\` or \`${renamed.label.toLowerCase()}\`), as an attribute and as a stylesheet.`
+    : '';
   return `A screen that only follows the rules reads as a component demo. These four choices make it read as a product, and they come before the first page:
 
-1. **Pick a shipped theme.** The base theme is a neutral starting point, not a look. Choose the shipped theme that fits the product from ${themeList}; its id is its name in lower case. Import its stylesheet once, \`${PACKAGE_NAME}/tokens/presets/<id>.css\` after \`tokens.css\`, and set \`data-brand="<id>"\` on \`<html>\`. Compare them in the playground at ${origin}/playground.
+1. **Pick a shipped theme.** The base theme, ${baseThemeLabel()}, is a neutral starting point, not a look; it needs no stylesheet and no \`data-brand\`. Choose the shipped theme that fits the product, each given here with its id: ${themeList}.${alias} Import its stylesheet once, \`${PACKAGE_NAME}/tokens/presets/<id>.css\` after \`tokens.css\`, and set \`data-brand="<id>"\` on \`<html>\`. Compare them in the playground at ${origin}/playground.
 2. **Start from a shell.** Every app screen sits inside the \`AppShell\` the app shell block writes, or a shell of your own on ${component('AppSidebar')} or ${component('AppLayout')}. The top bar carries search, the account and the app-wide actions; the page column carries only that page. Never stack the app's controls at the top of the content.
 3. **Build a few screens, fully.** The first cut is three to five screens, each worked through: real states, real tables, totals that add up from the records beneath them. Leave the rest of the product out of the nav until it is built. A page that is a title and two numbers reads as unfinished, and a whole sitemap of them reads as a wireframe.
 4. **Lay out the page in CSS of your own.** ${component('Stack')} and ${component('Grid')} handle simple flow. A product screen needs more: a side rail, columns of different widths, a bar docked to the bottom, a sticky header. Write those in a CSS module beside the page, with a token for every value. The rule against restyling covers the library's components, never your page's layout.`;
@@ -325,7 +338,7 @@ import { Input } from '${PACKAGE_NAME}/components/Input/Input';
 
 In a Next.js app router project, \`npx ${PACKAGE_NAME} init app\` scaffolds the root wrapper (\`LinkProvider\` with Next's \`Link\`), the colour-mode script and the base theme's font, and prints the root layout to use; then \`npx ${PACKAGE_NAME} init block dashboard\` adds a first page. Start a new screen from a block (\`npx ${PACKAGE_NAME} init block\` lists them) rather than from a blank file.
 
-The package is ESM-only, resolved via exports subpaths: use a bundler that handles CSS and font imports from node_modules (Vite, Next.js, webpack) and set TypeScript's \`moduleResolution\` to \`"bundler"\` (or \`"nodenext"\`). Components are provider-free with one exception: wrap the tree in \`ToastProvider\` if (and only if) the toast queue is used via \`useToast\`. One more is optional: in a routed app, \`LinkProvider\` from \`${PACKAGE_NAME}/behaviors/LinkProvider\` hands every client-rendered component your router's link, so its links navigate without a reload (in Next.js, mount it from a \`'use client'\` file, since the root layout is a Server Component); a component rendered on the server takes \`linkComponent\` on the instance instead. Another is optional too: \`LocaleProvider\` from \`${PACKAGE_NAME}/behaviors/LocaleProvider\` sets the locale every client-rendered component writes numbers, dates and calendars in (without it, \`en-US\`, never the browser's), and a component rendered on the server takes \`locale\` on the instance instead. The locale formats; it never translates, because every word a component writes is a prop of its own. Key bindings go through \`useShortcut\` from \`${PACKAGE_NAME}/behaviors/shortcuts\`, the listener the components use, never a document keydown listener. For a right-to-left language set \`dir="rtl"\` on \`<html>\` and every component mirrors itself; use \`start\`/\`end\` rather than \`left\`/\`right\` where a prop offers both.
+The package is ESM-only, resolved via exports subpaths: use a bundler that handles CSS and font imports from node_modules (Vite, Next.js, webpack) and set TypeScript's \`moduleResolution\` to \`"bundler"\` (or \`"nodenext"\`). Components are provider-free with one exception: wrap the tree in \`ToastProvider\` if (and only if) the toast queue is used via \`useToast\`, which throws without one; \`useOptionalToast\`, from the same module, returns null instead, for a component that may render outside the provider. One more is optional: in a routed app, \`LinkProvider\` from \`${PACKAGE_NAME}/behaviors/LinkProvider\` hands every client-rendered component your router's link, so its links navigate without a reload (in Next.js, mount it from a \`'use client'\` file, since the root layout is a Server Component); a component rendered on the server takes \`linkComponent\` on the instance instead. Another is optional too: \`LocaleProvider\` from \`${PACKAGE_NAME}/behaviors/LocaleProvider\` sets the locale every client-rendered component writes numbers, dates and calendars in (without it, \`en-US\`, never the browser's), and a component rendered on the server takes \`locale\` on the instance instead. The locale formats; it never translates, because every word a component writes is a prop of its own. Key bindings go through \`useShortcut\` from \`${PACKAGE_NAME}/behaviors/shortcuts\`, the listener the components use, never a document keydown listener. For a right-to-left language set \`dir="rtl"\` on \`<html>\` and every component mirrors itself; use \`start\`/\`end\` rather than \`left\`/\`right\` where a prop offers both.
 
 ## Before the first screen
 
@@ -851,7 +864,7 @@ import { Button } from '${PACKAGE_NAME}';
 - For an app not in US English, wrap the tree in \`LocaleProvider\` from \`${subpath('./behaviors/LocaleProvider')}\` with its locale, or every number, date and calendar reads as \`en-US\`. A component rendered by a Server Component cannot read it, so pass \`locale\` on that instance instead. Translate the words through each component's label props.
 - Bind keyboard shortcuts with \`useShortcut\` from \`${subpath('./behaviors/shortcuts')}\` (\`mod+k\` is Cmd+K on a Mac and Ctrl+K elsewhere), never a document keydown listener: it is the listener the components use, so a binding stays quiet in text fields and never takes Escape from an open overlay. Draw a shortcut with Kbd's \`keys\` prop, not hand-typed ⌘ glyphs.
 - For a right-to-left language set \`dir="rtl"\` on \`<html>\` and the components mirror themselves. In your own CSS use logical properties (\`margin-inline-start\`, not \`margin-left\`), and pass \`start\`/\`end\`, not \`left\`/\`right\`, to Drawer's \`side\`, popup positions and column \`align\`, unless the side belongs to the screen.
-- Wrap the tree in \`ToastProvider\` only if you call \`useToast\` (both from the ${component('Toast')} module). No other component needs a provider.
+- Wrap the tree in \`ToastProvider\` only if you call \`useToast\` (both from the ${component('Toast')} module). No other component needs a provider. \`useToast\` throws when no provider surrounds the caller; where one may be missing (a component shared with a page outside the provider, or a framework pass that renders a page without its root layout), call \`useOptionalToast\` from the same module, which returns null there, and guard the call: \`useOptionalToast()?.toast({ ... })\`.
 
 ## AI chat
 

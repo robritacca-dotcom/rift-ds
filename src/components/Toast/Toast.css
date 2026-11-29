@@ -87,6 +87,22 @@
   animation: ds-toast-enter var(--motion-duration-slow) var(--motion-ease-standard) forwards;
 }
 
+/* On a phone a toast spans the width less the container's padding, in
+   every placement: a fixed minimum left it off-centre against one edge,
+   and wider than the smallest screens. */
+@media (max-width: 600px) {
+  .ds-toast-container {
+    inset-inline: var(--ds-toast-inset-left, 0) var(--ds-toast-inset-right, 0);
+    align-items: stretch;
+    transform: none;
+  }
+
+  .ds-toast {
+    min-width: 0;
+    max-width: none;
+  }
+}
+
 .ds-toast--exiting {
   animation: ds-toast-exit var(--motion-duration-base) var(--motion-ease-standard) forwards;
 }

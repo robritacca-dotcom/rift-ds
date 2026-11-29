@@ -332,6 +332,21 @@ export const PrimaryLoading: Story = {
   },
 };
 
+/** A text-only button is as wide loading as it is at rest: the spinner sits over the label. */
+export const LoadingKeepsWidth: Story = {
+  args: { variant: 'primary', label: 'Save changes', loading: true },
+  play: async ({ canvasElement }) => {
+    const button = canvasElement.querySelector<HTMLElement>('.ds-button')!;
+    const text = button.querySelector<HTMLElement>('.ds-button__text')!;
+    // The label holds its room, so the box is the resting button's: text plus the text-side padding both sides.
+    const style = getComputedStyle(button);
+    const padding = parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd);
+    await expect(Math.abs(button.getBoundingClientRect().width - (text.getBoundingClientRect().width + padding))).toBeLessThan(1);
+    await expect(style.paddingInlineStart).toBe(style.paddingInlineEnd);
+    await expect(button).toHaveAccessibleName('Save changes');
+  },
+};
+
 export const SecondaryLoading: Story = {
   args: {
     variant: 'secondary',

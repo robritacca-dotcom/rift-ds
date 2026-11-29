@@ -60,10 +60,12 @@ type TimePickerOwnProps = {
   disabled?: boolean;
   /** Whether the field is required */
   required?: boolean;
-  /** Error state */
+  /** Error state: marks the control invalid and, in the older form without `errorText`, recolours the helper text as the error message. */
   error?: boolean;
-  /** Helper or error message */
+  /** Helper text displayed below the control. With the older `error` flag and no `errorText`, it doubles as the error message. */
   helperText?: string;
+  /** The error message, shown under the control while the helper text keeps its place. Setting it marks the control invalid; Field's spec owns the wiring. */
+  errorText?: React.ReactNode;
   /** Called with the newly selected 24-hour "HH:MM" value */
   onValueChange?: (value: string) => void;
   /**
@@ -153,6 +155,7 @@ export const TimePicker = React.forwardRef<HTMLButtonElement, TimePickerProps>(
       required = false,
       error = false,
       helperText,
+      errorText,
       onValueChange,
       periodLabels,
       className = '',
@@ -195,11 +198,13 @@ export const TimePicker = React.forwardRef<HTMLButtonElement, TimePickerProps>(
     const inputId = id || generatedId;
 
     const baseClass = 'ds-timepicker';
+    const hasErrorText = errorText != null && errorText !== false && errorText !== '';
+    const invalid = error || hasErrorText;
     const classes = [
       baseClass,
       size === 'compact' ? `${baseClass}--compact` : '',
       isOpen ? `${baseClass}--open` : '',
-      error ? `${baseClass}--error` : '',
+      invalid ? `${baseClass}--error` : '',
       disabled ? `${baseClass}--disabled` : '',
       className,
     ]
@@ -350,6 +355,7 @@ export const TimePicker = React.forwardRef<HTMLButtonElement, TimePickerProps>(
         className={classes}
         label={label}
         helperText={helperText}
+        errorText={errorText}
         error={error}
         required={required}
         disabled={disabled}
@@ -370,8 +376,16 @@ export const TimePicker = React.forwardRef<HTMLButtonElement, TimePickerProps>(
           aria-haspopup="listbox"
           aria-controls={isOpen ? `${inputId}-listbox` : undefined}
           aria-activedescendant={activeOptionId}
-          aria-describedby={[rest['aria-describedby'], helperText ? `${inputId}-helper` : undefined].filter(Boolean).join(' ') || undefined}
-          aria-invalid={error || undefined}
+          aria-describedby={
+            [
+              rest['aria-describedby'],
+              hasErrorText ? `${inputId}-error` : undefined,
+              helperText ? `${inputId}-helper` : undefined,
+            ]
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
+          aria-invalid={invalid || undefined}
           disabled={disabled}
           onClick={handleToggle}
           onKeyDown={handleKeyDown}

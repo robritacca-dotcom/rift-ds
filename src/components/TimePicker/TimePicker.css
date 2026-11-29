@@ -175,7 +175,9 @@
    ERROR STATE
    ============================================ */
 
-.ds-timepicker--error .ds-timepicker__trigger {
+/* The hover rule above is more specific, so the error border names it too. */
+.ds-timepicker--error .ds-timepicker__trigger,
+.ds-timepicker--error .ds-timepicker__trigger:hover:not(:focus-visible):not(:disabled) {
   border-color: var(--color-status-error-border);
 }
 

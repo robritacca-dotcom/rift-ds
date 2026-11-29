@@ -28,15 +28,22 @@
           "type": "string",
           "typeKind": "primitive",
           "required": false,
-          "description": "Helper or error message rendered under the label text"
+          "description": "Helper text rendered under the label text. With the older `error` flag and no `errorText`, it doubles as the error message."
         },
         {
           "name": "error",
           "type": "boolean",
           "typeKind": "primitive",
           "required": false,
-          "description": "Error state — recolours the helper text and marks the checkbox invalid",
+          "description": "Error state: marks the checkbox invalid, draws its box in the error colour and, in the older form without `errorText`, recolours the helper text as the error message.",
           "default": false
+        },
+        {
+          "name": "errorText",
+          "type": "ReactNode",
+          "typeKind": "reference",
+          "required": false,
+          "description": "The error message, shown under the label while the helper text keeps its place. Setting it marks the checkbox invalid."
         },
         {
           "name": "checked",
@@ -144,15 +151,22 @@
           "type": "string",
           "typeKind": "primitive",
           "required": false,
-          "description": "Helper or error message rendered below the group"
+          "description": "Helper text rendered below the group. With the older `error` flag and no `errorText`, it doubles as the error message."
         },
         {
           "name": "error",
           "type": "boolean",
           "typeKind": "primitive",
           "required": false,
-          "description": "Error state — recolours the helper text and marks the group invalid",
+          "description": "Error state: marks the group invalid and, in the older form without `errorText`, recolours the helper text as the error message.",
           "default": false
+        },
+        {
+          "name": "errorText",
+          "type": "ReactNode",
+          "typeKind": "reference",
+          "required": false,
+          "description": "The error message, shown under the group while the helper text keeps its place. Setting it marks the group invalid; Field's spec owns the wiring."
         },
         {
           "name": "required",
@@ -308,6 +322,9 @@
       ]
     }
   ],
+  "externalTypes": {
+    "ReactNode": "react"
+  },
   "keyboard": [
     {
       "pattern": "checkbox",
@@ -324,7 +341,7 @@
     }
   ],
   "size": {
-    "gzip": 1757
+    "gzip": 1823
   },
   "alternatives": [
     {

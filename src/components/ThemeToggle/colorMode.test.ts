@@ -47,4 +47,15 @@ describe('colorModeScript', () => {
   it("defaults its base theme id to the one rift-ds/tokens/values ships", () => {
     expect(colorModeScript({ brandStorageKey: 'brand' })).toContain(`brand === ${JSON.stringify(BASE_THEME_ID)}`);
   });
+
+  it('opens a first-time visitor in the default mode, and lets any stored choice win', () => {
+    const script = colorModeScript({ defaultMode: 'dark' });
+    expect(run(script, {})).toEqual({ 'data-theme-setting': 'dark', 'data-theme': 'dark' });
+    expect(run(script, { theme: 'light' })['data-theme']).toBe('light');
+    expect(run(script, { theme: 'system' })).toEqual({ 'data-theme-setting': 'system', 'data-theme': 'light' });
+  });
+
+  it('writes the same script with no default mode as with system', () => {
+    expect(colorModeScript({ defaultMode: 'system' })).toBe(colorModeScript());
+  });
 });

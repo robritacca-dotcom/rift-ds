@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { SelectionCard } from 'rift-ds';`
 - Deep import: `import { SelectionCard } from 'rift-ds/components/SelectionCard/SelectionCard';`
 - Rendering: client component (declares 'use client')
-- Size: 3.4 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 3.8 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/selection-card
 - Schema: https://rift-ds.com/schema/components/selection-card.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -35,6 +35,16 @@ The cards follows the WAI-ARIA checkbox pattern (https://www.w3.org/WAI/ARIA/apg
 | --- | --- |
 | Space | Ticks the box, or clears it when it is ticked. |
 
+The cards in radio mode follows the WAI-ARIA radio group pattern (https://www.w3.org/WAI/ARIA/apg/patterns/radio/).
+
+| Key | What it does |
+| --- | --- |
+| Tab | Moves focus into the group at one option, and out of the group on the next press. |
+| Arrow Right | Moves to the next option and chooses it. The opposite arrow in a right-to-left layout. |
+| Arrow Left | Moves to the previous option and chooses it. The opposite arrow in a right-to-left layout. |
+| End | Moves to the last option and chooses it. |
+| Home | Moves to the first option and chooses it. |
+
 ## Types
 
 ### SelectionCardOption
@@ -47,7 +57,16 @@ interface SelectionCardOption {
   label: string;
   /** Optional description text below the label */
   description?: string;
+  /**
+   * Content at the end of the label's line, set apart from it: a price, a
+   * plan's seat count, a figure. Read as part of the card's name.
+   */
+  meta?: React.ReactNode;
+  /** A mark beside the label, such as a `Badge` saying "Current". Read as part of the card's name. */
+  badge?: React.ReactNode;
   /** Whether this option is disabled */
   disabled?: boolean;
 }
 ```
+
+Types from other packages: `ReactNode` (react).

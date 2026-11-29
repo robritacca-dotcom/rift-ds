@@ -9,6 +9,7 @@ import {
   SHIPPED_ACCENTS,
   TEXT_TONE_LABELS,
   buildCssSnippet,
+  FONT_HOOKS,
   googleFontHref,
   isAdvancedPristine,
   leverWord,
@@ -410,9 +411,11 @@ function themeLanguage(preset: ThemePreset, heading: "##" | "###", source?: Them
       ? `- Logo: a two-tone mark, ${preset.logoTone === "action" ? "the action colour" : toneWord(preset.logoTone)} running into ${toneWord(preset.logoEndTone)}. Draw a logo mark's gradient from \`--color-brand-mark\` to \`--color-brand-mark-end\`, and a flat product mark in \`--color-product-mark\`, never in the action colour.`
       : `- Logo: ${toneWord(preset.logoTone)}, apart from the action colour. Colour a logo mark with \`--color-brand-mark\` (and \`--color-brand-mark-end\` for a gradient's second stop), and a product mark with \`--color-product-mark\`, never with the action colour.`,
     `- Type scale: ${leverWord("typeScale", preset.typeScale)} (${preset.typeScale}% of the base scale).`,
-    `- Tracking: ${leverWord("tracking", preset.tracking)} (${
-      preset.tracking > 0 ? "+" : ""
-    }${preset.tracking}% of an em on every style).`,
+    preset.tracking === 0
+      ? `- Tracking: ${leverWord("tracking", preset.tracking)} (each style keeps the base theme's tracking).`
+      : `- Tracking: ${leverWord("tracking", preset.tracking)} (every style is ${Math.abs(preset.tracking)}% of an em ${
+          preset.tracking > 0 ? "looser" : "tighter"
+        } than the base theme sets it, so a style that starts loose can still read as positive in \`theme.css\`).`,
   ];
 
   const shape = [
@@ -501,7 +504,7 @@ The theme's background shader is the field, tuned. Use ${field} wherever the pro
     .join("\n");
   return `${heading} Shader
 
-The theme's background shader is the ${shader.label} scene, tuned. Use ${scene} wherever the product shows an ambient background, inside a positioned box it can fill, with these settings. It reads the theme's \`--color-ambient-*\` roles, so it takes the theme's colours by itself, and on a light page it lays its light on as a pale tint.
+The theme's background shader is the ${shader.label} scene. Use ${scene} wherever the product shows an ambient background, inside a positioned box it can fill, with these settings. It reads the theme's \`--color-ambient-*\` roles, so it takes the theme's colours by itself, and on a light page it lays its light on as a pale tint.
 
 \`\`\`tsx
 <ShaderScene
@@ -593,18 +596,63 @@ function fontLinks(preset: ThemePreset): string[] {
  * starter right after its Setup section, where an agent following the
  * file in order needs it.
  */
+/**
+ * The theme's faces as a next/font module: what `components/rift/font.ts`
+ * becomes in an app `init app` set up, so Next self-hosts them and the base
+ * face is never downloaded. Each face's variable is the hook theme.css
+ * reads it from. Null when the theme loads no face of its own.
+ */
+function nextFontModule(preset: ThemePreset): { code: string; body: boolean; heading: boolean } | null {
+  const blocks = buildThemeBlocks(preset);
+  const faces = [
+    { font: blocks.font, name: "riftFont", hook: FONT_HOOKS.primary },
+    { font: blocks.headingFont, name: "riftHeadingFont", hook: FONT_HOOKS.heading },
+  ].flatMap(({ font, name, hook }) => (font?.family && font.googleParam ? [{ font, name, hook }] : []));
+  if (faces.length === 0) return null;
+  const loaders = faces.map(({ font, name, hook }) => {
+    const [family, axes = ""] = (font.googleParam as string).split(":");
+    const ident = family.replace(/\+/g, "_");
+    const stated = /wght@([\d;.]+)/.exec(axes)?.[1] ?? "";
+    /* A weight range is a variable face, which next/font loads whole. */
+    const weight = stated.includes("..")
+      ? ""
+      : `\n  weight: [${(stated || "400").split(";").map((w) => `'${w}'`).join(", ")}],`;
+    return { ident, text: `export const ${name} = ${ident}({\n  subsets: ['latin'],${weight}\n  variable: '${hook}',\n});` };
+  });
+  const idents = [...new Set(loaders.map((loader) => loader.ident))];
+  return {
+    code: `import { ${idents.join(", ")} } from 'next/font/google';\n\n${loaders.map((loader) => loader.text).join("\n\n")}`,
+    body: faces.some((face) => face.name === "riftFont"),
+    heading: faces.some((face) => face.name === "riftHeadingFont"),
+  };
+}
+
 function themedSection(preset: ThemePreset, context: ThemeExportContext): string {
   const name = themeName(preset, context);
   const pkg = context.packageName;
   const links = fontLinks(preset);
   const blocks = buildThemeBlocks(preset);
+  const next = nextFontModule(preset);
+  const nextStep = next
+    ? `   - In a Next.js app set up with \`init app\`, ${
+        next.body
+          ? "replace the contents of `components/rift/font.ts` with this, and drop the `font.css` import from the root layout, so Next hosts the face itself and the base face is never downloaded"
+          : "add this to `components/rift/font.ts`, so Next hosts the heading face itself"
+      }${
+        next.heading
+          ? `. Put ${next.body ? "both variables" : "its variable"} on \`<html>\`: \`className={\`${
+              "${riftFont.variable} ${riftHeadingFont.variable}"
+            }\`}\``
+          : ""
+      }:\n\n\`\`\`ts\n${next.code}\n\`\`\`\n\n   - Anywhere else, load ${links.length > 1 ? "them" : "it"} in the document head:`
+    : "";
 
   const apply = blocks.pristine
     ? "This is the base theme, so there is no theme stylesheet: the setup above is the whole of it."
-    : `1. Save the stylesheet at the end of this file as \`theme.css\` and import it right after \`${pkg}/tokens/tokens.css\`. It holds light mode in \`:root\` and dark mode in its own block, so the \`data-theme\` switch keeps working. Do not also import the shipped theme presets or set \`data-brand\`.
+    : `1. Save the stylesheet at the end of this file as \`theme.css\` and import it right after \`${pkg}/tokens/tokens.css\`. It holds light mode in \`:root\` and dark mode in its own block, so the \`data-theme\` switch keeps working. Do not also import the shipped theme presets or set \`data-brand\`. Where \`init app\` prints a line about picking a shipped theme, skip it, and if you scaffold the app shell block, take the Theme row and its preset import out of its sidebar: this theme is the look.
 2. ${
         links.length > 0
-          ? `Load the theme's faces in the document head (the stylesheet already sets the font tokens to them):\n\n\`\`\`html\n${links.join("\n")}\n\`\`\``
+          ? `Load the theme's faces. The stylesheet reads each face from a variable first (\`${FONT_HOOKS.primary}\`, \`${FONT_HOOKS.heading}\`) and by its family name second, so either way below works; use one.\n\n${nextStep}\n\n\`\`\`html\n${links.join("\n")}\n\`\`\``
           : "The theme keeps the base typeface, so load it as the setup above says."
       }
 3. The token values in the references below are the base theme's. Where they differ, \`theme.css\` is right.`;
@@ -630,8 +678,19 @@ If the project already has screens, ${restyleInstruction(pkg, "them", "this them
  * names the theme, a line after the opening paragraph says how to merge it
  * into an AGENTS.md the project already has, the theme section follows the
  * starter's Setup, and the stylesheet closes the file so the instructions
- * read first. Every section of the starter is carried unchanged.
+ * read first. Every section of the starter is carried unchanged, but for
+ * one step: where the starter says to pick a shipped theme, a themed file
+ * says to use this one.
  */
+export { FONT_HOOKS };
+
+/** The starter's "pick a shipped theme" step, as generate-agent-skill.mjs
+    writes it (scripts/validate-theme-export.mjs fails if the starter stops
+    carrying a line this matches). */
+export const PICK_THEME_STEP = /^1\. \*\*Pick a shipped theme\.\*\*.*$/m;
+const useThemeStep = (name: string) =>
+  `1. **Use this project's theme.** The ${name} theme below is the look, so do not pick a shipped one: import no preset stylesheet and set no \`data-brand\`. Apply it as its section says before the first screen.`;
+
 export function buildThemedAgentsMd(
   preset: ThemePreset,
   context: ThemeExportContext,
@@ -640,7 +699,14 @@ export function buildThemedAgentsMd(
   const name = themeName(preset, context);
   const text = starter.replace(/\r\n/g, "\n").trimEnd();
   const [opening, ...rest] = text.split("\n## ");
-  const sections = rest.map((section) => `## ${section}`.trimEnd());
+  const pristine = buildThemeBlocks(preset).pristine;
+  /* The starter's first choice is a shipped theme. A project holding this
+     file has made that choice already, so the step says so instead: left
+     as written it would contradict the theme section two headings on. */
+  const sections = rest.map((section) => {
+    const text = `## ${section}`.trimEnd();
+    return pristine ? text : text.replace(PICK_THEME_STEP, useThemeStep(name));
+  });
   const setup = sections.findIndex((section) => section.startsWith("## Setup"));
   const theme = themedSection(preset, context).trimEnd();
   sections.splice(setup >= 0 ? setup + 1 : sections.length, 0, theme);

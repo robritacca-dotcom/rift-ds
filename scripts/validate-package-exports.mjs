@@ -225,6 +225,8 @@ for (const [key, target] of Object.entries(expected)) {
 const INTERNAL_MODULES = new Map([
   ['src/components/DatePicker/calendar.ts',
     'the date helpers and grid keys DatePicker and DateRangePicker share; the pickers are the public surface'],
+  ['src/components/DatePicker/today.ts',
+    'the hook both pickers read today through, so no clock is read while a server renders; the pickers and their `today` prop are the public surface'],
   ['src/components/EventCalendar/eventTime.ts',
     'reads an event\'s preformatted `time` text as a clock time so the calendar can sort it; the calendar is the public surface'],
   ['src/components/ContributionGraph/weeks.ts',

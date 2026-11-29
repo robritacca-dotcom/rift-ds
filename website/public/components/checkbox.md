@@ -21,8 +21,9 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | label | `string` | no |  | Label text |
-| helperText | `string` | no |  | Helper or error message rendered under the label text |
-| error | `boolean` | no | `false` | Error state — recolours the helper text and marks the checkbox invalid |
+| helperText | `string` | no |  | Helper text rendered under the label text. With the older `error` flag and no `errorText`, it doubles as the error message. |
+| error | `boolean` | no | `false` | Error state: marks the checkbox invalid, draws its box in the error colour and, in the older form without `errorText`, recolours the helper text as the error message. |
+| errorText | `ReactNode` | no |  | The error message, shown under the label while the helper text keeps its place. Setting it marks the checkbox invalid. |
 | checked | `boolean` | no |  | Whether the checkbox is checked, controlled. Leave undefined to let the checkbox keep its own state, seeded from `defaultChecked`. |
 | defaultChecked | `boolean` | no | `false` | Whether the checkbox starts checked when uncontrolled (`checked` undefined). |
 | indeterminate | `boolean` | no | `false` | Whether the checkbox is in an indeterminate state |
@@ -40,8 +41,9 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | label | `string` | no |  | Group label |
-| helperText | `string` | no |  | Helper or error message rendered below the group |
-| error | `boolean` | no | `false` | Error state — recolours the helper text and marks the group invalid |
+| helperText | `string` | no |  | Helper text rendered below the group. With the older `error` flag and no `errorText`, it doubles as the error message. |
+| error | `boolean` | no | `false` | Error state: marks the group invalid and, in the older form without `errorText`, recolours the helper text as the error message. |
+| errorText | `ReactNode` | no |  | The error message, shown under the group while the helper text keeps its place. Setting it marks the group invalid; Field's spec owns the wiring. |
 | required | `boolean` | no | `false` | Marks the group required and renders the required marker on its label |
 | name | `string` | no |  | Form field name shared by every item. When set, each checked item submits its `value` under this name through a hidden input, so a form reads the selection as repeated entries, as a set of native checkboxes does; a disabled item submits nothing. |
 | items | `{ label: string; value: string; disabled?: boolean \| undefined; }[]` | yes |  | Checkbox options |
@@ -83,3 +85,5 @@ Follows the WAI-ARIA checkbox pattern (https://www.w3.org/WAI/ARIA/apg/patterns/
 | Key | What it does |
 | --- | --- |
 | Space | Ticks the box, or clears it when it is ticked. |
+
+Types from other packages: `ReactNode` (react).

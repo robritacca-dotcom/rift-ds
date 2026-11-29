@@ -136,6 +136,7 @@ const FIXTURES: Record<string, Fixture> = {
   RadioButton: { story: 'GroupUncontrolled' },
   Checkbox: { story: 'Uncontrolled' },
   'SelectionCard:checkbox': { story: 'Uncontrolled' },
+  'SelectionCard:radio-group': { story: 'RadioKeyboard' },
   ToggleSwitch: { story: 'Uncontrolled' },
   ArtifactCard: { story: 'Toggle' },
   ToggleGroup: { story: 'Uncontrolled' },

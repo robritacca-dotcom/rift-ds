@@ -312,6 +312,7 @@ function initApp({ app, dryRun }) {
   console.log(`\nPick a shipped theme before the first screen: the base theme is a neutral starting point, not a look.`);
   console.log(`Import ${PACKAGE_NAME}/tokens/presets/<id>.css after tokens.css and set data-brand="<id>" on <html>.`);
   console.log(`Compare them at ${SITE_ORIGIN}/playground.`);
+  console.log(`A project with a theme.css from the playground already has its look: skip this, and follow that file's own steps for the font.`);
   console.log(`\nThen add a first page: npx ${PACKAGE_NAME} init block dashboard (no name lists them).`);
   console.log(`Setup and theming: ${SITE_ORIGIN}/docs/get-started`);
 }

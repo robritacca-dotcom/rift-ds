@@ -113,7 +113,9 @@
    ERROR STATE
    ============================================ */
 
-.ds-date-input--error .ds-date-input__field {
+/* The hover rule above is more specific, so the error border names it too. */
+.ds-date-input--error .ds-date-input__field,
+.ds-date-input--error .ds-date-input__field:hover:not(:focus):not(:disabled) {
   border-color: var(--color-status-error-border);
 }
 

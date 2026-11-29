@@ -97,6 +97,32 @@ export const Uncontrolled: Story = {
   },
 };
 
+/**
+ * Keyboard focus draws the system ring outside the item. The strip does not
+ * clip it, and a selected neighbour does not paint over it.
+ */
+export const KeyboardFocus: Story = {
+  args: {
+    items: [
+      { value: 'left', label: 'Left' },
+      { value: 'center', label: 'Center' },
+      { value: 'right', label: 'Right' },
+    ],
+    defaultValue: 'center',
+    'aria-label': 'Alignment',
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.tab();
+    const left = canvas.getByRole('button', { name: 'Left' });
+    await expect(left).toHaveFocus();
+    const ring = getComputedStyle(left);
+    await expect(ring.outlineStyle).toBe('solid');
+    await expect(ring.outlineWidth).toBe('2px');
+    const strip = canvasElement.querySelector('.ds-toggle-group') as HTMLElement;
+    await expect(getComputedStyle(strip).overflow).toBe('visible');
+  },
+};
+
 export const AllVariants: Story = {
   args: { items: [] },
   render: () => (

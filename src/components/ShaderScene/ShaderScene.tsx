@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { MOTION_RENDERER_WATCHDOG_MS, MOTION_SHADER_COLOR_CHECK_MS } from '../../tokens/motion';
+import { MOTION_RENDERER_WATCHDOG_MS, MOTION_SHADER_COLOR_CHECK_MS, MOTION_SHADER_FRAME_SLACK_MS } from '../../tokens/motion';
 import { PASSES } from './passes';
 import { warnOnce } from '../../behaviors/devWarning';
 import { sceneProblems } from './assemble';
@@ -404,7 +404,10 @@ export function ShaderScene({
       const draw = (now: number) => {
         frame = requestAnimationFrame(draw);
         if (lost) return;
-        if (painted && now - last < FRAME_MS - 1) return;
+        /* Half a frame of slack (motion.ts says why): with 1ms, a frame whose
+           timestamp came a little early was skipped and the last one held
+           for 50ms. */
+        if (painted && now - last < FRAME_MS - MOTION_SHADER_FRAME_SLACK_MS) return;
         if (now - coloursChecked >= COLOUR_CHECK_MS) {
           coloursChecked = now;
           if (colourSignature() !== appliedColours) applyColours();

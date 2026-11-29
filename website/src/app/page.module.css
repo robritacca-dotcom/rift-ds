@@ -249,23 +249,18 @@
 .heroDivider {
   margin-top: var(--gap-400);
   /* Over a scene the divider colour is a dark line on a dark picture. The
-     rule is drawn in a text colour and blended with the ground instead:
-     screened onto it in dark mode, multiplied into it in light, so it is
-     always a step lighter or darker than whatever the background paints
-     there. At about a third strength: a hairline, not a bar. Screen, not
-     plus-lighter: Safari flashes a plus-lighter layer white over the live
-     scene canvas whenever the pointer moves. */
+     rule is drawn in the primary text colour at low strength instead, so
+     plain alpha makes it a step lighter than the ground in dark mode and a
+     step darker in light, whatever the background paints there: a
+     hairline, not a bar. No blend mode: Safari drops a blended 1px layer's
+     backdrop and flashes it white whenever hovering elsewhere recomposites
+     the page over the live scene canvas. */
   background: linear-gradient(
     to right,
     transparent,
-    color-mix(in srgb, var(--color-text-tertiary) 35%, transparent),
+    color-mix(in srgb, var(--color-text-primary) 18%, transparent),
     transparent
   );
-  mix-blend-mode: screen;
-}
-
-:global(html[data-theme="light"]) .heroDivider {
-  mix-blend-mode: multiply;
 }
 
 /* Experiment: the maker's mark closing the page. A hairline pill, so
@@ -318,10 +313,10 @@
   align-items: center;
 }
 
-/* The counts' labels blend with the background band the same way the rule
-   does: the secondary text colour screened onto the ground in dark mode and
-   multiplied into it in light, so a label is always lighter or darker than
-   the scene behind it, where a fixed grey is lost on a bright patch. */
+/* The counts' labels blend with the background band: the secondary text
+   colour screened onto the ground in dark mode and multiplied into it in
+   light, so a label is always lighter or darker than the scene behind it,
+   where a fixed grey is lost on a bright patch. */
 .statStrip :global(.ds-stat__label) {
   color: var(--color-text-secondary);
   mix-blend-mode: screen;

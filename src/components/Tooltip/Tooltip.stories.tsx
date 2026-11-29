@@ -184,7 +184,12 @@ const DrawerFromTooltippedTrigger = () => {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <IconButton icon="menu" label="Open navigation" variant="tertiary" onClick={() => setOpen(true)} />
+      {/* Out of the pointer's reach: the story is about focus a modal moves,
+          and a test runner's pointer resting over the opener would open its
+          tooltip by hover the moment the drawer's scrim leaves. */}
+      <span style={{ pointerEvents: 'none' }}>
+        <IconButton icon="menu" label="Open navigation" variant="tertiary" onClick={() => setOpen(true)} />
+      </span>
       <Drawer open={open} onOpenChange={setOpen} title="Navigation">
         <p style={{ margin: 0 }}>Drawer content.</p>
       </Drawer>

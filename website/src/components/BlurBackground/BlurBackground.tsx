@@ -175,9 +175,9 @@ export default function BlurBackground() {
   const wantsScene = pickedScene !== undefined;
   /* ShaderScene loads only once one of those asks for it (lib/shaders/
      lazy-scene), so it never ships in the bundle every page shares. While
-     it is on its way the band stays pending (nothing painted), as the
-     field itself does while its context comes up, rather than painting the
-     field and then replacing it; the header's switcher preloads the chunk
+     it is on its way the band stays pending (showing only its shimmer), as
+     the field itself does while its context comes up, rather than painting
+     the field and then replacing it; the header's switcher preloads the chunk
      when its trigger is hovered or focused, so a pick rarely waits at all.
      A refused load falls back to the field. */
   const wantsStaged = embedded && stagedSceneId !== "" && stagedSceneId !== "field";
@@ -241,6 +241,9 @@ export default function BlurBackground() {
         <div className="blur-ellipse blur-red" />
         <div className="blur-ellipse blur-orange" />
         <div className="blur-ellipse blur-teal" />
+        {/* The band's loading state: a skeleton shimmer while the scene or
+            the field compiles, faded out as it paints (globals.css). */}
+        <div className="blur-shimmer" />
 
         {SceneComponent && stagedScene ? (
           <SceneComponent

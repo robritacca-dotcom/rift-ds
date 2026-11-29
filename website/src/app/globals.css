@@ -476,9 +476,10 @@ html[data-theme="light"] .blur-container {
   transition: opacity var(--motion-duration-slower) var(--motion-ease-standard);
 }
 
-/* "pending": the renderer is still resolving, so paint nothing rather than
-   showing blobs that are about to be replaced — that handoff read as two
-   backgrounds loading in sequence. "on": the field has it. Either way the
+/* "pending": the renderer is still resolving, so the blobs stay hidden
+   rather than showing a picture that is about to be replaced (that handoff
+   read as two backgrounds loading in sequence); the band's shimmer
+   (.blur-shimmer below) is its loading state instead. "on": the field has it. Either way the
    blobs stay in the DOM, so losing the GL context or flipping "mode" to
    "css" in shader-background.json brings them straight back with nothing to
    restore. Everything below (the desktop gradient approximation included) is
@@ -486,6 +487,67 @@ html[data-theme="light"] .blur-container {
 .blur-container[data-shader="pending"] .blur-ellipse,
 .blur-container[data-shader="on"] .blur-ellipse {
   opacity: 0;
+}
+
+/* The band's loading state. A shader takes as long as the graphics driver
+   takes to compile, and the band stays "pending" (painting nothing) until
+   the first frame, so the band shows a skeleton shimmer instead: a soft
+   wash of the skeleton's fill with a faint glint of the text colour
+   sweeping across (a glint in either mode, where the skeleton's own
+   highlight all but vanishes on the dark floor), from the server's paint
+   on. It fades out as the scene or field fades in, and is
+   gone for a band that fell back to the CSS blobs ("off"). The page-colour
+   fade at the band's foot (::after) sits above it, so it melts into the
+   page the way the scene does. Under reduced motion the wash holds still. */
+.blur-shimmer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-bg-container-secondary) 80%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-duration-slower) var(--motion-ease-standard);
+}
+
+.blur-shimmer::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 60%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    color-mix(in srgb, var(--color-text-primary) 12%, transparent) 50%,
+    transparent 100%
+  );
+  /* ds-allow(motion): the skeleton's symmetric in-out curve (Skeleton.css),
+     which no --motion-ease-* token provides; the duration is tokenized. */
+  animation: blur-shimmer-sweep calc(var(--motion-duration-loop-shimmer) * 1.5) ease-in-out infinite;
+}
+
+.blur-container[data-shader="pending"] .blur-shimmer {
+  opacity: 1;
+}
+
+.blur-container:not([data-shader="pending"]) .blur-shimmer::before {
+  animation-play-state: paused;
+}
+
+@keyframes blur-shimmer-sweep {
+  from {
+    transform: translateX(calc(-100% * var(--ds-inline-sign, 1)));
+  }
+  to {
+    transform: translateX(calc(170% * var(--ds-inline-sign, 1)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blur-shimmer::before {
+    animation: none;
+    opacity: 0;
+  }
 }
 
 /* A framed page. An embedding board marks the <html> of every page it shows

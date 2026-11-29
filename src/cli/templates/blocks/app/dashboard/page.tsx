@@ -23,7 +23,8 @@ const STATS = [
   { label: 'Open tasks', value: '128', delta: '+12', trend: 'up' },
   { label: 'Due this week', value: '24', delta: '-3', trend: 'down' },
   { label: 'Completed', value: '342', delta: '+18%', trend: 'up' },
-  { label: 'Avg. cycle time', value: '3.2d', delta: '-0.4d', trend: 'up' },
+  // Lower is better here: the arrow says which way it went, the colour that it is good news.
+  { label: 'Avg. cycle time', value: '3.2d', delta: '-0.4d', trend: 'down', sentiment: 'positive' },
 ] as const;
 
 const PROGRESS = [
@@ -85,7 +86,8 @@ export default function DashboardPage() {
               value={stat.value}
               delta={stat.delta}
               trend={stat.trend}
-              deltaPlacement="auto"
+              sentiment={'sentiment' in stat ? stat.sentiment : undefined}
+              deltaPlacement="inline"
             />
           </Panel>
         ))}

@@ -121,6 +121,8 @@ const KPIS = [
     label: "Cost per click",
     delta: "-3.1%",
     trend: "down" as const,
+    /* A falling cost is good news: the arrow points down, in the positive colour. */
+    sentiment: "positive" as const,
   },
 ];
 
@@ -521,6 +523,7 @@ export default function MobileDashboard() {
                           <Panel
                             key={kpi.label}
                             padding="compact"
+                            bordered
                             className={styles.kpi}
                           >
                             <Stat
@@ -529,12 +532,13 @@ export default function MobileDashboard() {
                               label={kpi.label}
                               delta={kpi.delta}
                               trend={kpi.trend}
+                              sentiment={"sentiment" in kpi ? kpi.sentiment : undefined}
                             />
                           </Panel>
                         ))}
                       </div>
 
-                      <Panel aria-label="Ad spend by month">
+                      <Panel bordered aria-label="Ad spend by month">
                         <Stat
                           value="$137.7K"
                           label="Ad spend, last six months"
@@ -566,7 +570,7 @@ export default function MobileDashboard() {
                         </div>
                       </Panel>
 
-                      <Panel aria-label="Traffic by channel">
+                      <Panel bordered aria-label="Traffic by channel">
                         <h2 className={styles.panelTitle}>
                           Traffic by channel
                         </h2>
@@ -595,7 +599,7 @@ export default function MobileDashboard() {
                         </div>
                       </Panel>
 
-                      <Panel aria-label="Recent campaigns">
+                      <Panel bordered aria-label="Recent campaigns">
                         <div className={styles.panelHead}>
                           <h2 className={styles.panelTitle}>
                             Recent campaigns
@@ -622,7 +626,7 @@ export default function MobileDashboard() {
                         fullWidth
                         aria-label="Filter by delivery"
                       />
-                      <Panel aria-label="Campaigns">
+                      <Panel bordered aria-label="Campaigns">
                         <div className={styles.panelHead}>
                           <h2 className={styles.panelTitle}>
                             {filtered.length}{" "}

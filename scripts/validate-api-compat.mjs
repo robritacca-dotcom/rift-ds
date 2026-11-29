@@ -90,13 +90,6 @@ const git = (...args) => execFileSync('git', args, { cwd: repoRoot, encoding: 'u
  * `schema` + `property` (a JSON pointer) for a meta-schema property.
  */
 const SANCTIONED_BREAKS = [
-  {
-    since: '1.42.0',
-    component: 'LineChart',
-    prop: 'summaryItems',
-    change: 'type',
-    reason: 'Widened: LineChartSummaryItem is ChartSummaryItem plus an optional `seriesKey`, so every existing array still type-checks.',
-  },
 ];
 
 /* ── Baseline ──────────────────────────────────────────────────────────── */

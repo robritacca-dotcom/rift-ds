@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.42.0",
+      "date": "2026-11-29",
+      "title": "Loading skeletons and the export-test fixes",
+      "body": [
+        "Every chart and data component takes `loading` and `loadingLabel`: a chart holds a skeleton of its own type, a table, a stat, a timeline or a tree holds a placeholder in its own shape, and a chart is never an empty box before it has measured itself. Pictures in Card, the attachment tiles and ImageCompare show a placeholder while they download.",
+        "A stranger’s test of the theme export drove the rest. Panel, Widget, the Chart frame, bordered tables and a bordered EmptyState share one corner; error text on a plain surface reads the new `--color-text-error`; themes repair their own quiet text and keep the status colours apart; and the scaffolded app shell is leaner, with a sign-up block beside sign-in.",
+        "Dialog, AlertDialog and Drawer take `initialFocus`, AlertDialog takes `children` and a confirm that can wait on its action, the date pickers take `today` and `bare`, Stat takes `sentiment`, Checkbox, the radio group and TimePicker take `errorText`, and SelectionCard is a keyboard radio group. LineChart and StackedBarChart now draw a legend by default, and a Tooltip stands down while its trigger’s popup is open."
+      ]
+    },
+    {
       "version": "1.41.0",
       "date": "2026-11-29",
       "title": "Frameless tables and round marks",

@@ -7,7 +7,7 @@
 .wrapper {
   overflow-x: auto;
   border: var(--border-025) solid var(--color-table-border);
-  border-radius: var(--radius-300);
+  border-radius: var(--radius-600);
   margin-bottom: var(--gap-400);
   background: var(--color-table-body-bg);
 }

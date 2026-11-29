@@ -31,6 +31,7 @@ import {
   type AdvancedColorState,
   tierToneOverrides,
   textContrastRepairs,
+  isPrimitiveName,
   type ElevationVariant,
   type Overrides,
   type LogoEndTone,
@@ -195,8 +196,20 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-action-primary-bg-active": "var(--primitive-orange-09)",
       "--color-action-primary-text": "#FFFFFF",
       "--color-action-primary-text-active": "#FFFFFF",
+      // The warning status reads the yellow ramp here: orange is
+      // the action ramp, rebuilt on the terracotta key, so a warning on it
+      // sat a shade from the muted red of an error and wore the button's
+      // colour. Yellow keeps the three apart.
+      "--color-status-warning-bg": "var(--primitive-yellow-02)",
+      "--color-status-warning-border": "var(--primitive-yellow-08)",
+      "--color-status-warning-text": "var(--primitive-yellow-10)",
+      "--color-status-warning-icon": "var(--primitive-yellow-08)",
     },
     extraOverridesDark: {
+      "--color-status-warning-bg": "var(--primitive-yellow-10)",
+      "--color-status-warning-border": "var(--primitive-yellow-07)",
+      "--color-status-warning-text": "var(--primitive-yellow-01)",
+      "--color-status-warning-icon": "var(--primitive-yellow-07)",
       "--color-action-primary-bg": "var(--primitive-orange-07)",
       "--color-action-primary-bg-hover": "var(--primitive-orange-06)",
       "--color-action-primary-bg-active": "var(--primitive-orange-05)",
@@ -997,8 +1010,19 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-bg-app-shell": "var(--primitive-neutral-01)",
       "--color-bg-app-surface": "#FFFFFF",
       "--color-bg-container-primary-semi": "var(--primitive-neutral-01)",
+      // The warning status reads the yellow ramp here: the orange and
+      // the red are both muted toward the understory and met in the middle,
+      // so a warning read as an error. Yellow keeps them apart.
+      "--color-status-warning-bg": "var(--primitive-yellow-02)",
+      "--color-status-warning-border": "var(--primitive-yellow-08)",
+      "--color-status-warning-text": "var(--primitive-yellow-10)",
+      "--color-status-warning-icon": "var(--primitive-yellow-08)",
     },
     extraOverridesDark: {
+      "--color-status-warning-bg": "var(--primitive-yellow-10)",
+      "--color-status-warning-border": "var(--primitive-yellow-07)",
+      "--color-status-warning-text": "var(--primitive-yellow-01)",
+      "--color-status-warning-icon": "var(--primitive-yellow-07)",
       "--color-trend-up": "var(--color-core-accent-mint)",
       "--color-bg-page-primary": "var(--primitive-neutral-10)",
       "--color-bg-app-shell": "var(--primitive-neutral-09)",
@@ -1494,6 +1518,14 @@ export function presetOverrides(
   }
   if (preset.advanced && !isAdvancedPristine(preset.advanced)) {
     Object.assign(merged, advancedColorOverrides(preset.advanced, merged));
+    /* A rebased ramp is rebuilt whole from its base, which would write over
+       a step the extras state outright (Smoke's deep steps, set by hand so
+       its status text holds contrast on its own wash). A stated step is a
+       decision, so it is put back. */
+    const stated = { ...preset.extraOverrides, ...(theme === "dark" ? preset.extraOverridesDark : undefined) };
+    for (const [key, value] of Object.entries(stated)) {
+      if (isPrimitiveName(key)) merged[key] = value;
+    }
   }
   /* The tier tones read the ramps and greys as everything above leaves
      them, so they come last. A role the extras name pins its step, so the

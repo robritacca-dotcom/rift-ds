@@ -19,7 +19,9 @@
   width: 100%;
   padding: var(--padding-500); /* 24px */
   border: var(--border-025) solid var(--color-bg-container-border);
-  border-radius: var(--radius-400); /* 16px */
+  /* The content-card corner, Panel's and Widget's, so a chart beside a
+     panel or a table reads as one family of surfaces. */
+  border-radius: var(--radius-600); /* 24px */
   background-color: var(--color-bg-container-primary);
 }
 

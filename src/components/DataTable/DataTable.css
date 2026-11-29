@@ -1397,7 +1397,7 @@
 .ds-data-table__banner {
   margin-block-end: var(--gap-300);
   /* Banner is a page-wide strip; over a table it takes the frame's corner. */
-  border-radius: var(--radius-300);
+  border-radius: var(--radius-600);
 }
 
 /* ============================================

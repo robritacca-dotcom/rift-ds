@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 - Import: `import { Stat } from 'rift-ds';`
 - Deep import: `import { Stat } from 'rift-ds/components/Stat/Stat';`
 - Rendering: server-renderable (no 'use client')
-- Size: 1.4 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/stat
 - Schema: https://rift-ds.com/schema/components/stat.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -19,8 +19,9 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | value | `ReactNode` | yes |  | The headline number, e.g. "~900%" or "3.8M" — or a node, such as an AnimatedNumber, for figures that move |
 | label | `string` | yes |  | What the number measures |
 | delta | `string` | no |  | Optional change annotation, e.g. "+42% vs last quarter" |
-| trend | `"neutral" \| "up" \| "down"` | no | `'neutral'` | Direction of the delta — colours it and adds an arrow |
-| deltaPlacement | `"auto" \| "inline" \| "stacked"` | no | `'stacked'` | Where the delta sits: stacked below the label, inline to the right of the value (bottom-aligned), or `auto`: inline while the stat has room and stacked once it is narrow, such as a KPI tile in a two-up phone grid. `auto` fills its parent's width and reads its own, so it restacks wherever it sits, whatever the viewport. |
+| trend | `"neutral" \| "up" \| "down"` | no | `'neutral'` | Direction of the delta: it draws the arrow, and colours the delta too unless `sentiment` says otherwise. |
+| sentiment | `"positive" \| "neutral" \| "negative"` | no | `` the colour `trend` gives `` | Whether the change is good news, apart from which way it went: `positive`, `negative` or `neutral`. It sets the delta's colour and leaves the arrow to `trend`, so a figure where lower is better (a response time, a churn rate) shows a down arrow in the positive colour. Without it the colour follows `trend`: up is positive, down is negative. |
+| deltaPlacement | `"auto" \| "inline" \| "stacked"` | no | `'stacked'` | Where the delta sits: stacked below the label, inline to the right of the value (bottom-aligned), or `auto`: inline while the stat has room and stacked once it is narrow, such as a KPI tile in a two-up phone grid. `auto` fills its parent's width and reads its own, so it restacks wherever it sits, whatever the viewport. Each tile decides for itself, so in a row whose figures differ much in length one delta can wrap while its neighbours sit inline; give every Stat in such a row `stacked` (or `inline`) and they all take one shape. |
 | size | `"default" \| "large"` | no | `'default'` | Stat size |
 | icon | `string \| ReactNode` | no |  | A decorative mark in a round tile above the value, naming what the metric is about: a Material Symbol name (string) or a node. |
 | caption | `ReactNode` | no |  | A short note at the far end of the top row, in the caption face: the period the figure covers ("Last 30 days"), its source. |

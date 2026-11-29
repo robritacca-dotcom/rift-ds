@@ -147,7 +147,7 @@
 }
 
 .ds-radio--error .ds-radio__helper {
-  color: var(--color-status-error-border);
+  color: var(--color-text-error);
 }
 
 /* ============================================

@@ -1709,6 +1709,11 @@ export function tierToneOverrides(tones: ThemeTones, current: Overrides, theme: 
   return overrides;
 }
 
+/** Whether a custom property is a primitive (a raw ramp step), as opposed
+    to a semantic role: what the composer asks before putting a stated step
+    back after a ramp rebase. */
+export const isPrimitiveName = (name: string): boolean => /^--primitive-[a-z]+-\d/.test(name);
+
 /* ---------- quiet text and link text hold their contrast ----------
    The last pass of a composed theme. A fitted or tinted grey scale moves
    the steps the secondary and tertiary text read, and a re-keyed action
@@ -1718,20 +1723,22 @@ export function tierToneOverrides(tones: ThemeTones, current: Overrides, theme: 
    the text minimum on the page or a card; a theme that already holds gets
    nothing. A grey role is repaired at its own step (the step's colour
    moves away from the page by the least that holds, so secondary and
-   tertiary stay apart); the link colour and a focused field's border step
-   along their own ramp, and take the ink when no step of it holds. */
+   tertiary stay apart); the link colour, a focused field's border and a
+   field's error text step along their own ramp, and take the ink when no
+   step of it holds. */
 
 /** WCAG AA for running text, the floor for every text role. */
 export const QUIET_TEXT_MIN_CONTRAST = 4.5;
 
-/** The action-coloured marks the pass holds, each with its minimum (text
-    for the link colour, the graphic minimum for a focused field's border)
-    and the teal step it reads when no theme re-points it. The steps mirror
-    tokens-light.css and tokens-dark.css by hand, held to both by
-    scripts/validate-theme-mirrors.mjs. */
-const ACTION_MARK_REPAIRS: ReadonlyArray<{ cssVar: string; min: number; shipped: { light: string; dark: string } }> = [
-  { cssVar: "--color-action-primary-text-tertiary", min: 4.5, shipped: { light: "09", dark: "04" } },
-  { cssVar: "--color-input-border-selected", min: 3, shipped: { light: "08", dark: "06" } },
+/** The coloured marks the pass holds, each with its minimum (text for the
+    link colour and a field's error message, the graphic minimum for a
+    focused field's border) and the ramp and step it reads when no theme
+    re-points it. The steps mirror tokens-light.css and tokens-dark.css by
+    hand, held to both by scripts/validate-theme-mirrors.mjs. */
+const ACTION_MARK_REPAIRS: ReadonlyArray<{ cssVar: string; min: number; ramp: string; shipped: { light: string; dark: string } }> = [
+  { cssVar: "--color-action-primary-text-tertiary", min: 4.5, ramp: "teal", shipped: { light: "09", dark: "04" } },
+  { cssVar: "--color-input-border-selected", min: 3, ramp: "teal", shipped: { light: "08", dark: "06" } },
+  { cssVar: "--color-text-error", min: 4.5, ramp: "red", shipped: { light: "09", dark: "06" } },
 ];
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -1796,16 +1803,16 @@ export function textContrastRepairs(
     Object.assign(repairs, neutralStepOverrides(own, rgbToHex(mix(from, pole, high))));
   }
 
-  /* The action-coloured marks drawn straight on a surface: each steps
+  /* The coloured marks drawn straight on a surface: each steps
      along its own ramp, away from the page (deeper on a light one, lighter
      on a dark one), to the first step that holds, and takes the ink when
      none does. */
-  for (const { cssVar, min, shipped } of ACTION_MARK_REPAIRS) {
+  for (const { cssVar, min, ramp: shippedRamp, shipped } of ACTION_MARK_REPAIRS) {
     if (cssVar in pinned) continue;
     const pointed = current[cssVar]?.trim();
     const ref = pointed ? /^var\(--primitive-([a-z]+)-(\d+)\)$/.exec(pointed) : null;
     if (pointed && !ref) continue;
-    const ramp = ref ? ref[1] : "teal";
+    const ramp = ref ? ref[1] : shippedRamp;
     const steps = ramp === "neutral" ? null : CHROMATIC_RAMPS.find((r) => r.name === ramp)?.steps;
     if (!steps) continue;
     const hexAt = (step: string, fallback: string) => current[`--primitive-${ramp}-${step}`] ?? fallback;

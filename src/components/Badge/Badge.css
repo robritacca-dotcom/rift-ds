@@ -65,8 +65,14 @@
    VARIANT — NEUTRAL
    ============================================ */
 
+/* The neutral fill is the grey a hovered and a striped table row are
+   painted in, so on those rows the badge would lose its shape. It alone
+   colours the hairline every badge reserves, in the container border: an
+   edge, not a status signal, so the fill still carries the meaning. On a
+   selected row, which is the border's own grey, the fill shows instead. */
 .ds-badge--neutral {
   background-color: var(--color-status-neutral-bg);
+  border-color: var(--color-bg-container-border);
   color: var(--color-status-neutral-text);
 }
 

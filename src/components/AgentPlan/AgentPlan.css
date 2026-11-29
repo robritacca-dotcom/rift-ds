@@ -234,7 +234,7 @@
 }
 
 .ds-agent-plan__step--failed .ds-agent-plan__label {
-  color: var(--color-status-error-text);
+  color: var(--color-text-error);
 }
 
 /* ============================================

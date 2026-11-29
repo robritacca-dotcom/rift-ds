@@ -146,6 +146,18 @@
   color: var(--color-text-tertiary);
 }
 
+/* A stated sentiment owns the colour and leaves the arrow to the trend, so
+   a fall that is good news is a down arrow in the positive colour. These
+   follow the trend rules at the same weight, so they win. `--neutral` above
+   serves both: a neutral sentiment is the neutral trend's colour. */
+.ds-stat__delta--positive {
+  color: var(--color-trend-up);
+}
+
+.ds-stat__delta--negative {
+  color: var(--color-trend-down);
+}
+
 /* ============================================
    INLINE DELTA — delta to the right of the
    value, bottom-aligned to its baseline

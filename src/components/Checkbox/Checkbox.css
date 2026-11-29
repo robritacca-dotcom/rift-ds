@@ -92,7 +92,7 @@
 }
 
 .ds-checkbox--error .ds-checkbox__helper {
-  color: var(--color-status-error-border);
+  color: var(--color-text-error);
 }
 
 /* The newer form: the error is a line of its own under the label, and the
@@ -103,7 +103,7 @@
   font-weight: var(--font-paragraph-sm-weight);
   line-height: var(--font-paragraph-sm-line-height);
   letter-spacing: var(--font-paragraph-sm-letter-spacing);
-  color: var(--color-status-error-border);
+  color: var(--color-text-error);
 }
 
 /* ============================================

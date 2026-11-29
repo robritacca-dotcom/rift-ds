@@ -161,7 +161,7 @@
   font-weight: var(--font-paragraph-sm-weight);
   line-height: var(--font-paragraph-sm-line-height);
   letter-spacing: var(--font-paragraph-sm-letter-spacing);
-  color: var(--color-status-error-text);
+  color: var(--color-text-error);
 }
 
 /* ============================================

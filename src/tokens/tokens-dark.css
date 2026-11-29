@@ -19,6 +19,10 @@
   --color-text-tertiary: var(--primitive-neutral-04);
   --color-text-inverse: var(--primitive-neutral-07);
   --color-text-on-inverse: var(--primitive-neutral-09);
+  /* Error text on a plain surface: a field's error message, on the page
+     or a card. The status family's text role is tuned for its own fill
+     (near-white on the dark error fill), so it cannot do this job. */
+  --color-text-error: var(--primitive-red-06);
   /* Text by type tier. The display tier (Mega, Display 1 and 2, Sub
      Display) and the heading tier (Headings 1 to 3) each carry a colour
      role of their own, aliasing the primary text until a theme gives the

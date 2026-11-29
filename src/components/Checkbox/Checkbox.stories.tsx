@@ -219,8 +219,14 @@ export const WithErrorText: Story = {
       'Accept the terms to continue. They were last updated in March.',
     );
     const mark = canvasElement.querySelector('.ds-checkbox__box') as HTMLElement;
-    const message = canvasElement.querySelector('.ds-checkbox__error') as HTMLElement;
-    await expect(getComputedStyle(mark).borderColor).toBe(getComputedStyle(message).color);
+    // The box wears the error border, apart from the resting input border.
+    await expect(canvasElement.querySelector('.ds-checkbox--invalid')).not.toBeNull();
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--color-status-error-border)';
+    canvasElement.appendChild(probe);
+    const errorBorder = getComputedStyle(probe).color;
+    probe.remove();
+    await expect(getComputedStyle(mark).borderColor).toBe(errorBorder);
   },
 };
 

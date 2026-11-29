@@ -17,7 +17,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.41.0. The same dat
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | padding | `"none" \| "default" \| "compact"` | no | `'default'` | Interior padding: 'default' uses --padding-500, 'compact' uses --padding-400, 'none' removes it |
-| bordered | `boolean` | no | `false` | Draws the container border the Widget tile wears, so the panel keeps a visible edge in a theme whose page fill matches the panel's. |
+| bordered | `boolean` | no | `false` | Draws the container border the Widget tile wears. Pass it whenever the panel sits on a surface of its own fill, such as an app's content surface or a theme whose page matches the panel, so a KPI tile or a chart card keeps a visible edge. |
 | className | `string` | no | `''` | Additional CSS classes |
 | children | `ReactNode` | no |  | Panel content |
 

@@ -70,6 +70,7 @@ import {
   advancedColorOverrides,
   tierToneOverrides,
   textContrastRepairs,
+  isPrimitiveName,
   nearestRampFor,
   shippedNeutralHex,
   CHROMATIC_RAMPS,
@@ -1132,6 +1133,14 @@ export default function PlaygroundPage() {
     }
     if (!isAdvancedPristine(advColors)) {
       Object.assign(merged, advancedColorOverrides(advColors, merged));
+      /* As in the composer: a ramp step the extras state outright survives
+         the rebase of its ramp. */
+      for (const [key, value] of Object.entries({
+        ...presetExtras.extraOverrides,
+        ...(theme === "dark" ? presetExtras.extraOverridesDark : undefined),
+      })) {
+        if (isPrimitiveName(key)) merged[key] = value;
+      }
     }
     /* Last, as in the composer: the tones read the ramps as they stand. */
     Object.assign(

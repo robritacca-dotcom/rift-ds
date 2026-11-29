@@ -103,6 +103,10 @@ const BENIGN_PATTERNS = [/permissions policy violation/i];
 const PROBE_SCRIPT = `(() => {
   const probe = {
     commits: 0,
+    /* Every commit since the page loaded, never reset: what proves the
+       hook is watching. A drag that ends where it began commits nothing by
+       the rule this check holds, so the sweep's own count cannot say. */
+    seen: 0,
     streak: 0,
     maxStreak: 0,
     styleWrites: 0,
@@ -126,6 +130,7 @@ const PROBE_SCRIPT = `(() => {
       this.observer = null;
       return {
         commits: this.commits,
+        seen: this.seen,
         maxStreak: this.maxStreak,
         styleWrites: this.styleWrites,
         bodyText: document.body ? document.body.innerText.trim().length : 0,
@@ -149,6 +154,7 @@ const PROBE_SCRIPT = `(() => {
     onPostCommitFiberRoot() {},
     onCommitFiberRoot(_id, root) {
       probe.commits += 1;
+      probe.seen += 1;
       /* Read a microtask later, not now. React hands the root over before
          the commit's synchronous tail: for a sync commit that tail flushes
          the passive effects at Default priority, so a setState in a
@@ -309,7 +315,7 @@ async function checkGesture(browser, origin, gesture) {
         `${stats.maxStreak} consecutive commits ended with work pending (budget ${COMMIT_BUDGET}, React unmounts at 50)`,
       );
     }
-    if (stats.commits === 0) failures.push('the DevTools hook saw no React commits: the probe is not watching this page');
+    if (stats.seen === 0) failures.push('the DevTools hook saw no React commits since the page loaded: the probe is not watching this page');
     if (stats.styleWrites === 0) failures.push('no style attribute or path data changed during the sweep: the drag never took');
   } catch (err) {
     failures.push(`could not drive the gesture: ${err.message.split('\n')[0]}`);

@@ -208,7 +208,9 @@
 .ds-table__wrapper {
   overflow-x: auto;
   border: var(--border-025) solid var(--color-table-border);
-  border-radius: var(--radius-300); /* 12px */
+  /* The content-card corner, Panel's and Widget's. The wrapper scrolls, so
+     it clips the header band, a pinned column and the last row to it. */
+  border-radius: var(--radius-600); /* 24px */
   background: var(--color-table-body-bg);
 }
 

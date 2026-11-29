@@ -30,7 +30,7 @@ colors:
   input: "#fefdfc"
   error: "#b04b55"
   success: "#358261"
-  warning: "#a45a42"
+  warning: "#a58b57"
   info: "#5a69ad"
   accent-amber: "#e0955c"
   accent-cobalt: "#5e6fa8"
@@ -190,7 +190,7 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `input` | `#fefdfc` | `#14100c` | `--color-input-bg-primary` |
 | `error` | `#b04b55` | `#da737c` | `--color-status-error-icon` |
 | `success` | `#358261` | `#44a87d` | `--color-status-positive-icon` |
-| `warning` | `#a45a42` | `#d97757` | `--color-status-warning-icon` |
+| `warning` | `#a58b57` | `#eac57b` | `--color-status-warning-icon` |
 | `info` | `#5a69ad` | `#7a86bd` | `--color-status-info-icon` |
 
 Accents, for charts and the background field: amber `#e0955c`, cobalt `#5e6fa8`, coral `#d4695f`, gold `#e7c175`, mint `#7fae8f`, violet `#a5789f`.

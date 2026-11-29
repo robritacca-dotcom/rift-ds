@@ -11,13 +11,3 @@
 .shell[data-width='narrow'] {
   --ds-shell-contained-width: 960px; /* a slim centred column */
 }
-
-/* A theme's swatch in the Appearance rows: its action colour in a dot the
-   size of the icons beside it. */
-.swatch {
-  display: inline-block;
-  width: var(--icon-size-500);
-  height: var(--icon-size-500);
-  border-radius: var(--radius-pill);
-  border: var(--border-025) solid var(--color-bg-container-border);
-}

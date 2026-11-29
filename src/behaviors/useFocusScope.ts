@@ -2,10 +2,13 @@
 
 import { useEffect, useRef } from 'react';
 import { getFocusable, getInitialFocus } from './focusable';
+import { focusQuietly } from './quietFocus';
 
 /**
  * Focus containment for modal overlays: initial focus, Tab wrapping, focus
- * restore, and background isolation.
+ * restore, and background isolation. The initial focus and the restore are
+ * moved quietly (src/behaviors/quietFocus.ts), so a Tooltip on the control
+ * that receives them does not open.
  *
  * Restore is guarded twice. The element that opened a dialog can be gone by
  * the time it closes (a row the dialog itself deleted), and it can still be in
@@ -129,7 +132,9 @@ export function useFocusScope(
     let focusAttempts = 0;
     const tryInitialFocus = () => {
       const initial = optionsRef.current.initialFocus?.() ?? getInitialFocus(panel) ?? panel;
-      initial.focus();
+      // Quietly: nobody tabbed here, so a tooltip on this control stays down
+      // (src/behaviors/quietFocus.ts).
+      focusQuietly(initial);
       if (document.activeElement === initial) return;
       focusAttempts += 1;
       if (focusAttempts < 5) focusRaf = requestAnimationFrame(tryInitialFocus);
@@ -168,11 +173,9 @@ export function useFocusScope(
       }
       const restore = optionsRef.current.restoreFocus;
       const chosen = typeof restore === 'function' ? restore() : null;
-      if (chosen) {
-        chosen.focus();
-      } else if (restore !== false && previousFocus) {
-        restoreTarget(previousFocus)?.focus();
-      }
+      const back = chosen ?? (restore !== false && previousFocus ? restoreTarget(previousFocus) : null);
+      // Quietly, like the initial focus: the opener's tooltip stays down.
+      if (back) focusQuietly(back);
     };
   }, [active, ref]);
 }

@@ -12,14 +12,26 @@ type StatOwnProps = {
   label: string;
   /** Optional change annotation, e.g. "+42% vs last quarter" */
   delta?: string;
-  /** Direction of the delta — colours it and adds an arrow */
+  /** Direction of the delta: it draws the arrow, and colours the delta too unless `sentiment` says otherwise. */
   trend?: 'up' | 'down' | 'neutral';
+  /**
+   * Whether the change is good news, apart from which way it went: `positive`,
+   * `negative` or `neutral`. It sets the delta's colour and leaves the arrow to
+   * `trend`, so a figure where lower is better (a response time, a churn rate)
+   * shows a down arrow in the positive colour. Without it the colour follows
+   * `trend`: up is positive, down is negative.
+   * @default the colour `trend` gives
+   */
+  sentiment?: 'positive' | 'negative' | 'neutral';
   /**
    * Where the delta sits: stacked below the label, inline to the right of the
    * value (bottom-aligned), or `auto`: inline while the stat has room and
    * stacked once it is narrow, such as a KPI tile in a two-up phone grid.
    * `auto` fills its parent's width and reads its own, so it restacks
-   * wherever it sits, whatever the viewport.
+   * wherever it sits, whatever the viewport. Each tile decides for itself, so
+   * in a row whose figures differ much in length one delta can wrap while its
+   * neighbours sit inline; give every Stat in such a row `stacked` (or
+   * `inline`) and they all take one shape.
    */
   deltaPlacement?: 'stacked' | 'inline' | 'auto';
   /** Stat size */
@@ -68,6 +80,7 @@ export const Stat = React.forwardRef<HTMLDivElement, StatProps>(
       label,
       delta,
       trend = 'neutral',
+      sentiment,
       deltaPlacement = 'stacked',
       size = 'default',
       icon,
@@ -110,7 +123,15 @@ export const Stat = React.forwardRef<HTMLDivElement, StatProps>(
           <span className={`${baseClass}__label`}>{label}</span>
         )}
         {delta && (
-          <span className={`${baseClass}__delta ${baseClass}__delta--${trend}`}>
+          <span
+            className={[
+              `${baseClass}__delta`,
+              `${baseClass}__delta--${trend}`,
+              sentiment ? `${baseClass}__delta--${sentiment}` : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          >
             <span className="material-symbols-rounded" aria-hidden="true">
               {TREND_ICONS[trend]}
             </span>

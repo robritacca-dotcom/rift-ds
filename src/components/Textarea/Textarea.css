@@ -84,7 +84,7 @@
 }
 
 .ds-textarea--error .ds-textarea__counter {
-  color: var(--color-status-error-border);
+  color: var(--color-text-error);
 }
 
 /* ============================================

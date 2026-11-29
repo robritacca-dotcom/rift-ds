@@ -15168,7 +15168,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "bordered",
             "type": "boolean",
             "required": false,
-            "description": "Draws the container border the Widget tile wears, so the panel keeps a visible edge in a theme whose page fill matches the panel's.",
+            "description": "Draws the container border the Widget tile wears. Pass it whenever the panel sits on a surface of its own fill, such as an app's content surface or a theme whose page matches the panel, so a KPI tile or a chart card keeps a visible edge.",
             "defaultValue": "false"
           },
           {
@@ -19307,7 +19307,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "trend",
             "type": "\"neutral\" | \"up\" | \"down\"",
             "required": false,
-            "description": "Direction of the delta — colours it and adds an arrow",
+            "description": "Direction of the delta: it draws the arrow, and colours the delta too unless `sentiment` says otherwise.",
             "values": [
               "down",
               "neutral",
@@ -19316,10 +19316,22 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'neutral'"
           },
           {
+            "name": "sentiment",
+            "type": "\"positive\" | \"neutral\" | \"negative\"",
+            "required": false,
+            "description": "Whether the change is good news, apart from which way it went: `positive`,\n`negative` or `neutral`. It sets the delta's colour and leaves the arrow to\n`trend`, so a figure where lower is better (a response time, a churn rate)\nshows a down arrow in the positive colour. Without it the colour follows\n`trend`: up is positive, down is negative.",
+            "values": [
+              "negative",
+              "neutral",
+              "positive"
+            ],
+            "defaultValue": "the colour `trend` gives"
+          },
+          {
             "name": "deltaPlacement",
             "type": "\"auto\" | \"inline\" | \"stacked\"",
             "required": false,
-            "description": "Where the delta sits: stacked below the label, inline to the right of the\nvalue (bottom-aligned), or `auto`: inline while the stat has room and\nstacked once it is narrow, such as a KPI tile in a two-up phone grid.\n`auto` fills its parent's width and reads its own, so it restacks\nwherever it sits, whatever the viewport.",
+            "description": "Where the delta sits: stacked below the label, inline to the right of the\nvalue (bottom-aligned), or `auto`: inline while the stat has room and\nstacked once it is narrow, such as a KPI tile in a two-up phone grid.\n`auto` fills its parent's width and reads its own, so it restacks\nwherever it sits, whatever the viewport. Each tile decides for itself, so\nin a row whose figures differ much in length one delta can wrap while its\nneighbours sit inline; give every Stat in such a row `stacked` (or\n`inline`) and they all take one shape.",
             "values": [
               "auto",
               "inline",

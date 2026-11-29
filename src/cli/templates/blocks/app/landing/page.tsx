@@ -97,7 +97,7 @@ export default function LandingPage() {
           <Grid minColumnWidth="280px" gap="500" as="ul" className={styles.plainList}>
             {FEATURES.map((feature) => (
               <li key={feature.title}>
-                <Panel className={styles.feature}>
+                <Panel bordered className={styles.feature}>
                   <Icon name={feature.icon} size="800" tile />
                   <Heading level={3}>{feature.title}</Heading>
                   <Text tone="neutral">{feature.body}</Text>

@@ -28,9 +28,9 @@ colors:
   text-tertiary: "#6d6d6d"
   border: "#d6d6d6"
   input: "#ffffff"
-  error: "#c53955"
-  success: "#0e9c6e"
-  warning: "#b95c2c"
+  error: "#b61131"
+  success: "#0a7553"
+  warning: "#a53e08"
   info: "#527df2"
   accent-amber: "#ff8e4a"
   accent-cobalt: "#4a7bff"
@@ -185,9 +185,9 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `text-tertiary` | `#6d6d6d` | `#a2a2a2` | `--color-text-tertiary` |
 | `border` | `#d6d6d6` | `#232323` | `--color-bg-container-border` |
 | `input` | `#ffffff` | `#050505` | `--color-input-bg-primary` |
-| `error` | `#c53955` | `#f0607c` | `--color-status-error-icon` |
-| `success` | `#0e9c6e` | `#12c98e` | `--color-status-positive-icon` |
-| `warning` | `#b95c2c` | `#f57a3a` | `--color-status-warning-icon` |
+| `error` | `#b61131` | `#f0607c` | `--color-status-error-icon` |
+| `success` | `#0a7553` | `#12c98e` | `--color-status-positive-icon` |
+| `warning` | `#a53e08` | `#f57a3a` | `--color-status-warning-icon` |
 | `info` | `#527df2` | `#7396f5` | `--color-status-info-icon` |
 
 Accents, for charts and the background field: amber `#ff8e4a`, cobalt `#4a7bff`, coral `#f2506f`, gold `#f4cf5e`, mint `#3eddb0`, violet `#9a6bff`.

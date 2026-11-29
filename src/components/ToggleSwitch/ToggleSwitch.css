@@ -190,7 +190,7 @@
 }
 
 .ds-toggle-switch--error .ds-toggle-switch__helper {
-  color: var(--color-status-error-border);
+  color: var(--color-text-error);
 }
 
 } /* @layer rift.components */

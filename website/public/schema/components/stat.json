@@ -47,8 +47,21 @@
             "up"
           ],
           "required": false,
-          "description": "Direction of the delta — colours it and adds an arrow",
+          "description": "Direction of the delta: it draws the arrow, and colours the delta too unless `sentiment` says otherwise.",
           "default": "neutral"
+        },
+        {
+          "name": "sentiment",
+          "type": "\"positive\" | \"neutral\" | \"negative\"",
+          "typeKind": "enum",
+          "values": [
+            "negative",
+            "neutral",
+            "positive"
+          ],
+          "required": false,
+          "description": "Whether the change is good news, apart from which way it went: `positive`,\n`negative` or `neutral`. It sets the delta's colour and leaves the arrow to\n`trend`, so a figure where lower is better (a response time, a churn rate)\nshows a down arrow in the positive colour. Without it the colour follows\n`trend`: up is positive, down is negative.",
+          "defaultExpression": "the colour `trend` gives"
         },
         {
           "name": "deltaPlacement",
@@ -60,7 +73,7 @@
             "stacked"
           ],
           "required": false,
-          "description": "Where the delta sits: stacked below the label, inline to the right of the\nvalue (bottom-aligned), or `auto`: inline while the stat has room and\nstacked once it is narrow, such as a KPI tile in a two-up phone grid.\n`auto` fills its parent's width and reads its own, so it restacks\nwherever it sits, whatever the viewport.",
+          "description": "Where the delta sits: stacked below the label, inline to the right of the\nvalue (bottom-aligned), or `auto`: inline while the stat has room and\nstacked once it is narrow, such as a KPI tile in a two-up phone grid.\n`auto` fills its parent's width and reads its own, so it restacks\nwherever it sits, whatever the viewport. Each tile decides for itself, so\nin a row whose figures differ much in length one delta can wrap while its\nneighbours sit inline; give every Stat in such a row `stacked` (or\n`inline`) and they all take one shape.",
           "default": "stacked"
         },
         {
@@ -134,6 +147,6 @@
     "by": "none"
   },
   "size": {
-    "gzip": 1446
+    "gzip": 1471
   }
 }

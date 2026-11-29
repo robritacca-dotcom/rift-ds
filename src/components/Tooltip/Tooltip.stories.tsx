@@ -1,7 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { Tooltip } from './Tooltip';
 import { Button } from '../Button/Button';
 import { IconButton } from '../IconButton/IconButton';
+import { Popover } from '../Popover/Popover';
+import { Drawer } from '../Drawer/Drawer';
 
 const meta = {
   title: 'Components/Tooltip',
@@ -136,4 +140,83 @@ export const AllPositions: Story = {
       </Tooltip>
     </div>
   ),
+};
+
+const tooltipShown = (name: string) =>
+  screen.queryAllByRole('tooltip', { hidden: true }).some(
+    (tip) => tip.textContent === name && tip.classList.contains('ds-tooltip__panel--visible'),
+  );
+
+/**
+ * A tooltip stands down for its trigger's own popup. Hover shows it; opening
+ * the popover closes it and keeps it closed while the popover is open, so
+ * one Escape closes the popover.
+ */
+export const OverItsOwnPopover: Story = {
+  args: { content: 'Notifications', showDelay: 0, hideDelay: 0 },
+  render: () => (
+    <Popover content={<p style={{ margin: 0 }}>Nothing new.</p>} aria-label="Notifications">
+      <IconButton icon="notifications" label="Notifications" variant="tertiary" />
+    </Popover>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const bell = canvas.getByRole('button', { name: 'Notifications' });
+    await userEvent.hover(bell);
+    await waitFor(() => expect(tooltipShown('Notifications')).toBe(true));
+
+    await userEvent.click(bell);
+    await waitFor(() => expect(bell).toHaveAttribute('aria-expanded', 'true'));
+    await waitFor(() => expect(tooltipShown('Notifications')).toBe(false));
+
+    // Still hovered and focused, it stays down while the popover is open.
+    await userEvent.hover(bell);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await expect(tooltipShown('Notifications')).toBe(false);
+
+    // One Escape closes the popover: no tooltip was in its way.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(bell).toHaveAttribute('aria-expanded', 'false'));
+  },
+};
+
+const DrawerFromTooltippedTrigger = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <IconButton icon="menu" label="Open navigation" variant="tertiary" onClick={() => setOpen(true)} />
+      <Drawer open={open} onOpenChange={setOpen} title="Navigation">
+        <p style={{ margin: 0 }}>Drawer content.</p>
+      </Drawer>
+    </>
+  );
+};
+
+/**
+ * Focus a modal moves is not someone asking what a control is. The drawer
+ * opens with focus on its close button and no tooltip over it, so one Escape
+ * closes the drawer; focus returns to the opener, whose tooltip stays down
+ * too.
+ */
+export const QuietUnderAModal: Story = {
+  args: { content: 'Open navigation', showDelay: 0, hideDelay: 0 },
+  render: () => <DrawerFromTooltippedTrigger />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const opener = canvas.getByRole('button', { name: 'Open navigation' });
+    opener.focus();
+    await userEvent.keyboard('{Enter}');
+    const drawer = await screen.findByRole('dialog');
+    await waitFor(() => expect(drawer.contains(document.activeElement)).toBe(true));
+    // Longer than any show delay: nothing opened for the moved focus, and
+    // the opener's tooltip went when the modal took the page.
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    await expect(screen.queryAllByRole('tooltip', { hidden: true }).some((tip) => tip.classList.contains('ds-tooltip__panel--visible'))).toBe(false);
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(opener));
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    await expect(tooltipShown('Open navigation')).toBe(false);
+  },
 };

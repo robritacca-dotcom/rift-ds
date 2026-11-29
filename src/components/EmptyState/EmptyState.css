@@ -34,6 +34,10 @@
   justify-content: center;
   width: 48px;
   height: 48px;
+  /* A hairline, so the tile keeps its edge on a surface that shares its
+     fill: an empty state inside a Panel sits on the container colour the
+     tile is filled with. */
+  border: var(--border-025) solid var(--color-bg-container-border);
   border-radius: var(--radius-pill);
   background-color: var(--color-bg-container-primary);
   color: var(--color-icon-primary);
@@ -47,11 +51,13 @@
 /* Tones: the icon tile takes a status role, for a result that worked or a
    step that failed; the copy stays in the page's text colours. */
 .ds-empty-state--positive .ds-empty-state__icon {
+  border-color: transparent;
   background-color: var(--color-status-positive-bg);
   color: var(--color-status-positive-icon);
 }
 
 .ds-empty-state--error .ds-empty-state__icon {
+  border-color: transparent;
   background-color: var(--color-status-error-bg);
   color: var(--color-status-error-icon);
 }
@@ -106,7 +112,8 @@
 
 .ds-empty-state--bordered {
   border: var(--border-025) dashed var(--color-bg-container-border);
-  border-radius: var(--radius-300); /* 12px */
+  /* The content-card corner, Panel's and Widget's. */
+  border-radius: var(--radius-600); /* 24px */
 }
 
 /* ============================================

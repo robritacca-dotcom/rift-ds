@@ -76,6 +76,10 @@
     --color-core-ui-secondary: var(--primitive-orange-10);
     --color-input-border-hover: var(--primitive-orange-08);
     --color-input-border-selected: var(--primitive-orange-08);
+    --color-status-warning-bg: var(--primitive-yellow-02);
+    --color-status-warning-border: var(--primitive-yellow-08);
+    --color-status-warning-icon: var(--primitive-yellow-08);
+    --color-status-warning-text: var(--primitive-yellow-10);
     --font-family-heading: 'Lora', serif;
     --font-family-primary: 'Source Sans 3', sans-serif;
     --primitive-blue-00: #FAFBFD;
@@ -204,6 +208,10 @@
     --color-action-primary-text-active: var(--primitive-orange-11);
     --color-action-primary-text-tertiary: var(--primitive-orange-07);
     --color-core-ui-secondary: var(--primitive-orange-09);
+    --color-status-warning-bg: var(--primitive-yellow-10);
+    --color-status-warning-border: var(--primitive-yellow-07);
+    --color-status-warning-icon: var(--primitive-yellow-07);
+    --color-status-warning-text: var(--primitive-yellow-01);
     --primitive-neutral-00: #FAF6F2;
     --primitive-neutral-00-a01: rgba(250, 246, 242, 0.01);
     --primitive-neutral-00-a60: rgba(250, 246, 242, 0.6);
@@ -245,5 +253,9 @@
     --color-core-ui-secondary: var(--primitive-orange-09);
     --color-input-border-hover: var(--primitive-orange-08);
     --color-input-border-selected: var(--primitive-orange-08);
+    --color-status-warning-bg: var(--primitive-yellow-10);
+    --color-status-warning-border: var(--primitive-yellow-07);
+    --color-status-warning-icon: var(--primitive-yellow-07);
+    --color-status-warning-text: var(--primitive-yellow-01);
   }
 }

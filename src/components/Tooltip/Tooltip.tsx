@@ -13,6 +13,8 @@ import React, {
 import { useLayer } from '../../behaviors/useLayer';
 import { useAnchoredPosition } from '../../behaviors/useAnchoredPosition';
 import { useTopLayer } from '../../behaviors/useTopLayer';
+import { activeModalPanel } from '../../behaviors/useFocusScope';
+import { isQuietFocus } from '../../behaviors/quietFocus';
 import './Tooltip.css';
 import { MOTION_HOVER_SHOW_DELAY_MS, MOTION_HOVER_HIDE_DELAY_MS } from '../../tokens/motion';
 
@@ -37,6 +39,9 @@ type TooltipOwnProps = {
 export interface TooltipProps
   extends TooltipOwnProps,
     Omit<React.ComponentPropsWithoutRef<'span'>, keyof TooltipOwnProps> {}
+
+/** A control inside the trigger whose popup is open: the tooltip stands down for it. */
+const POPUP_OPEN = '[aria-expanded="true"][aria-haspopup]:not([aria-haspopup="false"])';
 
 const clamp = (value: number, min: number, max: number) =>
   max < min ? min : Math.min(Math.max(value, min), max);
@@ -63,6 +68,15 @@ const clamp = (value: number, min: number, max: number) =>
  * (src/behaviors/useLayer): Escape hides it wherever focus is (WCAG 1.4.13),
  * and hides only it, so inside a Dialog the first Escape clears the tooltip
  * and the second closes the Dialog.
+ *
+ * It stands down for its own trigger's popup. While the trigger has a popup
+ * open (`aria-expanded="true"` on a control that declares `aria-haspopup`,
+ * which is how Popover, DropdownMenu and the pickers mark theirs), or a
+ * modal has opened over it, the tooltip closes and stays closed: the popup
+ * says what the control was for, and a tooltip left above it would take the
+ * Escape meant for the popup. Nor does it open for focus a modal moved
+ * (src/behaviors/quietFocus.ts): the first control of a dialog as it opens,
+ * and the opener as it closes.
  */
 export const Tooltip = React.forwardRef<HTMLSpanElement, TooltipProps>(
   (
@@ -96,9 +110,28 @@ export const Tooltip = React.forwardRef<HTMLSpanElement, TooltipProps>(
       else if (ref) ref.current = node;
     };
 
+    // The trigger's own popup is open, or a modal has opened over the
+    // trigger: either way the tooltip has nothing left to say.
+    const standsDown = () => {
+      const anchor = anchorRef.current;
+      if (!anchor) return false;
+      if (anchor.querySelector(POPUP_OPEN) !== null) return true;
+      const modal = activeModalPanel();
+      return modal !== null && !modal.contains(anchor);
+    };
+
     const show = () => {
       clearTimeout(hideTimeoutRef.current);
-      showTimeoutRef.current = setTimeout(() => setVisible(true), showDelay);
+      clearTimeout(showTimeoutRef.current);
+      showTimeoutRef.current = setTimeout(() => {
+        if (!standsDown()) setVisible(true);
+      }, showDelay);
+    };
+
+    const dismissNow = () => {
+      clearTimeout(showTimeoutRef.current);
+      clearTimeout(hideTimeoutRef.current);
+      setVisible(false);
     };
 
     const hide = () => {
@@ -113,16 +146,29 @@ export const Tooltip = React.forwardRef<HTMLSpanElement, TooltipProps>(
       };
     }, []);
 
+    // While it shows: the moment the trigger's popup opens (the attribute
+    // flips) it goes. A pending show is dropped by `standsDown` when its
+    // timer fires, and a modal opening takes focus from the trigger, whose
+    // blur hides the tooltip as any blur does.
+    useEffect(() => {
+      if (!visible) return;
+      const anchor = anchorRef.current;
+      if (!anchor) return;
+      const check = () => {
+        if (standsDown()) dismissNow();
+      };
+      const observer = new MutationObserver(check);
+      observer.observe(anchor, { attributes: true, subtree: true, attributeFilter: ['aria-expanded'] });
+      return () => observer.disconnect();
+      // standsDown and dismissNow read refs only.
+    }, [visible]);
+
     // Passive: Escape hides it, but it never stops a press from closing the
     // menu or popover beneath it (useLayer's `passive`).
     useLayer({
       open: visible,
       passive: true,
-      onDismiss: () => {
-        clearTimeout(showTimeoutRef.current);
-        clearTimeout(hideTimeoutRef.current);
-        setVisible(false);
-      },
+      onDismiss: dismissNow,
     });
 
     // Tooltips always paint in the top layer, above every z-index and
@@ -192,11 +238,14 @@ export const Tooltip = React.forwardRef<HTMLSpanElement, TooltipProps>(
         }}
         onFocus={(event) => {
           onFocus?.(event);
-          show();
+          // Focus a modal moved here is nobody asking what this is.
+          if (!isQuietFocus(event.target)) show();
         }}
         onBlur={(event) => {
           onBlur?.(event);
-          hide();
+          // Under a modal that has just opened there is no hide delay to wait out.
+          if (standsDown()) dismissNow();
+          else hide();
         }}
       >
         {trigger}

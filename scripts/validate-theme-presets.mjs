@@ -55,6 +55,15 @@
  *      mode; once a preset tones its logo (logoTone off the action
  *      colour, or a logoEndTone), LOGO_PAIRINGS holds the brand mark,
  *      its gradient end and the product mark to 3:1 on the page.
+ *      QUIET_TEXT_PAIRINGS holds secondary, tertiary, link and field
+ *      error text to 4.5:1 on the page and a card, and MARK_PAIRINGS a
+ *      focused field's border to 3:1.
+ *   g. The status roles — each role's text holds 4.5:1 on its own fill,
+ *      and the five roles stay apart: any two fills and any two borders
+ *      differ by the ΔE floor in STATUS_MIN_DELTA (the block beside it
+ *      owns the thresholds and how they were set). A theme that re-keys
+ *      the ramp a status reads gives that status a tone of its own in
+ *      its extras.
  *   d. Lever completeness — every lever in NUMBER_LEVERS below, plus
  *      elevation, iconFill and the five tones (displayTone, headingTone,
  *      textTone, logoTone and logoEndTone, the last two checked against
@@ -182,6 +191,8 @@ const QUIET_TEXT_PAIRINGS = [
   ['--color-bg-page-primary', '--color-text-tertiary', 4.5, 'tertiary text on the page'],
   ['--color-bg-container-primary', '--color-text-tertiary', 4.5, 'tertiary text on a card'],
   ['--color-bg-app-surface', '--color-text-tertiary', 4.5, 'tertiary text on the app surface'],
+  ['--color-bg-page-primary', '--color-text-error', 4.5, "a field's error message on the page"],
+  ['--color-bg-container-primary', '--color-text-error', 4.5, "a field's error message on a card"],
   ['--color-bg-page-primary', '--color-action-primary-text-tertiary', 4.5, 'Link and selected-option text on the page'],
   ['--color-bg-container-primary', '--color-action-primary-text-tertiary', 4.5, 'Link and selected-option text on a card'],
 ];
@@ -374,6 +385,95 @@ const checkPixelInks = (id, overrides) => {
   }
 };
 
+/** g. The five status roles. A theme re-keys ramps the status tokens
+    read (its action ramp may be the very orange the warning reads), so a
+    role can end up wearing its neighbour's colour: Ember shipped a warning
+    badge that matched its error badge. Two rules, in every theme cell:
+
+    - each role's text holds 4.5:1 on its own fill (a Badge, an Alert);
+    - the roles stay apart. Any two fills, and any two borders, must
+      differ by at least the minimum below, measured as CIE76 ΔE (the
+      straight-line distance in CIELAB, where about 2 is the smallest
+      difference an eye picks out side by side). The four roles with a
+      hue (info, positive, warning, error) are told apart by that hue,
+      so they hold the wider pair: the pale fills 8.5 apart and the
+      borders 30. Both were set between what failed and what holds.
+      Ember's warning and error fills were 6.9 apart in light and 8.4 in
+      dark, with borders 22 apart, and read as one status; the closest
+      fills that read as two are Forest's info and positive at 8.8 (their
+      borders are over 60 apart), the closest borders that read as two
+      are Signal's warning and error at 36.8, and the base theme's
+      warning and error sit 15.5 and 45.6 apart. The neutral role is a
+      grey beside tints, told apart by having no hue at all, so against
+      it a role holds a lower floor. */
+const STATUS_ROLES = ['info', 'positive', 'warning', 'error', 'neutral'];
+const STATUS_MIN_DELTA = {
+  hued: { fill: 8.5, mark: 30 },
+  neutral: { fill: 5, mark: 20 },
+};
+
+const toLab = ([r, g, b]) => {
+  const [lr, lg, lb] = [r, g, b].map((c) => {
+    const s = c / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  const x = (0.4124564 * lr + 0.3575761 * lg + 0.1804375 * lb) / 0.95047;
+  const y = 0.2126729 * lr + 0.7151522 * lg + 0.072175 * lb;
+  const z = (0.0193339 * lr + 0.119192 * lg + 0.9503041 * lb) / 1.08883;
+  const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
+};
+const deltaE = (a, b) => Math.hypot(...toLab(a).map((v, i) => v - toLab(b)[i]));
+
+let statusChecks = 0;
+let minStatusDelta = { fill: Infinity, mark: Infinity };
+const checkStatusRoles = (id, theme, overrides) => {
+  const label = id === 'shipped' ? `shipped tokens (${theme})` : `preset "${id}" (${theme})`;
+  const rgb = (name, under) => {
+    const value = resolveValue(name, theme, overrides);
+    const color = value === null ? null : parseColor(value);
+    if (!color) {
+      errors.push(`${label}: ${name} resolves to ${value ?? 'nothing'}, not a colour — the status check cannot judge it`);
+      return null;
+    }
+    return under ? compositeOver(color, under) : color.slice(0, 3);
+  };
+  const page = rgb('--color-bg-page-primary', null);
+  if (!page) return;
+  const fills = {};
+  const borders = {};
+  for (const role of STATUS_ROLES) {
+    fills[role] = rgb(`--color-status-${role}-bg`, page);
+    borders[role] = rgb(`--color-status-${role}-border`, page);
+    const text = fills[role] && rgb(`--color-status-${role}-text`, fills[role]);
+    if (!text) continue;
+    statusChecks += 1;
+    const ratio = contrastRatio(fills[role], text);
+    if (ratio < 4.5) {
+      errors.push(`${label}: --color-status-${role}-text on --color-status-${role}-bg is ${ratio.toFixed(2)}:1, below 4.5:1 (a ${role} Badge or Alert's text on its own fill)`);
+    }
+  }
+  for (const [kind, set, part] of [['fill', fills, 'bg'], ['mark', borders, 'border']]) {
+    for (let i = 0; i < STATUS_ROLES.length; i++) {
+      for (let j = i + 1; j < STATUS_ROLES.length; j++) {
+        const [a, b] = [STATUS_ROLES[i], STATUS_ROLES[j]];
+        if (!set[a] || !set[b]) continue;
+        const min = STATUS_MIN_DELTA[a === 'neutral' || b === 'neutral' ? 'neutral' : 'hued'][kind];
+        statusChecks += 1;
+        const delta = deltaE(set[a], set[b]);
+        minStatusDelta[kind] = Math.min(minStatusDelta[kind], delta);
+        if (process.env.STATUS_DEBUG) console.log(label, kind, a, b, delta.toFixed(1));
+        if (delta < min) {
+          errors.push(
+            `${label}: --color-status-${a}-${part} and --color-status-${b}-${part} are ${delta.toFixed(1)} apart (ΔE), under the ${min} that keeps two status roles from reading as one ` +
+              `(rgb(${set[a].map(Math.round).join(', ')}) and rgb(${set[b].map(Math.round).join(', ')})) — give one role a tone of its own in the preset's extraOverrides`
+          );
+        }
+      }
+    }
+  }
+};
+
 for (const [id, preset] of Object.entries(THEME_PRESETS)) {
   // d. Lever completeness (runtime guard over the required schema).
   for (const lever of NUMBER_LEVERS) {
@@ -440,6 +540,7 @@ for (const [id, preset] of Object.entries(THEME_PRESETS)) {
     }
 
     checkPairings(id, theme, overrides, preset.logoTone !== 'action' || preset.logoEndTone !== 'matched');
+    checkStatusRoles(id, theme, overrides);
     if (theme === 'dark') checkPixelInks(id, overrides);
   }
 }
@@ -449,6 +550,7 @@ for (const [id, preset] of Object.entries(THEME_PRESETS)) {
 for (const theme of ['light', 'dark']) {
   cells += 1;
   checkPairings('shipped', theme, {});
+  checkStatusRoles('shipped', theme, {});
 }
 checkPixelInks('shipped', {});
 for (const key of SANCTIONED_INK_GAPS.keys()) {
@@ -510,5 +612,6 @@ finish(
     `the action family and all ${REQUIRED_ACCENT_ROLES.length} ambient accents are covered, and all ${PAIRINGS.length} action ` +
     `and type-tier pairings hold contrast across ${cells} theme cells (${pairChecks} checks, ${SANCTIONED_AA_GAPS.size} pinned gaps, ` +
     `tightest at ${minRatio.toFixed(2)}× its minimum), the ${PIXEL_INKS.length} pixel inks sit in their dark-page band ` +
-    `(${inkChecks} checks, ${SANCTIONED_INK_GAPS.size} pinned), and every theme has its one-line description.`
+    `(${inkChecks} checks, ${SANCTIONED_INK_GAPS.size} pinned), the ${STATUS_ROLES.length} status roles hold their text and stay apart ` +
+    `(${statusChecks} checks, closest fills ${minStatusDelta.fill.toFixed(1)} and borders ${minStatusDelta.mark.toFixed(1)} ΔE), and every theme has its one-line description.`
 );

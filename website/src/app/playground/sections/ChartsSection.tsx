@@ -231,7 +231,7 @@ export default function ChartsSection({ brand }: { brand: string }) {
         {/* Gauge sits bare inside a Panel beside the sparklines (design.md's
             Panel spec: charts dropped in bare, one level of chrome), so the
             two read as one pair of dashboard surfaces. */}
-        <Panel>
+        <Panel bordered>
           <Gauge
             bare
             value={68}
@@ -247,7 +247,7 @@ export default function ChartsSection({ brand }: { brand: string }) {
           />
         </Panel>
 
-        <Panel>
+        <Panel bordered>
           <div className={styles.panelHeader}>
             <h3 className={styles.panelTitle}>Trends</h3>
             <p className={styles.panelSubtitle}>Sparklines in the accent and trend tones</p>

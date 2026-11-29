@@ -17,9 +17,9 @@ export interface A11yCoverage {
 }
 
 export const a11yCoverage: A11yCoverage = {
-  "stories": 1817,
+  "stories": 1822,
   "storiedComponents": 198,
-  "behaviourModules": 19,
+  "behaviourModules": 20,
   "modalOverlays": [
     "Alert dialog",
     "App sidebar",
@@ -28,7 +28,8 @@ export const a11yCoverage: A11yCoverage = {
     "Command palette",
     "Dialog",
     "Drawer",
-    "Lightbox"
+    "Lightbox",
+    "Tooltip"
   ],
   "layerComponents": [
     "AI button",

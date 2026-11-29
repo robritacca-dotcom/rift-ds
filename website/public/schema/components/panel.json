@@ -34,7 +34,7 @@
           "type": "boolean",
           "typeKind": "primitive",
           "required": false,
-          "description": "Draws the container border the Widget tile wears, so the panel keeps a visible edge in a theme whose page fill matches the panel's.",
+          "description": "Draws the container border the Widget tile wears. Pass it whenever the panel sits on a surface of its own fill, such as an app's content surface or a theme whose page matches the panel, so a KPI tile or a chart card keeps a visible edge.",
           "default": false
         },
         {

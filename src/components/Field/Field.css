@@ -63,7 +63,7 @@
    ============================================ */
 
 .ds-field--error .ds-field__helper {
-  color: var(--color-status-error-border);
+  color: var(--color-text-error);
 }
 
 /* The newer form: the error is a message of its own under the control,
@@ -75,7 +75,7 @@
   font-weight: var(--font-paragraph-sm-weight);
   line-height: var(--font-paragraph-sm-line-height);
   letter-spacing: var(--font-paragraph-sm-letter-spacing);
-  color: var(--color-status-error-text);
+  color: var(--color-text-error);
 }
 
 /* ============================================

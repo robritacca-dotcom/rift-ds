@@ -18,7 +18,7 @@ export default function StarterPage() {
       title="Home"
       actions={<Button variant="primary" size="compact" label="New project" iconLeft="add" />}
     >
-      <Panel className={styles.empty}>
+      <Panel bordered className={styles.empty}>
         <EmptyState
           icon="dashboard_customize"
           title="Your page starts here"

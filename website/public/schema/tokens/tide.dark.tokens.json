@@ -2469,6 +2469,10 @@
       "$type": "color",
       "$value": "{color.text-primary}"
     },
+    "text-error": {
+      "$type": "color",
+      "$value": "{primitive.red-06}"
+    },
     "text-heading": {
       "$type": "color",
       "$value": "{color.text-primary}"

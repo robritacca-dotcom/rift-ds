@@ -51,6 +51,16 @@ export default function StatPage() {
         </div>
       </section>
 
+      {/* Sentiment */}
+      <section className={styles.section}>
+        <SectionTitle title="Sentiment" />
+        <div className={styles.variantRow}>
+          <Stat value="4m 12s" label="Median first reply" trend="down" sentiment="positive" delta="3 min faster" />
+          <Stat value="2.8%" label="Monthly churn" trend="up" sentiment="negative" delta="+0.4 pts" />
+          <Stat value="61" label="Net promoter score" trend="down" sentiment="neutral" delta="-1, within the margin" />
+        </div>
+      </section>
+
       {/* Delta placement */}
       <section className={styles.section}>
         <SectionTitle title="Delta placement" />
@@ -81,22 +91,22 @@ export default function StatPage() {
       <section className={styles.section}>
         <SectionTitle title="KPI tiles" />
         <p className={styles.introBody}>
-          A Stat has no surface of its own. On a dashboard, give each one a Panel:
+          A Stat has no surface of its own. On a dashboard, give each one a bordered Panel:
           a grid of tiles, one metric in each, with deltaPlacement=&quot;auto&quot; so a
           tile restacks when it gets narrow. This is the arrangement the dashboard
           block ships. The figures here are demo data.
         </p>
         <div className={styles.kpiGrid}>
-          <Panel>
+          <Panel bordered>
             <Stat value="1,284" label="Open tasks" trend="down" delta="-6.2%" deltaPlacement="auto" />
           </Panel>
-          <Panel>
+          <Panel bordered>
             <Stat value="92%" label="On-time delivery" trend="up" delta="+3.1%" deltaPlacement="auto" />
           </Panel>
-          <Panel>
+          <Panel bordered>
             <Stat value="$24,380" label="Revenue this week" trend="up" delta="+8.4%" deltaPlacement="auto" />
           </Panel>
-          <Panel>
+          <Panel bordered>
             <Stat value="18" label="Active projects" trend="neutral" delta="No change" deltaPlacement="auto" />
           </Panel>
         </div>

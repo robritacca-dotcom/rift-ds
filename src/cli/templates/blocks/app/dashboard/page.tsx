@@ -79,7 +79,7 @@ export default function DashboardPage() {
     >
       <div className={styles.stats}>
         {STATS.map((stat) => (
-          <Panel key={stat.label}>
+          <Panel key={stat.label} bordered>
             <Stat
               label={stat.label}
               value={stat.value}
@@ -92,7 +92,7 @@ export default function DashboardPage() {
       </div>
 
       <div className={styles.panels}>
-        <Panel>
+        <Panel bordered>
           <h2 className={styles.panelTitle}>Progress by project</h2>
           <ul className={styles.list}>
             {PROGRESS.map((row) => (
@@ -107,7 +107,7 @@ export default function DashboardPage() {
           </ul>
         </Panel>
 
-        <Panel>
+        <Panel bordered>
           <h2 className={styles.panelTitle}>Recent activity</h2>
           <ul className={styles.list}>
             {ACTIVITY.map((row) => (

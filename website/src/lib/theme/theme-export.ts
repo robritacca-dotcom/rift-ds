@@ -649,7 +649,7 @@ function themedSection(preset: ThemePreset, context: ThemeExportContext): string
 
   const apply = blocks.pristine
     ? "This is the base theme, so there is no theme stylesheet: the setup above is the whole of it."
-    : `1. Save the stylesheet at the end of this file as \`theme.css\` and import it right after \`${pkg}/tokens/tokens.css\`. It holds light mode in \`:root\` and dark mode in its own block, so the \`data-theme\` switch keeps working. Do not also import the shipped theme presets or set \`data-brand\`. Where \`init app\` prints a line about picking a shipped theme, skip it, and if you scaffold the app shell block, take the Theme row and its preset import out of its sidebar: this theme is the look.
+    : `1. Save the stylesheet at the end of this file as \`theme.css\` and import it right after \`${pkg}/tokens/tokens.css\`. It holds light mode in \`:root\` and dark mode in its own block, so the \`data-theme\` switch keeps working. Do not also import the shipped theme presets or set \`data-brand\`. Where \`init app\` prints a line about picking a shipped theme, skip it: this theme is the look.
 2. ${
         links.length > 0
           ? `Load the theme's faces. The stylesheet reads each face from a variable first (\`${FONT_HOOKS.primary}\`, \`${FONT_HOOKS.heading}\`) and by its family name second, so either way below works; use one.\n\n${nextStep}\n\n\`\`\`html\n${links.join("\n")}\n\`\`\``

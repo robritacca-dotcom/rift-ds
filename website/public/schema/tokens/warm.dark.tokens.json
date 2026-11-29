@@ -2527,19 +2527,19 @@
     },
     "status-warning-bg": {
       "$type": "color",
-      "$value": "{primitive.orange-10}"
+      "$value": "{primitive.yellow-10}"
     },
     "status-warning-border": {
       "$type": "color",
-      "$value": "{primitive.orange-07}"
+      "$value": "{primitive.yellow-07}"
     },
     "status-warning-icon": {
       "$type": "color",
-      "$value": "{primitive.orange-07}"
+      "$value": "{primitive.yellow-07}"
     },
     "status-warning-text": {
       "$type": "color",
-      "$value": "{primitive.orange-01}"
+      "$value": "{primitive.yellow-01}"
     },
     "table-body-bg": {
       "$type": "color",
@@ -2576,6 +2576,10 @@
     "text-display": {
       "$type": "color",
       "$value": "{color.text-primary}"
+    },
+    "text-error": {
+      "$type": "color",
+      "$value": "{primitive.red-06}"
     },
     "text-heading": {
       "$type": "color",

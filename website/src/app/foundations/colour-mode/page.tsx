@@ -313,6 +313,11 @@ const textColours: SwatchData[] = [
     light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
   },
   {
+    label: "Error", cssVar: "--color-text-error",
+    dark: { primitive: "--red--06--", hex: "#F16385", rgb: "241 / 99 / 133" },
+    light: { primitive: "--red--09--", hex: "#8E2641", rgb: "142 / 38 / 65" },
+  },
+  {
     label: "Display", cssVar: "--color-text-display",
     dark: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
     light: { primitive: "--neutral--10--", hex: "#050505", rgb: "5 / 5 / 5" },

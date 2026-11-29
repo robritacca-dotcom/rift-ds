@@ -154,7 +154,7 @@
 }
 
 .ds-document-chip__error {
-  color: var(--color-status-error-text);
+  color: var(--color-text-error);
 }
 
 /* Composed ProgressBar replacing the metadata line */

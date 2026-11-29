@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, within } from 'storybook/test';
 import { Stat } from './Stat';
 import { Panel } from '../Panel/Panel';
 import { Sparkline } from '../Sparkline/Sparkline';
@@ -17,6 +18,10 @@ const meta = {
     trend: {
       control: 'select',
       options: ['up', 'down', 'neutral'],
+    },
+    sentiment: {
+      control: 'select',
+      options: [undefined, 'positive', 'negative', 'neutral'],
     },
     deltaPlacement: {
       control: 'select',
@@ -62,6 +67,35 @@ export const WithTrendDown: Story = {
     label: 'Time to outcome',
     delta: 'faster than baseline',
     trend: 'down',
+  },
+};
+
+/**
+ * `sentiment` colours the delta apart from the arrow: a fall that is good
+ * news (a reply time) is a down arrow in the positive colour, and a rise that
+ * is bad news (a churn rate) an up arrow in the negative one. Without it the
+ * colour follows the arrow, as the third stat shows.
+ */
+export const Sentiment: Story = {
+  args: { value: '', label: '' },
+  render: () => (
+    <div style={{ display: 'flex', gap: 'var(--gap-1000)' }}>
+      <Stat value="4m 12s" label="Median first reply" trend="down" sentiment="positive" delta="3 min faster" />
+      <Stat value="2.8%" label="Monthly churn" trend="up" sentiment="negative" delta="+0.4 pts" />
+      <Stat value="1,284" label="Open tasks" trend="down" delta="-6.2%" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const colourOf = (text: string) => getComputedStyle(canvas.getByText(text)).color;
+    const arrowOf = (text: string) => canvas.getByText(text).querySelector('.material-symbols-rounded')?.textContent;
+    // The arrow is the trend's; the colour is the sentiment's.
+    await expect(arrowOf('3 min faster')).toBe('arrow_downward');
+    await expect(arrowOf('+0.4 pts')).toBe('arrow_upward');
+    // A plain falling delta is the negative colour: good news down departs
+    // from it, and bad news up wears it.
+    await expect(colourOf('3 min faster')).not.toBe(colourOf('-6.2%'));
+    await expect(colourOf('+0.4 pts')).toBe(colourOf('-6.2%'));
   },
 };
 

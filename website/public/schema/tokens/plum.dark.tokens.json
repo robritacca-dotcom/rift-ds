@@ -2586,6 +2586,10 @@
         "hex": "#c9daf5"
       }
     },
+    "text-error": {
+      "$type": "color",
+      "$value": "{primitive.red-06}"
+    },
     "text-heading": {
       "$type": "color",
       "$value": "{color.text-primary}"

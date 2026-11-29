@@ -162,6 +162,7 @@
       "--color-table-row-selected-bg",
       "--color-table-row-stripe-bg",
       "--color-text-display",
+      "--color-text-error",
       "--color-text-heading",
       "--color-text-inverse",
       "--color-text-on-inverse",

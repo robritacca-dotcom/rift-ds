@@ -3,8 +3,8 @@
 /**
  * The app shell every rift-ds app block page sits in, composed from the
  * library's own shell pieces: AppLayout (its AppSidebar in one of the three
- * app shell modes, SHELL_LAYOUT below, the default the sidebar's Appearance
- * rows start from), an AppToolbar in AppLayout's toolbar slot (the search,
+ * app shell modes, SHELL_LAYOUT below, at the width CONTENT_WIDTH sets), an
+ * AppToolbar in AppLayout's toolbar slot (the search,
  * the notifications, help, settings and the AI entry), and a PageHeader
  * (breadcrumb, title, actions) over the page. This file is yours: rename the
  * product, change the navigation, and grow it with your app.
@@ -18,7 +18,7 @@
  * controls after the first into a More menu.
  */
 
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { AppLayout } from 'rift-ds/components/AppLayout/AppLayout';
 import type { AppSidebarLayout, AppSidebarProfile, AppSidebarSection } from 'rift-ds/components/AppSidebar/AppSidebar';
 import { AppToolbar } from 'rift-ds/components/AppToolbar/AppToolbar';
@@ -27,10 +27,6 @@ import { NotificationCenter, NotificationItem } from 'rift-ds/components/Notific
 import { PageHeader } from 'rift-ds/components/PageHeader/PageHeader';
 import { useColorMode } from 'rift-ds/components/ThemeToggle/useColorMode';
 import { useLinkComponent } from 'rift-ds/behaviors/LinkProvider';
-import { BREAKPOINT_MOBILE_PX, mediaBelow } from 'rift-ds/tokens/breakpoints';
-import { SHIPPED_THEMES, shippedThemeFor, shippedThemeOptions } from 'rift-ds/tokens/values';
-// Every shipped theme, so a Theme pick applies; keep only yours once you choose.
-import 'rift-ds/tokens/presets/presets.css';
 import styles from './AppShell.module.css';
 
 /**
@@ -39,54 +35,18 @@ import styles from './AppShell.module.css';
  * hairline, the content crisp beside it; `floating` lifts the sidebar into a
  * card on the shell colour off the edges, the content crisp on the app
  * surface; `inset` runs it flush and sets the content in a
- * raised surface held off the other edges, scrolling inside itself.
+ * raised surface held off the other edges, scrolling inside itself. Pick
+ * one here: the shell carries no layout picker, since a product ships one
+ * shell, not a choice of three.
  */
 const SHELL_LAYOUT: AppSidebarLayout = 'floating';
 
-/** The sidebar's Appearance rows: what each choice is called and shows. */
+/** The sidebar's Mode row: what each choice is called and shows. */
 const MODES = [
   { value: 'system', label: 'System', icon: 'routine', description: 'Follows your device' },
   { value: 'light', label: 'Light', icon: 'light_mode', description: 'Light surfaces, dark text' },
   { value: 'dark', label: 'Dark', icon: 'dark_mode', description: 'Dark surfaces, light text' },
 ] as const;
-
-const LAYOUTS: { value: AppSidebarLayout; label: string; icon: string; description: string }[] = [
-  { value: 'flush', label: 'Flush', icon: 'vertical_split', description: 'Edge to edge behind a hairline' },
-  { value: 'floating', label: 'Floating', icon: 'view_sidebar', description: 'The sidebar as a card beside the page' },
-  { value: 'inset', label: 'Inset', icon: 'space_dashboard', description: 'The page in a raised surface' },
-];
-
-const WIDTHS: { value: ContentWidth; label: string; icon: string; description: string }[] = [
-  { value: 'narrow', label: 'Narrow', icon: 'width_normal', description: 'A slim centred column' },
-  { value: 'contained', label: 'Contained', icon: 'width_wide', description: 'Centred at a comfortable width' },
-  { value: 'full', label: 'Full width', icon: 'width_full', description: 'The whole column, edge to edge' },
-];
-
-/**
- * The theme is the `data-brand` attribute on <html> (none for the base
- * look). Watched, so a pick made anywhere shows here; store it where you
- * keep the reader's other preferences to make it last.
- */
-const subscribeRoot = (callback: () => void) => {
-  const observer = new MutationObserver(callback);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-brand', 'data-theme'] });
-  return () => observer.disconnect();
-};
-const readBrand = () => document.documentElement.getAttribute('data-brand');
-const readDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
-const applyBrand = (brand: string | null) => {
-  if (brand) document.documentElement.setAttribute('data-brand', brand);
-  else document.documentElement.removeAttribute('data-brand');
-};
-
-/** Below the mobile step every mode gives way to the plain page, so Layout and Width leave the sidebar. */
-const PHONE_QUERY = mediaBelow(BREAKPOINT_MOBILE_PX);
-const subscribePhone = (callback: () => void) => {
-  const query = window.matchMedia(PHONE_QUERY);
-  query.addEventListener('change', callback);
-  return () => query.removeEventListener('change', callback);
-};
-const readPhone = () => window.matchMedia(PHONE_QUERY).matches;
 
 /** How wide the page runs, apart from the mode. */
 type ContentWidth = 'narrow' | 'contained' | 'full';
@@ -95,7 +55,7 @@ type ContentWidth = 'narrow' | 'contained' | 'full';
  * How wide the page runs, apart from the mode: `narrow` centres a slim
  * column (960px), `contained` centres the content column (1440px), both set
  * in AppShell.module.css, and `full` runs it the whole width the mode
- * leaves. Any mode takes any of them.
+ * leaves. Any mode takes any of them. Set it here, as with the mode.
  */
 const CONTENT_WIDTH: ContentWidth = 'contained';
 
@@ -211,46 +171,23 @@ export interface AppShellProps {
 }
 
 export function AppShell({ activeKey, activeSubKey, breadcrumb, title, description, actions, children }: AppShellProps) {
-  const [layout, setLayout] = useState<AppSidebarLayout>(SHELL_LAYOUT);
-  const [width, setWidth] = useState<ContentWidth>(CONTENT_WIDTH);
   const [mode, setMode] = useColorMode();
-  const phone = useSyncExternalStore(subscribePhone, readPhone, () => false);
-  const brand = useSyncExternalStore(subscribeRoot, readBrand, () => null);
-  const dark = useSyncExternalStore(subscribeRoot, readDark, () => false);
   const [unread, setUnread] = useState<string[]>(['payment', 'approval']);
   // PageHeader renders on the server too, so it takes its link as a prop
   // rather than reading the provider: hand it the app's router link here,
   // or every breadcrumb click reloads the page.
   const linkComponent = useLinkComponent();
 
-  // The sidebar's Appearance section: each row shows its current choice and
-  // opens the choices in the sidebar's panel, where a pick applies at once.
-  // Theme and Mode are the reader's (Mode is stored, like ThemeToggle's);
-  // Layout and Width are for trying the shell out, so pick yours and drop
-  // them.
+  // The reader's one appearance choice: the colour mode, stored like
+  // ThemeToggle's. The row shows the current choice and opens the three in
+  // the sidebar's panel, where a pick applies at once. The theme, the shell
+  // mode and the width are the product's decisions, made in code (the theme
+  // in the root layout, the other two above), so the shell offers no picker
+  // for them.
   const modeNow = MODES.find((option) => option.value === mode) ?? MODES[0];
-  const themes = shippedThemeOptions(dark ? 'dark' : 'light');
-  // By id or by display name: `data-brand` takes either.
-  const themeNow = shippedThemeFor(brand) ?? SHIPPED_THEMES[0];
-  const swatch = (color?: string) => <span className={styles.swatch} style={{ backgroundColor: color }} />;
-  const layoutNow = LAYOUTS.find((option) => option.value === layout) ?? LAYOUTS[0];
-  const widthNow = WIDTHS.find((option) => option.value === width) ?? WIDTHS[0];
   const appearance: AppSidebarSection = {
     category: 'Appearance',
     items: [
-      {
-        key: 'appearance-theme',
-        label: 'Theme',
-        icon: swatch(themes.find((theme) => theme.value === themeNow.id)?.color),
-        value: themeNow.label,
-        children: SHIPPED_THEMES.map((theme) => ({
-          key: `theme-${theme.id}`,
-          label: theme.label,
-          icon: swatch(themes.find((option) => option.value === theme.id)?.color),
-          selected: theme.id === themeNow.id,
-          onClick: () => applyBrand(theme.brand),
-        })),
-      },
       {
         key: 'appearance-mode',
         label: 'Mode',
@@ -265,38 +202,6 @@ export function AppShell({ activeKey, activeSubKey, breadcrumb, title, descripti
           onClick: () => setMode(option.value),
         })),
       },
-      ...(phone
-        ? []
-        : [
-            {
-              key: 'appearance-layout',
-              label: 'Layout',
-              icon: layoutNow.icon,
-              value: layoutNow.label,
-              children: LAYOUTS.map((option) => ({
-                key: `layout-${option.value}`,
-                label: option.label,
-                description: option.description,
-                icon: option.icon,
-                selected: option.value === layout,
-                onClick: () => setLayout(option.value),
-              })),
-            },
-            {
-              key: 'appearance-width',
-              label: 'Width',
-              icon: widthNow.icon,
-              value: widthNow.label,
-              children: WIDTHS.map((option) => ({
-                key: `width-${option.value}`,
-                label: option.label,
-                description: option.description,
-                icon: option.icon,
-                selected: option.value === width,
-                onClick: () => setWidth(option.value),
-              })),
-            },
-          ]),
     ],
   };
 
@@ -309,11 +214,11 @@ export function AppShell({ activeKey, activeSubKey, breadcrumb, title, descripti
       activeKey={activeKey}
       activeSubKey={activeSubKey}
       logoText={PRODUCT_NAME}
-      layout={layout}
+      layout={SHELL_LAYOUT}
       // AppLayout's width axis is contained or full; narrow is a contained
       // column held slimmer, through data-width and AppShell.module.css.
-      width={width === 'full' ? 'full' : 'contained'}
-      data-width={width}
+      width={CONTENT_WIDTH === 'full' ? 'full' : 'contained'}
+      data-width={CONTENT_WIDTH}
       toolbar={
         <AppToolbar
           onSearch={() => {}}

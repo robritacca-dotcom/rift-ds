@@ -425,6 +425,7 @@ export const SemanticColors: Story = {
         <ColorToken name="Tertiary" value="--color-text-tertiary" />
         <ColorToken name="Inverse" value="--color-text-inverse" />
         <ColorToken name="On Inverse" value="--color-text-on-inverse" />
+        <ColorToken name="Error" value="--color-text-error" />
         <ColorToken name="Display" value="--color-text-display" />
         <ColorToken name="Heading" value="--color-text-heading" />
         <ColorToken name="Brand mark" value="--color-brand-mark" />

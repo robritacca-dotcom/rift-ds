@@ -79,6 +79,10 @@
     --color-core-ui-secondary: var(--primitive-green-10);
     --color-input-border-hover: var(--primitive-green-05);
     --color-input-border-selected: var(--primitive-green-07);
+    --color-status-warning-bg: var(--primitive-yellow-02);
+    --color-status-warning-border: var(--primitive-yellow-08);
+    --color-status-warning-icon: var(--primitive-yellow-08);
+    --color-status-warning-text: var(--primitive-yellow-10);
     --color-trend-up: var(--primitive-green-06);
     --font-display-1-weight: 600;
     --font-display-2-weight: 600;
@@ -226,6 +230,10 @@
     --color-core-ui-secondary: var(--primitive-green-09);
     --color-input-border-hover: var(--primitive-green-08);
     --color-input-border-selected: var(--primitive-green-06);
+    --color-status-warning-bg: var(--primitive-yellow-10);
+    --color-status-warning-border: var(--primitive-yellow-07);
+    --color-status-warning-icon: var(--primitive-yellow-07);
+    --color-status-warning-text: var(--primitive-yellow-01);
     --color-trend-up: var(--color-core-accent-mint);
     --primitive-neutral-00: #F2F5F3;
     --primitive-neutral-00-a01: rgba(242, 245, 243, 0.01);
@@ -274,6 +282,10 @@
     --color-core-ui-secondary: var(--primitive-green-09);
     --color-input-border-hover: var(--primitive-green-08);
     --color-input-border-selected: var(--primitive-green-06);
+    --color-status-warning-bg: var(--primitive-yellow-10);
+    --color-status-warning-border: var(--primitive-yellow-07);
+    --color-status-warning-icon: var(--primitive-yellow-07);
+    --color-status-warning-text: var(--primitive-yellow-01);
     --color-trend-up: var(--color-core-accent-mint);
     --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
     --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);

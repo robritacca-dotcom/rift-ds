@@ -260,6 +260,7 @@
     --color-action-primary-text-tertiary: var(--primitive-red-05);
     --color-core-ui-secondary: var(--primitive-red-09);
     --color-input-border-hover: var(--primitive-red-08);
+    --color-text-error: var(--primitive-red-05);
     --primitive-neutral-00: #FCF1F7;
     --primitive-neutral-00-a01: rgba(252, 241, 247, 0.01);
     --primitive-neutral-00-a60: rgba(252, 241, 247, 0.6);
@@ -305,6 +306,7 @@
     --color-core-ui-secondary: var(--primitive-red-09);
     --color-input-border-hover: var(--primitive-red-08);
     --color-input-border-selected: var(--primitive-red-07);
+    --color-text-error: var(--primitive-red-05);
     --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
     --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);
     --shadow-table-pinned: 0 0 16px rgba(0, 0, 0, 0.5);

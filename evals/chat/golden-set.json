@@ -979,7 +979,7 @@
     }
   },
   {
-    "description": "developer: an answer made of separate things is a numbered list (live session 2026-11-29: three ways came back as three bold-led paragraphs)",
+    "description": "developer: S6, an answer made of separate things is a numbered list (live session 2026-11-29: three ways came back as three bold-led paragraphs)",
     "vars": {
       "question": "How was Claude used here?",
       "page": "/"

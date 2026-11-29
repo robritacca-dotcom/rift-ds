@@ -269,7 +269,7 @@
 /* A file that could not be read: the colour a form field's error message
    takes (Field), so the failure reads as one rather than as guidance. */
 .error {
-  color: var(--color-status-error-border);
+  color: var(--color-text-error);
 }
 
 .actions {

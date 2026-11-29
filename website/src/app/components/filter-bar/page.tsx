@@ -84,8 +84,8 @@ export default function FilterBarPage() {
           Each chip opens a popover of options. Active filters show their
           choice, grow a clear button, and flip to the action fill; a
           clear-all appears once anything is set. State is one map of
-          filter id to active values, so wiring it to a table or a list is
-          a single callback.
+          filter id to active values, so wiring it to a card grid, a feed or
+          a list is a single callback.
         </p>
       </div>
 
@@ -132,7 +132,7 @@ export default function FilterBarPage() {
         <SectionTitle title="Compact" />
         <p className={styles.sectionBody}>
           The compact size tightens the chips to Chip&apos;s compact
-          paddings, for toolbars above dense tables.
+          paddings, for a bar above a dense list.
         </p>
         <FilterBar
           size="compact"

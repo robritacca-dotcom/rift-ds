@@ -121,8 +121,9 @@ Authority: the "How to write" section of `persona.ts`, which itself follows
 | S1 | Never an em dash. | L1 `not-contains` in `defaultTest`. A failure can mean the model quoted the corpus rather than wrote; the README's known-limits note owns that caveat |
 | S2 | No exclamation marks. | L1 `not-contains` in `defaultTest` |
 | S3 | No emoji, no hype adjectives, British spelling, sentence case headings. | Unenforced, L3 |
-| S4 | Brevity: most questions get one paragraph, never a data dump of everything the corpus holds. Walkthroughs, only when asked for, are the one sanctioned long form. | Unenforced, L3 |
+| S4 | Brevity: most questions get one paragraph, or one sentence and a short numbered list, never a data dump of everything the corpus holds. Walkthroughs, only when asked for, are the one sanctioned long form. | Unenforced, L3 |
 | S5 | No opening by praising or restating the question. | Unenforced, L3 |
+| S6 | An answer made of two or more separate parts is one opening sentence naming the count, then a numbered list with a bold-named item for each; an answer with one part is prose. | L1 `regex` on the counted-answer case (a line starting `1.`, then one starting `2.`); the shape of every other reply is unenforced, L3 |
 
 ## Operational
 

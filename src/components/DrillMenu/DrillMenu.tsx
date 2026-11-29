@@ -14,7 +14,8 @@ export interface DrillMenuItem {
   label: string;
   /**
    * Where the row links. On a row with `items` it is the level's landing
-   * page instead: the level opens with an overview row linking to it.
+   * page instead: the level opens with an overview row linking to it, drawn
+   * as the first of the level's rows.
    */
   href?: string;
   /** Stable identity, used in `path`. Defaults to `href`, then `label`. */
@@ -322,6 +323,22 @@ export function DrillMenu({
     }
   });
 
+  // A level whose row has a page opens with a row to it, drawn as one of
+  // the level's own rows: first in the first list when that list has no
+  // heading, so it reads as a row and not a subtitle, and with an icon only
+  // when its neighbours have them (the level's own, else a generic one), so
+  // its label always sits on their line.
+  const rowsHaveIcons = groups.some((group) => group.rows.some((row) => row.icon != null));
+  const overview: DrillMenuItem | null = level?.href
+    ? {
+        label: overviewLabel(level.label),
+        href: level.href,
+        icon: rowsHaveIcons ? (level.icon ?? 'grid_view') : undefined,
+        id: `${idOf(level)}#overview`,
+      }
+    : null;
+  const overviewJoins = groups.length > 0 && !groups[0].section?.label && groups[0].rows.length > 0;
+
   return (
     <nav {...rest} ref={ref} aria-label={navLabel} className={['ds-drill-menu', className].filter(Boolean).join(' ')}>
       <div
@@ -350,17 +367,16 @@ export function DrillMenu({
           header && <div className="ds-drill-menu__header">{header}</div>
         )}
 
-        {level?.href && (
-          <ul className="ds-drill-menu__list">
-            {renderRow({ label: overviewLabel(level.label), href: level.href, icon: level.icon, id: `${idOf(level)}#overview` })}
-          </ul>
-        )}
+        {overview && !overviewJoins && <ul className="ds-drill-menu__list">{renderRow(overview)}</ul>}
 
-        {groups.map(({ key, section, rows }) => (
+        {groups.map(({ key, section, rows }, index) => (
           <section key={key} className="ds-drill-menu__section">
             {section?.label && <h3 className="ds-drill-menu__section-label">{section.label}</h3>}
             {rows.length > 0 && (
-              <ul className="ds-drill-menu__list">{rows.map((item) => renderRow(item, section?.variant))}</ul>
+              <ul className="ds-drill-menu__list">
+                {overview && overviewJoins && index === 0 && renderRow(overview, section?.variant)}
+                {rows.map((item) => renderRow(item, section?.variant))}
+              </ul>
             )}
             {section?.content && <div className="ds-drill-menu__section-content">{section.content}</div>}
           </section>

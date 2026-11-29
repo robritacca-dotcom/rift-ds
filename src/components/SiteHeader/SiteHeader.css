@@ -495,15 +495,6 @@
   }
 }
 
-/* The list does the scrolling, as SideNav's scrollable mode: no scrollbar
-   until it moves and its ends fading out, the sidebar's treatment, so the
-   drawer's body only gives it the height. */
-.ds-site-header__drawer .ds-drawer__body {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
 /* Icon side padding, Button's rule: a section with a mega menu trails a
    caret, whose box carries its own side bearing, so that pill's end takes
    the step below the label side (16 → 12). */

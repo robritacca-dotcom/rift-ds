@@ -56,7 +56,8 @@ interface DrillMenuItem {
   label: string;
   /**
    * Where the row links. On a row with `items` it is the level's landing
-   * page instead: the level opens with an overview row linking to it.
+   * page instead: the level opens with an overview row linking to it, drawn
+   * as the first of the level's rows.
    */
   href?: string;
   /** Stable identity, used in `path`. Defaults to `href`, then `label`. */

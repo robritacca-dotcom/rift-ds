@@ -38,6 +38,9 @@ const DeferredShowcaseCover = deferComponent<{ graphic: MegaShowcase["graphic"] 
  * the site's nav config onto it and wires the site chrome that lives
  * outside it.
  */
+/** The drawer's index row on every level: the title above it names the section. */
+const overviewLabel = () => "Overview";
+
 export default function MegaNav() {
   const pathname = usePathname() ?? "/";
   const [menuOpen, setMenuOpen] = useState(false);
@@ -167,6 +170,9 @@ export default function MegaNav() {
         </>
       }
       wideActions={<GetStartedSplit />}
+      // The level's title already names the section, so its index row is
+      // just "Overview" rather than repeating it.
+      drawerOverviewLabel={overviewLabel}
       // The drawer opens on search, then the sections, Resources and
       // Appearance, with Get started pinned at its foot in thumb
       // reach. The split button's other ways in are Resources' rows.

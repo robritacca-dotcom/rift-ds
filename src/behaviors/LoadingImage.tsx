@@ -28,7 +28,7 @@ import './loading-image.css';
 export function LoadingImage({ className, src, onLoad, onError, ...rest }: ComponentPropsWithoutRef<'img'>) {
   // The source that has settled, not a flag, so a new `src` is loading again
   // without an effect to reset it.
-  const [settledSrc, setSettledSrc] = useState<string | undefined>(undefined);
+  const [settledSrc, setSettledSrc] = useState<typeof src>(undefined);
   const attach = useCallback(
     (node: HTMLImageElement | null) => {
       if (node?.complete) setSettledSrc(src);

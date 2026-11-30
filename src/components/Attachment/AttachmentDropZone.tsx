@@ -125,7 +125,7 @@ export const AttachmentDropZone = React.forwardRef<HTMLDivElement, AttachmentDro
             {icon !== null && icon !== undefined && (
               <span className={`${baseClass}__icon`}>
                 {typeof icon === 'string' ? (
-                  <span className={`material-symbols-rounded ${mirrorClass(icon)}`}>{icon}</span>
+                  <span className={`material-symbols-rounded ${mirrorClass(icon)}`} aria-hidden="true">{icon}</span>
                 ) : (
                   icon
                 )}

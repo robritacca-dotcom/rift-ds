@@ -43,6 +43,15 @@ import { BREAKPOINT_PHONE_PX, BREAKPOINT_SHEET_PX, mediaBelow } from '../../toke
 import './TableToolbar.css';
 import { mirrorClass } from '../../behaviors/direction';
 
+/* A sheet that holds the search opens on it, not on Close: the reader opened it to type. Read when the
+   sheet opens, so it is a getter in a ref's shape; a sheet without the field gives null and keeps the default. */
+const SHEET_SEARCH_FIRST: React.RefObject<HTMLElement | null> = {
+  get current() {
+    return document.querySelector<HTMLElement>('.ds-table-toolbar__sheet .ds-table-toolbar__search input');
+  },
+  set current(_node) {},
+};
+
 /** One column as a TableToolbar over some other table is told about it. */
 export interface TableToolbarColumn {
   /** The column's key. */
@@ -494,6 +503,7 @@ function ToolbarPanel({
         size="lg"
         footer={footer}
         className="ds-table-toolbar__sheet"
+        initialFocus={SHEET_SEARCH_FIRST}
       >
         {content}
       </Drawer>

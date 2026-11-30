@@ -2805,6 +2805,9 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
         }
       : {};
   const innerTab = gridMode ? -1 : undefined;
+  /* Stacked on a phone the header is kept for a screen reader but not drawn, so its controls leave the tab order:
+     a stop nobody can see is a press of Tab that shows nothing. */
+  const headerTab = stacked ? -1 : innerTab;
   /* flex-start and flex-end follow the reading direction; left and right
      stay on their screen side. */
   const justify = (align?: string) =>
@@ -2848,7 +2851,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
             indeterminate={someVisibleSelected}
             onCheckedChange={toggleAllVisible}
             aria-label={selectAllLabel}
-            tabIndex={innerTab}
+            tabIndex={headerTab}
             data-cell-control=""
           />
         </div>
@@ -2908,7 +2911,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
               onClick={(event) => cycleSort(key, event.shiftKey)}
               // A Shift-click adds to the sort, so it must not also select the header's text.
               onMouseDown={multiSort ? (event) => event.shiftKey && event.preventDefault() : undefined}
-              tabIndex={innerTab}
+              tabIndex={headerTab}
               data-cell-control=""
             >
               <span className={`${baseClass}__label`}>{col.header}</span>
@@ -2985,7 +2988,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
                     size="compact"
                     tooltip={false}
                     label={labels.menu(text)}
-                    tabIndex={innerTab}
+                    tabIndex={headerTab}
                   />
                 }
               />

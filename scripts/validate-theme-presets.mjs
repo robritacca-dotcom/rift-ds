@@ -56,8 +56,9 @@
  *      colour, or a logoEndTone), LOGO_PAIRINGS holds the brand mark,
  *      its gradient end and the product mark to 3:1 on the page.
  *      QUIET_TEXT_PAIRINGS holds secondary, tertiary, link and field
- *      error text to 4.5:1 on the page and a card, and MARK_PAIRINGS a
- *      focused field's border to 3:1.
+ *      error text to 4.5:1 on the page and a card, MARK_PAIRINGS a
+ *      focused field's border to 3:1, and FOCUS_RING_PAIRINGS the focus
+ *      ring to 3:1 against the page, a card and a sidebar.
  *   g. The status roles — each role's text holds 4.5:1 on its own fill,
  *      and the five roles stay apart: any two fills and any two borders
  *      differ by the ΔE floor in STATUS_MIN_DELTA (the block beside it
@@ -205,15 +206,50 @@ const MARK_PAIRINGS = [
   ['--color-bg-page-primary', '--color-input-border-selected', 3, "a focused field's border on the page"],
   ['--color-bg-container-primary', '--color-input-border-selected', 3, "a focused field's border on a card"],
 ];
-const PAIRINGS = [...ACTION_PAIRINGS, ...TIER_PAIRINGS, ...QUIET_TEXT_PAIRINGS, ...MARK_PAIRINGS, ...CODE_PAIRINGS, ...LOGO_PAIRINGS];
+/** The focus ring: 2px of the action colour, drawn outside the control it
+    marks, so what it has to stand off is the surface behind the control,
+    not the control. It is the only thing that says where the keyboard is,
+    so it needs the 3:1 graphic minimum (WCAG 1.4.11, 2.4.7) against each
+    surface a control sits on: the page, a card and a sidebar. Added
+    2026-11-30, after an audit found the ring was held nowhere. */
+const FOCUS_RING_PAIRINGS = [
+  ['--color-bg-page-primary', '--color-action-primary-bg', 3, 'the focus ring on the page'],
+  ['--color-bg-container-primary', '--color-action-primary-bg', 3, 'the focus ring on a card'],
+  ['--color-bg-app-shell', '--color-action-primary-bg', 3, 'the focus ring on a sidebar'],
+];
+const BASE_PAIRINGS = [...ACTION_PAIRINGS, ...TIER_PAIRINGS, ...QUIET_TEXT_PAIRINGS, ...MARK_PAIRINGS, ...FOCUS_RING_PAIRINGS, ...CODE_PAIRINGS];
+const PAIRINGS = [...BASE_PAIRINGS, ...LOGO_PAIRINGS];
 
 /** Pairings that genuinely fail today, keyed "<preset>|<theme>|<fill>|<foreground>"
     (the preset id "shipped" is the unthemed token files) and pinned with
     their computed ratio, so a change in either direction (a fix, or a
     further regression) fails until the pin moves. Each pin's reason is
     its authoritative record — pinning is deliberate acceptance, never a
-    silent weakening of the gate. Currently empty: every cell holds. */
-const SANCTIONED_AA_GAPS = new Map([]);
+    silent weakening of the gate. */
+const SANCTIONED_AA_GAPS = new Map([
+  // The focus ring, in the four theme cells whose action colour sits close
+  // to the surfaces in luminance. Found 2026-11-30 when FOCUS_RING_PAIRINGS
+  // was added, and pinned rather than fixed: clearing 3:1 means moving a
+  // preset's action colour or giving the ring a token of its own, and both
+  // are the owner's design decision. Until then a keyboard user of these
+  // four cells gets a ring that is hard to see.
+  // Marquee's light action colour is a yellow, close to the pale page in luminance.
+  ['marquee|light|--color-bg-page-primary|--color-action-primary-bg', '1.58'],
+  ['marquee|light|--color-bg-container-primary|--color-action-primary-bg', '1.77'],
+  ['marquee|light|--color-bg-app-shell|--color-action-primary-bg', '1.58'],
+  // Terminal's light action colour is a bright mint, close to the pale page in luminance.
+  ['terminal|light|--color-bg-page-primary|--color-action-primary-bg', '1.66'],
+  ['terminal|light|--color-bg-container-primary|--color-action-primary-bg', '1.88'],
+  ['terminal|light|--color-bg-app-shell|--color-action-primary-bg', '1.66'],
+  // Forest's dark action colour is a deep green, close to the near-black page.
+  ['forest|dark|--color-bg-page-primary|--color-action-primary-bg', '2.37'],
+  ['forest|dark|--color-bg-container-primary|--color-action-primary-bg', '2.28'],
+  ['forest|dark|--color-bg-app-shell|--color-action-primary-bg', '2.25'],
+  // Blueprint's (id contrast) dark action colour is a saturated blue, a hair under 3:1 on the near-black page.
+  ['contrast|dark|--color-bg-page-primary|--color-action-primary-bg', '2.98'],
+  ['contrast|dark|--color-bg-container-primary|--color-action-primary-bg', '2.85'],
+  ['contrast|dark|--color-bg-app-shell|--color-action-primary-bg', '2.82'],
+]);
 
 /** f. The pixel inks on the dark page. PixelAvatar and the PromptSuggestions
     card covers draw a name's character in one of these six, side by side, so
@@ -331,7 +367,7 @@ const checkPairings = (id, theme, overrides, logoToned = false) => {
   };
   const pageBg = resolveRgb('--color-bg-page-primary', null);
   if (!pageBg) return;
-  for (const [fillName, fgName, min, usage] of logoToned ? PAIRINGS : [...ACTION_PAIRINGS, ...TIER_PAIRINGS, ...QUIET_TEXT_PAIRINGS, ...MARK_PAIRINGS, ...CODE_PAIRINGS]) {
+  for (const [fillName, fgName, min, usage] of logoToned ? PAIRINGS : BASE_PAIRINGS) {
     const fill = resolveRgb(fillName, pageBg);
     const fg = fill && resolveRgb(fgName, fill);
     if (!fill || !fg) continue;

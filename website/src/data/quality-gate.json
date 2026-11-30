@@ -119,7 +119,7 @@
     "validate-foundation-mirrors": { "group": "tokens", "text": "The values the foundations pages print match the CSS." },
     "validate-theme-export": { "group": "tokens", "text": "The playground's exported AGENTS.md, CSS and THEME.md describe the system correctly." },
     "validate-design-md-import": { "group": "tokens", "text": "The DESIGN.md importer still reads files by its rules." },
-    "validate-theme-presets": { "group": "tokens", "text": "Every preset sets every lever and passes the contrast gate, and the six pixel inks sit inside one contrast band on the dark page, or are pinned with a reason." },
+    "validate-theme-presets": { "group": "tokens", "text": "Every preset sets every lever and passes the contrast gate, the focus ring included, and the six pixel inks sit inside one contrast band on the dark page, or are pinned with a reason." },
     "validate-token-usage": { "group": "tokens", "text": "Every var(--…) a stylesheet references resolves." },
     "validate-action-colour": { "group": "tokens", "text": "The action colour appears only in the roles design.md reserves it for." },
     "validate-css-directives": { "group": "tokens", "text": "Every ds-allow directive follows the grammar and names a known category." },

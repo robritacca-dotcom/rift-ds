@@ -343,7 +343,7 @@ export const QUALITY_GATE: QualityGateGroup[] = [
       },
       {
         "name": "validate-theme-presets",
-        "text": "Every preset sets every lever and passes the contrast gate, and the six pixel inks sit inside one contrast band on the dark page, or are pinned with a reason."
+        "text": "Every preset sets every lever and passes the contrast gate, the focus ring included, and the six pixel inks sit inside one contrast band on the dark page, or are pinned with a reason."
       },
       {
         "name": "validate-token-usage",

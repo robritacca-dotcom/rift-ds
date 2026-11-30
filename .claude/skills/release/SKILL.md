@@ -45,6 +45,7 @@ Be deliberate about breaking changes: components are exported both from the barr
 - **CI on `main` must be green.** A release from a red main ships known-broken code.
 - **Confirm the Trusted Publishing registration on npmjs.com still covers THIS repo** before a real publish. It is keyed to repo + workflow filename, and was registered for `robritacca-dotcom/rift-ds` + `release.yml` on 2026-09-26. Renaming either breaks publishing until the registration is updated, and the owner owns anything that changes on npmjs.com.
 - Run `npm run verify` if anything at all is uncommitted or you haven't verified since the last change.
+- **Check the README's head against the live site, every release.** The banner (`.github/readme-banner.jpg`) is a screenshot with no generator, and it heads the npm package page. Open the image and the deployed homepage side by side and compare what the picture states: the headline, the subtitle, each figure in the stats row, the header's logo and links, and the hero's layout. If anything differs, run `node scripts/capture-readme-banner.mjs`, open the new image to confirm it shows the current hero, and commit it with the bump in step 3. Then read the README's opening paragraph against the site's headline and subtitle and bring it in line when they have moved, following `content-design.md`. Say in the report whether the banner was re-shot or found current; "not checked" is not an outcome.
 
 ### 3. Bump and commit
 

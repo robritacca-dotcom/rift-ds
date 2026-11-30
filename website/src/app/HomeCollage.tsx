@@ -38,11 +38,8 @@ import { Dropdown } from "rift-ds/components/Dropdown/Dropdown";
 import { EmptyState } from "rift-ds/components/EmptyState/EmptyState";
 import { EventCalendar, type EventCalendarEvent } from "rift-ds/components/EventCalendar/EventCalendar";
 import { GanttChart, type GanttChartItem, type GanttChartMilestone } from "rift-ds/components/GanttChart/GanttChart";
-import { Globe, type GlobeArc, type GlobePoint } from "rift-ds/components/Globe/Globe";
 import { Input } from "rift-ds/components/Input/Input";
 import { Kbd } from "rift-ds/components/Kbd/Kbd";
-import { MapCallout } from "rift-ds/components/MapCallout/MapCallout";
-import { MapLegend } from "rift-ds/components/MapLegend/MapLegend";
 import { Pagination } from "rift-ds/components/Pagination/Pagination";
 import { ProgressBar } from "rift-ds/components/ProgressBar/ProgressBar";
 import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
@@ -179,28 +176,6 @@ const SCHEDULE_OPTIONS = [
   { value: "weekly", label: "Weekly", description: "Every Friday, balances over $10" },
   { value: "monthly", label: "Monthly", description: "On the 15th of each month" },
 ];
-
-/* Client cities for the globe card — one arc per invoice, traced home to
-   the head office. Amounts match the invoice list card. */
-const PAYMENT_ROUTES = [
-  { id: "london", lat: 51.5, lng: -0.12, label: "LDN", client: "Acme Ltd", amount: "$12,400.00" },
-  { id: "singapore", lat: 1.35, lng: 103.82, label: "SIN", client: "Northwind", amount: "$8,150.00" },
-  { id: "sao-paulo", lat: -23.55, lng: -46.63, label: "GRU", client: "Globex", amount: "$21,090.00" },
-  { id: "sydney", lat: -33.86, lng: 151.2, label: "SYD", client: "Initech", amount: "$3,600.00" },
-];
-
-const GLOBE_POINTS: GlobePoint[] = [
-  { id: "toronto", lat: 43.65, lng: -79.38, label: "YYZ", kind: "anchor" },
-  ...PAYMENT_ROUTES.map(
-    (r): GlobePoint => ({ id: r.id, lat: r.lat, lng: r.lng, label: r.label, kind: "point" })
-  ),
-];
-
-const GLOBE_ARCS: GlobeArc[] = PAYMENT_ROUTES.map((r, i) => ({
-  from: r.id,
-  to: "toronto",
-  altitude: i % 2 ? 0.3 : undefined,
-}));
 
 /* July on the money calendar — payroll runs, invoice due dates, and the
    filings. The month is pinned so the grid never depends on the clock. */
@@ -929,43 +904,6 @@ export default function HomeCollage() {
   </>);
 
   const renderRight = () => (<>
-    <DemoCard
-      heading="Where payments come from"
-      sub="Hover a city for the client and the invoice it settled."
-      links={[
-        { label: "Globe", href: "/components/globe" },
-        { label: "Map callout", href: "/components/map-callout" },
-        { label: "Map legend", href: "/components/map-legend" },
-      ]}
-    >
-      <Globe
-        points={GLOBE_POINTS}
-        arcs={GLOBE_ARCS}
-        defaultRotation={[-45, -25]}
-        label="Client cities and the payment routes home"
-        renderCallout={(point) => {
-          const route = PAYMENT_ROUTES.find((r) => r.id === point.id);
-          return (
-            <MapCallout
-              title={point.label ?? point.id}
-              lines={
-                route
-                  ? [route.client, route.amount]
-                  : ["Head office", `${PAYMENT_ROUTES.length} clients`]
-              }
-            />
-          );
-        }}
-      />
-      <MapLegend
-        items={[
-          { glyph: "anchor", label: "Head office" },
-          { glyph: "point", label: "Client" },
-          { glyph: "arc", label: "Payment route" },
-        ]}
-      />
-    </DemoCard>
-
     <DemoCard
       heading="Portfolio value"
       sub="Against the index, in thousands."

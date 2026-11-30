@@ -9,6 +9,7 @@
       "files": [
         "components/blocks/AppShell.tsx",
         "components/blocks/AppShell.module.css",
+        "components/blocks/notifications.ts",
         "app/starter/page.tsx",
         "app/starter/page.module.css",
         "app/settings/page.tsx",
@@ -27,6 +28,7 @@
       "files": [
         "components/blocks/AppShell.tsx",
         "components/blocks/AppShell.module.css",
+        "components/blocks/notifications.ts",
         "app/dashboard/page.tsx",
         "app/dashboard/page.module.css",
         "app/settings/page.tsx",
@@ -45,6 +47,7 @@
       "files": [
         "components/blocks/AppShell.tsx",
         "components/blocks/AppShell.module.css",
+        "components/blocks/notifications.ts",
         "app/settings/page.tsx",
         "app/settings/page.module.css",
         "app/settings/Settings.tsx",
@@ -61,6 +64,7 @@
       "files": [
         "components/blocks/AppShell.tsx",
         "components/blocks/AppShell.module.css",
+        "components/blocks/notifications.ts",
         "app/notifications/page.tsx",
         "app/notifications/page.module.css",
         "app/notifications/Inbox.tsx",
@@ -77,6 +81,7 @@
       "files": [
         "components/blocks/AppShell.tsx",
         "components/blocks/AppShell.module.css",
+        "components/blocks/notifications.ts",
         "app/planner/page.tsx",
         "app/planner/page.module.css",
         "app/planner/PlannerGrid.tsx",

@@ -8,7 +8,7 @@
 
 import { Button } from 'rift-ds/components/Button/Button';
 import { Widget } from 'rift-ds/components/Widget/Widget';
-import { AppShell } from '../../components/blocks/AppShell';
+import { AppShell, PRODUCT_NAME } from '../../components/blocks/AppShell';
 import { PlannerGrid } from './PlannerGrid';
 import { Requests } from './Requests';
 import styles from './page.module.css';
@@ -17,7 +17,7 @@ export default function PlannerPage() {
   return (
     <AppShell
       activeKey="projects"
-      breadcrumb={[{ label: 'Acme', href: '#' }, { label: 'Planner' }]}
+      breadcrumb={[{ label: PRODUCT_NAME, href: '#' }, { label: 'Planner' }]}
       title="Planner"
       actions={<Button label="Add a row" variant="secondary" iconLeft="add" />}
     >

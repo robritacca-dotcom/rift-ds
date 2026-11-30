@@ -1,6 +1,6 @@
 /* The dashboard's grid. Four stats across on a desktop, two from the
-   laptop width down to a phone, where each stat drops its delta under its
-   label once its tile is narrow (deltaPlacement="auto"); the two panels sit
+   laptop width down to a phone, each stat keeping its delta beside its
+   value (deltaPlacement="inline") so the row reads as one shape; the two panels sit
    side by side until the tablet width, then stack. */
 
 .stats {

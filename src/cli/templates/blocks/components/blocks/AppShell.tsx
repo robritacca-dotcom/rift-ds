@@ -14,11 +14,11 @@
  * scrolls, moves the page over while the sidebar's panel is open, sets the
  * content in a raised surface in the inset mode, and on a phone turns the
  * sidebar into a drawer behind its menu button. The toolbar folds itself by
- * its own width: the AI entry to its icon, then the search, then the icon
- * controls after the first into a More menu.
+ * its own width: the AI entry to its icon, then the search. Help stays in the
+ * bar, since a More menu would hold it alone.
  */
 
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { AppLayout } from 'rift-ds/components/AppLayout/AppLayout';
 import type { AppSidebarLayout, AppSidebarProfile, AppSidebarSection } from 'rift-ds/components/AppSidebar/AppSidebar';
 import { AppToolbar } from 'rift-ds/components/AppToolbar/AppToolbar';
@@ -27,6 +27,7 @@ import { NotificationCenter, NotificationItem } from 'rift-ds/components/Notific
 import { PageHeader } from 'rift-ds/components/PageHeader/PageHeader';
 import { useColorMode } from 'rift-ds/components/ThemeToggle/useColorMode';
 import { useLinkComponent } from 'rift-ds/behaviors/LinkProvider';
+import { useNotifications } from './notifications';
 import styles from './AppShell.module.css';
 
 /**
@@ -59,8 +60,8 @@ type ContentWidth = 'narrow' | 'contained' | 'full';
  */
 const CONTENT_WIDTH: ContentWidth = 'contained';
 
-/** The product's name, shown beside the logo in the sidebar. */
-const PRODUCT_NAME = 'Acme';
+/** The product's name: beside the logo in the sidebar, and wherever a page names it (import it there). */
+export const PRODUCT_NAME = 'Acme';
 
 /** The sidebar's navigation. Give an item an `href` (`'/dashboard'`) to make it a link. */
 const NAV_SECTIONS: AppSidebarSection[] = [
@@ -138,15 +139,8 @@ function navFor(activeKey: string): AppSidebarSection[] {
  */
 const ROUTES = { notifications: 'notifications', settings: 'settings' };
 
-/**
- * The bell's latest notifications. Read your own; See all opens the
- * notifications block's page at /notifications.
- */
-const LATEST = [
-  { id: 'payment', icon: 'payments', title: 'Payment received', text: 'Northwind Supply paid invoice 1042.', time: '2m' },
-  { id: 'approval', icon: 'approval', title: 'Approval needed', text: 'Jordan Reyes asked to spend $1,632.42.', time: '1h' },
-  { id: 'statement', icon: 'description', title: 'Statement ready', text: 'Your October statement is ready.', time: 'Mon' },
-];
+/** How many of the newest notifications the bell's panel lists. */
+const BELL_ROWS = 3;
 
 const PROFILE: AppSidebarProfile = {
   name: 'Alex Morgan',
@@ -172,7 +166,8 @@ export interface AppShellProps {
 
 export function AppShell({ activeKey, activeSubKey, breadcrumb, title, description, actions, children }: AppShellProps) {
   const [mode, setMode] = useColorMode();
-  const [unread, setUnread] = useState<string[]>(['payment', 'approval']);
+  const notifications = useNotifications();
+  const { unread } = notifications;
   // PageHeader renders on the server too, so it takes its link as a prop
   // rather than reading the provider: hand it the app's router link here,
   // or every breadcrumb click reloads the page.
@@ -231,17 +226,17 @@ export function AppShell({ activeKey, activeSubKey, breadcrumb, title, descripti
               panel: (
                 <NotificationCenter
                   unreadCount={unread.length}
-                  onMarkAllRead={() => setUnread([])}
+                  onMarkAllRead={notifications.readAll}
                   seeAllHref={ROUTES.notifications}
                 >
-                  {LATEST.map((item) => (
+                  {notifications.items.slice(0, BELL_ROWS).map((item) => (
                     <NotificationItem
                       key={item.id}
                       media={item.icon}
                       title={item.title}
                       time={item.time}
                       unread={unread.includes(item.id)}
-                      onSelect={() => setUnread((ids) => ids.filter((id) => id !== item.id))}
+                      onSelect={() => notifications.read(item.id)}
                     >
                       {item.text}
                     </NotificationItem>

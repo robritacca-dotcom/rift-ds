@@ -36,7 +36,7 @@ import { RadioGroup } from 'rift-ds/components/RadioButton/RadioButton';
 import { SegmentedControl } from 'rift-ds/components/SegmentedControl/SegmentedControl';
 import { Slider } from 'rift-ds/components/Slider/Slider';
 import { ToggleSwitch } from 'rift-ds/components/ToggleSwitch/ToggleSwitch';
-import { AppShell, SETTINGS_SECTIONS } from '../../components/blocks/AppShell';
+import { AppShell, PRODUCT_NAME, SETTINGS_SECTIONS } from '../../components/blocks/AppShell';
 import styles from './page.module.css';
 
 type SectionId = (typeof SETTINGS_SECTIONS)[number]['id'];
@@ -69,7 +69,7 @@ const HOURS = ['18:00', '20:00', '22:00', '06:00', '08:00'].map((hour) => ({ val
 type FieldKey = 'workspaceName' | 'workspaceUrl' | 'name' | 'email' | 'phone' | 'password';
 
 const INITIAL: Record<FieldKey, string> = {
-  workspaceName: 'Acme',
+  workspaceName: PRODUCT_NAME,
   workspaceUrl: 'acme',
   name: 'Alex Morgan',
   email: 'alex@example.com',
@@ -297,7 +297,7 @@ export function Settings() {
     <AppShell
       activeKey="settings"
       activeSubKey={active}
-      breadcrumb={[{ label: 'Acme', href: '#' }, { label: 'Settings', href: '#general' }, { label: section.label }]}
+      breadcrumb={[{ label: PRODUCT_NAME, href: '#' }, { label: 'Settings', href: '#general' }, { label: section.label }]}
       title={section.label}
       description={section.description}
     >
@@ -362,7 +362,7 @@ export function Settings() {
               <Row
                 label="Delete this workspace"
                 description="Removes the workspace and everything in it for every member. This cannot be undone."
-                control={<Button size="compact" variant="primary" tone="destructive" label="Delete workspace" />}
+                control={<Button size="compact" variant="secondary" tone="destructive" label="Delete workspace" />}
               />
             </Group>
           </>

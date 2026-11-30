@@ -56,6 +56,11 @@
   border-top: var(--border-025) solid var(--color-divider);
 }
 
+/* A ruled row is square: a rule drawn on a curved corner bows at both ends. */
+.list > :global(.ds-notification-item) {
+  border-radius: 0;
+}
+
 @media (max-width: 480px) {
   .category {
     width: 100%;

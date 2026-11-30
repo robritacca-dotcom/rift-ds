@@ -41,6 +41,9 @@
     "/components/globe": {
       "html": 52000
     },
+    "/components/site-header": {
+      "html": 34000
+    },
     "/components/table-toolbar": {
       "html": 41000
     },

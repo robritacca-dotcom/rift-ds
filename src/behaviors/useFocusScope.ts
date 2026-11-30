@@ -99,9 +99,12 @@ const isVisible = (el: HTMLElement) => el.getClientRects().length > 0;
 /** Where focus goes back to on close: the opener, or the nearest visible stand-in for it. */
 const restoreTarget = (previous: HTMLElement): HTMLElement | null => {
   if (!document.contains(previous)) return null;
-  if (isVisible(previous)) return previous;
+  // A disabled opener is in the page and drawn, yet takes no focus: an action that switched itself off while its dialog was open.
+  if (isVisible(previous) && !previous.matches(':disabled')) return previous;
   for (let el = previous.parentElement; el && el !== document.body; el = el.parentElement) {
-    if (isVisible(el)) return getFocusable(el)[0] ?? null;
+    if (!isVisible(el)) continue;
+    const standIn = getFocusable(el)[0];
+    if (standIn) return standIn;
   }
   return null;
 };

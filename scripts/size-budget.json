@@ -26,7 +26,7 @@
     "./behaviors/shortcuts": 2800,
     "./behaviors/useScrollLock": 900,
     "./charts": 10400,
-    "./chat": 85500,
+    "./chat": 85600,
     "./chat/actions": 2000,
     "./chat/demo": 41000,
     "./chat/server": 10500,

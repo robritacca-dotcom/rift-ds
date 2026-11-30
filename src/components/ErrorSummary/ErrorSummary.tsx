@@ -85,6 +85,13 @@ export function ErrorSummary({
     const frame = target.closest('.ds-field') ?? target;
     frame.scrollIntoView({ block: 'center' });
     target.focus({ preventScroll: true });
+    /* A group of choices holds the id on a box that takes no focus: land on
+       the chosen option, else the first that can be chosen. */
+    if (document.activeElement !== target) {
+      const options = 'input:not(:disabled), [role="radio"]:not([aria-disabled="true"]), [role="checkbox"]:not([aria-disabled="true"])';
+      const option = target.querySelector<HTMLElement>(`input:checked:not(:disabled)`) ?? target.querySelector<HTMLElement>(options);
+      option?.focus({ preventScroll: true });
+    }
     onErrorClick?.(id);
   };
 

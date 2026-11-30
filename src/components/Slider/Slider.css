@@ -122,4 +122,16 @@
   pointer-events: none;
 }
 
+/* Keyboard focus: the track drops its outline above, so the thumb, the
+   part that moves, takes the system ring. */
+.ds-slider__input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: 2px;
+}
+
+.ds-slider__input:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: 2px;
+}
+
 } /* @layer rift.components */

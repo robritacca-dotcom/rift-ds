@@ -411,6 +411,7 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
           id={inputId}
           className={`${baseClass}__trigger`}
           role="combobox"
+          aria-required={required || undefined}
           aria-expanded={isOpen}
           aria-haspopup="listbox"
           // The name comes from the label's id (Field renders `${id}-label`),

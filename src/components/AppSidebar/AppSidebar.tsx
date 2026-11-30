@@ -1004,7 +1004,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
               tabIndex={isExpanded || mobileOpen ? undefined : -1}
               aria-hidden={isExpanded || mobileOpen ? undefined : true}
             >
-              <span className="material-symbols-rounded ds-mirror-rtl">
+              <span className="material-symbols-rounded ds-mirror-rtl" aria-hidden="true">
                 {mobileOpen ? 'close' : isExpanded ? 'left_panel_close' : 'left_panel_open'}
               </span>
             </button>
@@ -1161,6 +1161,8 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                       ) : (
                         <span
                           className={`${baseClass}__btn-icon${typeof item.icon === 'string' ? ` material-symbols-rounded ${mirrorClass(item.icon)}` : ` ${baseClass}__btn-icon--node`}`}
+                          // A ligature's text is the icon's name, which is not part of the link's.
+                          aria-hidden={typeof item.icon === 'string' ? true : undefined}
                         >
                           {item.icon}
                         </span>
@@ -1203,6 +1205,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                       ]
                         .filter(Boolean)
                         .join(' ')}
+                      aria-hidden="true"
                     >
                       chevron_right
                     </span>
@@ -1422,7 +1425,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
               onClick={onProfileMore}
               aria-label={profileMoreLabel}
             >
-              <span className="material-symbols-rounded">more_horiz</span>
+              <span className="material-symbols-rounded" aria-hidden="true">more_horiz</span>
             </button>
           )}
         </div>

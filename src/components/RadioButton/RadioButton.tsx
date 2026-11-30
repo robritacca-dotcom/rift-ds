@@ -286,6 +286,7 @@ export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
         required={required}
         id={groupId}
         role="radiogroup"
+        aria-required={required || undefined}
         aria-labelledby={labelId}
         aria-describedby={describedBy}
         aria-invalid={error || hasErrorText || undefined}

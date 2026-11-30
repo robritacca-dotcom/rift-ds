@@ -158,4 +158,11 @@
   padding-inline-start: calc(var(--padding-200) + 20px + var(--gap-200)); /* 8px + 20px icon + 8px gap */
 }
 
+/* The border is the error's already, so it cannot also say "you are here":
+   a field in error takes the system ring while it holds the focus. */
+.ds-date-input--error .ds-date-input__field:focus-visible {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: 2px;
+}
+
 } /* @layer rift.components */

@@ -419,7 +419,9 @@ function initBlock({ name, app, dryRun }) {
   console.log(
     dryRun
       ? `\n✓ Dry run: ${written.length} files would be written, ${skipped.length} left alone.`
-      : `\n✓ ${block.label} block added: ${written.length} files written, ${skipped.length} left alone.`
+      : written.length === 0
+        ? `\n· ${block.label} block already in place: 0 files written, ${skipped.length} left alone.`
+        : `\n✓ ${block.label} block added: ${written.length} files written, ${skipped.length} left alone.`
   );
   console.log(`\nNext:`);
   console.log(`  1. If you have not, run npx ${PACKAGE_NAME} init app and make your root layout the one it prints,`);

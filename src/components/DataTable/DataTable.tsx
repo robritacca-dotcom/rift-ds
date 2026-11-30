@@ -3697,6 +3697,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   /* The rows are still catching up with what was typed: the line says so,
      without the dimming, which would flicker on a table that filters at once. */
   const searching = !manual && rows.length > 0 && search.trim().toLowerCase() !== needle;
+  /* A load that failed with nothing to show: the body says so, and a count of zero or a page size beside it would say otherwise. */
+  const failedEmpty = Boolean(error) && rows.length === 0;
   const retryButton = onRetry && (
     <Button variant="secondary" tone="neutral" size="compact" iconLeft="refresh" label={loadWords.retry} onClick={onRetry} />
   );
@@ -3921,11 +3923,11 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
                 ? null
                 : selectable && currentSelection.length > 0 && !selectionClaimed
                 ? selectedLabel(allMatching ? matchCount - exceptIds.length : currentSelection.length)
-                : countClaimed
+                : countClaimed || failedEmpty
                   ? null
                   : resultsLabel(matchCount)}
             </span>
-            {pageSize !== undefined && (pageCount > 1 || (pageSizeOptions?.length ?? 0) > 0) && (
+            {pageSize !== undefined && !failedEmpty && (pageCount > 1 || (pageSizeOptions?.length ?? 0) > 0) && (
               <div className={`${baseClass}__paging`}>
                 {pageSizeOptions && pageSizeOptions.length > 0 && (
                   <span className={`${baseClass}__page-size`}>

@@ -122,7 +122,7 @@ export const Field = React.forwardRef<HTMLDivElement, FieldProps>(
       <FieldContext.Provider value={context}>
         {/* In group mode the root is the control (a radiogroup or group), so it
             carries the id: an ErrorSummary link or a #hash lands on it. */}
-        <div {...rest} id={group ? controlId : rest.id} ref={ref} className={classes}>
+        <div {...rest} id={group ? controlId : undefined} ref={ref} className={classes}>
           {label &&
             (group ? (
               /* No labelable element to point htmlFor at — the group node

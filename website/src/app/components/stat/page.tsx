@@ -93,8 +93,9 @@ export default function StatPage() {
         <p className={styles.introBody}>
           A Stat has no surface of its own. On a dashboard, give each one a bordered Panel:
           a grid of tiles, one metric in each, with deltaPlacement=&quot;auto&quot; so a
-          tile restacks when it gets narrow. This is the arrangement the dashboard
-          block ships. The figures here are demo data.
+          tile restacks when it gets narrow. The dashboard block ships the same grid
+          with deltaPlacement=&quot;inline&quot;, so its row reads as one shape. The
+          figures here are demo data.
         </p>
         <div className={styles.kpiGrid}>
           <Panel bordered>

@@ -81,6 +81,7 @@
 
     "validate-component-registry": { "group": "registries", "text": "Every component folder is in exactly one registry list, every entry has a folder, and look-alike components name each other." },
     "validate-keyboard-patterns": { "group": "registries", "text": "Every component says who owns its keys: a pattern whose rows the contract story presses, keys of its own that its own stories press, the platform, or nothing to focus." },
+    "validate-component-families": { "group": "registries", "text": "Every member of a component family keeps what the family promises: a field draws the focus ring in error and announces required, a popup dismisses through the layer stack." },
     "validate-website-surfaces": { "group": "registries", "text": "Every component has its site page, preview, design.md spec and nav entries." },
     "validate-page-titles": { "group": "registries", "text": "Every component page has a layout with a real browser tab title and its props section." },
     "validate-skills-registry": { "group": "registries", "text": "Every skill folder is registered once, with the frontmatter Claude Code and the /skills page need and a category the registry lists, and no skill leaks a local detail." },

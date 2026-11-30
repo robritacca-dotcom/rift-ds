@@ -184,6 +184,10 @@ export const QUALITY_GATE: QualityGateGroup[] = [
         "text": "Every component says who owns its keys: a pattern whose rows the contract story presses, keys of its own that its own stories press, the platform, or nothing to focus."
       },
       {
+        "name": "validate-component-families",
+        "text": "Every member of a component family keeps what the family promises: a field draws the focus ring in error and announces required, a popup dismisses through the layer stack."
+      },
+      {
         "name": "validate-website-surfaces",
         "text": "Every component has its site page, preview, design.md spec and nav entries."
       },

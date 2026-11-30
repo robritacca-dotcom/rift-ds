@@ -372,6 +372,7 @@ export const TimePicker = React.forwardRef<HTMLButtonElement, TimePickerProps>(
           // A select-only combobox, Dropdown's pattern: aria-activedescendant
           // is not allowed on a plain button, so the open list failed axe.
           role="combobox"
+          aria-required={required || undefined}
           aria-expanded={isOpen}
           aria-haspopup="listbox"
           aria-controls={isOpen ? `${inputId}-listbox` : undefined}

@@ -307,6 +307,7 @@ export const RichDropdown = React.forwardRef<HTMLDivElement, RichDropdownProps>(
           ref={triggerRef}
           className={`${baseClass}__trigger`}
           role="combobox"
+          aria-required={required || undefined}
           aria-expanded={isOpen}
           aria-haspopup="listbox"
           // A div is not a labelable element, so Field's htmlFor cannot reach

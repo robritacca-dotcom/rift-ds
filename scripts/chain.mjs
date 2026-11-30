@@ -58,6 +58,7 @@ export const CHAIN = [
   ['validate-generated-files', 'build'],
   ['validate-component-registry', 'build'],
   ['validate-keyboard-patterns', 'build'],
+  ['validate-component-families'],
   ['validate-website-surfaces', 'build'],
   ['validate-page-titles', 'build'],
   ['validate-prop-docs', 'build'],

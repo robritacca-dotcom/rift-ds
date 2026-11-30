@@ -75,6 +75,10 @@ export interface ComponentMeta {
    * The components a reader could mistake this one for, each with the condition that picks it instead. `when` completes the sentence "Use <label> instead when …", so it starts lower case and carries no full stop. Every pair is named from both sides.
    */
   alternatives?: { name: string; when: string }[];
+  /**
+   * The families the component belongs to: keys of `families` in `families.json` beside the registry. A family is a rule design.md gives several components at once (every field draws the focus ring in error), and `scripts/validate-component-families.mjs` holds each member to it.
+   */
+  family?: string[];
 }
 
 /** One row of a keyboard pattern: the keys, and what pressing them does. */

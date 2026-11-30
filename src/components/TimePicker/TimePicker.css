@@ -181,6 +181,13 @@
   border-color: var(--color-status-error-border);
 }
 
+/* The border is the error's already, so it cannot also say "you are here":
+   a field in error takes the system ring while it holds the focus. */
+.ds-timepicker--error .ds-timepicker__trigger:focus-visible {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: 2px;
+}
+
 /* ============================================
    DISABLED STATE
    ============================================ */

@@ -91,7 +91,7 @@ export const MOTION_CONTEXT_RESTORE_WAIT_MS = 700;
 /** How often ShaderField and ShaderScene ask whether their colours still match what the tokens resolve to, so a change no attribute announces (a token stylesheet that lands after mount) cannot leave them painting stale colours. A polling schedule, not an animation pace. */
 export const MOTION_SHADER_COLOR_CHECK_MS = 1000;
 
-/** How far short of its frame interval ShaderField's and ShaderScene's throttled loops still draw: half a 120Hz frame. requestAnimationFrame's timestamps wobble by a millisecond or two on a busy page (more in Safari), and a gate with less slack skipped every early frame, holding the one before for 50ms where 33ms was meant, an intermittent stutter. Half a frame is still less than the gap to the next tick on a 60, 120 or 144Hz screen, so the 30fps cap holds. A pacing tolerance, not an animation pace. */
+/** How far short of its frame interval a throttled frame loop still draws while it does not yet know the display's refresh rate: half a 120Hz frame. The opening frames of ShaderField, ShaderScene and Globe's spin use it; once the loop has seen enough callbacks, `createFramePacer` in `src/behaviors/framePacer.ts` holds each frame to a whole number of display ticks instead, because a fixed slack that suits 60 and 120Hz sits 1.5ms from a tick at 144Hz and held frames unevenly there. A pacing tolerance, not an animation pace. */
 export const MOTION_SHADER_FRAME_SLACK_MS = 4;
 
 /** How long a table waits after the last keystroke or range step before it announces the new result or selection count, so typing a search or sweeping Shift+Down speaks once. A schedule timing. */

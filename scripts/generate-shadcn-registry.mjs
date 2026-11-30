@@ -284,7 +284,8 @@ export function assembleShadcnRegistry() {
     join(srcDir, 'tokens', 'breakpoints.ts'),
     join(srcDir, 'fonts', 'material-symbols.css'),
     ...readdirSync(join(srcDir, 'behaviors'))
-      .filter((n) => n.endsWith('.ts'))
+      // A behaviour's unit test is not source a consumer installs.
+      .filter((n) => n.endsWith('.ts') && !n.endsWith('.test.ts'))
       .map((n) => join(srcDir, 'behaviors', n)),
     ...baseExternal,
   ];

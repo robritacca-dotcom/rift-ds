@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { BLOB_COUNT, fragmentSource, vertexSource } from "./field.glsl";
-import { MOTION_CONTEXT_RESTORE_WAIT_MS, MOTION_SHADER_COLOR_CHECK_MS, MOTION_SHADER_COLOR_FADE_MS, MOTION_SHADER_FRAME_SLACK_MS } from '../../tokens/motion';
+import { MOTION_CONTEXT_RESTORE_WAIT_MS, MOTION_SHADER_COLOR_CHECK_MS, MOTION_SHADER_COLOR_FADE_MS } from '../../tokens/motion';
+import { createFramePacer } from "../../behaviors/framePacer";
 import { whenProgramLinked } from "../../behaviors/whenProgramLinked";
 
 /** The eight tuneable properties of the field. */
@@ -562,12 +563,14 @@ export function useShaderField(
 
     const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+    const pacer = createFramePacer();
+
     function frame(now: number) {
       raf = requestAnimationFrame(frame);
       const elapsed = now - lastDraw;
-      /* Half a frame of slack (motion.ts says why): with 1ms, a frame whose
-         timestamp came a little early was skipped and the last one held. */
-      if (elapsed < frameBudget - MOTION_SHADER_FRAME_SLACK_MS) return;
+      /* Held to a whole number of the display's ticks (framePacer.ts says
+         why), so every frame shows for the same number of refreshes. */
+      if (!pacer.due(now, lastDraw, frameBudget)) return;
       // Clamp so a backgrounded tab does not lurch on return.
       const dt = Math.min(elapsed, 100);
       lastDraw = now;

@@ -9,6 +9,7 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import { MOTION_ORBIT_REFERENCE_MS, MOTION_TOKEN_REREAD_MS } from '../../tokens/motion';
+import { createFramePacer } from '../../behaviors/framePacer';
 import './Globe.css';
 
 /** A place on the globe. */
@@ -155,6 +156,10 @@ const MAX_LAT = 80;
 const MARKER = 5;
 /** How often the spin re-reads the orbit token, so a live retheme lands. */
 const ORBIT_READ_INTERVAL_MS = MOTION_TOKEN_REREAD_MS;
+/* How often the spin steps: 30 a second, the pace the shader scenes hold. */
+const SPIN_FRAME_MS = 1000 / 30;
+/* The longest stretch one step may cover, in seconds. */
+const SPIN_MAX_STEP_S = 0.1;
 
 /** Spin multiplier from the orbit token on `node`: 1 at the shipped tempo. */
 const readOrbitTempo = (node: HTMLElement | null): number => {
@@ -369,8 +374,18 @@ export const Globe = React.forwardRef<HTMLDivElement, GlobeProps>(
       let last = performance.now();
       let tempo = readOrbitTempo(rootRef.current);
       let lastRead = last;
+      const pacer = createFramePacer();
       const tick = (now: number) => {
-        const dt = (now - last) / 1000;
+        frame = requestAnimationFrame(tick);
+        /* A turn is a render: every step re-projects the graticule, the
+           arcs and the markers. The spin moves a fraction of a pixel a
+           frame, so it steps at SPIN_FRAME_MS and not at the display's own
+           rate, which on a fast screen was well over a hundred renders a
+           second for a movement nobody could see the difference in. */
+        if (!pacer.due(now, last, SPIN_FRAME_MS)) return;
+        /* Capped, so the turn picks up where it stopped after a pause (a
+           hidden tab, a scroll away) and never jumps by the time missed. */
+        const dt = Math.min(SPIN_MAX_STEP_S, (now - last) / 1000);
         last = now;
         if (now - lastRead >= ORBIT_READ_INTERVAL_MS) {
           tempo = readOrbitTempo(rootRef.current);
@@ -378,10 +393,36 @@ export const Globe = React.forwardRef<HTMLDivElement, GlobeProps>(
         }
         const [lng, lat] = rotationRef.current;
         commit([lng - autoRotate * tempo * dt, lat]);
+      };
+      const start = () => {
+        if (frame) return;
+        last = performance.now();
         frame = requestAnimationFrame(tick);
       };
-      frame = requestAnimationFrame(tick);
-      return () => cancelAnimationFrame(frame);
+      const stop = () => {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      };
+      /* It turns only near the screen, as the shader scenes do: a globe
+         scrolled away re-rendered every frame for nobody, and the page
+         above it paid for each one. */
+      const root = rootRef.current;
+      if (!root || typeof IntersectionObserver === 'undefined') {
+        start();
+        return stop;
+      }
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries[entries.length - 1].isIntersecting) start();
+          else stop();
+        },
+        { rootMargin: '200px 0px' },
+      );
+      observer.observe(root);
+      return () => {
+        observer.disconnect();
+        stop();
+      };
     }, [spinning, autoRotate, commit]);
 
     // ── Drag ───────────────────────────────────────────────────────────────

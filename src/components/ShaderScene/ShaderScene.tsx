@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { MOTION_RENDERER_WATCHDOG_MS, MOTION_SHADER_COLOR_CHECK_MS, MOTION_SHADER_FRAME_SLACK_MS } from '../../tokens/motion';
+import { MOTION_RENDERER_WATCHDOG_MS, MOTION_SHADER_COLOR_CHECK_MS } from '../../tokens/motion';
+import { createFramePacer } from '../../behaviors/framePacer';
 import { PASSES } from './passes';
 import { warnOnce } from '../../behaviors/devWarning';
 import { sceneProblems } from './assemble';
@@ -401,13 +402,15 @@ export function ShaderScene({
       let last = performance.now();
       let frame = 0;
       let painted = false;
+      const pacer = createFramePacer();
       const draw = (now: number) => {
         frame = requestAnimationFrame(draw);
         if (lost) return;
-        /* Half a frame of slack (motion.ts says why): with 1ms, a frame whose
-           timestamp came a little early was skipped and the last one held
-           for 50ms. */
-        if (painted && now - last < FRAME_MS - MOTION_SHADER_FRAME_SLACK_MS) return;
+        /* Held to a whole number of the display's ticks (framePacer.ts says
+           why): a fixed threshold in milliseconds sat beside a tick at some
+           refresh rates, and frames were held unevenly. */
+        const due = pacer.due(now, last, FRAME_MS);
+        if (painted && !due) return;
         if (now - coloursChecked >= COLOUR_CHECK_MS) {
           coloursChecked = now;
           if (colourSignature() !== appliedColours) applyColours();

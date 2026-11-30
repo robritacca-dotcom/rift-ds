@@ -6953,7 +6953,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "value",
             "type": "string | null",
             "required": false,
-            "description": "The amount as a decimal string (`\"1234.50\"`), or `null` for none (controlled). Pair with `onValueChange`.",
+            "description": "The amount as a decimal string (`\"1234.50\"`), or `null` for none (controlled). An empty string, as a form library holds it, reads as none too. Pair with `onValueChange`.",
             "typeRefs": [
               "DecimalString"
             ]
@@ -7146,7 +7146,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "page",
             "type": "number",
             "required": false,
-            "description": "The current page, counting from 1, for controlled use. Pair with `onPageChange`. A page past the last shows the last."
+            "description": "The current page, counting from 1, for controlled use. Pair with `onPageChange`. A page past the last shows the last, and one below 1 shows the first."
           },
           {
             "name": "defaultPage",
@@ -7322,7 +7322,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "error",
             "type": "string",
             "required": false,
-            "description": "A failed load's message. With no rows it replaces the body with an error state; over rows already on screen it shows as a Banner above them. Pair with `onRetry`."
+            "description": "A failed load's message. With no rows it replaces the body with an error state and the footer's count and paging are left out; over rows already on screen it shows as a Banner above them. Pair with `onRetry`."
           },
           {
             "name": "onRetry",

@@ -122,7 +122,7 @@ const inheritedRows = [
     id: "focus",
     cells: {
       behaviour: "Focus scope",
-      what: "Tab and Shift+Tab cycle inside an open panel and nowhere else, and the background is marked inert while it is open, except a live region such as the toast stack, which keeps announcing. On close, focus returns to the element that opened it, or to the nearest visible control when that element was hidden in the meantime.",
+      what: "Tab and Shift+Tab cycle inside an open panel and nowhere else, and the background is marked inert while it is open, except a live region such as the toast stack, which keeps announcing. On close, focus returns to the element that opened it, or to the nearest visible control when that element was hidden or disabled in the meantime.",
     },
   },
   {
@@ -363,8 +363,9 @@ export default function AccessibilityPage() {
           behind it: the dialog stories assert every row below, so a regression in
           the shared layer fails the suite for all of them (Drawer holds to
           it when modal, its default). The popovers,
-          menus, pickers and tooltips do not hold focus, but they dismiss through the
-          same stack, so Escape and an outside press reach them first:{" "}
+          menus, pickers and tooltips do not trap focus, but they dismiss through the
+          same stack, so Escape and an outside press reach them first, and one that
+          closes with focus inside hands it back to the control that opened it:{" "}
           {layerComponents.length} components in all answer to it.
         </p>
         <Table

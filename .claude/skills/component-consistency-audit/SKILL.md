@@ -39,7 +39,7 @@ Accept any of:
 
 ### 1. Run the mechanical half
 
-`node scripts/validate-shared-primitives.mjs`. A failure is a finding already located; fix it first. Read its doc block for what it covers and its `SANCTIONED` table for the deliberate departures, so a departure the owner has already recorded is not re-raised.
+`node scripts/validate-shared-primitives.mjs`. A failure is a finding already located; fix it first. Read its doc block for what it covers and its `SANCTIONED` table for the deliberate departures, so a departure the owner has already recorded is not re-raised. Then `node scripts/validate-component-families.mjs`: the rules a family shares that can be read from source (`src/components/families.json`) are held there, and its `PINNED` and `KEPT_BY_HAND` tables are departures already recorded. A family rule this audit finds that source can prove belongs in that file as a promise with a check.
 
 ### 2. Inventory the controls and marks
 

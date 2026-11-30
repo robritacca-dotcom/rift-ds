@@ -163,7 +163,7 @@ export interface ChatGuardrails {
   onUsage?: (usage: TokenUsage, modelId: string) => Promise<void>;
   /** Called once per exchange. Its presence is what makes the handler stream an `exchange` id, and so what shows the thumbs. */
   onExchange?: (entry: ExchangeLog) => Promise<void>;
-  /** Per-visitor limit for the follow-ups handler. */
+  /** The follow-ups and starters handlers' gate: a per-visitor limit, and in the Upstash guardrails the day's spend cap too. */
   checkFollowups?: (request: Request) => Promise<boolean>;
   /** Per-visitor limit for the feedback handler. */
   checkFeedback?: (request: Request) => Promise<boolean>;

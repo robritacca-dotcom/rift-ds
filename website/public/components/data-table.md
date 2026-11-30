@@ -26,7 +26,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.43.0. The same dat
 | defaultPageSize | `number` | no |  | Rows per page to start with, for uncontrolled use; `pageSizeOptions` then lets the reader change it. |
 | onPageSizeChange | `((pageSize: number) => void)` | no |  | Fires with the new page size when the reader picks one from `pageSizeOptions`. |
 | pageSizeOptions | `number[]` | no |  | The page sizes the footer offers in a Rows per page picker. Leave unset for no picker. |
-| page | `number` | no |  | The current page, counting from 1, for controlled use. Pair with `onPageChange`. A page past the last shows the last. |
+| page | `number` | no |  | The current page, counting from 1, for controlled use. Pair with `onPageChange`. A page past the last shows the last, and one below 1 shows the first. |
 | defaultPage | `number` | no |  | The page to start on, counting from 1, for uncontrolled use. |
 | onPageChange | `((page: number) => void)` | no |  | Fires with the new page, counting from 1: from the pager, and back to 1 when a search, filter, sort or page size change starts over. |
 | pageSizeLabel | `string` | no | `'Rows per page'` | The page size picker's label. Defaults to "Rows per page". |
@@ -50,7 +50,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.43.0. The same dat
 | manual | `boolean` | no | `false` | Hands sorting, filtering, search and paging to the host, for a table whose rows live on a server. The table stops doing them itself and reports every change through its pairs (`onSortsChange`, `onFiltersChange`, `onSearchChange`, `onPageChange`, `onPageSizeChange`); pass back `rows` already sorted, filtered and paged. Totals, grouping and Select all work over the rows given, and Select all N from a TableToolbar selects every match as a query. |
 | rowCount | `number` | no |  | Every row that matches on the server, in `manual` mode: drives the pager, the result count and Select all N. Defaults to the rows given. |
 | loading | `boolean` | no | `false` | Whether rows are being fetched. With no rows yet the body shows skeleton rows; with rows on screen they stay, dimmed and inert, under a thin progress line, so the table never blanks. |
-| error | `string` | no |  | A failed load's message. With no rows it replaces the body with an error state; over rows already on screen it shows as a Banner above them. Pair with `onRetry`. |
+| error | `string` | no |  | A failed load's message. With no rows it replaces the body with an error state and the footer's count and paging are left out; over rows already on screen it shows as a Banner above them. Pair with `onRetry`. |
 | onRetry | `(() => void)` | no |  | Called by the error state's Try again button. Without it the error shows with no button. |
 | loadLabels | `Partial<DataTableLoadLabels>` | no |  | The words of loading and failed loads, merged over their English defaults: the skeleton rows' name, the loading row, a failed load's title and its retry button. |
 | renderDetail | `((row: R) => ReactNode)` | no |  | Renders a row's details: adds a chevron column, and an opened row shows this beneath it, across the table's width. Rendered only once opened. |

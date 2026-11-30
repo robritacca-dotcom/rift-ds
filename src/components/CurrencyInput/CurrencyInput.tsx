@@ -17,7 +17,7 @@ import './CurrencyInput.css';
 type CurrencyInputOwnProps = {
   /** Label text above the field. */
   label?: string;
-  /** The amount as a decimal string (`"1234.50"`), or `null` for none (controlled). Pair with `onValueChange`. */
+  /** The amount as a decimal string (`"1234.50"`), or `null` for none (controlled). An empty string, as a form library holds it, reads as none too. Pair with `onValueChange`. */
   value?: DecimalString | null;
   /** The amount the field starts with (uncontrolled). */
   defaultValue?: DecimalString | null;

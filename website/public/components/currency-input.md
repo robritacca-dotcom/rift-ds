@@ -17,7 +17,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.43.0. The same dat
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | label | `string` | no |  | Label text above the field. |
-| value | `string \| null` | no |  | The amount as a decimal string (`"1234.50"`), or `null` for none (controlled). Pair with `onValueChange`. |
+| value | `string \| null` | no |  | The amount as a decimal string (`"1234.50"`), or `null` for none (controlled). An empty string, as a form library holds it, reads as none too. Pair with `onValueChange`. |
 | defaultValue | `string \| null` | no | `null` | The amount the field starts with (uncontrolled). |
 | onValueChange | `((value: string \| null) => void)` | no |  | Called with the amount as a normalised decimal string as the reader types, or `null` while the field holds no number. Fires alongside the native `onChange`. |
 | currency | `string` | no | `'USD'` | The ISO 4217 code of the currency, such as `USD`, `EUR` or `JPY`. Defaults to `USD`. |

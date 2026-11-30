@@ -595,7 +595,7 @@ type DataTableOwnProps<R extends DataTableRow = DataTableRow> = {
   onPageSizeChange?: (pageSize: number) => void;
   /** The page sizes the footer offers in a Rows per page picker. Leave unset for no picker. */
   pageSizeOptions?: number[];
-  /** The current page, counting from 1, for controlled use. Pair with `onPageChange`. A page past the last shows the last. */
+  /** The current page, counting from 1, for controlled use. Pair with `onPageChange`. A page past the last shows the last, and one below 1 shows the first. */
   page?: number;
   /** The page to start on, counting from 1, for uncontrolled use. */
   defaultPage?: number;
@@ -676,7 +676,7 @@ type DataTableOwnProps<R extends DataTableRow = DataTableRow> = {
   rowCount?: number;
   /** Whether rows are being fetched. With no rows yet the body shows skeleton rows; with rows on screen they stay, dimmed and inert, under a thin progress line, so the table never blanks. */
   loading?: boolean;
-  /** A failed load's message. With no rows it replaces the body with an error state; over rows already on screen it shows as a Banner above them. Pair with `onRetry`. */
+  /** A failed load's message. With no rows it replaces the body with an error state and the footer's count and paging are left out; over rows already on screen it shows as a Banner above them. Pair with `onRetry`. */
   error?: string;
   /** Called by the error state's Try again button. Without it the error shows with no button. */
   onRetry?: () => void;

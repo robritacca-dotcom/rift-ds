@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.43.2",
+      "date": "2026-11-30",
+      "title": "A new Next.js app builds with the chat",
+      "body": [
+        "In a new Next.js 16 app, adding the chat no longer breaks `next build`, and neither do EventCalendar, Deadline or the docs-shell block. Next now turns on `cacheComponents` by default, which fails a build when a component reads the clock or `Math.random()` while the page prerenders. These components now make those reads in the browser only, so the `<Suspense>` workaround is no longer needed. Without `today`, EventCalendar’s server HTML shows a placeholder month until the page loads, so pass `today` where the first paint has to be right.",
+        "An ErrorSummary link to a RadioGroup or a CheckboxGroup now moves focus to an option, and a DataTable stacked on a phone takes its “is filtered” header buttons out of the tab order."
+      ]
+    },
+    {
       "version": "1.43.1",
       "date": "2026-11-30",
       "title": "Launch hardening: focus that shows and stays, and inputs that no longer throw",

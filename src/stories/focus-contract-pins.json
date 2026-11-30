@@ -1,7 +1,6 @@
 {
   "$comment": "The gaps the focus contract (src/stories/FocusContract.stories.tsx) found and has not closed, keyed \"<Component>|<check>\" (indicator, covered, focus-lost) with the reason each is still open. A pinned gap does not fail the contract; a new gap does, and so does a pin whose gap has closed. Fixing one is removing its pin in the same change.",
   "pins": {
-    "EventCalendar|focus-lost": "Found 2026-11-30. Pressing a day's \"more\" button swaps it for a separate \"Show less\" button element, so the pressed button unmounts and focus falls to the page. The fix is one button that changes its label, or moving focus to the new one.",
     "QuestionCard|focus-lost": "Found 2026-11-30. Choosing an option on a single question settles the card and removes the option buttons, and nothing takes the focus. Where it should land (the settled card, the composer) is the chat host's flow, so it is a design decision.",
     "Slider|indicator": "Not a gap in the component: since 2026-11-30 the ring is drawn on the thumb (::-webkit-slider-thumb and ::-moz-range-thumb), and computed style cannot read those pseudo-elements, so the contract cannot see it. scripts/validate-focus-outlines.mjs holds that the rule exists.",
     "TableToolbar|focus-lost": "Found 2026-11-30. Removing a filter with its chip's remove button unmounts the chip, and focus falls to the page: the bar parks focus on itself or its search when clearing a selection takes the focused button away, but not when a filter chip goes. The fix is the same step for this path."

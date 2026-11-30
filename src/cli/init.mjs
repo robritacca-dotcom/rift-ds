@@ -65,6 +65,7 @@ const PACKAGE_NAME = '__PACKAGE_NAME__';
 const CHAT_SLUG = '__CHAT_SLUG__';
 const MANIFEST_URL = `${SITE_ORIGIN}/skill/manifest.json`;
 const DEFAULT_DIR = join('.claude', 'skills');
+const FETCH_TIMEOUT_MS = 20000;
 const TEMPLATES_ROOT = join(dirname(fileURLToPath(import.meta.url)), 'templates');
 const TEMPLATES_DIR = join(TEMPLATES_ROOT, 'chat');
 /*
@@ -157,9 +158,11 @@ function fail(message) {
 async function get(url) {
   let response;
   try {
-    response = await fetch(url);
+    /* A stalled connection would otherwise hang the command with no word. */
+    response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   } catch (error) {
-    fail(`could not reach ${url} (${error?.message ?? error}). Check your network and retry.`);
+    const why = error?.name === 'TimeoutError' ? `no answer in ${FETCH_TIMEOUT_MS / 1000}s` : (error?.message ?? error);
+    fail(`could not reach ${url} (${why}). Check your network and retry.`);
   }
   if (!response.ok) {
     fail(`${url} answered ${response.status}. The site may be mid-deploy; retry in a minute.`);
@@ -401,7 +404,8 @@ function initBlock({ name, app, dryRun }) {
   const { blocks } = JSON.parse(readFileSync(registryFile, 'utf8'));
   if (!name) {
     console.log('Blocks:\n');
-    for (const block of blocks) console.log(`  ${block.name.padEnd(12)} ${block.description}`);
+    const width = Math.max(...blocks.map((block) => block.name.length));
+    for (const block of blocks) console.log(`  ${block.name.padEnd(width)}  ${block.description}`);
     console.log(`\nAdd one with: npx ${PACKAGE_NAME} init block <name>`);
     console.log(`See them: ${SITE_ORIGIN}/docs/blocks`);
     return;
@@ -443,12 +447,25 @@ function option(flag, what) {
   return value;
 }
 
+/*
+ * A flag this command does not know is refused, never ignored: a mistyped
+ * --dry-run would otherwise write the files it was asked only to list.
+ */
+const VALUE_FLAGS = ['--app', '--skill', '--dir', '--out'];
+const BOOLEAN_FLAGS = ['--dry-run', '--actions'];
+const unknownFlag = args.find(
+  (arg) => arg.startsWith('-') && !VALUE_FLAGS.includes(arg) && !BOOLEAN_FLAGS.includes(arg)
+);
+if (unknownFlag) fail(`unknown option "${unknownFlag}"\n\n${USAGE}`);
+/** What follows the init target, less every flag and the value a flag takes. */
+const positionals = args.slice(2).filter((arg, at, rest) => !arg.startsWith('-') && !VALUE_FLAGS.includes(rest[at - 1]));
+
 if (args[1] === 'chat' || args[1] === 'app' || args[1] === 'block') {
   const appFlag = option('--app', 'a directory');
   const scaffoldArgs = { app: appFlag ? resolve(appFlag) : undefined, dryRun: args.includes('--dry-run') };
   if (args[1] === 'chat') initChat({ ...scaffoldArgs, actions: args.includes('--actions') });
   else if (args[1] === 'app') initApp(scaffoldArgs);
-  else initBlock({ ...scaffoldArgs, name: args[2] && !args[2].startsWith('--') ? args[2] : undefined });
+  else initBlock({ ...scaffoldArgs, name: positionals[0] });
 } else {
   if (args[1] && !args[1].startsWith('--')) fail(`unknown init target "${args[1]}"\n\n${USAGE}`);
   const only = option('--skill', 'a skill name');

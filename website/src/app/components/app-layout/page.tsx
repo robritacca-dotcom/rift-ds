@@ -90,6 +90,10 @@ export default function AppLayoutPage() {
         <div className={styles.layoutDemo}>
           <AppLayout
             theme="inherit"
+            // A demo inside a page: the page has its own skip link, and each
+            // demo's main region needs an id of its own.
+            skipLinkLabel=""
+            mainId="app-layout-demo-1"
             sections={demoSections}
             profile={demoProfile}
             activeKey="dashboard"
@@ -110,6 +114,8 @@ export default function AppLayoutPage() {
         <div className={styles.layoutDemo}>
           <AppLayout
             theme="inherit"
+            skipLinkLabel=""
+            mainId="app-layout-demo-2"
             sections={demoSections}
             profile={demoProfile}
             activeKey="analytics"
@@ -130,6 +136,8 @@ export default function AppLayoutPage() {
         <div className={styles.layoutDemo}>
           <AppLayout
             theme="inherit"
+            skipLinkLabel=""
+            mainId="app-layout-demo-3"
             sections={demoSections}
             profile={demoProfile}
             activeKey="dashboard"
@@ -150,6 +158,8 @@ export default function AppLayoutPage() {
         <div className={styles.layoutDemo}>
           <AppLayout
             theme="inherit"
+            skipLinkLabel=""
+            mainId="app-layout-demo-4"
             sections={demoSections}
             profile={demoProfile}
             activeKey="dashboard"
@@ -177,6 +187,8 @@ export default function AppLayoutPage() {
         <div className={styles.layoutDemo}>
           <AppLayout
             theme="inherit"
+            skipLinkLabel=""
+            mainId="app-layout-demo-5"
             sections={demoSections}
             profile={demoProfile}
             activeKey="dashboard"

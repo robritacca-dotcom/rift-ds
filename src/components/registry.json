@@ -196,7 +196,7 @@
       "description": "Full-page template pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, contained or full width.",
       "category": "layout",
       "client": true,
-      "keys": { "by": "component", "note": "The rail is AppSidebar, which carries the layout’s keys. The layout adds none of its own.", "see": "AppSidebar" },
+      "keys": { "by": "component", "note": "The rail is AppSidebar, which carries the layout’s keys. The layout adds only its skip link, a native link.", "see": "AppSidebar" },
       "alternatives": [
         { "name": "SiteLayout", "when": "the page is a site of pages under a top header, such as documentation" }
       ]
@@ -861,7 +861,7 @@
       "name": "Figure",
       "label": "Figure",
       "slug": "figure",
-      "description": "Images with captions, in the case-study frame, with a Do or Don't verdict for guidelines.",
+      "description": "Images with captions, in the case-study frame, with a Do or Don't verdict for guidelines; with a press handler, the tile of a gallery that opens a Lightbox.",
       "category": "data-display",
       "client": false,
       "keys": { "by": "none" }
@@ -1070,11 +1070,14 @@
       "name": "InspectorSegmentedControl",
       "label": "Inspector segments",
       "slug": "inspector-segmented-control",
-      "description": "One-row choice between a few options for inspector panels, as native radios under a sliding selection pill.",
+      "description": "One-row choice for inspector panels, as native radios under a sliding pill. It fills its row: the label at one end, the choices at the other.",
       "category": "inspector",
       "client": true,
       "folder": "Inspector",
-      "keys": { "by": "platform", "note": "Native radio inputs: the browser moves between them with the arrow keys." }
+      "keys": { "by": "platform", "note": "Native radio inputs: the browser moves between them with the arrow keys." },
+      "alternatives": [
+        { "name": "SegmentedControl", "when": "the choice sits on a page or in a form rather than in an inspector panel’s row" }
+      ]
     },
     {
       "name": "InspectorSlider",
@@ -1538,6 +1541,7 @@
       "client": false,
       "keys": { "by": "none" },
       "alternatives": [
+        { "name": "Widget", "when": "the heading titles a panel of rows on a dashboard or a settings page, which Widget draws with its WidgetRow list" },
         { "name": "PageHeader", "when": "the heading is the page’s own title, with its breadcrumb and actions" },
         { "name": "Heading", "when": "the heading needs a level or type tier of its own rather than a section’s divided title" }
       ]
@@ -1551,6 +1555,7 @@
       "client": true,
       "pattern": "tabs",
       "alternatives": [
+        { "name": "InspectorSegmentedControl", "when": "the choice is one labelled row of an inspector panel, where it fills the row" },
         { "name": "Tabs", "when": "the options are distinct content sections with their own panels" }
       ]
     },
@@ -2043,11 +2048,12 @@
       "name": "Widget",
       "label": "Widget",
       "slug": "widget",
-      "description": "A titled section for a dashboard or settings, with rows, groups, a footer, an optional fold, and a board of columns.",
+      "description": "A titled section for a dashboard or settings, with rows, groups, a footer, an optional fold, and a board that packs tiles of different heights into columns.",
       "category": "data-display",
       "client": false,
       "keys": { "by": "none" },
       "alternatives": [
+        { "name": "SectionTitle", "when": "the heading only opens a section of the page, with no tile or rows of its own" },
         { "name": "Grid", "when": "cells of any kind should sit in equal columns and share a row’s height" },
         { "name": "FormSection", "when": "the section holds a form’s fields and its own save" },
         { "name": "DecisionRow", "when": "each row waits on a yes or a no and settles to the answer" }

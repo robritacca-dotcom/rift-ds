@@ -3729,7 +3729,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     striped ? 'ds-table--striped' : '',
     frameless ? 'ds-table--frameless' : 'ds-table--bordered',
     outer ? 'ds-table--outer-control' : '',
-    columnDividers && !frameless ? 'ds-table--column-dividers' : '',
+    // A stacked card has no columns for a rule to part.
+    columnDividers && !frameless && !stacked ? 'ds-table--column-dividers' : '',
     layoutReady ? `${baseClass}__grid--fixed` : '',
     stickyHeader || virtual ? `${baseClass}__grid--sticky` : '',
     stacked ? `${baseClass}__grid--stacked` : '',
@@ -3738,7 +3739,9 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     .filter(Boolean)
     .join(' ');
   // A virtualised table scrolls its rows inside its frame, so it always has a height to scroll in.
-  const frameMax = maxHeight ?? (virtual ? VIRTUAL_HEIGHT : undefined);
+  // Stacked cards scroll with the page: a height there would be a second
+  // scroller inside it. A virtualised list still needs its own.
+  const frameMax = stacked && !virtual ? undefined : (maxHeight ?? (virtual ? VIRTUAL_HEIGHT : undefined));
   const frameStyle: React.CSSProperties | undefined =
     frameMax !== undefined ? { maxHeight: typeof frameMax === 'number' ? `${frameMax}px` : frameMax } : undefined;
 

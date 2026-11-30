@@ -20,6 +20,12 @@
 /* ============================================
    MAIN CONTENT AREA
    ============================================ */
+/* The skip link lands here: the region takes the focus without a ring of
+   its own around the whole page. */
+.ds-app-layout__main:focus {
+  outline: none;
+}
+
 .ds-app-layout__main {
   flex: 1;
   display: flex;

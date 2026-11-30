@@ -17,7 +17,12 @@ type ToolbarOwnProps = {
    * layout (the component never fixes itself to the viewport).
    */
   variant?: 'default' | 'floating';
-  /** The toolbar's controls — group unrelated clusters with `ToolbarSeparator`. */
+  /**
+   * The toolbar's controls: group unrelated clusters with `ToolbarSeparator`.
+   * Usually tertiary `IconButton`s and compact tertiary `Button`s, as in
+   * `<Toolbar aria-label="Formatting"><IconButton icon="format_bold" label="Bold" variant="tertiary" /><ToolbarSeparator /><Button label="Share" variant="tertiary" size="compact" /></Toolbar>`;
+   * a short run of plain text (a count, a zoom reading) can sit among them.
+   */
   children?: React.ReactNode;
   /** Additional CSS classes */
   className?: string;

@@ -832,6 +832,12 @@
   min-width: 0;
 }
 
+/* A cell that does not wrap shrinks to its content, and a bar has no content
+   width of its own, so there it would get none: it keeps a floor instead. */
+.ds-data-table__text > .ds-data-table__typed-progress {
+  min-width: calc(var(--control-height-default) * 3);
+}
+
 .ds-data-table__typed-person {
   display: inline-flex;
   align-items: center;

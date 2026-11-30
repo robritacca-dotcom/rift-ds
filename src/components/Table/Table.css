@@ -220,6 +220,11 @@
    without this the table crushes to the viewport and cells clip. */
 /* The plain table's scroll container: no surface of its own. */
 .ds-table__scroll {
+  /* The containing block for anything absolutely placed inside the table (a
+     visually hidden column header): without it such a node is placed against
+     the page, outside this scroller, and widens the page by the columns that
+     are scrolled out of view. */
+  position: relative;
   overflow-x: auto;
   max-width: 100%;
 }

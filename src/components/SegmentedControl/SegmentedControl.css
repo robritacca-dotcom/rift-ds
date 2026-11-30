@@ -23,6 +23,10 @@
   border-radius: calc(var(--radius-pill) + var(--padding-100) + var(--border-025));
   background-color: var(--color-bg-container-primary);
   border: var(--border-025) solid var(--color-bg-container-border);
+  /* A grid cell would stretch the track across its column and leave the
+     segments at one end: the control hugs its segments unless it is asked
+     to fill. */
+  justify-self: start;
 }
 
 /* ============================================
@@ -88,6 +92,7 @@
 
 .ds-segmented-control--full-width {
   width: 100%;
+  justify-self: stretch;
 }
 
 .ds-segmented-control--full-width .ds-segmented-control__segment {

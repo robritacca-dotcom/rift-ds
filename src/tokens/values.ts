@@ -88,16 +88,33 @@ export function shippedThemeFor(brand: string | null | undefined): ShippedTheme 
 
 /**
  * The shipped themes as ThemePicker options: each theme's id as the value,
- * its display name, and its action colour in `mode` as the swatch. Pass
- * the list straight to `<ThemePicker themes={...} />`; the value it
- * reports is an id, which `SHIPPED_THEMES` turns into its `data-brand`.
+ * its display name, its action colour in `mode` as the swatch, the corner
+ * the swatch takes (a circle where the theme's buttons are pills, the
+ * theme's small corner where they are not) and the heading and body faces
+ * its row is set in. Pass the list straight to `<ThemePicker themes={...} />`;
+ * the value it reports is an id, which `SHIPPED_THEMES` turns into its
+ * `data-brand`. A row previews a face only where that theme's stylesheet is
+ * loaded; elsewhere the stack falls back to its generic family.
  */
-export function shippedThemeOptions(mode: ThemeMode = 'light'): { value: string; label: string; color?: string }[] {
-  return SHIPPED_THEMES.map(({ id, label }) => ({
-    value: id,
-    label,
-    color: tokenValue('--color-action-primary-bg', id, mode),
-  }));
+export function shippedThemeOptions(mode: ThemeMode = 'light'): {
+  value: string;
+  label: string;
+  color?: string;
+  swatchRadius?: string;
+  headingFont?: string;
+  bodyFont?: string;
+}[] {
+  return SHIPPED_THEMES.map(({ id, label }) => {
+    const pill = tokenValue('--radius-pill', id, mode);
+    return {
+      value: id,
+      label,
+      color: tokenValue('--color-action-primary-bg', id, mode),
+      swatchRadius: pill === '999px' ? pill : tokenValue('--radius-100', id, mode),
+      headingFont: tokenValue('--font-family-heading', id, mode),
+      bodyFont: tokenValue('--font-family-body', id, mode),
+    };
+  });
 }
 
 /** A token's resolved value in one theme and mode, or undefined when the

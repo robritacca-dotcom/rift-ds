@@ -998,6 +998,11 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
               className={`${baseClass}__toggle`}
               onClick={mobileOpen ? closeMobile : toggleExpanded}
               aria-label={toggleLabel}
+              // In the rail the toggle has no width and the logo is the way
+              // back out, so it leaves the tab order with its box rather
+              // than taking a press of Tab that shows nothing.
+              tabIndex={isExpanded || mobileOpen ? undefined : -1}
+              aria-hidden={isExpanded || mobileOpen ? undefined : true}
             >
               <span className="material-symbols-rounded ds-mirror-rtl">
                 {mobileOpen ? 'close' : isExpanded ? 'left_panel_close' : 'left_panel_open'}

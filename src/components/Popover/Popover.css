@@ -28,6 +28,9 @@
 .ds-popover__panel {
   z-index: var(--layer-dropdown);
   min-width: 200px;
+  /* Never wider than the screen less the margin it keeps on both sides: a
+     wider panel cannot be shifted back into view, and ran off the far edge. */
+  max-width: calc(100vw - 2 * var(--gap-200));
   padding: var(--padding-400); /* 16px */
   border: var(--border-025) solid var(--color-bg-container-border);
   border-radius: var(--radius-200); /* 8px */

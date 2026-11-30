@@ -101,3 +101,45 @@ export const HeldUntilValid: Story = {
     await expect(canvas.getByRole('button', { name: 'Continue' })).toBeEnabled();
   },
 };
+
+/**
+ * With `onBlockedAdvance`, Continue stays pressable on a held step, and a press says what is missing:
+ * the host shows the field's error where a disabled button could say nothing.
+ */
+export const PressToSeeWhatIsMissing: Story = {
+  render: (args) => {
+    const [name, setName] = useState('');
+    const [asked, setAsked] = useState(false);
+    const missing = name.trim() === '';
+    return (
+      <Wizard
+        {...args}
+        canAdvance={!missing}
+        onBlockedAdvance={() => setAsked(true)}
+        steps={[
+          {
+            id: 'details',
+            label: 'Details',
+            content: (
+              <Input
+                label="Project name"
+                value={name}
+                onValueChange={setName}
+                required
+                errorText={asked && missing ? 'Enter a project name to continue.' : undefined}
+              />
+            ),
+          },
+          ...args.steps.slice(1),
+        ]}
+      />
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    const next = canvas.getByRole('button', { name: 'Continue' });
+    await expect(next).toBeEnabled();
+    await userEvent.click(next);
+    await expect(canvas.getByText('Enter a project name to continue.')).toBeInTheDocument();
+    await expect(canvas.getByRole('heading', { name: 'Details' })).toBeInTheDocument();
+  },
+};

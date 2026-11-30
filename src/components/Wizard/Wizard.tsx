@@ -30,8 +30,12 @@ type WizardOwnProps = {
   onStepChange?: (step: number) => void;
   /** Called when the reader presses the last step's finish button. */
   onFinish?: () => void;
-  /** Whether the reader can move on from the step shown: false holds Continue and Finish, while the step's own fields say what is missing. Defaults to true. */
+  /** Whether the reader can move on from the step shown: false holds Continue and Finish, while the step's own fields say what is missing: the two are disabled, or with `onBlockedAdvance` stay pressable and report the press. Defaults to true. */
   canAdvance?: boolean;
+  /**
+   * Called with the step's index when the reader presses Continue or Finish while `canAdvance` is false. With it set, the two buttons stay pressable on a held step, so the press can show what is missing (validate the step, focus its first error) where a disabled button could say nothing.
+   */
+  onBlockedAdvance?: (step: number) => void;
   /** A running figure at the start of the footer, kept in view as the steps change: a total, a count of what is chosen. */
   summary?: React.ReactNode;
   /** Lets the reader go back to a completed step from the stepper. Defaults to true. */
@@ -57,7 +61,8 @@ export interface WizardProps extends WizardOwnProps, Omit<React.ComponentPropsWi
  * and a footer with Back and Continue (Finish on the last step) and a running
  * summary. Moving to a step moves focus to its heading, so a screen reader
  * hears where it landed. The step's own fields own their validation; the
- * host holds Continue with `canAdvance` until they pass.
+ * host holds Continue with `canAdvance` until they pass, and with
+ * `onBlockedAdvance` hears a press on a held step, to show what is missing.
  */
 export function Wizard({
   steps,
@@ -66,6 +71,7 @@ export function Wizard({
   onStepChange,
   onFinish,
   canAdvance = true,
+  onBlockedAdvance,
   summary,
   allowStepClick = true,
   backLabel = 'Back',
@@ -98,6 +104,10 @@ export function Wizard({
 
   const isLast = current === steps.length - 1;
   const shown = steps[current];
+  // A held step either disables its way on, or, when the host asked to hear
+  // about it, takes the press and reports it instead of moving.
+  const held = !canAdvance;
+  const advance = (move: () => void) => (held ? onBlockedAdvance?.(current) : move());
   const hasSummary = summary != null && summary !== false && summary !== '';
   const classes = ['ds-wizard', className].filter(Boolean).join(' ');
 
@@ -123,9 +133,9 @@ export function Wizard({
         <div className="ds-wizard__actions">
           {current > 0 && <Button label={backLabel} variant="secondary" onClick={() => go(current - 1)} />}
           {isLast ? (
-            <Button label={finishLabel} disabled={!canAdvance} onClick={() => onFinish?.()} />
+            <Button label={finishLabel} disabled={held && !onBlockedAdvance} onClick={() => advance(() => onFinish?.())} />
           ) : (
-            <Button label={nextLabel} disabled={!canAdvance} onClick={() => go(current + 1)} />
+            <Button label={nextLabel} disabled={held && !onBlockedAdvance} onClick={() => advance(() => go(current + 1))} />
           )}
         </div>
       </div>

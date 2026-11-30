@@ -242,7 +242,14 @@ export const ScatterChart = React.forwardRef<HTMLDivElement, ScatterChartProps>(
               />
             ))}
             {datasets.length > 1 && (
-              <Legend wrapperStyle={{ color: textSecondary, fontSize: textSize }} />
+              <Legend
+                wrapperStyle={{ color: textSecondary, fontSize: textSize }}
+                /* Recharts paints a legend label in its series colour unless
+                   told otherwise; a label is text, so it takes the text colour. */
+                formatter={(value: string) => (
+                  <span style={{ color: textSecondary }}>{value}</span>
+                )}
+              />
             )}
           </RechartsScatterChart>
         </ResponsiveContainer>}

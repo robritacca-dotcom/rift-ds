@@ -45,9 +45,9 @@ export type ColorModeScriptOptions = ColorModeOptions & {
    * The localStorage key a host keeps its chosen theme under, as a preset id
    * (`plum`, from `SHIPPED_THEMES` in `rift-ds/tokens/values`). When set, the
    * script also applies it as `data-brand` on `<html>` before first paint, so a
-   * returning visitor never sees the default theme flash first; an empty
-   * value, the base theme's id or a value that is not an id leaves the
-   * attribute as the layout rendered it. The host writes the key when the
+   * returning visitor never sees the default theme flash first; the base
+   * theme's id removes the attribute, and an empty value or a value that is
+   * not an id leaves it as the layout rendered it. The host writes the key when the
    * visitor picks a theme. Unset by default: the script then never touches
    * `data-brand`.
    */

@@ -142,3 +142,22 @@ export const CompactHover: Story = {
     content: <p style={{ margin: 0, fontSize: '14px' }}>Quick tooltip info.</p>,
   },
 };
+
+/**
+ * A trigger that reads a value keeps that text as its name: the popover's
+ * `aria-label` names the panel alone, since written over the button it
+ * would replace what the reader sees. A label that contains the trigger's
+ * own words still names both.
+ */
+export const TriggerKeepsItsName: Story = {
+  args: {
+    'aria-label': 'Date range',
+    content: <div style={{ fontSize: 'var(--font-paragraph-sm-size)' }}>Pick the dates to report on.</div>,
+    children: <button type="button">Oct 31 to Nov 29, 2026</button>,
+  },
+  play: async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: 'Oct 31 to Nov 29, 2026' });
+    await userEvent.click(trigger);
+    await screen.findByRole('dialog', { name: 'Date range' });
+  },
+};

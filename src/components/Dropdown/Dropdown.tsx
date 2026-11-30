@@ -393,15 +393,28 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
         disabled={disabled}
         size={size}
         id={inputId}
+        // A div is not a labelable element, so a press on the label does not
+        // reach the trigger by itself: move focus there, as a native field's
+        // label would.
+        onClick={(event) => {
+          rest.onClick?.(event);
+          if (disabled || event.defaultPrevented) return;
+          if (event.target instanceof Element && event.target.closest(`#${CSS.escape(`${inputId}-label`)}`)) {
+            triggerRef.current?.focus();
+          }
+        }}
       >
         <div
           ref={triggerRef}
+          // The trigger carries the field's id, so the label's htmlFor and an
+          // ErrorSummary link to the field both find a node to land on.
+          id={inputId}
           className={`${baseClass}__trigger`}
           role="combobox"
           aria-expanded={isOpen}
           aria-haspopup="listbox"
-          // A div is not a labelable element, so Field's htmlFor cannot reach
-          // it — point at the label's id instead (Field renders `${id}-label`).
+          // The name comes from the label's id (Field renders `${id}-label`),
+          // since htmlFor names only a labelable element.
           aria-labelledby={ariaLabelledBy ?? (label ? `${inputId}-label` : undefined)}
           aria-label={ariaLabelAttr ?? ariaLabel ?? (!label ? placeholder : undefined)}
           aria-controls={isOpen ? `${inputId}-listbox` : undefined}

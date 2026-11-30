@@ -357,4 +357,16 @@
   }
 }
 
+/* ============================================
+   FOCUS — the drawing is a tab stop (the arrow
+   keys move the tooltip), so it takes the
+   system ring, not the browser's.
+   ============================================ */
+
+.ds-chart .recharts-surface:focus-visible {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: 2px;
+  border-radius: var(--radius-100);
+}
+
 } /* @layer rift.components */

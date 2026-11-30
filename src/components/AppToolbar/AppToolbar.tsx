@@ -52,7 +52,9 @@ type AppToolbarOwnProps = {
   /**
    * Opens the app's search, usually a CommandPalette. When given, the bar
    * starts with a search field, never narrower than a usable field, folded
-   * to its icon when the bar is narrow.
+   * to its icon when the bar is narrow. The field is a CommandPaletteTrigger
+   * the bar draws itself: pass this handler rather than seating a trigger
+   * of your own beside the bar, which the bar cannot fold.
    */
   onSearch?: React.MouseEventHandler<HTMLButtonElement>;
   /** The search field's prompt and accessible name. Default "Search or ask anything". */
@@ -72,7 +74,8 @@ type AppToolbarOwnProps = {
   /**
    * The icon controls at the end, borderless: notifications, a calendar,
    * help, settings. On a narrow bar every one after the first moves into a
-   * More menu, except those that open a panel or are links.
+   * More menu, except those that open a panel or are links, and except
+   * when only one could move, which stays in the bar.
    */
   actions?: AppToolbarAction[];
   /**
@@ -157,7 +160,11 @@ export function AppToolbar({
   // The ones that move into the More menu on a narrow bar: every one after
   // the first, except one that opens a panel or is a link, which a menu row
   // can be neither.
-  const folds = (action: AppToolbarAction, index: number) => index > 0 && !action.panel && !action.href;
+  // A lone one stays where it is: a More menu holding a single row saves no
+  // room and hides the action behind a press.
+  const canFold = (action: AppToolbarAction, index: number) => index > 0 && !action.panel && !action.href;
+  const foldsAny = actions.filter(canFold).length > 1;
+  const folds = (action: AppToolbarAction, index: number) => foldsAny && canFold(action, index);
   const foldable = actions.filter(folds);
   const moreItems: DropdownMenuEntry[] = foldable.map((action) => ({
     id: action.id,

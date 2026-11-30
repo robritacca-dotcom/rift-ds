@@ -37,7 +37,7 @@ type PopoverOwnProps = {
   /** Callback when open state changes */
   onOpenChange?: (open: boolean) => void;
   /**
-   * Legacy accessible-name prop for the trigger and the panel. A native `aria-label` wins when both are passed, and names those two rather than the wrapper; with neither, the panel is named "Popover".
+   * Legacy accessible-name prop for the trigger and the panel. A native `aria-label` wins when both are passed, and names those two rather than the wrapper; a trigger whose own label, `aria-label` or text is not part of it keeps its own name, and the label names the panel alone. With neither, the panel is named "Popover".
    *
    * @deprecated Pass the native `aria-label` attribute instead.
    */
@@ -59,6 +59,24 @@ export interface PopoverProps
 const INTERACTIVE_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary']);
 const canCarryPopoverSemantics = (el: React.ReactElement): boolean =>
   typeof el.type === 'string' ? INTERACTIVE_TAGS.has(el.type) : true;
+
+/**
+ * Whether the trigger keeps its own name rather than taking the popover's.
+ * It does when it has one (its label, its aria-label or the text inside it)
+ * that the popover's label does not contain: written over a button reading a
+ * date range, a label such as "Date range" would replace that text as the
+ * control's accessible name (WCAG 2.5.3, label in name). A label that holds
+ * the trigger's own words ("Sort, 1 on" over "Sort") still names it, so a
+ * count or a state it adds is announced.
+ */
+const keepsOwnName = (el: React.ReactElement, popoverLabel: string): boolean => {
+  const props = el.props as Record<string, unknown>;
+  const own = [props.label, props['aria-label'], props.children].find(
+    (value): value is string | number => (typeof value === 'string' && value.trim() !== '') || typeof value === 'number',
+  );
+  if (own === undefined) return false;
+  return !popoverLabel.toLowerCase().includes(String(own).trim().toLowerCase());
+};
 
 /**
  * Popover component for contextual overlays.
@@ -191,7 +209,7 @@ export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
             React.cloneElement(children as React.ReactElement<Record<string, unknown>>, {
               'aria-expanded': isOpen,
               'aria-haspopup': 'dialog',
-              ...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
+              ...(ariaLabel && !keepsOwnName(children, ariaLabel) ? { 'aria-label': ariaLabel } : {}),
             })
           ) : trigger === 'click' ? (
             <button

@@ -229,6 +229,8 @@ button.ds-event-calendar__day:focus-visible {
   flex-direction: column;
   gap: var(--gap-050);
   min-width: 0;
+  /* A day's pills answer to the day's own width, whatever the screen's. */
+  container-type: inline-size;
 }
 
 .ds-event-calendar__event {
@@ -245,6 +247,8 @@ button.ds-event-calendar__day:focus-visible {
   border: var(--border-025) solid transparent;
   border-radius: var(--radius-100);
   text-align: start;
+  /* Nothing a pill holds runs past its edge. */
+  overflow: hidden;
 }
 
 button.ds-event-calendar__event {
@@ -295,6 +299,14 @@ button.ds-event-calendar__event:focus-visible {
   line-height: var(--font-paragraph-sm-line-height);
   letter-spacing: var(--font-paragraph-sm-letter-spacing);
   font-variant-numeric: tabular-nums;
+}
+
+/* The title comes first: in a day too narrow for both, the time gives way
+   and the title takes the pill. The time stays in the pill's name. */
+@container (max-width: 200px) {
+  .ds-event-calendar__event-time {
+    display: none;
+  }
 }
 
 /* ============================================

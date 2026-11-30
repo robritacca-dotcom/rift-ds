@@ -27,6 +27,9 @@
   font-weight: var(--font-sub-display-weight);
   line-height: var(--font-sub-display-line-height);
   letter-spacing: var(--font-sub-display-letter-spacing);
+  /* A reading sits on the baseline and keeps its width as it changes,
+     whatever figures the theme's display face draws by default. */
+  font-variant-numeric: lining-nums tabular-nums;
   color: var(--color-text-display);
 }
 
@@ -52,6 +55,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  /* In a narrow tile the caption drops under the icon rather than running
+     past the tile's edge. */
+  flex-wrap: wrap;
   gap: var(--gap-200);
   align-self: stretch;
   /* The head sits --gap-300 above the value: the stat's own row gap
@@ -65,7 +71,9 @@
 }
 
 .ds-stat__caption {
+  min-width: 0;
   margin-inline-start: auto;
+  overflow-wrap: anywhere;
   font-family: var(--font-caption-family);
   font-size: var(--font-caption-size);
   font-weight: var(--font-caption-weight);

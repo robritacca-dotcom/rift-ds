@@ -5,6 +5,7 @@ import { AppSidebar } from '../AppSidebar/AppSidebar';
 import type { AppSidebarSection, AppSidebarProfile, AppSidebarLayout, AppSidebarProps } from '../AppSidebar/AppSidebar';
 import { MOTION_SCROLL_SETTLE_MS } from '../../tokens/motion';
 import type { LinkComponent } from '../../behaviors/LinkProvider';
+import { Link } from '../Link/Link';
 import '../../behaviors/shell.css';
 import './AppLayout.css';
 
@@ -86,6 +87,10 @@ type AppLayoutOwnProps = {
    * component and the rail's seat) are its own.
    */
   sidebarProps?: AppLayoutSidebarProps;
+  /** The id of the main region, the skip link's target. */
+  mainId?: string;
+  /** The skip link's text, the page's first stop, which jumps past the sidebar and toolbar to the content. Pass an empty string for none. */
+  skipLinkLabel?: string;
   /** Additional CSS classes on outer wrapper */
   className?: string;
 };
@@ -142,6 +147,8 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       theme = 'dark',
       linkComponent,
       sidebarProps,
+      mainId = 'main',
+      skipLinkLabel = 'Skip to content',
       className = '',
       ...rest
     },
@@ -200,6 +207,11 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
         // The recipe's second axis: how wide the content runs, in any mode.
         data-ds-width={width}
       >
+        {skipLinkLabel && (
+          <Link variant="skip" href={`#${mainId}`}>
+            {skipLinkLabel}
+          </Link>
+        )}
         <AppSidebar
           {...sidebarProps}
           sections={sections}
@@ -215,7 +227,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
           layout={layout}
           linkComponent={linkComponent}
         />
-        <main className={`${baseClass}__main`}>
+        <main id={mainId} className={`${baseClass}__main`} tabIndex={-1}>
           {layout === 'inset' ? (
             // The surface clips to its rounded corners and the scroller
             // inside it scrolls, so the scrollbar never squares a corner.

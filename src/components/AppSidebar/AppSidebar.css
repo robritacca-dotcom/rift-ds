@@ -180,6 +180,9 @@
   align-items: center;
   gap: var(--gap-500);
   min-width: 0;
+  /* In the rail the logo is the button that opens the sidebar, and its
+     focus ring follows the round controls beside it. */
+  border-radius: var(--radius-pill);
 }
 
 .ds-app-sidebar__logo-icon {
@@ -1422,6 +1425,7 @@
 /* The rail's standalone controls (the collapse toggle, the profile menu
    button, the mobile trigger) take the same ring, outside their round box as
    Button's sits, rather than the browser's default. */
+.ds-app-sidebar__logo-inner:focus-visible,
 .ds-app-sidebar__toggle:focus-visible,
 .ds-app-sidebar__profile-more:focus-visible,
 .ds-app-sidebar__mobile-trigger:focus-visible {

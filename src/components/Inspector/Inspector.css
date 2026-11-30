@@ -361,9 +361,12 @@
   background: var(--color-action-primary-bg-hover);
 }
 
+/* The ring stands off the chip, as SegmentedControl's does: the chosen chip
+   is filled with the ring's own colour, so a ring drawn on its edge would
+   not show. */
 .ds-inspector-segmented-control__segment:has(:focus-visible) {
   outline: 2px solid var(--color-action-primary-bg);
-  outline-offset: 0;
+  outline-offset: 2px;
 }
 
 .ds-inspector-segmented-control__segment:has(:disabled) {

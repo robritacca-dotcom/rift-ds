@@ -126,7 +126,9 @@ export function CurrencyInput({
   const digits = fractionDigits ?? currencyFractionDigits(currency);
   const controlled = valueProp !== undefined;
   const [uncontrolled, setUncontrolled] = useState<DecimalString | null>(defaultValue);
-  const value = controlled ? valueProp : uncontrolled;
+  /* A form library's empty string is no amount, the same as null: the decimal helpers throw on it. */
+  const held = controlled ? valueProp : uncontrolled;
+  const value = typeof held === 'string' && held.trim() === '' ? null : held;
   const [focused, setFocused] = useState(false);
   const [text, setText] = useState(() => restingText(value, locale, digits));
   const affix = useMemo(() => affixFor(currency, locale, currencyDisplay), [currency, locale, currencyDisplay]);

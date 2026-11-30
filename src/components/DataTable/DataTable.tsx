@@ -1511,7 +1511,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     setCollapsedGroups((current) => (current.includes(key) ? current.filter((k) => k !== key) : [...current, key]));
 
   const pageCount = pageSize ? Math.max(1, Math.ceil((manual ? matchCount : rowsInOrder.length) / pageSize)) : 1;
-  const clampedPage = Math.min(page, pageCount);
+  const clampedPage = Math.min(Math.max(page, 1), pageCount);
   const pageRows =
     pageSize && !manual ? rowsInOrder.slice((clampedPage - 1) * pageSize, clampedPage * pageSize) : rowsInOrder;
   const visibleRows = groups

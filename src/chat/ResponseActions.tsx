@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { MOTION_FEEDBACK_RESET_MS } from '../tokens/motion';
+import { writeClipboard } from '../behaviors/clipboard';
 import { useChatWidget } from './context';
 import type { ChatTurn } from './types';
 import '../behaviors/visually-hidden.css';
@@ -61,7 +62,9 @@ export function ResponseActions({ turn }: { turn: ChatTurn }) {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(turn.text);
+      // No async clipboard (a page over http, an embedded browser): the library's textarea fallback.
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(turn.text);
+      else writeClipboard(turn.text);
     } catch {
       // Clipboard denied: nothing was copied, so the button must not say it was.
       return;

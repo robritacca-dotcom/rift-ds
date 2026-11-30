@@ -113,7 +113,8 @@ export const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
     const [internalValue, setInternalValue] = React.useState(defaultValue);
     const currentValue = isControlled ? value : internalValue;
 
-    const percentage = ((currentValue - min) / (max - min)) * 100;
+    /* A range of one value has no span to divide by, and a value outside the range must not overdraw the track. */
+    const percentage = max > min ? Math.min(100, Math.max(0, ((currentValue - min) / (max - min)) * 100)) : 0;
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       if (!isControlled) setInternalValue(Number(e.target.value));

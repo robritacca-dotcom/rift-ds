@@ -82,6 +82,8 @@ export const relativeDate = (date: Date, format: ColumnFormat | undefined, now: 
 export const formatNumber = (type: ColumnType, value: number, format: ColumnFormat | undefined) => {
   const locale = format?.locale ?? DEFAULT_LOCALE;
   const digits = format?.fractionDigits;
+  // A computed cell can divide by nothing; money refuses a number that is not finite, so say it as a number would.
+  if (!Number.isFinite(value)) return String(value);
   if (type === 'currency')
     return formatMoney(value, { currency: format?.currency ?? 'USD', locale, fractionDigits: digits });
   if (type === 'progress')

@@ -17,11 +17,15 @@ export const EN_DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 export const weekdaysOr = (labels: string[] | undefined, fallback: string[]): string[] =>
   labels && labels.length === 7 ? labels : fallback;
 
-/** A `YYYY-MM-DD` string as a local date, or null. */
+/**
+ * A `YYYY-MM-DD` string as a local date, or null. Anything else (a full ISO
+ * timestamp, a locale's own date) is null too: an invalid date would throw
+ * in the first label that formats it and take the picker down.
+ */
 export function parseDate(str?: string | null): Date | null {
-  if (!str) return null;
-  const [y, m, d] = str.split('-').map(Number);
-  return new Date(y, m - 1, d);
+  const parts = str ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(str) : null;
+  if (!parts) return null;
+  return new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
 }
 
 /** A local date as `YYYY-MM-DD`. */

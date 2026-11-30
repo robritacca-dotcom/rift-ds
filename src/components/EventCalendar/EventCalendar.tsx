@@ -71,10 +71,10 @@ const MAX_SPAN_DAYS = 366;
 /** A consumer's weekday list when it has the seven entries the grid needs, else the locale's. */
 const weekdaysOr = (labels: string[] | undefined, locale: string): string[] =>
   labels && labels.length === 7 ? labels : weekdayHeadersIn(locale);
-/** Parse "YYYY-MM" into [year, monthIndex]. */
-function parseMonth(str: string): [number, number] {
-  const [y, m] = str.split('-').map(Number);
-  return [y, m - 1];
+/** Parse "YYYY-MM" into [year, monthIndex], or null for anything else. */
+function parseMonth(str: string): [number, number] | null {
+  const parts = /^(\d{4})-(\d{2})$/.exec(str);
+  return parts ? [Number(parts[1]), Number(parts[2]) - 1] : null;
 }
 
 function formatMonth(year: number, monthIndex: number): string {
@@ -416,7 +416,8 @@ export const EventCalendar = React.forwardRef<HTMLDivElement, EventCalendarProps
       defaultMonth ?? formatMonth(startingDay.getFullYear(), startingDay.getMonth()),
     );
     const currentMonth = isControlled ? month : uncontrolledMonth;
-    const [viewYear, viewMonth] = parseMonth(currentMonth);
+    /* A month that is not "YYYY-MM" falls back to the starting day's: an invalid one would throw in the title. */
+    const [viewYear, viewMonth] = parseMonth(currentMonth) ?? [startingDay.getFullYear(), startingDay.getMonth()];
 
     const navigate = (offset: number) => {
       const next = new Date(viewYear, viewMonth + offset, 1);

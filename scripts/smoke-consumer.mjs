@@ -282,6 +282,8 @@ createRoot(document.getElementById('root')!).render(
           scripts: { build: 'next build' },
           dependencies: {
             [PACKAGE_NAME]: `file:../${tarball}`,
+            // Every optional peer, so `init chat` builds here too.
+            ...Object.fromEntries(OPTIONAL_PEERS.map((name) => [name, distPkg.peerDependencies[name]])),
             next: websitePkg.dependencies.next,
             react: websitePkg.dependencies.react,
             'react-dom': websitePkg.dependencies['react-dom'],
@@ -318,10 +320,27 @@ createRoot(document.getElementById('root')!).render(
         2
       )
     );
-    writeFileSync(join(next, 'app', 'layout.tsx'), NEXT_LAYOUT);
-    writeFileSync(join(next, 'app', 'page.tsx'), `export default function Home() { return <main>Smoke</main>; }\n`);
+    /* create-next-app's default: cacheComponents fails a prerender that reads
+       the clock or Math.random() in render, so a library read there breaks
+       every route of a fresh app. The page holds the clock-reading components
+       unpinned, and the layout mounts the chat as \`init chat\` prints it. */
+    writeFileSync(
+      join(next, 'next.config.ts'),
+      `import type { NextConfig } from 'next';\nconst nextConfig: NextConfig = { cacheComponents: true };\nexport default nextConfig;\n`
+    );
+    writeFileSync(
+      join(next, 'app', 'layout.tsx'),
+      `import { ChatMount } from '../components/chat/ChatMount';\n` +
+        NEXT_LAYOUT.replace('<RiftRoot>{children}</RiftRoot>', '<RiftRoot>{children}<ChatMount /></RiftRoot>')
+    );
+    writeFileSync(
+      join(next, 'app', 'page.tsx'),
+      `'use client';\nimport { EventCalendar, Deadline } from '${PACKAGE_NAME}';\n` +
+        `export default function Home() { return <main><EventCalendar events={[]} /><Deadline date="2030-01-01" /></main>; }\n`
+    );
     run('npm install --no-fund --no-audit', next);
     run(`node node_modules/${PACKAGE_NAME}/bin/${BIN_NAME}.mjs init app`, next);
+    run(`node node_modules/${PACKAGE_NAME}/bin/${BIN_NAME}.mjs init chat`, next);
     const { blocks } = JSON.parse(
       readFileSync(join(next, 'node_modules', PACKAGE_NAME, 'bin', 'templates', 'blocks', 'registry.json'), 'utf8')
     );
@@ -330,7 +349,7 @@ createRoot(document.getElementById('root')!).render(
     }
     run('npx next build', next);
     console.log(
-      `✓ Next consumer: \`${BIN_NAME} init app\` and every \`${BIN_NAME} init block\` (${blocks.length} blocks) scaffold into a Next app that builds for production against the tarball.`
+      `✓ Next consumer: \`${BIN_NAME} init app\` and every \`${BIN_NAME} init block\` (${blocks.length} blocks) and \`${BIN_NAME} init chat\` scaffold into a Next app with cacheComponents on that builds for production against the tarball.`
     );
   }
 } finally {

@@ -159,6 +159,8 @@ const subscribeClock = (onChange: () => void) => {
   };
 };
 const subscribeNothing = () => () => {};
+/* The day a render with no known today is shaped around; never shown as today. */
+const CLOCKLESS_DAY = new Date(2000, 0, 1);
 const clockToDay = () => formatDate(new Date());
 const clockToMinute = () => {
   const now = new Date();
@@ -398,8 +400,12 @@ export const EventCalendar = React.forwardRef<HTMLDivElement, EventCalendarProps
        day carries the today chip yet. */
     const today = pinnedToday ?? deviceToday;
     const nowMinutes = pinnedNow ?? clockMinutes(clockTime);
-    /* What picks the first month and week when today is not known yet. */
-    const startingDay = today ?? new Date();
+    /* What picks the first month and week. Until the browser's clock answers
+       (a server render, the hydration pass) nothing here reads the clock: a
+       prerender rejects the read itself, so the month and week stay unset and
+       follow today once it is known. The placeholder only shapes that first,
+       clockless render. */
+    const startingDay = today ?? CLOCKLESS_DAY;
     const locale = useLocale(localeProp);
     const weekStart = weekStartsOn ?? weekStartOf(locale);
     const dayNumber = useMemo(() => new Intl.NumberFormat(locale), [locale]);
@@ -412,10 +418,10 @@ export const EventCalendar = React.forwardRef<HTMLDivElement, EventCalendarProps
     );
 
     const isControlled = month !== undefined;
-    const [uncontrolledMonth, setUncontrolledMonth] = useState(
-      defaultMonth ?? formatMonth(startingDay.getFullYear(), startingDay.getMonth()),
-    );
-    const currentMonth = isControlled ? month : uncontrolledMonth;
+    const [uncontrolledMonth, setUncontrolledMonth] = useState<string | undefined>(defaultMonth);
+    const currentMonth = isControlled
+      ? month
+      : (uncontrolledMonth ?? formatMonth(startingDay.getFullYear(), startingDay.getMonth()));
     /* A month that is not "YYYY-MM" falls back to the starting day's: an invalid one would throw in the title. */
     const [viewYear, viewMonth] = parseMonth(currentMonth) ?? [startingDay.getFullYear(), startingDay.getMonth()];
 
@@ -431,7 +437,8 @@ export const EventCalendar = React.forwardRef<HTMLDivElement, EventCalendarProps
        another month reports it, as the month view's arrows do. */
     /* The day view is the week view's cell alone: the same anchor, one day
        at a time. */
-    const [weekAnchor, setWeekAnchor] = useState(() => parseDay(selectedDate) ?? startingDay);
+    const [ownWeekAnchor, setWeekAnchor] = useState<Date | null>(() => parseDay(selectedDate));
+    const weekAnchor = ownWeekAnchor ?? startingDay;
     const weekStartDate = isDay
       ? weekAnchor
       : new Date(

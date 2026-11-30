@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { MOTION_EXIT_SYNC_MS } from '../tokens/motion';
 import {
   ChatWidgetContext,
@@ -46,6 +46,12 @@ function DefaultChatLink({ href, children, onNavigate }: Parameters<ChatLinkRend
 }
 
 const defaultRenderLink: ChatLinkRenderer = (props) => <DefaultChatLink {...props} />;
+
+/* The page's starter draw, read once in the browser; the server's is a constant. */
+let pageSeed: number | undefined;
+const readPageSeed = () => (pageSeed ??= Math.random());
+const serverSeed = () => 0;
+const subscribeNothing = () => () => {};
 
 export interface ChatProviderProps {
   /**
@@ -262,10 +268,13 @@ export function ChatProvider({
 
   /* The starter pools' draw. Provider-lifetime, so client-side navigation
      and re-renders never reshuffle chips the visitor is reading; a hard
-     reload rolls it fresh. The starters only render inside the open panel,
-     which the server never renders, so the random initialiser cannot reach
-     the server HTML. */
-  const [starterSeed, setStarterSeed] = useState<number>(() => Math.random());
+     reload rolls it fresh. Read from the browser only, never in a prerender: a prerender
+     rejects a random read itself (Next's cacheComponents fails the build on
+     it), and the starters only draw inside the open panel, which cannot open
+     before mount, so nobody sees the constant. */
+  const pageSeed = useSyncExternalStore(subscribeNothing, readPageSeed, serverSeed);
+  const [rolledSeed, setStarterSeed] = useState<number | null>(null);
+  const starterSeed = rolledSeed ?? pageSeed;
 
   /* The artifact on stage. Provider-lifetime like the transcript it came
      from, so it survives the panel closing and reopening around it. */

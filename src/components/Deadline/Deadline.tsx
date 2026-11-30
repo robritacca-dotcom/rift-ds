@@ -41,11 +41,17 @@ export interface DeadlineProps
   extends DeadlineOwnProps,
     Omit<React.ComponentPropsWithRef<'span'>, keyof DeadlineOwnProps | 'children'> {}
 
-/** The clock, rewritten every tick while the page shows, still while it is hidden or when `fixed`. */
-function useNow(fixed: Date | null, tick: boolean): Date {
-  const [clock, setClock] = useState(() => new Date());
+/** The clock, rewritten every tick while the page shows, still while it is hidden or when `fixed`.
+    Null until mounted: a prerender rejects a clock read in render, so the first render has no now. */
+function useNow(fixed: Date | null, tick: boolean): Date | null {
+  const [clock, setClock] = useState<Date | null>(null);
   useEffect(() => {
-    if (fixed || !tick) return;
+    if (fixed) return;
+    const read = () => setClock(new Date());
+    if (!tick) {
+      read();
+      return;
+    }
     let timer: number | undefined;
     const start = () => {
       window.clearInterval(timer);
@@ -94,7 +100,7 @@ export function Deadline({
   const due = toDate(date);
   const fixed = nowProp !== undefined ? toDate(nowProp) : null;
   const now = useNow(fixed, tick);
-  const status = due ? deadlineStatus(due, now, thresholds) : 'neutral';
+  const status = due && now ? deadlineStatus(due, now, thresholds) : 'neutral';
 
   // Report a change of status after it renders, never during render, so a
   // strict or concurrent render cannot report it twice.
@@ -125,11 +131,11 @@ export function Deadline({
     dateStyle: 'full',
     timeStyle: 'long',
   });
-  const relative = formatRelative(due, { now, locale });
+  const relative = now ? formatRelative(due, { now, locale }) : null;
   const overdue = status === 'overdue';
   const lead = overdue ? overdueLabel : prefixLabel;
   const text =
-    display === 'absolute'
+    display === 'absolute' || relative === null
       ? `${lead} ${absolute}`
       : display === 'both'
         ? `${overdue ? lead : `${lead} ${relative}`} · ${absolute}`

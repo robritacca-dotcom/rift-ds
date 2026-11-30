@@ -2945,6 +2945,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
             const column = toolbarColumns.find((c) => c.key === key);
             if (!shown || !column) return null;
             return (
+              /* The trigger is a real button, so the header's tab rule reaches it: stacked, the header is not drawn. */
               <span className={`${baseClass}__filter-mark`} data-no-drag="">
                 <Popover
                   size="compact"
@@ -2966,9 +2967,11 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
                     </div>
                   }
                 >
-                  <span className="material-symbols-rounded" aria-hidden="true">
-                    filter_alt
-                  </span>
+                  <button type="button" tabIndex={headerTab} data-cell-control="">
+                    <span className="material-symbols-rounded" aria-hidden="true">
+                      filter_alt
+                    </span>
+                  </button>
                 </Popover>
               </span>
             );

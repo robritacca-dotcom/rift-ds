@@ -166,6 +166,12 @@
 .ds-chat-message--bubble.ds-chat-message--user .ds-chat-message__content {
   background-color: var(--color-chat-bubble-sent-bg);
   color: var(--color-chat-bubble-sent-text);
+  /* A theme may fill this bubble with its action colour, and a mention
+     written in the action colour then disappears into it. Inside the
+     bubble the tag takes the bubble's own ink, and a wash of it gives the
+     tag its edge, so it reads on any fill a theme picks. */
+  --ds-mention-color: currentColor;
+  --ds-mention-bg: color-mix(in srgb, currentColor 16%, transparent);
 }
 
 /* Received — an assistant turn opted into a bubble */

@@ -335,10 +335,13 @@ button.ds-question-card__option--chosen:hover {
   color: var(--color-text-tertiary);
 }
 
-/* On a bubble's fill the tertiary ink sits too close to the surface; the
-   secondary keeps the prompt quiet and legible. */
-.ds-question-summary--plain .ds-question-summary__prompt {
-  color: var(--color-text-secondary);
+/* Plain sits on a surface that brings its own fill and ink, and a theme
+   may make that fill a colour the page's text ramp was never measured
+   against. So the quiet lines are the surface's own ink, stepped back,
+   and stay legible on any bubble. */
+.ds-question-summary--plain .ds-question-summary__prompt,
+.ds-question-summary--plain .ds-question-summary__answer--missing {
+  color: color-mix(in srgb, currentColor 84%, transparent);
 }
 
 .ds-question-summary__answer {

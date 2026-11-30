@@ -753,9 +753,10 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     tintOn: true,
     tintSeed: "#163300",
     tintStrength: 4,
-    // Generous corners, pills kept: pill buttons and chips, cards and
-    // calculator panels rounded well past the shipped scale.
-    radiusScale: 140,
+    // Soft corners, pills kept: pill buttons and chips, cards and panels
+    // a touch past the shipped scale. It sat at 140 until the rails and
+    // panels read as bubbles.
+    radiusScale: 110,
     pill: true,
     density: 100,
     typeScale: 100,
@@ -792,8 +793,9 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-action-primary-bg-active": "var(--primitive-green-05)",
       "--color-action-primary-text": "var(--primitive-green-11)",
       "--color-action-primary-text-active": "var(--primitive-green-11)",
-      "--color-chat-bubble-sent-bg": "var(--primitive-green-06)",
-      "--color-chat-bubble-sent-text": "var(--primitive-green-11)",
+      // The sent bubble stays the light mode's deep forest under the lime
+      // label: a lime bubble beside the lime send button read as a second
+      // action, and nothing written inside it held its own.
       "--color-brand-mark-end": "var(--color-action-primary-bg-active)",
       "--color-bg-page-primary": "var(--primitive-neutral-10)",
       "--color-bg-app-shell": "var(--primitive-neutral-09)",
@@ -839,7 +841,7 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-action-primary-text": "var(--primitive-green-07)",
       "--color-action-primary-text-active": "var(--primitive-green-07)",
       // The sent bubble in the action's forest, a step lighter than the
-      // button, under the same lime label (dark mode flips it below).
+      // button, under the same lime label. Both modes.
       "--color-chat-bubble-sent-bg": "var(--primitive-green-10)",
       "--color-chat-bubble-sent-text": "var(--primitive-green-07)",
       "--color-bg-page-primary": "var(--primitive-neutral-00)",

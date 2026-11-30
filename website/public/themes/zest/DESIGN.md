@@ -120,13 +120,13 @@ typography:
     letterSpacing: 0.08em
 
 rounded:
-  xs: 3px
-  sm: 6px
-  md: 11px
-  input: 17px
-  lg: 22px
-  card: 34px
-  xl: 67px
+  xs: 2px
+  sm: 4px
+  md: 9px
+  input: 13px
+  lg: 18px
+  card: 26px
+  xl: 53px
   pill: 999px
 
 spacing:
@@ -159,7 +159,7 @@ components:
 
 # Zest theme
 
-Zest: Inter Tight headings over Inter text, #233b1c for actions, pill buttons, 17px inputs and 34px cards. Soft shadows, kept for what floats: menus, popovers and dialogs.
+Zest: Inter Tight headings over Inter text, #233b1c for actions, pill buttons, 13px inputs and 26px cards. Soft shadows, kept for what floats: menus, popovers and dialogs.
 
 Take it whole: `import 'rift-ds/tokens/presets/presets.css'` after the tokens, then set `data-brand="zest"` on `<html>`. Or take it as a starting point: any token your own CSS sets outranks the theme in light and dark, so keep its colours and change its face, say. See it at https://rift-ds.com/foundations/themes/zest.
 
@@ -213,15 +213,15 @@ Inter Tight headings over Inter text. Levels inside a tier share a weight and st
 
 ## Shape
 
-Pill buttons, 17px inputs and 34px cards. Radius belongs to the element type, never to one instance.
+Pill buttons, 13px inputs and 26px cards. Radius belongs to the element type, never to one instance.
 
-- `xs`: 3px (`--radius-050`)
-- `sm`: 6px (`--radius-100`)
-- `md`: 11px (`--radius-200`)
-- `input`: 17px (`--radius-300`)
-- `lg`: 22px (`--radius-400`)
-- `card`: 34px (`--radius-600`)
-- `xl`: 67px (`--radius-1200`)
+- `xs`: 2px (`--radius-050`)
+- `sm`: 4px (`--radius-100`)
+- `md`: 9px (`--radius-200`)
+- `input`: 13px (`--radius-300`)
+- `lg`: 18px (`--radius-400`)
+- `card`: 26px (`--radius-600`)
+- `xl`: 53px (`--radius-1200`)
 - `pill`: 999px (`--radius-pill`)
 
 ## Space

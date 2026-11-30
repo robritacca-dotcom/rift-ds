@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.42.0. The same dat
 - Import: `import { AppLayout } from 'rift-ds';`
 - Deep import: `import { AppLayout } from 'rift-ds/components/AppLayout/AppLayout';`
 - Rendering: client component (declares 'use client')
-- Size: 17.4 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 17.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/app-layout
 - Schema: https://rift-ds.com/schema/components/app-layout.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -36,11 +36,13 @@ Generated from the rift-ds registry and prop JSDoc, version 1.42.0. The same dat
 | theme | `"inherit" \| "dark"` | no | `'dark'` | Colour scheme: 'dark' pins the layout to the dark theme (the historical behaviour and the default); 'inherit' drops the pin so the layout follows the surrounding data-theme like any other component. |
 | linkComponent | `LinkComponent` | no |  | The component its links render with, such as Next.js's `Link`, so they navigate through the app's router; passed on to the AppSidebar rail. Wins over a LinkProvider's; a plain `<a>` when neither is set. |
 | sidebarProps | `AppLayoutSidebarProps` | no |  | The rest of the AppSidebar rail's options, passed through as they are, so an app on AppLayout has the same rail as the templates and a chat: folding sections (`collapsibleSections`), a footer action, the top and footer slots, the profile's more button, the drawer's entries and labels. The props AppLayout sets itself (the sections, the profile, the active keys, `subNav`, the logo, `layout`, the expanded state, the link component and the rail's seat) are its own. |
+| mainId | `string` | no | `'main'` | The id of the main region, the skip link's target. |
+| skipLinkLabel | `string` | no | `'Skip to content'` | The skip link's text, the page's first stop, which jumps past the sidebar and toolbar to the content. Pass an empty string for none. |
 | className | `string` | no | `''` | Additional CSS classes on outer wrapper |
 
 ## Keyboard
 
-The rail is AppSidebar, which carries the layout’s keys. The layout adds none of its own. AppSidebar's stories test these keys.
+The rail is AppSidebar, which carries the layout’s keys. The layout adds only its skip link, a native link. AppSidebar's stories test these keys.
 
 ## Types
 

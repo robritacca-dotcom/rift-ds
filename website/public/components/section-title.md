@@ -14,6 +14,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.42.0. The same dat
 
 ## Alternatives
 
+- Use [Widget](https://rift-ds.com/components/widget.md) instead when the heading titles a panel of rows on a dashboard or a settings page, which Widget draws with its WidgetRow list.
 - Use [Page header](https://rift-ds.com/components/page-header.md) instead when the heading is the page’s own title, with its breadcrumb and actions.
 - Use [Heading](https://rift-ds.com/components/heading.md) instead when the heading needs a level or type tier of its own rather than a section’s divided title.
 

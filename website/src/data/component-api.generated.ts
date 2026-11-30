@@ -1483,6 +1483,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
+            "name": "mainId",
+            "type": "string",
+            "required": false,
+            "description": "The id of the main region, the skip link's target.",
+            "defaultValue": "'main'"
+          },
+          {
+            "name": "skipLinkLabel",
+            "type": "string",
+            "required": false,
+            "description": "The skip link's text, the page's first stop, which jumps past the sidebar and toolbar to the content. Pass an empty string for none.",
+            "defaultValue": "'Skip to content'"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -1874,7 +1888,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "onSearch",
             "type": "MouseEventHandler<HTMLButtonElement>",
             "required": false,
-            "description": "Opens the app's search, usually a CommandPalette. When given, the bar\nstarts with a search field, never narrower than a usable field, folded\nto its icon when the bar is narrow."
+            "description": "Opens the app's search, usually a CommandPalette. When given, the bar\nstarts with a search field, never narrower than a usable field, folded\nto its icon when the bar is narrow. The field is a CommandPaletteTrigger\nthe bar draws itself: pass this handler rather than seating a trigger\nof your own beside the bar, which the bar cannot fold."
           },
           {
             "name": "searchLabel",
@@ -1904,7 +1918,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "actions",
             "type": "AppToolbarAction[]",
             "required": false,
-            "description": "The icon controls at the end, borderless: notifications, a calendar,\nhelp, settings. On a narrow bar every one after the first moves into a\nMore menu, except those that open a panel or are links.",
+            "description": "The icon controls at the end, borderless: notifications, a calendar,\nhelp, settings. On a narrow bar every one after the first moves into a\nMore menu, except those that open a panel or are links, and except\nwhen only one could move, which stays in the bar.",
             "defaultValue": "[]",
             "typeRefs": [
               "AppToolbarAction"
@@ -10582,7 +10596,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "Figure",
     "slug": "figure",
     "category": "data-display",
-    "description": "Images with captions, in the case-study frame, with a Do or Don't verdict for guidelines.",
+    "description": "Images with captions, in the case-study frame, with a Do or Don't verdict for guidelines; with a press handler, the tile of a gallery that opens a Lightbox.",
     "client": false,
     "importPath": "rift-ds/components/Figure/Figure",
     "barrel": "main",
@@ -12756,7 +12770,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "Inspector segments",
     "slug": "inspector-segmented-control",
     "category": "inspector",
-    "description": "One-row choice between a few options for inspector panels, as native radios under a sliding selection pill.",
+    "description": "One-row choice for inspector panels, as native radios under a sliding pill. It fills its row: the label at one end, the choices at the other.",
     "client": true,
     "importPath": "rift-ds/components/Inspector/InspectorSegmentedControl",
     "barrel": "main",
@@ -15951,7 +15965,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "ariaLabel",
             "type": "string",
             "required": false,
-            "description": "Legacy accessible-name prop for the trigger and the panel. A native `aria-label` wins when both are passed, and names those two rather than the wrapper; with neither, the panel is named \"Popover\".",
+            "description": "Legacy accessible-name prop for the trigger and the panel. A native `aria-label` wins when both are passed, and names those two rather than the wrapper; a trigger whose own label, `aria-label` or text is not part of it keeps its own name, and the label names the panel alone. With neither, the panel is named \"Popover\".",
             "deprecated": "Pass the native `aria-label` attribute instead."
           },
           {
@@ -22612,7 +22626,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "children",
             "type": "ReactNode",
             "required": false,
-            "description": "The toolbar's controls — group unrelated clusters with `ToolbarSeparator`."
+            "description": "The toolbar's controls: group unrelated clusters with `ToolbarSeparator`.\nUsually tertiary `IconButton`s and compact tertiary `Button`s, as in\n`<Toolbar aria-label=\"Formatting\"><IconButton icon=\"format_bold\" label=\"Bold\" variant=\"tertiary\" /><ToolbarSeparator /><Button label=\"Share\" variant=\"tertiary\" size=\"compact\" /></Toolbar>`;\na short run of plain text (a count, a zoom reading) can sit among them."
           },
           {
             "name": "className",
@@ -23207,7 +23221,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "Widget",
     "slug": "widget",
     "category": "data-display",
-    "description": "A titled section for a dashboard or settings, with rows, groups, a footer, an optional fold, and a board of columns.",
+    "description": "A titled section for a dashboard or settings, with rows, groups, a footer, an optional fold, and a board that packs tiles of different heights into columns.",
     "client": false,
     "importPath": "rift-ds/components/Widget/Widget",
     "barrel": "main",
@@ -23502,8 +23516,14 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "canAdvance",
             "type": "boolean",
             "required": false,
-            "description": "Whether the reader can move on from the step shown: false holds Continue and Finish, while the step's own fields say what is missing. Defaults to true.",
+            "description": "Whether the reader can move on from the step shown: false holds Continue and Finish, while the step's own fields say what is missing: the two are disabled, or with `onBlockedAdvance` stay pressable and report the press. Defaults to true.",
             "defaultValue": "true"
+          },
+          {
+            "name": "onBlockedAdvance",
+            "type": "((step: number) => void)",
+            "required": false,
+            "description": "Called with the step's index when the reader presses Continue or Finish while `canAdvance` is false. With it set, the two buttons stay pressable on a held step, so the press can show what is missing (validate the step, focus its first error) where a disabled button could say nothing."
           },
           {
             "name": "summary",

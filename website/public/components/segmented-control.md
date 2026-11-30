@@ -14,6 +14,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.42.0. The same dat
 
 ## Alternatives
 
+- Use [Inspector segments](https://rift-ds.com/components/inspector-segmented-control.md) instead when the choice is one labelled row of an inspector panel, where it fills the row.
 - Use [Tabs](https://rift-ds.com/components/tabs.md) instead when the options are distinct content sections with their own panels.
 
 ## SegmentedControl props

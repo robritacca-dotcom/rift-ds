@@ -25,7 +25,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.42.0. The same dat
 | defaultStep | `number` | no | `0` | The step shown on first render when the wizard is uncontrolled. Defaults to 0. |
 | onStepChange | `((step: number) => void)` | no |  | Fires with the index of the step the reader moves to, by Back, Continue or a completed step in the stepper. |
 | onFinish | `(() => void)` | no |  | Called when the reader presses the last step's finish button. |
-| canAdvance | `boolean` | no | `true` | Whether the reader can move on from the step shown: false holds Continue and Finish, while the step's own fields say what is missing. Defaults to true. |
+| canAdvance | `boolean` | no | `true` | Whether the reader can move on from the step shown: false holds Continue and Finish, while the step's own fields say what is missing: the two are disabled, or with `onBlockedAdvance` stay pressable and report the press. Defaults to true. |
+| onBlockedAdvance | `((step: number) => void)` | no |  | Called with the step's index when the reader presses Continue or Finish while `canAdvance` is false. With it set, the two buttons stay pressable on a held step, so the press can show what is missing (validate the step, focus its first error) where a disabled button could say nothing. |
 | summary | `ReactNode` | no |  | A running figure at the start of the footer, kept in view as the steps change: a total, a count of what is chosen. |
 | allowStepClick | `boolean` | no | `true` | Lets the reader go back to a completed step from the stepper. Defaults to true. |
 | backLabel | `string` | no | `'Back'` | The back button's text. Defaults to "Back". |

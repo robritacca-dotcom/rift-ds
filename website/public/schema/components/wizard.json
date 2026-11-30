@@ -60,8 +60,15 @@
           "type": "boolean",
           "typeKind": "primitive",
           "required": false,
-          "description": "Whether the reader can move on from the step shown: false holds Continue and Finish, while the step's own fields say what is missing. Defaults to true.",
+          "description": "Whether the reader can move on from the step shown: false holds Continue and Finish, while the step's own fields say what is missing: the two are disabled, or with `onBlockedAdvance` stay pressable and report the press. Defaults to true.",
           "default": true
+        },
+        {
+          "name": "onBlockedAdvance",
+          "type": "((step: number) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called with the step's index when the reader presses Continue or Finish while `canAdvance` is false. With it set, the two buttons stay pressable on a held step, so the press can show what is missing (validate the step, focus its first error) where a disabled button could say nothing."
         },
         {
           "name": "summary",
@@ -148,7 +155,7 @@
     "note": "Back, Continue and Finish are native buttons, as are the stepper’s completed steps, and focus moves to each step’s heading."
   },
   "size": {
-    "gzip": 3483
+    "gzip": 3521
   },
   "alternatives": [
     {

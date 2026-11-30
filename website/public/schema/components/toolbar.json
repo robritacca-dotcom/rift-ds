@@ -52,7 +52,7 @@
           "type": "ReactNode",
           "typeKind": "reference",
           "required": false,
-          "description": "The toolbar's controls — group unrelated clusters with `ToolbarSeparator`."
+          "description": "The toolbar's controls: group unrelated clusters with `ToolbarSeparator`.\nUsually tertiary `IconButton`s and compact tertiary `Button`s, as in\n`<Toolbar aria-label=\"Formatting\"><IconButton icon=\"format_bold\" label=\"Bold\" variant=\"tertiary\" /><ToolbarSeparator /><Button label=\"Share\" variant=\"tertiary\" size=\"compact\" /></Toolbar>`;\na short run of plain text (a count, a zoom reading) can sit among them."
         },
         {
           "name": "className",

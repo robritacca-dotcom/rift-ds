@@ -1,6 +1,6 @@
 # Figure
 
-Images with captions, in the case-study frame, with a Do or Don't verdict for guidelines.
+Images with captions, in the case-study frame, with a Do or Don't verdict for guidelines; with a press handler, the tile of a gallery that opens a Lightbox.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.42.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 

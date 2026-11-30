@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.42.0. The same dat
 - Import: `import { AppToolbar } from 'rift-ds';`
 - Deep import: `import { AppToolbar } from 'rift-ds/components/AppToolbar/AppToolbar';`
 - Rendering: server-renderable (no 'use client')
-- Size: 19.1 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 19.3 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/app-toolbar
 - Schema: https://rift-ds.com/schema/components/app-toolbar.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -21,11 +21,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.42.0. The same dat
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| onSearch | `MouseEventHandler<HTMLButtonElement>` | no |  | Opens the app's search, usually a CommandPalette. When given, the bar starts with a search field, never narrower than a usable field, folded to its icon when the bar is narrow. |
+| onSearch | `MouseEventHandler<HTMLButtonElement>` | no |  | Opens the app's search, usually a CommandPalette. When given, the bar starts with a search field, never narrower than a usable field, folded to its icon when the bar is narrow. The field is a CommandPaletteTrigger the bar draws itself: pass this handler rather than seating a trigger of your own beside the bar, which the bar cannot fold. |
 | searchLabel | `string` | no | `'Search or ask anything'` | The search field's prompt and accessible name. Default "Search or ask anything". |
 | searchKeys | `string` | no | `'mod+k'` | The shortcut the search field shows, in the shortcut grammar. The palette owns the key itself; this only draws it. |
 | searchGlass | `boolean` | no | `false` | Frosts the search field, in both its forms, for a bar that rides over a busy ground (a map or a shader under the top of the page), so its prompt reads over it. The other controls are ghost buttons and draw no fill. |
-| actions | `AppToolbarAction[]` | no | `[]` | The icon controls at the end, borderless: notifications, a calendar, help, settings. On a narrow bar every one after the first moves into a More menu, except those that open a panel or are links. |
+| actions | `AppToolbarAction[]` | no | `[]` | The icon controls at the end, borderless: notifications, a calendar, help, settings. On a narrow bar every one after the first moves into a More menu, except those that open a panel or are links, and except when only one could move, which stays in the bar. |
 | onChat | `MouseEventHandler<HTMLButtonElement>` | no |  | Opens the app's AI chat. When given, an AiButton follows the icon controls, folded to its icon when the bar is narrow. |
 | chatLabel | `string` | no | `'Ask AI'` | The AI chat button's label. Default "Ask AI". |
 | chatState | `AgentStatusState` | no | `'idle'` | What the agent behind the AI button is doing, in AgentStatus's vocabulary, so the button can show it working. |

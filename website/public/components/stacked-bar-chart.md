@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.42.0. The same dat
 - Import: `import { StackedBarChart } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { StackedBarChart } from 'rift-ds/components/Chart/StackedBarChart';`
 - Rendering: client component (declares 'use client')
-- Size: 3.5 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 3.6 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/stacked-bar-chart
 - Schema: https://rift-ds.com/schema/components/stacked-bar-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

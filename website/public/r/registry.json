@@ -481,7 +481,7 @@
       "name": "figure",
       "type": "registry:ui",
       "title": "Figure",
-      "description": "Images with captions, in the case-study frame, with a Do or Don't verdict for guidelines."
+      "description": "Images with captions, in the case-study frame, with a Do or Don't verdict for guidelines; with a press handler, the tile of a gallery that opens a Lightbox."
     },
     {
       "name": "file-input",
@@ -601,7 +601,7 @@
       "name": "inspector-segmented-control",
       "type": "registry:ui",
       "title": "Inspector segments",
-      "description": "One-row choice between a few options for inspector panels, as native radios under a sliding selection pill."
+      "description": "One-row choice for inspector panels, as native radios under a sliding pill. It fills its row: the label at one end, the choices at the other."
     },
     {
       "name": "inspector-slider",
@@ -1183,7 +1183,7 @@
       "name": "widget",
       "type": "registry:ui",
       "title": "Widget",
-      "description": "A titled section for a dashboard or settings, with rows, groups, a footer, an optional fold, and a board of columns."
+      "description": "A titled section for a dashboard or settings, with rows, groups, a footer, an optional fold, and a board that packs tiles of different heights into columns."
     },
     {
       "name": "wizard",

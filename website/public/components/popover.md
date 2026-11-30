@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.42.0. The same dat
 - Import: `import { Popover } from 'rift-ds';`
 - Deep import: `import { Popover } from 'rift-ds/components/Popover/Popover';`
 - Rendering: client component (declares 'use client')
-- Size: 2.9 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 3.0 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/popover
 - Schema: https://rift-ds.com/schema/components/popover.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -26,7 +26,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.42.0. The same dat
 | open | `boolean` | no |  | Whether the popover is open (controlled mode) |
 | defaultOpen | `boolean` | no | `false` | Whether the popover starts open when uncontrolled |
 | onOpenChange | `((open: boolean) => void)` | no |  | Callback when open state changes |
-| ariaLabel | `string` | no |  | Legacy accessible-name prop for the trigger and the panel. A native `aria-label` wins when both are passed, and names those two rather than the wrapper; with neither, the panel is named "Popover". Deprecated: Pass the native `aria-label` attribute instead. |
+| ariaLabel | `string` | no |  | Legacy accessible-name prop for the trigger and the panel. A native `aria-label` wins when both are passed, and names those two rather than the wrapper; a trigger whose own label, `aria-label` or text is not part of it keeps its own name, and the label names the panel alone. With neither, the panel is named "Popover". Deprecated: Pass the native `aria-label` attribute instead. |
 | className | `string` | no | `''` | Additional CSS classes for the popover's root wrapper, which holds the trigger and the panel |
 
 ## Keyboard

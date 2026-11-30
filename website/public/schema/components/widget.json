@@ -6,7 +6,7 @@
   "label": "Widget",
   "slug": "widget",
   "category": "data-display",
-  "description": "A titled section for a dashboard or settings, with rows, groups, a footer, an optional fold, and a board of columns.",
+  "description": "A titled section for a dashboard or settings, with rows, groups, a footer, an optional fold, and a board that packs tiles of different heights into columns.",
   "client": false,
   "importPath": "rift-ds/components/Widget/Widget",
   "barrel": "main",
@@ -308,6 +308,11 @@
     "gzip": 2178
   },
   "alternatives": [
+    {
+      "name": "SectionTitle",
+      "when": "the heading only opens a section of the page, with no tile or rows of its own",
+      "schemaUrl": "https://rift-ds.com/schema/components/section-title.json"
+    },
     {
       "name": "Grid",
       "when": "cells of any kind should sit in equal columns and share a row’s height",

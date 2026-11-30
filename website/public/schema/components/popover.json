@@ -121,7 +121,7 @@
           "type": "string",
           "typeKind": "primitive",
           "required": false,
-          "description": "Legacy accessible-name prop for the trigger and the panel. A native `aria-label` wins when both are passed, and names those two rather than the wrapper; with neither, the panel is named \"Popover\".",
+          "description": "Legacy accessible-name prop for the trigger and the panel. A native `aria-label` wins when both are passed, and names those two rather than the wrapper; a trigger whose own label, `aria-label` or text is not part of it keeps its own name, and the label names the panel alone. With neither, the panel is named \"Popover\".",
           "deprecated": "Pass the native `aria-label` attribute instead."
         },
         {
@@ -161,6 +161,6 @@
     }
   ],
   "size": {
-    "gzip": 2909
+    "gzip": 3007
   }
 }

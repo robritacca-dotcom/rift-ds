@@ -166,6 +166,22 @@
           ]
         },
         {
+          "name": "mainId",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The id of the main region, the skip link's target.",
+          "default": "main"
+        },
+        {
+          "name": "skipLinkLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The skip link's text, the page's first stop, which jumps past the sidebar and toolbar to the content. Pass an empty string for none.",
+          "default": "Skip to content"
+        },
+        {
           "name": "className",
           "type": "string",
           "typeKind": "primitive",
@@ -245,10 +261,10 @@
   },
   "keys": {
     "by": "component",
-    "note": "The rail is AppSidebar, which carries the layout’s keys. The layout adds none of its own."
+    "note": "The rail is AppSidebar, which carries the layout’s keys. The layout adds only its skip link, a native link."
   },
   "size": {
-    "gzip": 17427
+    "gzip": 17912
   },
   "alternatives": [
     {

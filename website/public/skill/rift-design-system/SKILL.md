@@ -39,7 +39,7 @@ A screen that only follows the rules reads as a component demo. These four choic
 
 Set `data-theme="dark"` on the root element. Every semantic colour token has a light and a dark value; components never query `prefers-color-scheme` themselves.
 
-The token stylesheet defines custom properties and styles no element, so paint the page yourself or a dark theme renders dark components on a white page: set `background: var(--color-bg-page-primary)`, `color: var(--color-text-primary)` and `font-family: var(--font-family-primary)` on `body`.
+The token stylesheet defines custom properties and styles no element, so paint the page yourself or a dark theme renders dark components on a white page: set `background: var(--color-bg-page-primary)`, `color: var(--color-text-primary)` and `font-family: var(--font-family-primary)` on `body`. `rift-ds/tokens/base.css`, imported after the tokens, does that for you, so an app that imports it (as `init app` sets up) paints nothing itself.
 
 ## Theming
 

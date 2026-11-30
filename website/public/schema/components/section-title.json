@@ -74,6 +74,11 @@
   },
   "alternatives": [
     {
+      "name": "Widget",
+      "when": "the heading titles a panel of rows on a dashboard or a settings page, which Widget draws with its WidgetRow list",
+      "schemaUrl": "https://rift-ds.com/schema/components/widget.json"
+    },
+    {
       "name": "PageHeader",
       "when": "the heading is the page’s own title, with its breadcrumb and actions",
       "schemaUrl": "https://rift-ds.com/schema/components/page-header.json"

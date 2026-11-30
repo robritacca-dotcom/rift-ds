@@ -1,6 +1,6 @@
 # Widget
 
-A titled section for a dashboard or settings, with rows, groups, a footer, an optional fold, and a board of columns.
+A titled section for a dashboard or settings, with rows, groups, a footer, an optional fold, and a board that packs tiles of different heights into columns.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.42.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
@@ -14,6 +14,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.42.0. The same dat
 
 ## Alternatives
 
+- Use [Section title](https://rift-ds.com/components/section-title.md) instead when the heading only opens a section of the page, with no tile or rows of its own.
 - Use [Grid](https://rift-ds.com/components/grid.md) instead when cells of any kind should sit in equal columns and share a row’s height.
 - Use [Form section](https://rift-ds.com/components/form-section.md) instead when the section holds a form’s fields and its own save.
 - Use [Decision row](https://rift-ds.com/components/decision-row.md) instead when each row waits on a yes or a no and settles to the answer.

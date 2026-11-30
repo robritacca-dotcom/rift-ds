@@ -1,6 +1,6 @@
 # Inspector segments
 
-One-row choice between a few options for inspector panels, as native radios under a sliding selection pill.
+One-row choice for inspector panels, as native radios under a sliding pill. It fills its row: the label at one end, the choices at the other.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.42.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
@@ -11,6 +11,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.42.0. The same dat
 - Size: 1.0 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/inspector-segmented-control
 - Schema: https://rift-ds.com/schema/components/inspector-segmented-control.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
+
+## Alternatives
+
+- Use [Segmented control](https://rift-ds.com/components/segmented-control.md) instead when the choice sits on a page or in a form rather than in an inspector panel’s row.
 
 ## InspectorSegmentedControl props
 

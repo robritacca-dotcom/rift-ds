@@ -6,7 +6,7 @@
   "label": "Inspector segments",
   "slug": "inspector-segmented-control",
   "category": "inspector",
-  "description": "One-row choice between a few options for inspector panels, as native radios under a sliding selection pill.",
+  "description": "One-row choice for inspector panels, as native radios under a sliding pill. It fills its row: the label at one end, the choices at the other.",
   "client": true,
   "importPath": "rift-ds/components/Inspector/InspectorSegmentedControl",
   "barrel": "main",
@@ -105,5 +105,12 @@
   },
   "size": {
     "gzip": 955
-  }
+  },
+  "alternatives": [
+    {
+      "name": "SegmentedControl",
+      "when": "the choice sits on a page or in a form rather than in an inspector panel’s row",
+      "schemaUrl": "https://rift-ds.com/schema/components/segmented-control.json"
+    }
+  ]
 }

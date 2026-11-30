@@ -693,7 +693,7 @@ A month, a week or a day of events: pills on their days, overflow counts in the 
 
 ### Figure
 
-Images with captions, in the case-study frame, with a Do or Don't verdict for guidelines.
+Images with captions, in the case-study frame, with a Do or Don't verdict for guidelines; with a press handler, the tile of a gallery that opens a Lightbox.
 
 - Import: `import { Figure } from 'rift-ds';`
 - Rendering: server-renderable (no 'use client')
@@ -829,7 +829,7 @@ Collapsible hierarchy for files, folders, and nested structures.
 
 ### Widget
 
-A titled section for a dashboard or settings, with rows, groups, a footer, an optional fold, and a board of columns.
+A titled section for a dashboard or settings, with rows, groups, a footer, an optional fold, and a board that packs tiles of different heights into columns.
 
 - Import: `import { Widget } from 'rift-ds';`
 - Rendering: server-renderable (no 'use client')
@@ -1213,7 +1213,7 @@ Collapsible, titled run of inspector controls whose open body lets a dropdown me
 
 ### Inspector segments
 
-One-row choice between a few options for inspector panels, as native radios under a sliding selection pill.
+One-row choice for inspector panels, as native radios under a sliding pill. It fills its row: the label at one end, the choices at the other.
 
 - Import: `import { InspectorSegmentedControl } from 'rift-ds';`
 - Rendering: client component (declares 'use client')

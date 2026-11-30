@@ -219,6 +219,11 @@
   },
   "alternatives": [
     {
+      "name": "InspectorSegmentedControl",
+      "when": "the choice is one labelled row of an inspector panel, where it fills the row",
+      "schemaUrl": "https://rift-ds.com/schema/components/inspector-segmented-control.json"
+    },
+    {
       "name": "Tabs",
       "when": "the options are distinct content sections with their own panels",
       "schemaUrl": "https://rift-ds.com/schema/components/tabs.json"

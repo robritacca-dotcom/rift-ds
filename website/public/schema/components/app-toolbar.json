@@ -21,7 +21,7 @@
           "type": "MouseEventHandler<HTMLButtonElement>",
           "typeKind": "function",
           "required": false,
-          "description": "Opens the app's search, usually a CommandPalette. When given, the bar\nstarts with a search field, never narrower than a usable field, folded\nto its icon when the bar is narrow."
+          "description": "Opens the app's search, usually a CommandPalette. When given, the bar\nstarts with a search field, never narrower than a usable field, folded\nto its icon when the bar is narrow. The field is a CommandPaletteTrigger\nthe bar draws itself: pass this handler rather than seating a trigger\nof your own beside the bar, which the bar cannot fold."
         },
         {
           "name": "searchLabel",
@@ -55,7 +55,7 @@
           "type": "AppToolbarAction[]",
           "typeKind": "array",
           "required": false,
-          "description": "The icon controls at the end, borderless: notifications, a calendar,\nhelp, settings. On a narrow bar every one after the first moves into a\nMore menu, except those that open a panel or are links.",
+          "description": "The icon controls at the end, borderless: notifications, a calendar,\nhelp, settings. On a narrow bar every one after the first moves into a\nMore menu, except those that open a panel or are links, and except\nwhen only one could move, which stays in the bar.",
           "defaultExpression": "[]",
           "typeRefs": [
             "AppToolbarAction"
@@ -207,7 +207,7 @@
     "note": "Tab moves through its controls in order; each control, the More menu among them, keeps its own keys."
   },
   "size": {
-    "gzip": 19134
+    "gzip": 19288
   },
   "alternatives": [
     {

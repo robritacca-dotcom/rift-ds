@@ -25,7 +25,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.42.0. The same dat
 | label | `string` | yes |  | Accessible name for the toolbar — what a screen reader calls the group. |
 | orientation | `"horizontal" \| "vertical"` | no | `'horizontal'` | Which way the controls run. |
 | variant | `"default" \| "floating"` | no | `'default'` | `default` is an attached bar on the container fill; `floating` is the glass pill for controls hovering over content — position it with your own layout (the component never fixes itself to the viewport). |
-| children | `ReactNode` | no |  | The toolbar's controls — group unrelated clusters with `ToolbarSeparator`. |
+| children | `ReactNode` | no |  | The toolbar's controls: group unrelated clusters with `ToolbarSeparator`. Usually tertiary `IconButton`s and compact tertiary `Button`s, as in `<Toolbar aria-label="Formatting"><IconButton icon="format_bold" label="Bold" variant="tertiary" /><ToolbarSeparator /><Button label="Share" variant="tertiary" size="compact" /></Toolbar>`; a short run of plain text (a count, a zoom reading) can sit among them. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## ToolbarSeparator props

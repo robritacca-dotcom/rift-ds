@@ -385,7 +385,9 @@ export function DateRangePicker({
 
       <div className="ds-date-range-picker__months">
         {shown.map(({ year, month }, index) => (
-          <div key={`${year}-${month}`} className="ds-date-range-picker__month">
+          // Keyed by position, not by month: turning the month keeps the header,
+          // and the Previous or Next button that was pressed, mounted with its focus.
+          <div key={index} className="ds-date-range-picker__month">
             <div className={`${baseClass}__header`}>
               {index === 0 ? (
                 <button

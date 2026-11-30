@@ -178,7 +178,7 @@
       "description": "An on-page list of anchor links that tracks the reader's position, listed by hand or read from the page's headings.",
       "category": "navigation",
       "client": true,
-      "family": ["popup"],
+      "families": ["popup"],
       "pattern": "link"
     },
     {
@@ -540,7 +540,7 @@
       "description": "Swatch trigger opening a saturation area, hue and alpha sliders, and a hex field; controlled or uncontrolled.",
       "category": "forms",
       "client": true,
-      "family": ["popup"],
+      "families": ["popup"],
       "keys": { "by": "component", "note": "Opening moves focus onto the colour area, where the arrow keys move both axes, Home and End take saturation to its ends, and Escape closes the panel." }
     },
     {
@@ -561,7 +561,7 @@
       "description": "A filterable select that narrows options as the user types, with multi-select chips, grouping, and async loading.",
       "category": "forms",
       "client": true,
-      "family": ["field", "popup"],
+      "families": ["field", "popup"],
       "pattern": "combobox",
       "alternatives": [
         { "name": "Dropdown", "when": "the option list is short and static" },
@@ -612,7 +612,7 @@
       "description": "Right-click menu at the pointer with groups, sub-menus, and shortcut hints.",
       "category": "overlays",
       "client": true,
-      "family": ["popup"],
+      "families": ["popup"],
       "pattern": "menu",
       "alternatives": [
         { "name": "DropdownMenu", "when": "the menu opens from a visible trigger" }
@@ -667,7 +667,7 @@
       "description": "Date input with native picker, calendar icon, label, and validation states.",
       "category": "forms",
       "client": true,
-      "family": ["field"],
+      "families": ["field"],
       "keys": { "by": "platform", "note": "A native date input: the browser owns its keys and its picker." }
     },
     {
@@ -786,7 +786,7 @@
       "description": "Custom select dropdown with keyboard navigation, disabled options, and error states.",
       "category": "forms",
       "client": true,
-      "family": ["field", "popup"],
+      "families": ["field", "popup"],
       "pattern": "combobox",
       "alternatives": [
         { "name": "Combobox", "when": "the option list is long, searchable or server-backed" },
@@ -802,7 +802,7 @@
       "description": "Action menu opened from a trigger, with groups, sub-menus, shortcuts, radio and checkbox items, placed to stay on screen.",
       "category": "overlays",
       "client": true,
-      "family": ["popup"],
+      "families": ["popup"],
       "pattern": "menu",
       "alternatives": [
         { "name": "ContextMenu", "when": "the menu opens on the content itself" },
@@ -902,7 +902,7 @@
       "description": "A row of filter chips for narrowing a collection, each opening a popover of options, with per-filter and clear-all resets.",
       "category": "forms",
       "client": true,
-      "family": ["popup"],
+      "families": ["popup"],
       "partPatterns": [{ "pattern": "listbox", "part": "list of options" }]
     },
     {
@@ -1029,7 +1029,7 @@
       "description": "Text input with label, placeholder, icons, a prefix or suffix, a clear button, helper text, and error states.",
       "category": "forms",
       "client": true,
-      "family": ["field"],
+      "families": ["field"],
       "pattern": "textbox",
       "alternatives": [
         { "name": "Textarea", "when": "the content needs more than one line" }
@@ -1283,7 +1283,7 @@
       "description": "A model selector for chat surfaces, with per-model descriptions and an optional effort row.",
       "category": "ai",
       "client": true,
-      "family": ["popup"],
+      "families": ["popup"],
       "pattern": "combobox"
     },
     {
@@ -1302,7 +1302,7 @@
       "description": "Numeric field with increment and decrement steppers and min/max clamping.",
       "category": "forms",
       "client": true,
-      "family": ["field"],
+      "families": ["field"],
       "partPatterns": [{ "pattern": "textbox", "part": "field" }, { "pattern": "button", "part": "step buttons" }]
     },
     {
@@ -1395,7 +1395,7 @@
       "description": "Contextual overlay panel with click and hover triggers, positioned relative to its anchor.",
       "category": "overlays",
       "client": true,
-      "family": ["popup"],
+      "families": ["popup"],
       "partPatterns": [{ "pattern": "disclosure", "part": "trigger of a click popover" }]
     },
     {
@@ -1528,7 +1528,7 @@
       "description": "Dropdown's rich sibling: options preview their own heading face, body face, and key colour.",
       "category": "forms",
       "client": true,
-      "family": ["field", "popup"],
+      "families": ["field", "popup"],
       "pattern": "combobox",
       "alternatives": [
         { "name": "Dropdown", "when": "a label is enough to choose by, with an icon, a second line or a trailing value at most" }
@@ -1639,7 +1639,7 @@
       "description": "A site's sticky top bar of section pills and mega menus, folding to a drawer when the pills no longer fit or below a set breakpoint.",
       "category": "navigation",
       "client": true,
-      "family": ["popup"],
+      "families": ["popup"],
       "keys": { "by": "component", "note": "Focusing a section opens its panel, Arrow Down moves into it, and Escape closes it." }
     },
     {
@@ -1679,7 +1679,7 @@
       "description": "A numbered citation pill linking a claim to its source.",
       "category": "ai",
       "client": true,
-      "family": ["popup"],
+      "families": ["popup"],
       "partPatterns": [{ "pattern": "tooltip", "part": "source preview" }]
     },
     {
@@ -1854,7 +1854,7 @@
       "description": "Multi-value text input with entries held as removable tags.",
       "category": "forms",
       "client": true,
-      "family": ["field"],
+      "families": ["field"],
       "pattern": "textbox",
       "alternatives": [
         { "name": "Combobox", "when": "the values come from a known option list" }
@@ -1876,7 +1876,7 @@
       "description": "Multi-line text input with character counter, resize control, helper text, and error states.",
       "category": "forms",
       "client": true,
-      "family": ["field"],
+      "families": ["field"],
       "pattern": "textbox",
       "alternatives": [
         { "name": "Input", "when": "the value fits on a single line" }
@@ -1889,7 +1889,7 @@
       "description": "A circular trigger wearing the active theme's swatch, opening a menu of every theme on offer with its colour, corner and faces.",
       "category": "actions",
       "client": true,
-      "family": ["popup"],
+      "families": ["popup"],
       "pattern": "menu"
     },
     {
@@ -1942,7 +1942,7 @@
       "description": "Time-of-day field with a dropdown list of selectable times.",
       "category": "forms",
       "client": true,
-      "family": ["field", "popup"],
+      "families": ["field", "popup"],
       "pattern": "combobox"
     },
     {

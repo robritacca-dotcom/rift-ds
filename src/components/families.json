@@ -1,5 +1,5 @@
 {
-  "$comment": "The component families design.md gives a shared rule, and what each one promises. A component joins a family through `family` in src/components/registry.json; scripts/validate-component-families.mjs holds every member to every promise, and holds the membership itself to its source (the list in design.md for fields, the light-dismiss layer option for popups). A promise's key names its check in that script; its text says what the member must do.",
+  "$comment": "The component families design.md gives a shared rule, and what each one promises. A component joins a family through `families` in src/components/registry.json; scripts/validate-component-families.mjs holds every member to every promise, and holds the membership itself to its source (the list in design.md for fields, the light-dismiss layer option for popups). A promise's key names its check in that script; its text says what the member must do.",
   "families": {
     "field": {
       "label": "Fields",

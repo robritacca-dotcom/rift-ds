@@ -10,10 +10,10 @@
  * share by hand with nothing checking it: of the nine fields the spec names,
  * only Input drew the focus ring while in error, and two never announced
  * `required`. The families and what each promises are data in
- * src/components/families.json; a component joins one through `family` in
+ * src/components/families.json; a component joins one through `families` in
  * src/components/registry.json. This script checks:
  *
- *   1. The data agrees: every `family` id names a family, every family has
+ *   1. The data agrees: every `families` id names a family, every family has
  *      a member, and every promise has a check here (CHECKS) and the reverse.
  *   2. Membership matches its source, in both directions, so a new member
  *      cannot stay outside the family:
@@ -153,22 +153,22 @@ const MEMBERSHIP = {
 };
 
 const errors = [];
-const membersOf = (id) => components.filter((c) => (c.family ?? []).includes(id));
+const membersOf = (id) => components.filter((c) => (c.families ?? []).includes(id));
 
 /* 1. The data agrees. */
 for (const c of components) {
-  if (c.family === undefined) continue;
-  if (!Array.isArray(c.family) || c.family.length === 0) {
-    errors.push(`${c.name}: family must be a non-empty list of family ids, or absent`);
+  if (c.families === undefined) continue;
+  if (!Array.isArray(c.families) || c.families.length === 0) {
+    errors.push(`${c.name}: families must be a non-empty list of family ids, or absent`);
     continue;
   }
-  for (const id of c.family) {
+  for (const id of c.families) {
     if (!families[id]) errors.push(`${c.name}: family "${id}" is not a family in src/components/families.json (${Object.keys(families).join(', ')})`);
   }
 }
 const promised = new Set();
 for (const [id, family] of Object.entries(families)) {
-  if (membersOf(id).length === 0) errors.push(`family "${id}" has no member in src/components/registry.json: remove it, or add it to a component's family`);
+  if (membersOf(id).length === 0) errors.push(`family "${id}" has no member in src/components/registry.json: remove it, or add it to a component's families`);
   if (!MEMBERSHIP[id]) errors.push(`family "${id}" has no MEMBERSHIP source in scripts/validate-component-families.mjs: say where its member list comes from`);
   for (const promise of Object.keys(family.promises ?? {})) {
     promised.add(promise);
@@ -185,7 +185,7 @@ for (const id of Object.keys(families)) {
   const { names, source } = MEMBERSHIP[id]();
   const members = new Set(membersOf(id).map((c) => c.name));
   for (const name of names) {
-    if (!members.has(name)) errors.push(`${name} belongs to the "${id}" family (${source}) but its registry entry does not say so: add "${id}" to its family`);
+    if (!members.has(name)) errors.push(`${name} belongs to the "${id}" family (${source}) but its registry entry does not say so: add "${id}" to its families`);
   }
   for (const name of members) {
     if (!names.includes(name)) errors.push(`${name} names the "${id}" family in the registry, but is not in ${source}: add it there, or drop the family`);
@@ -212,7 +212,7 @@ for (const [id, family] of Object.entries(families)) {
 for (const key of EXCUSED.keys()) {
   const [name, promise] = key.split('|');
   const c = components.find((entry) => entry.name === name);
-  const owed = c && (c.family ?? []).some((id) => promise in (families[id]?.promises ?? {}));
+  const owed = c && (c.families ?? []).some((id) => promise in (families[id]?.promises ?? {}));
   if (!owed) errors.push(`"${key}" is listed in PINNED or KEPT_BY_HAND but ${name} owes no such promise: remove the entry`);
 }
 

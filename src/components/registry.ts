@@ -33,6 +33,10 @@ import keyboard from './keyboard-patterns.json';
  *               it instead. Printed on the page, in the markdown contract
  *               and the schema, and served by the MCP get_component tool.
  *
+ *   families    set where design.md gives the component a rule it shares
+ *               with others: keys of `families` in families.json, each held
+ *               by scripts/validate-component-families.mjs.
+ *
  * `docOnlyHelpers` names the internal documentation helpers that are
  * deliberately excluded from the public count. `deprecatedAliases` names a
  * renamed component's old name and what replaced it: the old folder keeps
@@ -76,9 +80,9 @@ export interface ComponentMeta {
    */
   alternatives?: { name: string; when: string }[];
   /**
-   * The families the component belongs to: keys of `families` in `families.json` beside the registry. A family is a rule design.md gives several components at once (every field draws the focus ring in error), and `scripts/validate-component-families.mjs` holds each member to it.
+   * The families the component belongs to: keys of `families` in `families.json` beside the registry. A family is a rule design.md gives several components at once (every field draws the focus ring in error), and `scripts/validate-component-families.mjs` holds each member to it. The ids are the library's own grouping for its build checks and carry no published meaning.
    */
-  family?: string[];
+  families?: string[];
 }
 
 /** One row of a keyboard pattern: the keys, and what pressing them does. */

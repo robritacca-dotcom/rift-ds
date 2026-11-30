@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.43.0. The same dat
 - Import: `import { ThreadPanel } from 'rift-ds';`
 - Deep import: `import { ThreadPanel } from 'rift-ds/components/ThreadPanel/ThreadPanel';`
 - Rendering: server-renderable (no 'use client')
-- Size: 14.9 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 15.0 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/thread-panel
 - Schema: https://rift-ds.com/schema/components/thread-panel.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

@@ -1312,6 +1312,18 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
     );
     const updateFilter = (next: Filter) => setFilters(filters.map((f) => (f.id === next.id ? next : f)));
     const removeFilter = (id: string) => setFilters(filters.filter((f) => f.id !== id));
+    /* Removing a chip unmounts the button that had focus, so focus moves to
+       the chip that takes its place (or the one before it), else the bar's
+       search, else the bar itself: the same parking clearing a selection does. */
+    const removeChip = (id: string, index: number) => {
+      removeFilter(id);
+      requestAnimationFrame(() => {
+        const root = rootRef.current;
+        const removes = [...(root?.querySelectorAll<HTMLElement>('[data-chip]:not(.ds-table-toolbar__chip--overflow) > button') ?? [])];
+        const field = root?.querySelector<HTMLElement>('.ds-table-toolbar__search input');
+        (removes[index] ?? removes[index - 1] ?? field ?? root)?.focus();
+      });
+    };
 
     /* The bar's panels are menus in all but name, so they are drawn on
        DropdownMenu's own surface and measures: a heading per section, a
@@ -1440,7 +1452,7 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
             size={size}
             tooltip={false}
             label={filterLabels.remove(text)}
-            onClick={() => removeFilter(filter.id)}
+            onClick={() => removeChip(filter.id, index)}
           />
         </span>
       );

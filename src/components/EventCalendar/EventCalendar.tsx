@@ -791,32 +791,36 @@ export const EventCalendar = React.forwardRef<HTMLDivElement, EventCalendarProps
                     );
                   })}
 
-                  {!isWeek && expandedDays.includes(dateStr) && dayEvents.length > maxEventsPerDay && (
-                    <button type="button" className={`${baseClass}__more`} onClick={() => toggleDay(dateStr)} aria-expanded="true">
-                      {showLessLabel}
-                    </button>
-                  )}
-                  {overflow > 0 &&
-                    (onDateClick ? (
-                      <button
-                        type="button"
-                        className={`${baseClass}__more`}
-                        onClick={() => onDateClick(dateStr)}
-                        aria-label={overflowLabel(overflow, date)}
-                      >
-                        {moreLabel(overflow)}
-                      </button>
-                    ) : (
+                  {/* One button for both states, so the press that expands or
+                      collapses a day keeps its focus: two separate elements
+                      would unmount the one that was pressed. */}
+                  {(() => {
+                    const expanded = !isWeek && expandedDays.includes(dateStr) && dayEvents.length > maxEventsPerDay;
+                    if (overflow > 0 && onDateClick) {
+                      return (
+                        <button
+                          type="button"
+                          className={`${baseClass}__more`}
+                          onClick={() => onDateClick(dateStr)}
+                          aria-label={overflowLabel(overflow, date)}
+                        >
+                          {moreLabel(overflow)}
+                        </button>
+                      );
+                    }
+                    if (!expanded && overflow <= 0) return null;
+                    return (
                       <button
                         type="button"
                         className={`${baseClass}__more`}
                         onClick={() => toggleDay(dateStr)}
-                        aria-expanded="false"
-                        aria-label={overflowLabel(overflow, date)}
+                        aria-expanded={expanded}
+                        aria-label={expanded ? undefined : overflowLabel(overflow, date)}
                       >
-                        {moreLabel(overflow)}
+                        {expanded ? showLessLabel : moreLabel(overflow)}
                       </button>
-                    ))}
+                    );
+                  })()}
                 </div>
               </div>
             );

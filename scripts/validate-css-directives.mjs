@@ -62,6 +62,12 @@ export const CATEGORIES = new Set([
   // a dot against a line box) rather than spacing content.
   // scripts/validate-raw-values.mjs is what requires it.
   'spacing',
+  // An element that drops the browser's focus outline and draws no
+  // indicator of its own: one that is never a tab stop (a panel script
+  // focuses), or a bare text run whose wrapper shows the focus. The reason
+  // names what shows it. scripts/validate-focus-outlines.mjs is what
+  // requires it.
+  'focus',
 ]);
 
 /** Recursively collect .css files under a repo-relative directory. */

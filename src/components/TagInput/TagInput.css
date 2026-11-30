@@ -109,6 +109,7 @@
   flex: 1;
   min-width: 0;
   border: none;
+  /* ds-allow(focus): a bare text run: .ds-taginput__shell draws the active border through :focus-within */
   outline: none;
   background-color: transparent;
   padding: 0;
@@ -132,6 +133,13 @@
 .ds-taginput--error .ds-taginput__shell:hover:not(:focus-within),
 .ds-taginput--error .ds-taginput__shell:focus-within {
   border-color: var(--color-status-error-border);
+}
+
+/* The border is the error's already, so it cannot also say "you are here":
+   a field in error takes the system ring while it holds the focus. */
+.ds-taginput--error .ds-taginput__shell:has(input:focus-visible) {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: 2px;
 }
 
 /* ============================================

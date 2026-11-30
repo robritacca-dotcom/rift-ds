@@ -360,6 +360,7 @@
   font-weight: var(--font-paragraph-sm-weight);
   line-height: var(--font-paragraph-sm-line-height);
   color: var(--color-text-primary);
+  /* ds-allow(focus): exists only while it is being edited, and wears the action-colour border the whole time */
   outline: none;
 }
 

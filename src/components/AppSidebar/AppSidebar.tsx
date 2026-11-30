@@ -1271,6 +1271,9 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                       ]
                         .filter(Boolean)
                         .join(' ')}
+                      // A closed list is collapsed to no height, not removed: inert keeps
+                      // its buttons out of the tab order while nobody can see them.
+                      inert={!(isOpen && isExpanded) || undefined}
                     >
                       {item.children!.map((sub) => {
                         const subHasChildren = Boolean(sub.children?.length);

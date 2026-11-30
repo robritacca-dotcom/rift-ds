@@ -503,6 +503,7 @@
   width: 100%;
   padding: 0;
   border: none;
+  /* ds-allow(focus): a bare text run: the .ds-composer shell draws the focus treatment through :focus-within */
   outline: none;
   background-color: transparent;
   resize: none;

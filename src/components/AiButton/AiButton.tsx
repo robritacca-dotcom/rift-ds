@@ -367,7 +367,7 @@ export const AiButton = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, 
     const iconClass = `${baseClass}__icon`;
     const restingIcon =
       typeof icon === 'string' ? (
-        <span className={`${iconClass}-glyph material-symbols-rounded ${mirrorClass(icon)}`}>{icon}</span>
+        <span className={`${iconClass}-glyph material-symbols-rounded ${mirrorClass(icon)}`} aria-hidden="true">{icon}</span>
       ) : (
         icon
       );

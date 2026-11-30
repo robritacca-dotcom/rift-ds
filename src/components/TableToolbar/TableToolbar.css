@@ -19,6 +19,7 @@
 }
 
 .ds-table-toolbar:focus {
+  /* ds-allow(focus): never a tab stop: script parks focus on the bar (tabindex -1) when the control that held it leaves */
   outline: none;
 }
 

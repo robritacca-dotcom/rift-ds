@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef } from 'react';
+import { focusQuietly } from './quietFocus';
 
 /**
  * The dismissal layer stack — the single owner of the document-level Escape
@@ -31,6 +32,13 @@ import { useCallback, useEffect, useRef } from 'react';
  *   `ownsPress()` tells the modal so, and it keeps itself open. Without it, a
  *   press on the backdrop closed the open menu at pointerdown and then the
  *   Dialog on click, two layers for one press.
+ *
+ * - **Focus goes back to the opener.** A popup that closes while focus is
+ *   inside it would drop focus to the page, and the next Tab would start
+ *   from the top. A layer that names its opener (`returnFocus`) has focus
+ *   handed back to it, quietly, when the stack dismisses the layer while
+ *   focus is inside its elements. A modal does not need it: the focus scope
+ *   restores focus when it closes.
  *
  * Exactly two document listeners exist while any layer is open, and none
  * while the stack is empty. Registration order is stack order: overlays open
@@ -67,6 +75,15 @@ type LayerOptions = {
    * from closing it. Escape still reaches it first while it is on top.
    */
   passive?: boolean;
+  /**
+   * The control that opened this layer, for a non-modal popup that takes
+   * focus inside itself. When the stack dismisses the layer (Escape, or an
+   * outside press) while focus is inside `getElements()` and not already on
+   * the opener, focus is handed to it before `onDismiss` runs, quietly, so a
+   * Tooltip on the opener stays down. An outside press that lands on
+   * something focusable still moves focus there afterwards, as any press does.
+   */
+  returnFocus?: () => HTMLElement | null | undefined;
 };
 
 export type LayerHandle = {
@@ -87,6 +104,17 @@ let pressOwner: Layer | null = null;
 
 const contains = (layer: Layer, target: Node) =>
   (layer.optionsRef.current.getElements?.() ?? []).some((el) => el?.contains(target));
+
+/** Dismiss a layer on the stack's behalf, handing focus back to its opener first when it names one and holds the focus. */
+const dismiss = (layer: Layer) => {
+  const options = layer.optionsRef.current;
+  const opener = options.returnFocus?.();
+  const focused = document.activeElement;
+  if (opener && focused && focused !== document.body && !opener.contains(focused) && contains(layer, focused)) {
+    focusQuietly(opener);
+  }
+  options.onDismiss?.();
+};
 
 /**
  * Whether `node` sits inside an open layer that names its elements: a
@@ -116,7 +144,7 @@ export const handleLayerEscape = (event: KeyboardEvent) => {
   // layers beneath it must not receive it either.
   event.preventDefault();
   if (options.dismissOnEscape === false) return;
-  options.onDismiss?.();
+  dismiss(top);
 };
 
 const handlePointerDown = (event: PointerEvent) => {
@@ -128,7 +156,7 @@ const handlePointerDown = (event: PointerEvent) => {
     const options = layer.optionsRef.current;
     if (options.passive) continue;
     if (!options.dismissOnOutsidePress || contains(layer, target)) break;
-    options.onDismiss?.();
+    dismiss(layer);
   }
 };
 

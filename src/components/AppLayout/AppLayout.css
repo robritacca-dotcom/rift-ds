@@ -23,6 +23,7 @@
 /* The skip link lands here: the region takes the focus without a ring of
    its own around the whole page. */
 .ds-app-layout__main:focus {
+  /* ds-allow(focus): never a tab stop: the skip link lands here, and a ring round the whole page would mark nothing */
   outline: none;
 }
 

@@ -73,6 +73,29 @@ export const Keyboard: Story = {
   },
 };
 
+/**
+ * Focus that moved into the panel comes back out: Escape with a control in
+ * the panel focused hands focus to the trigger, never to the page. The layer
+ * stack does it (`returnFocus` in `src/behaviors/useLayer.ts`).
+ */
+export const FocusReturn: Story = {
+  args: {
+    ...Default.args,
+    content: <button type="button">Inside</button>,
+  },
+  play: async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: 'Click me' });
+    await userEvent.click(trigger);
+    const inside = await screen.findByRole('button', { name: 'Inside' });
+    await waitFor(() => expect(inside).toBeVisible());
+    inside.focus();
+    await expect(inside).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+    await expect(trigger).toHaveFocus();
+  },
+};
+
 export const HoverTrigger: Story = {
   args: {
     trigger: 'hover',

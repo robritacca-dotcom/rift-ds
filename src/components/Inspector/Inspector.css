@@ -241,6 +241,7 @@
   min-width: 0;
   padding: 0;
   border: none;
+  /* ds-allow(focus): a bare text run: .ds-inspector-input draws the ring through :focus-within */
   outline: none;
   background: transparent;
   font: inherit;
@@ -284,6 +285,7 @@
 
 /* Focus rings the segment, not the whole bar. */
 .ds-inspector-segmented-control:has(:focus-visible) {
+  /* ds-allow(focus): the focused segment draws the ring, so the bar around it does not draw a second */
   outline: none;
 }
 

@@ -1,0 +1,21 @@
+{
+  "$comment": "The component families design.md gives a shared rule, and what each one promises. A component joins a family through `family` in src/components/registry.json; scripts/validate-component-families.mjs holds every member to every promise, and holds the membership itself to its source (the list in design.md for fields, the light-dismiss layer option for popups). A promise's key names its check in that script; its text says what the member must do.",
+  "families": {
+    "field": {
+      "label": "Fields",
+      "spec": "design.md, Input / Textarea",
+      "promises": {
+        "error-focus-ring": "A field in error keeps its error border while focused, so it also takes the system ring there: an outline in the action colour, under the error modifier and a focus selector.",
+        "required-announced": "A required field says so to assistive technology: `aria-required` on the element that carries the role, or the native `required` attribute on a native control."
+      }
+    },
+    "popup": {
+      "label": "Non-modal popups",
+      "spec": "design.md, Overlay behaviors are shared",
+      "promises": {
+        "light-dismiss": "The popup registers on the layer stack through `useLayer` with `dismissOnOutsidePress` and the elements that count as inside, and listens for no document key or press of its own.",
+        "focus-return": "A popup dismissed while focus is inside it hands focus back to its opener, never to the page: it names the opener to the stack (`returnFocus`), or its focus never leaves the opener (`aria-activedescendant`)."
+      }
+    }
+  }
+}

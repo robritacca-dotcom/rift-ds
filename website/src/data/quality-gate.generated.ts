@@ -184,6 +184,10 @@ export const QUALITY_GATE: QualityGateGroup[] = [
         "text": "Every component says who owns its keys: a pattern whose rows the contract story presses, keys of its own that its own stories press, the platform, or nothing to focus."
       },
       {
+        "name": "validate-component-families",
+        "text": "Every member of a component family keeps what the family promises: a field draws the focus ring in error and announces required, a popup dismisses through the layer stack and hands focus back to its opener."
+      },
+      {
         "name": "validate-website-surfaces",
         "text": "Every component has its site page, preview, design.md spec and nav entries."
       },
@@ -257,6 +261,10 @@ export const QUALITY_GATE: QualityGateGroup[] = [
       {
         "name": "validate-visible-text",
         "text": "No literal English text on screen; each string is a prop."
+      },
+      {
+        "name": "validate-icon-speech",
+        "text": "Every icon drawn from the icon font is hidden from speech, or is a control that carries its own name."
       },
       {
         "name": "validate-locale-formatting",
@@ -339,7 +347,7 @@ export const QUALITY_GATE: QualityGateGroup[] = [
       },
       {
         "name": "validate-theme-presets",
-        "text": "Every preset sets every lever and passes the contrast gate, and the six pixel inks sit inside one contrast band on the dark page, or are pinned with a reason."
+        "text": "Every preset sets every lever and passes the contrast gate, the focus ring included, and the six pixel inks sit inside one contrast band on the dark page, or are pinned with a reason."
       },
       {
         "name": "validate-token-usage",
@@ -360,6 +368,10 @@ export const QUALITY_GATE: QualityGateGroup[] = [
       {
         "name": "validate-logical-properties",
         "text": "Package CSS uses logical properties, so layout follows the reading direction."
+      },
+      {
+        "name": "validate-focus-outlines",
+        "text": "An element that drops the browser's focus outline draws an indicator of its own, or says in place what shows its focus."
       },
       {
         "name": "validate-design-counts",

@@ -730,6 +730,7 @@ button.ds-attachment-group__single:focus-visible {
   background-color: var(--color-bg-page-primary);
   box-shadow: var(--shadow-modal);
   overflow: hidden;
+  /* ds-allow(focus): never a tab stop: script moves focus here (tabindex -1) and the controls inside show their own */
   outline: none;
   transform: scale(0.96);
   transition: transform var(--motion-duration-base) var(--motion-ease-standard);

@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.43.1",
+      "date": "2026-11-30",
+      "title": "Launch hardening: focus that shows and stays, and inputs that no longer throw",
+      "body": [
+        "A second round of apps built from the published package, and an audit of the package’s own code, drove this release. Slider shows the focus ring on its thumb, and Textarea, DateInput, NumberInput, Dropdown, Combobox, TagInput, RichDropdown and TimePicker take it while focused in error, as Input does. Dropdown and RadioGroup announce required, an ErrorSummary link lands on an option of a choice group, and AppSidebar no longer reads its icon names aloud.",
+        "Focus stays where the reader left it. Popover hands it back to its opener, a dialog whose opener was disabled returns it to the nearest control, DateRangePicker’s month buttons and EventCalendar’s “more” keep it, and removing a TableToolbar filter chip moves it to the next one. A DataTable stacked on a phone and a closed AppSidebar section no longer leave tab stops nobody can see.",
+        "Components no longer throw on values an app can pass. A date that is not `YYYY-MM-DD` reads as no date in DatePicker and DateRangePicker, so pass the padded form. CurrencyInput takes an empty string as no amount, and a DataTable currency cell that is not a finite number prints instead of taking the table down. `npx rift-ds init` refuses a flag it does not know, adds a block named after `--app`, and gives up on a connection that never answers."
+      ]
+    },
+    {
       "version": "1.43.0",
       "date": "2026-11-30",
       "title": "Pre-launch check fixes and a skip link in the app shell",

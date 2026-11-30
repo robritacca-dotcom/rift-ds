@@ -151,8 +151,14 @@ const CHARS_PER_TOKEN = 2.85;
  * page and its spec, split out so the chat's rail can be an AppSidebar)
  * took the corpus about 70 tokens over from a few tokens of headroom. A new
  * component is the ordinary-growth case, and no section doubled.
+ *
+ * Raised to 172K on 2026-11-30, when the 1.43.1 release entry and the
+ * focus-contract sentences in design.md and the accessibility page took it
+ * about 460 tokens over. Ordinary growth again, but the Releases section is
+ * the one that grows with every publish (about 20K by then): condensing its
+ * older entries is the trim to make before this number moves again.
  */
-const TOKEN_BUDGET = 170_000;
+const TOKEN_BUDGET = 172_000;
 
 /** Normalize CRLF so Windows checkouts generate byte-identical output to CI. */
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');

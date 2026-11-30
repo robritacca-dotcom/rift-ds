@@ -43,7 +43,11 @@ const setTheme = (value: "light" | "dark" | "system") => {
         : "light"
       : value;
   root.setAttribute("data-theme", resolved);
-  localStorage.setItem("theme", value);
+  try {
+    localStorage.setItem("theme", value);
+  } catch {
+    // Storage is blocked: the mode holds for this page, and the palette still closes.
+  }
 };
 
 /**

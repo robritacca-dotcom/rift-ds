@@ -47,6 +47,14 @@ describe("listComponents", () => {
 });
 
 describe("lookupComponent", () => {
+  it("answers a name far too long to be one without measuring it against every component", () => {
+    const started = performance.now();
+    const miss = lookupComponent("x".repeat(500_000)) as { error?: string; didYouMean?: string[] };
+    expect(miss.error).toBeTruthy();
+    expect(miss.didYouMean).toBeUndefined();
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
   it("defines every type a prop names, nested ones included", () => {
     const plan = lookupComponent("AgentPlan");
     expect("types" in plan && plan.types).toHaveProperty("AgentPlanStep");

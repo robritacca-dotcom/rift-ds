@@ -187,6 +187,11 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/* The page stays hidden until the script below marks the theme
+            ready, so without JavaScript nothing would ever show it. */}
+        <noscript>
+          <style>{"html{visibility:visible!important}"}</style>
+        </noscript>
         {/* The theme presets' faces load through the preset stylesheets
             themselves: each generated sheet carries self-hosted @font-face
             blocks for exactly the families its preset declares

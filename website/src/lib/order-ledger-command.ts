@@ -22,7 +22,8 @@ export async function askOrderLedger({ text, view, signal }: TableToolbarCommand
     body: JSON.stringify({ text, view }),
     signal,
   });
-  const body = await response.json();
-  if (!response.ok) throw new Error(body.error);
+  // A platform error page is not JSON; an empty message lets the toolbar say its own.
+  const body = await response.json().catch(() => null);
+  if (!response.ok || !body) throw new Error(body?.error ?? "");
   return body as { view: TableToolbarCommandRequest["view"]; message: string; trace: OrderLedgerTrace };
 }

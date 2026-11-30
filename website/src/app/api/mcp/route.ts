@@ -82,7 +82,7 @@ const handler = createMcpHandler(
           `an id or label in any case. Use get_component for a component's full prop API.`,
         inputSchema: z.object({
           category: z
-            .string()
+            .string().max(100)
             .optional()
             .describe("A category id or label, e.g. ai or Data display; widget lists the widgets"),
           fields: z
@@ -108,11 +108,11 @@ const handler = createMcpHandler(
           "nearest names.",
         inputSchema: z.object({
           name: z
-            .string()
+            .string().max(100)
             .min(1)
             .describe("Component name, label or docs slug, e.g. Button or agent-plan"),
           export: z
-            .string()
+            .string().max(100)
             .optional()
             .describe("One exported component of the module, e.g. ChatLauncher, to fetch alone with only the types it needs"),
         }),
@@ -133,11 +133,11 @@ const handler = createMcpHandler(
           `Guidance lives on ${SITE_URL}/foundations.`,
         inputSchema: z.object({
           category: z
-            .string()
+            .string().max(100)
             .optional()
             .describe("A token category to filter by, e.g. colour (or color) or motion"),
           theme: z
-            .string()
+            .string().max(100)
             .optional()
             .describe("A theme id or display name, in any case (mono or Smoke), to resolve the tokens in; the response without one lists every id with its name"),
           mode: z

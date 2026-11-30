@@ -334,7 +334,8 @@ const handler = createChatHandler({
   maxModelCalls: 5,
   maxTokens: 2000,
   effort: "low",
-  limits: { maxMessageChars: 500 },
+  /* The body carries the page's edits in its path, which the context reads up to two million characters of. */
+  limits: { maxMessageChars: 500, maxBodyChars: 2_200_000 },
   guardrails: { ...guardrails, onExchange: undefined },
   copy: {
     disabled: "This assistant is switched off at the moment. Describe, above the table, may still work.",

@@ -135,7 +135,8 @@ function editDistance(a: string, b: string): number {
 function nearestNames(wanted: string): string[] {
   const fold = (value: string) => value.toLowerCase().replace(/[\s_-]+/g, "");
   const target = fold(wanted);
-  if (target.length < 2) return [];
+  // No name is this long, and the distance below costs its length times every key's.
+  if (target.length < 2 || target.length > 60) return [];
   const limit = Math.max(2, Math.floor(target.length / 3));
   const scored = componentApi
     .map((entry) => {

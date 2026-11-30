@@ -18,6 +18,7 @@ import type { TableView } from '../../../../../src/components/DataTable/views';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 const MODEL = 'claude-sonnet-5-5';
 const MAX_TURNS = 6;
@@ -25,7 +26,8 @@ const MAX_TURNS = 6;
 const MAX_LOOKUP_TURNS = 3;
 const MAX_TEXT_CHARS = 300;
 const MAX_BODY_CHARS = 16 * 1024;
-const client = new Anthropic();
+/* Up to six calls in a row share the function's minute, so one slow call must not take it all. */
+const client = new Anthropic({ timeout: 25_000, maxRetries: 1 });
 
 const ANSWER_SCHEMA = {
   type: 'object',
@@ -118,24 +120,31 @@ export async function POST(request: Request) {
 
       const textBlock = response.content.find((block) => block.type === 'text');
       if (!textBlock || textBlock.type !== 'text') return Response.json({ error: 'The model gave no answer. The table has not changed.' }, { status: 502 });
-      const answer = JSON.parse(textBlock.text) as Answer;
+      let answer: Answer;
+      try {
+        answer = JSON.parse(textBlock.text) as Answer;
+      } catch {
+        return Response.json({ error: 'The model gave no answer. The table has not changed.' }, { status: 502 });
+      }
       const problems = viewProblems(answer.view);
       if (problems.length) {
         steps.push('corrected its own filters');
         messages.push({ role: 'user', content: `That setup can't be applied: ${problems.join(' ')} Answer again.` });
         continue;
       }
-      const applied = nextView(view, answer.view);
+      /* The view came from the browser unchecked: one with filters that are not filters throws here, and that is the request's fault. */
+      let applied: ReturnType<typeof nextView>;
+      let matching: number;
+      try {
+        applied = nextView(view, answer.view);
+        matching = matchingRows(applied.filters ?? []).length;
+      } catch {
+        return Response.json({ error: 'That request could not be read.' }, { status: 400 });
+      }
       return Response.json({
         view: applied,
         message: answer.message,
-        trace: {
-          steps,
-          turns: turn + 1,
-          ms: Date.now() - started,
-          usage,
-          matching: matchingRows(applied.filters ?? []).length,
-        },
+        trace: { steps, turns: turn + 1, ms: Date.now() - started, usage, matching },
       });
     }
     return Response.json({ error: 'That took too many steps. The table has not changed.' }, { status: 502 });

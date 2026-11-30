@@ -188,6 +188,9 @@ export interface ChatLimits {
   maxTracePoints: number;
 }
 
+/** How much of a refused request's question its log line keeps. */
+const NOTICE_QUESTION_CHARS = 300;
+
 export const DEFAULT_CHAT_LIMITS: ChatLimits = {
   maxTurns: 10,
   maxMessageChars: 4000,
@@ -354,6 +357,10 @@ function parseBody(
     }
     if (typeof content !== 'string') {
       return { ok: false, status: 400, reason: 'content must be a string' };
+    }
+    // Every user turn was once the latest, so one over the cap was never typed into this chat.
+    if (role === 'user' && content.length > limits.maxMessageChars && entry !== messages[messages.length - 1]) {
+      return { ok: false, status: 413, reason: 'conversation is too large' };
     }
     if (content.trim()) parsed.push({ role, content });
   }
@@ -533,7 +540,8 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
       // people were asking when they did, is exactly what tunes the caps.
       const logged = log({
         id: exchangeId,
-        question,
+        // Cut short: a refused request is the one a loop repeats, and its log must stay small.
+        question: question.slice(0, NOTICE_QUESTION_CHARS),
         answer: verdict.notice,
         path: parsed.path,
         latencyMs: Date.now() - startedAt,

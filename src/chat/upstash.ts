@@ -240,6 +240,22 @@ export function createUpstashGuardrails(options: UpstashGuardrailsOptions = {}):
     }
   };
 
+  /* Follow-ups and starters spend from the same daily budget the chat does,
+     so once it is gone they stop too: a loop on the cheap route must not be
+     able to keep billing after the breaker has paused everything else. */
+  const followupsLimit = perVisitorLimit('followups', followupsPerMinute);
+  const checkFollowups = async (request: Request): Promise<boolean> => {
+    if (!(await followupsLimit(request))) return false;
+    const instance = getRedis();
+    if (!instance) return true;
+    try {
+      return ((await instance.get<number>(spendKey())) ?? 0) < dailySpendCapTenths;
+    } catch (error) {
+      console.error('[chat] followups budget check failed, allowing:', error);
+      return true;
+    }
+  };
+
   const onFeedback = async (id: string, verdict: ChatFeedbackVerdict, visitor: string): Promise<void> => {
     const instance = getRedis();
     if (!instance) return;
@@ -257,7 +273,7 @@ export function createUpstashGuardrails(options: UpstashGuardrailsOptions = {}):
     visitorKey,
     onUsage,
     onExchange,
-    checkFollowups: perVisitorLimit('followups', followupsPerMinute),
+    checkFollowups,
     checkFeedback: perVisitorLimit('feedback', feedbackPerMinute),
     onFeedback,
   };

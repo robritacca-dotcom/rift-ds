@@ -47,9 +47,19 @@ function GetStartedSplitButton({ onNavigate }: GetStartedSplitProps) {
 
   const copyAgentsMd = async () => {
     try {
-      const response = await fetch(AGENTS_MD_URL);
-      if (!response.ok) throw new Error(`fetch failed: ${response.status}`);
-      await navigator.clipboard.writeText(await response.text());
+      const text = fetch(AGENTS_MD_URL).then((response) => {
+        if (!response.ok) throw new Error(`fetch failed: ${response.status}`);
+        return response.text();
+      });
+      /* Safari refuses a clipboard write that starts after an await, so the
+         write begins inside the click and is handed the text as a promise. */
+      if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+        await navigator.clipboard.write([
+          new ClipboardItem({ "text/plain": text.then((value) => new Blob([value], { type: "text/plain" })) }),
+        ]);
+      } else {
+        await navigator.clipboard.writeText(await text);
+      }
       trackEvent(SITE_EVENTS.copyAgentStarter, { surface: "header", delivery: "copy" });
       toast({
         variant: "positive",

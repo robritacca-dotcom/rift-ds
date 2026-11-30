@@ -47,10 +47,11 @@ export async function GET() {
       );
     }
 
-    return NextResponse.json({
-      total: data.total.lastYear,
-      days: data.contributions,
-    });
+    return NextResponse.json(
+      { total: data.total.lastYear, days: data.contributions },
+      // The upstream read is cached for six hours; let the CDN hold the answer as long.
+      { headers: { "Cache-Control": "public, s-maxage=21600, stale-while-revalidate=86400" } }
+    );
   } catch {
     return NextResponse.json(
       { error: "Failed to fetch contributions" },

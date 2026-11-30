@@ -11,7 +11,7 @@ import styles from "./page.module.css";
 // (see website/src/data/dependency-graph.ts).
 export default function GraphPage() {
   return (
-    <main className={styles.page}>
+    <main id="main-content" className={styles.page}>
       {/* The stage has no visible title; this names the page for screen
           readers and search. */}
       <h1 className={styles.visuallyHidden}>System graph</h1>

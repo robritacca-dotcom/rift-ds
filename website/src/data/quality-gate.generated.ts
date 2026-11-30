@@ -185,7 +185,7 @@ export const QUALITY_GATE: QualityGateGroup[] = [
       },
       {
         "name": "validate-component-families",
-        "text": "Every member of a component family keeps what the family promises: a field draws the focus ring in error and announces required, a popup dismisses through the layer stack."
+        "text": "Every member of a component family keeps what the family promises: a field draws the focus ring in error and announces required, a popup dismisses through the layer stack and hands focus back to its opener."
       },
       {
         "name": "validate-website-surfaces",

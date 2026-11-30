@@ -13,7 +13,8 @@
       "label": "Non-modal popups",
       "spec": "design.md, Overlay behaviors are shared",
       "promises": {
-        "light-dismiss": "The popup registers on the layer stack through `useLayer` with `dismissOnOutsidePress` and the elements that count as inside, and listens for no document key or press of its own."
+        "light-dismiss": "The popup registers on the layer stack through `useLayer` with `dismissOnOutsidePress` and the elements that count as inside, and listens for no document key or press of its own.",
+        "focus-return": "A popup dismissed while focus is inside it hands focus back to its opener, never to the page: it names the opener to the stack (`returnFocus`), or its focus never leaves the opener (`aria-activedescendant`)."
       }
     }
   }

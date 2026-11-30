@@ -3,7 +3,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useLayer } from '../../behaviors/useLayer';
 import { useAnchoredPosition } from '../../behaviors/useAnchoredPosition';
-import { focusQuietly } from '../../behaviors/quietFocus';
 import { MOTION_HOVER_HIDE_DELAY_MS } from '../../tokens/motion';
 import './Popover.css';
 
@@ -141,18 +140,16 @@ export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
 
     useLayer({
       open: isOpen,
-      onDismiss: () => {
-        /* Focus inside the panel would fall to the page when it closes: hand it back to the control that opened it. */
-        if (panelRef.current?.contains(document.activeElement)) {
-          const opener = triggerRef.current?.querySelector<HTMLElement>(
-            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-          );
-          if (opener) focusQuietly(opener);
-        }
-        setOpen(false);
-      },
+      onDismiss: () => setOpen(false),
       dismissOnOutsidePress: trigger === 'click',
       getElements: () => [containerRef.current],
+      /* Focus inside the panel would fall to the page when it closes: the stack hands it back to the control that opened it. */
+      returnFocus: () =>
+        triggerRef.current?.contains(document.activeElement)
+          ? null
+          : triggerRef.current?.querySelector<HTMLElement>(
+              'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+            ),
     });
 
     const handleClick = () => {

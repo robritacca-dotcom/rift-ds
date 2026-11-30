@@ -171,7 +171,7 @@ export function DocsShell({ currentHref, breadcrumb, children }: DocsShellProps)
           brand={PRODUCT_NAME}
           description="Components and guides for building the Acme app."
           columns={FOOTER_COLUMNS}
-          legal={`© ${new Date().getFullYear()} ${PRODUCT_NAME}.`}
+          legal={`© ${PRODUCT_NAME}.`}
         />
       }
     >

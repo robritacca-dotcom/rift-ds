@@ -888,6 +888,8 @@ export function ChatWidget({
      takes the conversation's room, not the history's, so the rail stays. */
   const trailingUp = artifactInline || (Boolean(renderAside) && asideOpen && asideWide);
   const threadsInline = threadsWide && !(trailingUp && !asideRoomy);
+  const railNamesChat =
+    builtInThreads && threadsInline && (threadsProps?.logoText ?? title) === title;
 
   /* The room the artifact seat has before the conversation drops under its
      floor: the row less the history rail, the conversation's floor and the
@@ -1217,7 +1219,11 @@ export function ChatWidget({
                 />
               )}
               {typeof logo === 'string' ? <img src={logo} alt="" width={20} height={20} /> : logo}
-              <span className="ds-chat-widget__brand-name">{title}</span>
+              {/* A rail seated beside the header is the chat's brand row,
+                  its mark at the top whether expanded or folded to icons,
+                  so the header does not name the chat a second time; the
+                  name returns when the rail gives way to the drawer. */}
+              {!railNamesChat && <span className="ds-chat-widget__brand-name">{title}</span>}
             </span>
           }
           actions={

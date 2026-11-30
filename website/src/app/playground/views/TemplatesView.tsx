@@ -110,7 +110,12 @@ export default function TemplatesView({
     const frameRoot = doc.documentElement;
 
     const theme = root.getAttribute("data-theme") ?? "dark";
-    frameRoot.setAttribute("data-theme", theme);
+    if (frameRoot.getAttribute("data-theme") !== theme) frameRoot.setAttribute("data-theme", theme);
+    /* The setting too, so the template's own Mode menu names the pick the
+       playground's bar made. */
+    const setting = root.getAttribute("data-theme-setting");
+    if (setting && frameRoot.getAttribute("data-theme-setting") !== setting)
+      frameRoot.setAttribute("data-theme-setting", setting);
     /* The playground suspends data-brand while it is mounted (its levers
        edit the raw token layer), so the frame's stored pick goes too. */
     const brand = root.getAttribute("data-brand");
@@ -210,6 +215,31 @@ export default function TemplatesView({
     });
     return () => observer.disconnect();
   }, [sync]);
+
+  /* The template's own Mode menu flips the frame's document, not this one,
+     while the levers' inline properties are computed for this page's mode:
+     left alone, the frame would wear light surfaces under dark overrides.
+     So a flip made inside the frame is handed up to the playground's root,
+     which recomputes the levers and syncs the frame back in one mode. */
+  const frameThemeObserver = useRef<MutationObserver | null>(null);
+  const watchFrameTheme = useCallback(() => {
+    frameThemeObserver.current?.disconnect();
+    const frameRoot = frameRef.current?.contentDocument?.documentElement;
+    if (!frameRoot) return;
+    const observer = new MutationObserver(() => {
+      const root = document.documentElement;
+      for (const name of ["data-theme-setting", "data-theme"]) {
+        const value = frameRoot.getAttribute(name);
+        if (value && root.getAttribute(name) !== value) root.setAttribute(name, value);
+      }
+    });
+    observer.observe(frameRoot, {
+      attributes: true,
+      attributeFilter: ["data-theme", "data-theme-setting"],
+    });
+    frameThemeObserver.current = observer;
+  }, []);
+  useEffect(() => () => frameThemeObserver.current?.disconnect(), []);
 
   /* ---------- manual resize via the edge grips ----------
      The Chat view's model: the dragged size is inline, the resting size
@@ -313,7 +343,10 @@ export default function TemplatesView({
       src={href}
       title={title}
       className={`${styles.frame} ${ready ? styles.frameReady : ""}`}
-      onLoad={sync}
+      onLoad={() => {
+        sync();
+        watchFrameTheme();
+      }}
     />
   );
 

@@ -244,6 +244,7 @@ button.ds-question-card__option--chosen:hover {
   font-family: var(--font-paragraph-family);
   font-size: var(--font-paragraph-size);
   line-height: var(--font-paragraph-line-height);
+  /* ds-allow(focus): a bare text run: .ds-question-card__other draws the active border through :focus-within */
   outline: none;
 }
 

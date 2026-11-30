@@ -242,6 +242,7 @@
   gap: var(--gap-500);
   min-width: 0;
   padding-block: var(--ds-site-layout-top-gap) var(--padding-1500);
+  /* ds-allow(focus): never a tab stop: the skip link lands here, and a ring round the whole page would mark nothing */
   outline: none;
 }
 

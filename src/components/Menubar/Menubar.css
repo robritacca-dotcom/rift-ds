@@ -69,6 +69,7 @@
 
 /* The trigger draws its own ring; the menu's wrapper ring would double it. */
 .ds-menubar__menu .ds-dropdown-menu__trigger:focus-visible {
+  /* ds-allow(focus): the menubar trigger inside draws the ring, so the menu wrapper does not draw a second */
   outline: none;
 }
 

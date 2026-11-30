@@ -362,6 +362,10 @@ export const QUALITY_GATE: QualityGateGroup[] = [
         "text": "Package CSS uses logical properties, so layout follows the reading direction."
       },
       {
+        "name": "validate-focus-outlines",
+        "text": "An element that drops the browser's focus outline draws an indicator of its own, or says in place what shows its focus."
+      },
+      {
         "name": "validate-design-counts",
         "text": "The family sizes design.md states in words match the token CSS."
       },

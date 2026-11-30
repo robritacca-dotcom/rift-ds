@@ -253,6 +253,7 @@
   min-width: 0;
   border: none;
   background: transparent;
+  /* ds-allow(focus): a bare text run: .ds-colorpicker__inputs draws the active border through :focus-within */
   outline: none;
   padding: 0;
   font-family: var(--font-paragraph-sm-family);

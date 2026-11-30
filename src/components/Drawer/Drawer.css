@@ -89,6 +89,7 @@
   background-color: var(--color-bg-page-primary);
   box-shadow: var(--shadow-modal);
   transition: transform var(--motion-duration-slow) var(--motion-ease-standard);
+  /* ds-allow(focus): never a tab stop: script moves focus here (tabindex -1) and the controls inside show their own */
   outline: none;
   overflow: hidden;
 }

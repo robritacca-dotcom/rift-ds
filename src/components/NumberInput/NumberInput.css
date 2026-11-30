@@ -48,6 +48,7 @@
   min-width: 0;
   padding: var(--padding-200) var(--padding-150); /* 8px 6px */
   border: none;
+  /* ds-allow(focus): a bare text run: .ds-numberinput__shell draws the active border through :focus-within */
   outline: none;
   background-color: transparent;
   text-align: center;

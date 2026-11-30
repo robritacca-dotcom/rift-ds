@@ -103,6 +103,7 @@
   flex: 1;
   min-width: 0;
   border: none;
+  /* ds-allow(focus): a bare text run: .ds-command-palette__search draws the active border through :focus-within */
   outline: none;
   background-color: transparent;
   padding: 0;

@@ -66,6 +66,7 @@
   justify-content: center;
   padding: var(--padding-1000);
   pointer-events: none;
+  /* ds-allow(focus): never a tab stop: script moves focus here (tabindex -1) and the controls inside show their own */
   outline: none;
 }
 

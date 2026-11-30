@@ -87,7 +87,9 @@ const inCheckout = (file) => {
       .split('\n')
       .filter(Boolean),
   );
-  return checkoutFiles.has(relative(fromRoot(), file));
+  /* git lists paths with forward slashes on every platform; Windows' own
+     separator matched none of them, and the cut came out with no icons. */
+  return checkoutFiles.has(relative(fromRoot(), file).replaceAll('\\', '/'));
 };
 
 /** Source the site renders: the library and the site, without stories, tests and generated data. */

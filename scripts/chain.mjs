@@ -65,6 +65,7 @@ export const CHAIN = [
   ['validate-overlay-listeners'],
   ['validate-accessible-names'],
   ['validate-visible-text'],
+  ['validate-icon-speech'],
   ['validate-locale-formatting'],
   ['validate-prop-vocabulary', 'build'],
   ['validate-skills-registry', 'build'],

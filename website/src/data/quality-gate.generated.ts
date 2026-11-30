@@ -259,6 +259,10 @@ export const QUALITY_GATE: QualityGateGroup[] = [
         "text": "No literal English text on screen; each string is a prop."
       },
       {
+        "name": "validate-icon-speech",
+        "text": "Every icon drawn from the icon font is hidden from speech, or is a control that carries its own name."
+      },
+      {
         "name": "validate-locale-formatting",
         "text": "Nothing formats a number or a date in the runtime's default locale."
       },

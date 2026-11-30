@@ -112,6 +112,7 @@ function Mark({ item, large = false }: { item: EntitySwitcherItem; large?: boole
         className={['material-symbols-rounded', mirrorClass(item.icon), 'ds-entity-switcher__mark-icon']
           .filter(Boolean)
           .join(' ')}
+        aria-hidden="true"
       >
         {item.icon}
       </span>

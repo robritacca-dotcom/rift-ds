@@ -95,15 +95,11 @@
   background-color: var(--ds-shell-surface);
 }
 
-/* The bar's controls centre on the rail's logo row: the rail's own top
-   (the float gap and its hairline when floating, the edge when flush), its
-   --padding-500 top padding and half its 24px logo row (AppSidebar's
-   geometry), less half a control. Inset sets the bar inside the raised
-   surface, below the rail's row, and keeps the even padding. */
-.ds-app-layout:not(.ds-app-layout--floating, .ds-app-layout--inset) .ds-app-layout__toolbar {
-  padding-block-start: var(--padding-300);
-}
-
+/* The bar's controls centre on the rail's logo row: the float gap and the
+   rail's hairline, its --padding-500 top padding and half its 24px logo row
+   (AppSidebar's geometry), less half a control. Inset sets the bar inside
+   the raised surface, below the rail's row, and keeps the even padding.
+   Flush draws no bar here above a phone's width: it is the app bar below. */
 .ds-app-layout--floating .ds-app-layout__toolbar {
   padding-block-start: calc(
     var(--ds-sidebar-float-inset, 20px) + var(--border-025) + var(--padding-500) + 24px / 2 -
@@ -115,6 +111,91 @@
    surface it pins at minus that padding to meet the surface's top edge. */
 .ds-app-layout--inset .ds-app-layout__toolbar {
   inset-block-start: calc(var(--padding-1000) * -1);
+}
+
+/* ============================================
+   APP BAR — flush lifts the toolbar out of the
+   content column into a fixed band above the
+   page, from the rail's edge to a docked chat.
+   The band is as tall as the rail's brand row
+   with the rail's padding either side of it
+   (AppSidebar's --padding-500 around its 24px
+   logo row), so the brand row, the side panel's
+   title and the bar share one line, with one
+   hairline under all three. Floating, inset and
+   a phone keep the bar in the content column
+   (AppLayout.tsx sets --app-bar only for flush
+   above the mobile breakpoint).
+   ============================================ */
+.ds-app-layout--app-bar {
+  --ds-app-layout-bar-row: calc(var(--padding-500) * 2 + 24px);
+}
+
+.ds-app-layout__app-bar {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: calc(var(--ds-app-layout-rail, 64px) + var(--ds-app-layout-panel, 0px));
+  inset-inline-end: 0;
+  z-index: var(--layer-sticky);
+  display: flex;
+  align-items: center;
+  gap: var(--gap-300);
+  height: var(--ds-app-layout-bar-row);
+  /* The search and the buttons a gutter in from each end, whatever the
+     page's width: the band is the app's, not the content column's. */
+  padding-inline: var(--padding-500);
+  box-sizing: border-box;
+  background-color: var(--ds-shell-surface);
+  border-block-end: var(--border-025) solid var(--ds-shell-rail-divider);
+  transition:
+    inset-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized),
+    margin var(--motion-duration-slow) var(--motion-ease-emphasized);
+}
+
+/* An item laid out by the consumer takes the band's whole row. */
+.ds-app-layout__app-bar > * {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A docked chat takes its room off the band as the shell recipe takes it
+   off the page (--ds-shell-chat-room), so the bar stops a gutter short of
+   the panel, as the page's own column does. */
+html[data-chat='docked'] .ds-app-layout__app-bar {
+  margin-right: var(--ds-shell-chat-room); /* ds-allow(physical): the panel docks to the screen edge the reader picked */
+}
+
+html[data-chat='docked-left'] .ds-app-layout__app-bar {
+  margin-left: var(--ds-shell-chat-room); /* ds-allow(physical): the panel docks to the screen edge the reader picked */
+}
+
+html[data-chat-resizing] .ds-app-layout__app-bar {
+  transition: none;
+}
+
+/* The page starts under the band, a padding step below its line, where
+   the rail's own rows start. */
+.ds-app-layout--app-bar .ds-app-layout__main {
+  padding-block-start: calc(var(--ds-app-layout-bar-row) + var(--padding-500));
+}
+
+/* The hairline runs on across the rail under its brand row, and across
+   the side panel under its title row, which sit on the band's line (the
+   rail keeps its divider on its inner edge). */
+.ds-app-layout--app-bar .ds-app-sidebar,
+.ds-app-layout--app-bar .ds-app-sidebar__panel {
+  background-image: linear-gradient(var(--ds-shell-rail-divider), var(--ds-shell-rail-divider));
+  background-size: 100% var(--border-025);
+  background-position: 0 calc(var(--ds-app-layout-bar-row) - var(--border-025));
+  background-repeat: no-repeat;
+}
+
+/* Below the line, the side panel's rows start where the rail's do, a
+   padding step under the hairline: its body starts a step under the title
+   row, so it takes 24px more, as padding inside the scroller so a row's
+   hover fill never clips against the line. */
+.ds-app-layout--app-bar .ds-sub-nav-panel__body {
+  padding-block-start: calc(var(--padding-500) + var(--padding-100));
 }
 
 /* ============================================

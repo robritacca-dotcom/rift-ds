@@ -1,13 +1,24 @@
 'use client';
 
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { AppSidebar } from '../AppSidebar/AppSidebar';
 import type { AppSidebarSection, AppSidebarProfile, AppSidebarLayout, AppSidebarProps } from '../AppSidebar/AppSidebar';
 import { MOTION_SCROLL_SETTLE_MS } from '../../tokens/motion';
+import { BREAKPOINT_MOBILE_PX, mediaBelow } from '../../tokens/breakpoints';
 import type { LinkComponent } from '../../behaviors/LinkProvider';
 import { Link } from '../Link/Link';
 import '../../behaviors/shell.css';
 import './AppLayout.css';
+
+/* Below the mobile breakpoint the rail is a drawer, so the flush app bar
+   gives way to the in-column bar every mode draws on a phone. */
+const PHONE_QUERY = mediaBelow(BREAKPOINT_MOBILE_PX);
+const subscribePhone = (onChange: () => void) => {
+  const media = window.matchMedia(PHONE_QUERY);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+};
+const readPhone = () => window.matchMedia(PHONE_QUERY).matches;
 
 /** Props owned by AppLayout itself — everything else falls through to the outer wrapper `<div>`. */
 type AppLayoutOwnProps = {
@@ -36,11 +47,15 @@ type AppLayoutOwnProps = {
   /** Page content — centred in the main area */
   children: React.ReactNode;
   /**
-   * A bar at the top of the content column, held there while the page
-   * scrolls: a search trigger, a few icon buttons, the account's avatar.
-   * It runs the width the content runs (`width`), on the content's own
-   * surface, in every `layout`. Lay its items out yourself, for example
-   * with a Toolbar or a flex row; the slot only seats and pins them.
+   * The app's bar: a search trigger, a few icon buttons, the account's
+   * avatar. In `floating` and `inset` it sits at the top of the content
+   * column, held there while the page scrolls, at the width the content
+   * runs (`width`). In `flush` it is an app bar: a fixed band above the
+   * page from the rail to a docked chat, as tall as the rail's brand row
+   * with its padding, with one hairline under the brand row, the side
+   * panel's title and the bar. A phone keeps it in the content column in
+   * every mode. Lay its items out yourself, for example with an AppToolbar
+   * or a flex row; the slot only seats and pins them.
    */
   toolbar?: React.ReactNode;
   /**
@@ -174,11 +189,15 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       }, MOTION_SCROLL_SETTLE_MS);
     }, []);
 
+    const hasToolbar = toolbar != null && toolbar !== false;
+    // Flush lifts the bar out of the content column into the app bar,
+    // except on a phone (read as false on the server and at hydration).
+    const phone = useSyncExternalStore(subscribePhone, readPhone, () => false);
+    const appBar = hasToolbar && layout === 'flush' && !phone;
+
     const content = (
       <div className={`${baseClass}__content`}>
-        {toolbar != null && toolbar !== false ? (
-          <div className={`${baseClass}__toolbar`}>{toolbar}</div>
-        ) : null}
+        {hasToolbar && !appBar ? <div className={`${baseClass}__toolbar`}>{toolbar}</div> : null}
         {children}
       </div>
     );
@@ -187,6 +206,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       baseClass,
       expanded ? `${baseClass}--expanded` : '',
       layout !== 'flush' ? `${baseClass}--${layout}` : '',
+      appBar ? `${baseClass}--app-bar` : '',
       className,
     ]
       .filter(Boolean)
@@ -227,6 +247,11 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
           layout={layout}
           linkComponent={linkComponent}
         />
+        {appBar && (
+          // The flush app bar: a band beside the rail, after it in the tab
+          // order and before the page, so the skip link still jumps it.
+          <header className={`${baseClass}__app-bar`}>{toolbar}</header>
+        )}
         <main id={mainId} className={`${baseClass}__main`} tabIndex={-1}>
           {layout === 'inset' ? (
             // The surface clips to its rounded corners and the scroller

@@ -1425,7 +1425,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "toolbar",
             "type": "ReactNode",
             "required": false,
-            "description": "A bar at the top of the content column, held there while the page\nscrolls: a search trigger, a few icon buttons, the account's avatar.\nIt runs the width the content runs (`width`), on the content's own\nsurface, in every `layout`. Lay its items out yourself, for example\nwith a Toolbar or a flex row; the slot only seats and pins them."
+            "description": "The app's bar: a search trigger, a few icon buttons, the account's\navatar. In `floating` and `inset` it sits at the top of the content\ncolumn, held there while the page scrolls, at the width the content\nruns (`width`). In `flush` it is an app bar: a fixed band above the\npage from the rail to a docked chat, as tall as the rail's brand row\nwith its padding, with one hairline under the brand row, the side\npanel's title and the bar. A phone keeps it in the content column in\nevery mode. Lay its items out yourself, for example with an AppToolbar\nor a flex row; the slot only seats and pins them."
           },
           {
             "name": "layout",

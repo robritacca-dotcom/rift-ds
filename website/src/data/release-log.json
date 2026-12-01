@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.43.3",
+      "date": "2026-11-30",
+      "title": "Calendars wait for the date",
+      "body": [
+        "Without `today`, a month or a value, EventCalendar, DatePicker and DateRangePicker keep their shape with the heading empty and the grid hidden until the page loads, so the server HTML no longer shows January 2000. Pass `today` (or `defaultMonth`) where the first paint has to show a month.",
+        "GanttChart with `showToday={false}` no longer reads the clock, so it builds on a page Next prerenders; with the today line on, pass `today`. A NotificationItem that opens now draws the focus ring for the keyboard, and the notifications block keeps its row dividers under the Tailwind loader a new `create-next-app` adds."
+      ]
+    },
+    {
       "version": "1.43.2",
       "date": "2026-11-30",
       "title": "A new Next.js app builds with the chat",

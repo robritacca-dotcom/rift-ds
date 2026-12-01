@@ -162,7 +162,11 @@ let shellScreens = 0;
 for (const file of scripts) {
   const path = rel(file);
   if (path.startsWith(TEMPLATE_SHELL) || /\.stories\.tsx?$/.test(path)) continue;
-  const text = read(file);
+  // Comments stripped first (block, JSX and line), so a commented-out bar
+  // never counts as a rendered one.
+  const text = read(file)
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/.*$/gm, '$1');
   if (!/<TemplateShell[\s>]/.test(text)) continue;
   shellScreens += 1;
   if (!/<TemplateToolbar[\s/>]/.test(text)) {

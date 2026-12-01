@@ -440,3 +440,85 @@
   width: var(--icon-size-500);
   height: var(--icon-size-500);
 }
+
+/* ------------------------------------------------------- flush app bar */
+
+/* The flush layout's app bar (TemplateShell.tsx owns the contract): the
+   layout decides where the toolbar sits, and flush moves it out of the
+   content column into a band above the page, from the rail to a docked
+   assistant. The band is as tall as
+   the rail's brand row with the rail's own padding either side of it
+   (AppSidebar's 20px top padding around its 24px logo row), so the brand,
+   the bar and the assistant's header share one line, with one hairline
+   under all of them. Fixed, so it holds still as the page scrolls.
+   Floating and inset keep the bar in the page. */
+.appBarTop {
+  --app-bar-row: calc(var(--padding-500) * 2 + 24px);
+}
+
+.appBar {
+  position: fixed;
+  top: 0;
+  inset-inline-start: calc(var(--shell-rail) + var(--shell-panel));
+  inset-inline-end: 0;
+  height: var(--app-bar-row);
+  z-index: var(--layer-sticky);
+  display: flex;
+  align-items: center;
+  /* The whole band, whatever the page's width: the gutter at each end,
+     plus the room a docked assistant takes at the far end, measured by
+     TemplateShell, so the bar stops short of the full-height panel. */
+  padding-inline: var(--padding-500) calc(var(--padding-500) + var(--app-bar-far-room, 0px));
+  box-sizing: border-box;
+  background-color: var(--ds-shell-surface);
+  border-block-end: var(--border-025) solid var(--ds-shell-rail-divider);
+  transition: inset-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized);
+}
+
+.appBar > .templateToolbar {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The content starts under the band: the bar's own room replaces the top
+   padding the content column gave the in-page bar. */
+.appBarTop .main {
+  padding-top: var(--app-bar-row);
+}
+
+/* The hairline runs on across the rail under its brand row, and under the
+   side panel's title row, which sit on the same line (the rail keeps its
+   divider on its inner edge). */
+.appBarTop :global(.ds-app-sidebar),
+.appBarTop :global(.ds-app-sidebar__panel) {
+  background-image: linear-gradient(var(--ds-shell-rail-divider), var(--ds-shell-rail-divider));
+  background-size: 100% var(--border-025);
+  background-position: 0 calc(var(--app-bar-row) - var(--border-025));
+  background-repeat: no-repeat;
+}
+
+/* Below the line, the side panel's rows start where the rail's do, a
+   padding step under the hairline (84px), rather than 4px over it: the
+   first row's hover fill ran into the line and the body, a scroller,
+   clipped it. The body starts 16px under the 44px title row, so 24px more
+   lands the row there, as padding inside the scroller so nothing clips. */
+.appBarTop :global(.ds-sub-nav-panel__body) {
+  padding-top: calc(var(--padding-500) + var(--padding-100));
+}
+
+/* The docked assistant keeps its full height beside the band, and its
+   header row joins the band's line: the row runs the band's height from
+   the panel's top, so the chat's title and controls centre on the same
+   line as the bar and the brand, with the hairline under it. */
+.appBarTop [data-template-dock] :global(.ds-chat-widget) {
+  padding-top: 0;
+}
+
+.appBarTop [data-template-dock] :global(.ds-chat-header) {
+  min-height: var(--app-bar-row);
+  /* The row's height sets the line now, so its own block padding would
+     only push it past it. */
+  padding-block: 0;
+  box-sizing: border-box;
+  border-block-end: var(--border-025) solid var(--ds-shell-rail-divider);
+}

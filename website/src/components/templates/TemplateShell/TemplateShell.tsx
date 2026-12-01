@@ -23,6 +23,14 @@
  *   sits in a surface inset from the other edges, scrolling
  *   inside it; a docked assistant takes the same inset treatment.
  *
+ * The layout decides where the toolbar sits. Flush draws an app bar: the
+ * template's TemplateToolbar leaves the content column for a band above the
+ * page, from the rail to a docked assistant, as tall as the rail's brand
+ * row, so the rail, the bar, the side panel's title and the assistant's
+ * header share one line with one hairline under them. Floating and inset
+ * keep the bar in the page, pinned in StickyTopBar, as do a phone and the
+ * app frame.
+ *
  * An `entitySwitcher` puts an EntitySwitcher under the brand row, in the
  * rail's persistent top slot, so its mark holds still as the rail collapses.
  *
@@ -42,10 +50,19 @@ import { EntitySwitcher, type EntitySwitcherProps } from "rift-ds/components/Ent
 import { useAppearanceRailSection } from "./appearance-section";
 import { entitySwitcherEntries } from "./drawer-entries";
 import { useIsStaged } from "../useStagedProductName";
-import { TemplateShellContext } from "./context";
+import { TemplateAppBarSlotContext, TemplateShellContext } from "./context";
 import { useTemplateLayout, useTemplateWidth } from "./useTemplateLayout";
+import { BREAKPOINT_MOBILE_PX, mediaBelow } from "rift-ds/tokens/breakpoints";
 import styles from "./TemplateShell.module.css";
 
+
+const PHONE_QUERY = mediaBelow(BREAKPOINT_MOBILE_PX);
+const subscribePhone = (callback: () => void) => {
+  const query = window.matchMedia(PHONE_QUERY);
+  query.addEventListener("change", callback);
+  return () => query.removeEventListener("change", callback);
+};
+const readPhone = () => window.matchMedia(PHONE_QUERY).matches;
 
 export interface TemplateShellProps {
   /** The rail's own props; the shell sets its layout, sub-nav mode, expanded state and both footer forms. */
@@ -112,6 +129,46 @@ export default function TemplateShell({
   const layout: TemplateLayout = appFrame ? "floating" : (layoutProp ?? storedLayout);
   const inset = layout === "inset";
   const chatDocks = useDockViewport();
+  const phone = React.useSyncExternalStore(subscribePhone, readPhone, () => false);
+  const appBar = !appFrame && !phone && layout === "flush";
+  /* The seat TemplateToolbar portals into, once it has mounted. */
+  const [appBarSlot, setAppBarSlot] = React.useState<HTMLElement | null>(null);
+  const mainRef = React.useRef<HTMLElement>(null);
+
+  /* The bar spans the whole band whatever the page's width, its search and
+     buttons at the gutter from each end, except for the room the main
+     column gives up on its far side (a docked chat, the inset surface's
+     gap): the bar stops there, so a full-height chat never covers its end.
+     That room is the main column's padding, transitioned and set by
+     layout, so it is measured and written to the bar as a custom property,
+     straight to the DOM: the chat's open and its widen grip move it
+     without a render. */
+  React.useLayoutEffect(() => {
+    const bar = appBarSlot;
+    const main = mainRef.current;
+    if (!appBar || !bar || !main) return;
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const style = getComputedStyle(main);
+        const rtl = style.direction === "rtl";
+        const far = parseFloat(rtl ? style.paddingLeft : style.paddingRight);
+        bar.style.setProperty("--app-bar-far-room", `${far}px`);
+      });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(main);
+    main.addEventListener("transitionend", measure);
+    window.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      main.removeEventListener("transitionend", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, [appBar, appBarSlot, layout]);
   const [expanded, setExpanded] = React.useState(true);
 
   /* The look controls are the rail's last section, Appearance: each a row
@@ -149,81 +206,91 @@ export default function TemplateShell({
 
   return (
     <TemplateShellContext.Provider value={layout}>
-      {/* The layout's own switch for the ambient background: the family
-          sits on the flat page colour, no gradient. */}
-      <div data-bg-hidden hidden />
-      <div
-        className={[
-          styles.shell,
-          styles[layout],
-          fill === "viewport" ? styles.fillViewport : "",
-        ]
-          .filter(Boolean)
-          .join(" ")}
-        data-ds-shell={layout}
-        /* Narrow is the recipe's contained width at the shell's narrow
-           step (the module's data-template-width rule). */
-        data-ds-width={width === "full" ? "full" : "contained"}
-        data-template-width={width}
-      >
-        {!appFrame && (
-          <div className={styles.sidebar}>
-            <AppSidebar
-              {...sidebar}
-              sections={[...sidebar.sections, appearance]}
-              layout={layout}
-              subNav="panel"
-              defaultPanelOpen={false}
-              expanded={expanded}
-              onExpandedChange={setExpanded}
-              topSlot={
-                entitySwitcher && (
-                  <EntitySwitcher {...entitySwitcher} value={entity} onValueChange={pickEntity} />
-                )
-              }
-              persistentTopSlot={!!entitySwitcher}
-              drawerTopEntries={drawerTopEntries}
-              // The way back to every template belongs to the prototype,
-              // not the app, so it is the rail's one action at its foot
-              // (and the phone drawer's) rather than one of the app's rows.
-              footerAction={staged ? undefined : <Button label="All templates" variant="primary" iconLeft="arrow_back" href="/templates" />}
-
-            />
-          </div>
-        )}
-
-        <AppFrameScreen
-          enabled={appFrame}
-          title={frame.title}
-          subtitle={frame.subtitle}
-          menu={{
-            title: sidebar.logoText ?? frame.title,
-            sections: [...sidebar.sections, appearance],
-            activeKey: sidebar.activeKey ?? "",
-            profile: sidebar.profile,
-            topEntries: drawerTopEntries,
-          }}
+      <TemplateAppBarSlotContext.Provider value={appBar ? appBarSlot : null}>
+        {/* The layout's own switch for the ambient background: the family
+            sits on the flat page colour, no gradient. */}
+        <div data-bg-hidden hidden />
+        <div
+          className={[
+            styles.shell,
+            styles[layout],
+            fill === "viewport" ? styles.fillViewport : "",
+            appBar ? styles.appBarTop : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          data-ds-shell={layout}
+          /* Narrow is the recipe's contained width at the shell's narrow
+             step (the module's data-template-width rule). */
+          data-ds-width={width === "full" ? "full" : "contained"}
+          data-template-width={width}
         >
-          <main
-            className={[
-              styles.main,
-              /* Room for the panel only while it docks: widened past the
-                 page room the dock threshold promises, it overlays. */
-              chatOpen && chatDocks ? styles.mainChatOpen : "",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-          >
-            {/* The surface clips to its rounded corners and the content
-                column inside it scrolls, so the scrollbar never squares a
-                corner. */}
-            {inset ? <div className={styles.surface}>{content}</div> : content}
-          </main>
-        </AppFrameScreen>
+          {!appFrame && (
+            <div className={styles.sidebar}>
+              <AppSidebar
+                {...sidebar}
+                sections={[...sidebar.sections, appearance]}
+                layout={layout}
+                subNav="panel"
+                defaultPanelOpen={false}
+                expanded={expanded}
+                onExpandedChange={setExpanded}
+                topSlot={
+                  entitySwitcher && (
+                    <EntitySwitcher {...entitySwitcher} value={entity} onValueChange={pickEntity} />
+                  )
+                }
+                persistentTopSlot={!!entitySwitcher}
+                drawerTopEntries={drawerTopEntries}
+                // The way back to every template belongs to the prototype,
+                // not the app, so it is the rail's one action at its foot
+                // (and the phone drawer's) rather than one of the app's rows.
+                footerAction={staged ? undefined : <Button label="All templates" variant="primary" iconLeft="arrow_back" href="/templates" />}
 
-        {appFrame && tabBar}
-        {assistant}
-      </div>
+              />
+            </div>
+          )}
+
+          {appBar && (
+            /* The app bar's seat: a band beside the rail, after it in the
+               tab order, the template's toolbar portalled in. */
+            <div ref={setAppBarSlot} className={styles.appBar} />
+          )}
+
+          <AppFrameScreen
+            enabled={appFrame}
+            title={frame.title}
+            subtitle={frame.subtitle}
+            menu={{
+              title: sidebar.logoText ?? frame.title,
+              sections: [...sidebar.sections, appearance],
+              activeKey: sidebar.activeKey ?? "",
+              profile: sidebar.profile,
+              topEntries: drawerTopEntries,
+            }}
+          >
+            <main
+              ref={mainRef}
+              className={[
+                styles.main,
+                /* Room for the panel only while it docks: widened past the
+                   page room the dock threshold promises, it overlays. */
+                chatOpen && chatDocks ? styles.mainChatOpen : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            >
+              {/* The surface clips to its rounded corners and the content
+                  column inside it scrolls, so the scrollbar never squares a
+                  corner. */}
+              {inset ? <div className={styles.surface}>{content}</div> : content}
+            </main>
+          </AppFrameScreen>
+
+          {appFrame && tabBar}
+          {assistant}
+        </div>
+      </TemplateAppBarSlotContext.Provider>
     </TemplateShellContext.Provider>
   );
 }

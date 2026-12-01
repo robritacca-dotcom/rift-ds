@@ -27,6 +27,11 @@
  *      var(--ds-shell-…, …) fallback: the recipe is their one source, and a
  *      restated value drifts the first time either side changes. Sanctioned
  *      lines are listed in SANCTIONED with a reason.
+ *   5. Every template screen laid out through the site's TemplateShell
+ *      renders its TemplateToolbar. The flush layout lifts that bar out of
+ *      the content column into the shell's app bar, so a screen without
+ *      one would leave flush an empty band across the top of the page
+ *      (design.md's Template screens rule 9).
  *
  * Runs in the validate-registry chain: it reads source files only.
  */
@@ -151,8 +156,23 @@ for (const sheet of SHELL_STYLESHEETS) {
     });
 }
 
+// 5: every TemplateShell screen renders the bar the flush app bar seats.
+const TEMPLATE_SHELL = 'website/src/components/templates/TemplateShell/';
+let shellScreens = 0;
+for (const file of scripts) {
+  const path = rel(file);
+  if (path.startsWith(TEMPLATE_SHELL) || /\.stories\.tsx?$/.test(path)) continue;
+  const text = read(file);
+  if (!/<TemplateShell[\s>]/.test(text)) continue;
+  shellScreens += 1;
+  if (!/<TemplateToolbar[\s/>]/.test(text)) {
+    errors.push(`${path} lays out through TemplateShell but renders no TemplateToolbar; flush lifts that bar into the shell's app bar, so without it the band is empty`);
+  }
+}
+if (shellScreens === 0) errors.push('no screen renders <TemplateShell>; check 5 guards nothing, so update this script if the shell moved');
+
 finish(
   '✗ Shell recipe validation failed:',
   errors,
-  `✓ Shell recipe holds — ${hosts} hosts mark data-ds-shell and read the recipe, ${reads} --ds-shell-* reads all declared, ${SHELL_STYLESHEETS.length} host stylesheets restate none of its tokens.`
+  `✓ Shell recipe holds — ${hosts} hosts mark data-ds-shell and read the recipe, ${reads} --ds-shell-* reads all declared, ${SHELL_STYLESHEETS.length} host stylesheets restate none of its tokens, ${shellScreens} template screens carry the bar the flush app bar seats.`
 );

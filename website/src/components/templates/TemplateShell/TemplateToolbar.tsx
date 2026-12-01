@@ -11,14 +11,20 @@
  * the gear goes to the settings block, so a template shows where those
  * pages land. A template passes how its AI button opens its chat, and
  * `searchGlass` when its stage runs under the bar (the analytics map).
+ *
+ * When the shell draws the bar above the page (the flush layout's app
+ * bar), the shell hands it a seat and the bar portals there, unpinned:
+ * the seat itself holds still while the page scrolls under it.
  */
 
-import type { MouseEventHandler } from "react";
+import { useContext, type MouseEventHandler } from "react";
+import { createPortal } from "react-dom";
 import { AppToolbar } from "rift-ds/components/AppToolbar/AppToolbar";
 import type { AgentStatusState } from "rift-ds/components/AgentStatus/AgentStatusPatterns";
 import { openSitePalette } from "@/components/SitePalette/palette-bus";
 import { useDemoNotifications } from "@/components/AppToolbarDemo/useDemoNotifications";
 import StickyTopBar from "./StickyTopBar";
+import { TemplateAppBarSlotContext } from "./context";
 import styles from "./TemplateShell.module.css";
 
 export default function TemplateToolbar({
@@ -37,22 +43,23 @@ export default function TemplateToolbar({
   searchGlass?: boolean;
 }) {
   const notifications = useDemoNotifications({ seeAllHref: "/docs/blocks/notifications" });
-  return (
-    <StickyTopBar>
-      <div className={styles.templateToolbar}>
-        <AppToolbar
-          onSearch={openSitePalette}
-          searchGlass={searchGlass}
-          actions={[
-            notifications.action,
-            { id: "help", icon: "help", label: "Help" },
-            { id: "settings", icon: "settings", label: "Settings", href: "/docs/blocks/settings" },
-          ]}
-          onChat={onChat}
-          chatState={chatState}
-          chatExpanded={chatExpanded}
-        />
-      </div>
-    </StickyTopBar>
+  const appBarSlot = useContext(TemplateAppBarSlotContext);
+  const bar = (
+    <div className={styles.templateToolbar}>
+      <AppToolbar
+        onSearch={openSitePalette}
+        searchGlass={searchGlass}
+        actions={[
+          notifications.action,
+          { id: "help", icon: "help", label: "Help" },
+          { id: "settings", icon: "settings", label: "Settings", href: "/docs/blocks/settings" },
+        ]}
+        onChat={onChat}
+        chatState={chatState}
+        chatExpanded={chatExpanded}
+      />
+    </div>
   );
+  if (appBarSlot) return createPortal(bar, appBarSlot);
+  return <StickyTopBar>{bar}</StickyTopBar>;
 }

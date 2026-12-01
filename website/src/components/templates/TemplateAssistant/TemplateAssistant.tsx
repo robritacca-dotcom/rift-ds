@@ -362,6 +362,9 @@ export default function TemplateAssistant({
       ]
         .filter(Boolean)
         .join(" ")}
+      // The docked panel's surface, for a shell that lines its header up
+      // with an app bar (TemplateShell's flush app bar).
+      data-template-dock={viewport && !modal && !full ? surface : undefined}
       role={modal ? "dialog" : undefined}
       aria-modal={modal || undefined}
       aria-label={title}

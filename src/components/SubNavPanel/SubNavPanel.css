@@ -355,6 +355,23 @@
   margin-inline-start: calc(var(--padding-300) + var(--padding-400));
 }
 
+/* A row that leads with its label, not an icon, takes the text side's
+   padding step at its start (the icon side takes one step less, design.md's
+   Button spec): the 8px icon step left the pill's edge hard against the
+   first letter, where the rail's rows beside it give their text room. The
+   pill grows outward by the step rather than moving its text, so the label
+   stays on the panel title's line. */
+.ds-sub-nav-panel__row:not(:has(> .ds-sub-nav-panel__icon)) {
+  width: calc(100% - var(--padding-300) * 2 + var(--padding-100));
+  margin-inline-start: calc(var(--padding-300) - var(--padding-100));
+  padding-inline-start: var(--padding-300);
+}
+
+.ds-sub-nav-panel__row--nested:not(:has(> .ds-sub-nav-panel__icon)) {
+  width: calc(100% - var(--padding-300) * 2 - var(--padding-400) + var(--padding-100));
+  margin-inline-start: calc(var(--padding-300) + var(--padding-400) - var(--padding-100));
+}
+
 /* Icons take the colour of the text around them, whatever a consumer
    stylesheet sets on the icon font class globally. */
 .ds-sub-nav-panel .material-symbols-rounded {

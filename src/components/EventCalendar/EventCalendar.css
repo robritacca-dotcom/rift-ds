@@ -35,6 +35,13 @@
   padding: 0;
 }
 
+/* Pending: no month is known yet (a server render before the browser reads
+   the date). The calendar keeps its shape and shows no month. */
+.ds-event-calendar--pending .ds-event-calendar__month,
+.ds-event-calendar--pending .ds-event-calendar__grid {
+  visibility: hidden;
+}
+
 /* ============================================
    HEADER
    ============================================ */

@@ -186,7 +186,8 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
         ?.focus();
     }, [focusedDate, viewMonth, viewYear]);
 
-    const monthTitle = monthLabel(new Date(viewYear, viewMonth, 1));
+    // A pending calendar writes no month, so its placeholder never reaches the HTML.
+    const monthTitle = pending ? '' : monthLabel(new Date(viewYear, viewMonth, 1));
 
     const baseClass = 'ds-date-picker';
     const classes = [

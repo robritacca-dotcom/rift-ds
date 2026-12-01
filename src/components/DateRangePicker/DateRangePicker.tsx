@@ -209,7 +209,8 @@ export function DateRangePicker({
   const firstShown = new Date(shown[0].year, shown[0].month, 1);
   const lastShown = new Date(shown[months - 1].year, shown[months - 1].month + 1, 0);
   const isInView = (date: Date) => date >= firstShown && date <= lastShown;
-  const titles = shown.map(({ year, month }) => monthLabel(new Date(year, month, 1)));
+  // A pending picker writes no month, so its placeholder never reaches the HTML.
+  const titles = shown.map(({ year, month }) => (pending ? '' : monthLabel(new Date(year, month, 1))));
 
   /** Choosing the end: a start is set and the end is not. */
   const choosingEnd = Boolean(start && !end);

@@ -540,8 +540,16 @@ export const EventCalendar = React.forwardRef<HTMLDivElement, EventCalendarProps
       }
     }
 
+    /* Nothing has told the calendar where it is yet (no today, no month or
+       selected day of its own): the first, clockless render. It keeps its
+       shape but shows no month, so a server render or a failed script never
+       reads as a real, wrong date. */
+    const pending =
+      today === null &&
+      (isWeek ? ownWeekAnchor === null : !isControlled && uncontrolledMonth === undefined);
     const classes = [
       baseClass,
+      pending ? `${baseClass}--pending` : '',
       isWeek ? `${baseClass}--week` : '',
       isDay ? `${baseClass}--day` : '',
       bare ? `${baseClass}--bare` : '',
@@ -549,11 +557,13 @@ export const EventCalendar = React.forwardRef<HTMLDivElement, EventCalendarProps
     ]
       .filter(Boolean)
       .join(' ');
-    const monthTitle = isDay
-      ? formatDayLabel(weekStartDate)
-      : isWeek
-        ? weekRangeLabel(weekStartDate)
-        : monthLabel(new Date(viewYear, viewMonth, 1));
+    const monthTitle = pending
+      ? ''
+      : isDay
+        ? formatDayLabel(weekStartDate)
+        : isWeek
+          ? weekRangeLabel(weekStartDate)
+          : monthLabel(new Date(viewYear, viewMonth, 1));
     const previousName = isDay ? previousDayLabel : isWeek ? previousWeekLabel : previousLabel;
     const nextName = isDay ? nextDayLabel : isWeek ? nextWeekLabel : nextLabel;
     const isTodayDate = (date: Date) =>

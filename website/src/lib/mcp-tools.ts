@@ -43,8 +43,13 @@ export const MCP_TOOLS: McpTool[] = [
     prompt: "What does this site say about design tokens?",
   },
   {
+    name: "check_code",
+    blurb: "checks CSS or TSX against the rules: token names, raw values, restyling, prop values and deprecated APIs",
+    prompt: "Does this stylesheet follow the design system's rules?",
+  },
+  {
     name: "get_setup",
-    blurb: "install and theming setup for a consumer app",
+    blurb: "the setup guide, the same text as AGENTS.md: install, theme and the rules for building with the library",
     prompt: "How do I install the library and set up dark mode?",
   },
 ];

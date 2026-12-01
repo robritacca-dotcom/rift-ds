@@ -41,9 +41,11 @@ import {
   NPM_URL,
   SITE_URL,
 } from "@/config/brand.generated";
-import { AGENT_SKILLS, skillFileUrl } from "@/data/agent-skills";
+import { AGENT_SKILLS, AGENT_STARTER_URL, skillFileUrl } from "@/data/agent-skills";
+import { AGENT_STARTER } from "@/data/agent-starter.generated";
 import { MCP_CLIENTS } from "@/lib/mcp-clients";
 import { MCP_TOOLS } from "@/lib/mcp-tools";
+import { CHECK_CODE_MAX_CHARS, checkCode } from "@/lib/check-code";
 import { listComponents, lookupComponent, lookupTokens, searchSite } from "@/lib/site-tools";
 
 /** The bare host, for prose that names the site rather than links it. */
@@ -177,90 +179,76 @@ const handler = createMcpHandler(
     );
 
     server.registerTool(
+      "check_code",
+      {
+        title: "Check code against the rules",
+        description:
+          `Check CSS or TSX written with ${pkg.name} against the rules in the setup guide: ` +
+          "token names that exist, no raw colours, spacing, type or durations, no restyling " +
+          "library components, library components before hand-written controls, prop values " +
+          "and names, deprecated APIs, and key bindings through useShortcut. Returns each " +
+          "finding with its line and the fix. Deterministic: no model, nothing stored. Run " +
+          "it on each file you write; a `ds-allow` comment on or above a line sanctions it.",
+        inputSchema: z.object({
+          code: z
+            .string()
+            .min(1)
+            .max(CHECK_CODE_MAX_CHARS)
+            .describe("The contents of one CSS or TSX file"),
+          language: z
+            .enum(["css", "tsx"])
+            .optional()
+            .describe("The file's language; guessed from the code when left out"),
+        }),
+      },
+      async ({ code, language }) => json(checkCode(code, language))
+    );
+
+    // The setup guide is the agent starter (/AGENTS.md), generated from the
+    // registries by scripts/generate-agent-skill.mjs. It is served whole
+    // rather than restated here: a second, hand-written guide drifted from
+    // it once, and an agent on the MCP read the thinner one.
+    const setupGuide = [
+      AGENT_STARTER.trimEnd(),
+      "",
+      "## Agent skills",
+      "",
+      `Run \`npx ${pkg.name} init\` to fetch them into the project's .claude/skills/ ` +
+        `(add --skill <name> for one), or save the files by hand. A coding agent loads them every session.`,
+      "",
+      ...AGENT_SKILLS.map(
+        (skill) =>
+          `- ${skill.name}: ${skill.summary} ${skill.files
+            .map((file) => skillFileUrl(skill, file))
+            .join(" ")}`
+      ),
+    ].join("\n");
+
+    server.registerTool(
       "get_setup",
       {
-        title: "Get install and theming setup",
+        title: "Get the setup guide",
         description:
-          "How to install rift-ds and wire up tokens, themes and " +
-          "fonts in a consumer app.",
+          `The guide to building with ${pkg.name}: install, theme, app shell, setup ` +
+          "by hand, the AI chat and the rules for writing UI with it. Read it before " +
+          "writing any code with the library. The same text as /AGENTS.md.",
         inputSchema: z.object({}),
       },
-      async () =>
-        text(
-          [
-            `# Using ${pkg.name} ${pkg.version}`,
-            "",
-            "In a Next.js app router project, start with three commands:",
-            "",
-            "```bash",
-            `npm install ${pkg.name}`,
-            `npx ${pkg.name} init app`,
-            `npx ${pkg.name} init block dashboard`,
-            "```",
-            "",
-            `'init app' writes components/rift/ (the link wrapper, the colour-mode script, the base theme's font) and prints the root layout to use: ` +
-              `make app/layout.tsx that, and drop any globals.css import create-next-app left. ` +
-              `'init block <name>' copies in a whole starting page built from the library, laid out for desktop and phone; with no name it lists them. ` +
-              `Start new screens from a block. Neither command overwrites a file. Guide: ${SITE_URL}/docs/blocks.`,
-            "",
-            "In any other React app, install the package, import the token stylesheet once, then use components from the barrel or deep subpaths:",
-            "",
-            "```tsx",
-            `import '${pkg.name}/tokens/tokens.css';`,
-            `import { Button } from '${pkg.name}';`,
-            "```",
-            "",
-            `Dark mode is data-theme="dark" on the root element; every semantic token has a light and a dark value. ` +
-              `Re-theme by overriding the CSS custom properties (call list_tokens for the full set).`,
-            "",
-            `Page colours: the token stylesheet defines custom properties and styles no element, so set ` +
-              `background: var(--color-bg-page-primary), color: var(--color-text-primary) and ` +
-              `font-family: var(--font-family-primary) on body. Without it a dark theme renders dark components on a white page. ` +
-              `'${pkg.name}/tokens/base.css', imported after the tokens, does that and the reset the components are tuned against.`,
-            "",
-            `Colour mode: colorModeScript() from '${pkg.name}/components/ThemeToggle/colorMode' applies the stored choice before first paint, ` +
-              `and ThemeToggle changes it.`,
-            "",
-            `Fonts: the primary face is not bundled; set --font-family-primary to your own (the base theme is set in Nunito Sans; the preset stylesheets bring their own faces). ` +
-              `The Material Symbols icon font ships inside the package.`,
-            "",
-            `Charts: components from '${pkg.name}/charts' need the optional recharts peer dependency.`,
-            "",
-            `AI chat: the whole conversation ships as one widget under '${pkg.name}/chat' (the panel, the launcher and the engine), ` +
-              `with the server handlers under '${pkg.name}/chat/server', the guardrails under '${pkg.name}/chat/upstash', and the action definitions a page and its route share under '${pkg.name}/chat/actions'; ` +
-              `every subpath but '${pkg.name}/chat/actions' has optional peers. ` +
-              `In a Next.js app router project, 'npx ${pkg.name} init chat' scaffolds the routes, the mount and an env example, never overwriting a file. ` +
-              `Props: get_component with the name ChatWidget. Guide: ${SITE_URL}/docs/chat.`,
-            "",
-            `Providers: none required. There is no theme provider and no configuration API. ToastProvider is ` +
-              `needed only for the toast queue via useToast. LinkProvider ('${pkg.name}/behaviors/LinkProvider') is ` +
-              `optional: in a routed app it hands every client-rendered component the router's link, so links navigate ` +
-              `without a reload. In Next.js, mount it from a 'use client' file, since the root layout is a Server Component; ` +
-              `a component rendered on the server takes linkComponent on the instance instead. LocaleProvider ` +
-              `('${pkg.name}/behaviors/LocaleProvider') is optional too: it sets the locale every client-rendered component writes ` +
-              `numbers, dates and calendars in (en-US without it, never the browser's), and a server-rendered one takes locale on the instance. ` +
-              `Key bindings: useShortcut from '${pkg.name}/behaviors/shortcuts' ('mod+k' is Cmd+K on a Mac, Ctrl+K elsewhere), the listener the components use; Kbd's keys prop draws the same string. ` +
-              `Right to left: set dir="rtl" on <html> and every component mirrors (logical sides, arrow keys, drags, popup sides, directional icons); use start/end, not left/right, on Drawer side and popup positions.`,
-            "",
-            `Full guide: ${SITE_URL}/docs/get-started. Live docs: ${SITE_URL}/components. ` +
-              `Design spec: ${SITE_URL}/design.md.`,
-            "",
-            `Schemas: every component's prop contract is published as JSON at ${SITE_URL}/schema/components/<slug>.json ` +
-              `(index: ${SITE_URL}/schema/components.json; the meta-schema they validate against: ${SITE_URL}/schema/component.schema.json). ` +
-              `The design tokens are published resolved per theme in '${pkg.name}/tokens/values' and in the DTCG format, one file per theme and mode at ${SITE_URL}/schema/tokens/<theme>.<mode>.tokens.json (list_tokens returns every URL). ` +
-              `All of it is generated from the TypeScript and the token CSS; the reference is ${SITE_URL}/docs/schemas.`,
-            "",
-            `Agent skills: run \`npx ${pkg.name} init\` to fetch them into the project's ` +
-              `.claude/skills/ (add --skill <name> for one), or save the files by hand. ` +
-              `A coding agent loads them every session.`,
-            ...AGENT_SKILLS.map(
-              (skill) =>
-                `- ${skill.name}: ${skill.summary} ${skill.files
-                  .map((file) => skillFileUrl(skill, file))
-                  .join(" ")}`
-            ),
-          ].join("\n")
-        )
+      async () => text(setupGuide)
+    );
+
+    server.registerResource(
+      "agents-md",
+      AGENT_STARTER_URL,
+      {
+        title: `Building with ${pkg.name} (AGENTS.md)`,
+        description:
+          "The agent starter: install, theme, setup and the rules for writing UI with the library.",
+        mimeType: "text/markdown",
+      },
+      async (uri) => ({
+        contents: [{ uri: uri.href, mimeType: "text/markdown", text: AGENT_STARTER }],
+      })
     );
   },
   {
@@ -269,8 +257,10 @@ const handler = createMcpHandler(
     maxSubscriptions: 0,
     instructions:
       `Documentation server for ${SITE_HOST} and the ${pkg.name} React component ` +
-      `library. Everything it serves is public. Start with list_components or ` +
-      `search_site; get_component returns exact prop contracts for code generation.`,
+      `library. Everything it serves is public. Before writing code with the ` +
+      `library, call get_setup (the same text as /AGENTS.md). Then use ` +
+      `list_components or search_site; get_component returns exact prop contracts ` +
+      `for code generation, and check_code checks each file you write against the rules.`,
   }
 );
 

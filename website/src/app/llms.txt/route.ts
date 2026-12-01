@@ -94,7 +94,7 @@ export function GET() {
     "",
     "Raw markdown sources and machine-readable indexes.",
     "",
-    `- [MCP server](${SITE_URL}/api/mcp): a Model Context Protocol endpoint (Streamable HTTP, no auth). Tools cover the component list, per-component prop APIs, the design token registry, install setup, and full-text site search. Point any MCP client at this URL`,
+    `- [MCP server](${SITE_URL}/api/mcp): a Model Context Protocol endpoint (Streamable HTTP, no auth). Tools cover the component list, per-component prop APIs, the design token registry, the setup guide (the same text as AGENTS.md), full-text site search, and a check of CSS or TSX against the system's rules. Point any MCP client at this URL`,
     `- [Agent skills](${AGENT_SKILL_MANIFEST_URL}): skills for consumers of the package, generated from the registries, listed with their files in this manifest. \`npx rift-ds init\` fetches every one into a project's .claude/skills/, where a coding agent loads them each session, and prints the MCP connect line. For another agent, \`npx skills add ${REPOSITORY_URL.replace("https://github.com/", "")}\` installs the same skills where that agent looks`,
     ...AGENT_SKILLS.map(
       (skill) =>

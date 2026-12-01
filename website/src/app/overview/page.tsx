@@ -242,10 +242,11 @@ export default function AboutDsPage() {
                 conversations are kept 30 days, tied to no name.
               </li>
               <li>
-                <code>/api/mcp</code> serves agents five tools with no key, no
+                <code>/api/mcp</code> serves agents six tools with no key, no
                 account, and no model behind them: the component list,
-                prop APIs, tokens resolved per theme, install setup, and
-                a search of the docs. Component and token answers cite the
+                prop APIs, tokens resolved per theme, the setup guide, a
+                search of the docs, and a check of an agent&apos;s code
+                against the system&apos;s rules. Component and token answers cite the
                 published file, and every search result its page.
               </li>
             </ul>

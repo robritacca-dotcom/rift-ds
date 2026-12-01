@@ -165,10 +165,21 @@ export default function AppLayoutPage() {
             activeKey="dashboard"
             logoText="Northlight"
             layout="flush"
+            toolbar={
+              <AppToolbar
+                onSearch={openSitePalette}
+                actions={[
+                  notifications.action,
+                  { id: "help", icon: "help", label: "Help" },
+                  { id: "settings", icon: "settings", label: "Settings", href: "#settings" },
+                ]}
+                onChat={() => {}}
+              />
+            }
           >
             <DemoContent
               heading="Dashboard"
-              body="The rail runs edge to edge on the shell colour behind a hairline, and the content sits crisp beside it, nothing raised."
+              body="The rail runs edge to edge on the shell colour behind a hairline, and the content sits crisp beside it, nothing raised. The toolbar leaves the page for an app bar on the rail's brand line, one hairline under both."
             />
           </AppLayout>
         </div>
@@ -180,9 +191,11 @@ export default function AppLayoutPage() {
         <p className={styles.introBody}>
           The toolbar slot seats a bar at the top of the content column, at
           the width the content runs, and holds it there while the page
-          scrolls, on the content&apos;s own surface in every layout. Put an
-          AppToolbar in it for the usual search, icon controls and AI chat, or any
-          row of your own. Scroll the demo to see the bar hold its place.
+          scrolls, on the content&apos;s own surface. Put an AppToolbar in it
+          for the usual search, icon controls and AI chat, or any row of your
+          own. Scroll the demo to see the bar hold its place. The flush layout
+          above lifts the same bar out of the page into an app bar on the
+          rail&apos;s brand line, and a phone keeps it in the page in every layout.
         </p>
         <div className={styles.layoutDemo}>
           <AppLayout

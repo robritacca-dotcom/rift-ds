@@ -61,7 +61,7 @@ type GanttChartOwnProps = {
   range?: { start: string; end: string };
   /** Draws the vertical today rule when today falls inside the range. */
   showToday?: boolean;
-  /** Pins the today rule to a given day (YYYY-MM-DD) instead of the render-time clock, so a statically built page and its hydrating client can never disagree about where the rule sits. */
+  /** Pins the today rule to a given day (YYYY-MM-DD) instead of the render-time clock, so a statically built page and its hydrating client can never disagree about where the rule sits. The chart renders on the server and reads the clock only to draw the rule, so on a page a framework prerenders and checks for a clock read (Next's `cacheComponents`), pass this or set `showToday={false}`, or the build fails. */
   today?: string;
   /** Draws the faint vertical gridline at each month boundary behind the bars. */
   showGrid?: boolean;
@@ -245,8 +245,10 @@ export const GanttChart = React.forwardRef<HTMLDivElement, GanttChartProps>(
       }
     }
 
-    const now = today ? parseDay(today) : new Date();
-    const todayStart = isValidDay(now)
+    // The clock is read only when the rule is drawn, so showToday={false}
+    // prerenders under a framework that refuses a render-time clock.
+    const now = !showToday ? null : today ? parseDay(today) : new Date();
+    const todayStart = now && isValidDay(now)
       ? new Date(now.getFullYear(), now.getMonth(), now.getDate())
       : null;
     const todayPercent = drawable && todayStart ? percentOf(todayStart) : -1;

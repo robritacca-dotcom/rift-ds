@@ -1425,7 +1425,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "toolbar",
             "type": "ReactNode",
             "required": false,
-            "description": "The app's bar: a search trigger, a few icon buttons, the account's\navatar. In `floating` and `inset` it sits at the top of the content\ncolumn, held there while the page scrolls, at the width the content\nruns (`width`). In `flush` it is an app bar: a fixed band above the\npage from the rail to a docked chat, as tall as the rail's brand row\nwith its padding, with one hairline under the brand row, the side\npanel's title and the bar. A phone keeps it in the content column in\nevery mode, from the moment the page hydrates: the server and the first\npaint draw the flush app bar, since the width is not known until then. Lay its items out yourself, for example with an AppToolbar\nor a flex row; the slot only seats and pins them."
+            "description": "The app's bar: a search trigger, a few icon buttons, the account's\navatar. In `floating` and `inset` it sits at the top of the content\ncolumn, held there while the page scrolls, at the width the content\nruns (`width`). In `flush` it is an app bar: a fixed band above the\npage from the rail to a docked chat, as tall as the rail's brand row\nwith its padding, with one hairline under the brand row, the side\npanel's title and the bar. On a phone, below the mobile breakpoint,\nevery mode draws it as the bar pinned at the top of the page beside the\nrail's drawer button; flush does it in CSS, so the server and the\nbrowser draw the same bar at every width. Lay its items out yourself,\nfor example with an AppToolbar or a flex row; the slot only seats and\npins them."
           },
           {
             "name": "layout",
@@ -24708,10 +24708,11 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "surface",
-            "type": "\"inset\" | \"raised\"",
+            "type": "\"flush\" | \"inset\" | \"raised\"",
             "required": false,
-            "description": "How the docked panel sits on the page. `raised` (the default) is a glass\ncard with the floating shadow, inset by `--ds-chat-inset`. `inset` is\nAppLayout's `inset` content surface beside it, solid on the app surface\ncolour with the same raised edge (the hairline and the floating\nshadow), no blur, and the `--ds-shell-inset` gap. The overlay below the dock threshold takes the same\ngap but keeps its shadow, since it still covers the page; the floating\ncard and the takeover keep their own look.",
+            "description": "How the docked panel sits on the page. `raised` (the default) is a glass\ncard with the floating shadow, inset by `--ds-chat-inset`. `inset` is\nAppLayout's `inset` content surface beside it, solid on the app surface\ncolour with the same raised edge (the hairline and the floating\nshadow), no blur, and the `--ds-shell-inset` gap. The overlay below the dock threshold takes the same\ngap but keeps its shadow, since it still covers the page; the floating\ncard and the takeover keep their own look. `flush` is the flush shell's\ndock: full height and edge to edge on the content's crisp surface, a\nhairline on its inner edge and nothing raised, with the page's room\nthe panel's width alone (no gap); beside AppLayout's flush app bar its\nheader row sits on the bar's line. Only the dock is flush: the overlay,\nthe floating card and the takeover keep the raised card.",
             "values": [
+              "flush",
               "inset",
               "raised"
             ],

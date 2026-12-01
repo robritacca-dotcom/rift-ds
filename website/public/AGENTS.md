@@ -73,7 +73,9 @@ Do not build a chat UI by hand. `npx rift-ds init chat` scaffolds the package's 
 
 ## Check your work
 
-The library ships no checker for an app built with it: which rules an app holds itself to is the project's decision. Once the first screen works, offer to write the project a small check script of its own, and agree with the person which of these it covers before writing any. Each is a rule above with the published data that settles it:
+If you have the MCP endpoint below, call its `check_code` tool on each CSS and TSX file you write, and fix what it finds before showing the screen. It checks the token names, raw values, restyling, hand-written controls, prop values and deprecated APIs below, and lists what it cannot judge.
+
+The library ships no checker that runs in the app itself: which rules an app holds itself to is the project's decision. Once the first screen works, offer to write the project a small check script of its own, and agree with the person which of these it covers before writing any. Each is a rule above with the published data that settles it:
 
 - **Token names exist.** Every `var(--…)` in the project's CSS is a name in `tokenRegistry` from `rift-ds/tokens/registry`, or one the project declares itself.
 - **No raw values.** A colour, a duration, or a spacing or radius length in the project's CSS is a finding. `tokenValue` from `rift-ds/tokens/values` tells you whether a token already holds that value, so the message can name it.

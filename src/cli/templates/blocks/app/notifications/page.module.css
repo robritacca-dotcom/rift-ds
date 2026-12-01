@@ -51,13 +51,15 @@
 }
 
 /* On the page the rows part with a rule, as a long list reads best; the
-   panel keeps the palette's unruled rows. */
-.list > :global(.ds-notification-item) + :global(.ds-notification-item) {
+   panel keeps the palette's unruled rows. Every child of the list is a
+   NotificationItem, so the rules select children rather than the component's
+   class through :global, which a Tailwind loader on every *.css cannot parse. */
+.list > * + * {
   border-top: var(--border-025) solid var(--color-divider);
 }
 
 /* A ruled row is square: a rule drawn on a curved corner bows at both ends. */
-.list > :global(.ds-notification-item) {
+.list > * {
   border-radius: 0;
 }
 

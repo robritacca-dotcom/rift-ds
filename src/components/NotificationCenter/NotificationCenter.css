@@ -267,6 +267,13 @@
   background-color: var(--color-action-passive-bg-hover);
 }
 
+/* Keyboard focus also draws the system ring on the row, inset so a list
+   that clips its rows never cuts it: the wash alone is too faint a mark. */
+.ds-notification-item--interactive:has(.ds-notification-item__open:focus-visible) {
+  outline: var(--border-050) solid var(--color-action-primary-bg);
+  outline-offset: calc(var(--border-050) * -1);
+}
+
 /* Leaving: a dismissed row fades and folds shut from the height it stood
    at, pinned by the component, so the rows under it slide up; the host
    takes it away once the exit has run. */

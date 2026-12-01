@@ -54,7 +54,8 @@ type AppLayoutOwnProps = {
    * page from the rail to a docked chat, as tall as the rail's brand row
    * with its padding, with one hairline under the brand row, the side
    * panel's title and the bar. A phone keeps it in the content column in
-   * every mode. Lay its items out yourself, for example with an AppToolbar
+   * every mode, from the moment the page hydrates: the server and the first
+   * paint draw the flush app bar, since the width is not known until then. Lay its items out yourself, for example with an AppToolbar
    * or a flex row; the slot only seats and pins them.
    */
   toolbar?: React.ReactNode;

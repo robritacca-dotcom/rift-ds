@@ -103,7 +103,7 @@
           "type": "ReactNode",
           "typeKind": "reference",
           "required": false,
-          "description": "The app's bar: a search trigger, a few icon buttons, the account's\navatar. In `floating` and `inset` it sits at the top of the content\ncolumn, held there while the page scrolls, at the width the content\nruns (`width`). In `flush` it is an app bar: a fixed band above the\npage from the rail to a docked chat, as tall as the rail's brand row\nwith its padding, with one hairline under the brand row, the side\npanel's title and the bar. A phone keeps it in the content column in\nevery mode. Lay its items out yourself, for example with an AppToolbar\nor a flex row; the slot only seats and pins them."
+          "description": "The app's bar: a search trigger, a few icon buttons, the account's\navatar. In `floating` and `inset` it sits at the top of the content\ncolumn, held there while the page scrolls, at the width the content\nruns (`width`). In `flush` it is an app bar: a fixed band above the\npage from the rail to a docked chat, as tall as the rail's brand row\nwith its padding, with one hairline under the brand row, the side\npanel's title and the bar. A phone keeps it in the content column in\nevery mode, from the moment the page hydrates: the server and the first\npaint draw the flush app bar, since the width is not known until then. Lay its items out yourself, for example with an AppToolbar\nor a flex row; the slot only seats and pins them."
         },
         {
           "name": "layout",

@@ -46,7 +46,7 @@ Web frames that scroll run the full length of the page with the sidebar held at 
 ### 3. Build from the kit
 
 - **Instances, never pictures.** Every control is an instance of the kit's component in the right variant, every surface a frame bound to the kit's variables, so the page's Theme and Mode still drive it. The only stills are what the kit already treats as stills (shaders, maps, a globe).
-- **The app shell** is the kit's shell for the mode the source uses (flush, floating or inset), with the sidebar and top bar from the kit.
+- **The app shell** is the kit's shell for the mode the source uses (flush, floating or inset), with the sidebar and top bar from the kit. In flush the top bar sits in the app bar above the page, on the rail's brand line, not in the content column (design.md's App shells, Flush).
 - **Data** comes from the source's pinned data, typed as the source shows it. Charts are vectors drawn from the data.
 - **Build one frame, check it, then derive the rest** from it (the phone and chat-open frames start as copies of the desktop one), so a fix lands once.
 

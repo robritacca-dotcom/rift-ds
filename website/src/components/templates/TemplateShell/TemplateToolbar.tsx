@@ -2,7 +2,9 @@
 
 /**
  * The app-shell templates' top bar: the library's AppToolbar inside the
- * templates' StickyTopBar, which keeps it pinned with its fill and blur.
+ * templates' StickyTopBar, which keeps it pinned with its fill and blur, in
+ * the floating and inset layouts (flush seats it in the shell's app bar;
+ * see below).
  * One component, so every template's bar is the same bar, in the order
  * AppToolbar sets: the search, space, the icon controls and the AI button.
  *

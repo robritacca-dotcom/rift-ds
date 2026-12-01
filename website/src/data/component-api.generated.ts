@@ -10255,7 +10255,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "today",
             "type": "string",
             "required": false,
-            "description": "The date the calendar treats as today (`YYYY-MM-DD`): it carries the\ntoday chip and picks the month shown first. Defaults to the device's\ndate, read in the browser only: a server render draws no today chip and\nthe browser adds it once it hydrates, so a server in another time zone\ncan never put it on the wrong day, and it moves on at midnight. The month\nshown first still falls back to the render-time clock, so a server-rendered\nhost passes `today` (or `defaultMonth`) when the first month must match.\nPin it for a demo, a test or a time zone the device is not in."
+            "description": "The date the calendar treats as today (`YYYY-MM-DD`): it carries the\ntoday chip and picks the month shown first. Defaults to the device's\ndate, read in the browser only: a server render draws no today chip and\nthe browser adds it once it hydrates, so a server in another time zone\ncan never put it on the wrong day, and it moves on at midnight. With no\n`today`, month or selected day, a server render shows no month: the\nheading is written empty and the grid hidden until the browser knows the\ndate, so a host passes `today` (or `defaultMonth`) where the first paint\nmust be complete.\nPin it for a demo, a test or a time zone the device is not in."
           },
           {
             "name": "now",
@@ -11225,7 +11225,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "today",
             "type": "string",
             "required": false,
-            "description": "Pins the today rule to a given day (YYYY-MM-DD) instead of the render-time clock, so a statically built page and its hydrating client can never disagree about where the rule sits."
+            "description": "Pins the today rule to a given day (YYYY-MM-DD) instead of the render-time clock, so a statically built page and its hydrating client can never disagree about where the rule sits. The chart renders on the server and reads the clock only to draw the rule, so on a page a framework prerenders and checks for a clock read (Next's `cacheComponents`), pass this or set `showToday={false}`, or the build fails."
           },
           {
             "name": "showGrid",

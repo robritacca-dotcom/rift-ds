@@ -2,7 +2,7 @@
 
 Contextual feedback with status variants, optional dismiss, and compact sizing.
 
-Generated from the rift-ds registry and prop JSDoc, version 1.43.2. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
+Generated from the rift-ds registry and prop JSDoc, version 1.43.3. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
 - Category: feedback
 - Import: `import { Alert } from 'rift-ds';`

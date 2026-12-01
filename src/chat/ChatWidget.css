@@ -1165,6 +1165,27 @@ html[data-chat-resizing] .ds-chat-launcher__panel {
   backdrop-filter: none;
 }
 
+/* The flush surface's dock (ChatLauncher's surface="flush"): the flush
+   shell's twin. No gap, so the panel's geometry, which reads
+   --ds-chat-inset, runs full height and edge to edge; solid on the
+   content's crisp surface with a hairline on its inner edge, nothing raised
+   and no blur. Only the dock takes it: the overlay keeps the card. */
+.ds-chat-launcher__panel--flush {
+  --ds-chat-inset: 0px;
+  max-width: 100vw;
+  background: var(--ds-shell-surface, var(--color-bg-app-surface));
+  border: none;
+  border-left: var(--border-025) solid var(--ds-shell-rail-divider, var(--color-bg-container-border)); /* ds-allow(physical): the panel docks to the screen edge the reader picked */
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.ds-chat-launcher__panel--flush.ds-chat-launcher__panel--left {
+  border-left: none; /* ds-allow(physical): the left dock's inner edge is the screen's right of it */
+  border-right: var(--border-025) solid var(--ds-shell-rail-divider, var(--color-bg-container-border)); /* ds-allow(physical): the panel docks to the screen edge the reader picked */
+}
+
 /* Fullscreen view: a true viewport takeover. The stronger blur keeps the
    transcript readable while the page's colours still shine through. The
    border fades rather than vanishing, so the geometry never snaps mid-glide. */
@@ -1220,6 +1241,11 @@ html[data-chat-resizing] .ds-chat-launcher__panel {
 /* The inset surface's dock sits at the shell's gap, so its grip does too. */
 .ds-chat-launcher__dock-handle--inset {
   --ds-chat-inset: var(--ds-shell-inset, 10px); /* AppSidebar.css declares the gap; the fallback mirrors it */
+}
+
+/* The flush dock meets the window's edges, so its grip runs full height. */
+.ds-chat-launcher__dock-handle--flush {
+  --ds-chat-inset: 0px;
 }
 
 .ds-chat-launcher__dock-handle::after {

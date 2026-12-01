@@ -22,6 +22,8 @@ import {
   demoAgentTabs,
 } from './demo';
 import { ModelPicker } from '../components/ModelPicker/ModelPicker';
+import { AppLayout } from '../components/AppLayout/AppLayout';
+import { AppToolbar } from '../components/AppToolbar/AppToolbar';
 
 /* The stories run the widget on the demo script, at fast beats, so a play
    function sees a reply within the test runner's patience. Each story gets
@@ -1416,6 +1418,60 @@ export const Launcher: Story = {
     await waitFor(() => expect(canvas.getByRole('button', { name: 'Ask Acme' })).toBeInTheDocument(), {
       timeout: 4000,
     });
+  },
+};
+
+/** The flush dock (surface="flush") beside AppLayout's flush app bar: docked, the panel runs full height and edge to edge, the page's room is its width alone, and its header row sits on the bar's line. Below the dock threshold the overlay keeps the raised card. */
+export const LauncherFlushDock: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: (args) => (
+    <ChatProvider transport={createDemoTransport(FAST)} renderers={DEMO_RENDERERS} followups={false} feedback={false}>
+      <AppLayout
+        layout="flush"
+        theme="inherit"
+        logoText="Acme"
+        sections={[{ items: [{ key: 'home', label: 'Home', icon: 'home' }] }]}
+        activeKey="home"
+        toolbar={<AppToolbar onSearch={() => {}} onChat={() => {}} />}
+      >
+        <p style={{ margin: 0, color: 'var(--color-text-secondary)' }}>The page.</p>
+      </AppLayout>
+      <ChatLauncher label="Ask Acme" surface="flush" widget={{ ...args, closeEnabled: true }} />
+    </ChatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Ask Acme' }));
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Close chat' })).toBeInTheDocument(), {
+      timeout: 4000,
+    });
+    const root = document.documentElement;
+    const panel = document.querySelector<HTMLElement>('.ds-chat-launcher__panel');
+    await expect(panel).not.toBeNull();
+    if (root.getAttribute('data-chat') === 'docked') {
+      // Docked: the flush dock, its surface marked for the shell's room.
+      await expect(panel!.classList.contains('ds-chat-launcher__panel--flush')).toBe(true);
+      await expect(root.getAttribute('data-chat-surface')).toBe('flush');
+      await waitFor(() => expect(Math.round(panel!.getBoundingClientRect().top)).toBe(0));
+      // The header row's foot is the bar's foot: one line across both.
+      const bar = canvasElement.querySelector<HTMLElement>('.ds-app-layout__app-bar');
+      const header = panel!.querySelector<HTMLElement>('.ds-chat-header');
+      await expect(bar).not.toBeNull();
+      await expect(header).not.toBeNull();
+      await waitFor(() =>
+        expect(Math.round(header!.getBoundingClientRect().bottom)).toBe(Math.round(bar!.getBoundingClientRect().bottom)),
+      );
+    } else {
+      // Overlaying: the raised card, and no flush marker on the page.
+      await expect(panel!.classList.contains('ds-chat-launcher__panel--flush')).toBe(false);
+      await expect(root.hasAttribute('data-chat-surface')).toBe(false);
+    }
+    // Closed as the Launcher story closes it; the flush marker goes with the dock.
+    await userEvent.click(canvas.getByRole('button', { name: 'Close chat' }));
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Ask Acme' })).toBeInTheDocument(), {
+      timeout: 4000,
+    });
+    await waitFor(() => expect(root.hasAttribute('data-chat-surface')).toBe(false));
   },
 };
 

@@ -200,6 +200,12 @@
   --ds-shell-chat-room: calc(var(--ds-chat-width, 420px) + var(--ds-chat-inset, 20px));
 }
 
+/* A flush dock (ChatLauncher's surface="flush") meets the page with no gap,
+   so the room is the panel's width alone. */
+html[data-chat-surface='flush'] {
+  --ds-shell-chat-room: var(--ds-chat-width, 420px);
+}
+
 html[data-chat='docked'] :where([data-ds-shell]:not(.ds-chat-widget__rails)):not(:where([data-ds-shell] *)) {
   padding-right: var(--ds-shell-chat-room); /* ds-allow(physical): the panel docks to the screen edge the reader picked */
 }

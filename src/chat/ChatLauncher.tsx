@@ -109,9 +109,14 @@ export interface ChatLauncherProps {
    * colour with the same raised edge (the hairline and the floating
    * shadow), no blur, and the `--ds-shell-inset` gap. The overlay below the dock threshold takes the same
    * gap but keeps its shadow, since it still covers the page; the floating
-   * card and the takeover keep their own look.
+   * card and the takeover keep their own look. `flush` is the flush shell's
+   * dock: full height and edge to edge on the content's crisp surface, a
+   * hairline on its inner edge and nothing raised, with the page's room
+   * the panel's width alone (no gap); beside AppLayout's flush app bar its
+   * header row sits on the bar's line. Only the dock is flush: the overlay,
+   * the floating card and the takeover keep the raised card.
    */
-  surface?: 'raised' | 'inset';
+  surface?: 'raised' | 'inset' | 'flush';
 }
 
 /**
@@ -221,10 +226,17 @@ export function ChatLauncher({
     }
     if (showPanel && isDocked) {
       root.setAttribute(hostAttribute, side === 'left' ? 'docked-left' : 'docked');
-      return () => root.removeAttribute(hostAttribute);
+      // A flush dock meets the page with no gap, so the shell recipe takes
+      // the panel's width alone as the page's room (src/behaviors/shell.css).
+      const surfaceAttribute = `${hostAttribute}-surface`;
+      if (surface === 'flush') root.setAttribute(surfaceAttribute, 'flush');
+      return () => {
+        root.removeAttribute(hostAttribute);
+        root.removeAttribute(surfaceAttribute);
+      };
     }
     root.removeAttribute(hostAttribute);
-  }, [showPanel, isDocked, side, takeover, hostAttribute]);
+  }, [showPanel, isDocked, side, takeover, hostAttribute, surface]);
 
   /* Modal mode owns the page behind it. Not on phones: there the page is
      hidden rather than covered, so there is nothing behind to hold still.
@@ -543,6 +555,8 @@ export function ChatLauncher({
     // dock goes flat, since the overlay still covers the page.
     surface === 'inset' && !isFloating && !isFull ? 'ds-chat-launcher__panel--inset' : '',
     surface === 'inset' && docked && !isFloating && !isFull ? 'ds-chat-launcher__panel--flat' : '',
+    // Flush: only the dock; below the threshold the overlay keeps the card.
+    surface === 'flush' && isDocked ? 'ds-chat-launcher__panel--flush' : '',
     panelPhase === 'closing' ? 'ds-chat-launcher__panel--closing' : '',
   ]
     .filter(Boolean)
@@ -628,6 +642,7 @@ export function ChatLauncher({
             'ds-chat-launcher__dock-handle',
             side === 'left' ? 'ds-chat-launcher__dock-handle--left' : '',
             surface === 'inset' ? 'ds-chat-launcher__dock-handle--inset' : '',
+            surface === 'flush' && isDocked ? 'ds-chat-launcher__dock-handle--flush' : '',
             resizing ? 'ds-chat-launcher__dock-handle--resizing' : '',
           ]
             .filter(Boolean)

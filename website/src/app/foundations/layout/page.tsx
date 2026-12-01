@@ -89,7 +89,7 @@ const appShellHosts = [
   { id: "app-layout", host: "AppLayout", how: "layout: a rail and a content area in any mode" },
   { id: "app-sidebar", host: "AppSidebar", how: "layout: the rail's own treatment, read from the host's mode" },
   { id: "chat-widget", host: "ChatWidget", how: "layout and backdrop: the chat as the page, its history rail (an AppSidebar) and trailing panels in the mode, and in flush blur or solid" },
-  { id: "chat-launcher", host: "ChatLauncher", how: "surface=\"inset\": the docked chat as the inset surface's twin beside it" },
+  { id: "chat-launcher", host: "ChatLauncher", how: "surface=\"inset\" or \"flush\": the docked chat as the inset surface's twin beside it, or the flush dock, edge to edge with its header on the app bar's line" },
   { id: "block", host: "The app shell block", how: "SHELL_LAYOUT at the top of the file npx rift-ds init block writes" },
 ] as const;
 

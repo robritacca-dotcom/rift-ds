@@ -1,24 +1,13 @@
 'use client';
 
-import React, { useState, useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { AppSidebar } from '../AppSidebar/AppSidebar';
 import type { AppSidebarSection, AppSidebarProfile, AppSidebarLayout, AppSidebarProps } from '../AppSidebar/AppSidebar';
 import { MOTION_SCROLL_SETTLE_MS } from '../../tokens/motion';
-import { BREAKPOINT_MOBILE_PX, mediaBelow } from '../../tokens/breakpoints';
 import type { LinkComponent } from '../../behaviors/LinkProvider';
 import { Link } from '../Link/Link';
 import '../../behaviors/shell.css';
 import './AppLayout.css';
-
-/* Below the mobile breakpoint the rail is a drawer, so the flush app bar
-   gives way to the in-column bar every mode draws on a phone. */
-const PHONE_QUERY = mediaBelow(BREAKPOINT_MOBILE_PX);
-const subscribePhone = (onChange: () => void) => {
-  const media = window.matchMedia(PHONE_QUERY);
-  media.addEventListener('change', onChange);
-  return () => media.removeEventListener('change', onChange);
-};
-const readPhone = () => window.matchMedia(PHONE_QUERY).matches;
 
 /** Props owned by AppLayout itself — everything else falls through to the outer wrapper `<div>`. */
 type AppLayoutOwnProps = {
@@ -53,10 +42,12 @@ type AppLayoutOwnProps = {
    * runs (`width`). In `flush` it is an app bar: a fixed band above the
    * page from the rail to a docked chat, as tall as the rail's brand row
    * with its padding, with one hairline under the brand row, the side
-   * panel's title and the bar. A phone keeps it in the content column in
-   * every mode, from the moment the page hydrates: the server and the first
-   * paint draw the flush app bar, since the width is not known until then. Lay its items out yourself, for example with an AppToolbar
-   * or a flex row; the slot only seats and pins them.
+   * panel's title and the bar. On a phone, below the mobile breakpoint,
+   * every mode draws it as the bar pinned at the top of the page beside the
+   * rail's drawer button; flush does it in CSS, so the server and the
+   * browser draw the same bar at every width. Lay its items out yourself,
+   * for example with an AppToolbar or a flex row; the slot only seats and
+   * pins them.
    */
   toolbar?: React.ReactNode;
   /**
@@ -191,10 +182,11 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
     }, []);
 
     const hasToolbar = toolbar != null && toolbar !== false;
-    // Flush lifts the bar out of the content column into the app bar,
-    // except on a phone (read as false on the server and at hydration).
-    const phone = useSyncExternalStore(subscribePhone, readPhone, () => false);
-    const appBar = hasToolbar && layout === 'flush' && !phone;
+    // Flush lifts the bar out of the content column into the app bar. A
+    // phone draws that same element as the in-page bar (AppLayout.css), so
+    // the markup never depends on the width: no first-paint jump, and the
+    // toolbar keeps its state across the breakpoint.
+    const appBar = hasToolbar && layout === 'flush';
 
     const content = (
       <div className={`${baseClass}__content`}>

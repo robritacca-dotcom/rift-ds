@@ -75,9 +75,13 @@
   height: 100%;
 }
 
-/* The flush layout's app bar holds to the frame's top, as the rail does. */
-.layoutDemo :global(.ds-app-layout__app-bar) {
-  position: absolute;
+/* The flush layout's app bar holds to the frame's top, as the rail does.
+   On a phone it is the in-page bar, pinned in the flow, so the frame leaves
+   it there. */
+@media not (max-width: 768px) {
+  .layoutDemo :global(.ds-app-layout__app-bar) {
+    position: absolute;
+  }
 }
 
 .layoutDemo :global(.ds-app-layout) {

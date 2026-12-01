@@ -122,10 +122,11 @@
    (AppSidebar's --padding-500 around its 24px
    logo row), so the brand row, the side panel's
    title and the bar share one line, with one
-   hairline under all three. Floating, inset and
-   a phone keep the bar in the content column
-   (AppLayout.tsx sets --app-bar only for flush
-   above the mobile breakpoint).
+   hairline under all three. Floating and inset
+   keep the bar in the content column; on a
+   phone the band is drawn as that column's bar
+   (the RESPONSIVE block), in CSS so the server
+   and the browser agree at every width.
    ============================================ */
 .ds-app-layout--app-bar {
   --ds-app-layout-bar-row: calc(var(--padding-500) * 2 + 24px);
@@ -146,7 +147,13 @@
   padding-inline: var(--padding-500);
   box-sizing: border-box;
   background-color: var(--ds-shell-surface);
-  border-block-end: var(--border-025) solid var(--ds-shell-rail-divider);
+  /* The hairline is painted, not a border, exactly as the rail's and the
+     side panel's segments are: a border snaps to whole device pixels and
+     lands a fraction off the painted ones at a fractional pixel ratio. */
+  background-image: linear-gradient(var(--ds-shell-rail-divider), var(--ds-shell-rail-divider));
+  background-size: 100% var(--border-025);
+  background-position: 0 calc(var(--ds-app-layout-bar-row) - var(--border-025));
+  background-repeat: no-repeat;
   transition:
     inset-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized),
     margin var(--motion-duration-slow) var(--motion-ease-emphasized);
@@ -187,6 +194,24 @@ html[data-chat-resizing] .ds-app-layout__app-bar {
   background-image: linear-gradient(var(--ds-shell-rail-divider), var(--ds-shell-rail-divider));
   background-size: 100% var(--border-025);
   background-position: 0 calc(var(--ds-app-layout-bar-row) - var(--border-025));
+  background-repeat: no-repeat;
+}
+
+/* A flush chat docked beside the band (ChatLauncher's surface="flush")
+   puts its header row on the band's line: the row runs the band's height
+   from the panel's top, with the same painted hairline at its foot, so the
+   line runs on from the bar across the chat. */
+html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-widget {
+  padding-block-start: 0;
+}
+
+html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-header {
+  min-height: calc(var(--padding-500) * 2 + 24px);
+  padding-block: 0;
+  box-sizing: border-box;
+  background-image: linear-gradient(var(--ds-shell-rail-divider), var(--ds-shell-rail-divider));
+  background-size: 100% var(--border-025);
+  background-position: 0 calc(var(--padding-500) * 2 + 24px - var(--border-025));
   background-repeat: no-repeat;
 }
 
@@ -319,6 +344,37 @@ html[data-chat-resizing] .ds-app-layout__app-bar {
   /* The surface no longer scrolls here; the page does. */
   .ds-app-layout--inset .ds-app-layout__toolbar {
     inset-block-start: 0;
+  }
+
+  /* Flush on a phone: the rail is a drawer, so the app bar is drawn as the
+     bar every other mode pins at the top of the page, after the drawer
+     trigger, with the page stacked under it. The hairlines that joined the
+     band to the rail and its side panel go with it. */
+  .ds-app-layout--app-bar {
+    flex-direction: column;
+  }
+
+  .ds-app-layout__app-bar {
+    position: sticky;
+    inset-inline: auto;
+    height: auto;
+    min-height: var(--control-height-default);
+    padding: var(--padding-400);
+    padding-inline-start: calc(var(--padding-400) + var(--control-height-default) + var(--gap-300));
+    background-image: none;
+  }
+
+  .ds-app-layout--app-bar .ds-app-layout__main {
+    padding-block-start: var(--padding-500);
+  }
+
+  .ds-app-layout--app-bar .ds-app-sidebar,
+  .ds-app-layout--app-bar .ds-app-sidebar__panel {
+    background-image: none;
+  }
+
+  .ds-app-layout--app-bar .ds-sub-nav-panel__body {
+    padding-block-start: 0;
   }
 }
 

@@ -471,7 +471,13 @@
   padding-inline: var(--padding-500) calc(var(--padding-500) + var(--app-bar-far-room, 0px));
   box-sizing: border-box;
   background-color: var(--ds-shell-surface);
-  border-block-end: var(--border-025) solid var(--ds-shell-rail-divider);
+  /* The hairline is painted, not a border, exactly as the rail's and the
+     side panel's segments are: a border snaps to whole device pixels and
+     lands a fraction off the painted ones at a fractional pixel ratio. */
+  background-image: linear-gradient(var(--ds-shell-rail-divider), var(--ds-shell-rail-divider));
+  background-size: 100% var(--border-025);
+  background-position: 0 calc(var(--app-bar-row) - var(--border-025));
+  background-repeat: no-repeat;
   transition: inset-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized);
 }
 
@@ -514,11 +520,36 @@
   padding-top: 0;
 }
 
+/* A phone keeps the bar in the page (TemplateShell renders it there), but
+   the server cannot know the width, so it draws flush's band seat and its
+   room. Hidden here, the first paint on a phone already matches what the
+   page shows once it hydrates, rather than jumping by the band's height. */
+@media (max-width: 768px) {
+  .appBar {
+    display: none;
+  }
+
+  .appBarTop .main {
+    padding-top: 0;
+  }
+
+  .appBarTop :global(.ds-app-sidebar),
+  .appBarTop :global(.ds-app-sidebar__panel) {
+    background-image: none;
+  }
+}
+
 .appBarTop [data-template-dock] :global(.ds-chat-header) {
   min-height: var(--app-bar-row);
   /* The row's height sets the line now, so its own block padding would
      only push it past it. */
   padding-block: 0;
   box-sizing: border-box;
-  border-block-end: var(--border-025) solid var(--ds-shell-rail-divider);
+  /* The hairline is painted, not a border, exactly as the rail's and the
+     side panel's segments are: a border snaps to whole device pixels and
+     lands a fraction off the painted ones at a fractional pixel ratio. */
+  background-image: linear-gradient(var(--ds-shell-rail-divider), var(--ds-shell-rail-divider));
+  background-size: 100% var(--border-025);
+  background-position: 0 calc(var(--app-bar-row) - var(--border-025));
+  background-repeat: no-repeat;
 }

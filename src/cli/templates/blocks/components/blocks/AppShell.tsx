@@ -11,7 +11,8 @@
  *
  * Everything the shell does comes from those components, so it stays in
  * step with the library: AppLayout pins the toolbar over the page as it
- * scrolls, moves the page over while the sidebar's panel is open, sets the
+ * scrolls (in the flush mode, as an app bar above the page on the sidebar's
+ * brand line), moves the page over while the sidebar's panel is open, sets the
  * content in a raised surface in the inset mode, and on a phone turns the
  * sidebar into a drawer behind its menu button. The toolbar folds itself by
  * its own width: the AI entry to its icon, then the search. Help stays in the
@@ -33,7 +34,8 @@ import styles from './AppShell.module.css';
 /**
  * How the sidebar and the content meet the page, one of the three app shell
  * modes: `flush` runs the sidebar edge to edge on the shell colour behind a
- * hairline, the content crisp beside it; `floating` lifts the sidebar into a
+ * hairline, the content crisp beside it and the toolbar in an app bar above
+ * it, on the sidebar's brand line; `floating` lifts the sidebar into a
  * card on the shell colour off the edges, the content crisp on the app
  * surface; `inset` runs it flush and sets the content in a
  * raised surface held off the other edges, scrolling inside itself. Pick

@@ -233,9 +233,38 @@ export const WithToolbar: Story = {
   },
 };
 
-/** The toolbar in the flush layout: pinned to the viewport as the page scrolls. */
+/** The toolbar in the flush layout, which lifts it out of the content
+    column into an app bar: a band above the page on the rail's brand line,
+    held still as the page scrolls. */
 export const WithToolbarFlush: Story = {
   args: { ...WithToolbar.args, layout: 'flush' },
+};
+
+/** The flush app bar beside an open side panel: the rail's brand row, the
+    panel's title and the bar share one line, with one hairline under all
+    three, and the panel's rows start a padding step under it, where the
+    rail's do. Below the mobile breakpoint the bar goes back into the page. */
+export const FlushAppBar: Story = {
+  args: {
+    ...WithToolbar.args,
+    layout: 'flush',
+    activeKey: 'components',
+    activeSubKey: 'buttons',
+    sidebarProps: { defaultPanelOpen: true },
+  },
+  play: async ({ canvasElement }) => {
+    const bar = canvasElement.querySelector<HTMLElement>('.ds-app-layout__app-bar');
+    await expect(bar).not.toBeNull();
+    await expect(getComputedStyle(bar!).position).toBe('fixed');
+    // The bar left the content column: there is no in-page toolbar.
+    await expect(canvasElement.querySelector('.ds-app-layout__toolbar')).toBeNull();
+    const panel = canvasElement.querySelector<HTMLElement>('.ds-app-sidebar__panel--visible');
+    await expect(panel).not.toBeNull();
+    // The band starts at the side panel's far edge.
+    await waitFor(() =>
+      expect(Math.round(bar!.getBoundingClientRect().left)).toBe(Math.round(panel!.getBoundingClientRect().right)),
+    );
+  },
 };
 
 /** The toolbar in the floating layout, beside the floating rail. */

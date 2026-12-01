@@ -75,6 +75,11 @@
   height: 100%;
 }
 
+/* The flush layout's app bar holds to the frame's top, as the rail does. */
+.layoutDemo :global(.ds-app-layout__app-bar) {
+  position: absolute;
+}
+
 .layoutDemo :global(.ds-app-layout) {
   min-height: 100%;
   height: 100%;

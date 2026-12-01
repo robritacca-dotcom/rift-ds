@@ -60,6 +60,7 @@ const appShells = [
     rail: "Edge to edge on the shell colour, a hairline divider at its end",
     content: "Crisp on the app surface, beside the divider",
     edge: "Nothing raised, no gap",
+    toolbar: "An app bar above the page on the rail's brand line, one hairline under both",
     lever: "For a chat only, the backdrop: blur (the glass and a strong blur over what lies behind) or solid",
   },
   {
@@ -69,6 +70,7 @@ const appShells = [
     rail: "A card on the shell colour, held off the edges by the float gap",
     content: "Crisp on the app surface, centred beside the card",
     edge: "Raised: the hairline and the floating shadow on the card",
+    toolbar: "At the top of the content column, held as the page scrolls",
     lever: "None",
   },
   {
@@ -78,6 +80,7 @@ const appShells = [
     rail: "Edge to edge on the shell colour",
     content: "A raised surface held off the other edges by the inset gap, scrolling inside itself",
     edge: "Raised: the hairline and the floating shadow on the surface",
+    toolbar: "At the top of the raised surface, held as it scrolls",
     lever: "None",
   },
 ] as const;
@@ -289,7 +292,7 @@ export default function LayoutPage() {
       <section className={styles.group}>
         <SectionTitle title="App shells" />
         <p className={styles.groupNote}>
-          An app built from the package lays out in one of three shell modes: how the navigation rail and the content meet the page. The templates, the chat home and AppLayout all draw the same three from one recipe in the package, so a mode looks the same wherever it is used. The edge belongs to the mode, never a choice of its own: floating and inset are raised, flush never is. A chat in flush takes one lever more, the backdrop: blur says it rests above something, as the site chat rests over a page, and solid that it is its own page. An app layout or a template is always the floor, so it has no backdrop. The templates open inset; a chat that is the page opens flush with the blur backdrop. How wide the content runs is not the mode&apos;s to decide: Page width, below, is its own axis.
+          An app built from the package lays out in one of three shell modes: how the navigation rail and the content meet the page. The templates, the chat home and AppLayout all draw the same three from one recipe in the package, so a mode looks the same wherever it is used. The edge belongs to the mode, never a choice of its own: floating and inset are raised, flush never is. A chat in flush takes one lever more, the backdrop: blur says it rests above something, as the site chat rests over a page, and solid that it is its own page. An app layout or a template is always the floor, so it has no backdrop. The mode also decides where the app&apos;s toolbar sits: flush lifts it out of the page into an app bar on the rail&apos;s brand line, while floating and inset keep it at the top of the content, and a phone keeps it in the page in every mode. The templates open inset; a chat that is the page opens flush with the blur backdrop. How wide the content runs is not the mode&apos;s to decide: Page width, below, is its own axis.
         </p>
         <div className={styles.appShells}>
           {appShells.map((shell) => (
@@ -311,11 +314,12 @@ export default function LayoutPage() {
             { key: "plane", header: "Plane" },
             { key: "rail", header: "Rail" },
             { key: "content", header: "Content" },
+            { key: "toolbar", header: "Toolbar" },
             { key: "lever", header: "Lever" },
           ]}
           rows={appShells.map((shell) => ({
             id: shell.id,
-            cells: { mode: shell.title, plane: shell.plane, rail: shell.rail, content: shell.content, lever: shell.lever },
+            cells: { mode: shell.title, plane: shell.plane, rail: shell.rail, content: shell.content, toolbar: shell.toolbar, lever: shell.lever },
           }))}
           bordered
         />

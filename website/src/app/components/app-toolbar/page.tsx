@@ -38,7 +38,8 @@ export default function AppToolbarPage() {
           the search, space, the icon controls, the AI button and the
           primary action. An icon control can open a panel of its own, such
           as the notifications here. It folds in steps as the bar narrows. Seat it in AppLayout&apos;s toolbar slot and it stays
-          pinned while the page scrolls.
+          pinned while the page scrolls; in the flush layout it becomes the
+          app bar above the page, on the rail&apos;s brand line.
         </p>
       </div>
 

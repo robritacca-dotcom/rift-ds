@@ -68,7 +68,7 @@ export const BillingPeriod: Story = {
 
 /** Keyboard: Enter sets the start, the arrows move, Enter sets the end. Each day says where it sits in the range. */
 export const Keyboard: Story = {
-  args: { defaultValue: { start: null, end: null }, months: 1, min: '2026-11-01', max: '2026-11-30' },
+  args: { defaultValue: { start: null, end: null }, months: 1, min: '2026-11-01', max: '2026-11-30', today: '2026-11-15' },
   play: async ({ canvas, args }) => {
     const first = canvas.getByRole('button', { name: 'Sunday, November 1, 2026' });
     first.focus();

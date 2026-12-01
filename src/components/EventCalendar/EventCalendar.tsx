@@ -214,9 +214,11 @@ type EventCalendarOwnProps = {
    * today chip and picks the month shown first. Defaults to the device's
    * date, read in the browser only: a server render draws no today chip and
    * the browser adds it once it hydrates, so a server in another time zone
-   * can never put it on the wrong day, and it moves on at midnight. The month
-   * shown first still falls back to the render-time clock, so a server-rendered
-   * host passes `today` (or `defaultMonth`) when the first month must match.
+   * can never put it on the wrong day, and it moves on at midnight. With no
+   * `today`, month or selected day, a server render shows no month: the
+   * heading is written empty and the grid hidden until the browser knows the
+   * date, so a host passes `today` (or `defaultMonth`) where the first paint
+   * must be complete.
    * Pin it for a demo, a test or a time zone the device is not in.
    */
   today?: string;

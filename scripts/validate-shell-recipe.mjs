@@ -32,6 +32,11 @@
  *      the content column into the shell's app bar, so a screen without
  *      one would leave flush an empty band across the top of the page
  *      (design.md's Template screens rule 9).
+ *   6. The flush app bar's geometry lives in the recipe (THE FLUSH APP BAR:
+ *      BAR_PROPERTIES), and the shell hosts' stylesheets read it rather
+ *      than restate it: the band's height, the painted hairline at its foot
+ *      and the side panel body's offset under it (BAR_GEOMETRY). Each host
+ *      wrote its own copy once, and two copies of one band drift apart.
  *
  * Runs in the validate-registry chain: it reads source files only.
  */
@@ -62,6 +67,27 @@ const SHELL_STYLESHEETS = [
 
 /** The recipe's tokens a host reads through it, never directly. */
 const RECIPE_TOKENS = ['--color-bg-app-shell', '--color-bg-app-surface', '--color-bg-glass', '--shadow-floating'];
+
+/** The flush app bar's properties, declared in the recipe (check 6). */
+const BAR_PROPERTIES = [
+  '--ds-shell-bar-row',
+  '--ds-shell-bar-line',
+  '--ds-shell-bar-line-size',
+  '--ds-shell-bar-line-position',
+  '--ds-shell-bar-panel-start',
+];
+
+/** The app bar's geometry written out by hand, which a shell host reads from BAR_PROPERTIES instead (check 6). */
+const BAR_GEOMETRY = [
+  { pattern: /var\(--padding-500\)\s*\*\s*2\s*\+\s*24px/, what: "the band's height", use: '--ds-shell-bar-row' },
+  { pattern: /linear-gradient\(\s*var\(--ds-shell-rail-divider\s*[,)]/, what: "the hairline's paint", use: '--ds-shell-bar-line' },
+  { pattern: /background-size:\s*100%\s+var\(--border-025\)/, what: "the hairline's size", use: '--ds-shell-bar-line-size' },
+  {
+    pattern: /calc\(\s*var\(--padding-500\)\s*\+\s*var\(--padding-100\)\s*\)/,
+    what: "the side panel body's offset",
+    use: '--ds-shell-bar-panel-start',
+  },
+];
 
 /** Lines allowed to name a recipe token directly, as `file: substring` with the reason. */
 const SANCTIONED = [
@@ -156,6 +182,32 @@ for (const sheet of SHELL_STYLESHEETS) {
     });
 }
 
+// 6: the flush app bar's geometry is the recipe's, never restated by a host.
+// The recipe's own prose names each property with a colon after it, so the
+// declarations are read with its comments taken out.
+const recipeRules = recipe.replace(/\/\*[\s\S]*?\*\//g, '');
+for (const name of BAR_PROPERTIES) {
+  if (!new RegExp(`${name}\\s*:`).test(recipeRules)) {
+    errors.push(`src/behaviors/shell.css no longer declares ${name}, the flush app bar's geometry; declare it in THE FLUSH APP BAR or update BAR_PROPERTIES`);
+  }
+}
+let barReads = 0;
+for (const sheet of SHELL_STYLESHEETS) {
+  const path = join(root, sheet);
+  if (!existsSync(path)) continue; // reported by check 4
+  // Block comments blanked (newlines kept), so a line number still points
+  // at the line and prose about the geometry never counts.
+  const text = read(path).replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));
+  barReads += (text.match(/var\(--ds-shell-bar-/g) ?? []).length;
+  text.split('\n').forEach((line, index) => {
+    for (const { pattern, what, use } of BAR_GEOMETRY) {
+      if (pattern.test(line)) {
+        errors.push(`${sheet}:${index + 1} restates ${what}, the flush app bar's geometry; read var(${use}) from the shell recipe (src/behaviors/shell.css)`);
+      }
+    }
+  });
+}
+
 // 5: every TemplateShell screen renders the bar the flush app bar seats.
 const TEMPLATE_SHELL = 'website/src/components/templates/TemplateShell/';
 let shellScreens = 0;
@@ -178,5 +230,5 @@ if (shellScreens === 0) errors.push('no screen renders <TemplateShell>; check 5 
 finish(
   '✗ Shell recipe validation failed:',
   errors,
-  `✓ Shell recipe holds — ${hosts} hosts mark data-ds-shell and read the recipe, ${reads} --ds-shell-* reads all declared, ${SHELL_STYLESHEETS.length} host stylesheets restate none of its tokens, ${shellScreens} template screens carry the bar the flush app bar seats.`
+  `✓ Shell recipe holds — ${hosts} hosts mark data-ds-shell and read the recipe, ${reads} --ds-shell-* reads all declared, ${SHELL_STYLESHEETS.length} host stylesheets restate none of its tokens, ${shellScreens} template screens carry the bar the flush app bar seats, and the hosts read the app bar's geometry from the recipe ${barReads} times, restating none.`
 );

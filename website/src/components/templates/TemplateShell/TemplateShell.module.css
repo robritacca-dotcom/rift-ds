@@ -451,17 +451,16 @@
    (AppSidebar's 20px top padding around its 24px logo row), so the brand,
    the bar and the assistant's header share one line, with one hairline
    under all of them. Fixed, so it holds still as the page scrolls.
-   Floating and inset keep the bar in the page. */
-.appBarTop {
-  --app-bar-row: calc(var(--padding-500) * 2 + 24px);
-}
-
+   The band's height, the line's paint and the side panel's offset are the
+   shell recipe's (THE FLUSH APP BAR in rift-ds's src/behaviors/shell.css),
+   shared with AppLayout's app bar. Floating and inset keep the bar in the
+   page. */
 .appBar {
   position: fixed;
   top: 0;
   inset-inline-start: calc(var(--shell-rail) + var(--shell-panel));
   inset-inline-end: 0;
-  height: var(--app-bar-row);
+  height: var(--ds-shell-bar-row);
   z-index: var(--layer-sticky);
   display: flex;
   align-items: center;
@@ -471,12 +470,10 @@
   padding-inline: var(--padding-500) calc(var(--padding-500) + var(--app-bar-far-room, 0px));
   box-sizing: border-box;
   background-color: var(--ds-shell-surface);
-  /* The hairline is painted, not a border, exactly as the rail's and the
-     side panel's segments are: a border snaps to whole device pixels and
-     lands a fraction off the painted ones at a fractional pixel ratio. */
-  background-image: linear-gradient(var(--ds-shell-rail-divider), var(--ds-shell-rail-divider));
-  background-size: 100% var(--border-025);
-  background-position: 0 calc(var(--app-bar-row) - var(--border-025));
+  /* The recipe's painted hairline, as on the rail and the side panel. */
+  background-image: var(--ds-shell-bar-line);
+  background-size: var(--ds-shell-bar-line-size);
+  background-position: var(--ds-shell-bar-line-position);
   background-repeat: no-repeat;
   transition: inset-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized);
 }
@@ -487,9 +484,12 @@
 }
 
 /* The content starts under the band: the bar's own room replaces the top
-   padding the content column gave the in-page bar. */
+   padding the content column gave the in-page bar. The step under the line
+   is the template column's own top padding (--padding-500 in every
+   template, in every layout), so the page lands where AppLayout's does,
+   which adds that step to the row itself. */
 .appBarTop .main {
-  padding-top: var(--app-bar-row);
+  padding-top: var(--ds-shell-bar-row);
 }
 
 /* The hairline runs on across the rail under its brand row, and under the
@@ -497,9 +497,9 @@
    divider on its inner edge). */
 .appBarTop :global(.ds-app-sidebar),
 .appBarTop :global(.ds-app-sidebar__panel) {
-  background-image: linear-gradient(var(--ds-shell-rail-divider), var(--ds-shell-rail-divider));
-  background-size: 100% var(--border-025);
-  background-position: 0 calc(var(--app-bar-row) - var(--border-025));
+  background-image: var(--ds-shell-bar-line);
+  background-size: var(--ds-shell-bar-line-size);
+  background-position: var(--ds-shell-bar-line-position);
   background-repeat: no-repeat;
 }
 
@@ -509,7 +509,7 @@
    clipped it. The body starts 16px under the 44px title row, so 24px more
    lands the row there, as padding inside the scroller so nothing clips. */
 .appBarTop :global(.ds-sub-nav-panel__body) {
-  padding-top: calc(var(--padding-500) + var(--padding-100));
+  padding-top: var(--ds-shell-bar-panel-start);
 }
 
 /* The docked assistant keeps its full height beside the band, and its
@@ -540,16 +540,14 @@
 }
 
 .appBarTop [data-template-dock] :global(.ds-chat-header) {
-  min-height: var(--app-bar-row);
+  min-height: var(--ds-shell-bar-row);
   /* The row's height sets the line now, so its own block padding would
      only push it past it. */
   padding-block: 0;
   box-sizing: border-box;
-  /* The hairline is painted, not a border, exactly as the rail's and the
-     side panel's segments are: a border snaps to whole device pixels and
-     lands a fraction off the painted ones at a fractional pixel ratio. */
-  background-image: linear-gradient(var(--ds-shell-rail-divider), var(--ds-shell-rail-divider));
-  background-size: 100% var(--border-025);
-  background-position: 0 calc(var(--app-bar-row) - var(--border-025));
+  /* The recipe's painted hairline, as on the rail and the side panel. */
+  background-image: var(--ds-shell-bar-line);
+  background-size: var(--ds-shell-bar-line-size);
+  background-position: var(--ds-shell-bar-line-position);
   background-repeat: no-repeat;
 }

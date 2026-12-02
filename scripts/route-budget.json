@@ -123,7 +123,8 @@
       "html": 133000
     },
     "/templates/chat-home": {
-      "js": 631000
+      "js": 631000,
+      "css": 154000
     },
     "/templates/household-accounts": {
       "css": 176000

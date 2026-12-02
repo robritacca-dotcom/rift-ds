@@ -74,6 +74,66 @@
   --ds-shell-surface-radius: 0;
 }
 
+/* ============================================
+   THE FLUSH APP BAR
+   Flush lifts an app's toolbar out of the
+   content column into a fixed band above the
+   page (AppLayout's app bar, TemplateShell's),
+   and its geometry is part of what flush is in
+   every host: one band height, one painted
+   hairline at its foot, run on across the rail,
+   the side panel and a docked chat's header, and
+   one offset that drops the side panel's rows to
+   where the rail's start.
+
+   - --ds-shell-bar-row: the band's height, the
+     rail's brand row (AppSidebar's 24px logo row
+     with its --padding-500 above and below), so
+     the brand, the bar, the side panel's title
+     and a docked chat's header share one line.
+   - --ds-shell-bar-line with -size and
+     -position: the hairline, painted as a
+     background layer at the row's foot rather
+     than a border, because a border snaps to
+     whole device pixels and lands a fraction off
+     the painted segments at a fractional pixel
+     ratio. A host writes the three longhands and
+     background-repeat: no-repeat, never the
+     shorthand, which would reset the element's
+     own fill.
+   - --ds-shell-bar-panel-start: the side panel
+     body's top padding under the band. The body
+     starts --padding-400 under its 44px title
+     row, so this lands its first row a padding
+     step under the line, where the rail's rows
+     start.
+
+   Where the page itself starts under the band is
+   the host's: a step of --padding-500 under the
+   line, which AppLayout adds to the row and a
+   template's column already carries as its own
+   top padding.
+
+   Declared on :root as well as on the marked
+   root, because a docked ChatLauncher sits beside
+   the shell, not inside it, and reads the row
+   there. The line's colour is the shell's
+   divider, and the flush divider's colour where
+   no shell sets one (on :root, where the docked
+   chat reads it), since only flush has the band.
+   ============================================ */
+:root,
+:where([data-ds-shell]) {
+  --ds-shell-bar-row: calc(var(--padding-500) * 2 + 24px);
+  --ds-shell-bar-line: linear-gradient(
+    var(--ds-shell-rail-divider, var(--color-bg-container-border)),
+    var(--ds-shell-rail-divider, var(--color-bg-container-border))
+  );
+  --ds-shell-bar-line-size: 100% var(--border-025);
+  --ds-shell-bar-line-position: 0 calc(var(--ds-shell-bar-row) - var(--border-025));
+  --ds-shell-bar-panel-start: calc(var(--padding-500) + var(--padding-100));
+}
+
 /* Blur, a chat's alone: the plane is the glass over what lies behind, so
    the rail and the conversation clear their own fills and the divider
    stays. */

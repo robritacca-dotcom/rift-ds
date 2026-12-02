@@ -122,16 +122,16 @@
    (AppSidebar's --padding-500 around its 24px
    logo row), so the brand row, the side panel's
    title and the bar share one line, with one
-   hairline under all three. Floating and inset
-   keep the bar in the content column; on a
-   phone the band is drawn as that column's bar
-   (the RESPONSIVE block), in CSS so the server
-   and the browser agree at every width.
+   hairline under all three. The band's height,
+   the line's paint and the side panel's offset
+   are the shell recipe's (THE FLUSH APP BAR in
+   src/behaviors/shell.css), shared with every
+   flush host. Floating and inset keep the bar
+   in the content column; on a phone the band is
+   drawn as that column's bar (the RESPONSIVE
+   block), in CSS so the server and the browser
+   agree at every width.
    ============================================ */
-.ds-app-layout--app-bar {
-  --ds-app-layout-bar-row: calc(var(--padding-500) * 2 + 24px);
-}
-
 .ds-app-layout__app-bar {
   position: fixed;
   inset-block-start: 0;
@@ -141,18 +141,16 @@
   display: flex;
   align-items: center;
   gap: var(--gap-300);
-  height: var(--ds-app-layout-bar-row);
+  height: var(--ds-shell-bar-row);
   /* The search and the buttons a gutter in from each end, whatever the
      page's width: the band is the app's, not the content column's. */
   padding-inline: var(--padding-500);
   box-sizing: border-box;
   background-color: var(--ds-shell-surface);
-  /* The hairline is painted, not a border, exactly as the rail's and the
-     side panel's segments are: a border snaps to whole device pixels and
-     lands a fraction off the painted ones at a fractional pixel ratio. */
-  background-image: linear-gradient(var(--ds-shell-rail-divider), var(--ds-shell-rail-divider));
-  background-size: 100% var(--border-025);
-  background-position: 0 calc(var(--ds-app-layout-bar-row) - var(--border-025));
+  /* The recipe's painted hairline, as on the rail and the side panel. */
+  background-image: var(--ds-shell-bar-line);
+  background-size: var(--ds-shell-bar-line-size);
+  background-position: var(--ds-shell-bar-line-position);
   background-repeat: no-repeat;
   transition:
     inset-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized),
@@ -183,7 +181,7 @@ html[data-chat-resizing] .ds-app-layout__app-bar {
 /* The page starts under the band, a padding step below its line, where
    the rail's own rows start. */
 .ds-app-layout--app-bar .ds-app-layout__main {
-  padding-block-start: calc(var(--ds-app-layout-bar-row) + var(--padding-500));
+  padding-block-start: calc(var(--ds-shell-bar-row) + var(--padding-500));
 }
 
 /* The hairline runs on across the rail under its brand row, and across
@@ -191,9 +189,9 @@ html[data-chat-resizing] .ds-app-layout__app-bar {
    rail keeps its divider on its inner edge). */
 .ds-app-layout--app-bar .ds-app-sidebar,
 .ds-app-layout--app-bar .ds-app-sidebar__panel {
-  background-image: linear-gradient(var(--ds-shell-rail-divider), var(--ds-shell-rail-divider));
-  background-size: 100% var(--border-025);
-  background-position: 0 calc(var(--ds-app-layout-bar-row) - var(--border-025));
+  background-image: var(--ds-shell-bar-line);
+  background-size: var(--ds-shell-bar-line-size);
+  background-position: var(--ds-shell-bar-line-position);
   background-repeat: no-repeat;
 }
 
@@ -206,12 +204,12 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-widge
 }
 
 html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-header {
-  min-height: calc(var(--padding-500) * 2 + 24px);
+  min-height: var(--ds-shell-bar-row);
   padding-block: 0;
   box-sizing: border-box;
-  background-image: linear-gradient(var(--ds-shell-rail-divider), var(--ds-shell-rail-divider));
-  background-size: 100% var(--border-025);
-  background-position: 0 calc(var(--padding-500) * 2 + 24px - var(--border-025));
+  background-image: var(--ds-shell-bar-line);
+  background-size: var(--ds-shell-bar-line-size);
+  background-position: var(--ds-shell-bar-line-position);
   background-repeat: no-repeat;
 }
 
@@ -220,7 +218,7 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
    row, so it takes 24px more, as padding inside the scroller so a row's
    hover fill never clips against the line. */
 .ds-app-layout--app-bar .ds-sub-nav-panel__body {
-  padding-block-start: calc(var(--padding-500) + var(--padding-100));
+  padding-block-start: var(--ds-shell-bar-panel-start);
 }
 
 /* ============================================

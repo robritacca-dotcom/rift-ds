@@ -95,9 +95,13 @@
 
 /* A text summary longer than its column ends in an ellipsis rather than
    running the trigger off a phone screen; the trigger never grows past its
-   column. A node summary keeps its own layout. */
+   column. A node summary keeps its own layout. The cap counts the
+   trigger's own pull to the start (its negative margin), so the trigger
+   ends at the column's end rather than short of it; without that, a
+   block sized to its content (a fit-content host) came up short by the
+   pull and its summary ended in an ellipsis with room to spare. */
 .ds-reasoning__trigger {
-  max-width: 100%;
+  max-width: calc(100% + var(--padding-150));
   min-width: 0;
 }
 

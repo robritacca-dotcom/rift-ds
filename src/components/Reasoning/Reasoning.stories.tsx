@@ -59,6 +59,21 @@ export const LongLabelNarrow: Story = {
   },
 };
 
+/** In a block sized to its content, the summary is shown whole: the trigger's pull to the start never costs it the end of its text. */
+export const ShrinkWrapped: Story = {
+  // A short body, so the collapsed trace does not set the block's width.
+  args: { duration: 12, children: 'Done.' },
+  render: (args) => (
+    <div style={{ width: 'fit-content' }}>
+      <Reasoning {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const summary = canvasElement.querySelector<HTMLElement>('.ds-reasoning__summary')!;
+    await expect(summary.scrollWidth).toBeLessThanOrEqual(summary.clientWidth);
+  },
+};
+
 /** Compact matches compact ChatMessage text, for dense transcripts. */
 export const Compact: Story = {
   args: { size: 'compact', duration: 12, defaultOpen: true },

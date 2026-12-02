@@ -245,7 +245,7 @@ export function ChatLauncher({
      survivor. */
   useScrollLock(modal && !takeover);
 
-  const panelRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
 
   /* The takeover is as tall as what the visitor can see. iOS Safari never
      shrinks 100dvh for the soft keyboard (and ignores interactive-widget), so
@@ -296,7 +296,7 @@ export function ChatLauncher({
   const dragRef = useRef<{ startX: number; width: number } | null>(null);
   const [resizing, setResizing] = useState(false);
 
-  const beginResize = (e: React.PointerEvent<HTMLDivElement>) => {
+  const beginResize = (e: React.PointerEvent<HTMLElement>) => {
     if ((e.pointerType === 'mouse' && e.button !== 0) || dragRef.current) return;
     const rect = panelRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -308,7 +308,7 @@ export function ChatLauncher({
     document.documentElement.setAttribute('data-chat-resizing', '');
   };
 
-  const moveResize = (e: React.PointerEvent<HTMLDivElement>) => {
+  const moveResize = (e: React.PointerEvent<HTMLElement>) => {
     const drag = dragRef.current;
     if (!drag) return;
     /* The drag writes the variable back onto <html>, so everything sized
@@ -335,7 +335,7 @@ export function ChatLauncher({
   const clampFloat = (x: number, y: number, rect: DOMRect) =>
     clampFloatPosition(x, y, rect, viewportBounds());
 
-  const beginMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const beginMove = (e: React.PointerEvent<HTMLElement>) => {
     if (!isFloating || moveRef.current) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (!isFloatDragStart(e.target)) return;
@@ -352,7 +352,7 @@ export function ChatLauncher({
     document.documentElement.setAttribute('data-chat-resizing', '');
   };
 
-  const moveMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const moveMove = (e: React.PointerEvent<HTMLElement>) => {
     const move = moveRef.current;
     if (!move) return;
     const node = e.currentTarget;
@@ -388,7 +388,7 @@ export function ChatLauncher({
     next: { x: number; y: number; w: number; h: number };
   } | null>(null);
 
-  const beginSize = (e: React.PointerEvent<HTMLDivElement>, dx: number, dy: number) => {
+  const beginSize = (e: React.PointerEvent<HTMLElement>, dx: number, dy: number) => {
     if ((e.pointerType === 'mouse' && e.button !== 0) || sizeRef.current) return;
     const rect = panelRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -418,7 +418,7 @@ export function ChatLauncher({
     document.documentElement.setAttribute('data-chat-resizing', '');
   };
 
-  const moveSize = (e: React.PointerEvent<HTMLDivElement>) => {
+  const moveSize = (e: React.PointerEvent<HTMLElement>) => {
     const drag = sizeRef.current;
     const node = panelRef.current;
     if (!drag || !node) return;
@@ -518,7 +518,7 @@ export function ChatLauncher({
     );
   }
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     /* The widget handles Escape-in-fullscreen itself (and stops propagation);
        this one closes the panel from panel view. */
     if (event.key === 'Escape') {
@@ -567,7 +567,12 @@ export function ChatLauncher({
       {modal && !isFull && (
         <div className="ds-chat-launcher__scrim" onClick={() => setOpen(false)} aria-hidden="true" />
       )}
-      <div
+      {/* A section, not a div: whichever role it carries, the widget's
+          header and footer scope to it, so docked they read as the panel's
+          own rows rather than a second banner and contentinfo nested in the
+          complementary landmark. Its tag never changes with the role, so
+          crossing a breakpoint keeps the conversation mounted. */}
+      <section
         ref={panelRef}
         id={panelId}
         className={panelClass}
@@ -630,7 +635,7 @@ export function ChatLauncher({
               onPointerCancel={endSize}
             />
           ))}
-      </div>
+      </section>
       {/* The widen grip, docked and as the overlay (not full screen, not
           floating), within the same range either way: narrowed back inside
           the page's room, an overlay docks again as the grip lets go. It

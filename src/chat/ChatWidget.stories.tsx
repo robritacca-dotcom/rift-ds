@@ -30,6 +30,21 @@ import { AppToolbar } from '../components/AppToolbar/AppToolbar';
    its own provider, so the conversations never share state. */
 const FAST = { statusMs: 60, handoffMs: 20, streamMs: 2 };
 
+/* A viewport past the dock threshold (BREAKPOINT_CHAT_DOCK_PX), so a
+   launcher story opens its panel docked: the test runner's default is
+   narrower, and would only ever show the modal overlay. The story tests size
+   the browser from these, so the axe pass reads the docked panel too. */
+const DOCK_VIEWPORT = {
+  parameters: {
+    viewport: {
+      options: {
+        chatDock: { name: 'Chat dock', styles: { width: '1600px', height: '1000px' }, type: 'desktop' },
+      },
+    },
+  },
+  globals: { viewport: { value: 'chatDock', isRotated: false } },
+} as const;
+
 /** Opens the provider's panel on mount: the widget renders nothing useful closed. */
 function OpenOnMount({ children }: { children: ReactNode }) {
   const { setOpen } = useChatWidget();
@@ -1396,7 +1411,8 @@ function DashboardWidget(args: ChatWidgetProps) {
 
 /** The launcher: a floating button that opens the panel, docked beside the page on a wide viewport and over it on a narrow one. */
 export const Launcher: Story = {
-  parameters: { layout: 'fullscreen' },
+  parameters: { layout: 'fullscreen', ...DOCK_VIEWPORT.parameters },
+  globals: DOCK_VIEWPORT.globals,
   render: (args) => (
     <ChatProvider transport={createDemoTransport(FAST)} renderers={DEMO_RENDERERS} followups={false} feedback={false}>
       <div style={{ minHeight: '100dvh', padding: 'var(--padding-800)' }}>
@@ -1418,12 +1434,21 @@ export const Launcher: Story = {
     await waitFor(() => expect(canvas.getByRole('button', { name: 'Ask Acme' })).toBeInTheDocument(), {
       timeout: 4000,
     });
+    // Opened again and left open, docked, so the axe pass reads the panel as
+    // a complementary landmark with nothing landmarked inside it.
+    await userEvent.click(canvas.getByRole('button', { name: 'Ask Acme' }));
+    const panel = await canvas.findByRole('complementary', { name: /./ }, { timeout: 4000 });
+    await waitFor(() => expect(within(panel).getByRole('button', { name: 'Close chat' })).toBeInTheDocument(), {
+      timeout: 4000,
+    });
+    await expect(document.documentElement.getAttribute('data-chat')).toBe('docked');
   },
 };
 
 /** The flush dock (surface="flush") beside AppLayout's flush app bar: docked, the panel runs full height and edge to edge, the page's room is its width alone, and its header row sits on the bar's line. Below the dock threshold the overlay keeps the raised card. */
 export const LauncherFlushDock: Story = {
-  parameters: { layout: 'fullscreen' },
+  parameters: { layout: 'fullscreen', ...DOCK_VIEWPORT.parameters },
+  globals: DOCK_VIEWPORT.globals,
   render: (args) => (
     <ChatProvider transport={createDemoTransport(FAST)} renderers={DEMO_RENDERERS} followups={false} feedback={false}>
       <AppLayout
@@ -1466,12 +1491,7 @@ export const LauncherFlushDock: Story = {
       await expect(panel!.classList.contains('ds-chat-launcher__panel--flush')).toBe(false);
       await expect(root.hasAttribute('data-chat-surface')).toBe(false);
     }
-    // Closed as the Launcher story closes it; the flush marker goes with the dock.
-    await userEvent.click(canvas.getByRole('button', { name: 'Close chat' }));
-    await waitFor(() => expect(canvas.getByRole('button', { name: 'Ask Acme' })).toBeInTheDocument(), {
-      timeout: 4000,
-    });
-    await waitFor(() => expect(root.hasAttribute('data-chat-surface')).toBe(false));
+    // Left open, so the axe pass reads the docked panel and the app bar together.
   },
 };
 

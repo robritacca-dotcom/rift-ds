@@ -90,7 +90,7 @@ export const LEDGER_COLUMNS = [
   { key: 'category', header: 'Category', sortable: true, groupable: true, width: '150px', options: asOptions(Object.keys(CATEGORIES)) },
   { key: 'product', header: 'Product', sortable: true, groupable: true, width: '210px' },
   { key: 'carrier', header: 'Carrier', sortable: true, groupable: true, width: '140px', options: asOptions(Object.keys(CARRIERS)) },
-  { key: 'netRevenue', header: 'Net revenue', type: 'currency', sortable: true, width: '130px', aggregate: 'sum', format: { fractionDigits: 0 } },
+  { key: 'netRevenue', header: 'Net revenue', type: 'currency', sortable: true, width: '180px', aggregate: 'sum', format: { fractionDigits: 0 } },
   { key: 'marginPct', header: 'Margin %', type: 'number', sortable: true, width: '110px', aggregate: 'avg', format: { fractionDigits: 1 } },
   { key: 'daysLate', header: 'Days late', type: 'number', sortable: true, width: '110px', aggregate: 'avg', format: { fractionDigits: 1 } },
   { key: 'accountOwner', header: 'Account owner', type: 'person', sortable: true, groupable: true, width: '180px', options: asOptions(PEOPLE), defaultHidden: true },

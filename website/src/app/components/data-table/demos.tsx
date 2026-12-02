@@ -174,7 +174,7 @@ export function ColumnsDemo() {
 export function FramelessDemo() {
   const [control, setControl] = useState<"checkbox" | "grip">("checkbox");
   return (
-    <div className={styles.demoStack}>
+    <div className={`${styles.demoStack} ${styles.outerRoom}`}>
       <SegmentedControl
         size="compact"
         aria-label="Outer control"

@@ -133,7 +133,9 @@ export default function TablePage() {
       <section className={styles.section}>
         <SectionTitle title="Outer control" />
         <div>
-          <OuterControlDemo />
+          <div className={styles.outerRoom}>
+            <OuterControlDemo />
+          </div>
           <p className={styles.kitNote}>
             With <code>outerControl</code>, a frameless table’s first column holds the row’s control, a checkbox here or a drag grip, inside the start of the tile. It shows on hover, on focus and while any row is selected.
           </p>

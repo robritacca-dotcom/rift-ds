@@ -136,3 +136,14 @@
   flex-wrap: wrap;
   gap: var(--gap-200);
 }
+
+/* The outer control hangs its 40px column past the table's start, and the
+   page has to hold it (design.md, Table, Outer control). Below the tablet
+   step the site frame has no sidebar, only its gutter beside the article,
+   which is narrower than the column, so the demo gives the rest. Below
+   the phone step the control does not hang, so a phone gets no room. */
+@media (min-width: 601px) and (max-width: 959px) {
+  .outerRoom {
+    padding-inline-start: max(0px, calc(40px - var(--ds-shell-gutter, 0px))); /* ds-allow(spacing): the outer control column, DataTable's UTILITY_COLUMN_WIDTH */
+  }
+}

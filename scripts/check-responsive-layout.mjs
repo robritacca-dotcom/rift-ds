@@ -187,6 +187,45 @@ const ACCEPTED = [
     selector: 'ds-contribution-graph__month-label',
     reason: 'A month label sits in its first week column and runs across the next ones by design, like every contribution calendar.',
   },
+  // The 2026-12-01 sweep's truncations, judged by eye and accepted by the owner.
+  ...[
+    ['ds-event-calendar__event-title', 'An event chip sits in a day cell of fixed width.'],
+    ['ds-gantt__label', 'The label rail is a fixed column (--ds-gantt-label-width), sticky over the scrolling track; a long task name ends in an ellipsis there.'],
+    ['ds-tool-call__summary', 'A tool call\'s header is one line; a long path or query ends in an ellipsis.'],
+    ['ds-thread-tabs__label', 'A thread tab has a capped width, like a browser tab.'],
+    ['ds-entity-switcher__', 'The page demonstrates a long name and description truncating in the trigger.', ['/components/entity-switcher']],
+    ['ds-source-chip__title', 'A source chip is one line with a capped width.'],
+    ['ds-source-trail__detail', 'A trail row\'s detail is one line beside its chip.'],
+    ['ds-mega-menu__description', 'A menu description is clamped to keep rows even.'],
+    ['ds-legend-tile__label-text', 'A legend tile is one line; the series name is the tile\'s name.'],
+    ['ds-attachment-tile__name-head', 'The name truncates in its head and keeps its extension (middle truncation).'],
+    ['ds-attachment-tile__excerpt', 'The excerpt is a clamped preview of the file.'],
+    ['ds-notification-item__title', 'A notification\'s title is one line.'],
+    ['ds-chat-widget__brand-name', 'The brand name gives way in a narrow chat header so the controls keep their place.'],
+    ['ds-chat-header__title', 'A thread title ends in an ellipsis in the header row.'],
+    ['ds-artifact-panel__', 'The page says so: the meta line gives way first, then the title truncates, and the controls keep their place.', ['/components/artifact-panel']],
+    ['ds-artifact-card__title', 'A card title is one line.'],
+    ['ds-code-block__filename', 'A long filename gives way to the header\'s Copy button on a phone.'],
+    ['ds-codediff__filename', 'A long filename gives way in the diff header on a phone.'],
+    ['ds-widget-row__', 'A widget row\'s title and description are one line each.'],
+    ['ds-composer__context-text', 'The context line names the document in one line above the field.'],
+    ['ds-chip__label', 'CLAUDE.md: a chip never wraps and ends in an ellipsis at a narrower container\'s edge.'],
+    ['ds-bottom-nav__label', 'Five Android destinations at the small-phone width; the label gives way like the platform\'s own bar.', ['/components/bottom-nav', '/templates/mobile-dashboard']],
+    ['ds-data-table__text--', 'The lab demonstrates the truncate and lines cell options.', ['/labs/tables']],
+    ['ds-data-table__group-value', 'A group row\'s value is one line beside its count.'],
+    ['ds-data-table__typed-name', 'A person cell\'s name sits beside the avatar in a column of set width.'],
+    ['ds-rich-dropdown__detail', 'An option\'s detail line is one line.'],
+    ['ds-resource-timeline__bar-label', 'A bar\'s label is cut by the bar\'s length, which is the time it spans.'],
+    ['ds-bento-tile__body', 'The body fades out at its foot by design (a mask).'],
+    ['ds-agent-status__label-text', 'The status line is one line in its column.'],
+    ['ds-reasoning__summary', 'A long summary in a narrow column ends in an ellipsis (story LongLabelNarrow); a short one is never cut (story ShrinkWrapped).'],
+    ['ds-thread-history__description', 'A thread\'s description ends in an ellipsis in a rail of fixed width, as its title does.'],
+    ['div.paneList > span', 'The Bounded sidebar demo squeezes the pane to show minSplit; its labels truncating is the demo.', ['/components/split-pane']],
+    ['div.colHead > small', 'A column\'s path and count; the counts are printed again in the Nodes legend.', ['/graph']],
+    ['div.depGroup > button.depRow', 'A dependency row\'s title is one line in the side panel.', ['/templates/roadmap-planner']],
+    ['span.linkCaption > span.linkLabel', 'Lab chrome.', ['/labs/raceway-chat']],
+    ['span.activityText > span.rowHint', 'Lab bench: a home-page dashboard row\'s hint.', ['/labs/site-frame']],
+  ].map(([selector, reason, routes]) => ({ kind: 'truncated', selector, reason, ...(routes && { routes }) })),
 ];
 
 const accepted = (f) =>
@@ -400,9 +439,14 @@ function inspect() {
     const r = other.el.getBoundingClientRect();
     window.scrollTo(scrollX, scrollY + (r.top + r.bottom) / 2 - window.innerHeight / 2);
     const now = other.el.getBoundingClientRect();
-    const hit = document.elementFromPoint((now.left + now.right) / 2, (now.top + now.bottom) / 2);
+    // The whole stack at the point, not just its top: a fixed layer that
+    // floats over both (a bench's panel, the chat button) would otherwise
+    // hide which of the two is painted above the other.
+    const stack = document.elementsFromPoint((now.left + now.right) / 2, (now.top + now.bottom) / 2);
     window.scrollTo(scrollX, scrollY);
-    return Boolean(hit && other.el.contains(hit));
+    const otherAt = stack.findIndex((n) => other.el.contains(n));
+    const linkAt = stack.indexOf(link.el);
+    return otherAt !== -1 && (linkAt === -1 || otherAt < linkAt);
   };
   for (let i = 0; i < controls.length; i++) {
     for (let j = i + 1; j < controls.length; j++) {

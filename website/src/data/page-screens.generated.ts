@@ -641,6 +641,9 @@ export const pageScreens: Record<string, PageScreen> = {
   "/docs/blocks/docs": {
     "about": "the docs block rendered full screen from the file the init bin ships: placeholder docs for a fictional product; the block's name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry"
   },
+  "/docs/blocks/docs-index": {
+    "about": "the docs-index block rendered full screen from the file the init bin ships: placeholder docs for a fictional product; the block's name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry"
+  },
   "/docs/blocks/landing": {
     "about": "the landing block rendered full screen from the file the init bin ships: placeholder marketing copy for a fictional product; the block's name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry"
   },

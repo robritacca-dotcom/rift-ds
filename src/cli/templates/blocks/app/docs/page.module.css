@@ -1,0 +1,62 @@
+/*
+ * The docs index's own layout. Every value is a rift-ds token, except the
+ * card grid's column floor, explained where it is set.
+ */
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--gap-400);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-500);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-400);
+}
+
+.lead {
+  margin: 0;
+  font-family: var(--font-sub-display-family);
+  font-size: var(--font-sub-display-size);
+  font-weight: var(--font-sub-display-weight);
+  line-height: var(--font-sub-display-line-height);
+  color: var(--color-text-primary);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-400);
+  padding-block-start: var(--padding-500);
+}
+
+/* As many columns as fit, never narrower than Card's own 250px floor, so a
+   card is never squeezed below the width it is drawn for; on a phone the
+   min() lets the one column take the whole width. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: var(--gap-500);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  min-width: 0;
+}
+
+.card {
+  min-width: 0;
+}

@@ -1,5 +1,5 @@
 {
-  "$comment": "The blocks: whole starting pages the init bin copies into a consumer's app, composed from the library alone. Each lists every file it writes, at its target path (app/** lands in the app router folder, components/** beside it). A file may belong to more than one block; init never overwrites, so the shared shell is written once. A block lists every page its own links reach, so nothing it writes points at a page that is not there: each app shell block carries the settings and notifications pages the shell's toolbar opens, and sign-in and sign-up carry each other. scripts/validate-blocks.mjs holds this file to the tree and the site's previews.",
+  "$comment": "The blocks: whole starting pages the init bin copies into a consumer's app, composed from the library alone. Each lists every file it writes, at its target path (app/** lands in the app router folder, components/** beside it). A file may belong to more than one block; init never overwrites, so the shared shell is written once. A block lists every page its own links reach, so nothing it writes points at a page that is not there: each app shell block carries the settings and notifications pages the shell's toolbar opens, sign-in and sign-up carry each other, and so do docs and docs-index. scripts/validate-blocks.mjs holds this file to the tree and the site's previews.",
   "blocks": [
     {
       "name": "app-shell",
@@ -137,6 +137,25 @@
       "files": [
         "components/blocks/DocsShell.tsx",
         "components/blocks/DocsShell.module.css",
+        "components/blocks/docsRoutes.ts",
+        "app/guide/page.tsx",
+        "app/guide/page.module.css",
+        "app/guide/PageFeedback.tsx",
+        "app/docs/page.tsx",
+        "app/docs/page.module.css"
+      ]
+    },
+    {
+      "name": "docs-index",
+      "label": "Docs index",
+      "description": "The front page of a docs section in the docs shell: a title, an introduction and a grid of cards, one per page, in groups.",
+      "route": "/docs",
+      "files": [
+        "components/blocks/DocsShell.tsx",
+        "components/blocks/DocsShell.module.css",
+        "components/blocks/docsRoutes.ts",
+        "app/docs/page.tsx",
+        "app/docs/page.module.css",
         "app/guide/page.tsx",
         "app/guide/page.module.css",
         "app/guide/PageFeedback.tsx"

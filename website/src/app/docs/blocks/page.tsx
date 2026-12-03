@@ -46,7 +46,8 @@ export default function BlocksPage() {
             <p className={s.sectionNote}>
               Then add a block by name. Run <code>npx {PACKAGE_NAME} init block</code> on its own to
               list them. Blocks that sit in the same shell share its file, which the first of them writes:
-              the app shell is one, and the landing and pricing pages share another; see <Link href="/docs/get-started" className={s.inlineLink}>Get started</Link>{" "}
+              the app shell is one, the landing and pricing pages share another, and the docs and docs
+              index pages a third; see <Link href="/docs/get-started" className={s.inlineLink}>Get started</Link>{" "}
               for the tokens and theming the blocks read, and{" "}
               <Link href="/docs/shaders" className={s.inlineLink}>Shaders</Link> for writing the
               scene the shader scene block starts you with.

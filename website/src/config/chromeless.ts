@@ -55,6 +55,7 @@ export const CHROMELESS_ROUTES = new Set([
   "/docs/blocks/sign-up",
   "/docs/blocks/shader-scene",
   "/docs/blocks/docs",
+  "/docs/blocks/docs-index",
   "/docs/blocks/landing",
   "/docs/blocks/pricing",
 ]);

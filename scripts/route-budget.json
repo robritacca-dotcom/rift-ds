@@ -56,6 +56,9 @@
     "/docs/blocks/dashboard": {
       "css": 184000
     },
+    "/docs/blocks/docs-index": {
+      "css": 184000
+    },
     "/docs/blocks/docs": {
       "css": 184000
     },

@@ -1,7 +1,9 @@
 /**
  * The docs block: one documentation page in the docs shell, showing every
  * piece a docs page needs. Keep the shell, replace this article with
- * yours, and give each page its own `currentHref` and breadcrumb.
+ * yours, and give each page its own `currentHref` and breadcrumb. Its
+ * breadcrumb leads back to the docs index block's page, which
+ * `init block docs` writes beside it.
  *
  * Code here is monochrome. To colour it, install shiki and pass
  * `lines={await highlight(code, 'tsx')}` (from `rift-ds/code/highlight`)
@@ -23,6 +25,7 @@ import { Table } from 'rift-ds/components/Table/Table';
 import { TreeView } from 'rift-ds/components/TreeView/TreeView';
 import { packageManagerTabs } from 'rift-ds/code';
 import { DocsShell } from '../../components/blocks/DocsShell';
+import { DOCS_ROUTES } from '../../components/blocks/docsRoutes';
 import { PageFeedback } from './PageFeedback';
 import styles from './page.module.css';
 
@@ -34,7 +37,10 @@ export function SaveBar() {
 
 export default function GuidePage() {
   return (
-    <DocsShell currentHref="#installation" breadcrumb={[{ label: 'Docs', href: '#docs' }, { label: 'Installation' }]}>
+    <DocsShell
+      currentHref={DOCS_ROUTES.guide}
+      breadcrumb={[{ label: 'Docs', href: DOCS_ROUTES.index }, { label: 'Installation' }]}
+    >
       <header className={styles.intro}>
         <Heading level={1} tier="display-2">
           Installation

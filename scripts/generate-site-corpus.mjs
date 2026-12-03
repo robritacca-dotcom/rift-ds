@@ -157,8 +157,13 @@ const CHARS_PER_TOKEN = 2.85;
  * about 460 tokens over. Ordinary growth again, but the Releases section is
  * the one that grows with every publish (about 20K by then): condensing its
  * older entries is the trim to make before this number moves again.
+ *
+ * Raised to 173K on 2026-12-03, by the owner's call, when the docs-index
+ * block (its catalogue line and its sentence in design.md's Blocks rule)
+ * took it about 160 tokens over from 99 tokens of headroom. Releases is
+ * still the section to condense before the next raise.
  */
-const TOKEN_BUDGET = 172_000;
+const TOKEN_BUDGET = 173_000;
 
 /** Normalize CRLF so Windows checkouts generate byte-identical output to CI. */
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
@@ -1225,6 +1230,8 @@ const EXCLUDED_ROUTES = new Map([
     'the shader-scene block rendered full screen from the file the init bin ships: a starter scene and its sliders; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry, and writing a scene is the subject of /docs/shaders'],
   ['/docs/blocks/docs',
     'the docs block rendered full screen from the file the init bin ships: placeholder docs for a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
+  ['/docs/blocks/docs-index',
+    'the docs-index block rendered full screen from the file the init bin ships: placeholder docs for a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
   ['/docs/blocks/landing',
     'the landing block rendered full screen from the file the init bin ships: placeholder marketing copy for a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
   ['/docs/blocks/pricing',

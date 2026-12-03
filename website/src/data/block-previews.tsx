@@ -15,6 +15,7 @@ import SignInBlock from "../../../src/cli/templates/blocks/app/sign-in/page";
 import SignUpBlock from "../../../src/cli/templates/blocks/app/sign-up/page";
 import ShaderSceneBlock from "../../../src/cli/templates/blocks/app/shader/page";
 import DocsBlock from "../../../src/cli/templates/blocks/app/guide/page";
+import DocsIndexBlock from "../../../src/cli/templates/blocks/app/docs/page";
 import LandingBlock from "../../../src/cli/templates/blocks/app/landing/page";
 import PricingBlock from "../../../src/cli/templates/blocks/app/pricing/page";
 
@@ -28,6 +29,7 @@ export const BLOCK_PREVIEWS: Record<string, ComponentType> = {
   "sign-up": SignUpBlock,
   "shader-scene": ShaderSceneBlock,
   docs: DocsBlock,
+  "docs-index": DocsIndexBlock,
   landing: LandingBlock,
   pricing: PricingBlock,
 };

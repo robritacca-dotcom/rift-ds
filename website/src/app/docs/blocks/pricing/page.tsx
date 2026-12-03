@@ -6,6 +6,7 @@
 
 import { HiddenBackground } from "@/components/BlurBackground/BlurBackground";
 import { BLOCK_PREVIEWS } from "@/data/block-previews";
+import { BlockLinks } from "../BlockLinks";
 import s from "../preview.module.css";
 
 const Block = BLOCK_PREVIEWS["pricing"];
@@ -15,7 +16,9 @@ export default function BlockPreviewPage() {
     <>
       <HiddenBackground />
       <div className={s.stage}>
-        <Block />
+        <BlockLinks>
+          <Block />
+        </BlockLinks>
       </div>
     </>
   );

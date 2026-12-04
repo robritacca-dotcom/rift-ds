@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.44.0",
+      "date": "2026-12-04",
+      "title": "A flush app bar, and a docs index block",
+      "body": [
+        "AppLayout’s flush mode now seats its `toolbar` in an app bar, a fixed band above the page from the rail to a docked chat, on the rail’s brand line. If you use `layout=\"flush\"` with a toolbar, it moves there from the top of the content column; the floating and inset modes don’t change. ChatLauncher’s new `surface=\"flush\"` docks the panel beside it, full height and edge to edge with nothing raised.",
+        "The new `docs-index` block is the front page of a docs section: a title, an introduction and a grid of cards in groups. It and the `docs` block each write the other, so every link either one writes leads to a page that’s there. A docked ChatLauncher no longer nests a banner and a contentinfo landmark, a Reasoning summary in a block sized to its content is no longer cut short, and SubNavPanel rows that lead with a label get the text side’s padding."
+      ]
+    },
+    {
       "version": "1.43.3",
       "date": "2026-11-30",
       "title": "Calendars wait for the date",

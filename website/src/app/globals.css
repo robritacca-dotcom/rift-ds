@@ -288,11 +288,14 @@ html[data-nav-drawer="open"] .ds-chat-launcher__fab {
   }
 }
 
-/* The header's drawer joins the header on the site's chrome layer: the
-   header sits there (MegaNav.module.css), so a drawer at the library's
-   modal layer would open underneath the bar it replaces. */
+/* The header's drawer sits one step above the site's chrome layer, where
+   the header sits (MegaNav.module.css), so it covers the bar it replaces.
+   Never a tie on the same layer: Chromium hands a tie to the drawer (later
+   in the document), but iOS Safari paints the stuck, backdrop-filtered bar
+   over it, and the bar's search and AI buttons showed through the open
+   menu with its close button blurred beneath them. */
 .ds-site-header__drawer.ds-drawer {
-  z-index: var(--layer-site-chrome);
+  z-index: calc(var(--layer-site-chrome) + 1);
 }
 
 

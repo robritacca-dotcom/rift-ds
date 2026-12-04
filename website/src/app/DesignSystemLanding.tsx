@@ -263,7 +263,12 @@ function RotatingSubtitle() {
  * The home page's article. The site frame (SiteFrameMount in the root
  * layout) brings the header and the main region around it.
  */
-export default function DesignSystemLanding() {
+export default function DesignSystemLanding({
+  npmDownloads = null,
+}: {
+  /** The package's npm installs to date, read by the page on the server; null leaves the figure out of the band. */
+  npmDownloads?: number | null;
+}) {
   /* The collage loads after the page is interactive and once it nears the
      screen (HomeCollage.tsx owns why), and its window keeps its height
      until then, so nothing below it moves. */
@@ -319,13 +324,18 @@ export default function DesignSystemLanding() {
           <RotatingSubtitle />
           <FadeDivider className={styles.heroDivider} />
           {/* The counts, under a rule: every figure imports from the registry export that
-              owns it, so the band can never overstate. */}
+              owns it, so the band can never overstate. The one live figure, the npm
+              installs, comes from npm's API through the page and is left out when npm
+              could not be read. */}
           <div className={styles.statStrip} role="group" aria-label="What the system counts today">
             <Stat value={<AnimatedNumber value={COMPONENT_COUNT} />} label="Components" />
             <Stat value={<AnimatedNumber value={TOKEN_COUNT} />} label="Semantic tokens" />
             <Stat value={<AnimatedNumber value={THEME_SELECTOR_ORDER.length} />} label="Themes" />
             <Stat value={<AnimatedNumber value={MCP_TOOLS.length} />} label="MCP tools" />
             <Stat value={<AnimatedNumber value={STORY_COUNT} />} label="Accessibility tests" />
+            {npmDownloads !== null && (
+              <Stat value={<AnimatedNumber value={npmDownloads} />} label="npm installs" />
+            )}
             <Stat
               value={<AnimatedNumber value={0} format={(v) => `$${Math.round(v)}`} />}
               label="Cost"

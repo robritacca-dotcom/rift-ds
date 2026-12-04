@@ -3,23 +3,22 @@ import { PACKAGE_NAME } from "@/config/brand.generated";
 /* The package's npm installs to date, for the home page's counts band.
    npm's public downloads API answers a range of at most 18 months, so the
    count from first publish (the registry's `time.created`) is summed one
-   year at a time. Both reads are cached for a day by the fetch cache, so
-   the page re-reads them at most once a day, never per visit.
+   year at a time. The home page is static, so both reads happen once, when
+   the site builds, never per visit (app/page.tsx says why it is never
+   revalidated).
 
    It fails closed: any failure, timeout or unexpected shape returns null,
    and the band leaves the figure out rather than show a wrong one. */
 
-const REVALIDATE_SECONDS = 86400;
 const DAY_MS = 86400000;
 const WINDOW_DAYS = 365;
 
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
 async function readJson(url: string): Promise<unknown> {
-  const response = await fetch(url, {
-    next: { revalidate: REVALIDATE_SECONDS },
-    signal: AbortSignal.timeout(5000),
-  });
+  // No cache option: Vercel's data cache outlives a deploy, so a cached
+  // response would freeze the figure; uncached, each build reads it fresh.
+  const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
   return response.json();
 }

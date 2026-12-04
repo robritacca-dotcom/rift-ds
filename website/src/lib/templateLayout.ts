@@ -14,7 +14,8 @@
  * always the floor of its page, so it has none. The template rail's Layout
  * row (and the chat home's footer switch) writes its screen's scope.
  * The page width (TemplateWidth) is a choice of its own for the templates,
- * set beside the layout and independent of it.
+ * set beside the layout and independent of it, and so is the density
+ * (TemplateDensity), the size the rail, its side panel and the bar draw at.
  * Each is a stored choice (lib/storedChoice), so it follows the visitor
  * between screens of its kind and survives a reload.
  */
@@ -51,6 +52,20 @@ export const TEMPLATE_WIDTHS: readonly { value: TemplateWidth; label: string; ic
 
 export const DEFAULT_TEMPLATE_WIDTH: TemplateWidth = "contained";
 
+/**
+ * How dense a template's chrome is, the size AppSidebar, its side panel and
+ * AppToolbar take: `default` draws rows and controls at 40px, `compact` at
+ * 32px on a narrower rail with no labels under the collapsed icons.
+ */
+export type TemplateDensity = "default" | "compact";
+
+export const TEMPLATE_DENSITIES: readonly { value: TemplateDensity; label: string; icon: string; description: string }[] = [
+  { value: "compact", label: "Compact", icon: "density_small", description: "Rows and controls at 32px, a narrower rail" },
+  { value: "default", label: "Default", icon: "density_medium", description: "Rows and controls at 40px" },
+];
+
+export const DEFAULT_TEMPLATE_DENSITY: TemplateDensity = "default";
+
 /** The chat home's flush backdrops. */
 export const CHAT_BACKDROPS: readonly { value: ChatBackdrop; label: string; icon: string; description: string }[] = [
   { value: "solid", label: "Solid", icon: "rectangle", description: "The chat on a floor of its own" },
@@ -72,6 +87,7 @@ const LAYOUT_KEYS: Record<TemplateLayoutScope, string> = {
 };
 const CHAT_BACKDROP_KEY = "chat-backdrop";
 const WIDTH_KEY = "template-width";
+const DENSITY_KEY = "template-density";
 const CHANGE_EVENT = "template-layout-change";
 
 const isLayout = (value: string | null): value is TemplateLayout =>
@@ -79,6 +95,9 @@ const isLayout = (value: string | null): value is TemplateLayout =>
 
 const isWidth = (value: string | null): value is TemplateWidth =>
   TEMPLATE_WIDTHS.some((width) => width.value === value);
+
+const isDensity = (value: string | null): value is TemplateDensity =>
+  TEMPLATE_DENSITIES.some((density) => density.value === value);
 
 const isBackdrop = (value: string | null): value is ChatBackdrop =>
   CHAT_BACKDROPS.some((backdrop) => backdrop.value === value);
@@ -99,6 +118,15 @@ export function readTemplateWidth(): TemplateWidth {
 
 export function setTemplateWidth(width: TemplateWidth) {
   writeStoredChoice(WIDTH_KEY, width, CHANGE_EVENT);
+}
+
+/** The templates' stored density, or the default when none (or an unknown one) is kept. */
+export function readTemplateDensity(): TemplateDensity {
+  return read(DENSITY_KEY, isDensity, DEFAULT_TEMPLATE_DENSITY);
+}
+
+export function setTemplateDensity(density: TemplateDensity) {
+  writeStoredChoice(DENSITY_KEY, density, CHANGE_EVENT);
 }
 
 /** The chat home's stored flush backdrop, or the default when none (or an unknown one) is kept. */

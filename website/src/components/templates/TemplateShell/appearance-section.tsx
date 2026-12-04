@@ -16,16 +16,19 @@ import {
 import type { ChatBackdrop } from "rift-ds/chat";
 import {
   CHAT_BACKDROPS,
+  TEMPLATE_DENSITIES,
   TEMPLATE_LAYOUTS,
   TEMPLATE_WIDTHS,
   setChatBackdrop,
+  setTemplateDensity,
   setTemplateLayout,
   setTemplateWidth,
+  type TemplateDensity,
   type TemplateLayout,
   type TemplateLayoutScope,
   type TemplateWidth,
 } from "@/lib/templateLayout";
-import { useChatBackdrop, useTemplateLayout, useTemplateWidth } from "./useTemplateLayout";
+import { useChatBackdrop, useTemplateDensity, useTemplateLayout, useTemplateWidth } from "./useTemplateLayout";
 import styles from "./TemplateShell.module.css";
 
 const PHONE_QUERY = mediaBelow(BREAKPOINT_MOBILE_PX);
@@ -50,7 +53,8 @@ const swatch = (color: string, radius?: string) => (
 
 /**
  * The templates' Appearance section: Theme, Mode, Layout and Width as
- * rows that each show their current value and open their choices, where
+ * rows that each show their current value and open their choices (Layout's
+ * in two groups, the shell mode and the density), where
  * the chosen one carries the mark and a pick applies at once. The template
  * rail opens them in its side panel and its phone drawer drills into
  * them; the chat home's history rail, an AppSidebar too, takes the same
@@ -74,6 +78,7 @@ export function useAppearanceRailSection({ scope = "templates" }: { scope?: Temp
   const mode = themeSegments.find((segment) => segment.value === setting) ?? themeSegments[0];
   const layout = useTemplateLayout(scope);
   const width = useTemplateWidth();
+  const density = useTemplateDensity();
   const backdrop = useChatBackdrop();
   const backdropNow = CHAT_BACKDROPS.find((option) => option.value === backdrop) ?? CHAT_BACKDROPS[0];
   const layoutNow = TEMPLATE_LAYOUTS.find((option) => option.value === layout) ?? TEMPLATE_LAYOUTS[0];
@@ -124,14 +129,31 @@ export function useAppearanceRailSection({ scope = "templates" }: { scope?: Temp
               label: "Layout",
               icon: layoutNow.icon,
               value: layoutNow.label,
-              children: TEMPLATE_LAYOUTS.map((option) => ({
-                key: `layout-${option.value}`,
-                label: option.label,
-                description: option.description,
-                icon: option.icon,
-                selected: option.value === layout,
-                onClick: () => setTemplateLayout(option.value as TemplateLayout, scope),
-              })),
+              /* Two groups in one panel: the shell mode, then (for the
+                 templates) the density, the size the rail, its panel and
+                 the bar draw at, since that is all it changes too. */
+              children: [
+                ...TEMPLATE_LAYOUTS.map((option) => ({
+                  key: `layout-${option.value}`,
+                  label: option.label,
+                  description: option.description,
+                  icon: option.icon,
+                  selected: option.value === layout,
+                  group: scope === "chat" ? undefined : "Shell",
+                  onClick: () => setTemplateLayout(option.value as TemplateLayout, scope),
+                })),
+                ...(scope === "chat"
+                  ? []
+                  : TEMPLATE_DENSITIES.map((option) => ({
+                      key: `density-${option.value}`,
+                      label: option.label,
+                      description: option.description,
+                      icon: option.icon,
+                      selected: option.value === density,
+                      group: "Density",
+                      onClick: () => setTemplateDensity(option.value as TemplateDensity),
+                    }))),
+              ],
             },
             ...(scope === "chat"
               ? layout === "flush"

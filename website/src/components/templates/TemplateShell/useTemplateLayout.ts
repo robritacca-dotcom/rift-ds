@@ -5,11 +5,14 @@ import type { ChatBackdrop } from "rift-ds/chat";
 import {
   DEFAULT_CHAT_BACKDROP,
   DEFAULT_LAYOUTS,
+  DEFAULT_TEMPLATE_DENSITY,
   DEFAULT_TEMPLATE_WIDTH,
   readChatBackdrop,
+  readTemplateDensity,
   readTemplateWidth,
   readTemplateLayout,
   subscribeTemplateLayout,
+  type TemplateDensity,
   type TemplateLayout,
   type TemplateLayoutScope,
   type TemplateWidth,
@@ -27,6 +30,11 @@ export function useTemplateLayout(scope: TemplateLayoutScope = "templates"): Tem
 /** The chat home's flush backdrop; the default on the server and first paint. */
 export function useChatBackdrop(): ChatBackdrop {
   return useSyncExternalStore(subscribeTemplateLayout, readChatBackdrop, () => DEFAULT_CHAT_BACKDROP);
+}
+
+/** The templates' density, the size the rail, its panel and the bar draw at; the default on the server and first paint. */
+export function useTemplateDensity(): TemplateDensity {
+  return useSyncExternalStore(subscribeTemplateLayout, readTemplateDensity, () => DEFAULT_TEMPLATE_DENSITY);
 }
 
 /** The templates' page width; the default on the server and first paint. */

@@ -22,6 +22,7 @@
 import { useContext, type MouseEventHandler } from "react";
 import { createPortal } from "react-dom";
 import { AppToolbar } from "rift-ds/components/AppToolbar/AppToolbar";
+import { useTemplateDensity } from "./useTemplateLayout";
 import type { AgentStatusState } from "rift-ds/components/AgentStatus/AgentStatusPatterns";
 import { openSitePalette } from "@/components/SitePalette/palette-bus";
 import { useDemoNotifications } from "@/components/AppToolbarDemo/useDemoNotifications";
@@ -46,11 +47,13 @@ export default function TemplateToolbar({
 }) {
   const notifications = useDemoNotifications({ seeAllHref: "/docs/blocks/notifications" });
   const appBarSlot = useContext(TemplateAppBarSlotContext);
+  const density = useTemplateDensity();
   const bar = (
     <div className={styles.templateToolbar}>
       <AppToolbar
         onSearch={openSitePalette}
         searchGlass={searchGlass}
+        size={density}
         actions={[
           notifications.action,
           { id: "help", icon: "help", label: "Help" },

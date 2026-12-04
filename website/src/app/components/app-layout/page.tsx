@@ -233,6 +233,48 @@ export default function AppLayoutPage() {
         </div>
       </section>
 
+      {/* Compact */}
+      <section className={styles.section}>
+        <SectionTitle title="Compact" />
+        <p className={styles.introBody}>
+          The size prop sets the density of the whole shell. Compact draws the
+          rail&apos;s rows and the toolbar&apos;s controls at 32px rather than
+          40px, so a dense app fits more on the screen, and narrows the rail
+          and its side panel with them. The layout hands its size to the
+          AppToolbar in its toolbar slot, so the bar and the rail always stay
+          at one density.
+        </p>
+        <div className={styles.layoutDemo}>
+          <AppLayout
+            theme="inherit"
+            skipLinkLabel=""
+            mainId="app-layout-demo-6"
+            sections={demoSections}
+            profile={demoProfile}
+            activeKey="dashboard"
+            logoText="Northlight"
+            size="compact"
+            defaultExpanded={true}
+            toolbar={
+              <AppToolbar
+                onSearch={openSitePalette}
+                actions={[
+                  notifications.action,
+                  { id: "help", icon: "help", label: "Help" },
+                  { id: "settings", icon: "settings", label: "Settings", href: "#settings" },
+                ]}
+                onChat={() => {}}
+              />
+            }
+          >
+            <DemoContent
+              heading="Dashboard"
+              body="The rail's rows and the toolbar's controls share the 32px step, set once on the layout."
+            />
+          </AppLayout>
+        </div>
+      </section>
+
       <ComponentInstallStrip slug="app-layout" />
     </div>
   );

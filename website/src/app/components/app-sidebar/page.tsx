@@ -335,6 +335,24 @@ export default function AppSidebarPage() {
         </div>
       </section>
 
+      {/* Compact */}
+      <section className={styles.section}>
+        <SectionTitle title="Compact" />
+        <p className={styles.sectionBody}>
+          At size compact the rows take the compact button&apos;s geometry: 32px tall, 20px icons and a lighter label. The rail is 240px open and 56px collapsed in either mode, with icons alone and no labels under them, and the side panel opens 200px wide. Inside an AppLayout the rail takes the layout&apos;s size, and so does its toolbar.
+        </p>
+        <div className={styles.sidebarDemo}>
+          <MockAppContent />
+          <AppSidebar
+            sections={demoSections}
+            profile={demoProfile}
+            activeKey="dashboard"
+            size="compact"
+            defaultExpanded={true}
+          />
+        </div>
+      </section>
+
       {/* A long nav on the collapsed rail */}
       <section className={styles.section}>
         <SectionTitle title="A long nav" />

@@ -51,7 +51,7 @@ import { useAppearanceRailSection } from "./appearance-section";
 import { entitySwitcherEntries } from "./drawer-entries";
 import { useIsStaged } from "../useStagedProductName";
 import { TemplateAppBarSlotContext, TemplateShellContext } from "./context";
-import { useTemplateLayout, useTemplateWidth } from "./useTemplateLayout";
+import { useTemplateDensity, useTemplateLayout, useTemplateWidth } from "./useTemplateLayout";
 import { BREAKPOINT_MOBILE_PX, mediaBelow } from "rift-ds/tokens/breakpoints";
 import styles from "./TemplateShell.module.css";
 
@@ -122,6 +122,7 @@ export default function TemplateShell({
 }: TemplateShellProps) {
   const storedLayout = useTemplateLayout();
   const storedWidth = useTemplateWidth();
+  const density = useTemplateDensity();
   const width: TemplateWidth = widthProp ?? storedWidth;
   const appFrame = useAppFrame();
   // A phone screen has no rail and no room for an inset, so the app frame
@@ -224,6 +225,7 @@ export default function TemplateShell({
              step (the module's data-template-width rule). */
           data-ds-width={width === "full" ? "full" : "contained"}
           data-template-width={width}
+          data-template-density={density}
         >
           {!appFrame && (
             <div className={styles.sidebar}>
@@ -231,6 +233,7 @@ export default function TemplateShell({
                 {...sidebar}
                 sections={[...sidebar.sections, appearance]}
                 layout={layout}
+                size={density}
                 subNav="panel"
                 defaultPanelOpen={false}
                 expanded={expanded}

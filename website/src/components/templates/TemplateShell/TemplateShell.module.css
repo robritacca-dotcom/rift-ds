@@ -40,6 +40,24 @@
   --shell-panel: 240px;
 }
 
+/* Compact density: AppSidebar's compact widths, 56px collapsed in every
+   mode (no labelled rail), 240px expanded and a 200px side panel. */
+.shell[data-template-density="compact"] {
+  --shell-rail: 56px;
+}
+
+.shell[data-template-density="compact"]:has(:global(.ds-app-sidebar--expanded)) {
+  --shell-rail: 240px;
+}
+
+.shell[data-template-density="compact"]:has(:global(.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded))) {
+  --shell-rail: 56px;
+}
+
+.shell[data-template-density="compact"]:has(:global(.ds-app-sidebar__panel--visible)) {
+  --shell-panel: 200px;
+}
+
 .fillViewport {
   height: calc(var(--layout-viewport-height, 100vh));
 }

@@ -120,6 +120,21 @@ export default function SubNavPanelPage() {
         </div>
       </section>
 
+      <section className={styles.section}>
+        <SectionTitle title="Compact" />
+        <p className={styles.sectionBody}>
+          At size compact the rows take the rail&apos;s compact geometry: 32px tall, with the label in the smaller paragraph style. Inside an AppLayout the panel takes the layout&apos;s size without being told, and AppSidebar opens it 200px wide at that size.
+        </p>
+        <div className={styles.panelDemo} data-anchor-ignore>
+          <SubNavPanel
+            items={reportItems}
+            title="Reports and analytics"
+            activeKey="standard"
+            size="compact"
+          />
+        </div>
+      </section>
+
       <section className={`${styles.section} animate-in animate-delay-3`}>
         <SectionTitle title="Current page inside an accordion" />
         <p className={styles.sectionBody}>

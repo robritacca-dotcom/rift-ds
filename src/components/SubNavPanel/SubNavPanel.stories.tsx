@@ -52,6 +52,17 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+/** The compact size, the rail's: 32px rows and paragraph-sm labels. Inside an AppLayout the panel takes the layout's size on its own. */
+export const Compact: Story = {
+  args: { size: 'compact' },
+  play: async ({ canvasElement }) => {
+    const panel = canvasElement.querySelector('.ds-sub-nav-panel');
+    await expect(panel).toHaveClass('ds-sub-nav-panel--compact');
+    const row = canvasElement.querySelector<HTMLElement>('.ds-sub-nav-panel__row');
+    await expect(Math.round(row!.getBoundingClientRect().height)).toBe(32);
+  },
+};
+
 /** The current page sits inside an accordion, which starts open. */
 export const ActiveInAccordion: Story = {
   args: {

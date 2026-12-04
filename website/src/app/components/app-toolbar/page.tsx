@@ -72,7 +72,9 @@ export default function AppToolbarPage() {
         <p className={styles.introBody}>
           The compact size sets every control at the 32px row height, for a
           denser app. The search, the icon controls, the AI button and the
-          primary action always share one height, at either size.
+          primary action always share one height, at either size. Inside an
+          AppLayout the bar takes the layout&apos;s size when it is given none,
+          so the bar and the rail stay at one density.
         </p>
         <div className={styles.variantStack} style={{ alignItems: "stretch" }}>
           <AppToolbar

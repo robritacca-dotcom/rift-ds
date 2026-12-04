@@ -339,7 +339,7 @@ export default function AppSidebarPage() {
       <section className={styles.section}>
         <SectionTitle title="Compact" />
         <p className={styles.sectionBody}>
-          At size compact the rows take the compact button&apos;s geometry: 32px tall, 20px icons and a lighter label. The rail is 240px open and 56px collapsed in either mode, with icons alone and no labels under them, and the side panel opens 200px wide. Inside an AppLayout the rail takes the layout&apos;s size, and so does its toolbar.
+          At size compact the rows take the compact button&apos;s geometry: 32px tall, 20px icons and a lighter label. The rail is 240px open and 56px collapsed in either mode, with icons alone and no labels under them, and the side panel opens 200px wide. Wherever a row shows no label, on this rail or the collapsed accordion rail, hovering or focusing it shows its name in a tooltip after a short delay. Inside an AppLayout the rail takes the layout&apos;s size, and so does its toolbar.
         </p>
         <div className={styles.sidebarDemo}>
           <MockAppContent />

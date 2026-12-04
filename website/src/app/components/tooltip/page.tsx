@@ -8,6 +8,7 @@ import { IconButton } from "rift-ds/components/IconButton/IconButton";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import PageLinks from "../../../components/PageLinks/PageLinks";
 import styles from "./page.module.css";
+import { MOTION_HOVER_QUICK_SHOW_DELAY_MS } from "rift-ds/tokens/motion";
 import ComponentInstallStrip from "@/components/ComponentInstallStrip/ComponentInstallStrip";
 
 export default function TooltipPage() {
@@ -71,9 +72,15 @@ export default function TooltipPage() {
       {/* Delays */}
       <section className={styles.section}>
         <SectionTitle title="Delay options" />
+        <p className={styles.introBody}>
+          The default delay filters out a pointer passing over on its way somewhere else. A tooltip that stands in for a missing label, such as the name of an icon on a collapsed rail, opens on the shorter MOTION_HOVER_QUICK_SHOW_DELAY_MS instead, so a run down the icons reads each one.
+        </p>
         <div className={styles.variantRow} style={{ gap: "20px", padding: "20px 0" }}>
           <Tooltip content="No delay" position="top" showDelay={0} hideDelay={0}>
             <Button label="Instant" variant="tertiary" />
+          </Tooltip>
+          <Tooltip content={`Quick delay (${MOTION_HOVER_QUICK_SHOW_DELAY_MS}ms)`} position="top" showDelay={MOTION_HOVER_QUICK_SHOW_DELAY_MS}>
+            <Button label="Quick" variant="tertiary" />
           </Tooltip>
           <Tooltip content="Default delay (300ms)" position="top">
             <Button label="Default" variant="tertiary" />

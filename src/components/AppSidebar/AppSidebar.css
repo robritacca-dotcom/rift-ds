@@ -12,6 +12,15 @@
 /* ============================================
    WRAPPER
    ============================================ */
+/* The rail's three widths, read by the rail, its side panel's offset and
+   the expanded content's sweep; the compact size narrows all three. */
+.ds-app-sidebar,
+.ds-app-sidebar__panel {
+  --ds-app-sidebar-rail-width: 64px;
+  --ds-app-sidebar-labelled-width: 80px;
+  --ds-app-sidebar-expanded-width: 280px;
+}
+
 .ds-app-sidebar {
   position: fixed;
   top: 0;
@@ -21,7 +30,7 @@
   flex-direction: column;
   justify-content: space-between;
   height: 100vh;
-  width: 64px;
+  width: var(--ds-app-sidebar-rail-width);
   padding: var(--padding-500) 0;
   /* The vertical padding sits inside the viewport height; content-box
      sizing ran the rail 40px past the bottom and clipped the profile. */
@@ -40,7 +49,7 @@
 }
 
 .ds-app-sidebar--expanded {
-  width: 280px;
+  width: var(--ds-app-sidebar-expanded-width);
 }
 
 /* Collapsed, the rail's dead space is an expand target (ThreadPanel's
@@ -353,6 +362,10 @@
   gap: var(--gap-100);
   align-items: stretch;
   min-height: 0;
+  /* A grid item, it took its labels' width and ran every row past the
+     collapsed rail, which cut the hover circle's end off. Held to the
+     rail's width, each row is the circle the margins leave. */
+  min-width: 0;
 }
 
 /* The glide needs the rows clipped to the panel; a rail that never folds
@@ -503,7 +516,7 @@
 
 .ds-app-sidebar__section-content-inner {
   min-height: 0;
-  min-width: calc(280px - 2 * var(--padding-300)); /* ds-allow(spacing): the expanded rail's width less the rows' inset, so the sweep clips the content rather than reflowing it */
+  min-width: calc(var(--ds-app-sidebar-expanded-width) - 2 * var(--padding-300)); /* ds-allow(spacing): the expanded rail's width less the rows' inset, so the sweep clips the content rather than reflowing it */
   overflow: hidden;
 }
 
@@ -1111,7 +1124,7 @@
 .ds-app-sidebar__panel {
   position: fixed;
   top: 0;
-  inset-inline-start: 64px;
+  inset-inline-start: var(--ds-app-sidebar-rail-width);
   /* One step under the rail, so the slide starts from beneath it. */
   z-index: calc(var(--layer-nav-rail) - 1);
   height: 100vh;
@@ -1143,17 +1156,17 @@
 }
 
 .ds-app-sidebar__panel--panel-mode {
-  inset-inline-start: 80px;
+  inset-inline-start: var(--ds-app-sidebar-labelled-width);
 }
 
 .ds-app-sidebar__panel--beside-expanded {
-  inset-inline-start: 280px;
+  inset-inline-start: var(--ds-app-sidebar-expanded-width);
 }
 
 /* Floating: a second card beside the first, one gap along. */
 .ds-app-sidebar__panel--floating {
   top: var(--ds-sidebar-float-inset, 20px);
-  inset-inline-start: calc(var(--ds-sidebar-float-inset, 20px) + 64px + var(--gap-300));
+  inset-inline-start: calc(var(--ds-sidebar-float-inset, 20px) + var(--ds-app-sidebar-rail-width) + var(--gap-300));
   height: calc(100dvh - var(--ds-sidebar-float-inset, 20px) * 2);
   /* The shell recipe's floating card (src/behaviors/shell.css): the shell
      colour, a step off the crisp surface around it, with the recipe's
@@ -1165,11 +1178,11 @@
 }
 
 .ds-app-sidebar__panel--floating.ds-app-sidebar__panel--panel-mode {
-  inset-inline-start: calc(var(--ds-sidebar-float-inset, 20px) + 80px + var(--gap-300));
+  inset-inline-start: calc(var(--ds-sidebar-float-inset, 20px) + var(--ds-app-sidebar-labelled-width) + var(--gap-300));
 }
 
 .ds-app-sidebar__panel--floating.ds-app-sidebar__panel--beside-expanded {
-  inset-inline-start: calc(var(--ds-sidebar-float-inset, 20px) + 280px + var(--gap-300));
+  inset-inline-start: calc(var(--ds-sidebar-float-inset, 20px) + var(--ds-app-sidebar-expanded-width) + var(--gap-300));
 }
 
 /* Inset: the side panel joins the rail on the shell plane, one hairline
@@ -1281,7 +1294,7 @@
    icon fades out as the inline label fades in.
    ============================================ */
 .ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) {
-  width: 80px;
+  width: var(--ds-app-sidebar-labelled-width);
 }
 
 /* The seat assumes the rail's whole width: a classic scrollbar would take
@@ -1696,6 +1709,26 @@
   flex: none;
 }
 
+/* A top-level row's tooltip wrapper takes the row's place in the column,
+   and the row fills it as before. Its panel shows only where the row has
+   no label to read: the collapsed icon rail (accordion mode) and every
+   collapsed compact rail, where panel mode drops its captions too. */
+.ds-app-sidebar__row-tip {
+  display: flex;
+  min-width: 0;
+}
+
+.ds-app-sidebar__row-tip > .ds-app-sidebar__btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.ds-app-sidebar--expanded .ds-app-sidebar__row-tip .ds-tooltip__panel,
+.ds-app-sidebar--mobile-open .ds-app-sidebar__row-tip .ds-tooltip__panel,
+.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--compact) .ds-app-sidebar__row-tip .ds-tooltip__panel {
+  display: none;
+}
+
 /* Collapsed, the rail is too narrow for the tooltip and the toggle is gone;
    the panel stays out of the way. */
 .ds-app-sidebar:not(.ds-app-sidebar--expanded) .ds-app-sidebar__toggle-tip .ds-tooltip__panel {
@@ -1800,6 +1833,125 @@
 .ds-app-sidebar--mobile-open .ds-app-sidebar__bottom {
   padding-block-start: var(--padding-400);
   border-block-start: var(--border-025) solid var(--color-divider);
+}
+
+/* ============================================
+   COMPACT — the rows on the 32px step of the
+   row-control scale, AppToolbar's compact size
+   (`size="compact"`, or an AppLayout's), on a
+   narrower rail: 56px collapsed, icons only in
+   every mode, and 240px open. The rows, their icons and the
+   avatar shrink with it, and every mark stays
+   centred on the narrower rail's axis.
+   ============================================ */
+.ds-app-sidebar--compact,
+.ds-app-sidebar__panel--compact {
+  --ds-app-sidebar-rail-width: 56px; /* ds-allow(spacing): the compact rail, a 32px row with 12px either side */
+  /* No labelled rail in compact: panel mode collapses to the icon rail. */
+  --ds-app-sidebar-labelled-width: 56px; /* ds-allow(spacing): the compact rail, a 32px row with 12px either side */
+  --ds-app-sidebar-expanded-width: 240px;
+  /* The side panel a step narrower too, its rows on the same 32px step. */
+  --ds-sidebar-panel-width: 200px;
+}
+
+.ds-app-sidebar--compact {
+  /* Half the step from the default 24px icon to the compact 20px one: the
+     seat a smaller icon moves in by to stay centred on its axis. */
+  --ds-app-sidebar-icon-shift: calc((var(--icon-size-600) - var(--icon-size-500)) / 2);
+  /* Where every icon's leading edge sits, open or closed: the row's 12px
+     margin and 6px padding (12 + 6 + 20 + 6 + 12 = 56). The logo, the
+     category labels and the profile line up on it. */
+  --ds-app-sidebar-seat: calc(var(--padding-300) + var(--padding-150));
+}
+
+/* Collapsed, the 12px margins leave a 32px row in the 56px rail, so the
+   hover pill is a circle with the 20px icon centred. */
+.ds-app-sidebar--compact .ds-app-sidebar__btn {
+  height: var(--control-height-compact);
+  margin: 0 var(--padding-300);
+  padding: var(--padding-150);
+}
+
+/* Open, the icon side takes the compact Button's 8px, as the default rows
+   take the default Button's 16px. The start trades 2px of margin for 2px
+   of padding (10 + 8, still 18), so the icon holds its seat through the
+   sweep. */
+.ds-app-sidebar--compact.ds-app-sidebar--expanded .ds-app-sidebar__btn {
+  margin-inline-start: calc(var(--padding-300) - var(--padding-050));
+  padding-inline-start: var(--padding-200);
+}
+
+.ds-app-sidebar--compact .ds-app-sidebar__btn-icon,
+.ds-app-sidebar--compact .ds-app-sidebar__btn-chevron {
+  --icon-size: var(--icon-size-500);
+}
+
+/* The labels take the compact Button's type, a step down from the default
+   rows' paragraph emphasis, so the rail reads at the bar's weight. */
+.ds-app-sidebar--compact .ds-app-sidebar__btn-label,
+.ds-app-sidebar--compact .ds-app-sidebar__sub-label {
+  font-family: var(--font-paragraph-sm-emphasis-family);
+  font-size: var(--font-paragraph-sm-emphasis-size);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  line-height: var(--font-paragraph-sm-emphasis-line-height);
+  letter-spacing: var(--font-paragraph-sm-emphasis-letter-spacing);
+}
+
+/* The 24px logo centred on the 56px rail's axis (16 + 24 + 16). */
+.ds-app-sidebar--compact .ds-app-sidebar__logo {
+  padding: 0 var(--padding-400);
+}
+
+.ds-app-sidebar--compact .ds-app-sidebar__category {
+  padding-inline: var(--ds-app-sidebar-seat) var(--padding-400);
+}
+
+.ds-app-sidebar--compact .ds-app-sidebar__sub-item,
+.ds-app-sidebar--compact .ds-app-sidebar__sub-btn {
+  height: var(--control-height-compact);
+}
+
+.ds-app-sidebar--compact .ds-app-sidebar__sub-btn {
+  padding-block: var(--padding-150);
+}
+
+/* The 32px avatar, centred in the 56px rail (12 + 32 + 12), and on the
+   icons' leading edge's step open. */
+.ds-app-sidebar--compact .ds-app-sidebar__profile,
+.ds-app-sidebar--compact.ds-app-sidebar--expanded .ds-app-sidebar__profile {
+  padding: 0 var(--padding-300);
+}
+
+/* Panel mode: compact drops the labelled rail. Collapsed, it is the same
+   56px icon rail, with no captions and the row's own circle in place of
+   the indicator pill; open, the rows hold that seat, as above. */
+.ds-app-sidebar--compact.ds-app-sidebar--panel-mode .ds-app-sidebar__btn {
+  height: var(--control-height-compact);
+  margin: 0 var(--padding-300);
+  padding: var(--padding-150);
+}
+
+.ds-app-sidebar--compact.ds-app-sidebar--panel-mode.ds-app-sidebar--expanded .ds-app-sidebar__btn {
+  margin-inline-start: calc(var(--padding-300) - var(--padding-050));
+  padding-inline-start: var(--padding-200);
+}
+
+.ds-app-sidebar--compact.ds-app-sidebar--panel-mode .ds-app-sidebar__btn-left {
+  height: var(--icon-size-500);
+}
+
+.ds-app-sidebar--compact.ds-app-sidebar--panel-mode .ds-app-sidebar__btn::before,
+.ds-app-sidebar--compact .ds-app-sidebar__btn-caption {
+  display: none;
+}
+
+.ds-app-sidebar--compact.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn:hover,
+.ds-app-sidebar--compact.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn--open {
+  background-color: var(--color-action-passive-bg-hover);
+}
+
+.ds-app-sidebar--compact.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn--active {
+  background-color: var(--color-action-passive-bg-active);
 }
 
 } /* @layer rift.components */

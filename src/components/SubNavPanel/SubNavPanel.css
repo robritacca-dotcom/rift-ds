@@ -381,4 +381,41 @@
   color: var(--color-icon-secondary);
 }
 
+/* ============================================
+   COMPACT — the rows on the 32px step, with the
+   small paragraph type and a 20px back chevron,
+   beside a
+   compact AppSidebar (`size="compact"`). Its
+   rail sets the narrower panel width.
+   ============================================ */
+.ds-sub-nav-panel--compact .ds-sub-nav-panel__row,
+.ds-sub-nav-panel--compact .ds-sub-nav-panel__back {
+  height: var(--control-height-compact);
+  padding-block: var(--padding-150);
+}
+
+.ds-sub-nav-panel--compact .ds-sub-nav-panel__row--two-line {
+  height: auto;
+  min-height: var(--control-height-compact);
+  padding-block: var(--padding-100);
+}
+
+.ds-sub-nav-panel--compact .ds-sub-nav-panel__label {
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  font-weight: var(--font-paragraph-sm-weight);
+  line-height: var(--font-paragraph-sm-line-height);
+  letter-spacing: var(--font-paragraph-sm-letter-spacing);
+}
+
+.ds-sub-nav-panel--compact .ds-sub-nav-panel__row--active .ds-sub-nav-panel__label,
+.ds-sub-nav-panel--compact .ds-sub-nav-panel__row--holds-active .ds-sub-nav-panel__label {
+  font-family: var(--font-paragraph-sm-emphasis-family);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+}
+
+.ds-sub-nav-panel--compact .ds-sub-nav-panel__back-icon {
+  --icon-size: var(--icon-size-500);
+}
+
 } /* @layer rift.components */

@@ -1,7 +1,10 @@
+import React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { AppLayout } from './AppLayout';
 import { AppToolbar } from '../AppToolbar/AppToolbar';
+import { DropdownMenu, type DropdownMenuEntry } from '../DropdownMenu/DropdownMenu';
+import { IconButton } from '../IconButton/IconButton';
 
 const sampleSections = [
   {
@@ -63,6 +66,7 @@ const meta = {
   argTypes: {
     defaultExpanded: { control: 'boolean' },
     layout: { control: 'inline-radio', options: ['flush', 'floating', 'inset'] },
+    size: { control: 'inline-radio', options: ['default', 'compact'] },
     activeKey: { control: 'text' },
     activeSubKey: { control: 'text' },
     logoText: { control: 'text' },
@@ -270,4 +274,104 @@ export const FlushAppBar: Story = {
 /** The toolbar in the floating layout, beside the floating rail. */
 export const WithToolbarFloating: Story = {
   args: { ...WithToolbar.args, layout: 'floating' },
+};
+
+/** `size="compact"` draws the rail and the bar at one density: the toolbar
+    in the slot is given no size of its own and takes the layout's, so the
+    two are always in step. */
+export const Compact: Story = {
+  args: { ...WithToolbar.args, size: 'compact' },
+  // The rail's footer carries the Layout menu as the site header draws
+  // it: a round trigger wearing the current pick's icon, a menu of choices
+  // with a line on each and a check on the current one. Here it holds the
+  // width (the header's Contained and Full width) and, as an experiment,
+  // the density: the rail and the bar follow it together.
+  render: function Render(args) {
+    const [size, setSize] = React.useState(args.size ?? 'default');
+    const [width, setWidth] = React.useState(args.width ?? 'contained');
+    const items: DropdownMenuEntry[] = [
+      {
+        type: 'group',
+        label: 'Width',
+        items: [
+          {
+            label: 'Contained',
+            description: 'Centred on the page, the sidebar beside it',
+            icon: 'width_normal',
+            selected: width === 'contained',
+            onClick: () => setWidth('contained'),
+          },
+          {
+            label: 'Full width',
+            description: 'Edge to edge, the whole width the rail leaves',
+            icon: 'width_full',
+            selected: width === 'full',
+            onClick: () => setWidth('full'),
+          },
+        ],
+      },
+      { type: 'separator' },
+      {
+        type: 'group',
+        label: 'Density',
+        items: [
+          {
+            label: 'Default',
+            description: 'Rows and controls at 40px',
+            icon: 'density_medium',
+            selected: size === 'default',
+            onClick: () => setSize('default'),
+          },
+          {
+            label: 'Compact',
+            description: 'Rows and controls at 32px, a narrower rail',
+            icon: 'density_small',
+            selected: size === 'compact',
+            onClick: () => setSize('compact'),
+          },
+        ],
+      },
+    ];
+    const menu = (
+      <DropdownMenu
+        size={size}
+        align="start"
+        items={items}
+        trigger={
+          <IconButton
+            icon={width === 'full' ? 'width_full' : 'width_normal'}
+            label={`Layout: ${width === 'full' ? 'Full width' : 'Contained'}, ${size === 'compact' ? 'Compact' : 'Default'}`}
+            variant="tertiary"
+            size={size}
+          />
+        }
+      />
+    );
+    return (
+      <AppLayout
+        {...args}
+        size={size}
+        width={width}
+        sidebarProps={{ ...args.sidebarProps, footerSlot: menu, collapsedFooterSlot: menu }}
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const row = canvasElement.querySelector<HTMLElement>('.ds-app-sidebar__btn');
+    const bar = canvasElement.querySelector<HTMLElement>('.ds-app-toolbar');
+    await expect(canvasElement.querySelector('.ds-app-sidebar')).toHaveClass('ds-app-sidebar--compact');
+    await expect(bar).toHaveClass('ds-app-toolbar--compact');
+    const control = bar!.querySelector<HTMLElement>('.ds-icon-button');
+    await expect(Math.round(control!.getBoundingClientRect().height)).toBe(Math.round(row!.getBoundingClientRect().height));
+  },
+};
+
+/** Compact in the flush layout: the app bar's controls on the 32px step. */
+export const CompactFlush: Story = {
+  args: { ...WithToolbar.args, layout: 'flush', size: 'compact' },
+};
+
+/** Compact in the floating layout. */
+export const CompactFloating: Story = {
+  args: { ...WithToolbar.args, layout: 'floating', size: 'compact' },
 };

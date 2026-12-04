@@ -16,6 +16,9 @@
 /** Delay before a hover-triggered overlay appears, filtering pass-through hovers. */
 export const MOTION_HOVER_SHOW_DELAY_MS = 300;
 
+/** The shorter delay for a tooltip that stands in for a missing label, such as an icon rail's, so a run down the icons reads each one. */
+export const MOTION_HOVER_QUICK_SHOW_DELAY_MS = 100;
+
 /** Grace period before a hover-triggered overlay or submenu closes, forgiving a wobbly pointer path. */
 export const MOTION_HOVER_HIDE_DELAY_MS = 150;
 

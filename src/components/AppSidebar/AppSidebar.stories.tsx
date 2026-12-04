@@ -624,6 +624,32 @@ export const PanelModeExpanded: Story = {
   parameters: { contentOffset: 280 + 240 },
 };
 
+/** `size="compact"`: rows on the 32px step with 20px icons and a smaller
+    avatar, AppToolbar's compact size, on a narrower rail: 56px collapsed,
+    icons only, and 240px open. */
+export const Compact: Story = {
+  args: { defaultExpanded: true, subNav: 'accordion', size: 'compact', activeKey: 'dashboard' },
+  play: async ({ canvasElement }) => {
+    const row = canvasElement.querySelector<HTMLElement>('.ds-app-sidebar__btn');
+    await expect(row).not.toBeNull();
+    await expect(Math.round(row!.getBoundingClientRect().height)).toBe(32);
+    // The compact rail is narrower open: 240px rather than 280.
+    const rail = canvasElement.querySelector<HTMLElement>('nav.ds-app-sidebar');
+    await waitFor(() => expect(Math.round(rail!.getBoundingClientRect().width)).toBe(240));
+  },
+};
+
+/** Compact, collapsed: the 56px rail, the hover pill a circle on its axis. */
+export const CompactCollapsed: Story = {
+  args: { defaultExpanded: false, subNav: 'accordion', size: 'compact', activeKey: 'dashboard' },
+};
+
+/** Compact in panel mode, open: the labelled rail's rows on the 32px step. */
+export const CompactPanelModeExpanded: Story = {
+  args: { ...PanelModeExpanded.args, size: 'compact' },
+  parameters: { contentOffset: 280 + 240 },
+};
+
 /** Both cards float: the side panel joins the rail as a second card. */
 export const PanelModeFloating: Story = {
   args: {

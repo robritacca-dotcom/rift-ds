@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { MOTION_SCROLL_SETTLE_MS } from '../../tokens/motion';
 import { useLinkComponent, type LinkComponent } from '../../behaviors/LinkProvider';
+import { useAppShellSize, type AppShellSize } from '../../behaviors/AppShellSize';
 import './SubNavPanel.css';
 import { ChosenMark } from '../Dropdown/Dropdown';
 import { mirrorClass } from '../../behaviors/direction';
@@ -63,6 +64,14 @@ type SubNavPanelOwnProps = {
    * `<a>` when neither is set.
    */
   linkComponent?: LinkComponent;
+  /**
+   * The density of the rows, on the row-control scale: `default` rows are
+   * 40px, `compact` 32px with the small paragraph type. Beside an
+   * AppSidebar or inside an AppLayout it takes their size when it is given
+   * none, so the two columns stay at one density.
+   * @default 'default'
+   */
+  size?: AppShellSize;
 };
 
 export interface SubNavPanelProps
@@ -109,11 +118,13 @@ export const SubNavPanel = React.forwardRef<HTMLElement, SubNavPanelProps>(
       backLabel = 'Back',
       className = '',
       linkComponent,
+      size: sizeProp,
       ...rest
     },
     ref,
   ) => {
     const baseClass = 'ds-sub-nav-panel';
+    const size = useAppShellSize(sizeProp);
     const Link = useLinkComponent(linkComponent);
     const uid = useId();
 
@@ -284,7 +295,7 @@ export const SubNavPanel = React.forwardRef<HTMLElement, SubNavPanelProps>(
       <nav
         {...rest}
         ref={ref}
-        className={[baseClass, className].filter(Boolean).join(' ')}
+        className={[baseClass, size !== 'default' ? `${baseClass}--${size}` : '', className].filter(Boolean).join(' ')}
         aria-label={rest['aria-label'] ?? title ?? 'Section navigation'}
       >
         {onBack && (

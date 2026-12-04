@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import { AiButton } from '../AiButton/AiButton';
 import type { AgentStatusState } from '../AgentStatus/AgentStatusPatterns';
@@ -8,6 +10,7 @@ import { IconButton } from '../IconButton/IconButton';
 import { Popover } from '../Popover/Popover';
 import type { Shortcut } from '../../behaviors/shortcut-keys';
 import type { LinkComponent } from '../../behaviors/LinkProvider';
+import { useAppShellSize } from '../../behaviors/AppShellSize';
 import './AppToolbar.css';
 
 /** One of the bar's icon controls, drawn as a borderless IconButton. */
@@ -102,7 +105,9 @@ type AppToolbarOwnProps = {
   /**
    * The size of every control in the bar, on the row-control scale:
    * `default` is 40px, `compact` 32px. The search, the icon controls, the
-   * AI button and the primary action always share one height.
+   * AI button and the primary action always share one height. Inside an
+   * AppLayout the bar takes the layout's `size` when it is given none, so
+   * the bar and the rail stay at one density.
    * @default 'default'
    */
   size?: 'default' | 'compact';
@@ -147,7 +152,7 @@ export function AppToolbar({
   chatState = 'idle',
   chatExpanded,
   primaryAction,
-  size = 'default',
+  size: sizeProp,
   linkComponent,
   toolbarLabel = 'App toolbar',
   moreLabel = 'More',
@@ -156,6 +161,7 @@ export function AppToolbar({
   ...rest
 }: AppToolbarProps) {
   const baseClass = 'ds-app-toolbar';
+  const size = useAppShellSize(sizeProp);
 
   // The ones that move into the More menu on a narrow bar: every one after
   // the first, except one that opens a panel or is a link, which a menu row

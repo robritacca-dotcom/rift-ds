@@ -10,6 +10,9 @@
 .ds-app-layout {
   /* The contained width, AppLayout's own: an app's working column. */
   --ds-shell-contained-width: 1120px;
+  /* The height of the bar's controls, the layout's `size`: the slot is
+     sized and centred on it, so the bar and the rail stay in step. */
+  --ds-app-layout-control: var(--control-height-default);
   display: flex;
   min-height: 100vh;
   /* The shell recipe's plane (src/behaviors/shell.css), set per layout by
@@ -57,6 +60,25 @@
   --ds-app-layout-panel: 240px;
 }
 
+/* Compact: the bar's controls on the 32px step, beside the narrower rail
+   (AppSidebar's compact widths: 56px collapsed in every mode, 240px open). */
+.ds-app-layout--compact {
+  --ds-app-layout-control: var(--control-height-compact);
+  --ds-app-layout-rail: 56px; /* ds-allow(spacing): the compact rail's width, AppSidebar's */
+}
+
+.ds-app-layout--compact.ds-app-layout--expanded {
+  --ds-app-layout-rail: 240px;
+}
+
+.ds-app-layout--compact:has(.ds-app-sidebar__panel--visible) {
+  --ds-app-layout-panel: 200px;
+}
+
+.ds-app-layout--compact:not(.ds-app-layout--expanded):has(.ds-app-sidebar--panel-mode) {
+  --ds-app-layout-rail: 56px; /* ds-allow(spacing): compact has no labelled rail: panel mode collapses to the icon rail */
+}
+
 /* ============================================
    CENTERED CONTENT WRAPPER
    ============================================ */
@@ -86,7 +108,7 @@
   display: flex;
   align-items: center;
   gap: var(--gap-300);
-  min-height: var(--control-height-default);
+  min-height: var(--ds-app-layout-control);
   margin-block-start: calc(var(--padding-1000) * -1);
   /* The content column's gap sits under it; the bar's own block padding
      is the room above and below its controls. */
@@ -103,7 +125,7 @@
 .ds-app-layout--floating .ds-app-layout__toolbar {
   padding-block-start: calc(
     var(--ds-sidebar-float-inset, 20px) + var(--border-025) + var(--padding-500) + 24px / 2 -
-      var(--control-height-default) / 2
+      var(--ds-app-layout-control) / 2
   );
 }
 
@@ -356,7 +378,7 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
     position: sticky;
     inset-inline: auto;
     height: auto;
-    min-height: var(--control-height-default);
+    min-height: var(--ds-app-layout-control);
     padding: var(--padding-400);
     padding-inline-start: calc(var(--padding-400) + var(--control-height-default) + var(--gap-300));
     background-image: none;

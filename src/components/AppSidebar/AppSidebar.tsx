@@ -6,6 +6,7 @@ import { handleLayerEscape, useLayer } from '../../behaviors/useLayer';
 import { useFocusScope } from '../../behaviors/useFocusScope';
 import { useFoldedSections } from '../../behaviors/useFoldedSections';
 import { useScrollLock } from '../../behaviors/useScrollLock';
+import { useAppShellSize, type AppShellSize } from '../../behaviors/AppShellSize';
 import { BREAKPOINT_MOBILE_PX, BREAKPOINT_TABLET_PX, mediaAbove, mediaBelow } from '../../tokens/breakpoints';
 import { Avatar } from '../Avatar/Avatar';
 import { Kbd } from '../Kbd/Kbd';
@@ -14,7 +15,7 @@ import { PixelAvatar, distinctPixelInks } from '../PixelAvatar/PixelAvatar';
 import type { PixelInk } from '../PixelAvatar/PixelAvatar';
 import { SubNavPanel } from '../SubNavPanel/SubNavPanel';
 import { warnOnce } from '../../behaviors/devWarning';
-import { MOTION_SCROLL_SETTLE_MS } from '../../tokens/motion';
+import { MOTION_SCROLL_SETTLE_MS, MOTION_HOVER_QUICK_SHOW_DELAY_MS } from '../../tokens/motion';
 import { DrillMenu, type DrillMenuEntry, type DrillMenuItem } from '../DrillMenu/DrillMenu';
 import type { SubNavPanelItem } from '../SubNavPanel/SubNavPanel';
 import { Tooltip } from '../Tooltip/Tooltip';
@@ -222,7 +223,8 @@ type AppSidebarOwnProps = {
    * Fold the rail to its icon form when the side panel opens and its parent
    * has too little room for the expanded rail, the panel and a readable
    * column beside them: under 1000px (the 280px rail, the 240px panel and a
-   * 480px column). For a rail in a narrow host, such as a chat.
+   * 480px column), or 920px at the compact size (the 240px rail and the
+   * 200px panel). For a rail in a narrow host, such as a chat.
    * @default false
    */
   foldForPanel?: boolean;
@@ -245,6 +247,15 @@ type AppSidebarOwnProps = {
    * @default 'inset'
    */
   layout?: AppSidebarLayout;
+  /**
+   * The density of the rail's rows, on the row-control scale AppToolbar
+   * uses: `default` rows are 40px with 24px icons, `compact` rows 32px with
+   * 20px icons and a smaller avatar, on a narrower rail: 56px collapsed,
+   * icons only in panel mode too (no captions), and 240px expanded. Inside an AppLayout the rail takes the layout's `size` when it
+   * is given none, so it and the bar stay at one density.
+   * @default 'default'
+   */
+  size?: AppShellSize;
   /**
    * Floats the rail as a card, the same as `layout="floating"`.
    * @deprecated Use `layout="floating"`.
@@ -345,6 +356,8 @@ export interface AppSidebarProps
     panel (`foldForPanel`): the expanded rail (280), the panel (240) and a
     readable column (480). */
 const FOLD_FOR_PANEL_ROOM = 280 + 240 + 480;
+/** The same room at the compact size: the 240px rail and the 200px panel. */
+const FOLD_FOR_PANEL_ROOM_COMPACT = 240 + 200 + 480;
 
 /** A badge that is a count (`3`, `"12"`, `"99+"`), which takes the count
     badge pair; a word such as "New" keeps the quiet pill. */
@@ -431,6 +444,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
   keyLabels,
   onProfileMore,
   layout: layoutProp,
+  size: sizeProp,
   floating: floatingProp = false,
   fixed = true,
   topSlot,
@@ -456,6 +470,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
   ...rest
 }, ref) {
   const baseClass = 'ds-app-sidebar';
+  const size = useAppShellSize(sizeProp);
   // The deprecated boolean still floats the rail when no layout is given.
   const layout: AppSidebarLayout = layoutProp ?? (floatingProp ? 'floating' : 'inset');
   const floating = layout === 'floating';
@@ -751,11 +766,11 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
     if (!foldForPanel || !panelVisible || !isExpanded || mobileOpen) return;
     const parent = drawerRef.current?.parentElement;
     if (!parent) return;
-    if (parent.clientWidth < FOLD_FOR_PANEL_ROOM) {
+    if (parent.clientWidth < (size === 'compact' ? FOLD_FOR_PANEL_ROOM_COMPACT : FOLD_FOR_PANEL_ROOM)) {
       setInternalExpanded(false);
       onExpandedChangeRef.current?.(false);
     }
-  }, [foldForPanel, panelVisible, isExpanded, mobileOpen]);
+  }, [foldForPanel, panelVisible, isExpanded, mobileOpen, size]);
 
   /* The phone drawer draws its own levels (a DrillMenu, below), so opening
      it only flips the flag. */
@@ -915,6 +930,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
     form ? `${baseClass}--${form}-form` : '',
     mobileOpen ? `${baseClass}--mobile-open` : '',
     isPanelMode ? `${baseClass}--panel-mode` : '',
+    size !== 'default' ? `${baseClass}--${size}` : '',
     className,
   ]
     .filter(Boolean)
@@ -1215,13 +1231,24 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
 
               return (
                 <React.Fragment key={item.key}>
+                  {/* Wherever the row shows no label of its own (the
+                      collapsed icon rail, and every collapsed compact rail)
+                      a tooltip names it, on a short delay so a run down the
+                      icons reads each one; elsewhere the stylesheet keeps
+                      its panel hidden. Always mounted, so the row keeps its
+                      node, and its focus, as the rail opens and closes. */}
+                  <Tooltip
+                    content={item.label}
+                    position="end"
+                    showDelay={MOTION_HOVER_QUICK_SHOW_DELAY_MS}
+                    className={`${baseClass}__row-tip`}
+                  >
                   {isLink && item.href ? (
                     <Link
                       className={itemClasses}
                       href={item.href}
                       onClick={() => item.onClick?.()}
                       aria-current={isActive ? 'page' : undefined}
-                      title={!isExpanded ? item.label : undefined}
                     >
                       {itemContent}
                     </Link>
@@ -1256,11 +1283,11 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                       aria-controls={feedsPanel && !mobileOpen ? panelId : undefined}
                       aria-current={activeKey === item.key && !childCurrent ? 'page' : undefined}
                       data-panel-source={isSource ? 'true' : undefined}
-                      title={!isExpanded && !isPanelMode ? item.label : undefined}
                     >
                       {itemContent}
                     </button>
                   )}
+                  </Tooltip>
 
                   {/* Sub-items */}
                   {hasChildren && !isPanelMode && (
@@ -1412,7 +1439,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
             ) : (
               <Avatar
                 className={`${baseClass}__avatar`}
-                size="md"
+                size={size === 'compact' ? 'sm' : 'md'}
                 name={profile.name}
                 src={profile.avatarUrl}
               />
@@ -1446,6 +1473,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
       {panelSource && !mobileOpen && (
         <SubNavPanel
           linkComponent={Link}
+          size={size}
           key={panelSourceKey}
           id={panelId}
           className={[
@@ -1457,6 +1485,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
             layout === 'inset' ? `${baseClass}__panel--inset` : '',
             contained ? `${baseClass}__panel--contained` : '',
             sized ? `${baseClass}__panel--sized` : '',
+            size !== 'default' ? `${baseClass}__panel--${size}` : '',
           ]
             .filter(Boolean)
             .join(' ')}

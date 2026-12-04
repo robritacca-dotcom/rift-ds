@@ -5,6 +5,7 @@ import { AppSidebar } from '../AppSidebar/AppSidebar';
 import type { AppSidebarSection, AppSidebarProfile, AppSidebarLayout, AppSidebarProps } from '../AppSidebar/AppSidebar';
 import { MOTION_SCROLL_SETTLE_MS } from '../../tokens/motion';
 import type { LinkComponent } from '../../behaviors/LinkProvider';
+import { AppShellSizeProvider, type AppShellSize } from '../../behaviors/AppShellSize';
 import { Link } from '../Link/Link';
 import '../../behaviors/shell.css';
 import './AppLayout.css';
@@ -73,6 +74,15 @@ type AppLayoutOwnProps = {
    */
   width?: 'contained' | 'full';
   /**
+   * The density of the app's chrome, on the row-control scale: `default`
+   * draws the rail's rows and the bar's controls at 40px, `compact` at
+   * 32px. One setting for both, so they are always in step: the rail takes
+   * it, and so does an AppToolbar anywhere inside the layout (the
+   * `toolbar` slot included) that is given no `size` of its own.
+   * @default 'default'
+   */
+  size?: AppShellSize;
+  /**
    * Colour scheme: 'dark' pins the layout to the dark theme (the historical
    * behaviour and the default); 'inherit' drops the pin so the layout
    * follows the surrounding data-theme like any other component.
@@ -117,6 +127,7 @@ export type AppLayoutSidebarProps = Omit<
   | 'logo'
   | 'logoText'
   | 'layout'
+  | 'size'
   | 'floating'
   | 'fixed'
   | 'responsive'
@@ -151,6 +162,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       toolbar,
       layout = 'inset',
       width = 'contained',
+      size = 'default',
       theme = 'dark',
       linkComponent,
       sidebarProps,
@@ -200,12 +212,14 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       expanded ? `${baseClass}--expanded` : '',
       layout !== 'flush' ? `${baseClass}--${layout}` : '',
       appBar ? `${baseClass}--app-bar` : '',
+      size !== 'default' ? `${baseClass}--${size}` : '',
       className,
     ]
       .filter(Boolean)
       .join(' ');
 
     return (
+      <AppShellSizeProvider size={size}>
       <div
         {...rest}
         ref={ref}
@@ -238,6 +252,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
           logoText={logoText}
           logo={logo}
           layout={layout}
+          size={size}
           linkComponent={linkComponent}
         />
         {appBar && (
@@ -259,6 +274,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
           )}
         </main>
       </div>
+      </AppShellSizeProvider>
     );
   },
 );

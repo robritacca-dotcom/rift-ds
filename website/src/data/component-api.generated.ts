@@ -1341,7 +1341,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "App layout",
     "slug": "app-layout",
     "category": "layout",
-    "description": "Full-page template pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, contained or full width.",
+    "description": "Full-page template pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, at either width and either density.",
     "client": true,
     "importPath": "rift-ds/components/AppLayout/AppLayout",
     "barrel": "main",
@@ -1452,6 +1452,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
               "full"
             ],
             "defaultValue": "'contained'"
+          },
+          {
+            "name": "size",
+            "type": "AppShellSize",
+            "required": false,
+            "description": "The density of the app's chrome, on the row-control scale: `default`\ndraws the rail's rows and the bar's controls at 40px, `compact` at\n32px. One setting for both, so they are always in step: the rail takes\nit, and so does an AppToolbar anywhere inside the layout (the\n`toolbar` slot included) that is given no `size` of its own.",
+            "values": [
+              "compact",
+              "default"
+            ],
+            "defaultValue": "'default'",
+            "typeRefs": [
+              "AppShellSize"
+            ]
           },
           {
             "name": "theme",
@@ -1677,7 +1691,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "foldForPanel",
             "type": "boolean",
             "required": false,
-            "description": "Fold the rail to its icon form when the side panel opens and its parent\nhas too little room for the expanded rail, the panel and a readable\ncolumn beside them: under 1000px (the 280px rail, the 240px panel and a\n480px column). For a rail in a narrow host, such as a chat.",
+            "description": "Fold the rail to its icon form when the side panel opens and its parent\nhas too little room for the expanded rail, the panel and a readable\ncolumn beside them: under 1000px (the 280px rail, the 240px panel and a\n480px column), or 920px at the compact size (the 240px rail and the\n200px panel). For a rail in a narrow host, such as a chat.",
             "defaultValue": "false"
           },
           {
@@ -1708,6 +1722,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'inset'",
             "typeRefs": [
               "AppSidebarLayout"
+            ]
+          },
+          {
+            "name": "size",
+            "type": "AppShellSize",
+            "required": false,
+            "description": "The density of the rail's rows, on the row-control scale AppToolbar\nuses: `default` rows are 40px with 24px icons, `compact` rows 32px with\n20px icons and a smaller avatar, on a narrower rail: 56px collapsed,\nicons only in panel mode too (no captions), and 240px expanded. Inside an AppLayout the rail takes the layout's `size` when it\nis given none, so it and the bar stay at one density.",
+            "values": [
+              "compact",
+              "default"
+            ],
+            "defaultValue": "'default'",
+            "typeRefs": [
+              "AppShellSize"
             ]
           },
           {
@@ -1877,7 +1905,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "slug": "app-toolbar",
     "category": "layout",
     "description": "The bar along the top of an app’s page: the search, borderless icon controls, the AI button and a primary action, folding in steps as it narrows.",
-    "client": false,
+    "client": true,
     "importPath": "rift-ds/components/AppToolbar/AppToolbar",
     "barrel": "main",
     "exports": [
@@ -1974,7 +2002,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "size",
             "type": "\"default\" | \"compact\"",
             "required": false,
-            "description": "The size of every control in the bar, on the row-control scale:\n`default` is 40px, `compact` 32px. The search, the icon controls, the\nAI button and the primary action always share one height.",
+            "description": "The size of every control in the bar, on the row-control scale:\n`default` is 40px, `compact` 32px. The search, the icon controls, the\nAI button and the primary action always share one height. Inside an\nAppLayout the bar takes the layout's `size` when it is given none, so\nthe bar and the rail stay at one density.",
             "values": [
               "compact",
               "default"
@@ -20039,6 +20067,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "The component its links render with, such as Next.js's `Link`, so they\nnavigate through the app's router. Wins over a LinkProvider's; a plain\n`<a>` when neither is set.",
             "typeRefs": [
               "LinkComponent"
+            ]
+          },
+          {
+            "name": "size",
+            "type": "AppShellSize",
+            "required": false,
+            "description": "The density of the rows, on the row-control scale: `default` rows are\n40px, `compact` 32px with the small paragraph type. Beside an\nAppSidebar or inside an AppLayout it takes their size when it is given\nnone, so the two columns stay at one density.",
+            "values": [
+              "compact",
+              "default"
+            ],
+            "defaultValue": "'default'",
+            "typeRefs": [
+              "AppShellSize"
             ]
           }
         ]

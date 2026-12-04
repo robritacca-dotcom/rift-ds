@@ -93,11 +93,31 @@
           "typeRefs": [
             "LinkComponent"
           ]
+        },
+        {
+          "name": "size",
+          "type": "AppShellSize",
+          "typeKind": "enum",
+          "values": [
+            "compact",
+            "default"
+          ],
+          "required": false,
+          "description": "The density of the rows, on the row-control scale: `default` rows are\n40px, `compact` 32px with the small paragraph type. Beside an\nAppSidebar or inside an AppLayout it takes their size when it is given\nnone, so the two columns stay at one density.",
+          "default": "default",
+          "typeRefs": [
+            "AppShellSize"
+          ]
         }
       ]
     }
   ],
   "types": {
+    "AppShellSize": {
+      "kind": "type",
+      "definition": "type AppShellSize = 'default' | 'compact';",
+      "description": "The row-control scale an app shell's chrome is drawn at: `default` is 40px, `compact` 32px."
+    },
     "LinkComponent": {
       "kind": "type",
       "definition": "type LinkComponent = React.ElementType<LinkComponentProps>;",
@@ -144,6 +164,6 @@
     }
   ],
   "size": {
-    "gzip": 6324
+    "gzip": 6515
   }
 }

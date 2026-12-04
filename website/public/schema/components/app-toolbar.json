@@ -7,7 +7,7 @@
   "slug": "app-toolbar",
   "category": "layout",
   "description": "The bar along the top of an app’s page: the search, borderless icon controls, the AI button and a primary action, folding in steps as it narrows.",
-  "client": false,
+  "client": true,
   "importPath": "rift-ds/components/AppToolbar/AppToolbar",
   "barrel": "main",
   "docsUrl": "https://rift-ds.com/components/app-toolbar",
@@ -121,7 +121,7 @@
             "default"
           ],
           "required": false,
-          "description": "The size of every control in the bar, on the row-control scale:\n`default` is 40px, `compact` 32px. The search, the icon controls, the\nAI button and the primary action always share one height.",
+          "description": "The size of every control in the bar, on the row-control scale:\n`default` is 40px, `compact` 32px. The search, the icon controls, the\nAI button and the primary action always share one height. Inside an\nAppLayout the bar takes the layout's `size` when it is given none, so\nthe bar and the rail stay at one density.",
           "default": "default"
         },
         {
@@ -207,7 +207,7 @@
     "note": "Tab moves through its controls in order; each control, the More menu among them, keeps its own keys."
   },
   "size": {
-    "gzip": 19444
+    "gzip": 19543
   },
   "alternatives": [
     {

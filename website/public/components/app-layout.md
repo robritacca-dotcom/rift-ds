@@ -1,6 +1,6 @@
 # App layout
 
-Full-page template pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, contained or full width.
+Full-page template pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, at either width and either density.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 - Import: `import { AppLayout } from 'rift-ds';`
 - Deep import: `import { AppLayout } from 'rift-ds/components/AppLayout/AppLayout';`
 - Rendering: client component (declares 'use client')
-- Size: 17.9 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 18.2 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/app-layout
 - Schema: https://rift-ds.com/schema/components/app-layout.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -33,6 +33,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 | toolbar | `ReactNode` | no |  | The app's bar: a search trigger, a few icon buttons, the account's avatar. In `floating` and `inset` it sits at the top of the content column, held there while the page scrolls, at the width the content runs (`width`). In `flush` it is an app bar: a fixed band above the page from the rail to a docked chat, as tall as the rail's brand row with its padding, with one hairline under the brand row, the side panel's title and the bar. On a phone, below the mobile breakpoint, every mode draws it as the bar pinned at the top of the page beside the rail's drawer button; flush does it in CSS, so the server and the browser draw the same bar at every width. Lay its items out yourself, for example with an AppToolbar or a flex row; the slot only seats and pins them. |
 | layout | `AppSidebarLayout` | no | `'inset'` | How the rail and the content meet the page, one of the three app shell modes. `flush` runs the rail edge to edge on the shell colour behind a hairline, the content centred beside it on the crisp app surface, nothing raised. `floating` floats the rail as a card on the shell colour, the content centred on the crisp app surface. `inset` runs the rail flush on the shell colour and sets the content in a raised surface (hairline and floating shadow) inset from the other edges, which scrolls inside itself, and is the default. How wide the content runs is `width`, apart from the mode. |
 | width | `"contained" \| "full"` | no | `'contained'` | How wide the content runs, in any `layout`: `contained` centres it at the contained width (1120px here, or `--ds-shell-contained-width` set on the layout); `full` runs it the whole width the mode leaves it. An app's working column, so it takes none of SiteLayout's site-scale `containedWidth` steps. `inset` no longer forces full width, as it did up to 1.32: pass `width="full"` for that edge-to-edge inset. |
+| size | `AppShellSize` | no | `'default'` | The density of the app's chrome, on the row-control scale: `default` draws the rail's rows and the bar's controls at 40px, `compact` at 32px. One setting for both, so they are always in step: the rail takes it, and so does an AppToolbar anywhere inside the layout (the `toolbar` slot included) that is given no `size` of its own. |
 | theme | `"inherit" \| "dark"` | no | `'dark'` | Colour scheme: 'dark' pins the layout to the dark theme (the historical behaviour and the default); 'inherit' drops the pin so the layout follows the surrounding data-theme like any other component. |
 | linkComponent | `LinkComponent` | no |  | The component its links render with, such as Next.js's `Link`, so they navigate through the app's router; passed on to the AppSidebar rail. Wins over a LinkProvider's; a plain `<a>` when neither is set. |
 | sidebarProps | `AppLayoutSidebarProps` | no |  | The rest of the AppSidebar rail's options, passed through as they are, so an app on AppLayout has the same rail as the templates and a chat: folding sections (`collapsibleSections`), a footer action, the top and footer slots, the profile's more button, the drawer's entries and labels. The props AppLayout sets itself (the sections, the profile, the active keys, `subNav`, the logo, `layout`, the expanded state, the link component and the rail's seat) are its own. |
@@ -65,11 +66,20 @@ type AppLayoutSidebarProps = Omit<
   | 'logo'
   | 'logoText'
   | 'layout'
+  | 'size'
   | 'floating'
   | 'fixed'
   | 'responsive'
   | 'linkComponent'
 >;
+```
+
+### AppShellSize
+
+The row-control scale an app shell's chrome is drawn at: `default` is 40px, `compact` 32px.
+
+```ts
+type AppShellSize = 'default' | 'compact';
 ```
 
 ### AppSidebarItem

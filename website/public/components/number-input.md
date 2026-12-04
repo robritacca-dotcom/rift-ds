@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 - Import: `import { NumberInput } from 'rift-ds';`
 - Deep import: `import { NumberInput } from 'rift-ds/components/NumberInput/NumberInput';`
 - Rendering: client component (declares 'use client')
-- Size: 1.4 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/number-input
 - Schema: https://rift-ds.com/schema/components/number-input.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

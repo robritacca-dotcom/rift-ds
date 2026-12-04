@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 - Import: `import { AppSidebar } from 'rift-ds';`
 - Deep import: `import { AppSidebar } from 'rift-ds/components/AppSidebar/AppSidebar';`
 - Rendering: client component (declares 'use client')
-- Size: 17.1 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 17.3 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/app-sidebar
 - Schema: https://rift-ds.com/schema/components/app-sidebar.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -41,10 +41,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 | drawerOpen | `boolean` | no |  | Controlled open state of the drawer form |
 | defaultDrawerOpen | `boolean` | no | `false` | Whether the drawer form starts open (uncontrolled) |
 | onDrawerOpenChange | `((open: boolean) => void)` | no |  | Called when the drawer opens or closes, including every close of its own: the scrim, the close button, Escape, a destination row, and growing back into the rail form |
-| foldForPanel | `boolean` | no | `false` | Fold the rail to its icon form when the side panel opens and its parent has too little room for the expanded rail, the panel and a readable column beside them: under 1000px (the 280px rail, the 240px panel and a 480px column). For a rail in a narrow host, such as a chat. |
+| foldForPanel | `boolean` | no | `false` | Fold the rail to its icon form when the side panel opens and its parent has too little room for the expanded rail, the panel and a readable column beside them: under 1000px (the 280px rail, the 240px panel and a 480px column), or 920px at the compact size (the 240px rail and the 200px panel). For a rail in a narrow host, such as a chat. |
 | keyLabels | `Partial<Record<string, string>>` | no |  | Replaces any legend an item's `keys` hint is drawn with, such as `{ ctrl: 'Strg' }` for a German keyboard |
 | onProfileMore | `(() => void)` | no |  | Callback when profile more button clicked |
 | layout | `AppSidebarLayout` | no | `'inset'` | How the rail meets the page, one of the three app shell modes. `flush` runs it edge to edge on the shell colour behind a hairline divider, nothing raised. `floating` floats it off the viewport edges as a card on the shell colour beside the crisp app surface: inset with rounded corners, a hairline and the floating shadow (the inset defaults to 20px and is overridable via the --ds-sidebar-float-inset custom property). `inset` runs it flush on the app shell colour, beside a raised content surface inset from the edges, as AppLayout's `inset` layout draws it. Inside a host that marks itself a shell (AppLayout, a chat or template page), the rail reads that host's mode from the shell recipe. Defaults to `inset` (or `floating` while the deprecated `floating` is set). |
+| size | `AppShellSize` | no | `'default'` | The density of the rail's rows, on the row-control scale AppToolbar uses: `default` rows are 40px with 24px icons, `compact` rows 32px with 20px icons and a smaller avatar, on a narrower rail: 56px collapsed, icons only in panel mode too (no captions), and 240px expanded. Inside an AppLayout the rail takes the layout's `size` when it is given none, so it and the bar stay at one density. |
 | floating | `boolean` | no | `false` | Floats the rail as a card, the same as `layout="floating"`. Deprecated: Use `layout="floating"`. |
 | fixed | `boolean` | no | `true` | Pin the rail to the viewport. `true` (the default) fixes it to the viewport's start edge at the viewport's height, with the side panel and the phone drawer fixed beside it, as a full-page app wants. `false` lays it out in its parent instead, for a framed preview or a layout that is not the whole page: the parent is a flex row with a definite height, the rail is its first item at the parent's height (sticky, so it holds while the parent scrolls), and the content beside it gives way as the rail expands and the side panel opens. On a phone the trigger, the scrim and the drawer stay inside the parent too. |
 | topSlot | `ReactNode` | no |  | Rendered under the logo row, above the nav; fades out while collapsed |
@@ -73,6 +74,14 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 In its drawer form (below the mobile breakpoint, or when its host asks) the rail is a modal drawer: opening moves focus inside, Tab stays inside, and Escape closes it. The component's own stories test these keys.
 
 ## Types
+
+### AppShellSize
+
+The row-control scale an app shell's chrome is drawn at: `default` is 40px, `compact` 32px.
+
+```ts
+type AppShellSize = 'default' | 'compact';
+```
 
 ### AppSidebarItem
 

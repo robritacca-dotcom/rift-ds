@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 - Import: `import { AlertDialog } from 'rift-ds';`
 - Deep import: `import { AlertDialog } from 'rift-ds/components/AlertDialog/AlertDialog';`
 - Rendering: client component (declares 'use client')
-- Size: 4.1 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 4.2 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/alert-dialog
 - Schema: https://rift-ds.com/schema/components/alert-dialog.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 - Import: `import { SubNavPanel } from 'rift-ds';`
 - Deep import: `import { SubNavPanel } from 'rift-ds/components/SubNavPanel/SubNavPanel';`
 - Rendering: client component (declares 'use client')
-- Size: 6.3 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 6.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/sub-nav-panel
 - Schema: https://rift-ds.com/schema/components/sub-nav-panel.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -26,6 +26,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 | backLabel | `string` | no | `'Back'` | Label of the back row |
 | className | `string` | no | `''` | Additional CSS classes |
 | linkComponent | `LinkComponent` | no |  | The component its links render with, such as Next.js's `Link`, so they navigate through the app's router. Wins over a LinkProvider's; a plain `<a>` when neither is set. |
+| size | `AppShellSize` | no | `'default'` | The density of the rows, on the row-control scale: `default` rows are 40px, `compact` 32px with the small paragraph type. Beside an AppSidebar or inside an AppLayout it takes their size when it is given none, so the two columns stay at one density. |
 
 ## Keyboard
 
@@ -39,6 +40,14 @@ The collapsible section follows the WAI-ARIA disclosure pattern (https://www.w3.
 | Space | Does the same as Enter. |
 
 ## Types
+
+### AppShellSize
+
+The row-control scale an app shell's chrome is drawn at: `default` is 40px, `compact` 32px.
+
+```ts
+type AppShellSize = 'default' | 'compact';
+```
 
 ### LinkComponent
 

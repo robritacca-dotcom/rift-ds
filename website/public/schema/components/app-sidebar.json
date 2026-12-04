@@ -194,7 +194,7 @@
           "type": "boolean",
           "typeKind": "primitive",
           "required": false,
-          "description": "Fold the rail to its icon form when the side panel opens and its parent\nhas too little room for the expanded rail, the panel and a readable\ncolumn beside them: under 1000px (the 280px rail, the 240px panel and a\n480px column). For a rail in a narrow host, such as a chat.",
+          "description": "Fold the rail to its icon form when the side panel opens and its parent\nhas too little room for the expanded rail, the panel and a readable\ncolumn beside them: under 1000px (the 280px rail, the 240px panel and a\n480px column), or 920px at the compact size (the 240px rail and the\n200px panel). For a rail in a narrow host, such as a chat.",
           "default": false
         },
         {
@@ -228,6 +228,21 @@
           "default": "inset",
           "typeRefs": [
             "AppSidebarLayout"
+          ]
+        },
+        {
+          "name": "size",
+          "type": "AppShellSize",
+          "typeKind": "enum",
+          "values": [
+            "compact",
+            "default"
+          ],
+          "required": false,
+          "description": "The density of the rail's rows, on the row-control scale AppToolbar\nuses: `default` rows are 40px with 24px icons, `compact` rows 32px with\n20px icons and a smaller avatar, on a narrower rail: 56px collapsed,\nicons only in panel mode too (no captions), and 240px expanded. Inside an AppLayout the rail takes the layout's `size` when it\nis given none, so it and the bar stay at one density.",
+          "default": "default",
+          "typeRefs": [
+            "AppShellSize"
           ]
         },
         {
@@ -412,6 +427,11 @@
     }
   ],
   "types": {
+    "AppShellSize": {
+      "kind": "type",
+      "definition": "type AppShellSize = 'default' | 'compact';",
+      "description": "The row-control scale an app shell's chrome is drawn at: `default` is 40px, `compact` 32px."
+    },
     "AppSidebarItem": {
       "kind": "interface",
       "definition": "interface AppSidebarItem {\n  /** Unique key for this item */\n  key: string;\n  /** Item icon — Material Symbol name (string) or custom element (ReactNode). Optional only when `pixelAvatar` draws the mark instead */\n  icon?: string | React.ReactNode;\n  /**\n   * Draws a generated PixelAvatar in the icon seat instead of `icon`, for\n   * rows that name a thing rather than a place — projects, workspaces,\n   * accounts. `true` seeds the character from `label`; a string seeds it\n   * from that value, so a renamed item can keep its character by passing a\n   * stable id. The sidebar spreads the inks across all of its avatar rows,\n   * so neighbours differ in colour as well as shape. The character is\n   * decorative: the label beside it is the name\n   */\n  pixelAvatar?: boolean | string;\n  /** Display label (shown when expanded) */\n  label: string;\n  /** Click handler — also fires on a link item, so a consumer can route client-side */\n  onClick?: () => void;\n  /** Renders the item as a real link to this URL instead of a button. Ignored when the item has children, whose row is the accordion toggle */\n  href?: string;\n  /** Trailing pill, e.g. unread items. A count takes the count badge colours and, while the rail is collapsed, rides the icon's corner; a word stays a quiet pill, hidden while collapsed */\n  badge?: string | number;\n  /** The setting's current value at the row's trailing end while expanded, such as \"Dark\" on a row whose sub-items are a setting's choices */\n  value?: string;\n  /** Sub-items: an accordion under the row, or the side panel's contents when `subNav=\"panel\"` */\n  children?: AppSidebarSubItem[];\n  /** A keyboard hint at the row's end while expanded, in the shortcut grammar (`mod+shift+o`), drawn in the reader's platform legends. Decorative: bind the action with `useShortcut` */\n  keys?: Shortcut;\n}",
@@ -512,7 +532,7 @@
     "note": "In its drawer form (below the mobile breakpoint, or when its host asks) the rail is a modal drawer: opening moves focus inside, Tab stays inside, and Escape closes it."
   },
   "size": {
-    "gzip": 17084
+    "gzip": 17309
   },
   "alternatives": [
     {

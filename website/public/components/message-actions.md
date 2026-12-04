@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 - Import: `import { MessageActions } from 'rift-ds';`
 - Deep import: `import { MessageActions } from 'rift-ds/components/MessageActions/MessageActions';`
 - Rendering: server-renderable (no 'use client')
-- Size: 3.7 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 3.8 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/message-actions
 - Schema: https://rift-ds.com/schema/components/message-actions.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 - Import: `import { FileInput } from 'rift-ds';`
 - Deep import: `import { FileInput } from 'rift-ds/components/FileInput/FileInput';`
 - Rendering: client component (declares 'use client')
-- Size: 2.3 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 2.4 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/file-input
 - Schema: https://rift-ds.com/schema/components/file-input.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

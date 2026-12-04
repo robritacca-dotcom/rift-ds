@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 - Import: `import { CodeBlock } from 'rift-ds';`
 - Deep import: `import { CodeBlock } from 'rift-ds/components/CodeBlock/CodeBlock';`
 - Rendering: client component (declares 'use client')
-- Size: 8.1 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 8.2 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/code-block
 - Schema: https://rift-ds.com/schema/components/code-block.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

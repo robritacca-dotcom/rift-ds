@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 - Import: `import { Deadline } from 'rift-ds';`
 - Deep import: `import { Deadline } from 'rift-ds/components/Deadline/Deadline';`
 - Rendering: client component (declares 'use client')
-- Size: 1.7 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.8 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/deadline
 - Schema: https://rift-ds.com/schema/components/deadline.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

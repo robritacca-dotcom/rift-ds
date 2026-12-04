@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 - Import: `import { DescriptionList } from 'rift-ds';`
 - Deep import: `import { DescriptionList } from 'rift-ds/components/DescriptionList/DescriptionList';`
 - Rendering: server-renderable (no 'use client')
-- Size: 7.1 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 7.2 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/description-list
 - Schema: https://rift-ds.com/schema/components/description-list.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

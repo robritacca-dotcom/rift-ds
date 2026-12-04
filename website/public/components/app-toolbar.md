@@ -7,8 +7,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 - Category: layout
 - Import: `import { AppToolbar } from 'rift-ds';`
 - Deep import: `import { AppToolbar } from 'rift-ds/components/AppToolbar/AppToolbar';`
-- Rendering: server-renderable (no 'use client')
-- Size: 19.4 kB gzipped with everything it imports, peer dependencies not counted
+- Rendering: client component (declares 'use client')
+- Size: 19.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/app-toolbar
 - Schema: https://rift-ds.com/schema/components/app-toolbar.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -31,7 +31,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 | chatState | `AgentStatusState` | no | `'idle'` | What the agent behind the AI button is doing, in AgentStatus's vocabulary, so the button can show it working. |
 | chatExpanded | `boolean` | no |  | Whether the chat the AI button opens is open now, announced as the button's expanded state. |
 | primaryAction | `AppToolbarPrimaryAction` | no |  | The page's primary action, last in the row: a primary Button with a leading icon, the AI button's size, folded to its icon when the bar is narrow. |
-| size | `"default" \| "compact"` | no | `'default'` | The size of every control in the bar, on the row-control scale: `default` is 40px, `compact` 32px. The search, the icon controls, the AI button and the primary action always share one height. |
+| size | `"default" \| "compact"` | no | `'default'` | The size of every control in the bar, on the row-control scale: `default` is 40px, `compact` 32px. The search, the icon controls, the AI button and the primary action always share one height. Inside an AppLayout the bar takes the layout's `size` when it is given none, so the bar and the rail stay at one density. |
 | linkComponent | `LinkComponent` | no |  | The component the actions' links render with, such as Next.js's `Link`, so they navigate through the app's router. Wins over a LinkProvider's; a plain `<a>` when neither is set. |
 | toolbarLabel | `string` | no | `'App toolbar'` | The bar's accessible name. Default "App toolbar". |
 | moreLabel | `string` | no | `'More'` | The More menu button's name, shown when the bar is narrow. Default "More". |

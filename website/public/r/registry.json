@@ -85,7 +85,7 @@
       "name": "app-layout",
       "type": "registry:ui",
       "title": "App layout",
-      "description": "Full-page template pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, contained or full width."
+      "description": "Full-page template pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, at either width and either density."
     },
     {
       "name": "app-sidebar",

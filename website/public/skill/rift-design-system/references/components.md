@@ -1241,7 +1241,7 @@ Page scaffolding: app shells, sidebars, dividers, and section headings.
 
 ### App layout
 
-Full-page template pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, contained or full width.
+Full-page template pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, at either width and either density.
 
 - Import: `import { AppLayout } from 'rift-ds';`
 - Rendering: client component (declares 'use client')
@@ -1260,7 +1260,7 @@ Collapsible navigation rail whose sub-items open in a side panel beside it or an
 The bar along the top of an app’s page: the search, borderless icon controls, the AI button and a primary action, folding in steps as it narrows.
 
 - Import: `import { AppToolbar } from 'rift-ds';`
-- Rendering: server-renderable (no 'use client')
+- Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/app-toolbar.md
 
 ### Divider

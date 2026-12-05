@@ -59,7 +59,7 @@ shared with `/api/mcp` through `website/src/lib/site-tools.ts`.
 | T2 | An empty lookup means the component or category is not findable: say so, never fill the gap with a plausible contract. | Unenforced, L3 |
 | T3 | The tools are plumbing, not content: never mentioned to the visitor; tool rounds surface only as trace points under the status label. | Unenforced, L3 |
 | T4 | Tool-answered eval cases carry empty `requiredFacts`: the facts live in the generated prop/token data, not the corpus, and `validate-chat-coverage.mjs` checks `requiredFacts` against the corpus alone. | L0 by construction; this row records why those cases look different |
-| A1 | A question is asked when the next reply depends on a choice only the visitor can make and two or more answers can be listed, each leading to a different reply. The reply asks in words and then calls `ask_user` with those answers, once, before any lookup. Authority: `ASK_VISITOR` in `website/src/app/api/chat/route.ts`, the tool's description as this site writes it (`DEFAULT_ASK_USER_DESCRIPTION` in `src/chat/server.ts` is the package's). | L1 three cases assert a `[question]` line, which `transform-response.js` appends for a `question` event: the theme preset, the bare "help me choose a theme" and the chart |
+| A1 | A question is asked when the next reply depends on a choice only the visitor can make and two or more answers can be listed, each leading to a different reply. The reply asks in words and then calls `ask_user` with those answers, once, before any lookup. Authority: `ASK_VISITOR` in `website/src/app/api/chat/route.ts`, the tool's description as this site writes it (`DEFAULT_ASK_USER_DESCRIPTION` in `src/chat/server.ts` is the package's). | L1 three cases assert a `[question]` line, which `provider.mjs` appends for a `question` event: the theme preset, the bare "help me choose a theme" and the chart |
 | A2 | A question that can simply be answered, or an open one, is answered: most replies never ask. Over-asking is the failure this rule exists for. The suggestions under a reply carry optional next steps, and nothing depends on them. | L1 three cases assert no `[question]` line |
 | A3 | A question is never left in words alone: a reply never ends by inviting the visitor to tell it more so it can narrow the answer down. Authority: the persona's line on it, and `ASK_VISITOR`. | L1 the two newer A1 cases assert `not-icontains` on "if you tell me"; other phrasings are L3 |
 
@@ -77,6 +77,31 @@ the theme, mode and placement). A case asks from a page with its `page` var.
 | S2 | A fact the page on screen states is answered from it, though the corpus leaves the page out; a fact another page states is read with `get_page` before the answer says the site does not cover it. | L1 the done-colour case (on the page) and the summaryOnly case (from another page) |
 | S3 | An unclear question takes the reading the screen and the conversation support, answered, with the reading named; it asks only when two readings need different answers. | Unenforced, L3 |
 | S4 | Screen cases carry empty `requiredFacts` unless the fact is also in the corpus: the page's words live in the screens file, and `validate-chat-coverage.mjs` checks the corpus alone. | L0 by construction; this row records why those cases look different |
+
+## The context selector
+
+Authority: the context selector's three states, the owner's rule (2026-12-05).
+With the selector off, messages go plain. With it on, each message is sent
+with what the composer shows and keeps it in the history: the page when
+nothing is highlighted (where a general question starts, with the whole site
+fair game), or the highlight its chip shows on the bubble.
+The widget records it (`keepContext` in `src/chat/useChat.ts`, written by the
+fetch transport), the route's `messageContext` writes it before each message
+(`siteMessageContext` in `website/src/lib/site-chat-context.ts`), and the
+latest message's highlight block holds the rule (`selectionLines` in
+`src/chat/selectionContext.ts`). A case sends a conversation with its
+`request` var.
+
+| Id | Rule | Enforced by |
+|---|---|---|
+| H1 | A highlight belongs to the message it was sent with. One that stays put keeps the answers on it. | L1 the locked case asserts the answer stays on the highlight |
+| H2 | A highlight moved between messages is a new subject the reader chose: answered fresh, never as a misreading, a correction or an apology for an earlier reply. | L1 the moved-once and moved-twice cases assert the new subject and no self-correction |
+| H3 | A message sent with nothing highlighted is a general question: it starts from the page in front of the visitor, the whole site stays fair game, and it is no longer about a passage an earlier message was about. | L1 the cleared case asserts the answer leaves the earlier passage |
+| H4 | With the selector off, messages carry no context and a follow-up carries the conversation on. | L1 the selector-off case |
+| H5 | While a highlight is still held, the follow-up chips under an answer stay about it; once it is cleared they follow the conversation. A follow-up chip or a question's answer sent with the selector on wears the context chip on its bubble, like a typed message. | Unit tests in `website/src/lib/site-chat-context.test.ts` (`siteFollowupsFocus`) and `src/chat/transport.test.ts`; the chips' wording is L3 |
+| H6 | On a component's own page, the screen block carries that component's published props, so a question asked from the page it documents is answered from what is in front of the visitor without a lookup first (`componentPageLines`). | L1 the Button sizes case; unit tests in `website/src/lib/site-chat-context.test.ts` |
+| H7 | A highlight narrows the chat to one thing: the whole answer stays on it, and the rest of the page or site comes in only as far as it explains the highlight. | L1 the Button loading case asserts the answer stays on loading |
+| H8 | The context is imperceptible: an answer never mentions that nothing is highlighted, the site's notes or the screen block. It just answers. | L1 the nothing-highlighted cases assert no word about highlights or notes |
 
 ## Identity and scope
 

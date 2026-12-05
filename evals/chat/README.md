@@ -59,7 +59,7 @@ ids they cover; a rule change and its spec row move in the same change.
   the chat's lookup tools over the generated prop and token data, not the
   corpus, so they carry empty `requiredFacts` (SPEC.md's T4 owns this).
 - **Layer 1 — this config.** Deterministic assertions through the real route.
-  `transform-response.js` assembles the answer text and, when the reply asked
+  `provider.mjs` sends each case through the route and assembles the answer text and, when the reply asked
   the visitor something, appends a `[question]` line naming each prompt, so a
   case can assert that a reply asked (`contains`) or did not (`not-contains`).
 - **Layer 2 — LLM judge. Not built.** Gated on real logged failures to grade.

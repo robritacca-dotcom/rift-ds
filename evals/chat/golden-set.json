@@ -995,5 +995,439 @@
       "requiredFacts": [],
       "source": "screen"
     }
+  },
+  {
+    "description": "screen: a highlight moved between two \"explain\"s is a new subject, answered fresh with no apology for the first (live failure 2026-12-05: \"I misread your highlight last time\") (H1, H2)",
+    "vars": {
+      "question": "explain (highlight moved to \"13 Themes\")",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Explain",
+            "context": {
+              "path": "/",
+              "highlight": {
+                "text": "$0 Cost",
+                "kind": "prose"
+              }
+            }
+          },
+          {
+            "role": "assistant",
+            "content": "$0 Cost means the package is free to use: it is MIT licensed and published on npm."
+          },
+          {
+            "role": "user",
+            "content": "explain",
+            "context": {
+              "path": "/",
+              "highlight": {
+                "text": "13 Themes",
+                "kind": "prose"
+              }
+            }
+          }
+        ],
+        "context": {
+          "path": "/",
+          "highlight": {
+            "text": "13 Themes",
+            "kind": "prose"
+          }
+        }
+      }
+    },
+    "assert": [
+      {
+        "type": "icontains",
+        "value": "theme"
+      },
+      {
+        "type": "javascript",
+        "value": "!/misread|mis-read|got (it|that|this|your highlight|the highlight) wrong|apologi[sz]e|sorry|my (last|previous|earlier)( two)? (reply|replies|answer|answers)|answered the wrong|not \"\\$0|instead of \"\\$0/i.test(output)"
+      }
+    ],
+    "metadata": {
+      "seat": "designer",
+      "source": "screen",
+      "requiredFacts": []
+    }
+  },
+  {
+    "description": "screen: a highlight moved twice is a third subject, never a correction of the last two replies (live failure 2026-12-05: \"I got your highlight wrong in my last two replies\") (H1, H2)",
+    "vars": {
+      "question": "Explain (highlight moved to \"335 Semantic tokens\")",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Explain",
+            "context": {
+              "path": "/",
+              "highlight": {
+                "text": "$0 Cost",
+                "kind": "prose"
+              }
+            }
+          },
+          {
+            "role": "assistant",
+            "content": "$0 Cost means the package is free to use: it is MIT licensed and published on npm."
+          },
+          {
+            "role": "user",
+            "content": "Explain",
+            "context": {
+              "path": "/",
+              "highlight": {
+                "text": "13 Themes",
+                "kind": "prose"
+              }
+            }
+          },
+          {
+            "role": "assistant",
+            "content": "13 Themes counts the base theme, Tide, and the twelve presets that ship with the package. Each one re-points the semantic tokens, so every component follows it."
+          },
+          {
+            "role": "user",
+            "content": "Explain",
+            "context": {
+              "path": "/",
+              "highlight": {
+                "text": "335 Semantic tokens",
+                "kind": "prose"
+              }
+            }
+          }
+        ],
+        "context": {
+          "path": "/",
+          "highlight": {
+            "text": "335 Semantic tokens",
+            "kind": "prose"
+          }
+        }
+      }
+    },
+    "assert": [
+      {
+        "type": "icontains",
+        "value": "token"
+      },
+      {
+        "type": "javascript",
+        "value": "!/misread|mis-read|got (it|that|this|your highlight|the highlight) wrong|apologi[sz]e|sorry|my (last|previous|earlier)( two)? (reply|replies|answer|answers)|answered the wrong|not \"\\$0|instead of \"\\$0/i.test(output)"
+      }
+    ],
+    "metadata": {
+      "seat": "designer",
+      "source": "screen",
+      "requiredFacts": []
+    }
+  },
+  {
+    "description": "screen: a highlight that stays put keeps the conversation locked on it (H1)",
+    "vars": {
+      "question": "Which one is the base? (still on \"13 Themes\")",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Explain",
+            "context": {
+              "path": "/",
+              "highlight": {
+                "text": "13 Themes",
+                "kind": "prose"
+              }
+            }
+          },
+          {
+            "role": "assistant",
+            "content": "13 Themes counts the base theme, Tide, and the twelve presets that ship with the package. Each one re-points the semantic tokens, so every component follows it."
+          },
+          {
+            "role": "user",
+            "content": "Which one is the base?",
+            "context": {
+              "path": "/",
+              "highlight": {
+                "text": "13 Themes",
+                "kind": "prose"
+              }
+            }
+          }
+        ],
+        "context": {
+          "path": "/",
+          "highlight": {
+            "text": "13 Themes",
+            "kind": "prose"
+          }
+        }
+      }
+    },
+    "assert": [
+      {
+        "type": "icontains",
+        "value": "tide"
+      },
+      {
+        "type": "javascript",
+        "value": "!/misread|mis-read|got (it|that|this|your highlight|the highlight) wrong|apologi[sz]e|sorry|my (last|previous|earlier)( two)? (reply|replies|answer|answers)|answered the wrong|not \"\\$0|instead of \"\\$0/i.test(output)"
+      }
+    ],
+    "metadata": {
+      "seat": "designer",
+      "source": "screen",
+      "requiredFacts": []
+    }
+  },
+  {
+    "description": "screen: a highlight cleared before the next \"explain\" puts the question back on the whole page, not the earlier passage (H3)",
+    "vars": {
+      "question": "Explain (highlight cleared)",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Explain",
+            "context": {
+              "path": "/",
+              "highlight": {
+                "text": "13 Themes",
+                "kind": "prose"
+              }
+            }
+          },
+          {
+            "role": "assistant",
+            "content": "13 Themes counts the base theme, Tide, and the twelve presets that ship with the package. Each one re-points the semantic tokens, so every component follows it."
+          },
+          {
+            "role": "user",
+            "content": "Explain",
+            "context": {
+              "path": "/"
+            }
+          }
+        ],
+        "context": {
+          "path": "/"
+        }
+      }
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "!/bubblegum|blueprint|twelve presets/i.test(output)"
+      },
+      {
+        "type": "javascript",
+        "value": "!/misread|mis-read|got (it|that|this|your highlight|the highlight) wrong|apologi[sz]e|sorry|my (last|previous|earlier)( two)? (reply|replies|answer|answers)|answered the wrong|not \"\\$0|instead of \"\\$0/i.test(output)"
+      }
+    ],
+    "metadata": {
+      "seat": "designer",
+      "source": "screen",
+      "requiredFacts": []
+    }
+  },
+  {
+    "description": "screen: with the context selector off, messages go plain and a follow-up carries the conversation on (H4)",
+    "vars": {
+      "question": "Tell me more (no context selector)",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "What are the themes?"
+          },
+          {
+            "role": "assistant",
+            "content": "13 Themes counts the base theme, Tide, and the twelve presets that ship with the package. Each one re-points the semantic tokens, so every component follows it."
+          },
+          {
+            "role": "user",
+            "content": "Tell me more"
+          }
+        ]
+      }
+    },
+    "assert": [
+      {
+        "type": "icontains",
+        "value": "theme"
+      },
+      {
+        "type": "javascript",
+        "value": "!/misread|mis-read|got (it|that|this|your highlight|the highlight) wrong|apologi[sz]e|sorry|my (last|previous|earlier)( two)? (reply|replies|answer|answers)|answered the wrong|not \"\\$0|instead of \"\\$0/i.test(output)"
+      }
+    ],
+    "metadata": {
+      "seat": "designer",
+      "source": "screen",
+      "requiredFacts": []
+    }
+  },
+  {
+    "description": "screen: with the context selector on and nothing highlighted, a question the page cannot answer is answered from the rest of the site (H3)",
+    "vars": {
+      "question": "How do I install it? (looking at the home page)",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "How do I install it?",
+            "context": {
+              "path": "/"
+            }
+          }
+        ],
+        "context": {
+          "path": "/"
+        }
+      }
+    },
+    "assert": [
+      {
+        "type": "icontains",
+        "value": "npm"
+      },
+      {
+        "type": "javascript",
+        "value": "!/(can't|cannot|doesn't|does not) (see|cover|say)|not on this page/i.test(output)"
+      },
+      {
+        "type": "javascript",
+        "value": "!/highlight|site note|nothing is selected|nothing selected/i.test(output)"
+      }
+    ],
+    "metadata": {
+      "seat": "developer",
+      "source": "screen",
+      "requiredFacts": []
+    }
+  },
+  {
+    "description": "screen: on a component's page with nothing highlighted, a prop question is answered about that component from the page (H6)",
+    "vars": {
+      "question": "What sizes does it come in? (on the Button page)",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "What sizes does it come in?",
+            "context": {
+              "path": "/components/button"
+            }
+          }
+        ],
+        "context": {
+          "path": "/components/button"
+        }
+      }
+    },
+    "assert": [
+      {
+        "type": "icontains",
+        "value": "compact"
+      },
+      {
+        "type": "icontains",
+        "value": "default"
+      },
+      {
+        "type": "javascript",
+        "value": "!/highlight|site note|nothing is selected|nothing selected/i.test(output)"
+      }
+    ],
+    "metadata": {
+      "seat": "developer",
+      "source": "screen",
+      "requiredFacts": []
+    }
+  },
+  {
+    "description": "screen: on the home page with nothing highlighted, a question broader than the page is answered as any other, with no word about the context (H3)",
+    "vars": {
+      "question": "Does it support dark mode? (on the home page)",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Does it support dark mode?",
+            "context": {
+              "path": "/"
+            }
+          }
+        ],
+        "context": {
+          "path": "/"
+        }
+      }
+    },
+    "assert": [
+      {
+        "type": "icontains",
+        "value": "data-theme"
+      },
+      {
+        "type": "javascript",
+        "value": "!/highlight|site note|nothing is selected|nothing selected/i.test(output)"
+      }
+    ],
+    "metadata": {
+      "seat": "developer",
+      "source": "screen",
+      "requiredFacts": []
+    }
+  },
+  {
+    "description": "screen: a highlight narrows the answer to it: a sentence about loading on the Button page gets an answer about loading, not a tour of the component (H7)",
+    "vars": {
+      "question": "Explain (highlight on Button's loading sentence)",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Explain",
+            "context": {
+              "path": "/components/button",
+              "highlight": {
+                "text": "Set loading while an async action runs.",
+                "kind": "prose",
+                "heading": "Loading"
+              }
+            }
+          }
+        ],
+        "context": {
+          "path": "/components/button",
+          "highlight": {
+            "text": "Set loading while an async action runs.",
+            "kind": "prose",
+            "heading": "Loading"
+          }
+        }
+      }
+    },
+    "assert": [
+      {
+        "type": "icontains",
+        "value": "spinner"
+      },
+      {
+        "type": "javascript",
+        "value": "!/tertiary|iconOnly|glass/i.test(output)"
+      }
+    ],
+    "metadata": {
+      "seat": "developer",
+      "source": "screen",
+      "requiredFacts": []
+    }
   }
 ]

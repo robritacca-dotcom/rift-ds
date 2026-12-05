@@ -290,8 +290,14 @@
 }
 
 .ds-chat-widget__starters {
+  box-sizing: border-box;
   width: 100%;
-  max-width: 768px;
+  /* The composer's 768px column plus this row's own inset on each side, so
+     the starters' edges meet the composer's at every width: under the cap
+     both sit one inset in from the panel, and past it the composer stops
+     at 768px with no inset of its own. A list of rows runs edge to edge,
+     where any offset shows. */
+  max-width: calc(768px + 2 * var(--ds-chat-widget-inset));
   margin-inline: auto;
   padding: var(--gap-1000) var(--ds-chat-widget-inset) 0;
 }

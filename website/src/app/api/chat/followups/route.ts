@@ -16,6 +16,7 @@ import { createFollowupsHandler } from "rift-ds/chat/server";
 
 import { BRAND_SHORT, SITE_URL } from "@/config/brand.generated";
 import { FOLLOWUP_MODEL } from "@/lib/chat-model";
+import { sanitiseSiteContext, siteFollowupsFocus } from "@/lib/site-chat-context";
 
 import { guardrails } from "../guardrails";
 
@@ -35,6 +36,9 @@ const handler = createFollowupsHandler({
     "How do the theme presets work?",
     "Why is the action colour reserved?",
   ],
+  // A highlight still held keeps the chips on it; none leaves them on the conversation.
+  sanitiseContext: sanitiseSiteContext,
+  focus: siteFollowupsFocus,
   guardrails,
 });
 

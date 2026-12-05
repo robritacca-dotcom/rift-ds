@@ -64,7 +64,9 @@ export const FOLLOWUPS_TIMEOUT_MS = 10_000;
 export type FollowupsSource = (
   question: string,
   answer: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  /** The context the page reports as the questions are written (`getContext`), so a highlight still held keeps them on it. */
+  context?: string | null
 ) => Promise<string[]>;
 
 /**
@@ -75,12 +77,12 @@ export type FollowupsSource = (
  * asked about and had nothing to offer, then substitutes the fallbacks.
  */
 export function createFollowupsFetcher(endpoint = '/api/chat/followups'): FollowupsSource {
-  return async (question, answer, signal) => {
+  return async (question, answer, signal, context) => {
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question, answer }),
+        body: JSON.stringify(context ? { question, answer, context } : { question, answer }),
         signal,
       });
       if (!response.ok) return [];

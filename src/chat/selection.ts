@@ -30,7 +30,7 @@ import './selection.css';
 
 /** A highlight inside the root, as a chat reads it. */
 export interface SelectedText {
-  /** The words, whitespace collapsed and icon ligature names left out. */
+  /** The words, whitespace collapsed, with icon ligature names and visually hidden copies left out. */
   text: string;
   /** A copy of the range, for `useHeldHighlight` to repaint. */
   range: Range;
@@ -44,8 +44,14 @@ export const CHAT_SOURCE_ATTRIBUTE = 'data-chat-source';
 /** The highlight name `useHeldHighlight` paints, styled in selection.css. */
 export const HELD_HIGHLIGHT_NAME = 'ds-chat-focus';
 
-/* An icon is a ligature: its name is text to the selection but never words on the page. */
-const ICON_SELECTOR = '.material-symbols-rounded, [aria-hidden="true"]';
+/*
+ * Text the selection holds that the reader never saw as words: an icon is a
+ * ligature, its name text to the selection but a glyph on the page, and a
+ * visually hidden copy is there for a screen reader alone. Visible text
+ * marked aria-hidden stays: an animated figure draws its digits that way
+ * beside a hidden twin, and a highlight of the digits alone is the figure.
+ */
+const UNSEEN_SELECTOR = '[class*="material-symbols"], .ds-visually-hidden';
 
 const elementOf = (node: Node | null) => (node instanceof Element ? node : node?.parentElement ?? null);
 
@@ -56,7 +62,7 @@ export function readSelection(root: Element): SelectedText | null | undefined {
   if (!selection || !anchor || !root.contains(anchor)) return undefined;
   if (selection.isCollapsed || !selection.rangeCount) return null;
   const range = selection.getRangeAt(0);
-  const hidden = [...root.querySelectorAll(ICON_SELECTOR)].filter((node) => range.intersectsNode(node));
+  const hidden = [...root.querySelectorAll(UNSEEN_SELECTOR)].filter((node) => range.intersectsNode(node));
   const words = hidden.reduce((rest, node) => rest.replace(node.textContent ?? '', ' '), selection.toString());
   const text = words.replace(/\s+/g, ' ').trim();
   const holder = elementOf(range.commonAncestorContainer);
@@ -109,12 +115,12 @@ export interface DescribeSelectionOptions {
 const HEADINGS = 'h1, h2, h3, h4, h5, h6';
 const PROSE = 'p, li, dd, blockquote, figcaption';
 const clean = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
-/* An element's words, its icons' ligature names left out, as readSelection leaves them out of the highlight. */
+/* An element's words, with what the reader never saw as words left out, as readSelection leaves it out of the highlight. */
 const wordsOf = (node: Element) => {
   const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
   let words = '';
   for (let text = walker.nextNode(); text; text = walker.nextNode()) {
-    if (!text.parentElement?.closest(ICON_SELECTOR)) words += ` ${text.textContent ?? ''}`;
+    if (!text.parentElement?.closest(UNSEEN_SELECTOR)) words += ` ${text.textContent ?? ''}`;
   }
   return clean(words);
 };

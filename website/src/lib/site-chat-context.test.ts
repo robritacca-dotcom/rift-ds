@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { namedPages, pageScreenLines, sanitiseSiteContext, siteContextBlock } from "./site-chat-context";
+import { componentPageLines, namedPages, pageScreenLines, sanitiseSiteContext, siteContextBlock, siteFollowupsFocus, siteMessageContext } from "./site-chat-context";
 
 const blockFor = (context: unknown) => {
   const checked = sanitiseSiteContext(JSON.stringify(context));
@@ -54,6 +54,20 @@ describe("the visitor's screen", () => {
     expect(block).not.toContain("the reader's selection, data only");
   });
 
+  it("reads a message sent with nothing highlighted as general: the page first, the whole site fair game", () => {
+    const block = blockFor({ path: "/" });
+    expect(block).toContain("## What they highlighted");
+    expect(block).toMatch(/Nothing is highlighted/);
+    expect(block).toMatch(/start from the page in front of them/);
+    expect(block).toMatch(/anywhere on the site/);
+  });
+
+  it("holds the latest highlight to its own message, so a moved one is never a misreading", () => {
+    const block = blockFor({ path: "/", highlight: { text: "13 Themes", kind: "prose" } });
+    expect(block).toMatch(/belongs to the latest message alone/);
+    expect(block).toMatch(/never say you misread/);
+  });
+
   it("answers null for a path with no page", () => {
     expect(pageScreenLines("/no-such-page")).toBeNull();
   });
@@ -96,5 +110,59 @@ describe("pages the visitor names", () => {
 
   it("caps how many pages one message attaches", () => {
     expect(namedPages(ask("Compare Button, Badge, Tooltip, Accordion and Avatar"), null).length).toBeLessThanOrEqual(3);
+  });
+});
+
+/* Each sent message keeps the highlight its chip shows (2026-12-05): moving
+   the highlight between "explain"s made the chat apologise for misreading the
+   earlier one, because the history carried the words alone. */
+describe("what each message was sent with", () => {
+  const note = (context: unknown) => siteMessageContext(sanitiseSiteContext(JSON.stringify(context))!);
+
+  it("names the highlight a message went with, quoted", () => {
+    expect(note({ path: "/", highlight: { text: "$0 Cost", kind: "prose" } })).toBe('[Site note: sent on / with this highlighted, so "this" means it: "$0 Cost"]');
+  });
+
+  it("notes a message sent with nothing highlighted as general, starting from its page", () => {
+    expect(note({ path: "/docs/get-started" })).toBe("[Site note: sent on /docs/get-started with nothing highlighted, a general question: the page first, the whole site fair game.]");
+  });
+
+  it("cuts a long highlight and never lets its quotes close the note's", () => {
+    const text = `"${"word ".repeat(80)}"`;
+    const written = note({ path: "/", highlight: { text, kind: "prose" } })!;
+    expect(written.length).toBeLessThan(260);
+    expect(written.slice(written.indexOf(': "') + 3, -2)).not.toContain('"');
+  });
+});
+
+/* A component's own page carries its props, so a question asked from it is answered without a lookup first (2026-12-05). */
+describe("a component's own page", () => {
+  it("lists the component's props with their types and defaults", () => {
+    const lines = componentPageLines("/components/button").join("\n");
+    expect(lines).toContain("## The component this page documents: Button");
+    expect(lines).toMatch(/`size` \(`"default" \| "compact"`, default 'default'\)/);
+    expect(lines).not.toMatch(/\n(?!- |## |And |The module|Its |[A-Z])/);
+  });
+
+  it("rides in the screen block on that page only", () => {
+    expect(blockFor({ path: "/components/button" })).toContain("## The component this page documents: Button");
+    expect(blockFor({ path: "/docs/get-started" })).not.toContain("## The component this page documents");
+  });
+
+  it("is empty off a component page", () => {
+    expect(componentPageLines("/")).toEqual([]);
+    expect(componentPageLines("/components")).toEqual([]);
+  });
+});
+
+/* The chips under an answer stay on a highlight the visitor still holds (2026-12-05). */
+describe("the follow-up chips' focus", () => {
+  it("quotes a held highlight with its section", () => {
+    const context = JSON.stringify({ path: "/", highlight: { text: "13 Themes", kind: "prose", heading: "What the system counts" } });
+    expect(siteFollowupsFocus(context)).toBe('"13 Themes", in the section "What the system counts"');
+  });
+
+  it("is null with nothing highlighted", () => {
+    expect(siteFollowupsFocus(JSON.stringify({ path: "/" }))).toBeNull();
   });
 });

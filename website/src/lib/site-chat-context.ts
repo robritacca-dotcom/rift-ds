@@ -175,6 +175,46 @@ export function pageScreenLines(path: string): string[] | null {
   return lines;
 }
 
+/* How many of a component's props the page block lists before it leaves the rest to the lookup tool. */
+const MAX_PAGE_PROPS = 60;
+/* A prop's description, cut to its first sentence and capped: the tool holds the rest. */
+const PROP_SUMMARY_CHARS = 140;
+
+const firstSentence = (text: string) => {
+  const flat = text.replace(/\s+/g, " ").trim();
+  const sentence = flat.split(/(?<=\.)\s/)[0] ?? flat;
+  return sentence.length > PROP_SUMMARY_CHARS ? `${sentence.slice(0, PROP_SUMMARY_CHARS - 1).trimEnd()}…` : sentence;
+};
+
+/**
+ * On a component's own page, that component's published props, so a question
+ * asked from the page it documents is answered from what is in front of the
+ * visitor without a lookup round first. From the generated prop API, the
+ * same data the lookup tool reads. Empty on any other page.
+ */
+export function componentPageLines(path: string | null): string[] {
+  const slug = path?.match(/^\/components\/([a-z0-9-]+)$/)?.[1];
+  const entry = slug ? componentApi.find((candidate) => candidate.slug === slug) : undefined;
+  if (!entry) return [];
+  const main = entry.exports.find((exported) => exported.component === entry.name) ?? entry.exports[0];
+  if (!main) return [];
+  const others = entry.exports.filter((exported) => exported !== main).map((exported) => exported.component);
+  const props = main.props.slice(0, MAX_PAGE_PROPS).map((prop) => {
+    const facts = [`\`${prop.type}\``, prop.defaultValue != null ? `default ${prop.defaultValue}` : null, prop.required ? "required" : null, prop.deprecated ? "deprecated" : null];
+    return `- \`${prop.name}\` (${facts.filter(Boolean).join(", ")}): ${firstSentence(prop.description)}`;
+  });
+  const lines = [
+    "",
+    `## The component this page documents: ${entry.name}`,
+    `${entry.description} Import: \`import { ${entry.name} } from '${entry.importPath}'\`.${entry.deprecated ? ` Deprecated: ${entry.deprecated}` : ""}`,
+    `Its published props, from the site's own prop data (complete and certain, the same data the component lookup reads), so a question about ${entry.name} asked from this page is answered from here first:`,
+    ...props,
+  ];
+  if (main.props.length > MAX_PAGE_PROPS) lines.push(`And ${main.props.length - MAX_PAGE_PROPS} more props, found with the component lookup.`);
+  if (others.length) lines.push(`The module also exports ${others.join(", ")}, whose props the component lookup has.`);
+  return lines;
+}
+
 /** The theme, mode and placement as sentences, with the theme's display name. */
 function screenStateLines(screen: ScreenState | undefined): string[] {
   const lines: string[] = [];
@@ -338,6 +378,10 @@ const SCREEN_PREAMBLE =
   "This section is what they are looking at, from the site's own data. Answer about it directly, as someone looking at the same screen: when they say this, here, that or it, they mean something on it. " +
   "Never tell them you cannot see their screen. The one thing this cannot tell you is what they did in a live demo since the page loaded (a toggle, a picked state); when that matters, say which state you are describing.";
 
+/* With no highlight, a message is general: the page first, the whole site fair game, even when earlier ones were about a passage on it. Clearing a highlight is the visitor's choice, as moving one is. */
+const NOTHING_HIGHLIGHTED =
+  "Nothing is highlighted with their latest message, so it is a general question: start from the page in front of them, and answer from anywhere on the site when the question reaches past it. A bare request that names nothing (\"explain\", \"what is this\") means the page in front of them. If earlier messages were sent with a highlight, the visitor has cleared it on purpose, so this message is no longer about that earlier passage. Never say you misread anything or apologise for an earlier reply because of the change. None of this is news to the visitor: never mention that nothing is highlighted, the site's notes or this block; just answer.";
+
 /**
  * Whether this message was a feedback card's Send, from the receipt the
  * feedback route signed when it stored the note: the one fact a typed "send
@@ -354,18 +398,48 @@ function feedbackLines(feedback: FeedbackReceipt | undefined): string[] {
   ];
 }
 
+/* How much of a highlight a message's note quotes: enough to name it, never the paragraph around it. */
+const NOTE_WORDS = 160;
+
+/**
+ * The note set before each of the visitor's messages, from the context the
+ * chat's context selector showed when it was sent: the highlight (the one
+ * its chip shows on the bubble), or, with nothing highlighted, the page as
+ * where a general question starts. Every question keeps what it was about, so a highlight moved or
+ * cleared since reads as a new subject, never as a misreading of the old one.
+ */
+export function siteMessageContext(context: string): string | null {
+  const { path, highlight } = JSON.parse(context) as SiteContext;
+  const where = path ? ` on ${path}` : "";
+  if (!highlight) return `[Site note: sent${where} with nothing highlighted, a general question: the page first, the whole site fair game.]`;
+  const words = highlight.text.length > NOTE_WORDS ? `${highlight.text.slice(0, NOTE_WORDS - 1).trimEnd()}…` : highlight.text;
+  return `[Site note: sent${where} with this highlighted, so "this" means it: "${words.replace(/"/g, "'")}"]`;
+}
+
+/** The highlight the visitor still holds as the follow-up chips are written, quoted, or null for none, read from the context the route has checked. */
+export function siteFollowupsFocus(context: string): string | null {
+  const { highlight } = JSON.parse(context) as SiteContext;
+  if (!highlight) return null;
+  const quote = (words: string) => `"${words.replace(/"/g, "'")}"`;
+  return highlight.heading && highlight.heading !== highlight.text ? `${quote(highlight.text)}, in the section ${quote(highlight.heading)}` : quote(highlight.text);
+}
+
 /** The trailing system block for a checked context: the visitor's screen, the pages they named, then what they highlighted. */
 export function siteContextBlock(context: string, conversation?: { messages: readonly ChatTransportMessage[] }): string | null {
   const { path, highlight, screen, feedback } = JSON.parse(context) as SiteContext;
   const lines = [...feedbackLines(feedback), "# The visitor's screen", SCREEN_PREAMBLE];
   if (path) {
     lines.push("", `## The page: ${path}`, ...(pageScreenLines(path) ?? ["The site publishes nothing about this page beyond its path."]));
+    lines.push(...componentPageLines(path));
   }
   lines.push("", "## The chat panel", ...CHAT_PANEL_LINES, ...screenStateLines(screen));
   lines.push(...namedPageLines(conversation?.messages ?? [], path));
-  if (!highlight) return lines.join("\n");
-
   lines.push("", "## What they highlighted");
+  if (!highlight) {
+    /* The composer says the same: with no highlight, the chat is looking at the page, and the rest of the site is a lookup away. */
+    lines.push(NOTHING_HIGHLIGHTED);
+    return lines.join("\n");
+  }
   const prop = propOf(highlight);
   /* A props-table cell whose prop the generated API holds is the site's own, though the corpus never prints the table. */
   const isPublished = (text: string) => Boolean(prop) || inCorpus(text, path);

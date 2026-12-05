@@ -260,6 +260,16 @@ export interface ChatHandlerOptions {
    * (a page, a record) as well as where they are.
    */
   contextBlock?: (path: string, conversation: { messages: readonly ChatTransportMessage[] }) => string | null;
+  /**
+   * A line set before each user message that kept its context (sent with
+   * the widget's `context` set), saying what it was sent with: the
+   * page, or a highlight, from the context it carried, sanitised like
+   * `path`. A message sent with no `context` carries none and gets none. The
+   * conversation reaches the model as words alone, so without it an earlier
+   * "explain" sent with one passage highlighted reads as asked about
+   * whatever is highlighted now. Return null for no line. Off by default.
+   */
+  messageContext?: (context: string) => string | null;
   /** The models on offer. The client sends a `value`; the handler calls the matching `id`. */
   models: ChatModelOption[];
   /** The wire value that serves when the budget has headroom and the visitor has not chosen. Defaults to the first model. */
@@ -328,6 +338,9 @@ export function sanitisePath(value: unknown): string | null {
   return /^\/[a-z0-9-]+(?:\/[a-z0-9-]+){0,3}$/.test(value) && value.length <= 64 ? value : null;
 }
 
+/* The most an earlier message's context may run to before it is dropped unread. */
+const MAX_MESSAGE_CONTEXT_CHARS = 8000;
+
 type ParsedBody =
   | { ok: true; messages: ChatTransportMessage[]; path: string | null; model: ChatModelOption | null }
   | { ok: false; status: number; reason: string };
@@ -341,7 +354,7 @@ function parseBody(
   if (typeof payload !== 'object' || payload === null) {
     return { ok: false, status: 400, reason: 'body must be an object' };
   }
-  const { messages, path, model } = payload as { messages?: unknown; path?: unknown; model?: unknown };
+  const { messages, path: rawPath, model } = payload as { messages?: unknown; path?: unknown; model?: unknown };
   if (!Array.isArray(messages) || messages.length === 0) {
     return { ok: false, status: 400, reason: 'messages must be a non-empty array' };
   }
@@ -351,7 +364,7 @@ function parseBody(
     if (typeof entry !== 'object' || entry === null) {
       return { ok: false, status: 400, reason: 'each message must be an object' };
     }
-    const { role, content } = entry as { role?: unknown; content?: unknown };
+    const { role, content, context } = entry as { role?: unknown; content?: unknown; context?: unknown };
     if (role !== 'user' && role !== 'assistant') {
       return { ok: false, status: 400, reason: "role must be 'user' or 'assistant'" };
     }
@@ -362,9 +375,13 @@ function parseBody(
     if (role === 'user' && content.length > limits.maxMessageChars && entry !== messages[messages.length - 1]) {
       return { ok: false, status: 413, reason: 'conversation is too large' };
     }
-    if (content.trim()) parsed.push({ role, content });
+    if (!content.trim()) continue;
+    /* What a message was sent with, when it kept its context, checked like the request's own; one over the cap is dropped, never trusted. */
+    const sent = role === 'user' && typeof context === 'string' && context.length <= MAX_MESSAGE_CONTEXT_CHARS ? sanitise(context) : null;
+    parsed.push(sent ? { role, content, context: sent } : { role, content });
   }
   if (parsed.length === 0) return { ok: false, status: 400, reason: 'no messages with content' };
+  const path = sanitise(rawPath);
 
   // The conversation must start with a user turn; dropping old turns can
   // leave an assistant one first.
@@ -383,7 +400,7 @@ function parseBody(
   // value or nothing. An unrecognised one falls back to the tier default.
   const requested =
     typeof model === 'string' ? (models.find((option) => option.value === model) ?? null) : null;
-  return { ok: true, messages: trimmed, path: sanitise(path), model: requested };
+  return { ok: true, messages: trimmed, path, model: requested };
 }
 
 /* Summarised thinking arrives as prose. Each finished sentence becomes one
@@ -611,10 +628,12 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
           // the requested tools and stream again with the results appended.
           // Bounded, and the last allowed pass has the tools withheld, so it
           // must answer in text.
-          const working: Anthropic.Messages.MessageParam[] = parsed.messages.map(({ role, content }) => ({
-            role,
-            content,
-          }));
+          const working: Anthropic.Messages.MessageParam[] = parsed.messages.map(({ role, content, context }) => {
+            const note = role === 'user' && context && options.messageContext ? options.messageContext(context) : null;
+            return note
+              ? { role, content: [{ type: 'text' as const, text: note }, { type: 'text' as const, text: content }] }
+              : { role, content };
+          });
           let final: Anthropic.Messages.Message;
 
           for (let call = 0; ; call += 1) {
@@ -818,6 +837,15 @@ export interface FollowupsHandlerOptions {
   candidates?: number;
   /** Cap on the upstream call, inside the widget's own wait. */
   timeoutMs?: number;
+  /** Checks the request's raw context before `focus` reads it, as the chat handler's option does. The default accepts lowercase slug paths only. */
+  sanitiseContext?: (value: unknown) => string | null;
+  /**
+   * What the reader is still looking at as the questions are written, from
+   * the context the page sent, as `sanitiseContext` returned it. A line
+   * returned reaches the model with the rule to keep the questions on it;
+   * null, the default, leaves them on the conversation.
+   */
+  focus?: (context: string) => string | null;
 }
 
 const DEFAULT_FOLLOWUP_EXAMPLES = [
@@ -920,7 +948,7 @@ export function createFollowupsHandler(
     if (typeof payload !== 'object' || payload === null) {
       return Response.json({ error: 'body must be an object' }, { status: 400 });
     }
-    const { question, answer } = payload as { question?: unknown; answer?: unknown };
+    const { question, answer, context } = payload as { question?: unknown; answer?: unknown; context?: unknown };
     if (typeof question !== 'string' || question.trim() === '') {
       return Response.json({ error: 'question must be a non-empty string' }, { status: 400 });
     }
@@ -931,6 +959,18 @@ export function createFollowupsHandler(
     if (options.guardrails?.checkFollowups && !(await options.guardrails.checkFollowups(request))) {
       return empty();
     }
+
+    /* A highlight still held: the questions stay on it, since moving it or clearing it is how the reader changes subject. */
+    let focus: string | null = null;
+    try {
+      const checked = context === undefined ? null : (options.sanitiseContext ?? sanitisePath)(context);
+      focus = checked === null ? null : (options.focus?.(checked) ?? null);
+    } catch {
+      focus = null;
+    }
+    const held = focus
+      ? `\n\nThe visitor still has this highlighted on the page, so every question must stay about it:\n${focus.slice(0, 1000)}`
+      : '';
 
     try {
       const message = await client.messages.create(
@@ -943,7 +983,7 @@ export function createFollowupsHandler(
           messages: [
             {
               role: 'user',
-              content: `The visitor asked:\n${question.slice(0, 4000)}\n\nThe assistant answered:\n${answer.slice(0, 4000)}`,
+              content: `The visitor asked:\n${question.slice(0, 4000)}\n\nThe assistant answered:\n${answer.slice(0, 4000)}${held}`,
             },
           ],
         },

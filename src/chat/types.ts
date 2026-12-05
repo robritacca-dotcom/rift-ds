@@ -183,6 +183,10 @@ export interface ChatTransportMessage {
    * attachment reaches the server.
    */
   attachments?: { name: string; kind: AttachmentItem['kind']; size?: number }[];
+  /** Record the request's context on this message (`send`'s `keepContext`). */
+  keepContext?: boolean;
+  /** The context a `keepContext` message was sent with, as `getContext` read it then; sent with it on every later request and sanitised like `path`. */
+  context?: string | null;
 }
 
 /**

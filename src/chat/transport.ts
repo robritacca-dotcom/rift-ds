@@ -93,6 +93,13 @@ export function createFetchTransport(
     signal: AbortSignal
   ): AsyncGenerator<ChatEvent> {
     const path = getContext() ?? undefined;
+    /* A message sent while the widget's `context` is set keeps the context it was
+       sent with, for every later request: a retry of it, and the turns
+       after it, which send it again as history. Recorded once, so a
+       highlight moved or cleared since never rewrites what an earlier
+       question was about. With the selector off a message records nothing. */
+    const latest = messages[messages.length - 1];
+    if (latest?.role === 'user' && latest.keepContext && latest.context === undefined) latest.context = path ?? null;
     const model = options.getModel?.() ?? undefined;
     // One controller for both stop conditions: the caller aborting, and the
     // watchdog firing. The fetch only ever sees this composed signal.
@@ -120,12 +127,14 @@ export function createFetchTransport(
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            /* Role and text, named field by field: a message may carry
-               attachment details for a scripted chat, and nothing about a
-               file is ever sent to the server. */
+            /* Role, text and a user message's context, named field by
+               field: a message may carry attachment details for a scripted
+               chat, and nothing about a file is ever sent to the server. */
             messages: messages
               .slice(-MAX_TRANSPORT_TURNS)
-              .map(({ role, content }) => ({ role, content })),
+              .map(({ role, content, context }) =>
+                role === 'user' && context ? { role, content, context } : { role, content }
+              ),
             path,
             model,
           }),

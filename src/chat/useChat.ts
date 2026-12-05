@@ -59,6 +59,18 @@ export const DEFAULT_PLACEHOLDER_COPY: Required<ChatPlaceholderCopy> = {
 };
 
 /** What `useChat` returns: the conversation and the actions that move it. */
+/** What a message is sent with: the options `send` takes, and the context half of them for `answerQuestion` and `chooseFollowup`. */
+export interface ChatSendOptions {
+  /** The chip drawn above the message's bubble. */
+  content?: ReactNode;
+  /** Files queued with the message. */
+  attachments?: AttachmentItem[];
+  /** The answers to a question card, when the message is one. */
+  reply?: ChatReply;
+  /** Have the transport record the request's context on this message, as the widget does while its `context` is set, so what the reader saw and what the model reads stay a pair. */
+  keepContext?: boolean;
+}
+
 export interface ChatState {
   /** The committed turns, oldest first. */
   turns: ChatTurn[];
@@ -78,22 +90,24 @@ export interface ChatState {
    */
   send: (
     text: string,
-    options?: { content?: ReactNode; attachments?: AttachmentItem[]; reply?: ChatReply }
+    options?: ChatSendOptions
   ) => boolean;
   /**
    * Answer the questions an assistant turn asked: records the answers on
    * that turn, so its card renders the record, and sends them as the next
    * message. Returns false, recording nothing, when the send is refused
-   * (a response in flight) or the turn asks nothing.
+   * (a response in flight) or the turn asks nothing. `options` carries the
+   * context chip and `keepContext`, as on `send`.
    */
-  answerQuestion: (turnId: string, answers: ChatQuestionAnswer[]) => boolean;
+  answerQuestion: (turnId: string, answers: ChatQuestionAnswer[], options?: Pick<ChatSendOptions, 'content' | 'keepContext'>) => boolean;
   /** Decline the questions an assistant turn asked. Records the skip and sends nothing. */
   skipQuestion: (turnId: string) => void;
   /**
    * Send a follow-up chip from under a turn and record which it was, so the
-   * row keeps the choice. Returns whether the send was accepted.
+   * row keeps the choice. Returns whether the send was accepted. `options`
+   * carries the context chip and `keepContext`, as on `send`.
    */
-  chooseFollowup: (turnId: string, label: string) => boolean;
+  chooseFollowup: (turnId: string, label: string, options?: Pick<ChatSendOptions, 'content' | 'keepContext'>) => boolean;
   /** Stop the in-flight response, keeping the text that already arrived. */
   stop: () => void;
   /** New chat: abort anything in flight and clear the conversation. */
@@ -234,6 +248,7 @@ export function useChat(
           role: 'user',
           content: trimmed,
           attachments: attachments?.map(({ name, kind, size }) => ({ name, kind, size })),
+          ...(options?.keepContext ? { keepContext: true } : {}),
         },
       ];
       historyRef.current = history;
@@ -452,13 +467,13 @@ export function useChat(
   }, []);
 
   const answerQuestion = useCallback(
-    (turnId: string, answers: ChatQuestionAnswer[]) => {
+    (turnId: string, answers: ChatQuestionAnswer[], options?: Pick<ChatSendOptions, 'content' | 'keepContext'>) => {
       const set = turnsRef.current.find((turn) => turn.id === turnId)?.question;
       if (!set) return false;
       const reply = describeAnswers(set, answers);
       /* Sent first, recorded after: a refused send leaves the card open to
          try again rather than marked with an answer nobody received. */
-      if (!send(serializeReply(reply), { reply })) return false;
+      if (!send(serializeReply(reply), { ...options, reply })) return false;
       patchTurn(turnId, { answers });
       return true;
     },
@@ -471,8 +486,8 @@ export function useChat(
   );
 
   const chooseFollowup = useCallback(
-    (turnId: string, label: string) => {
-      if (!send(label)) return false;
+    (turnId: string, label: string, options?: Pick<ChatSendOptions, 'content' | 'keepContext'>) => {
+      if (!send(label, options)) return false;
       patchTurn(turnId, { followupChosen: label });
       return true;
     },

@@ -85,7 +85,9 @@ export interface ChatProviderProps {
    * follows more than the page (a highlight, a selection) returns its own
    * string, which its handler's `sanitiseContext` checks. Pass a stable
    * function (one that reads the latest state itself), since a new one makes
-   * a new transport. Ignored with a `transport`, which carries its own.
+   * a new transport. A `transport` carries its own; the follow-ups still
+   * read this one. While the widget's `context` is set, each message keeps
+   * the value read at its send, for the handler's `messageContext`.
    */
   getContext?: () => string | null;
   /** The seat the panel opens in. */
@@ -198,6 +200,11 @@ export function ChatProvider({
   const { setTurnFollowups } = chat;
   const target = useMemo(() => followupTarget(chat.turns), [chat.turns]);
   const askedRef = useRef<Set<string>>(new Set());
+  /* The host's context, read when the follow-ups are asked for and never a reason to ask again. */
+  const getContextRef = useRef(getContext);
+  useEffect(() => {
+    getContextRef.current = getContext;
+  }, [getContext]);
   const [freshFollowupsId, setFreshFollowupsId] = useState<string | null>(null);
 
   /* The cards waiting on the reader, kept here rather than in the turn that
@@ -239,7 +246,8 @@ export function ChatProvider({
     }
     // A write to a turn that has since been cleared by a new chat is a
     // no-op, so there is nothing here to abort or guard.
-    void followupsSource(target.question, target.answer, AbortSignal.timeout(10_000))
+    /* Read now, not at the send: a highlight still held keeps the chips on it, and one cleared lets them go. */
+    void followupsSource(target.question, target.answer, AbortSignal.timeout(10_000), getContextRef.current?.() ?? null)
       .catch(() => [] as string[])
       .then(offer);
   }, [target, setTurnFollowups, followupsSource, fallbackFollowups]);

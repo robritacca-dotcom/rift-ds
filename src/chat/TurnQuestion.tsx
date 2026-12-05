@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 import {
   QuestionCard,
   QuestionSummary,
@@ -8,6 +8,7 @@ import {
 } from '../components/QuestionCard/QuestionCard';
 import { useChatWidget } from './context';
 import { isBlockingQuestion } from './questions';
+import { SentContextContext } from './sentContext';
 import type { ChatReply, ChatTurn } from './types';
 
 /**
@@ -25,6 +26,7 @@ export function TurnQuestion({
   labels?: Partial<QuestionCardLabels>;
 }) {
   const { turns, live, answerQuestion, skipQuestion } = useChatWidget();
+  const sentContext = useContext(SentContextContext);
   const set = turn.question;
   const newest = turns[turns.length - 1]?.id === turn.id;
   const blocking = newest && isBlockingQuestion(turn, live !== null);
@@ -47,7 +49,7 @@ export function TurnQuestion({
       questions={set.questions}
       values={turn.answers}
       disabled={turn.answers === undefined && (!newest || live !== null)}
-      onValuesChange={(answers) => answerQuestion(turn.id, answers)}
+      onValuesChange={(answers) => answerQuestion(turn.id, answers, sentContext())}
       onSkip={blocking ? () => skipQuestion(turn.id) : undefined}
     />
   );

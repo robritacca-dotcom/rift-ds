@@ -3,6 +3,7 @@
 import { createContext, useContext } from 'react';
 import { PromptSuggestions } from '../components/PromptSuggestions/PromptSuggestions';
 import { useChatWidget } from './context';
+import { SentContextContext } from './sentContext';
 
 /* Carried by context, like the reply row's labels, because the row sits under
    ChatWidget through AssistantTurn; ChatWidget's `followupsLabel` feeds it. */
@@ -46,6 +47,7 @@ export function FollowupSuggestions({
 }) {
   const { chooseFollowup } = useChatWidget();
   const rowLabel = useContext(FollowupSuggestionsLabelContext);
+  const sentContext = useContext(SentContextContext);
 
   const items = suggestions.map((label, index) => ({
     id: `${turnId}-followup-${index}`,
@@ -64,7 +66,7 @@ export function FollowupSuggestions({
       value={chosen !== undefined ? items.find((item) => item.label === chosen)?.id : undefined}
       onValueChange={(id) => {
         const item = items.find((candidate) => candidate.id === id);
-        if (item) chooseFollowup(turnId, item.label);
+        if (item) chooseFollowup(turnId, item.label, sentContext());
       }}
     />
   );

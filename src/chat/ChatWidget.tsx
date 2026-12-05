@@ -58,6 +58,7 @@ import { isBlockingQuestion } from './questions';
 import { ReplyBody } from './TurnQuestion';
 import { ResponseActionsLabelsContext } from './ResponseActions';
 import { FollowupSuggestionsLabelContext } from './FollowupSuggestions';
+import { SentContextContext, type SentContext } from './sentContext';
 import type { ChatModelOption, Starter } from './types';
 import '../behaviors/shell.css';
 import './ChatWidget.css';
@@ -636,16 +637,21 @@ export function ChatWidget({
     );
   };
 
+  /* With the selector on, every message keeps its context, drawn on its bubble when the host shows the chip. */
+  const keepContext = context !== null;
+  /* What a follow-up chip or a question's answers go with, sent from inside the thread: the same as a typed message. */
+  const threadSentContext = (): SentContext => ({ content: sentContext(), keepContext });
+
   const handleSubmit = (value: string) => {
     // send() reports acceptance; an ignored submit keeps the draft and the queue.
     if (fileAttachments && queue.items.length > 0) {
       const ready = queue.items.filter((item) => item.status === 'ready');
-      if (send(value, { attachments: ready, content: sentContext() })) {
+      if (send(value, { attachments: ready, content: sentContext(), keepContext })) {
         // Ownership of the previews moved to the turn; empty without revoking.
         queue.take();
         setDraft('');
       }
-    } else if (send(value, { content: sentContext() })) setDraft('');
+    } else if (send(value, { content: sentContext(), keepContext })) setDraft('');
     focusComposer();
   };
 
@@ -984,7 +990,7 @@ export function ChatWidget({
         suggestions={starters}
         onValueChange={(id) => {
           const starter = starters.find((s) => s.id === id);
-          if (starter && send(starter.label, { content: sentContext() })) focusComposer();
+          if (starter && send(starter.label, { content: sentContext(), keepContext })) focusComposer();
         }}
       />
     </div>
@@ -1265,6 +1271,7 @@ export function ChatWidget({
           <ArtifactSeatContext.Provider value={artifacts}>
           <ResponseActionsLabelsContext.Provider value={responseActionsLabels}>
           <FollowupSuggestionsLabelContext.Provider value={followupsLabel}>
+          <SentContextContext.Provider value={threadSentContext}>
           <span className="ds-visually-hidden" aria-live="polite">
             {open ? announcedContext : ''}
           </span>
@@ -1318,6 +1325,7 @@ export function ChatWidget({
               ...(live ? [<AssistantTurn key={live.id} live={live} labels={turnLabels} />] : []),
             ]}
           </ChatThread>
+          </SentContextContext.Provider>
           </FollowupSuggestionsLabelContext.Provider>
           </ResponseActionsLabelsContext.Provider>
           </ArtifactSeatContext.Provider>

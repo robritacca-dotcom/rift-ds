@@ -31,7 +31,7 @@ import { lookupComponent, lookupTokens } from "@/lib/site-tools";
 import { FEEDBACK_DRAFT_CARD, buildFeedbackDraft } from "@/lib/feedback-draft";
 import { FEEDBACK_RATING_MAX } from "@/lib/site-feedback";
 
-import { pageScreenLines, sanitiseSiteContext, siteContextBlock } from "@/lib/site-chat-context";
+import { pageScreenLines, sanitiseSiteContext, siteContextBlock, siteMessageContext } from "@/lib/site-chat-context";
 import { sanitisePath } from "rift-ds/chat/server";
 import { guardrails } from "./guardrails";
 import { PERSONA } from "./persona";
@@ -254,6 +254,9 @@ const handler = createChatHandler({
   // on it, checked against the published data (lib/site-chat-context.ts).
   sanitiseContext: sanitiseSiteContext,
   contextBlock: siteContextBlock,
+  // Each of the visitor's messages keeps what it was sent with (the
+  // highlight, or none), so a moved highlight is a new subject.
+  messageContext: siteMessageContext,
   models: CHAT_MODELS,
   defaultModel: DEFAULT_CHAT_MODEL.value,
   budgetModel: BUDGET_CHAT_MODEL.value,

@@ -77,6 +77,7 @@ export {
   useChat,
   DEFAULT_PLACEHOLDER_COPY,
   type ChatState,
+  type ChatSendOptions,
   type ChatPlaceholderCopy,
 } from './useChat';
 export { useThreads, THREAD_NAMING_DELAY_MS, type ThreadsLabels, type ThreadsOptions, type ThreadsState } from './threads';

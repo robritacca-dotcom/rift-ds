@@ -106,13 +106,12 @@ export default function WelcomeLab() {
         label="Starters"
         value={welcome.starters}
         options={[
-          { value: "chips", label: "Chips" },
-          { value: "list", label: "List, one line" },
-          { value: "list-stacked", label: "List, stacked" },
+          { value: "stack", label: "Chips" },
+          { value: "list", label: "List" },
         ]}
         onValueChange={(starters) => patch({ starters: starters as SiteWelcome["starters"] })}
       />
-      {welcome.starters !== "chips" && (
+      {welcome.starters === "list" && (
         <InspectorToggleSwitch
           size="compact"
           label="Numbered"
@@ -120,7 +119,7 @@ export default function WelcomeLab() {
           onCheckedChange={(startersNumbered) => patch({ startersNumbered })}
         />
       )}
-      {welcome.starters !== "chips" && (
+      {welcome.starters === "list" && (
         <InspectorInput
           size="compact"
           label="List title"

@@ -23,8 +23,8 @@ export interface SiteWelcome {
   taglineText: string;
   /** A paragraph under the tagline; empty for none. */
   description: string;
-  /** The starters: the widget's chips, or a list of rows (one line, or the label stacked over its description). */
-  starters: "chips" | "list" | "list-stacked";
+  /** The starters' layout: stacked chips, or one panel of rows. */
+  starters: "stack" | "list";
   /** A line over a starters list; empty for none. Chips take no title. */
   startersTitle: string;
   /** Number a starters list's rows, each with its digit as a keycap that picks it from outside a text field. */
@@ -40,7 +40,7 @@ export const SITE_WELCOME: SiteWelcome = {
      panel's width. */
   taglineText: "Ask about the system, the tokens, design, or AI",
   description: "",
-  starters: "chips",
+  starters: "stack",
   startersTitle: "",
   startersNumbered: false,
 };

@@ -642,7 +642,7 @@ export default function ChatView({
               variant={welcome}
               onAsk={(prompt) => send(prompt)}
               examplesRows={welcomeText.examplesRows}
-              examplesTitle={welcomeText.examplesTitle}
+              showExamplesTitle={welcomeText.examplesTitle}
             />
           ) : undefined
         }

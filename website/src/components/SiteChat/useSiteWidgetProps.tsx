@@ -43,7 +43,6 @@ export function useSiteWidgetProps(): Pick<
   | "welcomeAlign"
   | "welcomeDescription"
   | "startersLayout"
-  | "startersRows"
   | "startersNumbered"
   | "startersTitle"
   | "starters"
@@ -82,8 +81,7 @@ export function useSiteWidgetProps(): Pick<
     welcomeDescription: welcome.description || undefined,
     /* The starters as chips or as a list of rows: the widget's own, so
        either form stages the same shimmer reveal. */
-    startersLayout: welcome.starters === "chips" ? "chips" : "list",
-    startersRows: welcome.starters === "list-stacked" ? "stacked" : "inline",
+    startersLayout: welcome.starters,
     startersNumbered: welcome.startersNumbered,
     startersTitle: welcome.startersTitle || undefined,
     starters: startersForPath(pathname, label, starterSeed),

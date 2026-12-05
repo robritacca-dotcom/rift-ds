@@ -151,27 +151,18 @@ export interface ChatWidgetProps {
    */
   size?: AppShellSize;
   /**
-   * Seat the widget as a page in one of AppLayout's three shell modes, for a
-   * host where the chat is the page (a chat home), not a panel over one.
-   * `flush` runs the history rail on the shell colour behind a hairline
-   * beside the conversation; `floating` lifts the rail into a card on the shell colour;
-   * `inset` runs the rail flush and seats the conversation
-   * and each trailing panel in raised surfaces. Left out, the widget draws
-   * no shell and takes its host's ground, as a docked or floating panel
-   * does. Under the inline rail's 720px threshold floating and inset lay
-   * out flush on the solid backdrop, and below the mobile breakpoint every
-   * mode gives way to the plain full-screen chat.
+   * Seat the widget as a page in one of AppLayout's shell modes, for a host
+   * where the chat is the page: `flush` (the rail on the shell colour),
+   * `floating` (the rail in a card) or `inset` (the conversation and panels
+   * raised). Left out, it draws no shell, as a panel does. Narrow hosts fall
+   * back to flush, and phones to the plain full-screen chat.
    */
   layout?: ChatLayout;
   /**
-   * What the flush layout lies on, a chat's own lever: blur says the chat
-   * rests above something, solid that it is the floor of its own page.
-   * `blur` (the default, the site chat's takeover look) lays the glass and a
-   * strong blur over whatever is behind the widget, the history rail and the
-   * conversation clear on it; `solid` sets the rail on the shell colour
-   * beside a crisp conversation. App layouts and templates are always the
-   * floor, so they have no backdrop. Ignored without `layout`, and by the
-   * other modes.
+   * What the flush layout lies on: `blur` (the default) frosts whatever is
+   * behind the widget, for a chat resting above something; `solid` sets the
+   * rail on the shell colour, for a chat that is its own page. Ignored
+   * without `layout`, and by the other modes.
    */
   backdrop?: ChatBackdrop;
   /** The host is a phone viewport, where the soft keyboard will claim the
@@ -200,25 +191,23 @@ export interface ChatWidgetProps {
   showStarters?: boolean;
   /** The header mark: an image src, or a node drawn as given, such as an inline SVG that reads the theme's tokens. Null (the default) shows the name alone. */
   logo?: string | ReactNode | null;
-  /** The welcome screen's large line under the greeting. An empty string leaves the line out. A function is handed the time-of-day greeting and returns the line, so the greeting can be the large line (`(greeting) => greeting`) or part of it; pair it with `showGreeting={false}` so the greeting is not said twice. */
+  /** The welcome screen's large line, ChatWelcome's `tagline`: a string (empty leaves it out) or a function of the greeting. Defaults to "How can I help you today?". */
   tagline?: string | ((greeting: string) => string);
-  /** Show the time-of-day greeting over the tagline on the welcome screen. On by default. */
+  /** Show the welcome screen's time-of-day greeting. On by default. */
   showGreeting?: boolean;
-  /** A mark over the welcome screen's greeting: an image src, or a node drawn as given, such as an inline SVG that reads the theme's tokens. Null (the default) shows none. */
+  /** A mark over the welcome heading, ChatWelcome's `logo`. None by default. */
   welcomeLogo?: string | ReactNode | null;
-  /** A paragraph under the tagline on the welcome screen, in the body face: what the assistant can do, in a sentence or two. None by default. */
+  /** A paragraph under the welcome tagline, ChatWelcome's `description`. None by default. */
   welcomeDescription?: ReactNode;
-  /** How the welcome screen's mark, greeting, tagline and paragraph align: `start` (the default) holds them to the composer's leading edge, `center` centres them over it. */
+  /** The welcome heading's alignment over the composer, ChatWelcome's `align`. */
   welcomeAlign?: 'start' | 'center';
   /** The conversation starters: a few pre-written questions. Each must fit the chip budget (SUGGESTION_MAX_CHARS); one that does not is dropped rather than clipped. */
   starters?: Starter[];
-  /** How the starters are laid out: `chips` (the default) stacks them as pills; `list` gathers them into one panel of full-width rows, PromptSuggestions' list layout. Both stage the same reveal. */
-  startersLayout?: 'chips' | 'list';
-  /** A `list` of starters' rows: `inline` (the default) keeps each on one line, `stacked` sets a label over its description. Pre-written starters carry no description, so the two differ only when a host's set does. */
-  startersRows?: 'inline' | 'stacked';
-  /** Number a `list` of starters 1 to 9, each row ending in its digit as a keycap that picks it from anywhere outside a text field. Off by default. */
+  /** The starters' PromptSuggestions layout: `stack` (the default) or `list`. Both stage the same reveal. */
+  startersLayout?: 'stack' | 'list';
+  /** Number a `list` of starters, as PromptSuggestions' `numbered`. Off by default. */
   startersNumbered?: boolean;
-  /** A quiet line over a `list` of starters, such as "Start from an example", which names the list in place of `startersLabel`. None by default; chips take no title. */
+  /** A title over a `list` of starters, as PromptSuggestions' `title`; it names the list in place of `startersLabel`. */
   startersTitle?: string;
   /** Keys the starters' staged reveal: a new key replays the generation beat, the same key shows the set standing. A host whose starters follow the page passes the pathname. */
   startersKey?: string;
@@ -261,7 +250,7 @@ export interface ChatWidgetProps {
   aside?: (ctx: { overlay: boolean; close: () => void }) => ReactNode;
   /** The built-in agent pane: who the agent is and what it has been doing. Seated like `aside`. */
   agent?: ChatAgentOptions;
-  /** Seat the artifact panel: a reply that carries an artifact draws a tile in the thread, and the tile (or the header's artifact button) opens the artifact beside the conversation on a wide host and as a bottom sheet on a narrow one. The trailing seat holds one panel at a time, so an open artifact stands in for the agent pane. The panel's expand toggle gives it the conversation's room, never the history's: the history rail keeps its place, and Escape steps back. Off, none of it exists: no header button, no tile, no panel. */
+  /** Seat the artifact panel: a reply's artifact draws a tile that opens it beside the conversation (a bottom sheet on a narrow host), in the trailing seat the agent pane shares. Off, there is no button, tile or panel. */
   artifacts?: boolean;
   /** What the chat is looking at, named on the composer's context note: a page, a selection, a passage. Omit for none. A host whose context follows the reader (rows they ticked, text they highlighted) updates it as they go, and can offer a way back and repeat it on each message sent. */
   context?: ChatContext | null;
@@ -293,13 +282,10 @@ export interface ChatWidgetProps {
       a blank prompt. It leaves
       with the first message, like the rest of the welcome dressing. */
   widgets?: ReactNode;
-  /** How the widget slot takes its room. `fit` keeps the welcome screen to
-      one viewport: the composer holds dead centre as it does over the
-      starters, the widgets hanging below it, and rides up only when they
-      need more than half the room; widgets taller than the whole widget
-      scroll with the welcome rather than being cut off. `scroll` turns the welcome screen into a page: the
-      greeting and composer take the opening of the viewport, the widgets
-      run on below the fold, and the whole welcome scrolls as one. */
+  /** How the widget slot takes its room: `fit` keeps the welcome to one
+      viewport, the composer centred and the widgets below it (scrolling if
+      taller than the widget); `scroll` makes the welcome a page whose
+      widgets run on below the fold. */
   widgetsLayout?: 'fit' | 'scroll';
   /** How wide the widget slot runs. `column` holds it to the composer's
       bounding box; `wide` lets it run past them, for a dashboard. */
@@ -364,7 +350,7 @@ export interface ChatWidgetProps {
      offered. The threads rail takes its words through `threadsProps`, and
      the tab strip through `tabsProps`. */
 
-  /** The composer's words, over Composer's English defaults: the attach button ("Attach files"), the drop overlay on the shell ("Drop files to attach"), the queued files' list ("Attachments") and their tiles (`attachmentTileLabels`), the stop button ("Stop generating"), the text field's name ("Message"), and the sentences announced when files or mention matches change. The send button's name is `sendLabel`. */
+  /** The composer's words, over Composer's English defaults (its `*Label` props, `attachmentTileLabels` included). The send button's name is `sendLabel`. */
   composerLabels?: Pick<
     ComposerProps,
     | 'attachLabel'
@@ -443,8 +429,7 @@ export function ChatWidget({
   starters: startersInput,
   startersKey = '',
   startersPending = false,
-  startersLayout = 'chips',
-  startersRows = 'inline',
+  startersLayout = 'stack',
   startersNumbered = false,
   startersTitle,
   composerActions,
@@ -989,8 +974,7 @@ export function ChatWidget({
   const startersNode = isEmpty && showStarters && starters.length > 0 && (
     <div className="ds-chat-widget__starters">
       <PromptSuggestions
-        layout={startersLayout === 'list' ? 'list' : 'stack'}
-        listRows={startersRows}
+        layout={startersLayout}
         numbered={startersLayout === 'list' && startersNumbered}
         title={startersLayout === 'list' ? startersTitle || undefined : undefined}
         aria-label={startersLayout === 'list' && startersTitle ? undefined : startersLabel}

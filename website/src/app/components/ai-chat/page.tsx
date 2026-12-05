@@ -478,8 +478,8 @@ export default function AiChatPage() {
           the greeting to write it, <code>welcomeDescription</code> adds a paragraph under it,
           and <code>welcomeAlign</code> centres the column over the composer. The starters can
           leave their chips for one panel of rows with <code>startersLayout=&quot;list&quot;</code>,
-          numbered with <code>startersNumbered</code>, stacked with <code>startersRows</code> and
-          titled with <code>startersTitle</code>; they load in the same skeleton beat either way.
+          numbered with <code>startersNumbered</code> and titled with <code>startersTitle</code>;
+          they load in the same skeleton beat either way.
           The heading is its own part, <code>ChatWelcome</code>, for a host that draws its own
           empty state. Here a mark, the greeting as the title, a question under it and the
           starters as a numbered list, all centred.

@@ -78,7 +78,7 @@ The quickest start is one file: save [AGENTS.md](https://rift-ds.com/AGENTS.md) 
 curl -o AGENTS.md https://rift-ds.com/AGENTS.md
 ```
 
-For the full setup, one command teaches a coding agent the system: it installs the generated agent skills into your project and prints the MCP connect line. The skills cover the library's rules, moving existing screens onto the tokens and components, auditing styles against them, and writing a shader scene of your own.
+With it, the agent sets the whole project up: the package, the app, the skills, the MCP endpoint, a theme and a first page, then tells you what is in place. To do the agent's half by hand, `init` installs the generated agent skills into your project. The skills cover the library's rules, moving existing screens onto the tokens and components, auditing styles against them, and writing a shader scene of your own.
 
 ```bash
 npx rift-ds init
@@ -87,8 +87,10 @@ npx rift-ds init
 The MCP endpoint serves the component catalogue, per-component prop APIs, the token registry with its values resolved per theme, install setup, and docs search to any client. No key, no account, no model calls: every tool reads only published, generated data, built from the same JSDoc that produces the shipped `.d.ts`, so an agent reads the exact contract npm ships.
 
 ```bash
-claude mcp add --transport http rift-ds https://rift-ds.com/api/mcp
+npx rift-ds init mcp
 ```
+
+That adds the endpoint to the project's `.mcp.json` (and to `.cursor/mcp.json` or `.vscode/mcp.json` when the project has that folder), so every session opened in it has the tools. Any other client takes `https://rift-ds.com/api/mcp` as an HTTP server.
 
 Every component's prop contract is also plain markdown (append `.md` to its docs URL) and a JSON schema at `/schema/components/<slug>.json`, the tokens are published in the DTCG format and as `rift-ds/tokens/values` ([schemas](https://rift-ds.com/docs/schemas)), and [llms.txt](https://rift-ds.com/llms.txt) indexes every machine surface. A theme made in the [playground](https://rift-ds.com/playground) exports as one AGENTS.md that carries the setup, your theme in words and its CSS, so the agent can read the look as well as the code. Then just ask: "Build a settings page with Rift components."
 

@@ -5,7 +5,8 @@ import { MCP_SERVER_NAME } from "@/config/brand.generated";
  * The connect snippets for the /api/mcp endpoint, one per MCP client. The
  * get-started page and the endpoint's browser landing page both render from
  * here, so the command a visitor copies has one home and the two surfaces
- * cannot state different server names or transports.
+ * cannot state different server names or transports. `npx rift-ds init mcp`
+ * (MCP_CONFIGS in src/cli/init.mjs) writes the same entries into a project.
  */
 export interface McpClient {
   id: string;

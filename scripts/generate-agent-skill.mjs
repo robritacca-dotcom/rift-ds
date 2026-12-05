@@ -86,6 +86,7 @@ import {
   AUTHOR_URL,
   BIN_NAME,
   MCP_SERVER_NAME,
+  REPOSITORY_URL,
 } from './brand.mjs';
 import { resolveTokenValues } from './token-values.mjs';
 
@@ -337,7 +338,7 @@ import { Button } from '${PACKAGE_NAME}';
 import { Input } from '${PACKAGE_NAME}/components/Input/Input';
 \`\`\`
 
-In a Next.js app router project, \`npx ${PACKAGE_NAME} init app\` scaffolds the root wrapper (\`LinkProvider\` with Next's \`Link\`), the colour-mode script and the base theme's font, and prints the root layout to use; then \`npx ${PACKAGE_NAME} init block dashboard\` adds a first page. Start a new screen from a block (\`npx ${PACKAGE_NAME} init block\` lists them) rather than from a blank file.
+In a Next.js app router project, \`npx ${PACKAGE_NAME} init app\` scaffolds the root wrapper (\`LinkProvider\` with Next's \`Link\`), the colour-mode script and the base theme's font, and prints the root layout to use; then \`npx ${PACKAGE_NAME} init block dashboard\` adds a first page, and \`npx ${PACKAGE_NAME} init mcp\` connects the MCP endpoint for the project. Start a new screen from a block (\`npx ${PACKAGE_NAME} init block\` lists them) rather than from a blank file.
 
 The package is ESM-only, resolved via exports subpaths: use a bundler that handles CSS and font imports from node_modules (Vite, Next.js, webpack) and set TypeScript's \`moduleResolution\` to \`"bundler"\` (or \`"nodenext"\`). Components are provider-free with one exception: wrap the tree in \`ToastProvider\` if (and only if) the toast queue is used via \`useToast\`, which throws without one; \`useOptionalToast\`, from the same module, returns null instead, for a component that may render outside the provider. One more is optional: in a routed app, \`LinkProvider\` from \`${PACKAGE_NAME}/behaviors/LinkProvider\` hands every client-rendered component your router's link, so its links navigate without a reload (in Next.js, mount it from a \`'use client'\` file, since the root layout is a Server Component); a component rendered on the server takes \`linkComponent\` on the instance instead. Another is optional too: \`LocaleProvider\` from \`${PACKAGE_NAME}/behaviors/LocaleProvider\` sets the locale every client-rendered component writes numbers, dates and calendars in (without it, \`en-US\`, never the browser's), and a component rendered on the server takes \`locale\` on the instance instead. The locale formats; it never translates, because every word a component writes is a prop of its own. Key bindings go through \`useShortcut\` from \`${PACKAGE_NAME}/behaviors/shortcuts\`, the listener the components use, never a document keydown listener. For a right-to-left language set \`dir="rtl"\` on \`<html>\` and every component mirrors itself; use \`start\`/\`end\` rather than \`left\`/\`right\` where a prop offers both.
 
@@ -818,21 +819,27 @@ export function assembleAgentStarter() {
 
 You are building React UI with ${PACKAGE_NAME} ${PACKAGE_VERSION}. Follow this file before writing any code with it. It was generated from the library's registries, so every name in it exists.
 
-## Start a Next.js app
+## Set up, start to finish
 
-In a Next.js app router project (a fresh \`create-next-app\` is one), three commands give a themed first page:
+When the person asks you to set the project up, or this is the first time you work with ${PACKAGE_NAME} in it, run the whole of this in order. Every command only adds to the project and is safe to run again, so run them without asking first; the one question is the theme, in step 5. When you finish, the project has the package, a wired app, the agent skills, the MCP endpoint, a theme and a first page.
 
 \`\`\`bash
 npm install ${PACKAGE_NAME}
 npx ${BIN_NAME} init app
+npx ${BIN_NAME} init
+npx ${BIN_NAME} init mcp
 npx ${BIN_NAME} init block ${firstBlock.name}
 \`\`\`
 
-1. \`init app\` writes \`components/rift/\`: the wrapper that routes every link through Next's \`Link\`, the script that applies the stored colour mode before first paint, and the base theme's font. It prints the root layout to use. Make \`app/layout.tsx\` exactly that, keeping its metadata, and drop any \`globals.css\` import \`create-next-app\` left there: its body colours and font cover the library's.
-2. \`init block <name>\` copies in a whole starting page built from the library, laid out for desktop and phone: ${listJoin(blocks.map((b) => `\`${b.name}\``))}. With no name it lists them. The files are the project's own from then on, so change them freely.
-3. Start every new screen from a block, or inside the \`AppShell\` the app shell and dashboard blocks write to \`components/blocks/\`, never from a blank file, then fill it with library components.
+1. **The package.** \`init app\` and \`init block\` need a Next.js app router project (a fresh \`create-next-app\` is one). In any other React project, follow Install anywhere else and Setup by hand below in their place, and still run \`init\` and \`init mcp\`.
+2. **The app.** \`init app\` writes \`components/rift/\`: the wrapper that routes every link through Next's \`Link\`, the script that applies the stored colour mode before first paint, and the base theme's font. It prints the root layout to use. Make \`app/layout.tsx\` exactly that, keeping its metadata, and drop any \`globals.css\` import \`create-next-app\` left there: its body colours and font cover the library's.
+3. **The skills.** \`init\` writes the library's agent skills to \`.claude/skills/\`, where Claude Code loads them every session. For another agent, \`npx skills add ${REPOSITORY_URL.replace('https://github.com/', '')}\` installs the same skills where that agent looks.
+4. **The MCP endpoint.** \`init mcp\` adds ${origin}/api/mcp, as \`${MCP_SERVER_NAME}\`, to the project's \`.mcp.json\` (Claude Code), and to \`.cursor/mcp.json\` or \`.vscode/mcp.json\` when the project has that folder. It needs no key. Clients load a server when a session starts, so its tools will not appear in this session; the rules below carry the work until they do.
+5. **The theme.** Ask the person once which shipped theme to wear, recommending the one that fits the product (Before the first screen lists them). Import its stylesheet and set \`data-brand\` as that section says, and drop the base font lines \`init app\` printed. If they have no view, keep the base theme and say so.
+6. **A first page.** \`init block <name>\` copies in a whole starting page built from the library, laid out for desktop and phone: ${listJoin(blocks.map((b) => `\`${b.name}\``))}. With no name it lists them. The files are the project's own from then on, so change them freely. Start every new screen from a block, or inside the \`AppShell\` the app shell and dashboard blocks write to \`components/blocks/\`, never from a blank file, then fill it with library components.
+7. **Prove it runs.** Run the type check and start the dev server, load the block's route, and fix any error before going on.
 
-The init commands only add files and never overwrite one, so they are safe to run again.
+Then tell the person what is in place, one line each: the package and its version, the root layout, the skills and where they are, the MCP configs that gained the endpoint and that it loads in their next session (Claude Code asks once to approve \`${MCP_SERVER_NAME}\`), the theme, and the first page's route. Name any step that did not finish, and why. Suggest they commit the MCP config so everyone who opens the project has it.
 
 ## Before the first screen
 
@@ -886,13 +893,7 @@ Do not build a chat UI by hand. \`npx ${BIN_NAME} ${widget.command}\` scaffolds 
 
 If you have the MCP endpoint below, call its \`check_code\` tool on each CSS and TSX file you write, and fix what it finds before showing the screen. It checks the token names, raw values, restyling, hand-written controls, prop values and deprecated APIs below, and lists what it cannot judge.
 
-If you do not have it yet, offer to connect it. It needs no key or account. In Claude Code, one command adds it for the project:
-
-\`\`\`bash
-claude mcp add --transport http ${MCP_SERVER_NAME} ${origin}/api/mcp
-\`\`\`
-
-Any other MCP client takes the same URL in its MCP config, as a server named \`${MCP_SERVER_NAME}\` over HTTP; the entry for Cursor and VS Code is at ${origin}/docs/get-started#agent-quickstart. Most clients load a new server only in a new session, so finish the current screen with the rules above and check it once the tools appear.
+If you do not have it yet, \`npx ${BIN_NAME} init mcp\` connects it for the project (step 4 of Set up). It loads in the next session, so until then hold the code to the rules above by reading it. A client that \`init mcp\` does not configure takes ${origin}/api/mcp as an HTTP server named \`${MCP_SERVER_NAME}\` (${origin}/docs/get-started#agent-quickstart).
 
 The library ships no checker that runs in the app itself: which rules an app holds itself to is the project's decision. Once the first screen works, offer to write the project a small check script of its own, and agree with the person which of these it covers before writing any. Each is a rule above with the published data that settles it:
 
@@ -917,8 +918,8 @@ Keep it light, however much it covers:
 - Every token, with its value in light and dark: ${refUrl('tokens.md')}
 - Every component's contract as JSON: ${origin}/schema/components/<slug>.json
 - Every token resolved per theme, in code: \`${PACKAGE_NAME}/tokens/values\`
-- MCP endpoint, no key needed: ${origin}/api/mcp (to connect it, see Check your work above)
-- If the project uses \`.claude/skills/\`, \`npx ${BIN_NAME} init\` installs the full skills there.
+- MCP endpoint, no key needed: ${origin}/api/mcp, connected by \`npx ${BIN_NAME} init mcp\`
+- The full skills, installed by \`npx ${BIN_NAME} init\`: ${origin}/skill/manifest.json lists them.
 `;
 }
 

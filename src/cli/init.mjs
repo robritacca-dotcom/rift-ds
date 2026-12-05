@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * The package's one bin: `npx rift-ds init`, `npx rift-ds init app`,
- * `npx rift-ds init chat` and `npx rift-ds init block`.
+ * `npx rift-ds init chat`, `npx rift-ds init block` and
+ * `npx rift-ds init mcp`.
  *
  * `init` fetches the generated agent skills from the live site into the
  * project's .claude/skills/ folder, one folder per skill, then prints the
@@ -36,6 +37,16 @@
  * as they do there. Blocks share files (the app shell), and the
  * never-overwrite rule means a shared file is written by whichever block
  * comes first. With no name it lists the blocks.
+ *
+ * `init mcp` connects the site's MCP endpoint for the project, so every
+ * agent session opened in it can call the lookups and check_code: it
+ * writes the project-scoped config each client reads (MCP_CONFIGS), the
+ * Claude Code one always and the others when their folder shows the
+ * client is in use. A config that exists gains this one server entry and
+ * keeps everything else; one that already has the entry, or will not
+ * parse as plain JSON (VS Code allows comments), is left as it is and the
+ * entry to add is printed instead. It writes nothing secret: the endpoint
+ * needs no key.
  *
  * The manifest is data from the network that decides where this command
  * writes, so every name and path in it is checked before anything touches
@@ -79,6 +90,38 @@ const TEMPLATES_DIR = join(TEMPLATES_ROOT, 'chat');
 const ACTIONS_VARIANT = /\.actions(?=\.[a-z]+$)/;
 const ACTIONS_FOLDER = 'components/chat/proposals/';
 const isActionsOnly = (file) => ACTIONS_VARIANT.test(file) || file.startsWith(ACTIONS_FOLDER);
+const MCP_ENDPOINT = `${SITE_ORIGIN}/api/mcp`;
+/*
+ * The project-scoped MCP config of each client, and the entry it takes.
+ * `when` says whether the project uses the client: Claude Code's file is
+ * always written (its CLI is the agent this command most often runs
+ * under, and the file is harmless elsewhere); the others need their
+ * folder. website/src/lib/mcp-clients.ts writes the same entries for the
+ * get-started page.
+ */
+const MCP_CONFIGS = [
+  {
+    label: 'Claude Code',
+    file: '.mcp.json',
+    key: 'mcpServers',
+    entry: { type: 'http', url: MCP_ENDPOINT },
+    when: () => true,
+  },
+  {
+    label: 'Cursor',
+    file: join('.cursor', 'mcp.json'),
+    key: 'mcpServers',
+    entry: { url: MCP_ENDPOINT },
+    when: () => existsSync('.cursor'),
+  },
+  {
+    label: 'VS Code',
+    file: join('.vscode', 'mcp.json'),
+    key: 'servers',
+    entry: { type: 'http', url: MCP_ENDPOINT },
+    when: () => existsSync('.vscode'),
+  },
+];
 const APP_TEMPLATES_DIR = join(TEMPLATES_ROOT, 'app');
 const BLOCKS_DIR = join(TEMPLATES_ROOT, 'blocks');
 
@@ -98,6 +141,7 @@ const USAGE = `Usage: npx ${PACKAGE_NAME} init [--skill <name>] [--dir <dir>]
        npx ${PACKAGE_NAME} init app [--app <dir>] [--dry-run]
        npx ${PACKAGE_NAME} init chat [--actions] [--app <dir>] [--dry-run]
        npx ${PACKAGE_NAME} init block [<name>] [--app <dir>] [--dry-run]
+       npx ${PACKAGE_NAME} init mcp [--dry-run]
 
 init
   Fetches the agent skills for this package from ${SITE_ORIGIN} into
@@ -144,6 +188,15 @@ init block [<name>]
   overwritten.
 
   --app <dir>     The app router folder (default: app/ or src/app/, whichever exists)
+  --dry-run       Print what would be written and write nothing
+
+init mcp
+  Connects ${MCP_ENDPOINT} for this project, so every agent session opened
+  in it can look up exact props and tokens and check the code it writes.
+  Writes .mcp.json (Claude Code), and .cursor/mcp.json or .vscode/mcp.json
+  when the project has that folder. An existing config gains the one
+  entry and keeps the rest. No key is needed.
+
   --dry-run       Print what would be written and write nothing
 
   --help          Show this message
@@ -223,8 +276,54 @@ async function init({ only, dir, out }) {
   if (out) {
     console.log(`\n--out is deprecated. Use --dir to choose the folder that holds the skill folders.`);
   }
-  console.log(`\nFor on-demand lookups too, connect the MCP endpoint:`);
-  console.log(`  claude mcp add --transport http ${MCP_SERVER_NAME} ${SITE_ORIGIN}/api/mcp`);
+  console.log(`\nFor on-demand lookups too, connect the MCP endpoint for this project:`);
+  console.log(`  npx ${PACKAGE_NAME} init mcp`);
+}
+
+function initMcp({ dryRun }) {
+  let changed = 0;
+  for (const config of MCP_CONFIGS.filter((c) => c.when())) {
+    const path = resolve(config.file);
+    const shown = relative(process.cwd(), path);
+    const entryText = JSON.stringify({ [config.key]: { [MCP_SERVER_NAME]: config.entry } }, null, 2);
+    let data = {};
+    if (existsSync(path)) {
+      try {
+        data = JSON.parse(readFileSync(path, 'utf8'));
+      } catch {
+        data = null;
+      }
+      if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+        console.log(`· ${shown} is not plain JSON, left as it is. Add this entry to it (${config.label}):`);
+        console.log(entryText.replace(/^/gm, '    '));
+        continue;
+      }
+      if (data[config.key]?.[MCP_SERVER_NAME]) {
+        console.log(`· ${shown} already lists ${MCP_SERVER_NAME}, left as it is`);
+        continue;
+      }
+    }
+    const servers = data[config.key] && typeof data[config.key] === 'object' ? data[config.key] : {};
+    data[config.key] = { ...servers, [MCP_SERVER_NAME]: config.entry };
+    if (!dryRun) {
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`);
+    }
+    changed += 1;
+    console.log(`${dryRun ? '○' : '▸'} ${shown} (${config.label})`);
+  }
+  console.log(
+    dryRun
+      ? `\n✓ Dry run: ${changed} MCP config${changed === 1 ? '' : 's'} would gain ${MCP_SERVER_NAME}.`
+      : changed === 0
+        ? `\n· ${MCP_SERVER_NAME} is already connected wherever this project configures MCP.`
+        : `\n✓ MCP connected: ${MCP_ENDPOINT} as ${MCP_SERVER_NAME}, in ${changed} config${changed === 1 ? '' : 's'}.`
+  );
+  console.log(`\nNext:`);
+  console.log(`  1. Start a new agent session in this project: clients load MCP servers when a session starts.`);
+  console.log(`     Claude Code asks once to approve a server from .mcp.json; approve ${MCP_SERVER_NAME}.`);
+  console.log(`  2. Commit the config, so everyone who opens the project has it.`);
+  console.log(`  Another client: give it ${MCP_ENDPOINT} as an HTTP server (${SITE_ORIGIN}/docs/get-started#agent-quickstart).`);
 }
 
 /** Every template file under `base`, as a path relative to it (forward slashes). */
@@ -468,6 +567,9 @@ if (args[1] === 'chat' || args[1] === 'app' || args[1] === 'block') {
   if (args[1] === 'chat') initChat({ ...scaffoldArgs, actions: args.includes('--actions') });
   else if (args[1] === 'app') initApp(scaffoldArgs);
   else initBlock({ ...scaffoldArgs, name: positionals[0] });
+} else if (args[1] === 'mcp') {
+  if (positionals.length > 0) fail(`init mcp takes no name\n\n${USAGE}`);
+  initMcp({ dryRun: args.includes('--dry-run') });
 } else {
   if (args[1] && !args[1].startsWith('--')) fail(`unknown init target "${args[1]}"\n\n${USAGE}`);
   const only = option('--skill', 'a skill name');

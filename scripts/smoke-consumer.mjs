@@ -18,6 +18,10 @@
  *      subpaths the tarball resolves, the route files must type-check
  *      against the shipped server types, and the mount must bundle.
  *
+ *      The same project then runs `init mcp` twice: the first writes the
+ *      endpoint into .mcp.json beside a server already there, the second
+ *      leaves it alone, so the setup an agent runs is safe to repeat.
+ *
  *   3. The actions consumer: the same, with `init chat --actions` in a fresh
  *      project (the bin never overwrites, so it cannot share scenario 2's),
  *      so the propose-and-confirm route, mount and proposal cards are held
@@ -43,7 +47,7 @@ import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BIN_NAME, PACKAGE_NAME } from './brand.mjs';
+import { BIN_NAME, MCP_SERVER_NAME, PACKAGE_NAME, SITE_URL } from './brand.mjs';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = join(repoRoot, 'dist');
@@ -246,6 +250,20 @@ createRoot(document.getElementById('root')!).render(
   for (const block of blocks) {
     run(`node node_modules/${PACKAGE_NAME}/bin/${BIN_NAME}.mjs init block ${block.name}`, chat);
   }
+  // And the MCP config, beside a server the project already had: the
+  // entry is added, the other kept, and a second run changes nothing.
+  writeFileSync(join(chat, '.mcp.json'), JSON.stringify({ mcpServers: { other: { url: 'https://example.com/mcp' } } }));
+  run(`node node_modules/${PACKAGE_NAME}/bin/${BIN_NAME}.mjs init mcp`, chat);
+  const mcpFirst = readFileSync(join(chat, '.mcp.json'), 'utf8');
+  run(`node node_modules/${PACKAGE_NAME}/bin/${BIN_NAME}.mjs init mcp`, chat);
+  const servers = JSON.parse(mcpFirst).mcpServers ?? {};
+  if (
+    servers[MCP_SERVER_NAME]?.url !== `${SITE_URL}/api/mcp` ||
+    !servers.other ||
+    readFileSync(join(chat, '.mcp.json'), 'utf8') !== mcpFirst
+  ) {
+    throw new Error(`smoke-consumer: \`init mcp\` did not add ${MCP_SERVER_NAME} to .mcp.json once, keeping the server already there.`);
+  }
   // Next's route segment exports and process.env are plain TypeScript; the
   // handlers behind them are the package's. tsc covers the whole scaffold,
   // vite bundles the client half.
@@ -253,7 +271,7 @@ createRoot(document.getElementById('root')!).render(
   run('npx tsc -p tsconfig.json', chat);
   run('npx vite build', chat);
   console.log(
-    `✓ Chat consumer: \`${BIN_NAME} init chat\`, \`${BIN_NAME} init app\` and \`${BIN_NAME} init block\` (${blocks.length} blocks) scaffold against the tarball; the routes, the mount, the root wrapper, the colour-mode script and every block type-check, and the chat builds.`
+    `✓ Chat consumer: \`${BIN_NAME} init chat\`, \`${BIN_NAME} init app\` and \`${BIN_NAME} init block\` (${blocks.length} blocks) scaffold against the tarball; the routes, the mount, the root wrapper, the colour-mode script and every block type-check, and the chat builds. \`${BIN_NAME} init mcp\` adds the endpoint to .mcp.json once and keeps what was there.`
   );
 
   /* ---- 3. The actions consumer: `init chat --actions` ----------------- */

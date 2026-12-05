@@ -241,6 +241,10 @@ const PRESET_OVERRIDE_SNIPPET = `/* Keep a shipped theme and change one part of 
 
 const INIT_SNIPPET = `npx rift-ds init`;
 
+/* The MCP endpoint connected for the project: the bin writes each
+   client's config (MCP_CLIENTS holds the entries, for by hand). */
+const INIT_MCP_SNIPPET = `npx rift-ds init mcp`;
+
 /* The same skills through the skills CLI, for an agent other than Claude
    Code: it reads them from the repository (skills.sh.json names the
    folder) and writes them where that agent looks. */
@@ -464,7 +468,8 @@ export default function GetStartedPage() {
               <p className={styles.sectionNote}>
                 Use this if a coding agent writes your code. Paste this file into your agent,
                 or save it at your project root as <code>{AGENT_STARTER_FILE}</code>. Your
-                agent does the install from there.
+                agent sets the whole project up from there: the package, the app, the skills,
+                the MCP endpoint, a theme and a first page.
               </p>
               <CodeBlock
                 code={AGENT_STARTER}
@@ -474,14 +479,15 @@ export default function GetStartedPage() {
                 showCopy
                 onCopied={countStarter("copy")}
               />
-              <h3 className={styles.subheading}>Optional: give your agent more</h3>
+              <h3 className={styles.subheading}>Or set your agent up yourself</h3>
               <p className={styles.sectionNote}>
-                Connect the MCP endpoint so it can look up exact props and tokens while it
-                builds. No key or account is needed.
+                Connect the MCP endpoint for the project, so every agent session opened in it
+                can look up exact props and tokens and check the code it writes. No key or
+                account is needed.
               </p>
-              <CodeBlock code={MCP_CLIENTS[0].snippet} language={MCP_CLIENTS[0].language} filename={MCP_CLIENTS[0].filename ?? MCP_CLIENTS[0].label} showCopy />
+              <CodeBlock code={INIT_MCP_SNIPPET} language="bash" showCopy onCopied={countInstall("init-mcp")} />
               <p className={styles.sectionNote}>
-                Install the skills it loads every session. This also prints the MCP connect line.
+                Install the skills it loads every session.
               </p>
               <CodeBlock code={INIT_SNIPPET} language="bash" showCopy onCopied={countInstall("init")} />
               <Accordion
@@ -489,10 +495,10 @@ export default function GetStartedPage() {
                 items={[
                   {
                     id: "mcp-clients",
-                    title: "Other MCP clients",
+                    title: "Connect the MCP by hand",
                     content: (
                       <div className={styles.panel}>
-                        {MCP_CLIENTS.slice(1).map((client) => (
+                        {MCP_CLIENTS.map((client) => (
                           <CodeBlock
                             key={client.id}
                             code={client.snippet}

@@ -58,6 +58,11 @@ const corpusPath = join(repoRoot, 'website', 'src', 'data', 'site-corpus.generat
  * than the answers are worth.
  */
 const CONDENSED_ROUTES = new Map([
+  ['/releases',
+    'the corpus carries the full notes of the RECENT_RELEASES newest entries ' +
+    'and only the version, date and title of older ones (sectionReleases in ' +
+    'the generator); the page prints every word, and a release grows the log ' +
+    'faster than any other section of the budget'],
   ['/playground',
     'the page opens on the component collage, and the shortfall is its live demo ' +
     'data (the Gantt chart\'s invented rollout rows), which states nothing about ' +

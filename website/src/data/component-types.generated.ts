@@ -3733,7 +3733,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "ChatTransportMessage": {
         "kind": "interface",
-        "definition": "interface ChatTransportMessage {\n  role: 'user' | 'assistant';\n  content: string;\n  /**\n   * What was attached to a user message: names and kinds, never bytes. The\n   * scripted transport reads it to answer about the files. The fetch\n   * transport drops it before the request is built, so nothing about an\n   * attachment reaches the server.\n   */\n  attachments?: { name: string; kind: AttachmentItem['kind']; size?: number }[];\n}",
+        "definition": "interface ChatTransportMessage {\n  role: 'user' | 'assistant';\n  content: string;\n  /**\n   * What was attached to a user message: names and kinds, never bytes. The\n   * scripted transport reads it to answer about the files. The fetch\n   * transport drops it before the request is built, so nothing about an\n   * attachment reaches the server.\n   */\n  attachments?: { name: string; kind: AttachmentItem['kind']; size?: number }[];\n  /** Record the request's context on this message (`send`'s `keepContext`). */\n  keepContext?: boolean;\n  /** The context a `keepContext` message was sent with, as `getContext` read it then; sent with it on every later request and sanitised like `path`. */\n  context?: string | null;\n}",
         "refs": [
           "AttachmentItem",
           "FileKind"
@@ -3787,7 +3787,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "FollowupsSource": {
         "kind": "type",
-        "definition": "type FollowupsSource = (\n  question: string,\n  answer: string,\n  signal: AbortSignal\n) => Promise<string[]>;",
+        "definition": "type FollowupsSource = (\n  question: string,\n  answer: string,\n  signal: AbortSignal,\n  /** The context the page reports as the questions are written (`getContext`), so a highlight still held keeps them on it. */\n  context?: string | null\n) => Promise<string[]>;",
         "description": "A source of follow-up questions for a finished answer."
       },
       "GreetingCopy": {

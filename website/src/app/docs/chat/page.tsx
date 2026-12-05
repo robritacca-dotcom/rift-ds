@@ -318,6 +318,10 @@ export const POST = createChatHandler({
     const { path, highlight } = JSON.parse(context);
     return [\`The reader is on \${path}.\`, ...(highlight ? [...selectionLines(highlight), lookUpSource(highlight.source)] : [])].join('\\n');
   },
+  messageContext: (context) => {
+    const { highlight } = JSON.parse(context);
+    return highlight ? \`[Sent with this highlighted: "\${highlight.text}"]\` : null;
+  },
 });`;
 
 const STARTERS_SNIPPET = `// app/api/chat/starters/route.ts, trimmed: describeWalkFocus and focusForServer are your app's own
@@ -690,6 +694,13 @@ export default function ChatInstallPage() {
               for the model, and you look its source up, so &ldquo;$32.8M&rdquo; reaches the model
               as the figure it belongs to, not as a bare number. Highlighted text is data from the page, and a page
               that carries other people&apos;s words needs that decision made first.
+            </p>
+            <p className={s.sectionNote}>
+              While <code>context</code> is set, each message keeps the context read at its send,
+              and the handler&apos;s <code>messageContext</code> writes it as a line before that
+              message, so an earlier question keeps its subject; the follow-ups handler&apos;s{" "}
+              <code>focus</code> keeps the chips on a held highlight. Both read it after{" "}
+              <code>sanitiseContext</code>.
             </p>
             <CodeBlock code={FOCUS_SNIPPET} language="tsx" showCopy />
 

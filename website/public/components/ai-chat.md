@@ -127,7 +127,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 | wrapTransport | `((base: ChatTransport) => ChatTransport)` | no |  | Wraps the default transport instead of replacing it: handed the fetch transport, which carries the reader's model pick and `getContext`, it returns the transport the chat uses, so a host can add to the stream (a card the reply opens with, a log) and keep that wiring. Pass a stable function, declared outside the component or memoised, that reads what it needs when it runs rather than from render. Ignored with a `transport`. |
 | pageActions | `Record<string, (input: unknown, action: ChatPageAction) => void>` | no |  | What the page does when a reply sends an `action` event, by the action's `name`: go to a page, set a table's view, open a tab. Each runs once, as the event arrives, never again on a redraw. The input came from the model, so a handler checks it before acting on it. A name with no handler is ignored, with a warning in development. |
 | endpoint | `string` | no | `'/api/chat'` | The endpoint the default transport posts to. |
-| getContext | `(() => string \| null)` | no |  | What the default transport sends as the request's context, read at each send: the page by default (`window.location.pathname`). A host whose chat follows more than the page (a highlight, a selection) returns its own string, which its handler's `sanitiseContext` checks. Pass a stable function (one that reads the latest state itself), since a new one makes a new transport. Ignored with a `transport`, which carries its own. |
+| getContext | `(() => string \| null)` | no |  | What the default transport sends as the request's context, read at each send: the page by default (`window.location.pathname`). A host whose chat follows more than the page (a highlight, a selection) returns its own string, which its handler's `sanitiseContext` checks. Pass a stable function (one that reads the latest state itself), since a new one makes a new transport. A `transport` carries its own; the follow-ups still read this one. While the widget's `context` is set, each message keeps the value read at its send, for the handler's `messageContext`. |
 | defaultPlacement | `ChatPlacement` | no | `'right'` | The seat the panel opens in. |
 | followups | `string \| false \| FollowupsSource` | no | `'/api/chat/followups'` | Where follow-up questions come from after an answer commits: a source function, an endpoint for the built-in fetcher, or `false` for none: with `false` no chips show under an answer at all, not even the written `fallbackFollowups`. Defaults to the fetcher against `/api/chat/followups`. |
 | fallbackFollowups | `readonly string[]` | no | `[ 'Can you say more about that?', 'What should I do next?', 'Where can I read more?', 'Can you give an example?', 'What are the alternatives?', ]` | The written questions offered when the source returns none or fails. Unused when `followups` is `false`. |
@@ -775,6 +775,10 @@ interface ChatTransportMessage {
    * attachment reaches the server.
    */
   attachments?: { name: string; kind: AttachmentItem['kind']; size?: number }[];
+  /** Record the request's context on this message (`send`'s `keepContext`). */
+  keepContext?: boolean;
+  /** The context a `keepContext` message was sent with, as `getContext` read it then; sent with it on every later request and sanitised like `path`. */
+  context?: string | null;
 }
 ```
 
@@ -840,7 +844,9 @@ A source of follow-up questions for a finished answer.
 type FollowupsSource = (
   question: string,
   answer: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  /** The context the page reports as the questions are written (`getContext`), so a highlight still held keeps them on it. */
+  context?: string | null
 ) => Promise<string[]>;
 ```
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { ChatLauncher, useChatWidget } from "rift-ds/chat";
 import { isChromeless } from "@/config/chromeless";
@@ -9,6 +10,11 @@ import { ASSISTANT_NAME } from "@/config/brand.generated";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import { useSiteWidgetProps } from "./useSiteWidgetProps";
 import { SITE_EVENTS, trackEvent } from "@/lib/analytics";
+
+/* The Welcome lab, on the dev server only: the condition is a build-time
+   constant, so a production build drops the import and its chunk. */
+const WelcomeLab =
+  process.env.NODE_ENV === "development" ? dynamic(() => import("./WelcomeLab"), { ssr: false }) : null;
 
 /* The TLDR panel is hover-summoned, so it exists only where hover exists: a
    touch tap has no dwell to summon it with, and the synthetic mouseenter a
@@ -52,6 +58,8 @@ export function SiteChatMount() {
   }, [open]);
 
   return (
+    <>
+    {WelcomeLab && !isChromeless(pathname) && <WelcomeLab />}
     <ChatLauncher
       label={`Ask ${ASSISTANT_NAME}`}
       icon={<BrandMark />}
@@ -64,5 +72,6 @@ export function SiteChatMount() {
       }
       widget={widget}
     />
+    </>
   );
 }

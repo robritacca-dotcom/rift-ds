@@ -1,6 +1,7 @@
 "use client";
 
 import BrandMark from "@/components/BrandMark/BrandMark";
+import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { useChatWidget, type ChatWidgetProps } from "rift-ds/chat";
 import { getNavLabel } from "@/config/navigation";
@@ -9,11 +10,13 @@ import { CHAT_MODELS, DEFAULT_CHAT_MODEL } from "@/lib/chat-model";
 import { ASSISTANT_NAME } from "@/config/brand.generated";
 import { focusIcon, focusLabel, focusNote, useSiteFocus } from "./siteFocus";
 import { startersForPath } from "./starters";
+import { readWelcomeLab, serverWelcome, subscribeWelcomeLab } from "./welcome";
 import styles from "./SiteChatMount.module.css";
 
 /**
  * What the site tells the package's ChatWidget about itself: the assistant's
- * name and mark, the welcome copy, the route-aware starters (drawn with the
+ * name and mark, the welcome screen (./welcome.ts, which the dev server's
+ * Welcome lab can override), the route-aware starters (drawn with the
  * provider's seed, keyed by the pathname so a page's set reveals once), the
  * composer's context note naming the page the visitor is reading, or what
  * they highlighted on it with a way back to the page, the composer's
@@ -35,6 +38,14 @@ export function useSiteWidgetProps(): Pick<
   | "title"
   | "logo"
   | "tagline"
+  | "showGreeting"
+  | "welcomeLogo"
+  | "welcomeAlign"
+  | "welcomeDescription"
+  | "startersLayout"
+  | "startersRows"
+  | "startersNumbered"
+  | "startersTitle"
   | "starters"
   | "startersKey"
   | "context"
@@ -47,6 +58,7 @@ export function useSiteWidgetProps(): Pick<
   const pathname = usePathname();
   const { starterSeed } = useChatWidget();
   const label = pathname ? getNavLabel(pathname) : null;
+  const welcome = useSyncExternalStore(subscribeWelcomeLab, readWelcomeLab, serverWelcome);
   /* The composer's context chip names the page the visitor is reading,
      resolved through the page-summaries data first (it covers every static
      route and the components) with the nav label as the fallback. A route
@@ -58,9 +70,22 @@ export function useSiteWidgetProps(): Pick<
     title: ASSISTANT_NAME,
     /* The inline mark, not the static file: it reads the brand mark tokens, so it wears whichever theme is on. */
     logo: <BrandMark />,
-    /* The last pair is tied: "AI" alone on a line is a widow at the docked
-       panel's width. */
-    tagline: "Ask about the system, the tokens, design, or AI",
+    welcomeAlign: welcome.align,
+    welcomeLogo: welcome.logo ? <BrandMark /> : null,
+    showGreeting: welcome.greeting,
+    tagline:
+      welcome.tagline === "off"
+        ? ""
+        : welcome.tagline === "greeting"
+          ? (greeting: string) => greeting
+          : welcome.taglineText,
+    welcomeDescription: welcome.description || undefined,
+    /* The starters as chips or as a list of rows: the widget's own, so
+       either form stages the same shimmer reveal. */
+    startersLayout: welcome.starters === "chips" ? "chips" : "list",
+    startersRows: welcome.starters === "list-stacked" ? "stacked" : "inline",
+    startersNumbered: welcome.startersNumbered,
+    startersTitle: welcome.startersTitle || undefined,
     starters: startersForPath(pathname, label, starterSeed),
     startersKey: pathname ?? "",
     context: focus

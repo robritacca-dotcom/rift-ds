@@ -41,21 +41,50 @@
 }
 
 /* Compact density: AppSidebar's compact widths, 56px collapsed in every
-   mode (no labelled rail), 240px expanded and a 200px side panel. */
-.shell[data-template-density="compact"] {
-  --shell-rail: 56px;
+   mode (no labelled rail, and drawn from the tokens as AppSidebar draws
+   it, so a density lever keeps the two in step), 240px expanded and a
+   200px side panel. */
+.shell[data-template-density="compact"],
+:global(html[data-template-compact]) .shell[data-shell-pending] {
+  --shell-rail: calc(var(--control-height-compact) + var(--padding-300) * 2);
 }
 
-.shell[data-template-density="compact"]:has(:global(.ds-app-sidebar--expanded)) {
+.shell[data-template-density="compact"]:has(:global(.ds-app-sidebar--expanded)),
+:global(html[data-template-compact]) .shell[data-shell-pending]:has(:global(.ds-app-sidebar--expanded)) {
   --shell-rail: 240px;
 }
 
 .shell[data-template-density="compact"]:has(:global(.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded))) {
-  --shell-rail: 56px;
+  --shell-rail: calc(var(--control-height-compact) + var(--padding-300) * 2);
 }
 
 .shell[data-template-density="compact"]:has(:global(.ds-app-sidebar__panel--visible)) {
   --shell-panel: 200px;
+}
+
+/* Before the screen hydrates it cannot know the stored density, so the
+   rail and the bar are drawn as placeholders at both sizes and the root
+   layout's pre-paint mark (TEMPLATE_COMPACT_ATTR in lib/templateLayout)
+   picks the one that shows, while the shell takes that size's rail width
+   (above) and band (the shell recipe's compact band, restated for the mark
+   since the shell's own attribute is not drawn yet). The hydrated shell
+   draws the same size, so nothing moves and nothing transitions. */
+:global(html[data-template-compact]) .shell[data-shell-pending] {
+  --ds-shell-bar-inset: var(--padding-400);
+  --ds-shell-bar-row: calc(var(--ds-shell-bar-inset) * 2 + 24px);
+  --ds-shell-bar-line-position: 0 calc(var(--ds-shell-bar-row) - var(--border-025));
+}
+
+.pendingCompact {
+  display: none;
+}
+
+:global(html[data-template-compact]) .pendingCompact {
+  display: revert-layer;
+}
+
+:global(html[data-template-compact]) .pendingDefault {
+  display: none;
 }
 
 .fillViewport {
@@ -282,7 +311,7 @@
   }
 }
 
-.surface {
+.inset .surface {
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -296,12 +325,20 @@
   box-shadow: var(--ds-shell-surface-shadow);
 }
 
+/* The surface is drawn in every layout and is only a surface in inset:
+   elsewhere it gives way to its content, so a change of layout (or the
+   stored layout arriving after the server's default) never remounts the
+   page under it. */
+.shell:not(.inset) .surface {
+  display: contents;
+}
+
 /* The surface's scroller, its side padding at least its top padding
    (the templates' 20px, stepping to 16px with theirs below 1080px), and
     the scroller, its thin scrollbar always showing. The doubled class
    outranks a template's own max width whatever order the stylesheets load
    in. */
-.surface .content.content {
+.inset .surface .content.content {
   max-width: none;
   /* The content is the surface's scroller, so it keeps the surface's full
      width (the scrollbar stays at the surface's edge) and centres a
@@ -324,12 +361,12 @@
    whatever scrollbar-color says, so WebKit and Blink draw a styled one of
    their own, which also stays put; Blink ignores these pseudo-elements once
    the standard properties are set, so those are Firefox's alone. */
-.surface .content.content::-webkit-scrollbar {
+.inset .surface .content.content::-webkit-scrollbar {
   width: var(--padding-300);
 }
 
 /* The track stops short of the surface's rounded corners. */
-.surface .content.content::-webkit-scrollbar-track {
+.inset .surface .content.content::-webkit-scrollbar-track {
   background: transparent;
   margin-block: var(--padding-300);
 }
@@ -337,7 +374,7 @@
 /* A transparent border clipped out of the fill holds the thumb off the
    surface's edge, so it floats inside the gutter as a scrollbar rather
    than reading as a second border. */
-.surface .content.content::-webkit-scrollbar-thumb {
+.inset .surface .content.content::-webkit-scrollbar-thumb {
   background-color: var(--color-bg-container-border);
   background-clip: padding-box;
   border: solid transparent;
@@ -348,7 +385,7 @@
 }
 
 @supports not selector(::-webkit-scrollbar) {
-  .surface .content.content {
+  .inset .surface .content.content {
     scrollbar-width: thin;
     scrollbar-color: var(--color-bg-container-border) transparent;
   }
@@ -365,7 +402,7 @@
     min-height: 100vh;
   }
 
-  .surface .content.content {
+  .inset .surface .content.content {
     padding-left: var(--padding-400);
     padding-right: var(--padding-400);
     --sticky-bleed: var(--padding-400);
@@ -413,14 +450,14 @@
     min-height: 100vh;
   }
 
-  .surface {
+  .inset .surface {
     overflow: visible;
     border: none;
     border-radius: 0;
     box-shadow: none;
   }
 
-  .surface .content.content {
+  .inset .surface .content.content {
     overflow-y: visible;
     -webkit-mask-image: none;
     mask-image: none;
@@ -440,7 +477,7 @@
 }
 
 /* A full-width page in the inset surface: the gutter alone. */
-.shell[data-ds-width='full'] .surface .content.content {
+.inset[data-ds-width='full'] .surface .content.content {
   padding-left: var(--padding-500); /* ds-allow(physical): equal on both sides */
   padding-right: var(--padding-500); /* ds-allow(physical): equal on both sides */
 }
@@ -466,7 +503,8 @@
    content column into a band above the page, from the rail to a docked
    assistant. The band is as tall as
    the rail's brand row with the rail's own padding either side of it
-   (AppSidebar's 20px top padding around its 24px logo row), so the brand,
+   (the shell's band inset around AppSidebar's 24px logo row, a step less in
+   compact), so the brand,
    the bar and the assistant's header share one line, with one hairline
    under all of them. Fixed, so it holds still as the page scrolls.
    The band's height, the line's paint and the side panel's offset are the
@@ -568,4 +606,16 @@
   background-size: var(--ds-shell-bar-line-size);
   background-position: var(--ds-shell-bar-line-position);
   background-repeat: no-repeat;
+}
+
+/* Before the screen hydrates (data-shell-pending), the stored layout is
+   set on the shell by its pending script (TemplateShell.tsx). The app bar
+   band, drawn with the bar's placeholders, shows only in a flush shell,
+   which hides the in-page placeholder bar; the others keep the in-page one. */
+.shell[data-shell-pending]:not(.appBarTop) > .appBar {
+  display: none;
+}
+
+.shell[data-shell-pending].appBarTop .main .stickyTopBar {
+  display: none;
 }

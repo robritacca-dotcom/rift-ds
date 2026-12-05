@@ -47,6 +47,9 @@
     "/components/table-toolbar": {
       "html": 41000
     },
+    "/components/thread-panel": {
+      "html": 33600
+    },
     "/components/world-map": {
       "html": 355000
     },
@@ -127,7 +130,7 @@
     },
     "/templates/chat-home": {
       "js": 631000,
-      "css": 154000
+      "css": 155200
     },
     "/templates/household-accounts": {
       "css": 176000

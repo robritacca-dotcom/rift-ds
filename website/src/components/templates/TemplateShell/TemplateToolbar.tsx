@@ -22,13 +22,45 @@
 import { useContext, type MouseEventHandler } from "react";
 import { createPortal } from "react-dom";
 import { AppToolbar } from "rift-ds/components/AppToolbar/AppToolbar";
-import { useTemplateDensity } from "./useTemplateLayout";
+import { useShellHydrated, useTemplateDensity } from "./useTemplateLayout";
+import { TEMPLATE_DENSITIES } from "@/lib/templateLayout";
 import type { AgentStatusState } from "rift-ds/components/AgentStatus/AgentStatusPatterns";
 import { openSitePalette } from "@/components/SitePalette/palette-bus";
 import { useDemoNotifications } from "@/components/AppToolbarDemo/useDemoNotifications";
 import StickyTopBar from "./StickyTopBar";
 import { TemplateAppBarSlotContext } from "./context";
 import styles from "./TemplateShell.module.css";
+
+/**
+ * The bar as placeholders at both densities, for the moment before the
+ * screen hydrates: the shell shows the one the root layout's pre-paint mark
+ * names (TemplateShell.module.css). Its shape is the bar's own: the search,
+ * the three icon controls and the AI button.
+ */
+export function TemplateToolbarSkeleton() {
+  return (
+    <div className={styles.templateToolbar}>
+      {TEMPLATE_DENSITIES.map(({ value }) => (
+        <AppToolbar
+          key={value}
+          loading
+          size={value}
+          className={value === "compact" ? styles.pendingCompact : styles.pendingDefault}
+          onSearch={noop}
+          actions={SKELETON_ACTIONS}
+          onChat={noop}
+        />
+      ))}
+    </div>
+  );
+}
+
+const noop = () => {};
+const SKELETON_ACTIONS = [
+  { id: "notifications", icon: "notifications", label: "Notifications" },
+  { id: "help", icon: "help", label: "Help" },
+  { id: "settings", icon: "settings", label: "Settings" },
+];
 
 export default function TemplateToolbar({
   onChat,
@@ -48,6 +80,12 @@ export default function TemplateToolbar({
   const notifications = useDemoNotifications({ seeAllHref: "/docs/blocks/notifications" });
   const appBarSlot = useContext(TemplateAppBarSlotContext);
   const density = useTemplateDensity();
+  const hydrated = useShellHydrated();
+  /* Until the screen hydrates the stored density is unknown, so the bar is
+     placeholders at both, as the rail is (TemplateShell), seated in the
+     page; in a stored flush layout the shell hides this one and shows its
+     own in the app bar band. */
+  if (!hydrated) return <StickyTopBar><TemplateToolbarSkeleton /></StickyTopBar>;
   const bar = (
     <div className={styles.templateToolbar}>
       <AppToolbar

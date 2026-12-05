@@ -81,13 +81,26 @@ export const DEFAULT_LAYOUTS: Record<TemplateLayoutScope, TemplateLayout> = {
 /** The chat home's opening flush backdrop. */
 export const DEFAULT_CHAT_BACKDROP: ChatBackdrop = "blur";
 
+/** The templates' layout and width keys, read before first paint by TemplateShell's pending script too. */
+export const TEMPLATE_LAYOUT_KEY = "template-layout";
+export const TEMPLATE_WIDTH_KEY = "template-width";
+
 const LAYOUT_KEYS: Record<TemplateLayoutScope, string> = {
-  templates: "template-layout",
+  templates: TEMPLATE_LAYOUT_KEY,
   chat: "chat-layout",
 };
 const CHAT_BACKDROP_KEY = "chat-backdrop";
-const WIDTH_KEY = "template-width";
-const DENSITY_KEY = "template-density";
+const WIDTH_KEY = TEMPLATE_WIDTH_KEY;
+/** The density key, read before first paint by the root layout's script too. */
+export const TEMPLATE_DENSITY_KEY = "template-density";
+const DENSITY_KEY = TEMPLATE_DENSITY_KEY;
+/**
+ * The mark the root layout's pre-paint script sets on <html> when the
+ * stored density is compact, so a template paints its loading rail and bar
+ * at the stored size before it hydrates (TemplateShell.module.css), rather
+ * than at the default and then shrinking. Kept in step on every change.
+ */
+export const TEMPLATE_COMPACT_ATTR = "data-template-compact";
 const CHANGE_EVENT = "template-layout-change";
 
 const isLayout = (value: string | null): value is TemplateLayout =>
@@ -126,6 +139,7 @@ export function readTemplateDensity(): TemplateDensity {
 }
 
 export function setTemplateDensity(density: TemplateDensity) {
+  document.documentElement.toggleAttribute(TEMPLATE_COMPACT_ATTR, density === "compact");
   writeStoredChoice(DENSITY_KEY, density, CHANGE_EVENT);
 }
 

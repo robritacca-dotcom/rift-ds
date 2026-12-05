@@ -23,6 +23,7 @@ import {
   SCENE_BACKGROUND_IDS,
 } from "@/lib/shaders/background-storage";
 import { SITE_FRAME_DOCK_ATTR, SITE_FRAME_DOCK_KEY } from "@/config/site-frame";
+import { TEMPLATE_COMPACT_ATTR, TEMPLATE_DENSITY_KEY } from "@/lib/templateLayout";
 import { colorModeScript } from "rift-ds/components/ThemeToggle/colorMode";
 import { SiteChatProvider } from "@/components/SiteChat/SiteChatProvider";
 import { SiteLinkProvider } from "@/components/SiteLinkProvider/SiteLinkProvider";
@@ -148,6 +149,10 @@ ${colorModeScript()}
        (SiteFrame.module.css), instead of the contained header swapping out
        once the frame hydrates. */
     if (localStorage.getItem('${SITE_FRAME_DOCK_KEY}') === 'edge') root.setAttribute('${SITE_FRAME_DOCK_ATTR}', 'edge');
+    /* The templates' density too: a stored compact draws a template's
+       loading rail and bar compact from the first paint
+       (TemplateShell.module.css), so nothing shrinks once it hydrates. */
+    if (localStorage.getItem('${TEMPLATE_DENSITY_KEY}') === 'compact') root.setAttribute('${TEMPLATE_COMPACT_ATTR}', '');
   } catch (e) {}
   /* Nothing valid stored (a first visit, or private mode) is the served
      default, so a first visit paints the default scene, never the field

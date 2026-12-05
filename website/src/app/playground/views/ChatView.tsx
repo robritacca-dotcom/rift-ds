@@ -12,6 +12,8 @@ import {
   type ChatBackdrop,
   type ChatLayout,
 } from "rift-ds/chat";
+import type { AppShellSize } from "rift-ds/behaviors/AppShellSize";
+import { TEMPLATE_DENSITIES, TEMPLATE_LAYOUTS } from "@/lib/templateLayout";
 import {
   DEMO_MENTIONS,
   DEMO_MODELS,
@@ -59,6 +61,11 @@ export interface ChatViewProps {
   flow: "top-down" | "bottom-up";
   /** The app shell mode the widget draws (ChatWidget's `layout`). */
   shell: ChatLayout;
+  /** The shell's density (ChatWidget's `size`). */
+  density: AppShellSize;
+  /** A pick from the rail's own Layout row, the same levers as the inspector's Shell and Density. */
+  onShellChange: (shell: ChatLayout) => void;
+  onDensityChange: (density: AppShellSize) => void;
   /** The flush shell's backdrop (ChatWidget's `backdrop`). */
   backdrop: ChatBackdrop;
   /** The theme's shader, painted inside the card under the welcome when
@@ -111,6 +118,9 @@ export default function ChatView({
   welcome,
   flow,
   shell,
+  density,
+  onShellChange,
+  onDensityChange,
   backdrop,
   shader,
   manual,
@@ -578,6 +588,7 @@ export default function ChatView({
         }
         flow={flow}
         layout={shell}
+        size={density}
         backdrop={backdrop}
         /* Glass while the card stands on a shader, opaque on the plain card. */
         composerGlass={Boolean(shader)}
@@ -605,6 +616,42 @@ export default function ChatView({
           logo: <span className={styles.threadsLogoDot} />,
           logoText: title,
           profile: { name: "Jordan Reyes", meta: "jordan@acme.example" },
+          /* The templates' Layout row, in the product's own rail: the
+             shell mode and the density in one side panel, so the chrome is
+             set from inside it, in step with the inspector's levers. */
+          sections: [
+            {
+              category: "Appearance",
+              items: [
+                {
+                  key: "appearance-layout",
+                  label: "Layout",
+                  icon: (TEMPLATE_LAYOUTS.find((o) => o.value === shell) ?? TEMPLATE_LAYOUTS[0]).icon,
+                  value: (TEMPLATE_LAYOUTS.find((o) => o.value === shell) ?? TEMPLATE_LAYOUTS[0]).label,
+                  children: [
+                    ...TEMPLATE_LAYOUTS.map((option) => ({
+                      key: `layout-${option.value}`,
+                      label: option.label,
+                      description: option.description,
+                      icon: option.icon,
+                      selected: option.value === shell,
+                      group: "Shell",
+                      onClick: () => onShellChange(option.value),
+                    })),
+                    ...TEMPLATE_DENSITIES.map((option) => ({
+                      key: `density-${option.value}`,
+                      label: option.label,
+                      description: option.description,
+                      icon: option.icon,
+                      selected: option.value === density,
+                      group: "Density",
+                      onClick: () => onDensityChange(option.value),
+                    })),
+                  ],
+                },
+              ],
+            },
+          ],
         }}
         /* The artifact panel, staged like the agent pane and gated the same
            way: its artifacts come from the demo script. */

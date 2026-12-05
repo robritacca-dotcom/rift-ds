@@ -164,6 +164,7 @@ import ComponentsRail, {
 import TypeRail, { DEFAULT_TYPE_SAMPLE, type TypeRailState } from "./TypeRail";
 import { stageMobileCss } from "./stage-mobile-css";
 import { createFetchTransport, useChatWidget, type ChatBackdrop, type ChatLayout } from "rift-ds/chat";
+import type { AppShellSize } from "rift-ds/behaviors/AppShellSize";
 import { SiteChatProvider } from "@/components/SiteChat/SiteChatProvider";
 import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
 import { ShaderField } from "rift-ds/components/ShaderField/ShaderField";
@@ -349,6 +350,10 @@ export default function PlaygroundPage() {
      lever (a chat's only, blur by default). */
   const [chatShell, setChatShell] = useState<ChatLayout>("flush");
   const [chatBackdrop, setChatBackdrop] = useState<ChatBackdrop>("blur");
+  /* The shell's density (ChatWidget's `size`), the templates' Layout
+     panel's second group: the header's controls and the history rail at
+     32px, and the flush band a step shorter. */
+  const [chatDensity, setChatDensity] = useState<AppShellSize>("default");
   /* The chat card's own shader: off by default. On, the Shaders view's
      pick paints inside the card, under the welcome, and frosts over once a
      conversation starts (views/ChatView.tsx). */
@@ -1404,6 +1409,16 @@ export default function PlaygroundPage() {
           ]}
           onValueChange={(value) => setChatShell(value as ChatLayout)}
         />
+        <InspectorSegmentedControl
+          size="compact"
+          label="Density"
+          value={chatDensity}
+          options={[
+            { value: "compact", label: "Compact" },
+            { value: "default", label: "Default" },
+          ]}
+          onValueChange={(value) => setChatDensity(value as AppShellSize)}
+        />
         {chatShell === "flush" && (
           <InspectorSegmentedControl
             size="compact"
@@ -2063,6 +2078,9 @@ export default function PlaygroundPage() {
               welcome={welcome}
               flow={chatFlow}
               shell={chatShell}
+              density={chatDensity}
+              onShellChange={setChatShell}
+              onDensityChange={setChatDensity}
               backdrop={chatBackdrop}
               shader={chatShader ? stagedShader() : undefined}
               manual={chatManual}

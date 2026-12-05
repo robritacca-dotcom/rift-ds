@@ -37,6 +37,17 @@ export function useTemplateDensity(): TemplateDensity {
   return useSyncExternalStore(subscribeTemplateLayout, readTemplateDensity, () => DEFAULT_TEMPLATE_DENSITY);
 }
 
+const subscribeNothing = () => () => {};
+
+/**
+ * Whether the screen has hydrated: false on the server and the first paint,
+ * true on every client render after. A template draws its rail and bar as
+ * placeholders until then, since only the client knows the stored density.
+ */
+export function useShellHydrated(): boolean {
+  return useSyncExternalStore(subscribeNothing, () => true, () => false);
+}
+
 /** The templates' page width; the default on the server and first paint. */
 export function useTemplateWidth(): TemplateWidth {
   return useSyncExternalStore(subscribeTemplateLayout, readTemplateWidth, () => DEFAULT_TEMPLATE_WIDTH);

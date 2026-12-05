@@ -44,14 +44,24 @@ import React from "react";
 import { AppSidebar, type AppSidebarProps } from "rift-ds/components/AppSidebar/AppSidebar";
 import { Button } from "rift-ds/components/Button/Button";
 import { useDockViewport } from "rift-ds/chat";
-import type { TemplateLayout, TemplateWidth } from "@/lib/templateLayout";
+import { AppShellSizeProvider } from "rift-ds/behaviors/AppShellSize";
+import {
+  TEMPLATE_DENSITIES,
+  TEMPLATE_LAYOUTS,
+  TEMPLATE_LAYOUT_KEY,
+  TEMPLATE_WIDTHS,
+  TEMPLATE_WIDTH_KEY,
+  type TemplateLayout,
+  type TemplateWidth,
+} from "@/lib/templateLayout";
+import { TemplateToolbarSkeleton } from "./TemplateToolbar";
 import { AppFrameScreen, useAppFrame } from "../AppFrame/AppFrame";
 import { EntitySwitcher, type EntitySwitcherProps } from "rift-ds/components/EntitySwitcher/EntitySwitcher";
 import { useAppearanceRailSection } from "./appearance-section";
 import { entitySwitcherEntries } from "./drawer-entries";
 import { useIsStaged } from "../useStagedProductName";
 import { TemplateAppBarSlotContext, TemplateShellContext } from "./context";
-import { useTemplateDensity, useTemplateLayout, useTemplateWidth } from "./useTemplateLayout";
+import { useShellHydrated, useTemplateDensity, useTemplateLayout, useTemplateWidth } from "./useTemplateLayout";
 import { BREAKPOINT_MOBILE_PX, mediaBelow } from "rift-ds/tokens/breakpoints";
 import styles from "./TemplateShell.module.css";
 
@@ -63,6 +73,31 @@ const subscribePhone = (callback: () => void) => {
   return () => query.removeEventListener("change", callback);
 };
 const readPhone = () => window.matchMedia(PHONE_QUERY).matches;
+
+/**
+ * The stored layout and page width before the screen hydrates. The server
+ * draws the defaults, and only the client knows the visitor's pick, so this
+ * runs as the shell is parsed, before its first paint: it moves the shell's
+ * layout class and recipe mark, the loading rails' layout classes and the
+ * width marks to the stored ones, and marks a flush shell for its app bar
+ * band (the module's pending rules show the band's placeholder bar there).
+ * The hydrated shell renders the same values, so nothing moves. Every
+ * element it touches carries suppressHydrationWarning, since hydration
+ * finds the stored values where the server wrote the defaults.
+ */
+function pendingLayoutScript(served: TemplateLayout, width: TemplateWidth | null): string {
+  const classes = { flush: styles.flush, floating: styles.floating, inset: styles.inset, appBarTop: styles.appBarTop };
+  return `(function(){try{
+var s=document.currentScript.parentElement,c=${JSON.stringify(classes)},v=${JSON.stringify(served)};
+var l=localStorage.getItem(${JSON.stringify(TEMPLATE_LAYOUT_KEY)});
+if(${JSON.stringify(TEMPLATE_LAYOUTS.map((layout) => layout.value))}.indexOf(l)!==-1&&l!==v){
+s.classList.remove(c[v]);s.classList.add(c[l]);s.setAttribute("data-ds-shell",l);
+s.querySelectorAll(".ds-app-sidebar").forEach(function(n){n.classList.remove("ds-app-sidebar--inset","ds-app-sidebar--floating");if(l!=="flush")n.classList.add("ds-app-sidebar--"+l);});
+if(l==="flush"&&!matchMedia(${JSON.stringify(PHONE_QUERY)}).matches)s.classList.add(c.appBarTop);}
+${width ? "" : `var w=localStorage.getItem(${JSON.stringify(TEMPLATE_WIDTH_KEY)});
+if(${JSON.stringify(TEMPLATE_WIDTHS.map((option) => option.value))}.indexOf(w)!==-1){s.setAttribute("data-template-width",w);s.setAttribute("data-ds-width",w==="full"?"full":"contained");}`}
+}catch(e){}})();`;
+}
 
 export interface TemplateShellProps {
   /** The rail's own props; the shell sets its layout, sub-nav mode, expanded state and both footer forms. */
@@ -123,12 +158,12 @@ export default function TemplateShell({
   const storedLayout = useTemplateLayout();
   const storedWidth = useTemplateWidth();
   const density = useTemplateDensity();
+  const hydrated = useShellHydrated();
   const width: TemplateWidth = widthProp ?? storedWidth;
   const appFrame = useAppFrame();
   // A phone screen has no rail and no room for an inset, so the app frame
   // always draws the floating layout's plain column.
   const layout: TemplateLayout = appFrame ? "floating" : (layoutProp ?? storedLayout);
-  const inset = layout === "inset";
   const chatDocks = useDockViewport();
   const phone = React.useSyncExternalStore(subscribePhone, readPhone, () => false);
   const appBar = !appFrame && !phone && layout === "flush";
@@ -206,6 +241,9 @@ export default function TemplateShell({
   );
 
   return (
+    /* One density for the whole shell: the rail, its panel, the bar and
+       the docked assistant all read it, as they would inside AppLayout. */
+    <AppShellSizeProvider size={density}>
     <TemplateShellContext.Provider value={layout}>
       <TemplateAppBarSlotContext.Provider value={appBar ? appBarSlot : null}>
         {/* The layout's own switch for the ambient background: the family
@@ -221,13 +259,43 @@ export default function TemplateShell({
             .filter(Boolean)
             .join(" ")}
           data-ds-shell={layout}
+          data-ds-shell-size={density === "compact" ? "compact" : undefined}
           /* Narrow is the recipe's contained width at the shell's narrow
              step (the module's data-template-width rule). */
           data-ds-width={width === "full" ? "full" : "contained"}
           data-template-width={width}
           data-template-density={density}
+          data-shell-pending={hydrated ? undefined : ""}
+          suppressHydrationWarning
         >
-          {!appFrame && (
+          {!appFrame && !hydrated && (
+            /* Until it hydrates the screen cannot know the stored density,
+               so it draws the rail as placeholders at both and shows the
+               one the root layout's pre-paint mark names (the module's
+               pending rules): the rail paints at its stored size from the
+               first frame and never shrinks into it. */
+            <div className={styles.sidebar}>
+              {TEMPLATE_DENSITIES.map(({ value }) => (
+                <AppShellSizeProvider key={value} size={value}>
+                  <AppSidebar
+                    {...sidebar}
+                    sections={[...sidebar.sections, appearance]}
+                    layout={layout}
+                    size={value}
+                    subNav="panel"
+                    expanded={expanded}
+                    loading
+                    className={value === "compact" ? styles.pendingCompact : styles.pendingDefault}
+                    suppressHydrationWarning
+                    topSlot={entitySwitcher && <EntitySwitcher {...entitySwitcher} value={entity} />}
+                    persistentTopSlot={!!entitySwitcher}
+                    footerAction={staged ? undefined : <Button label="All templates" variant="primary" iconLeft="arrow_back" href="/templates" />}
+                  />
+                </AppShellSizeProvider>
+              ))}
+            </div>
+          )}
+          {!appFrame && hydrated && (
             <div className={styles.sidebar}>
               <AppSidebar
                 {...sidebar}
@@ -254,10 +322,19 @@ export default function TemplateShell({
             </div>
           )}
 
-          {appBar && (
+          {(appBar || (!hydrated && !appFrame)) && (
             /* The app bar's seat: a band beside the rail, after it in the
-               tab order, the template's toolbar portalled in. */
-            <div ref={setAppBarSlot} className={styles.appBar} />
+               tab order, the template's toolbar portalled in. Before the
+               screen hydrates it holds the bar's placeholders, shown only
+               when the stored layout is flush (the module's pending rules),
+               and in flush the same band takes the portal after. */
+            <div ref={appBar ? setAppBarSlot : undefined} className={styles.appBar}>
+              {!hydrated && <TemplateToolbarSkeleton />}
+            </div>
+          )}
+
+          {!hydrated && !appFrame && !layoutProp && (
+            <script dangerouslySetInnerHTML={{ __html: pendingLayoutScript(layout, widthProp ?? null) }} />
           )}
 
           <AppFrameScreen
@@ -286,7 +363,10 @@ export default function TemplateShell({
               {/* The surface clips to its rounded corners and the content
                   column inside it scrolls, so the scrollbar never squares a
                   corner. */}
-              {inset ? <div className={styles.surface}>{content}</div> : content}
+              {/* Drawn in every layout and a surface only in inset (the
+                  module's rule), so a change of layout never remounts the
+                  page inside it. */}
+              <div className={styles.surface}>{content}</div>
             </main>
           </AppFrameScreen>
 
@@ -295,5 +375,6 @@ export default function TemplateShell({
         </div>
       </TemplateAppBarSlotContext.Provider>
     </TemplateShellContext.Provider>
+    </AppShellSizeProvider>
   );
 }

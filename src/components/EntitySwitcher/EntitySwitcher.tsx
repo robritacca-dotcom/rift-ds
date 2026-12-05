@@ -2,11 +2,14 @@
 
 import React from 'react';
 import { Popover } from '../Popover/Popover';
+import { Tooltip } from '../Tooltip/Tooltip';
+import { MOTION_HOVER_QUICK_SHOW_DELAY_MS } from '../../tokens/motion';
 import { Input } from '../Input/Input';
 import { ChosenMark } from '../Dropdown/Dropdown';
 import type { AvatarFill } from '../Avatar/avatarFill';
 import { logicalArrowKey, mirrorClass } from '../../behaviors/direction';
 import { useTypeahead } from '../../behaviors/typeahead';
+import { useAppShellSize, type AppShellSize } from '../../behaviors/AppShellSize';
 import './EntitySwitcher.css';
 import '../../behaviors/direction.css';
 import '../../fonts/material-symbols.css';
@@ -55,6 +58,14 @@ type EntitySwitcherOwnProps = {
    * `persistentTopSlot`).
    */
   collapsed?: boolean;
+  /**
+   * The trigger's density, the app shell's: `compact` draws the mark at
+   * 24px, the compact rail's avatar, where `default` draws it at 32px. In
+   * an AppSidebar's top slot or inside an AppLayout it takes their size when
+   * it is given none.
+   * @default 'default'
+   */
+  size?: AppShellSize;
   /** How many entities, across every level, before the search field appears. */
   searchThreshold?: number;
   /** Accessible name of the trigger and the panel; the selected entity's name follows it on the trigger. */
@@ -148,6 +159,7 @@ export function EntitySwitcher({
   defaultOpen = false,
   onOpenChange,
   collapsed: collapsedProp,
+  size: sizeProp,
   searchThreshold = 8,
   switcherLabel = 'Switch entity',
   searchLabel = 'Search',
@@ -414,12 +426,14 @@ export function EntitySwitcher({
     return () => cancelAnimationFrame(frame);
   }, [open, searchable]);
 
+  const size = useAppShellSize(sizeProp);
   if (!selected) return null;
   const triggerSub =
     selected.item.description ?? (selected.path.map((p) => p.name).join(' / ') || undefined);
 
   const rootClass = [
     'ds-entity-switcher',
+    size !== 'default' ? `ds-entity-switcher--${size}` : '',
     collapsedProp === true ? 'ds-entity-switcher--collapsed' : '',
     // An explicit `false` opts out of following a collapsed host rail.
     collapsedProp === false ? 'ds-entity-switcher--expanded' : '',
@@ -452,7 +466,18 @@ export function EntitySwitcher({
       {/* One trigger in both forms: collapsed, the mark holds its seat and
           the rest fades, so nothing jumps. */}
       <button type="button" className="ds-entity-switcher__trigger">
-        <Mark item={selected.item} large />
+        {/* Collapsed, the mark is all there is to read, so it names the
+            selection in a tooltip on the rail's short delay, beside the
+            mark rather than the clipped trigger. The stylesheet keeps the
+            panel hidden in the open form and while the panel is up. */}
+        <Tooltip
+          content={selected.item.name}
+          position="end"
+          showDelay={MOTION_HOVER_QUICK_SHOW_DELAY_MS}
+          className="ds-entity-switcher__mark-tip"
+        >
+          <Mark item={selected.item} large />
+        </Tooltip>
         <span className="ds-entity-switcher__text">
           <span className="ds-entity-switcher__title">{selected.item.name}</span>
           {triggerSub && <span className="ds-entity-switcher__description">{triggerSub}</span>}

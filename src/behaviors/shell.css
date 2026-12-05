@@ -86,11 +86,17 @@
    one offset that drops the side panel's rows to
    where the rail's start.
 
+   - --ds-shell-bar-inset: the room above and
+     below the 24px brand row, --padding-500, and
+     --padding-400 at the compact size (a host
+     marks it data-ds-shell-size="compact"), so a
+     compact band is a step shorter. AppSidebar's
+     and SubNavPanel's top padding read it.
    - --ds-shell-bar-row: the band's height, the
      rail's brand row (AppSidebar's 24px logo row
-     with its --padding-500 above and below), so
-     the brand, the bar, the side panel's title
-     and a docked chat's header share one line.
+     with the inset above and below), so the
+     brand, the bar, the side panel's title and a
+     docked chat's header share one line.
    - --ds-shell-bar-line with -size and
      -position: the hairline, painted as a
      background layer at the row's foot rather
@@ -124,7 +130,8 @@
    ============================================ */
 :root,
 :where([data-ds-shell]) {
-  --ds-shell-bar-row: calc(var(--padding-500) * 2 + 24px);
+  --ds-shell-bar-inset: var(--padding-500);
+  --ds-shell-bar-row: calc(var(--ds-shell-bar-inset) * 2 + 24px);
   --ds-shell-bar-line: linear-gradient(
     var(--ds-shell-rail-divider, var(--color-bg-container-border)),
     var(--ds-shell-rail-divider, var(--color-bg-container-border))
@@ -132,6 +139,15 @@
   --ds-shell-bar-line-size: 100% var(--border-025);
   --ds-shell-bar-line-position: 0 calc(var(--ds-shell-bar-row) - var(--border-025));
   --ds-shell-bar-panel-start: calc(var(--padding-500) + var(--padding-100));
+}
+
+/* The compact band. A custom property resolves where it is declared, so
+   the row and the line's position are declared again beside the inset
+   rather than inherited already resolved at the default size. */
+:where([data-ds-shell-size='compact']) {
+  --ds-shell-bar-inset: var(--padding-400);
+  --ds-shell-bar-row: calc(var(--ds-shell-bar-inset) * 2 + 24px);
+  --ds-shell-bar-line-position: 0 calc(var(--ds-shell-bar-row) - var(--border-025));
 }
 
 /* Blur, a chat's alone: the plane is the glass over what lies behind, so

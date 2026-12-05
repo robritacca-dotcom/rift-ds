@@ -31,7 +31,9 @@
   justify-content: space-between;
   height: 100vh;
   width: var(--ds-app-sidebar-rail-width);
-  padding: var(--padding-500) 0;
+  /* The shell band's inset (src/behaviors/shell.css), so the logo row sits
+     in the band at either size. */
+  padding: var(--ds-shell-bar-inset, var(--padding-500)) 0;
   /* The vertical padding sits inside the viewport height; content-box
      sizing ran the rail 40px past the bottom and clipped the profile. */
   box-sizing: border-box;
@@ -1842,13 +1844,18 @@
    narrower rail: 56px collapsed, icons only in
    every mode, and 240px open. The rows, their icons and the
    avatar shrink with it, and every mark stays
-   centred on the narrower rail's axis.
+   centred on the narrower rail's axis. The rail
+   is drawn from the tokens, not a fixed width:
+   the compact row with its margin either side,
+   so a density lever that scales the spacing
+   and the control heights keeps every mark on
+   the axis.
    ============================================ */
 .ds-app-sidebar--compact,
 .ds-app-sidebar__panel--compact {
-  --ds-app-sidebar-rail-width: 56px; /* ds-allow(spacing): the compact rail, a 32px row with 12px either side */
+  --ds-app-sidebar-rail-width: calc(var(--control-height-compact) + var(--padding-300) * 2);
   /* No labelled rail in compact: panel mode collapses to the icon rail. */
-  --ds-app-sidebar-labelled-width: 56px; /* ds-allow(spacing): the compact rail, a 32px row with 12px either side */
+  --ds-app-sidebar-labelled-width: var(--ds-app-sidebar-rail-width);
   --ds-app-sidebar-expanded-width: 240px;
   /* The side panel a step narrower too, its rows on the same 32px step. */
   --ds-sidebar-panel-width: 200px;
@@ -1858,10 +1865,13 @@
   /* Half the step from the default 24px icon to the compact 20px one: the
      seat a smaller icon moves in by to stay centred on its axis. */
   --ds-app-sidebar-icon-shift: calc((var(--icon-size-600) - var(--icon-size-500)) / 2);
+  /* The 20px icon's inset in its square collapsed row: 6px at the 32px
+     step, whatever a density lever makes of the step. */
+  --ds-app-sidebar-icon-inset: calc((var(--control-height-compact) - var(--icon-size-500)) / 2);
   /* Where every icon's leading edge sits, open or closed: the row's 12px
-     margin and 6px padding (12 + 6 + 20 + 6 + 12 = 56). The logo, the
+     margin and its icon inset (12 + 6 + 20 + 6 + 12 = 56). The logo, the
      category labels and the profile line up on it. */
-  --ds-app-sidebar-seat: calc(var(--padding-300) + var(--padding-150));
+  --ds-app-sidebar-seat: calc(var(--padding-300) + var(--ds-app-sidebar-icon-inset));
 }
 
 /* Collapsed, the 12px margins leave a 32px row in the 56px rail, so the
@@ -1869,7 +1879,7 @@
 .ds-app-sidebar--compact .ds-app-sidebar__btn {
   height: var(--control-height-compact);
   margin: 0 var(--padding-300);
-  padding: var(--padding-150);
+  padding: var(--ds-app-sidebar-icon-inset);
 }
 
 /* Open, the icon side takes the compact Button's 8px, as the default rows
@@ -1878,12 +1888,21 @@
    sweep. */
 .ds-app-sidebar--compact.ds-app-sidebar--expanded .ds-app-sidebar__btn {
   margin-inline-start: calc(var(--padding-300) - var(--padding-050));
-  padding-inline-start: var(--padding-200);
+  padding-inline-start: calc(var(--ds-app-sidebar-icon-inset) + var(--padding-050));
 }
 
 .ds-app-sidebar--compact .ds-app-sidebar__btn-icon,
 .ds-app-sidebar--compact .ds-app-sidebar__btn-chevron {
   --icon-size: var(--icon-size-500);
+}
+
+/* A section's own content (a chat's history) takes the compact rows' seat,
+   so its pills, headings and dots start where the rows' do: the pill
+   --padding-050 short of the rail's --padding-300, and the icon line the
+   compact icon inset plus that step inside it (18px at the 32px step). */
+.ds-app-sidebar--compact .ds-app-sidebar__section-content {
+  --ds-rail-icon-inset: calc(var(--ds-app-sidebar-icon-inset) + var(--padding-050));
+  margin-inline: calc(var(--padding-300) - var(--padding-050)) var(--padding-300);
 }
 
 /* The labels take the compact Button's type, a step down from the default
@@ -1899,7 +1918,7 @@
 
 /* The 24px logo centred on the 56px rail's axis (16 + 24 + 16). */
 .ds-app-sidebar--compact .ds-app-sidebar__logo {
-  padding: 0 var(--padding-400);
+  padding: 0 calc(var(--padding-300) + (var(--control-height-compact) - var(--icon-size-600)) / 2);
 }
 
 .ds-app-sidebar--compact .ds-app-sidebar__category {
@@ -1919,7 +1938,7 @@
    icons' leading edge's step open. */
 .ds-app-sidebar--compact .ds-app-sidebar__profile,
 .ds-app-sidebar--compact.ds-app-sidebar--expanded .ds-app-sidebar__profile {
-  padding: 0 var(--padding-300);
+  padding: 0 calc(var(--padding-300) + (var(--control-height-compact) - var(--icon-size-800)) / 2);
 }
 
 /* Panel mode: compact drops the labelled rail. Collapsed, it is the same
@@ -1928,12 +1947,12 @@
 .ds-app-sidebar--compact.ds-app-sidebar--panel-mode .ds-app-sidebar__btn {
   height: var(--control-height-compact);
   margin: 0 var(--padding-300);
-  padding: var(--padding-150);
+  padding: var(--ds-app-sidebar-icon-inset);
 }
 
 .ds-app-sidebar--compact.ds-app-sidebar--panel-mode.ds-app-sidebar--expanded .ds-app-sidebar__btn {
   margin-inline-start: calc(var(--padding-300) - var(--padding-050));
-  padding-inline-start: var(--padding-200);
+  padding-inline-start: calc(var(--ds-app-sidebar-icon-inset) + var(--padding-050));
 }
 
 .ds-app-sidebar--compact.ds-app-sidebar--panel-mode .ds-app-sidebar__btn-left {
@@ -1952,6 +1971,78 @@
 
 .ds-app-sidebar--compact.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn--active {
   background-color: var(--color-action-passive-bg-active);
+}
+
+
+/* A collapsed EntitySwitcher in the top slot centres its mark on the
+   compact rows' icon axis: the hook names a 24px icon's inset, so the 20px
+   icon's inset counts its 2px of difference in, in either nav mode. */
+.ds-app-sidebar--compact .ds-app-sidebar__top-slot {
+  --ds-entity-switcher-rail-inset: calc(var(--ds-app-sidebar-icon-inset) - (var(--icon-size-600) - var(--icon-size-500)) / 2);
+}
+
+
+/* The rail's toggle takes the compact IconButton's 20px glyph, as the bar's
+   controls and the side panel's close do. */
+.ds-app-sidebar--compact .ds-app-sidebar__toggle {
+  height: var(--icon-size-500);
+}
+
+.ds-app-sidebar--compact.ds-app-sidebar--expanded .ds-app-sidebar__toggle {
+  width: var(--icon-size-500);
+}
+
+.ds-app-sidebar--compact .ds-app-sidebar__toggle .material-symbols-rounded {
+  --icon-size: var(--icon-size-500);
+}
+
+/* ---- Loading (`loading`) ----
+   The placeholders sit in the rows' own boxes, so the rail's size and
+   state rules place them where the rows will be: a dot the icon's size in
+   the icon's seat, a bar in the label's place that fades with it, a bar
+   under each heading, a disc in the avatar's seat. Nothing answers the
+   pointer while it loads. */
+.ds-app-sidebar__btn--skeleton {
+  /* A span, which the reset leaves content-box: the row's height is its border box, as a button's is. */
+  box-sizing: border-box;
+  cursor: default;
+  pointer-events: none;
+}
+
+.ds-app-sidebar__btn-seat .ds-app-sidebar__skeleton-icon {
+  inline-size: var(--icon-size);
+  block-size: var(--icon-size);
+}
+
+.ds-app-sidebar__btn-label .ds-app-sidebar__skeleton-label,
+.ds-app-sidebar__profile-info .ds-app-sidebar__skeleton-label {
+  display: block;
+  inline-size: calc(var(--padding-1000) * 2);
+}
+
+/* Rows of a few lengths, so the rail reads as a list rather than a grid. */
+.ds-app-sidebar__btn--skeleton:nth-child(3n + 2) .ds-app-sidebar__skeleton-label {
+  inline-size: calc(var(--padding-1000) * 1.5);
+}
+
+.ds-app-sidebar__btn--skeleton:nth-child(3n) .ds-app-sidebar__skeleton-label {
+  inline-size: calc(var(--padding-1000) * 2.5);
+}
+
+.ds-app-sidebar__category .ds-app-sidebar__skeleton-heading {
+  inline-size: var(--padding-1000);
+  block-size: var(--font-paragraph-sm-size);
+  margin-block: calc((var(--font-paragraph-sm-line-height) - var(--font-paragraph-sm-size)) / 2);
+}
+
+.ds-app-sidebar__profile-left .ds-app-sidebar__skeleton-avatar {
+  inline-size: var(--control-height-default);
+  block-size: var(--control-height-default);
+}
+
+.ds-app-sidebar--compact .ds-app-sidebar__profile-left .ds-app-sidebar__skeleton-avatar {
+  inline-size: var(--icon-size-800);
+  block-size: var(--icon-size-800);
 }
 
 } /* @layer rift.components */

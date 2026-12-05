@@ -10,6 +10,7 @@ import { useAppShellSize, type AppShellSize } from '../../behaviors/AppShellSize
 import { BREAKPOINT_MOBILE_PX, BREAKPOINT_TABLET_PX, mediaAbove, mediaBelow } from '../../tokens/breakpoints';
 import { Avatar } from '../Avatar/Avatar';
 import { Kbd } from '../Kbd/Kbd';
+import { Skeleton } from '../Skeleton/Skeleton';
 import type { Shortcut, ShortcutKeyLabels } from '../../behaviors/shortcut-keys';
 import { PixelAvatar, distinctPixelInks } from '../PixelAvatar/PixelAvatar';
 import type { PixelInk } from '../PixelAvatar/PixelAvatar';
@@ -346,6 +347,17 @@ type AppSidebarOwnProps = {
    * language. The drill menu's own default.
    */
   drawerOverviewLabel?: (label: string) => string;
+  /**
+   * Draws the rail as placeholders while the app's navigation loads: each
+   * row a dot where its icon sits and a bar where its label sits, each
+   * heading and the profile likewise, at the rail's own size and state, so
+   * nothing moves when the rows arrive. The rows follow `sections` when
+   * it is given, else a generic set. The logo, the toggle and the slots
+   * stay as they are, and the side panel waits for the rows.
+   */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. Default "Loading". */
+  loadingLabel?: string;
 };
 
 export interface AppSidebarProps
@@ -368,6 +380,14 @@ function isCount(badge: string | number) {
 /* ============================================
    INLINE LOGO SVG
    ============================================ */
+/** The loading rail's rows when the host has none yet: a block of rows, then a headed one. */
+const skeletonRows = (count: number): AppSidebarItem[] =>
+  Array.from({ length: count }, (_, i) => ({ key: `skeleton-${i}`, label: '' }));
+const SKELETON_SECTIONS: AppSidebarSection[] = [
+  { items: skeletonRows(4) },
+  { category: ' ', items: skeletonRows(3) },
+];
+
 function DefaultLogo() {
   const gradientId = `ds-app-sidebar-mark-${useId().replace(/:/g, '')}`;
   return (
@@ -466,6 +486,8 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
   menuLabel = 'Menu',
   drawerBackLabel = (title) => `Back to ${title}`,
   drawerOverviewLabel = (label) => `${label} overview`,
+  loading = false,
+  loadingLabel = 'Loading',
   linkComponent,
   ...rest
 }, ref) {
@@ -843,7 +865,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
       badge: item.badge,
       icon: item.pixelAvatar ? (
         <span className={`${baseClass}__drawer-avatar`}>
-          <PixelAvatar name={avatarSeed(item)} ink={avatarInks.get(item.key)} />
+          <PixelAvatar name={avatarSeed(item)} ink={avatarInks.get(item.key)} size={size === 'compact' ? 'sm' : 'md'} />
         </span>
       ) : (
         item.icon
@@ -968,6 +990,10 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
       ref={setDrawerRef}
       id={drawerId}
       className={classes}
+      // The shell band's size (src/behaviors/shell.css): a compact rail's
+      // logo row sits in the shorter band.
+      data-ds-shell-size={size === 'compact' ? 'compact' : undefined}
+      aria-busy={loading || undefined}
       onClick={expandOnClick ?? rest.onClick}
       onKeyDown={(event) => {
         rest.onKeyDown?.(event);
@@ -1063,8 +1089,43 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
           />
         ) : (
         <div className={`${baseClass}__sections`}>
-        {/* Nav sections */}
-        {sections.map((section, si) => {
+        {loading ? (
+          /* Placeholders in the rows' own boxes (the row, its seat, its
+             label), so every size and state rule that places a row places
+             its placeholder. One carries the loading name; the rest are
+             decoration. */
+          (sections.length > 0 ? sections : SKELETON_SECTIONS).map((section, si) => (
+            <div key={si} className={`${baseClass}__nav ${baseClass}__nav--skeleton`}>
+              {section.category && (
+                <div className={`${baseClass}__heading`}>
+                  <div className={`${baseClass}__category`}>
+                    <Skeleton className={`${baseClass}__skeleton-heading`} aria-hidden />
+                  </div>
+                </div>
+              )}
+              <div className={`${baseClass}__section-panel ${baseClass}__section-panel--open`}>
+                <div className={`${baseClass}__section-rows`}>
+                  {(section.items.length > 0 ? section.items : SKELETON_SECTIONS[0].items).map((_, ri) => (
+                    <span key={ri} className={`${baseClass}__btn ${baseClass}__btn--skeleton`}>
+                      <span className={`${baseClass}__btn-left`}>
+                        <span className={`${baseClass}__btn-seat`}>
+                          <Skeleton
+                            variant="circular"
+                            className={`${baseClass}__btn-icon ${baseClass}__skeleton-icon`}
+                            {...(si === 0 && ri === 0 ? { loadingLabel } : { 'aria-hidden': true })}
+                          />
+                        </span>
+                        <span className={`${baseClass}__btn-label`}>
+                          <Skeleton className={`${baseClass}__skeleton-label`} aria-hidden />
+                        </span>
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ))
+        ) : sections.map((section, si) => {
           /* The fold state's key: the section's id, else its heading. */
           const foldKey = section.id ?? section.category;
           return (
@@ -1172,7 +1233,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                     <span className={`${baseClass}__btn-seat`}>
                       {item.pixelAvatar ? (
                         <span className={`${baseClass}__btn-icon ${baseClass}__btn-icon--avatar`}>
-                          <PixelAvatar name={avatarSeed(item)} ink={avatarInks.get(item.key)} />
+                          <PixelAvatar name={avatarSeed(item)} ink={avatarInks.get(item.key)} size={size === 'compact' ? 'sm' : 'md'} />
                         </span>
                       ) : (
                         <span
@@ -1427,7 +1488,17 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
             )}
           </div>
         )}
-        {profile && (
+        {profile && loading && (
+          <div className={`${baseClass}__profile ${baseClass}__profile--skeleton`}>
+            <div className={`${baseClass}__profile-left`}>
+              <Skeleton variant="circular" className={`${baseClass}__avatar ${baseClass}__skeleton-avatar`} aria-hidden />
+              <div className={`${baseClass}__profile-info`}>
+                <Skeleton className={`${baseClass}__skeleton-label`} aria-hidden />
+              </div>
+            </div>
+          </div>
+        )}
+        {profile && !loading && (
         <div className={`${baseClass}__profile`}>
           <div className={`${baseClass}__profile-left`}>
             {/* Avatar owns the fallback ladder: the picture when there is
@@ -1470,7 +1541,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
       {/* The side panel, fixed beside the rail. Kept mounted while it has a
           source so it can slide; inert while hidden. CSS keeps it off small
           screens, where the drawer's drill-in shows the same level. */}
-      {panelSource && !mobileOpen && (
+      {panelSource && !mobileOpen && !loading && (
         <SubNavPanel
           linkComponent={Link}
           size={size}
@@ -1494,6 +1565,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
           activeKey={activeTertiaryKey ?? activeSubKey}
           onCollapse={() => setPanelOpen(false)}
           inert={!panelVisible}
+          data-ds-shell-size={size === 'compact' ? 'compact' : undefined}
         />
       )}
     </>

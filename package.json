@@ -51,6 +51,7 @@
     "./behaviors/shortcuts": "./src/behaviors/shortcuts.ts",
     "./behaviors/deferComponent": "./src/behaviors/deferComponent.ts",
     "./behaviors/VisuallyHidden": "./src/behaviors/VisuallyHidden.tsx",
+    "./behaviors/AppShellSize": "./src/behaviors/AppShellSize.tsx",
     "./chat": "./src/chat/index.ts",
     "./chat/server": "./src/chat/server.ts",
     "./chat/actions": "./src/chat/actions.ts",

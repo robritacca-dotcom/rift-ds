@@ -172,6 +172,49 @@ export const InSidebar: Story = {
   ),
 };
 
+/** The compact size: one line, a 24px mark beside the name, a 40px card. */
+export const Compact: Story = {
+  args: { size: 'compact' },
+  play: async ({ canvasElement }) => {
+    const trigger = canvasElement.querySelector<HTMLElement>('.ds-entity-switcher__trigger')!;
+    await expect(Math.round(trigger.getBoundingClientRect().height)).toBe(40);
+    const mark = canvasElement.querySelector<HTMLElement>('.ds-entity-switcher__mark')!;
+    await expect(Math.round(mark.getBoundingClientRect().width)).toBe(24);
+  },
+};
+
+/** In a compact rail the switcher takes the rail's size, and collapsed its mark sits on the rows' icon axis. */
+export const InCompactSidebar: Story = {
+  ...InSidebar,
+  render: (args) => (
+    <AppSidebar
+      sections={[
+        {
+          items: [
+            { key: 'home', icon: 'home', label: 'Home' },
+            { key: 'campaigns', icon: 'campaign', label: 'Campaigns' },
+          ],
+        },
+      ]}
+      activeKey="campaigns"
+      subNav="panel"
+      size="compact"
+      defaultExpanded={false}
+      persistentTopSlot
+      topSlot={<EntitySwitcher {...args} />}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const centre = (el: Element) => {
+      const box = el.getBoundingClientRect();
+      return Math.round(box.left + box.width / 2);
+    };
+    const mark = canvasElement.querySelector('.ds-entity-switcher__mark')!;
+    const icon = canvasElement.querySelector('.ds-app-sidebar__btn-icon')!;
+    await waitFor(() => expect(centre(mark)).toBe(centre(icon)));
+  },
+};
+
 /** Opens on the selection's level, climbs out, drills in, picks a leaf. */
 export const Navigates: Story = {
   play: async ({ canvasElement }) => {

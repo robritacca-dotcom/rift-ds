@@ -30,13 +30,23 @@
   --ds-chat-float-height: 640px;
 }
 
+/* The height of the header's controls, the shell's density (`size`):
+   the floating cluster's spacer and the panels that make room for it count
+   in it. The rails row carries it too, since it wraps the widget. */
+.ds-chat-widget,
+.ds-chat-widget__rails {
+  --ds-chat-control: var(--control-height-default);
+}
+
 .ds-chat-widget {
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
   min-height: 0;
-  /* A small breath above the header on every host: it seats the title row on
+  /* A small breath above the header on every host (beside the built-in
+     history in flush it is derived from the shell band instead, below): it
+     seats the title row on
      the same line as the threads rail's own header, whose panel carries this
      inset built in. */
   padding-top: var(--padding-200);
@@ -66,7 +76,7 @@
    holds the height its buttons were giving it: the control plus the
    header's own block padding either side. */
 .ds-chat-widget[data-lifted-actions] .ds-chat-header {
-  min-height: calc(40px + var(--padding-150) * 2);
+  min-height: calc(var(--ds-chat-control) + var(--padding-150) * 2);
 }
 
 /* The placement menu's wrapper is only there to catch Escape; it must not
@@ -988,13 +998,18 @@
 }
 
 /* The room the floating controls take in the header row while no panel is
-   up: as many 40px controls as the cluster holds, a gap between each. */
+   up: as many controls as the cluster holds, a gap between each. */
+.ds-chat-widget.ds-chat-widget--compact-shell,
+.ds-chat-widget__rails.ds-chat-widget--compact-shell {
+  --ds-chat-control: var(--control-height-compact);
+}
+
 .ds-chat-widget__actions-spacer {
   flex: none;
   width: calc(
-    var(--ds-chat-action-count) * 40px + (var(--ds-chat-action-count) - 1) * var(--gap-100)
+    var(--ds-chat-action-count) * var(--ds-chat-control) + (var(--ds-chat-action-count) - 1) * var(--gap-100)
   );
-  height: 40px;
+  height: var(--ds-chat-control);
 }
 
 /* The widget's controls at the card's own top trailing corner, their one
@@ -1548,6 +1563,23 @@ html[data-chat-resizing] .ds-chat-launcher__panel--floating .ds-chat-header {
   background-color: var(--ds-shell-surface);
 }
 
+/* Flush beside the built-in history, the header's controls centre on the
+   rail's brand row, the shell band's line (src/behaviors/shell.css): the
+   breath above the header is the band's inset plus half the 24px row, less
+   half the header (its control and its own block padding), so the line
+   holds at either density. The fixed --padding-200 breath sat it 2px low. */
+.ds-chat-widget__rails[data-ds-shell='flush']:has(> .ds-chat-widget__history) > .ds-chat-widget {
+  padding-top: calc(
+    var(--ds-shell-bar-inset, var(--padding-500)) + var(--icon-size-600) / 2 - var(--ds-chat-control) / 2 -
+      var(--padding-150)
+  );
+}
+
+/* The floating controls stand on the same centre, the header's own top. */
+.ds-chat-widget__rails[data-ds-shell='flush']:has(> .ds-chat-widget__history) > .ds-chat-widget__rail-actions {
+  top: calc(var(--ds-shell-bar-inset, var(--padding-500)) + var(--icon-size-600) / 2 - var(--ds-chat-control) / 2);
+}
+
 .ds-chat-widget__rails[data-ds-shell] > .ds-chat-widget__threads-rail {
   background-color: var(--ds-shell-rail-bg);
   border-inline-end-color: var(--ds-shell-rail-divider);
@@ -1672,7 +1704,7 @@ html[data-chat-resizing] .ds-chat-launcher__panel--floating .ds-chat-header {
    the artifact header's height for the controls, and drops its own close:
    the header's agent toggle, now in that row, does the same. */
 .ds-chat-widget__rails[data-ds-shell='inset'] .ds-chat-widget__aside-rail-inner {
-  padding-top: calc(var(--padding-300) * 2 + var(--control-height-default));
+  padding-top: calc(var(--padding-300) * 2 + var(--ds-chat-control));
 }
 
 .ds-chat-widget__rails[data-ds-shell='inset'] .ds-chat-widget__aside-rail-inner .ds-agent-rail__collapse--close {
@@ -1686,7 +1718,7 @@ html[data-chat-resizing] .ds-chat-launcher__panel--floating .ds-chat-header {
    toggle's action, so it goes. */
 .ds-chat-widget__rails[data-ds-shell='inset'] .ds-chat-widget__artifact-rail-inner .ds-artifact-panel__header {
   padding-inline-end: calc(
-    var(--padding-300) + var(--ds-chat-action-count, 2) * (var(--control-height-default) + var(--gap-100))
+    var(--padding-300) + var(--ds-chat-action-count, 2) * (var(--ds-chat-control) + var(--gap-100))
   );
 }
 

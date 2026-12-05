@@ -140,4 +140,39 @@
   }
 }
 
+/* ---- Loading (`loading`) ----
+   Each control's placeholder takes the control's box at the bar's size: the
+   search a field, the icon controls a disc, the AI button and the primary
+   action a pill. The folding seats around them fold as the controls do. */
+.ds-app-toolbar__skeleton {
+  block-size: var(--control-height-default);
+  flex: none;
+}
+
+.ds-app-toolbar--compact .ds-app-toolbar__skeleton {
+  block-size: var(--control-height-compact);
+}
+
+.ds-app-toolbar__search .ds-app-toolbar__skeleton--field {
+  inline-size: 100%;
+  border-radius: var(--radius-pill);
+}
+
+.ds-app-toolbar__skeleton--icon {
+  inline-size: var(--control-height-default);
+}
+
+.ds-app-toolbar--compact .ds-app-toolbar__skeleton--icon {
+  inline-size: var(--control-height-compact);
+}
+
+.ds-app-toolbar__skeleton--button {
+  inline-size: calc(var(--control-height-default) * 2.5);
+  border-radius: var(--radius-pill);
+}
+
+.ds-app-toolbar--compact .ds-app-toolbar__skeleton--button {
+  inline-size: calc(var(--control-height-compact) * 2.5);
+}
+
 } /* @layer rift.components */

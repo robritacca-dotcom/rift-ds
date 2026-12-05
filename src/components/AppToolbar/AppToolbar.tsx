@@ -8,9 +8,11 @@ import { CommandPaletteTrigger } from '../CommandPaletteTrigger/CommandPaletteTr
 import { DropdownMenu, type DropdownMenuEntry } from '../DropdownMenu/DropdownMenu';
 import { IconButton } from '../IconButton/IconButton';
 import { Popover } from '../Popover/Popover';
+import { Skeleton } from '../Skeleton/Skeleton';
 import type { Shortcut } from '../../behaviors/shortcut-keys';
 import type { LinkComponent } from '../../behaviors/LinkProvider';
 import { useAppShellSize } from '../../behaviors/AppShellSize';
+import '../../behaviors/visually-hidden.css';
 import './AppToolbar.css';
 
 /** One of the bar's icon controls, drawn as a borderless IconButton. */
@@ -123,6 +125,14 @@ type AppToolbarOwnProps = {
   moreLabel?: string;
   /** Additional CSS classes on the bar */
   className?: string;
+  /**
+   * Draws the bar as placeholders while the app loads: each control the bar
+   * was given becomes a shape of its size, folding with the bar's width as
+   * the control would, so nothing moves when the controls arrive.
+   */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. Default "Loading". */
+  loadingLabel?: string;
 };
 
 export interface AppToolbarProps
@@ -157,11 +167,59 @@ export function AppToolbar({
   toolbarLabel = 'App toolbar',
   moreLabel = 'More',
   className = '',
+  loading = false,
+  loadingLabel = 'Loading',
   ref,
   ...rest
 }: AppToolbarProps) {
   const baseClass = 'ds-app-toolbar';
   const size = useAppShellSize(sizeProp);
+  const rootClass = [baseClass, size !== 'default' ? `${baseClass}--${size}` : '', loading ? `${baseClass}--loading` : '', className]
+    .filter(Boolean)
+    .join(' ');
+
+  if (loading) {
+    /* Each control's placeholder in the control's own folding seat, so the
+       bar's width rules fold the placeholders as they fold the controls.
+       The placeholders are decoration; one status names the wait. */
+    const shape = (kind: 'field' | 'icon' | 'button') => (
+      <Skeleton
+        variant={kind === 'icon' ? 'circular' : 'rectangular'}
+        className={`${baseClass}__skeleton ${baseClass}__skeleton--${kind}`}
+        aria-hidden
+      />
+    );
+    return (
+      <div role="group" aria-label={toolbarLabel} aria-busy="true" {...rest} ref={ref} className={rootClass}>
+        <span role="status" className="ds-visually-hidden">{loadingLabel}</span>
+        <div className={`${baseClass}__start`}>
+          {onSearch ? (
+            <>
+              <span className={`${baseClass}__search`}>{shape('field')}</span>
+              <span className={`${baseClass}__search-icon`}>{shape('icon')}</span>
+            </>
+          ) : null}
+        </div>
+        <div className={`${baseClass}__end`}>
+          {actions.length > 0 ? (
+            <div className={`${baseClass}__controls`}>
+              {actions.map((action) => (
+                <span key={action.id} className={`${baseClass}__control`}>
+                  {shape('icon')}
+                </span>
+              ))}
+            </div>
+          ) : null}
+          {[onChat, primaryAction].filter(Boolean).map((_, i) => (
+            <React.Fragment key={i}>
+              <span className={`${baseClass}__wide`}>{shape('button')}</span>
+              <span className={`${baseClass}__narrow`}>{shape('icon')}</span>
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   // The ones that move into the More menu on a narrow bar: every one after
   // the first, except one that opens a panel or is a link, which a menu row
@@ -180,7 +238,7 @@ export function AppToolbar({
   }));
 
   return (
-    <div role="group" aria-label={toolbarLabel} {...rest} ref={ref} className={[baseClass, size !== 'default' ? `${baseClass}--${size}` : '', className].filter(Boolean).join(' ')}>
+    <div role="group" aria-label={toolbarLabel} {...rest} ref={ref} className={rootClass}>
       <div className={`${baseClass}__start`}>
         {onSearch ? (
           <>

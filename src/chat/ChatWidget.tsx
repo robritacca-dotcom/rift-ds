@@ -23,6 +23,7 @@ import { ChatMessage } from '../components/ChatMessage/ChatMessage';
 import { ChatThread, type ChatThreadProps } from '../components/ChatThread/ChatThread';
 import type { CodeBlockProps } from '../components/CodeBlock/CodeBlock';
 import { IconButton } from '../components/IconButton/IconButton';
+import { AppShellSizeProvider, useAppShellSize, type AppShellSize } from '../behaviors/AppShellSize';
 import { PixelAvatar } from '../components/PixelAvatar/PixelAvatar';
 import { Composer, type ComposerProps } from '../components/Composer/Composer';
 import { DropdownMenu } from '../components/DropdownMenu/DropdownMenu';
@@ -148,6 +149,13 @@ export interface ChatWidgetProps {
   placementEnabled?: boolean;
   /** Narrow insets for phone-width hosts. */
   compact?: boolean;
+  /**
+   * The app shell's density: `compact` draws the header's controls at
+   * 32px, `default` at 40px. Left out, the nearest AppShellSizeProvider's
+   * (AppLayout mounts one). Unrelated to `compact`, the phone insets.
+   * @default 'default'
+   */
+  size?: AppShellSize;
   /**
    * Seat the widget as a page in one of AppLayout's three shell modes, for a
    * host where the chat is the page (a chat home), not a panel over one.
@@ -409,6 +417,7 @@ export function ChatWidget({
   closeEnabled = true,
   placementEnabled = false,
   compact = false,
+  size: sizeProp,
   phone = false,
   title = 'Assistant',
   flow = 'top-down',
@@ -1018,6 +1027,9 @@ export function ChatWidget({
     Number(placementEnabled) +
     Number(fullscreenEnabled) +
     Number(closeEnabled);
+  /* The header's controls take the shell's density, so a chat docked
+     beside a compact rail and bar draws its controls at their height. */
+  const shellSize = useAppShellSize(sizeProp);
   const headerActions = (
     <>
       {showNewChat && (
@@ -1026,6 +1038,7 @@ export function ChatWidget({
           variant="tertiary"
           label={newChatLabel}
           tooltipPosition="bottom"
+          size={shellSize}
           onClick={() => {
             reset();
             setDraft('');
@@ -1045,6 +1058,7 @@ export function ChatWidget({
           className={asideShown ? 'ds-chat-widget__agent-toggle--on' : undefined}
           label={asideShown ? hideAgentLabel : showAgentLabel}
           tooltipPosition="bottom"
+          size={shellSize}
           aria-expanded={asideShown}
           aria-controls={asideShown ? asideId : undefined}
           onClick={toggleAside}
@@ -1061,6 +1075,7 @@ export function ChatWidget({
           className={artifactShown ? 'ds-chat-widget__agent-toggle--on' : undefined}
           label={artifactShown ? hideArtifactLabel : showArtifactLabel}
           tooltipPosition="bottom"
+          size={shellSize}
           aria-expanded={artifactShown}
           aria-controls={artifactShown ? artifactId : undefined}
           onClick={() => {
@@ -1083,6 +1098,7 @@ export function ChatWidget({
                 variant="tertiary"
                 label={placementLabel}
                 tooltipPosition="bottom"
+          size={shellSize}
                 disabled={isFull}
               />
             }
@@ -1107,6 +1123,7 @@ export function ChatWidget({
           variant="tertiary"
           label={isFull ? exitFullscreenLabel : enterFullscreenLabel}
           tooltipPosition="bottom"
+          size={shellSize}
           onClick={() => setView(isFull ? 'panel' : 'full')}
         />
       )}
@@ -1116,6 +1133,7 @@ export function ChatWidget({
           variant="tertiary"
           label={closeLabel}
           tooltipPosition="bottom"
+          size={shellSize}
           onClick={() => setOpen(false)}
         />
       )}
@@ -1158,7 +1176,8 @@ export function ChatWidget({
     <ChatRoot
       {...dropProps}
       {...(hasRails ? {} : shellAttrs)}
-      className={`ds-chat-widget ${renderThreads ? 'ds-chat-widget--with-threads' : ''}`}
+      className={`ds-chat-widget ${renderThreads ? 'ds-chat-widget--with-threads' : ''}${shellSize === 'compact' ? ' ds-chat-widget--compact-shell' : ''}`}
+      data-ds-shell-size={shellSize === 'compact' ? 'compact' : undefined}
       data-compact={compact || undefined}
       data-phone={phone || undefined}
       data-widgets={widgetsNode ? widgetsLayout : undefined}
@@ -1213,6 +1232,7 @@ export function ChatWidget({
                   variant="tertiary"
                   label={openThreadsLabel}
                   tooltipPosition="bottom"
+          size={shellSize}
                   aria-controls={builtInThreads ? historyId : undefined}
                   aria-expanded={builtInThreads ? threadsOpen : undefined}
                   onClick={() => setThreadsOpen(true)}
@@ -1405,11 +1425,14 @@ export function ChatWidget({
   /* With a rail on either edge, the widget becomes a row: the history (or,
      narrow, the hamburger-summoned sheet) leading, the agent rail (or,
      narrow, the bottom sheet the header button raises) trailing, the
-     conversation between them. */
+     conversation between them. The size is handed on, so the built-in
+     history rail (an AppSidebar) draws at the chat's density. */
   return (
+    <AppShellSizeProvider size={shellSize}>
     <div
       ref={railsHostRef}
-      className="ds-chat-widget__rails"
+      className={`ds-chat-widget__rails${shellSize === 'compact' ? ' ds-chat-widget--compact-shell' : ''}`}
+      data-ds-shell-size={shellSize === 'compact' ? 'compact' : undefined}
       {...shellAttrs}
       data-artifact-expanded={artifactExpanded || undefined}
       data-artifact-sized={artifactWidth !== null || artifactResizing || undefined}
@@ -1588,5 +1611,6 @@ export function ChatWidget({
         </div>
       )}
     </div>
+    </AppShellSizeProvider>
   );
 }

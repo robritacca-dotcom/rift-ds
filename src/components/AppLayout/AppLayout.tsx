@@ -231,6 +231,8 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
         // An app layout is the floor of the page, never over anything, so
         // it takes no backdrop; the blur is the chat's alone.
         data-ds-shell={layout}
+        // Its size, which sets the flush band's height.
+        data-ds-shell-size={size === 'compact' ? 'compact' : undefined}
         // The recipe's second axis: how wide the content runs, in any mode.
         data-ds-width={width}
       >

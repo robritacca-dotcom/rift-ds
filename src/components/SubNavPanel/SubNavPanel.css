@@ -21,7 +21,9 @@
   width: var(--ds-sub-nav-panel-width, var(--ds-sidebar-panel-width, 240px));
   height: 100%;
   min-height: 0;
-  padding: var(--padding-500) 0;
+  /* The shell band's inset (src/behaviors/shell.css), so the title row sits
+     in the band beside the rail's logo at either size. */
+  padding: var(--ds-shell-bar-inset, var(--padding-500)) 0;
   box-sizing: border-box;
   background-color: var(--color-bg-page-primary);
   color: var(--color-text-primary);
@@ -86,6 +88,10 @@
   /* Wraps rather than truncates: the heading names the section, and a
      clipped name is the one thing the reader cannot recover from. */
   overflow-wrap: anywhere;
+  /* The first line centres on the 24px brand row the header shares with
+     the rail's logo, the bar's controls and a docked chat's title, so the
+     band reads as one line; a heading that wraps grows below it. */
+  padding-block: calc((var(--icon-size-600) - var(--font-paragraph-sm-line-height)) / 2);
 }
 
 .ds-sub-nav-panel__collapse {
@@ -97,9 +103,10 @@
   /* Pulls the 32px hit area back so the 24px glyph sits on the same
      right edge as the rows' badges and chevrons. */
   margin-inline-end: calc(var(--padding-100) * -1);
-  /* Centred on the heading's first line however many lines it wraps to. */
-  margin-top: calc((var(--font-paragraph-sm-line-height) - 32px) / 2);
-  margin-bottom: calc((var(--font-paragraph-sm-line-height) - 32px) / 2);
+  /* Centred on the heading's first line, the 24px brand row, however many
+     lines it wraps to. */
+  margin-top: calc((var(--icon-size-600) - 32px) / 2);
+  margin-bottom: calc((var(--icon-size-600) - 32px) / 2);
   padding: 0;
   flex-shrink: 0;
   border: none;
@@ -415,6 +422,18 @@
 }
 
 .ds-sub-nav-panel--compact .ds-sub-nav-panel__back-icon {
+  --icon-size: var(--icon-size-500);
+}
+
+
+/* The close glyph takes the compact IconButton's 20px icon, as the bar's
+   controls do, still on the rows' trailing edge: the 32px hit area pulls
+   back the 6px either side of the smaller glyph. */
+.ds-sub-nav-panel--compact .ds-sub-nav-panel__collapse {
+  margin-inline-end: calc(var(--padding-150) * -1);
+}
+
+.ds-sub-nav-panel--compact .ds-sub-nav-panel__collapse .material-symbols-rounded {
   --icon-size: var(--icon-size-500);
 }
 

@@ -8,10 +8,12 @@ export type AppShellSize = 'default' | 'compact';
 const AppShellSizeContext = createContext<AppShellSize | null>(null);
 
 /**
- * Carries one size to the chrome of an app shell, so the rail and the bar
- * above the page are always drawn at the same density. AppLayout provides
- * it from its own `size`; AppSidebar and AppToolbar read it when they are
- * given no `size` of their own, which wins.
+ * Carries one size to the chrome of an app shell, so the rail, its side
+ * panel, the bar above the page and a chat docked beside it are always
+ * drawn at the same density. AppLayout provides it from its own `size`;
+ * an app that composes AppSidebar, AppToolbar and ChatWidget itself mounts
+ * it around them. Each reads it when it is given no `size` of its own,
+ * which wins.
  */
 export function AppShellSizeProvider({ size, children }: { size: AppShellSize; children?: React.ReactNode }) {
   return <AppShellSizeContext.Provider value={size}>{children}</AppShellSizeContext.Provider>;

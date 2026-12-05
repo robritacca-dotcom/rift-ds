@@ -83,6 +83,28 @@ export const Compact: Story = {
   args: { size: 'compact', primaryAction: { label: 'Move money', icon: 'swap_horiz' } },
 };
 
+/** `loading`: each control a placeholder of its size, folding as the control would, with one status naming the wait. */
+export const Loading: Story = {
+  args: { loading: true, primaryAction: { label: 'Move money', icon: 'swap_horiz' } },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole('group', { name: 'App toolbar' })).toHaveAttribute('aria-busy', 'true');
+    await expect(canvas.getByRole('status')).toHaveTextContent('Loading');
+    // No control is live while it loads.
+    await expect(canvas.queryAllByRole('button')).toHaveLength(0);
+    const shape = canvasElement.querySelector<HTMLElement>('.ds-app-toolbar__control .ds-app-toolbar__skeleton--icon');
+    await expect(Math.round(shape!.getBoundingClientRect().height)).toBe(40);
+  },
+};
+
+/** Compact and loading: the placeholders on the 32px step. */
+export const LoadingCompact: Story = {
+  args: { loading: true, size: 'compact' },
+  play: async ({ canvasElement }) => {
+    const shape = canvasElement.querySelector<HTMLElement>('.ds-app-toolbar__control .ds-app-toolbar__skeleton--icon');
+    await expect(Math.round(shape!.getBoundingClientRect().height)).toBe(32);
+  },
+};
+
 /** `searchGlass` frosts the search, for a bar riding over a map or a shader. */
 export const SearchGlass: Story = {
   args: { searchGlass: true },

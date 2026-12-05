@@ -10,6 +10,8 @@
 @layer rift.components {
 
 .ds-entity-switcher {
+  /* The trigger's mark: 32px, or 24px at the compact size. */
+  --ds-entity-switcher-mark: var(--icon-size-800);
   display: flex;
   width: 100%;
   min-width: 0;
@@ -95,7 +97,7 @@
      (AppSidebar's panel mode sets the hook), less half of what the larger
      mark adds. The padding moves with the rail's sweep. */
   padding-inline-start: calc(
-    var(--ds-entity-switcher-rail-inset, var(--padding-200)) - (var(--icon-size-800) - var(--icon-size-600)) / 2
+    var(--ds-entity-switcher-rail-inset, var(--padding-200)) - (var(--ds-entity-switcher-mark) - var(--icon-size-600)) / 2
   );
 }
 
@@ -104,6 +106,19 @@
 :where([data-expanded='false']) .ds-entity-switcher:not(.ds-entity-switcher--expanded) .ds-entity-switcher__trigger .ds-entity-switcher__text,
 :where([data-expanded='false']) .ds-entity-switcher:not(.ds-entity-switcher--expanded) .ds-entity-switcher__chevron {
   opacity: 0;
+}
+
+/* The mark's tooltip names the selection only where the mark stands
+   alone: collapsed, by the prop or by a host rail, and never over the open
+   panel. */
+.ds-entity-switcher__mark-tip {
+  flex-shrink: 0;
+}
+
+.ds-entity-switcher:not(.ds-entity-switcher--collapsed):not(:where([data-expanded='false']) .ds-entity-switcher) .ds-entity-switcher__mark-tip .ds-tooltip__panel,
+.ds-entity-switcher--expanded .ds-entity-switcher__mark-tip .ds-tooltip__panel,
+.ds-entity-switcher__trigger[aria-expanded='true'] .ds-entity-switcher__mark-tip .ds-tooltip__panel {
+  display: none;
 }
 
 /* Collapsed, the mark's own tile carries hover and the focus ring. */
@@ -137,11 +152,14 @@
    ============================================ */
 
 .ds-entity-switcher__mark {
+  /* The tile's side: 24px in the panel's rows, the trigger's own size on
+     the trigger (--large). The initials are drawn from it. */
+  --ds-entity-switcher-mark-side: var(--icon-size-600);
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: var(--icon-size-600);
-  height: var(--icon-size-600);
+  width: var(--ds-entity-switcher-mark-side);
+  height: var(--ds-entity-switcher-mark-side);
   overflow: hidden;
   /* The shared mark hook: a container's `roundMarks` rounds it. */
   border-radius: var(--ds-mark-radius, var(--radius-200));
@@ -182,8 +200,28 @@
 }
 
 .ds-entity-switcher__mark--large {
-  width: var(--icon-size-800);
-  height: var(--icon-size-800);
+  --ds-entity-switcher-mark-side: var(--ds-entity-switcher-mark);
+}
+
+/* Compact, the shell's density. The trigger is one line: the mark at the
+   compact rail's avatar size beside the name alone, a 40px card over the
+   32px rows (the description stays in the panel). The panel's rows take
+   a step less block padding and the list
+   counts compact rows before it scrolls. */
+.ds-entity-switcher--compact {
+  --ds-entity-switcher-mark: var(--icon-size-600);
+}
+
+.ds-entity-switcher--compact .ds-entity-switcher__trigger .ds-entity-switcher__description {
+  display: none;
+}
+
+.ds-entity-switcher--compact .ds-entity-switcher__row {
+  padding-block: var(--padding-100);
+}
+
+.ds-entity-switcher--compact .ds-entity-switcher__list {
+  max-height: calc(var(--control-height-compact) * 9);
 }
 
 .ds-entity-switcher__mark-image {
@@ -214,9 +252,17 @@
 
 .ds-entity-switcher__mark-initials {
   font-family: var(--font-caption-family);
-  font-size: var(--font-caption-size);
+  /* Sized to the tile, as Avatar's initials are (12px in 32px): two wide
+     letters keep their margin in a 24px tile, and a type-scale lever can
+     never overflow them. */
+  font-size: calc(var(--ds-entity-switcher-mark-side) * 3 / 8); /* ds-allow(typography): initials are sized to the fixed mark box, not the type ladder, as Avatar's are */
   font-weight: var(--font-paragraph-sm-emphasis-weight);
   line-height: 1;
+  /* Initials are capitals: trimmed to the cap height, the letters
+     themselves centre in the tile, whatever room a theme's face gives its
+     ascenders and descenders (SourceChip's rule). A browser without
+     text-box keeps the line-box centring. */
+  text-box: trim-both cap alphabetic;
 }
 
 /* ============================================

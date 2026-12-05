@@ -105,6 +105,13 @@ const SUBPATHS = [
   // second time. Consumers need it for exactly that, so it is published;
   // design.md's Components intro owns the contract.
   { key: './behaviors/VisuallyHidden', srcJs: './src/behaviors/VisuallyHidden.tsx', dist: './behaviors/VisuallyHidden' },
+  // The app shell's density: AppShellSizeProvider hands one size to every
+  // piece of shell chrome under it (AppSidebar, SubNavPanel, AppToolbar,
+  // ChatWidget), so the rail, the bar and a docked chat are never at two
+  // densities. AppLayout mounts it from its own `size`; an app that
+  // composes the parts itself mounts it, so it is published; design.md's
+  // AppLayout / AppSidebar spec owns the contract.
+  { key: './behaviors/AppShellSize', srcJs: './src/behaviors/AppShellSize.tsx', dist: './behaviors/AppShellSize' },
   // The chat widget: the composed chat as one installable thing, in five
   // subpaths so the main barrel never pulls a peer a consumer did not ask
   // for. `./chat` needs react-markdown and remark-gfm, `./chat/server` the

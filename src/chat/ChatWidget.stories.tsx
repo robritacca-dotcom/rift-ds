@@ -728,6 +728,41 @@ export const InsetShell: Story = {
   },
 };
 
+/** The compact shell density: the header's controls at 32px, the history rail's rows with them, and in flush the controls centred on the rail's logo row. */
+export const CompactShell: Story = {
+  args: {
+    layout: 'flush',
+    size: 'compact',
+    threads: true,
+    threadsProps: { defaultExpanded: true, profile: { name: 'Jordan Reyes', meta: 'jordan@acme.example' } },
+  },
+  render: (args) => (
+    <ChatProvider
+      transport={createDemoTransport(FAST)}
+      renderers={DEMO_RENDERERS}
+      followups={false}
+      feedback={false}
+      threads={DEMO_THREADS}
+    >
+      <OpenOnMount>
+        <Stage width={1100} height={760}>
+          <ChatWidget {...args} agent={{ tabs: demoAgentTabs(args.title ?? 'Assistant') }} />
+        </Stage>
+      </OpenOnMount>
+    </ChatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const toggle = await within(canvasElement).findByRole('button', { name: 'Show the agent panel' });
+    expect(toggle.getBoundingClientRect().height).toBe(32);
+    const rails = canvasElement.querySelector('.ds-chat-widget__rails') as HTMLElement;
+    expect(rails.querySelector('.ds-app-sidebar--compact')).not.toBeNull();
+    // The controls centre on the history rail's logo row.
+    const logo = rails.querySelector('.ds-app-sidebar__logo')!.getBoundingClientRect();
+    const box = toggle.getBoundingClientRect();
+    expect(Math.abs(box.top + box.height / 2 - (logo.top + logo.height / 2))).toBeLessThan(0.5);
+  },
+};
+
 /** The artifact panel: a reply that makes something opens it beside the conversation, and the header toggle closes and reopens it. */
 export const Artifacts: Story = {
   args: { artifacts: true },

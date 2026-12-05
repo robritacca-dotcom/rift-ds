@@ -639,6 +639,32 @@ export const Compact: Story = {
   },
 };
 
+/** `loading`: the rows as placeholders in their own seats, so the rail is its final width and nothing moves when the rows arrive. */
+export const Loading: Story = {
+  args: { defaultExpanded: true, subNav: 'accordion', loading: true },
+  play: async ({ canvas, canvasElement }) => {
+    const rail = canvasElement.querySelector<HTMLElement>('nav.ds-app-sidebar')!;
+    await expect(rail).toHaveAttribute('aria-busy', 'true');
+    await expect(canvas.getAllByRole('status', { name: 'Loading' })).toHaveLength(1);
+    const row = canvasElement.querySelector<HTMLElement>('.ds-app-sidebar__btn--skeleton')!;
+    await expect(Math.round(row.getBoundingClientRect().height)).toBe(40);
+    await waitFor(() => expect(Math.round(rail.getBoundingClientRect().width)).toBe(280));
+  },
+};
+
+/** Compact and loading: the placeholders on the compact rail, 32px rows and 20px dots. */
+export const LoadingCompact: Story = {
+  args: { defaultExpanded: true, subNav: 'accordion', size: 'compact', loading: true },
+  play: async ({ canvasElement }) => {
+    const row = canvasElement.querySelector<HTMLElement>('.ds-app-sidebar__btn--skeleton')!;
+    await expect(Math.round(row.getBoundingClientRect().height)).toBe(32);
+    const dot = row.querySelector<HTMLElement>('.ds-skeleton')!;
+    await expect(Math.round(dot.getBoundingClientRect().width)).toBe(20);
+    const rail = canvasElement.querySelector<HTMLElement>('nav.ds-app-sidebar')!;
+    await waitFor(() => expect(Math.round(rail.getBoundingClientRect().width)).toBe(240));
+  },
+};
+
 /** Compact, collapsed: the 56px rail, the hover pill a circle on its axis. */
 export const CompactCollapsed: Story = {
   args: { defaultExpanded: false, subNav: 'accordion', size: 'compact', activeKey: 'dashboard' },

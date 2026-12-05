@@ -162,6 +162,12 @@ const CHARS_PER_TOKEN = 2.85;
  * block (its catalogue line and its sentence in design.md's Blocks rule)
  * took it about 160 tokens over from 99 tokens of headroom. Releases is
  * still the section to condense before the next raise.
+ *
+ * Condensed rather than raised on 2026-12-05, by the owner's call, when the
+ * 1.45.0 entry took it about 350 tokens over: the Releases section keeps the
+ * full text of the RECENT_RELEASES newest entries and only the version,
+ * date and title of the rest (the /releases page still prints every word).
+ * The budget stays where it was, so the freed room is headroom.
  */
 const TOKEN_BUDGET = 173_000;
 
@@ -1473,11 +1479,22 @@ Repeatable procedures the agents follow when working on this project, grouped by
 ${groups.join('\n\n')}`;
 }
 
+/** How many of the newest releases the corpus carries in full; older ones keep their version, date and title. */
+const RECENT_RELEASES = 12;
+
 function sectionReleases() {
   const data = JSON.parse(read(join(repoRoot, 'website', 'src', 'data', 'release-log.json')));
-  const entries = data.releases
+  const recent = data.releases
+    .slice(0, RECENT_RELEASES)
     .map((e) => `### ${e.version} — ${e.title} (${e.date})\n\n${e.body.join('\n\n')}`)
     .join('\n\n');
+  const older = data.releases
+    .slice(RECENT_RELEASES)
+    .map((e) => `- ${e.version} — ${e.title} (${e.date})`)
+    .join('\n');
+  const entries = older
+    ? `${recent}\n\n### Earlier releases\n\nThe full notes for these are at /releases.\n\n${older}`
+    : recent;
 
   const earlier = data.predecessorReleases
     .map((e) => `- ${e.version} (${e.date})${e.summary ? `: ${e.summary}` : ''}`)

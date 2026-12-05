@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.45.0",
+      "date": "2026-12-05",
+      "title": "An arrangeable chat welcome, and a compact app shell",
+      "body": [
+        "ChatWidget’s welcome heading is now set piece by piece: `welcomeLogo` puts a mark over it, `showGreeting` turns the time of day off, a function `tagline` makes the greeting the title, `welcomeDescription` adds a paragraph and `welcomeAlign` centres it. The heading is its own part, `ChatWelcome`. `startersLayout=\"list\"` gathers the starters into one panel of rows, numbered with `startersNumbered`, and PromptSuggestions’ `listRows=\"stacked\"` sets a row’s label over its description.",
+        "While `context` is set, each message keeps the context it was sent with, and `createChatHandler`’s new `messageContext` writes it before that message, so an earlier question keeps its subject; `createFollowupsHandler`’s `focus` keeps the follow-ups on a highlight still held. If you set `context`, requests carry a little more, and `selectionLines` now writes a few more lines. AppLayout’s `size=\"compact\"` draws the whole shell at 32px, and AppSidebar and AppToolbar take `loading` for skeletons in their own boxes."
+      ]
+    },
+    {
       "version": "1.44.0",
       "date": "2026-12-04",
       "title": "A flush app bar, and a docs index block",

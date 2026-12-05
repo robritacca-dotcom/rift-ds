@@ -1,7 +1,7 @@
 /**
  * A visitor's pick of one value from a fixed set, kept in localStorage so it
  * follows them between pages and survives a reload: the one way the site
- * remembers a layout choice (the templates' shell mode and width, the chat
+ * remembers a layout choice (the templates' shell mode, width and density, the chat
  * home's backdrop, the site frame's dock and contained size). Same-tab
  * changes reach every reader through a window event named for the group of
  * choices; other tabs through the storage event. Read through

@@ -3,6 +3,7 @@
    Collapsed: 80px labelled rail (panel mode, the
    default) or 64px icon rail (accordion mode)
    Expanded: 280px with labels, profile
+   Compact: 56px collapsed, 240px expanded
    ============================================ */
 
 @layer rift.tokens, rift.preset, rift.components;

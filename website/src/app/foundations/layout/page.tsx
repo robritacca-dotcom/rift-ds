@@ -334,6 +334,9 @@ export default function LayoutPage() {
           rows={appShellHosts.map((h) => ({ id: h.id, cells: { host: <code className={styles.query}>{h.host}</code>, how: h.how } }))}
           bordered
         />
+        <p className={styles.groupNote}>
+          Density is a second axis, apart from the mode: every shell draws its chrome at the default size, rows and controls 40px tall, or compact, 32px on a narrower rail, with a shorter band in flush. One setting reaches the whole shell, the rail, its side panel, the switcher in it, the toolbar and a docked chat, through AppLayout&apos;s <code className={styles.query}>size</code> or an <code className={styles.query}>AppShellSizeProvider</code> around a shell composed from the parts, so no piece of the chrome is at a second density. The templates keep the visitor&apos;s pick beside the mode and the width, and open at all three from their first frame.
+        </p>
       </section>
 
       <section className={styles.group}>

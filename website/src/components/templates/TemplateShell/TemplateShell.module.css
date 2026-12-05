@@ -1,7 +1,8 @@
 /* The app-shell template family's shell (TemplateShell.tsx owns the
    contract). Every colour, space and radius is a semantic token; the raw
    values are the rail's own widths (AppSidebar's constants: 64px collapsed,
-   80px collapsed in panel mode, 280px expanded, 240px side panel) and the
+   80px collapsed in panel mode, 280px expanded, 240px side panel, and at
+   compact 240px expanded and a 200px side panel) and the
    breakpoints, which pages own everywhere else on the site. */
 
 .shell {

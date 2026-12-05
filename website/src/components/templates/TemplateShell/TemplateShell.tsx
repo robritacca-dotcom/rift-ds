@@ -38,6 +38,13 @@
  * unless a `layout` is passed. The assistant reads it from this shell's
  * context, so it never has to be wired twice. In the app frame (a template
  * hosted as a phone screen) the rail gives way to the frame's tab bar.
+ *
+ * One density, the visitor's stored pick, reaches the rail, its panel, the
+ * switcher, the bar and the assistant through AppShellSizeProvider. Until
+ * the screen hydrates, the shell draws the rail and the bar as `loading`
+ * placeholders at both densities, the root layout's pre-paint mark picks
+ * the stored one, and pendingLayoutScript applies the stored layout and
+ * width, so a screen opens as the visitor left it from its first frame.
  */
 
 import React from "react";
@@ -100,10 +107,12 @@ if(${JSON.stringify(TEMPLATE_WIDTHS.map((option) => option.value))}.indexOf(w)!=
 }
 
 export interface TemplateShellProps {
-  /** The rail's own props; the shell sets its layout, sub-nav mode, expanded state and both footer forms. */
+  /** The rail's own props; the shell sets its layout, size, loading state, sub-nav mode, expanded state and both footer forms. */
   sidebar: Omit<
     AppSidebarProps,
     | "layout"
+    | "size"
+    | "loading"
     | "floating"
     | "subNav"
     | "defaultPanelOpen"

@@ -53,9 +53,10 @@ export const TEMPLATE_WIDTHS: readonly { value: TemplateWidth; label: string; ic
 export const DEFAULT_TEMPLATE_WIDTH: TemplateWidth = "contained";
 
 /**
- * How dense a template's chrome is, the size AppSidebar, its side panel and
- * AppToolbar take: `default` draws rows and controls at 40px, `compact` at
- * 32px on a narrower rail with no labels under the collapsed icons.
+ * How dense a template's chrome is, the size the rail, its side panel, the
+ * entity switcher, the bar and the docked assistant take: `default` draws
+ * rows and controls at 40px, `compact` at 32px on a narrower rail with no
+ * labels under the collapsed icons.
  */
 export type TemplateDensity = "default" | "compact";
 

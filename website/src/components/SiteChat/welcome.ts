@@ -31,18 +31,22 @@ export interface SiteWelcome {
   startersNumbered: boolean;
 }
 
+/* Chosen in the Welcome lab (2026-12-05): the mark over the column, the
+   time-of-day greeting as the title, one question under it, all centred,
+   and the starters as a numbered list. */
 export const SITE_WELCOME: SiteWelcome = {
-  align: "start",
-  logo: false,
-  greeting: true,
-  tagline: "text",
-  /* The last pair is tied: "AI" alone on a line is a widow at the docked
+  align: "center",
+  logo: true,
+  greeting: false,
+  tagline: "greeting",
+  /* Unused while the tagline is the greeting; kept for the lab's Text pick.
+     The last pair is tied: "AI" alone on a line is a widow at the docked
      panel's width. */
   taglineText: "Ask about the system, the tokens, design, or AI",
-  description: "",
-  starters: "stack",
+  description: "What are you building?",
+  starters: "list",
   startersTitle: "",
-  startersNumbered: false,
+  startersNumbered: true,
 };
 
 export const WELCOME_LAB_KEY = "rift-chat-welcome-lab";

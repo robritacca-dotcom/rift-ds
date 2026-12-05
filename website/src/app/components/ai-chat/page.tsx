@@ -469,6 +469,42 @@ export default function AiChatPage() {
         </div>
       </section>
 
+      <section id="welcome-heading" className={`${styles.section} animate-in animate-delay-3`}>
+        <SectionTitle title="Welcome heading" />
+        <p className={styles.sectionNote}>
+          The heading over the composer is set piece by piece. <code>welcomeLogo</code> puts a
+          mark over it, <code>showGreeting</code> turns the time of day off, an empty{" "}
+          <code>tagline</code> drops the large line and a function <code>tagline</code> is handed
+          the greeting to write it, <code>welcomeDescription</code> adds a paragraph under it,
+          and <code>welcomeAlign</code> centres the column over the composer. The starters can
+          leave their chips for one panel of rows with <code>startersLayout=&quot;list&quot;</code>,
+          numbered with <code>startersNumbered</code>, stacked with <code>startersRows</code> and
+          titled with <code>startersTitle</code>; they load in the same skeleton beat either way.
+          The heading is its own part, <code>ChatWelcome</code>, for a host that draws its own
+          empty state. Here a mark, the greeting as the title, a question under it and the
+          starters as a numbered list, all centred.
+        </p>
+        <ChatStage
+          key={`welcome-heading-${viewport}`}
+          phone={phone}
+          height={stageHeight}
+          widget={{
+            compact: true,
+            welcomeAlign: "center",
+            welcomeLogo: (
+              <span className="material-symbols-rounded" aria-hidden="true">
+                auto_awesome
+              </span>
+            ),
+            showGreeting: false,
+            tagline: (greeting: string) => greeting,
+            welcomeDescription: "What are you building?",
+            startersLayout: "list",
+            startersNumbered: true,
+          }}
+        />
+      </section>
+
       <section id="context" className={`${styles.section} animate-in animate-delay-3`}>
         <SectionTitle title="Context" />
         <p className={styles.sectionNote}>

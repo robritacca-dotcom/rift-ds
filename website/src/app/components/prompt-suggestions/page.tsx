@@ -199,6 +199,21 @@ export default function PromptSuggestionsPage() {
             { id: "table", label: "Lay out a data table", description: "Sorting, selection and empty states" },
           ]}
         />
+        <p className={styles.demoText}>
+          Stacked, each label sits over its description on every width,
+          for longer descriptions or a calmer list. Without a title, an
+          accessible name stands in for it.
+        </p>
+        <PromptSuggestions
+          layout="list"
+          listRows="stacked"
+          aria-label="Examples"
+          suggestions={[
+            { id: "page", label: "Build a settings page", description: "Form, sections and a save bar" },
+            { id: "theme", label: "Make a theme", description: "From a colour or a DESIGN.md" },
+            { id: "table", label: "Lay out a data table", description: "Sorting, selection and empty states" },
+          ]}
+        />
       </section>
 
       {/* Cards */}

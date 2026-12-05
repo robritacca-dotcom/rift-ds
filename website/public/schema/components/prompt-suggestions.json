@@ -57,6 +57,18 @@
           "default": false
         },
         {
+          "name": "listRows",
+          "type": "\"inline\" | \"stacked\"",
+          "typeKind": "enum",
+          "values": [
+            "inline",
+            "stacked"
+          ],
+          "required": false,
+          "description": "How a `list` row lays out its words. `inline` (the default) sets the\ndescription beside the label on one line, dropping it under the label\nonly where the row runs out of room; `stacked` always sets the label\nover its description, for longer descriptions or a calmer list. Other\nlayouts ignore it.",
+          "default": "inline"
+        },
+        {
           "name": "title",
           "type": "string",
           "typeKind": "primitive",

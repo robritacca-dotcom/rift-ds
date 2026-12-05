@@ -241,6 +241,28 @@ export const List: Story = {
   },
 };
 
+/** Stacked list rows: `listRows="stacked"` sets each label over its description on every width, and without a `title` the list is named by `aria-label`. */
+export const ListStacked: Story = {
+  args: {
+    layout: 'list',
+    listRows: 'stacked',
+    numbered: true,
+    'aria-label': 'Examples',
+    onValueChange: fn(),
+    suggestions: [
+      { id: 'quarter', label: 'Sum up the quarter', description: 'Revenue against plan' },
+      { id: 'invoices', label: 'Chase what is owed', description: 'Overdue invoices and who to nudge' },
+      { id: 'hiring', label: 'Plan the next hire', description: 'Budget, role and timing' },
+    ],
+  },
+  play: async ({ canvas }) => {
+    const list = canvas.getByRole('list', { name: 'Examples' });
+    await expect(list).toHaveClass('ds-prompt-suggestions--stacked-rows');
+    const text = list.querySelector('.ds-prompt-suggestions__text');
+    await expect(text && getComputedStyle(text).flexDirection).toBe('column');
+  },
+};
+
 /** The list at a small phone's width: a description that does not fit beside its label drops to its own line, never cut. */
 export const ListNarrow: Story = {
   args: { ...List.args, onValueChange: undefined },

@@ -56,6 +56,14 @@ type PromptSuggestionsOwnProps = {
    */
   numbered?: boolean;
   /**
+   * How a `list` row lays out its words. `inline` (the default) sets the
+   * description beside the label on one line, dropping it under the label
+   * only where the row runs out of room; `stacked` always sets the label
+   * over its description, for longer descriptions or a calmer list. Other
+   * layouts ignore it.
+   */
+  listRows?: 'inline' | 'stacked';
+  /**
    * A short line over the suggestions, such as "Start from an example". It
    * names the list for assistive technology in place of `aria-label`. Set,
    * the title and the list are wrapped in a group, which becomes the root:
@@ -132,6 +140,7 @@ export const PromptSuggestions = React.forwardRef<HTMLDivElement, PromptSuggesti
       onValueChange,
       layout,
       numbered = false,
+      listRows = 'inline',
       title,
       shortcutLabel = 'Pick a suggestion',
       wrap = false,
@@ -224,6 +233,7 @@ export const PromptSuggestions = React.forwardRef<HTMLDivElement, PromptSuggesti
       baseClass,
       `${baseClass}--${size}`,
       `${baseClass}--${arrangement}`,
+      arrangement === 'list' && listRows === 'stacked' ? `${baseClass}--stacked-rows` : '',
       chosenId ? `${baseClass}--choosing` : '',
       kept ? `${baseClass}--kept` : '',
       entrance ? '' : `${baseClass}--still`,

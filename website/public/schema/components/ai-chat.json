@@ -73,7 +73,7 @@
             "inset"
           ],
           "required": false,
-          "description": "Seat the widget as a page in one of AppLayout's three shell modes, for a\nhost where the chat is the page (a chat home), not a panel over one.\n`flush` runs the history rail on the shell colour behind a hairline\nbeside the conversation; `floating` lifts the rail into a card on the shell colour;\n`inset` runs the rail flush and seats the conversation\nand each trailing panel in raised surfaces. Left out, the widget draws\nno shell and takes its host's ground, as a docked or floating panel\ndoes. Under the inline rail's 720px threshold floating and inset lay\nout flush on the solid backdrop, and below the mobile breakpoint every\nmode gives way to the plain full-screen chat.",
+          "description": "Seat the widget as a page in one of AppLayout's shell modes, for a host\nwhere the chat is the page: `flush` (the rail on the shell colour),\n`floating` (the rail in a card) or `inset` (the conversation and panels\nraised). Left out, it draws no shell, as a panel does. Narrow hosts fall\nback to flush, and phones to the plain full-screen chat.",
           "typeRefs": [
             "ChatLayout"
           ]
@@ -87,7 +87,7 @@
             "solid"
           ],
           "required": false,
-          "description": "What the flush layout lies on, a chat's own lever: blur says the chat\nrests above something, solid that it is the floor of its own page.\n`blur` (the default, the site chat's takeover look) lays the glass and a\nstrong blur over whatever is behind the widget, the history rail and the\nconversation clear on it; `solid` sets the rail on the shell colour\nbeside a crisp conversation. App layouts and templates are always the\nfloor, so they have no backdrop. Ignored without `layout`, and by the\nother modes.",
+          "description": "What the flush layout lies on: `blur` (the default) frosts whatever is\nbehind the widget, for a chat resting above something; `solid` sets the\nrail on the shell colour, for a chat that is its own page. Ignored\nwithout `layout`, and by the other modes.",
           "default": "blur",
           "typeRefs": [
             "ChatBackdrop"
@@ -158,7 +158,7 @@
           "type": "string | ((greeting: string) => string)",
           "typeKind": "other",
           "required": false,
-          "description": "The welcome screen's large line under the greeting. An empty string leaves the line out. A function is handed the time-of-day greeting and returns the line, so the greeting can be the large line (`(greeting) => greeting`) or part of it; pair it with `showGreeting={false}` so the greeting is not said twice.",
+          "description": "The welcome screen's large line, ChatWelcome's `tagline`: a string (empty leaves it out) or a function of the greeting. Defaults to \"How can I help you today?\".",
           "default": "How can I help you today?"
         },
         {
@@ -166,7 +166,7 @@
           "type": "boolean",
           "typeKind": "primitive",
           "required": false,
-          "description": "Show the time-of-day greeting over the tagline on the welcome screen. On by default.",
+          "description": "Show the welcome screen's time-of-day greeting. On by default.",
           "default": true
         },
         {
@@ -174,7 +174,7 @@
           "type": "string | ReactNode | null",
           "typeKind": "other",
           "required": false,
-          "description": "A mark over the welcome screen's greeting: an image src, or a node drawn as given, such as an inline SVG that reads the theme's tokens. Null (the default) shows none.",
+          "description": "A mark over the welcome heading, ChatWelcome's `logo`. None by default.",
           "default": null
         },
         {
@@ -182,7 +182,7 @@
           "type": "ReactNode",
           "typeKind": "reference",
           "required": false,
-          "description": "A paragraph under the tagline on the welcome screen, in the body face: what the assistant can do, in a sentence or two. None by default."
+          "description": "A paragraph under the welcome tagline, ChatWelcome's `description`. None by default."
         },
         {
           "name": "welcomeAlign",
@@ -193,7 +193,7 @@
             "start"
           ],
           "required": false,
-          "description": "How the welcome screen's mark, greeting, tagline and paragraph align: `start` (the default) holds them to the composer's leading edge, `center` centres them over it.",
+          "description": "The welcome heading's alignment over the composer, ChatWelcome's `align`.",
           "default": "start"
         },
         {
@@ -208,34 +208,22 @@
         },
         {
           "name": "startersLayout",
-          "type": "\"list\" | \"chips\"",
+          "type": "\"list\" | \"stack\"",
           "typeKind": "enum",
           "values": [
-            "chips",
-            "list"
+            "list",
+            "stack"
           ],
           "required": false,
-          "description": "How the starters are laid out: `chips` (the default) stacks them as pills; `list` gathers them into one panel of full-width rows, PromptSuggestions' list layout. Both stage the same reveal.",
-          "default": "chips"
-        },
-        {
-          "name": "startersRows",
-          "type": "\"inline\" | \"stacked\"",
-          "typeKind": "enum",
-          "values": [
-            "inline",
-            "stacked"
-          ],
-          "required": false,
-          "description": "A `list` of starters' rows: `inline` (the default) keeps each on one line, `stacked` sets a label over its description. Pre-written starters carry no description, so the two differ only when a host's set does.",
-          "default": "inline"
+          "description": "The starters' PromptSuggestions layout: `stack` (the default) or `list`. Both stage the same reveal.",
+          "default": "stack"
         },
         {
           "name": "startersNumbered",
           "type": "boolean",
           "typeKind": "primitive",
           "required": false,
-          "description": "Number a `list` of starters 1 to 9, each row ending in its digit as a keycap that picks it from anywhere outside a text field. Off by default.",
+          "description": "Number a `list` of starters, as PromptSuggestions' `numbered`. Off by default.",
           "default": false
         },
         {
@@ -243,7 +231,7 @@
           "type": "string",
           "typeKind": "primitive",
           "required": false,
-          "description": "A quiet line over a `list` of starters, such as \"Start from an example\", which names the list in place of `startersLabel`. None by default; chips take no title."
+          "description": "A title over a `list` of starters, as PromptSuggestions' `title`; it names the list in place of `startersLabel`."
         },
         {
           "name": "startersKey",
@@ -403,7 +391,7 @@
           "type": "boolean",
           "typeKind": "primitive",
           "required": false,
-          "description": "Seat the artifact panel: a reply that carries an artifact draws a tile in the thread, and the tile (or the header's artifact button) opens the artifact beside the conversation on a wide host and as a bottom sheet on a narrow one. The trailing seat holds one panel at a time, so an open artifact stands in for the agent pane. The panel's expand toggle gives it the conversation's room, never the history's: the history rail keeps its place, and Escape steps back. Off, none of it exists: no header button, no tile, no panel.",
+          "description": "Seat the artifact panel: a reply's artifact draws a tile that opens it beside the conversation (a bottom sheet on a narrow host), in the trailing seat the agent pane shares. Off, there is no button, tile or panel.",
           "default": false
         },
         {
@@ -529,7 +517,7 @@
             "scroll"
           ],
           "required": false,
-          "description": "How the widget slot takes its room. `fit` keeps the welcome screen to\none viewport: the composer holds dead centre as it does over the\nstarters, the widgets hanging below it, and rides up only when they\nneed more than half the room; widgets taller than the whole widget\nscroll with the welcome rather than being cut off. `scroll` turns the welcome screen into a page: the\ngreeting and composer take the opening of the viewport, the widgets\nrun on below the fold, and the whole welcome scrolls as one.",
+          "description": "How the widget slot takes its room: `fit` keeps the welcome to one\nviewport, the composer centred and the widgets below it (scrolling if\ntaller than the widget); `scroll` makes the welcome a page whose\nwidgets run on below the fold.",
           "default": "fit"
         },
         {
@@ -754,7 +742,7 @@
           "type": "Pick<ComposerProps, \"aria-label\" | \"attachmentTileLabels\" | \"attachLabel\" | \"dropLabel\" | \"filesLabel\" | \"formatFileAnnouncement\" | \"formatMentionAnnouncement\" | \"stopLabel\">",
           "typeKind": "reference",
           "required": false,
-          "description": "The composer's words, over Composer's English defaults: the attach button (\"Attach files\"), the drop overlay on the shell (\"Drop files to attach\"), the queued files' list (\"Attachments\") and their tiles (`attachmentTileLabels`), the stop button (\"Stop generating\"), the text field's name (\"Message\"), and the sentences announced when files or mention matches change. The send button's name is `sendLabel`.",
+          "description": "The composer's words, over Composer's English defaults (its `*Label` props, `attachmentTileLabels` included). The send button's name is `sendLabel`.",
           "typeRefs": [
             "ComposerProps"
           ]
@@ -1371,6 +1359,64 @@
             "ThreadTabStatus",
             "ThreadTabsProps"
           ]
+        }
+      ]
+    },
+    {
+      "component": "ChatWelcome",
+      "props": [
+        {
+          "name": "logo",
+          "type": "string | ReactNode | null",
+          "typeKind": "other",
+          "required": false,
+          "description": "A mark over the greeting: an image src, or a node drawn as given, such as an inline SVG that reads the theme's tokens. Null (the default) shows none.",
+          "default": null
+        },
+        {
+          "name": "showGreeting",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Show the time-of-day greeting over the tagline. On by default.",
+          "default": true
+        },
+        {
+          "name": "greetings",
+          "type": "Partial<GreetingCopy>",
+          "typeKind": "reference",
+          "required": false,
+          "description": "The greeting for each part of the visitor's day; a key left out keeps its English. Defaults to \"Good morning\", \"Good afternoon\" and \"Good evening\".",
+          "typeRefs": [
+            "GreetingCopy"
+          ]
+        },
+        {
+          "name": "tagline",
+          "type": "string | ((greeting: string) => string)",
+          "typeKind": "other",
+          "required": false,
+          "description": "The large line under the greeting. An empty string leaves the line out. A function is handed the time-of-day greeting and returns the line, so the greeting can be the large line (`(greeting) => greeting`) or part of it; pair it with `showGreeting={false}` so the greeting is not said twice. Defaults to \"How can I help you today?\".",
+          "default": "How can I help you today?"
+        },
+        {
+          "name": "description",
+          "type": "ReactNode",
+          "typeKind": "reference",
+          "required": false,
+          "description": "A paragraph under the tagline, in the body face: what the assistant can do, in a sentence or two. None by default."
+        },
+        {
+          "name": "align",
+          "type": "\"center\" | \"start\"",
+          "typeKind": "enum",
+          "values": [
+            "center",
+            "start"
+          ],
+          "required": false,
+          "description": "How the mark, greeting, tagline and paragraph align: `start` (the default) holds them to the leading edge, `center` centres them.",
+          "default": "start"
         }
       ]
     },

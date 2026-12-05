@@ -68,7 +68,7 @@ const RESPONSE_BUDGET = 40_000;
  * them still has to fit when fetched alone.
  */
 const RESPONSE_SANCTIONED = new Map([
-  ['ChatWidget', 'eight exports and their types; an agent fetches the one it is building with the export argument'],
+  ['ChatWidget', 'several exports and their types; an agent fetches the one it is building with the export argument'],
   ['DataTable', 'one export whose own props and the types they need (columns, labels, filters, views) are the contract; nothing in it is another component\'s'],
 ]);
 

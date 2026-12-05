@@ -69,6 +69,7 @@
         "ChatLauncher",
         "ChatThreads",
         "ChatTabs",
+        "ChatWelcome",
         "ChatAgentPane",
         "ChatArtifactPane",
         "ChatArtifactCard"

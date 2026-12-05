@@ -408,6 +408,30 @@ export default function AiChatPage() {
         />
       </section>
 
+      <section id="compact" className={`${styles.section} animate-in animate-delay-3`}>
+        <SectionTitle title="Compact" />
+        <p className={styles.sectionNote}>
+          <code>size</code> sets the density of the chat&apos;s chrome, the same setting AppLayout
+          and AppSidebar take. Compact draws the header&apos;s controls at 32px and hands the
+          size to the history rail, whose rows go to 32px with it. In flush, the header&apos;s
+          controls centre on the history rail&apos;s logo row at either size. Left out, the chat
+          takes the size of the AppLayout around it, or of an <code>AppShellSizeProvider</code>{" "}
+          from <code>rift-ds/behaviors/AppShellSize</code>. This is unrelated to{" "}
+          <code>compact</code>, which tightens the insets on a phone.
+        </p>
+        <ChatStage
+          key={`compact-${viewport}`}
+          phone={phone}
+          height={phone ? 780 : 640}
+          widget={{
+            layout: "flush",
+            size: "compact",
+            threads: true,
+            threadsProps: { defaultExpanded: !phone, logoText: "Acme Assistant", profile: { name: "Jordan Reyes", meta: "jordan@acme.example" } },
+          }}
+        />
+      </section>
+
       <section id="welcome" className={`${styles.section} animate-in animate-delay-3`}>
         <SectionTitle title="Welcome screen" />
         <p className={styles.sectionNote}>

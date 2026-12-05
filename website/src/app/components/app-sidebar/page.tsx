@@ -339,7 +339,7 @@ export default function AppSidebarPage() {
       <section className={styles.section}>
         <SectionTitle title="Compact" />
         <p className={styles.sectionBody}>
-          At size compact the rows take the compact button&apos;s geometry: 32px tall, 20px icons and a lighter label. The rail is 240px open and 56px collapsed in either mode, with icons alone and no labels under them, and the side panel opens 200px wide. Wherever a row shows no label, on this rail or the collapsed accordion rail, hovering or focusing it shows its name in a tooltip after a short delay. Inside an AppLayout the rail takes the layout&apos;s size, and so does its toolbar.
+          At size compact the rows take the compact button&apos;s geometry: 32px tall, 20px icons and a lighter label. The rail is 240px open and 56px collapsed in either mode, with icons alone and no labels under them, and the side panel opens 200px wide. Generated avatars and a section&apos;s own content, such as a chat&apos;s history, step down with the rows, so every mark and heading keeps one edge. Wherever a row shows no label, on this rail or the collapsed accordion rail, hovering or focusing it shows its name in a tooltip after a short delay. Inside an AppLayout the rail takes the layout&apos;s size, and so does its toolbar.
         </p>
         <div className={styles.sidebarDemo}>
           <MockAppContent />
@@ -348,6 +348,22 @@ export default function AppSidebarPage() {
             profile={demoProfile}
             activeKey="dashboard"
             size="compact"
+            defaultExpanded={true}
+          />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <SectionTitle title="Loading" />
+        <p className={styles.sectionBody}>
+          While the app&apos;s navigation loads, loading draws each row as a placeholder in the row&apos;s own seat: a dot where its icon sits and a bar where its label sits, with a bar under each heading and a disc for the profile. They follow the rail&apos;s size and state, collapsing with it, so the rail is already its final width and nothing moves when the rows arrive. The logo, the toggle and the slots stay as they are.
+        </p>
+        <div className={styles.sidebarDemo}>
+          <MockAppContent />
+          <AppSidebar
+            sections={demoSections}
+            profile={demoProfile}
+            loading
             defaultExpanded={true}
           />
         </div>

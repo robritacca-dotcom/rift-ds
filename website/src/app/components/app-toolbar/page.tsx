@@ -88,6 +88,26 @@ export default function AppToolbarPage() {
       </section>
 
       <section className={styles.section}>
+        <SectionTitle title="Loading" />
+        <p className={styles.introBody}>
+          While the app loads, loading draws each control as a placeholder of
+          its size: a field for the search, a disc for each icon control and
+          a pill for the AI button and the primary action. They fold with the
+          bar&apos;s width as the controls do, so nothing moves when the
+          controls arrive, and one status names the wait for a screen reader.
+        </p>
+        <div className={styles.variantStack} style={{ alignItems: "stretch" }}>
+          <AppToolbar
+            loading
+            onSearch={openSitePalette}
+            actions={actions}
+            onChat={noop}
+            primaryAction={{ label: "Move money", icon: "swap_horiz" }}
+          />
+        </div>
+      </section>
+
+      <section className={styles.section}>
         <SectionTitle title="Narrowing" />
         <p className={styles.introBody}>
           The bar measures itself, not the screen, so beside an open rail or

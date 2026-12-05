@@ -145,7 +145,9 @@ export default function EntitySwitcherPage() {
         <p className={styles.demoText}>
           For a collapsed rail, the mark stands alone and the panel opens beside it.
           Inside the app sidebar&apos;s top slot it follows the rail on its own, the
-          mark holding still while the rest fades.
+          mark holding still while the rest fades. Collapsed, hovering the mark names
+          the selected item in a tooltip after a short delay, since its name is no
+          longer shown.
         </p>
         <div className={styles.demoRow}>
           <EntitySwitcher
@@ -153,6 +155,24 @@ export default function EntitySwitcherPage() {
             defaultValue="growth"
             switcherLabel="Switch workspace"
             collapsed
+          />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <SectionTitle title="Compact" />
+        <p className={styles.demoText}>
+          At size compact the mark is 24px and the trigger shows the name alone, with no
+          description under it, so the switcher sits in a compact rail&apos;s 32px rhythm.
+          Inside an app sidebar or app layout it takes their size on its own, so it is
+          never at a second density.
+        </p>
+        <div className={styles.demoStage}>
+          <EntitySwitcher
+            items={organisation}
+            defaultValue="growth"
+            switcherLabel="Switch workspace"
+            size="compact"
           />
         </div>
       </section>

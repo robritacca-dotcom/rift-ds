@@ -149,6 +149,21 @@
   --mock-panel: calc(240px + var(--padding-300));
 }
 
+/* Compact, AppSidebar's narrower widths (its compact rule, drawn from the
+   same tokens): 56px collapsed in either mode, 240px open, and a 200px
+   side panel. */
+.sidebarDemo:has(:global(.ds-app-sidebar--compact)) {
+  --mock-rail: calc(var(--control-height-compact) + var(--padding-300) * 2);
+}
+
+.sidebarDemo:has(:global(.ds-app-sidebar--compact.ds-app-sidebar--expanded)) {
+  --mock-rail: 240px;
+}
+
+.sidebarDemo:has(:global(.ds-app-sidebar__panel--compact.ds-app-sidebar__panel--visible)) {
+  --mock-panel: calc(200px + var(--padding-300));
+}
+
 /* Floating, the cards inset by their own step, so the content takes that
    step on every side, and an open panel is a second card a --gap-300 along. */
 .sidebarDemo:has(:global(.ds-app-sidebar--floating)) {

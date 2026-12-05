@@ -240,9 +240,14 @@ export default function AppLayoutPage() {
           The size prop sets the density of the whole shell. Compact draws the
           rail&apos;s rows and the toolbar&apos;s controls at 32px rather than
           40px, so a dense app fits more on the screen, and narrows the rail
-          and its side panel with them. The layout hands its size to the
-          AppToolbar in its toolbar slot, so the bar and the rail always stay
-          at one density.
+          and its side panel with them. In flush the band across the top is a
+          step shorter too, 56px rather than 64px, with the logo, the side
+          panel&apos;s title, the bar and a docked chat&apos;s header still on one
+          line. The layout hands its size to the AppToolbar in its toolbar
+          slot and to a chat inside it, so the bar, the rail and the chat
+          always stay at one density. An app that composes the parts itself
+          mounts AppShellSizeProvider, from rift-ds/behaviors/AppShellSize,
+          around them for the same effect.
         </p>
         <div className={styles.layoutDemo}>
           <AppLayout

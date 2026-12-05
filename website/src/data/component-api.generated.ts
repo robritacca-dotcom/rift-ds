@@ -16207,6 +16207,17 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "false"
           },
           {
+            "name": "listRows",
+            "type": "\"inline\" | \"stacked\"",
+            "required": false,
+            "description": "How a `list` row lays out its words. `inline` (the default) sets the\ndescription beside the label on one line, dropping it under the label\nonly where the row runs out of room; `stacked` always sets the label\nover its description, for longer descriptions or a calmer list. Other\nlayouts ignore it.",
+            "values": [
+              "inline",
+              "stacked"
+            ],
+            "defaultValue": "'inline'"
+          },
+          {
             "name": "title",
             "type": "string",
             "required": false,
@@ -23993,10 +24004,41 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "tagline",
-            "type": "string",
+            "type": "string | ((greeting: string) => string)",
             "required": false,
-            "description": "The welcome screen's line under the greeting.",
+            "description": "The welcome screen's large line under the greeting. An empty string leaves the line out. A function is handed the time-of-day greeting and returns the line, so the greeting can be the large line (`(greeting) => greeting`) or part of it; pair it with `showGreeting={false}` so the greeting is not said twice.",
             "defaultValue": "'How can I help you today?'"
+          },
+          {
+            "name": "showGreeting",
+            "type": "boolean",
+            "required": false,
+            "description": "Show the time-of-day greeting over the tagline on the welcome screen. On by default.",
+            "defaultValue": "true"
+          },
+          {
+            "name": "welcomeLogo",
+            "type": "string | ReactNode | null",
+            "required": false,
+            "description": "A mark over the welcome screen's greeting: an image src, or a node drawn as given, such as an inline SVG that reads the theme's tokens. Null (the default) shows none.",
+            "defaultValue": "null"
+          },
+          {
+            "name": "welcomeDescription",
+            "type": "ReactNode",
+            "required": false,
+            "description": "A paragraph under the tagline on the welcome screen, in the body face: what the assistant can do, in a sentence or two. None by default."
+          },
+          {
+            "name": "welcomeAlign",
+            "type": "\"center\" | \"start\"",
+            "required": false,
+            "description": "How the welcome screen's mark, greeting, tagline and paragraph align: `start` (the default) holds them to the composer's leading edge, `center` centres them over it.",
+            "values": [
+              "center",
+              "start"
+            ],
+            "defaultValue": "'start'"
           },
           {
             "name": "starters",

@@ -47,6 +47,41 @@ export const STAGE_SIZES = {
 } as const;
 export type StageSize = keyof typeof STAGE_SIZES;
 
+/** The welcome screen's text levers: each piece on or off, the copy that
+    can be typed, and the column's alignment. */
+export interface ChatWelcomeText {
+  logo: boolean;
+  align: "start" | "center";
+  greeting: boolean;
+  tagline: boolean;
+  /** `greeting` sets the tagline from the time-of-day greeting; `text` uses the typed copy. */
+  taglineSource: "text" | "greeting";
+  taglineText: string;
+  description: boolean;
+  descriptionText: string;
+  /** The Examples welcome's rows: one line each, or label over description. */
+  examplesRows: "inline" | "stacked";
+  /** The Examples welcome's "Start from an example" title. */
+  examplesTitle: boolean;
+}
+
+export const DEFAULT_WELCOME_TAGLINE = "How can we help you today?";
+export const DEFAULT_WELCOME_DESCRIPTION =
+  "Ask about your workspace, your plan or your team. Nothing changes until you confirm it.";
+
+export const DEFAULT_WELCOME_TEXT: ChatWelcomeText = {
+  logo: false,
+  align: "start",
+  greeting: true,
+  tagline: true,
+  taglineSource: "text",
+  taglineText: "",
+  description: false,
+  descriptionText: "",
+  examplesRows: "inline",
+  examplesTitle: true,
+};
+
 export interface ChatViewProps {
   /** The widget's header brand: follows the Product name lever. */
   title: string;
@@ -57,6 +92,9 @@ export interface ChatViewProps {
   /** What the welcome screen holds under the composer: the starters, one
       of the demo fillings, or nothing. */
   welcome: DemoWelcomeVariant;
+  /** The welcome screen's mark, greeting, tagline and paragraph, each
+      toggled, with the typed copy and the alignment. */
+  welcomeText: ChatWelcomeText;
   /** Which way the conversation reads: top-down (the widget's default) or bottom-up. */
   flow: "top-down" | "bottom-up";
   /** The app shell mode the widget draws (ChatWidget's `layout`). */
@@ -116,6 +154,7 @@ export default function ChatView({
   size,
   placeholder,
   welcome,
+  welcomeText,
   flow,
   shell,
   density,
@@ -599,12 +638,33 @@ export default function ChatView({
            dead centre the starters give it. */
         widgets={
           welcome === "links" || welcome === "cards" || welcome === "examples" || welcome === "dashboard" ? (
-            <DemoWelcome variant={welcome} onAsk={(prompt) => send(prompt)} />
+            <DemoWelcome
+              variant={welcome}
+              onAsk={(prompt) => send(prompt)}
+              examplesRows={welcomeText.examplesRows}
+              examplesTitle={welcomeText.examplesTitle}
+            />
           ) : undefined
         }
         widgetsLayout={welcome === "dashboard" ? "scroll" : "fit"}
         widgetsWidth={welcome === "dashboard" ? "wide" : "column"}
-        tagline="How can we help you today?"
+        /* The Welcome text levers: an empty typed field keeps the default
+           copy, and a piece switched off is left out. */
+        welcomeLogo={welcomeText.logo ? <span className={styles.welcomeLogo} /> : null}
+        welcomeAlign={welcomeText.align}
+        showGreeting={welcomeText.greeting}
+        tagline={
+          !welcomeText.tagline
+            ? ""
+            : welcomeText.taglineSource === "greeting"
+              ? (greeting: string) => greeting
+              : welcomeText.taglineText.trim() || DEFAULT_WELCOME_TAGLINE
+        }
+        welcomeDescription={
+          welcomeText.description
+            ? welcomeText.descriptionText.trim() || DEFAULT_WELCOME_DESCRIPTION
+            : undefined
+        }
         /* The staged product's chat history: the widget's built-in rail over
            the provider's thread lifecycle, which the page shapes from the
            rail levers. It is the app rail (AppSidebar): inline when the chat

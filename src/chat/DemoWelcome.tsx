@@ -55,12 +55,24 @@ const EXAMPLES: PromptSuggestion[] = [
  * A short, numbered list of examples under a heading: the welcome for a
  * product whose first message is a task, not a question.
  */
-export function DemoExamples({ onAsk }: { onAsk: (prompt: string) => void }) {
+export function DemoExamples({
+  onAsk,
+  rows = 'inline',
+  showTitle = true,
+}: {
+  onAsk: (prompt: string) => void;
+  /** Each row on one line, or the label stacked over its description. */
+  rows?: 'inline' | 'stacked';
+  /** The "Start from an example" line over the list; off, the list is named by its label instead. */
+  showTitle?: boolean;
+}) {
   return (
     <PromptSuggestions
       layout="list"
       numbered
-      title="Start from an example"
+      listRows={rows}
+      title={showTitle ? 'Start from an example' : undefined}
+      aria-label={showTitle ? undefined : 'Examples'}
       suggestions={EXAMPLES}
       onValueChange={onAsk}
     />
@@ -167,9 +179,15 @@ export function DemoBoard({ onAsk }: { onAsk: (prompt: string) => void }) {
 export function DemoWelcome({
   variant,
   onAsk,
+  examplesRows,
+  examplesTitle,
 }: {
   variant: DemoWelcomeVariant;
   onAsk: (prompt: string) => void;
+  /** The examples list's rows: one line each, or stacked. */
+  examplesRows?: 'inline' | 'stacked';
+  /** Show the examples list's title. */
+  examplesTitle?: boolean;
 }) {
   if (variant === 'links') {
     return <PromptSuggestions layout="tiles" aria-label="Places to start" suggestions={LINKS} onValueChange={onAsk} />;
@@ -177,7 +195,7 @@ export function DemoWelcome({
   if (variant === 'cards') {
     return <PromptSuggestions layout="cards" aria-label="Things to ask" suggestions={CARDS} onValueChange={onAsk} />;
   }
-  if (variant === 'examples') return <DemoExamples onAsk={onAsk} />;
+  if (variant === 'examples') return <DemoExamples onAsk={onAsk} rows={examplesRows} showTitle={examplesTitle} />;
   if (variant === 'dashboard') return <DemoBoard onAsk={onAsk} />;
   return null;
 }

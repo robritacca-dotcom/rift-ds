@@ -36,7 +36,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 | questionsPlaceholder | `string` | no | `'Answer the questions above, or skip them'` | The composer's placeholder while a set of questions holds it: the answer goes in the card, or the card is skipped. |
 | showStarters | `boolean` | no | `true` | Show the conversation starters on the welcome screen. |
 | logo | `string \| ReactNode \| null` | no | `null` | The header mark: an image src, or a node drawn as given, such as an inline SVG that reads the theme's tokens. Null (the default) shows the name alone. |
-| tagline | `string` | no | `'How can I help you today?'` | The welcome screen's line under the greeting. |
+| tagline | `string \| ((greeting: string) => string)` | no | `'How can I help you today?'` | The welcome screen's large line under the greeting. An empty string leaves the line out. A function is handed the time-of-day greeting and returns the line, so the greeting can be the large line (`(greeting) => greeting`) or part of it; pair it with `showGreeting={false}` so the greeting is not said twice. |
+| showGreeting | `boolean` | no | `true` | Show the time-of-day greeting over the tagline on the welcome screen. On by default. |
+| welcomeLogo | `string \| ReactNode \| null` | no | `null` | A mark over the welcome screen's greeting: an image src, or a node drawn as given, such as an inline SVG that reads the theme's tokens. Null (the default) shows none. |
+| welcomeDescription | `ReactNode` | no |  | A paragraph under the tagline on the welcome screen, in the body face: what the assistant can do, in a sentence or two. None by default. |
+| welcomeAlign | `"center" \| "start"` | no | `'start'` | How the welcome screen's mark, greeting, tagline and paragraph align: `start` (the default) holds them to the composer's leading edge, `center` centres them over it. |
 | starters | `Starter[]` | no |  | The conversation starters: a few pre-written questions. Each must fit the chip budget (SUGGESTION_MAX_CHARS); one that does not is dropped rather than clipped. |
 | startersKey | `string` | no | `''` | Keys the starters' staged reveal: a new key replays the generation beat, the same key shows the set standing. A host whose starters follow the page passes the pathname. |
 | startersPending | `boolean` | no | `false` | Holds the starters' shimmer while the host is still writing them, for starters a model generates: the set reveals the moment this turns false, without the staged beat. Off by default. |

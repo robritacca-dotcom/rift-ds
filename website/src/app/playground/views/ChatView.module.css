@@ -503,3 +503,13 @@
   border-radius: var(--radius-pill);
   background-color: var(--color-brand-mark);
 }
+
+/* The welcome screen's mark when the Logo lever is on: the rail's brand dot
+   at the welcome's crest size. */
+.welcomeLogo {
+  display: block;
+  width: var(--icon-size-1200);
+  height: var(--icon-size-1200);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-brand-mark);
+}

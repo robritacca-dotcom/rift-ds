@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import type { AgentRailProfile, AgentRailProps, AgentRailTab } from '../components/AgentRail/AgentRail';
@@ -44,13 +43,8 @@ import { ChatTabs, type ChatTabsProps } from './ChatTabs';
 import { ChatThreads, type ChatThreadsProps } from './ChatThreads';
 import { RailSeatContext } from './rail-seat';
 import { ArtifactSeatContext, useChatWidget } from './context';
-import {
-  DEFAULT_GREETING_COPY,
-  greetingFor,
-  serverGreeting,
-  subscribeClock,
-  type GreetingCopy,
-} from './greeting';
+import { ChatWelcome } from './ChatWelcome';
+import type { GreetingCopy } from './greeting';
 import { CHAT_PLACEMENTS, chatPlacement, type ChatPlacement } from './placement';
 import {
   ARTIFACT_MIN_COLUMN_WIDTH,
@@ -206,8 +200,16 @@ export interface ChatWidgetProps {
   showStarters?: boolean;
   /** The header mark: an image src, or a node drawn as given, such as an inline SVG that reads the theme's tokens. Null (the default) shows the name alone. */
   logo?: string | ReactNode | null;
-  /** The welcome screen's line under the greeting. */
-  tagline?: string;
+  /** The welcome screen's large line under the greeting. An empty string leaves the line out. A function is handed the time-of-day greeting and returns the line, so the greeting can be the large line (`(greeting) => greeting`) or part of it; pair it with `showGreeting={false}` so the greeting is not said twice. */
+  tagline?: string | ((greeting: string) => string);
+  /** Show the time-of-day greeting over the tagline on the welcome screen. On by default. */
+  showGreeting?: boolean;
+  /** A mark over the welcome screen's greeting: an image src, or a node drawn as given, such as an inline SVG that reads the theme's tokens. Null (the default) shows none. */
+  welcomeLogo?: string | ReactNode | null;
+  /** A paragraph under the tagline on the welcome screen, in the body face: what the assistant can do, in a sentence or two. None by default. */
+  welcomeDescription?: ReactNode;
+  /** How the welcome screen's mark, greeting, tagline and paragraph align: `start` (the default) holds them to the composer's leading edge, `center` centres them over it. */
+  welcomeAlign?: 'start' | 'center';
   /** The conversation starters: a few pre-written questions. Each must fit the chip budget (SUGGESTION_MAX_CHARS); one that does not is dropped rather than clipped. */
   starters?: Starter[];
   /** Keys the starters' staged reveal: a new key replays the generation beat, the same key shows the set standing. A host whose starters follow the page passes the pathname. */
@@ -426,6 +428,10 @@ export function ChatWidget({
   showStarters = true,
   logo = null,
   tagline = 'How can I help you today?',
+  showGreeting = true,
+  welcomeLogo = null,
+  welcomeDescription,
+  welcomeAlign = 'start',
   starters: startersInput,
   startersKey = '',
   startersPending = false,
@@ -584,14 +590,6 @@ export function ChatWidget({
     disabled: lockedValues.includes(option.value),
   }));
 
-  /* The snapshot is a string, so a fresh closure per render is safe: the
-     store compares what it returns, not the function. */
-  const greetingCopy: GreetingCopy = { ...DEFAULT_GREETING_COPY, ...greetings };
-  const greeting = useSyncExternalStore(
-    subscribeClock,
-    () => greetingFor(new Date().getHours(), greetingCopy),
-    serverGreeting,
-  );
 
   /* Filtered, not truncated: a chip is a question the visitor is about to
      ask, and half a question is not one. */
@@ -1329,12 +1327,14 @@ export function ChatWidget({
               phone, where the composer is pinned to the bottom. */}
           {isEmpty && (
             <div className="ds-chat-widget__welcome">
-              <div className="ds-chat-widget__greeting">
-                {/* Nameless by design: the widget cannot know who it is
-                    greeting, only when. */}
-                <p className="ds-chat-widget__hello">{greeting}</p>
-                <p className="ds-chat-widget__ask">{tagline}</p>
-              </div>
+              <ChatWelcome
+                logo={welcomeLogo}
+                showGreeting={showGreeting}
+                greetings={greetings}
+                tagline={tagline}
+                description={welcomeDescription}
+                align={welcomeAlign}
+              />
             </div>
           )}
         </div>

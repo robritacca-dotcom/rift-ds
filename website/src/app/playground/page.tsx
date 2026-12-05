@@ -139,6 +139,10 @@ import ChatDirector from "./ChatDirector";
 import InspectMode from "@/components/InspectMode/InspectMode";
 import ChatView, {
   defaultChatPlaceholder,
+  DEFAULT_WELCOME_DESCRIPTION,
+  DEFAULT_WELCOME_TAGLINE,
+  DEFAULT_WELCOME_TEXT,
+  type ChatWelcomeText,
   type StageSize,
   type TransportMode,
 } from "./views/ChatView";
@@ -342,6 +346,11 @@ export default function PlaygroundPage() {
   const [chatManual, setChatManual] = useState<{ w?: number; h?: number }>({});
   const [chatPlaceholder, setChatPlaceholder] = useState("");
   const [welcome, setWelcome] = useState<ChatWelcomeVariant>("dashboard");
+  /* The welcome screen's text: the mark, greeting, tagline and paragraph,
+     each on or off, the typed copy, and the alignment. */
+  const [welcomeText, setWelcomeText] = useState<ChatWelcomeText>(DEFAULT_WELCOME_TEXT);
+  const patchWelcomeText = (next: Partial<ChatWelcomeText>) =>
+    setWelcomeText((t) => ({ ...t, ...next }));
   /* Which way the conversation reads: the widget's top-down default, or the
      classic bottom-up thread. */
   const [chatFlow, setChatFlow] = useState<"top-down" | "bottom-up">("top-down");
@@ -378,6 +387,7 @@ export default function PlaygroundPage() {
     setTransportMode("sim");
     setChatPlaceholder("");
     setWelcome("dashboard");
+    setWelcomeText(DEFAULT_WELCOME_TEXT);
     setChatFlow("top-down");
     setChatShell("flush");
     setChatBackdrop("blur");
@@ -801,8 +811,6 @@ export default function PlaygroundPage() {
     setTintStrength(source.theme.tintStrength);
     setAccents(source.theme.accents);
 
-    /* The source card opens the Components view, so a drop from anywhere else
-       lands somewhere it can be seen. */
     showSource();
   };
 
@@ -822,11 +830,12 @@ export default function PlaygroundPage() {
     return option.label;
   };
 
-  /** Brings the top of the Components view up, where the theme's source card
-      sits in either layout. */
+  /** Brings the theme's source card into sight when the Components view,
+      where it sits in either layout, is the one open. A drop on any other
+      view keeps that view: the new theme repaints the stage in place, and
+      the card waits on the Components tab. */
   const showSource = () => {
-    pickView("components");
-    window.scrollTo({ top: 0 });
+    if (view === "components") window.scrollTo({ top: 0 });
   };
 
   /** Reads a local DESIGN.md and fits every lever it has an opinion about:
@@ -1469,6 +1478,98 @@ export default function PlaygroundPage() {
           options={CHAT_WELCOME_OPTIONS}
           onValueChange={(value) => setWelcome(value as ChatWelcomeVariant)}
         />
+        {welcome === "examples" && (
+          <>
+            <InspectorSegmentedControl
+              size="compact"
+              label="Example rows"
+              value={welcomeText.examplesRows}
+              options={[
+                { value: "inline", label: "One line" },
+                { value: "stacked", label: "Stacked" },
+              ]}
+              onValueChange={(value) =>
+                patchWelcomeText({ examplesRows: value as ChatWelcomeText["examplesRows"] })
+              }
+            />
+            <InspectorToggleSwitch
+              size="compact"
+              label="Examples title"
+              checked={welcomeText.examplesTitle}
+              onCheckedChange={(examplesTitle) => patchWelcomeText({ examplesTitle })}
+            />
+          </>
+        )}
+      </div>
+
+      <div className={styles.controlGroup}>
+        <h4 className={styles.controlHeading}>Welcome text</h4>
+        <InspectorSegmentedControl
+          size="compact"
+          label="Align"
+          value={welcomeText.align}
+          options={[
+            { value: "start", label: "Left" },
+            { value: "center", label: "Centre" },
+          ]}
+          onValueChange={(value) => patchWelcomeText({ align: value as ChatWelcomeText["align"] })}
+        />
+        <InspectorToggleSwitch
+          size="compact"
+          label="Logo"
+          checked={welcomeText.logo}
+          onCheckedChange={(logo) => patchWelcomeText({ logo })}
+        />
+        <InspectorToggleSwitch
+          size="compact"
+          label="Greeting"
+          checked={welcomeText.greeting}
+          onCheckedChange={(greeting) => patchWelcomeText({ greeting })}
+        />
+        <InspectorToggleSwitch
+          size="compact"
+          label="Tagline"
+          checked={welcomeText.tagline}
+          onCheckedChange={(tagline) => patchWelcomeText({ tagline })}
+        />
+        {welcomeText.tagline && (
+          <InspectorSegmentedControl
+            size="compact"
+            label="Tagline from"
+            value={welcomeText.taglineSource}
+            options={[
+              { value: "text", label: "Text" },
+              { value: "greeting", label: "Time of day" },
+            ]}
+            onValueChange={(value) =>
+              patchWelcomeText({ taglineSource: value as ChatWelcomeText["taglineSource"] })
+            }
+          />
+        )}
+        {welcomeText.tagline && welcomeText.taglineSource === "text" && (
+          <InspectorInput
+            size="compact"
+            label="Tagline text"
+            placeholder={DEFAULT_WELCOME_TAGLINE}
+            value={welcomeText.taglineText}
+            onValueChange={(taglineText) => patchWelcomeText({ taglineText })}
+          />
+        )}
+        <InspectorToggleSwitch
+          size="compact"
+          label="Paragraph"
+          checked={welcomeText.description}
+          onCheckedChange={(description) => patchWelcomeText({ description })}
+        />
+        {welcomeText.description && (
+          <InspectorInput
+            size="compact"
+            label="Paragraph text"
+            placeholder={DEFAULT_WELCOME_DESCRIPTION}
+            value={welcomeText.descriptionText}
+            onValueChange={(descriptionText) => patchWelcomeText({ descriptionText })}
+          />
+        )}
       </div>
 
       {transportMode === "sim" && (
@@ -2076,6 +2177,7 @@ export default function PlaygroundPage() {
               size={compact ? "desktop" : stageSize}
               placeholder={chatPlaceholder}
               welcome={welcome}
+              welcomeText={welcomeText}
               flow={chatFlow}
               shell={chatShell}
               density={chatDensity}

@@ -1425,6 +1425,37 @@ export const ThreadLifecycle: Story = {
   },
 };
 
+/** The welcome heading rearranged: a mark over the column, the time-of-day greeting as the large line, a paragraph under it, centred over the composer. The heading is ChatWelcome, which the widget seats with these props passed through. */
+export const WelcomeHeading: Story = {
+  args: {
+    welcomeAlign: 'center',
+    welcomeLogo: (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect width="24" height="24" rx="6" fill="var(--color-brand-mark)" />
+      </svg>
+    ),
+    showGreeting: false,
+    tagline: (greeting: string) => greeting,
+    welcomeDescription: 'Ask about your workspace, your plan or your team. Nothing changes until you confirm it.',
+  },
+  play: async ({ canvasElement }) => {
+    const heading = await waitFor(() => {
+      const el = canvasElement.querySelector('.ds-chat-widget__greeting');
+      if (!el) throw new Error('no welcome heading');
+      return el;
+    });
+    await expect(heading).toHaveClass('ds-chat-widget__greeting--center');
+    await expect(heading.querySelector('.ds-chat-widget__welcome-logo svg')).not.toBeNull();
+    await expect(heading.querySelector('.ds-chat-widget__hello')).toBeNull();
+    await waitFor(() =>
+      expect(heading.querySelector('.ds-chat-widget__ask')?.textContent).toMatch(/^Good (morning|afternoon|evening)$/),
+    );
+    await expect(heading.querySelector('.ds-chat-widget__welcome-description')).toHaveTextContent(
+      'Nothing changes until you confirm it.',
+    );
+  },
+};
+
 /** A welcome screen with a dashboard under the composer, the chat as a home page. */
 export const WelcomeDashboard: Story = {
   args: { showStarters: false, widgetsLayout: 'scroll', widgetsWidth: 'wide' },

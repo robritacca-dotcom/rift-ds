@@ -48,6 +48,7 @@ export { useChatAgentState } from './agentState';
 export { useTurnAwaiting } from './awaiting';
 export { ChatThreads, type ChatThreadsProps } from './ChatThreads';
 export { ChatTabs, type ChatTabsProps } from './ChatTabs';
+export { ChatWelcome, type ChatWelcomeProps } from './ChatWelcome';
 export { ChatAgentPane, type ChatAgentPaneProps } from './ChatAgentPane';
 export { ChatArtifactPane, type ChatArtifactPaneProps } from './ChatArtifactPane';
 export { ChatArtifactCard, type ChatArtifactCardProps } from './ChatArtifactCard';

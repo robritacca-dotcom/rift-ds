@@ -179,7 +179,47 @@
 .ds-chat-widget__greeting {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--gap-200);
+}
+
+/* Centred over the composer: the column centres its pieces and each line
+   centres its own text, so a wrapped tagline or paragraph stays balanced. */
+.ds-chat-widget__greeting--center {
+  align-items: center;
+  text-align: center;
+}
+
+/* The mark over the greeting, on the icon scale, with an extra step of room
+   under it so it reads as the welcome's crest rather than a line of text. */
+.ds-chat-widget__welcome-logo {
+  display: inline-flex;
+  margin-block-end: var(--gap-200);
+  font-size: var(--icon-size-1200);
+  line-height: 1;
+  color: var(--color-text-display);
+}
+
+.ds-chat-widget__welcome-logo img,
+.ds-chat-widget__welcome-logo svg {
+  display: block;
+  inline-size: var(--icon-size-1200);
+  block-size: var(--icon-size-1200);
+  object-fit: contain;
+}
+
+/* The paragraph under the ask line: the body face in secondary ink, held to
+   a readable measure, a step further from the ask line than the greeting
+   pair sit from each other. */
+.ds-chat-widget__welcome-description {
+  margin: var(--gap-100) 0 0;
+  max-inline-size: 60ch;
+  font-family: var(--font-paragraph-family);
+  font-size: var(--font-paragraph-size);
+  font-weight: var(--font-paragraph-weight);
+  line-height: var(--font-paragraph-line-height);
+  letter-spacing: var(--font-paragraph-letter-spacing);
+  color: var(--color-text-secondary);
 }
 
 /* Small and semibold over the ask line's large light face: the pair
@@ -202,6 +242,9 @@
 
 .ds-chat-widget__ask {
   margin: 0;
+  /* A tagline built from the greeting is empty for the first paint, like
+     the greeting line above: reserve its line box so nothing jumps. */
+  min-height: var(--font-sub-display-line-height);
   font-family: var(--font-sub-display-family);
   font-size: var(--font-sub-display-size);
   font-weight: var(--font-sub-display-weight);

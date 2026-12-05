@@ -351,6 +351,18 @@ export const StartersPending: Story = {
   },
 };
 
+/** The starters as a numbered list of rows rather than chips: the same set and the same staged reveal, skeleton rows first, then the rows with their digit keycaps. */
+export const StartersList: Story = {
+  args: { startersLayout: 'list', startersNumbered: true, startersKey: 'list' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const list = await canvas.findByRole('list', { name: 'Conversation starters' });
+    await expect(list).toHaveClass('ds-prompt-suggestions--list');
+    const first = await canvas.findByRole('button', { name: new RegExp(DEMO_STARTERS[0].label) }, { timeout: 3000 });
+    await expect(first).toHaveAttribute('aria-keyshortcuts', '1');
+  },
+};
+
 /** A context note alone does not bring the footer: it takes a line of its own over the one-row composer. */
 export const ComposerContextInside: Story = {
   args: { context: { label: 'Sales' }, contextPlacement: 'inside' },

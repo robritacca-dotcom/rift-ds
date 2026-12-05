@@ -195,7 +195,10 @@
 .ds-chat-widget__welcome-logo {
   display: inline-flex;
   margin-block-end: var(--gap-200);
-  font-size: var(--icon-size-1200);
+  /* The icon-scale variable, not a font size: an icon or mark that sizes
+     from its slot's --icon-size (a Material Symbol, a host's mark
+     component) takes the crest size from here. */
+  --icon-size: var(--icon-size-1200);
   line-height: 1;
   color: var(--color-text-display);
 }

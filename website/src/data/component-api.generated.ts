@@ -24050,6 +24050,41 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
+            "name": "startersLayout",
+            "type": "\"list\" | \"chips\"",
+            "required": false,
+            "description": "How the starters are laid out: `chips` (the default) stacks them as pills; `list` gathers them into one panel of full-width rows, PromptSuggestions' list layout. Both stage the same reveal.",
+            "values": [
+              "chips",
+              "list"
+            ],
+            "defaultValue": "'chips'"
+          },
+          {
+            "name": "startersRows",
+            "type": "\"inline\" | \"stacked\"",
+            "required": false,
+            "description": "A `list` of starters' rows: `inline` (the default) keeps each on one line, `stacked` sets a label over its description. Pre-written starters carry no description, so the two differ only when a host's set does.",
+            "values": [
+              "inline",
+              "stacked"
+            ],
+            "defaultValue": "'inline'"
+          },
+          {
+            "name": "startersNumbered",
+            "type": "boolean",
+            "required": false,
+            "description": "Number a `list` of starters 1 to 9, each row ending in its digit as a keycap that picks it from anywhere outside a text field. Off by default.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "startersTitle",
+            "type": "string",
+            "required": false,
+            "description": "A quiet line over a `list` of starters, such as \"Start from an example\", which names the list in place of `startersLabel`. None by default; chips take no title."
+          },
+          {
             "name": "startersKey",
             "type": "string",
             "required": false,

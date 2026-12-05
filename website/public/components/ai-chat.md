@@ -42,6 +42,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 | welcomeDescription | `ReactNode` | no |  | A paragraph under the tagline on the welcome screen, in the body face: what the assistant can do, in a sentence or two. None by default. |
 | welcomeAlign | `"center" \| "start"` | no | `'start'` | How the welcome screen's mark, greeting, tagline and paragraph align: `start` (the default) holds them to the composer's leading edge, `center` centres them over it. |
 | starters | `Starter[]` | no |  | The conversation starters: a few pre-written questions. Each must fit the chip budget (SUGGESTION_MAX_CHARS); one that does not is dropped rather than clipped. |
+| startersLayout | `"list" \| "chips"` | no | `'chips'` | How the starters are laid out: `chips` (the default) stacks them as pills; `list` gathers them into one panel of full-width rows, PromptSuggestions' list layout. Both stage the same reveal. |
+| startersRows | `"inline" \| "stacked"` | no | `'inline'` | A `list` of starters' rows: `inline` (the default) keeps each on one line, `stacked` sets a label over its description. Pre-written starters carry no description, so the two differ only when a host's set does. |
+| startersNumbered | `boolean` | no | `false` | Number a `list` of starters 1 to 9, each row ending in its digit as a keycap that picks it from anywhere outside a text field. Off by default. |
+| startersTitle | `string` | no |  | A quiet line over a `list` of starters, such as "Start from an example", which names the list in place of `startersLabel`. None by default; chips take no title. |
 | startersKey | `string` | no | `''` | Keys the starters' staged reveal: a new key replays the generation beat, the same key shows the set standing. A host whose starters follow the page passes the pathname. |
 | startersPending | `boolean` | no | `false` | Holds the starters' shimmer while the host is still writing them, for starters a model generates: the set reveals the moment this turns false, without the staged beat. Off by default. |
 | composerActions | `ReactNode` | no |  | Replaces the composer's leading actions (the model picker). |

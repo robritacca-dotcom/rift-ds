@@ -212,6 +212,14 @@ export interface ChatWidgetProps {
   welcomeAlign?: 'start' | 'center';
   /** The conversation starters: a few pre-written questions. Each must fit the chip budget (SUGGESTION_MAX_CHARS); one that does not is dropped rather than clipped. */
   starters?: Starter[];
+  /** How the starters are laid out: `chips` (the default) stacks them as pills; `list` gathers them into one panel of full-width rows, PromptSuggestions' list layout. Both stage the same reveal. */
+  startersLayout?: 'chips' | 'list';
+  /** A `list` of starters' rows: `inline` (the default) keeps each on one line, `stacked` sets a label over its description. Pre-written starters carry no description, so the two differ only when a host's set does. */
+  startersRows?: 'inline' | 'stacked';
+  /** Number a `list` of starters 1 to 9, each row ending in its digit as a keycap that picks it from anywhere outside a text field. Off by default. */
+  startersNumbered?: boolean;
+  /** A quiet line over a `list` of starters, such as "Start from an example", which names the list in place of `startersLabel`. None by default; chips take no title. */
+  startersTitle?: string;
   /** Keys the starters' staged reveal: a new key replays the generation beat, the same key shows the set standing. A host whose starters follow the page passes the pathname. */
   startersKey?: string;
   /** Holds the starters' shimmer while the host is still writing them, for starters a model generates: the set reveals the moment this turns false, without the staged beat. Off by default. */
@@ -435,6 +443,10 @@ export function ChatWidget({
   starters: startersInput,
   startersKey = '',
   startersPending = false,
+  startersLayout = 'chips',
+  startersRows = 'inline',
+  startersNumbered = false,
+  startersTitle,
   composerActions,
   models,
   defaultModel,
@@ -977,9 +989,13 @@ export function ChatWidget({
   const startersNode = isEmpty && showStarters && starters.length > 0 && (
     <div className="ds-chat-widget__starters">
       <PromptSuggestions
-        layout="stack"
-        aria-label={startersLabel}
+        layout={startersLayout === 'list' ? 'list' : 'stack'}
+        listRows={startersRows}
+        numbered={startersLayout === 'list' && startersNumbered}
+        title={startersLayout === 'list' ? startersTitle || undefined : undefined}
+        aria-label={startersLayout === 'list' && startersTitle ? undefined : startersLabel}
         pending={startersThinking}
+        pendingCount={starters.length}
         entrance={startersEntrance}
         suggestions={starters}
         onValueChange={(id) => {

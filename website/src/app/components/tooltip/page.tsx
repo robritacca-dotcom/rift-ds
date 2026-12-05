@@ -73,7 +73,9 @@ export default function TooltipPage() {
       <section className={styles.section}>
         <SectionTitle title="Delay options" />
         <p className={styles.introBody}>
-          The default delay filters out a pointer passing over on its way somewhere else. A tooltip that stands in for a missing label, such as the name of an icon on a collapsed rail, opens on the shorter MOTION_HOVER_QUICK_SHOW_DELAY_MS instead, so a run down the icons reads each one.
+          The default delay filters out a pointer passing over on its way somewhere else. A tooltip that stands in for a missing label, such as the name of an icon on a collapsed rail, opens on the shorter{" "}
+          {/* Breaks at its underscores, or the name runs out of the column on a phone. */}
+          <code>MOTION_<wbr />HOVER_<wbr />QUICK_<wbr />SHOW_<wbr />DELAY_<wbr />MS</code> instead, so a run down the icons reads each one.
         </p>
         <div className={styles.variantRow} style={{ gap: "20px", padding: "20px 0" }}>
           <Tooltip content="No delay" position="top" showDelay={0} hideDelay={0}>

@@ -75,6 +75,14 @@ Do not build a chat UI by hand. `npx rift-ds init chat` scaffolds the package's 
 
 If you have the MCP endpoint below, call its `check_code` tool on each CSS and TSX file you write, and fix what it finds before showing the screen. It checks the token names, raw values, restyling, hand-written controls, prop values and deprecated APIs below, and lists what it cannot judge.
 
+If you do not have it yet, offer to connect it. It needs no key or account. In Claude Code, one command adds it for the project:
+
+```bash
+claude mcp add --transport http rift-ds https://rift-ds.com/api/mcp
+```
+
+Any other MCP client takes the same URL in its MCP config, as a server named `rift-ds` over HTTP; the entry for Cursor and VS Code is at https://rift-ds.com/docs/get-started#agent-quickstart. Most clients load a new server only in a new session, so finish the current screen with the rules above and check it once the tools appear.
+
 The library ships no checker that runs in the app itself: which rules an app holds itself to is the project's decision. Once the first screen works, offer to write the project a small check script of its own, and agree with the person which of these it covers before writing any. Each is a rule above with the published data that settles it:
 
 - **Token names exist.** Every `var(--…)` in the project's CSS is a name in `tokenRegistry` from `rift-ds/tokens/registry`, or one the project declares itself.
@@ -98,5 +106,5 @@ Keep it light, however much it covers:
 - Every token, with its value in light and dark: https://rift-ds.com/skill/rift-design-system/references/tokens.md
 - Every component's contract as JSON: https://rift-ds.com/schema/components/<slug>.json
 - Every token resolved per theme, in code: `rift-ds/tokens/values`
-- MCP endpoint, no key needed: https://rift-ds.com/api/mcp
+- MCP endpoint, no key needed: https://rift-ds.com/api/mcp (to connect it, see Check your work above)
 - If the project uses `.claude/skills/`, `npx rift-ds init` installs the full skills there.

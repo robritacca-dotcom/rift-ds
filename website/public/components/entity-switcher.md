@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 - Import: `import { EntitySwitcher } from 'rift-ds';`
 - Deep import: `import { EntitySwitcher } from 'rift-ds/components/EntitySwitcher/EntitySwitcher';`
 - Rendering: client component (declares 'use client')
-- Size: 10.8 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 10.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/entity-switcher
 - Schema: https://rift-ds.com/schema/components/entity-switcher.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -24,6 +24,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 | defaultOpen | `boolean` | no | `false` | Whether the panel starts open (uncontrolled). |
 | onOpenChange | `((open: boolean) => void)` | no |  | Called when the panel opens or closes. |
 | collapsed | `boolean` | no |  | The mark alone, the rest of the trigger faded out, and the panel opening beside it rather than below: the form for a collapsed rail. The mark never moves between the two forms. Left unset, it follows a host rail that marks itself `data-expanded="false"` (AppSidebar's `persistentTopSlot`). |
+| size | `AppShellSize` | no | `'default'` | The trigger's density, the app shell's: `compact` draws the mark at 24px, the compact rail's avatar, where `default` draws it at 32px. In an AppSidebar's top slot or inside an AppLayout it takes their size when it is given none. |
 | searchThreshold | `number` | no | `8` | How many entities, across every level, before the search field appears. |
 | switcherLabel | `string` | no | `'Switch entity'` | Accessible name of the trigger and the panel; the selected entity's name follows it on the trigger. |
 | searchLabel | `string` | no | `'Search'` | Placeholder and accessible name of the search field. |
@@ -50,6 +51,14 @@ Follows the WAI-ARIA menu pattern (https://www.w3.org/WAI/ARIA/apg/patterns/menu
 | Escape | Closes the menu and returns focus to what opened it. |
 
 ## Types
+
+### AppShellSize
+
+The row-control scale an app shell's chrome is drawn at: `default` is 40px, `compact` 32px.
+
+```ts
+type AppShellSize = 'default' | 'compact';
+```
 
 ### AvatarFill
 

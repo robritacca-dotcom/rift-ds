@@ -80,6 +80,21 @@
           "description": "The mark alone, the rest of the trigger faded out, and the panel opening\nbeside it rather than below: the form for a collapsed rail. The mark\nnever moves between the two forms. Left unset, it follows a host rail\nthat marks itself `data-expanded=\"false\"` (AppSidebar's\n`persistentTopSlot`)."
         },
         {
+          "name": "size",
+          "type": "AppShellSize",
+          "typeKind": "enum",
+          "values": [
+            "compact",
+            "default"
+          ],
+          "required": false,
+          "description": "The trigger's density, the app shell's: `compact` draws the mark at\n24px, the compact rail's avatar, where `default` draws it at 32px. In\nan AppSidebar's top slot or inside an AppLayout it takes their size when\nit is given none.",
+          "default": "default",
+          "typeRefs": [
+            "AppShellSize"
+          ]
+        },
+        {
           "name": "searchThreshold",
           "type": "number",
           "typeKind": "primitive",
@@ -147,6 +162,11 @@
     }
   ],
   "types": {
+    "AppShellSize": {
+      "kind": "type",
+      "definition": "type AppShellSize = 'default' | 'compact';",
+      "description": "The row-control scale an app shell's chrome is drawn at: `default` is 40px, `compact` 32px."
+    },
     "AvatarFill": {
       "kind": "component-props",
       "component": "Avatar",
@@ -214,6 +234,6 @@
     }
   ],
   "size": {
-    "gzip": 10820
+    "gzip": 10945
   }
 }

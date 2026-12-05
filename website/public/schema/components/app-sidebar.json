@@ -422,6 +422,22 @@
           "required": false,
           "description": "The text of the overview row a drilled level opens with when its row has\na page of its own, given that row's label, for a site in another\nlanguage. The drill menu's own default.",
           "defaultExpression": "(label) => `${label} overview`"
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Draws the rail as placeholders while the app's navigation loads: each\nrow a dot where its icon sits and a bar where its label sits, each\nheading and the profile likewise, at the rail's own size and state, so\nnothing moves when the rows arrive. The rows follow `sections` when\nit is given, else a generic set. The logo, the toggle and the slots\nstay as they are, and the side panel waits for the rows.",
+          "default": false
+        },
+        {
+          "name": "loadingLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Accessible name announced while `loading`. Default \"Loading\".",
+          "default": "Loading"
         }
       ]
     }
@@ -532,7 +548,7 @@
     "note": "In its drawer form (below the mobile breakpoint, or when its host asks) the rail is a modal drawer: opening moves focus inside, Tab stays inside, and Escape closes it."
   },
   "size": {
-    "gzip": 17309
+    "gzip": 17814
   },
   "alternatives": [
     {

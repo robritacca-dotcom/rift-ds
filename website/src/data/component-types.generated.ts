@@ -1588,6 +1588,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
   },
   "entity-switcher": {
     "types": {
+      "AppShellSize": {
+        "kind": "type",
+        "definition": "type AppShellSize = 'default' | 'compact';",
+        "description": "The row-control scale an app shell's chrome is drawn at: `default` is 40px, `compact` 32px."
+      },
       "AvatarFill": {
         "kind": "component-props",
         "component": "Avatar",
@@ -3528,6 +3533,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "refs": [
           "PromptSuggestion"
         ]
+      },
+      "AppShellSize": {
+        "kind": "type",
+        "definition": "type AppShellSize = 'default' | 'compact';",
+        "description": "The row-control scale an app shell's chrome is drawn at: `default` is 40px, `compact` 32px."
       },
       "AppSidebarItem": {
         "kind": "component-props",

@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 - Import: `import { AppToolbar } from 'rift-ds';`
 - Deep import: `import { AppToolbar } from 'rift-ds/components/AppToolbar/AppToolbar';`
 - Rendering: client component (declares 'use client')
-- Size: 19.5 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 19.7 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/app-toolbar
 - Schema: https://rift-ds.com/schema/components/app-toolbar.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -36,6 +36,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 | toolbarLabel | `string` | no | `'App toolbar'` | The bar's accessible name. Default "App toolbar". |
 | moreLabel | `string` | no | `'More'` | The More menu button's name, shown when the bar is narrow. Default "More". |
 | className | `string` | no | `''` | Additional CSS classes on the bar |
+| loading | `boolean` | no | `false` | Draws the bar as placeholders while the app loads: each control the bar was given becomes a shape of its size, folding with the bar's width as the control would, so nothing moves when the controls arrive. |
+| loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. Default "Loading". |
 
 ## Keyboard
 

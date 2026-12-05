@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 - Import: `import { AppSidebar } from 'rift-ds';`
 - Deep import: `import { AppSidebar } from 'rift-ds/components/AppSidebar/AppSidebar';`
 - Rendering: client component (declares 'use client')
-- Size: 17.3 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 17.8 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/app-sidebar
 - Schema: https://rift-ds.com/schema/components/app-sidebar.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -68,6 +68,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.44.0. The same dat
 | menuLabel | `string` | no | `'Menu'` | The phone drawer's menu: the accessible name of its navigation, and what the back row says on every second level |
 | drawerBackLabel | `((title: string) => string)` | no | `` (title) => `Back to ${title}` `` | The phone drawer's back row's accessible name, given the title of the level it returns to, for a site in another language. The drill menu's own default. |
 | drawerOverviewLabel | `((label: string) => string)` | no | `` (label) => `${label} overview` `` | The text of the overview row a drilled level opens with when its row has a page of its own, given that row's label, for a site in another language. The drill menu's own default. |
+| loading | `boolean` | no | `false` | Draws the rail as placeholders while the app's navigation loads: each row a dot where its icon sits and a bar where its label sits, each heading and the profile likewise, at the rail's own size and state, so nothing moves when the rows arrive. The rows follow `sections` when it is given, else a generic set. The logo, the toggle and the slots stay as they are, and the side panel waits for the rows. |
+| loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. Default "Loading". |
 
 ## Keyboard
 

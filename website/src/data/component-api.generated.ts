@@ -1893,6 +1893,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "The text of the overview row a drilled level opens with when its row has\na page of its own, given that row's label, for a site in another\nlanguage. The drill menu's own default.",
             "defaultValue": "(label) => `${label} overview`"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Draws the rail as placeholders while the app's navigation loads: each\nrow a dot where its icon sits and a bar where its label sits, each\nheading and the profile likewise, at the rail's own size and state, so\nnothing moves when the rows arrive. The rows follow `sections` when\nit is given, else a generic set. The logo, the toggle and the slots\nstay as they are, and the side panel waits for the rows.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`. Default \"Loading\".",
+            "defaultValue": "'Loading'"
           }
         ]
       }
@@ -2038,6 +2052,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Additional CSS classes on the bar",
             "defaultValue": "''"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Draws the bar as placeholders while the app loads: each control the bar\nwas given becomes a shape of its size, folding with the bar's width as\nthe control would, so nothing moves when the controls arrive.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`. Default \"Loading\".",
+            "defaultValue": "'Loading'"
           }
         ]
       }
@@ -10064,6 +10092,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "boolean",
             "required": false,
             "description": "The mark alone, the rest of the trigger faded out, and the panel opening\nbeside it rather than below: the form for a collapsed rail. The mark\nnever moves between the two forms. Left unset, it follows a host rail\nthat marks itself `data-expanded=\"false\"` (AppSidebar's\n`persistentTopSlot`)."
+          },
+          {
+            "name": "size",
+            "type": "AppShellSize",
+            "required": false,
+            "description": "The trigger's density, the app shell's: `compact` draws the mark at\n24px, the compact rail's avatar, where `default` draws it at 32px. In\nan AppSidebar's top slot or inside an AppLayout it takes their size when\nit is given none.",
+            "values": [
+              "compact",
+              "default"
+            ],
+            "defaultValue": "'default'",
+            "typeRefs": [
+              "AppShellSize"
+            ]
           },
           {
             "name": "searchThreshold",
@@ -23853,6 +23895,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Narrow insets for phone-width hosts.",
             "defaultValue": "false"
+          },
+          {
+            "name": "size",
+            "type": "AppShellSize",
+            "required": false,
+            "description": "The app shell's density: `compact` draws the header's controls at\n32px, `default` at 40px. Left out, the nearest AppShellSizeProvider's\n(AppLayout mounts one). Unrelated to `compact`, the phone insets.",
+            "values": [
+              "compact",
+              "default"
+            ],
+            "defaultValue": "'default'",
+            "typeRefs": [
+              "AppShellSize"
+            ]
           },
           {
             "name": "layout",

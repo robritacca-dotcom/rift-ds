@@ -157,6 +157,22 @@
           "required": false,
           "description": "Additional CSS classes on the bar",
           "default": ""
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Draws the bar as placeholders while the app loads: each control the bar\nwas given becomes a shape of its size, folding with the bar's width as\nthe control would, so nothing moves when the controls arrive.",
+          "default": false
+        },
+        {
+          "name": "loadingLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Accessible name announced while `loading`. Default \"Loading\".",
+          "default": "Loading"
         }
       ]
     }
@@ -207,7 +223,7 @@
     "note": "Tab moves through its controls in order; each control, the More menu among them, keeps its own keys."
   },
   "size": {
-    "gzip": 19543
+    "gzip": 19744
   },
   "alternatives": [
     {

@@ -21,7 +21,7 @@ Use when asked to rename a component, give one a clearer name, or delete a depre
 
 - **Never published.** The old name is not in the last release (check with `git show <latest v* tag>:src/components/registry.json`). Rename it outright: no alias, no sanctioned rows. Its docs page may still have been live on the site, so it still gets redirects.
 - **Published, renamed.** The normal case. The old name stays as a deprecated alias, and the change rides in a minor.
-- **Published, removed.** Only for a component already deprecated with no importer in the repo or the known consumer apps, and only when the owner says so in this session. Ask first, with the evidence: `git grep` for its imports across this repo and every consumer app the memory names.
+- **Published, removed.** Only for a component already deprecated with no importer in the repo or the known consumer apps, and only when the owner says so in this session. Ask first, with the evidence: `git grep` for its imports across this repo and every consumer app the memory names. A removal also deletes every `alternatives` entry that names it (the registry validator fails on a pair naming an unregistered component), and rewrites the replacement's clause where the removed one was its look-alike.
 
 ## Instructions
 

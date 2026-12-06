@@ -75,17 +75,19 @@
 /* Row: label + value pair */
 .ds-colour-swatch__row {
   display: flex;
-  gap: var(--gap-400); /* 16px */
-  font-size: var(--font-paragraph-size);
-  font-weight: var(--font-paragraph-weight);
-  line-height: var(--font-paragraph-line-height);
+  gap: var(--gap-300); /* 12px */
+  /* The small paragraph step, so a long token name or primitive wraps less
+     in a narrow column. */
+  font-size: var(--font-paragraph-sm-size);
+  font-weight: var(--font-paragraph-sm-weight);
+  line-height: var(--font-paragraph-sm-line-height);
   color: var(--color-text-primary);
 }
 
 /* Label column (e.g. "Primitive", "Hex", "RGB") */
 .ds-colour-swatch__label {
   flex-shrink: 0;
-  min-width: 70px;
+  min-width: 64px;
   color: var(--color-text-tertiary);
 }
 

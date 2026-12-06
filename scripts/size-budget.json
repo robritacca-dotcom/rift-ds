@@ -34,6 +34,7 @@
     "./chat/upstash": 2000,
     "./components/Attachment/fileTypes": 2000,
     "./components/Attachment/useAttachments": 2400,
+    "./components/DataTable/filters": 1100,
     "./components/Avatar/demoAvatars": 700,
     "./components/Mention/mentions": 1200,
     "./components/ShaderField/useShaderField": 6400,

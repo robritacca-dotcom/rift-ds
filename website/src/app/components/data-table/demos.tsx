@@ -9,6 +9,7 @@ import {
   type DataTableColumn,
   type DataTableRow,
   type DataTableView,
+  useDataTable,
 } from "rift-ds/components/DataTable/DataTable";
 import { Button } from "rift-ds/components/Button/Button";
 import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
@@ -449,5 +450,43 @@ export function ControlledViewDemo() {
       </div>
       <DataTable columns={accountColumns} rows={makeAccounts(12)} caption="Accounts, view held outside" view={view} onViewChange={setView} />
     </div>
+  );
+}
+
+/* A control of the page's own, in the bar's actions slot, so it sits inside
+   the table and reads it through useDataTable: the reach an assistant gets. */
+function WonAccounts() {
+  const table = useDataTable();
+  if (!table) return null;
+  return (
+    <>
+      <Button
+        variant="secondary"
+        size="compact"
+        label="Show won"
+        onClick={() =>
+          table.applyView({ ...table.view, filters: [{ id: "stage-won", column: "stage", operator: "isAnyOf", value: ["won"] }] })
+        }
+      />
+      <Button
+        variant="secondary"
+        size="compact"
+        label={`Select ${table.matchingCount} of ${table.totalCount}`}
+        onClick={() => table.setSelectedIds(table.matchingIds)}
+      />
+    </>
+  );
+}
+
+/** A table steered by controls of its own, through useDataTable. */
+export function HandleDemo() {
+  return (
+    <DataTable
+      columns={pick("account", "stage", "owner", "value")}
+      rows={makeAccounts(12)}
+      caption="Accounts, steered from the bar"
+      selectable
+      toolbar={<TableToolbar actions={<WonAccounts />} />}
+    />
   );
 }

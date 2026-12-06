@@ -73,6 +73,7 @@ export default defineConfig({
         'components/Attachment/fileTypes': 'src/components/Attachment/fileTypes.ts',
         'components/Mention/mentions': 'src/components/Mention/mentions.ts',
         'components/Attachment/useAttachments': 'src/components/Attachment/useAttachments.ts',
+        'components/DataTable/filters': 'src/components/DataTable/filters.ts',
         'components/Avatar/demoAvatars': 'src/components/Avatar/demoAvatars.ts',
         'components/ShaderField/useShaderField': 'src/components/ShaderField/useShaderField.ts',
         'components/StreamingText/useStreamReveal': 'src/components/StreamingText/useStreamReveal.ts',

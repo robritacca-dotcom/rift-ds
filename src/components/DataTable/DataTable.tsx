@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   columnFilteringFeature,
   columnOrderingFeature,
@@ -4005,6 +4005,58 @@ export function reconcileDataTableView<R extends DataTableRow = DataTableRow>(
       groupable: col.groupable,
       sortable: col.sortable,
     })),
+  );
+}
+
+/**
+ * A DataTable as something inside it can read and steer: what the reader
+ * has set up, which rows match it, which are selected, and the setters
+ * TableToolbar itself uses. It is how a control of your own acts on the
+ * table, an assistant that filters and selects rows, a "select all
+ * overdue" button, a saved-views menu, with the same reach the built-in
+ * bar has. Read it with `useDataTable()` from anything rendered inside the
+ * table, its `toolbar` slot included.
+ */
+export interface DataTableHandle {
+  /** The table's setup now, as a view: search, filters, sorts, columns, grouping and density. */
+  view: DataTableView;
+  /** Applies a view, as a saved view or TableToolbar does: the parts it sets replace the table's, reconciled with the columns. */
+  applyView: (view: DataTableView) => void;
+  /** The ids of every row that matches the search and filters, across every page. In manual mode, the rows the table holds. */
+  matchingIds: string[];
+  /** How many rows match: `matchingIds.length`, or the server's count (`rowCount`) in manual mode. */
+  matchingCount: number;
+  /** How many rows the table holds before any search or filter; in manual mode, the server's count (`rowCount`), since the table holds one page. */
+  totalCount: number;
+  /** The selected rows' ids (with `selectable`). */
+  selectedIds: string[];
+  /** Selects exactly these rows, firing `onSelectionChange` as a click would. */
+  setSelectedIds: (ids: string[]) => void;
+  /** Draws skeleton rows in the body while something the reader asked for is on its way (an answer about to change the view), and puts the rows back when it is set false. */
+  setPending: (pending: boolean) => void;
+}
+
+/**
+ * The surrounding DataTable as a `DataTableHandle`, or null when nothing
+ * surrounds it. Render the component that calls it inside the table, in
+ * the `toolbar` slot beside or in place of TableToolbar.
+ */
+// eslint-disable-next-line react-refresh/only-export-components -- the table's handle is part of its public API, beside the component
+export function useDataTable(): DataTableHandle | null {
+  const table = useContext(TableContext);
+  return useMemo(
+    () =>
+      table && {
+        view: table.view,
+        applyView: table.applyView,
+        matchingIds: table.matchingIds,
+        matchingCount: table.matchingCount,
+        totalCount: table.total,
+        selectedIds: table.selectedIds,
+        setSelectedIds: table.setSelectedIds,
+        setPending: table.setCommandLanding,
+      },
+    [table],
   );
 }
 

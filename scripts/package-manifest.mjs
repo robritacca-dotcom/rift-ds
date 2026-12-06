@@ -61,6 +61,7 @@ const SUBPATHS = [
   // wildcard below can't serve them.
   { key: './components/Attachment/fileTypes', srcJs: './src/components/Attachment/fileTypes.ts', dist: './components/Attachment/fileTypes' },
   { key: './components/Mention/mentions', srcJs: './src/components/Mention/mentions.ts', dist: './components/Mention/mentions' },
+  { key: './components/DataTable/filters', srcJs: './src/components/DataTable/filters.ts', dist: './components/DataTable/filters' },
   { key: './components/Attachment/useAttachments', srcJs: './src/components/Attachment/useAttachments.ts', dist: './components/Attachment/useAttachments' },
   // ShaderField's headless renderer, for a consumer who wants the WebGL
   // lifetime without the component's canvas. A .ts module, so the *.tsx

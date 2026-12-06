@@ -1,7 +1,7 @@
 import { Profiler, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
-import { DataTable, periodColumns, totalOf, type DataTableColumn, type DataTableProps, type DataTableRow, type DataTableView } from './DataTable';
+import { DataTable, periodColumns, totalOf, useDataTable, type DataTableColumn, type DataTableProps, type DataTableRow, type DataTableView } from './DataTable';
 import { Button } from '../Button/Button';
 import { Badge } from '../Badge/Badge';
 import { TableToolbar } from '../TableToolbar/TableToolbar';
@@ -1497,6 +1497,51 @@ export const ControlledView: Story = {
     await waitFor(() => expect(canvas.getAllByRole('row').length).toBe(3));
     await userEvent.click(canvas.getByRole('button', { name: 'Reset' }));
     await waitFor(() => expect(canvas.getAllByRole('row').length).toBeGreaterThan(3));
+  },
+};
+
+/* A control of the page's own inside the table, steering it through its
+   handle: the reach an assistant over the table gets. */
+function FailedOrders() {
+  const table = useDataTable();
+  if (!table) return null;
+  return (
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <Button
+        variant="secondary"
+        size="compact"
+        label="Show failed"
+        onClick={() => table.applyView({ ...table.view, search: 'Failed' })}
+      />
+      <Button
+        variant="secondary"
+        size="compact"
+        label={`Select ${table.matchingCount} of ${table.totalCount}`}
+        onClick={() => table.setSelectedIds(table.matchingIds)}
+      />
+    </div>
+  );
+}
+
+export const Handle: Story = {
+  render: () => {
+    const [selected, setSelected] = useState<string[]>([]);
+    return (
+      <div style={{ display: 'grid', gap: 12 }}>
+        <DataTable caption="Orders" columns={columns} rows={rows} selectable onSelectionChange={setSelected} toolbar={<FailedOrders />} />
+        <p data-testid="selected">{selected.join(',')}</p>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', { name: 'Select 10 of 10' })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'Show failed' }));
+    // The handle's counts follow the view it applied.
+    const select = await canvas.findByRole('button', { name: 'Select 3 of 10' });
+    await userEvent.click(select);
+    // Selecting through the handle fires onSelectionChange as a click would.
+    await waitFor(() => expect(canvas.getByTestId('selected').textContent).toBe('r2,r5,r10'));
   },
 };
 

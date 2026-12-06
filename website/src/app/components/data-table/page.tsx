@@ -12,6 +12,7 @@ import {
   CommandDemo,
   ControlledViewDemo,
   DetailsDemo,
+  HandleDemo,
   EditingDemo,
   FramelessDemo,
   GroupingDemo,
@@ -167,6 +168,28 @@ export default function DataTablePage() {
           through the callback, so both stay.
         </p>
         <ControlledViewDemo />
+      </section>
+
+      <section className={styles.section}>
+        <SectionTitle title="Your own controls" />
+        <p className={styles.demoText}>
+          Anything rendered inside the table, in its toolbar slot or in
+          TableToolbar&apos;s actions, can read and steer it with useDataTable:
+          the view and applyView, the rows that match and how many, the
+          selection and its setter, and setPending, which draws skeleton rows
+          while an answer is on its way. It is the reach the bar itself has,
+          and how the merchant sales template&apos;s assistant filters and
+          selects orders. Here, Show won applies a filter and the second
+          button selects every row that matches.
+        </p>
+        <p className={styles.demoText}>
+          A server writing filters for the table, such as an assistant&apos;s
+          route, reads the same filter model from
+          rift-ds/components/DataTable/filters: the operators each kind
+          takes, which take no value, the kind a column type gets, and
+          whether a value matches.
+        </p>
+        <HandleDemo />
       </section>
 
       <section className={styles.section}>

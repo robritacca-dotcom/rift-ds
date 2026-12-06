@@ -253,6 +253,15 @@
   border-inline-start: var(--border-025) solid var(--color-table-divider);
 }
 
+/* Focus that moves to a cell scrolled under a pinned column (a Tab, an
+   arrow in grid mode) scrolls it out from under the pinned columns, not
+   behind them: an unpinned cell and everything in it keep clear of their
+   width on each side whenever it is scrolled into view. */
+.ds-data-table__frame :is(.ds-table__cell, .ds-table__header-cell):not(.ds-data-table__cell--pinned),
+.ds-data-table__frame :is(.ds-table__cell, .ds-table__header-cell):not(.ds-data-table__cell--pinned) * {
+  scroll-margin-inline: var(--ds-dt-pin-start, 0px) var(--ds-dt-pin-end, 0px);
+}
+
 /* The shadow is cast by the whole cell and clipped to the strip past its
    inner edge, so it falls only on the cells scrolling beneath, at full
    strength, and joins cell to cell into one edge down the column. */
@@ -359,6 +368,20 @@
   order: -1;
   margin-inline-start: 0;
   margin-inline-end: auto;
+}
+
+/* Its sort arrow (and a multi-sort's rank) goes before the label too, so
+   the label ends where the figures under it end, rather than an arrow's
+   width short of them while the arrow is hidden at rest. */
+.ds-data-table__header-inner[data-align='end'] .ds-data-table__sort-icon {
+  order: -1;
+}
+
+.ds-data-table__header-inner[data-align='end'] .ds-data-table__sort-rank {
+  order: -2;
+  /* Tucked against its arrow, now on the arrow's other side. */
+  margin-inline-start: 0;
+  margin-inline-end: calc(-1 * var(--gap-050));
 }
 
 .ds-table__header-cell:hover .ds-data-table__menu,

@@ -1777,6 +1777,11 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
       vars[`--ds-dt-off-${indexOfKey.get(key)}`] = sumOf(fromEnd.slice(0, index), 0, actions);
     });
     vars['--ds-dt-total'] = sumOf(visibleKeys, utility, actions);
+    /* How far the pinned columns reach in from each edge, so focus moving
+       to a cell scrolled under them stops short of them (scroll-margin in
+       DataTable.css) instead of landing behind them. */
+    vars['--ds-dt-pin-start'] = startKeys.length ? sumOf(startKeys, utility) : '0px';
+    vars['--ds-dt-pin-end'] = endKeys.length || actions ? sumOf(endKeys, 0, actions) : '0px';
     return vars;
   };
   const writeVars = (vars: Record<string, string>) => {

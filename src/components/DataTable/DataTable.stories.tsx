@@ -1500,6 +1500,32 @@ export const ControlledView: Story = {
   },
 };
 
+/** A table scrolled to its end, with a pinned row header: focus moving to a column scrolled under the pinned one brings it out clear of the pinned column, not behind it. */
+export const FocusClearsPinned: Story = {
+  render: () => (
+    <div style={{ width: 520 }}>
+      <DataTable
+        columns={columns.map((col) => (col.key === 'name' ? { ...col, rowHeader: true, pin: 'start' as const } : col))}
+        rows={rows}
+        defaultColumnWidths={{ name: 220, status: 220, updated: 220, price: 220 }}
+        caption="Orders"
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const frame = canvasElement.querySelector<HTMLElement>('.ds-data-table__frame')!;
+    await waitFor(() => expect(frame.scrollWidth).toBeGreaterThan(frame.clientWidth));
+    frame.scrollLeft = frame.scrollWidth;
+    await nextFrame();
+    const pinned = canvasElement.querySelector<HTMLElement>('thead th.ds-data-table__cell--pinned-edge')!;
+    const status = canvasElement.querySelector<HTMLElement>('thead th[data-col="status"]')!;
+    status.querySelector<HTMLElement>('button')!.focus();
+    await waitFor(() =>
+      expect(status.getBoundingClientRect().left).toBeGreaterThanOrEqual(pinned.getBoundingClientRect().right - 1),
+    );
+  },
+};
+
 /* A control of the page's own inside the table, steering it through its
    handle: the reach an assistant over the table gets. */
 function FailedOrders() {

@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.46.0",
+      "date": "2026-12-06",
+      "title": "Tabs at the top of the app sidebar, and setup from AGENTS.md",
+      "body": [
+        "AppSidebar takes `tabs`: two or three parts of your product, each with a nav of its own, in a strip above the top slot. Picking one swaps the whole nav, sliding it in from the tab’s side, and `onTabChange` reports the direction so your page can follow. The rail’s `sections` now sit under every tab as the shared ones, the selected tab wears its icon unless the labels need the room (`showTabIcon`), and the collapsed rail steps through the tabs from one circle, named through `tabsCycleLabel`.",
+        "AGENTS.md now opens with one ordered setup an agent runs and reports on: the package, `init app`, the skills, the MCP endpoint, a theme and a first block. The new `init mcp` adds the endpoint to your project’s `.mcp.json`, and to the Cursor or VS Code config when the project has that folder, keeping every entry already there. Nothing is removed or renamed."
+      ]
+    },
+    {
       "version": "1.45.0",
       "date": "2026-12-05",
       "title": "An arrangeable chat welcome, and a compact app shell",

@@ -1,7 +1,10 @@
+/* The card's corner and shadow read the site's surface hooks, with its own
+   values as the fallbacks, so a theme treatment can draw this site card the
+   way it draws the library's (website/src/styles/theme-treatments/). */
 .tocCard {
   background: var(--color-bg-container-primary-semi);
   border: var(--border-025) solid var(--color-bg-container-border);
-  border-radius: var(--primitive-radius-600);
+  border-radius: var(--site-surface-corner, var(--primitive-radius-600));
   padding: var(--primitive-padding-500);
   display: flex;
   flex-direction: column;
@@ -13,12 +16,12 @@
   color: inherit;
   overflow: hidden;
   transition: transform var(--motion-duration-slow) var(--motion-ease-standard), box-shadow var(--motion-duration-slow) var(--motion-ease-standard);
-  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  box-shadow: var(--site-surface-shadow, 0 0 0 rgba(0, 0, 0, 0));
 }
 
 .tocCard:hover {
   transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--site-surface-shadow-hover, 0 8px 24px rgba(0, 0, 0, 0.3));
 }
 
 .tocCardPreview {

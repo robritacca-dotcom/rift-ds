@@ -4,8 +4,10 @@
 /* The site's reset sits in the library's rift.tokens layer, beside its base
    token values: component styles live in rift.components above it, and any
    rule outside a layer outranks every layered one, so an unlayered reset
-   would strip every component's padding. */
-@layer rift.tokens, rift.preset, rift.components;
+   would strip every component's padding. The fourth layer, site.treatment,
+   holds the theme treatments above the components (design.md's "Theme
+   treatments"). */
+@layer rift.tokens, rift.preset, rift.components, site.treatment;
 
 @layer rift.tokens {
   * {

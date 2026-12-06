@@ -52,6 +52,7 @@ const outputDir = join(repoRoot, 'src', 'fonts', 'presets');
 const FAMILIES = {
   Anton: 'Anton',
   'Bricolage Grotesque': 'Bricolage+Grotesque:opsz,wght@12..96,300..800',
+  'Caveat Brush': 'Caveat+Brush',
   'DM Sans': 'DM+Sans:wght@300..700',
   Figtree: 'Figtree:wght@300..800',
   Fredoka: 'Fredoka:wght@300..700',
@@ -64,6 +65,7 @@ const FAMILIES = {
   Montserrat: 'Montserrat:wght@300..700',
   Nunito: 'Nunito:wght@300..800',
   'Playfair Display': 'Playfair+Display:wght@400..800',
+  'Patrick Hand': 'Patrick+Hand',
   'Plus Jakarta Sans': 'Plus+Jakarta+Sans:wght@300..800',
   Poppins: 'Poppins:wght@300;400;500;600;700',
   'Source Sans 3': 'Source+Sans+3:wght@300..700',

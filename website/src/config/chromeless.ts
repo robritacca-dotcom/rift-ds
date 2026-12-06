@@ -26,6 +26,8 @@ export const CHROMELESS_ROUTES = new Set([
   "/labs/horizon",
   "/labs/rift",
   "/labs/bento",
+  "/labs/sketchbook",
+  "/labs/sketchbook/merchant-sales",
   "/labs/tables",
   "/labs/tables/full",
   "/labs/table-command",

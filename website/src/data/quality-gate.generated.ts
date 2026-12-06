@@ -330,6 +330,10 @@ export const QUALITY_GATE: QualityGateGroup[] = [
         "text": "Every component style sits in the rift.components cascade layer, so a consumer's own CSS outranks it in any load order."
       },
       {
+        "name": "validate-theme-treatments",
+        "text": "Each theme treatment stylesheet is scoped to its own theme, sits in its layer above the components, and takes every colour from the theme's tokens."
+      },
+      {
         "name": "validate-theme-mirrors",
         "text": "Hand mirrors of token data in the site and design.md match the CSS."
       },

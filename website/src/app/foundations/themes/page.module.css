@@ -82,10 +82,11 @@
   padding: var(--padding-500);
   background: var(--color-bg-container-primary);
   border: var(--border-025) solid var(--color-bg-container-border);
-  border-radius: var(--radius-600);
+  border-radius: var(--site-surface-corner, var(--radius-600));
   /* Clips the banner to the card's own corners. */
   position: relative;
   overflow: hidden;
+  box-shadow: var(--site-surface-shadow, none);
 }
 
 /* The banner (ThemeBanner) is tagged here so the rule below can skip it. */

@@ -98,6 +98,7 @@ export const CHAIN = [
   ['validate-token-references'],
   ['validate-token-layers'],
   ['validate-component-layers'],
+  ['validate-theme-treatments', 'build'],
   ['validate-theme-mirrors', 'build'],
   ['validate-foundation-mirrors', 'build'],
   ['validate-preset-stylesheets', 'build'],

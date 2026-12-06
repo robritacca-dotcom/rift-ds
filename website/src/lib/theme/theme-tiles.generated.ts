@@ -80,6 +80,15 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "description": "Montserrat over DM Sans"
     },
     {
+      "label": "Sketchbook",
+      "value": "sketchbook",
+      "color": "#1D6527",
+      "swatchRadius": "999px",
+      "headingFont": "'Caveat Brush', cursive",
+      "bodyFont": "'Patrick Hand', cursive",
+      "description": "Caveat Brush over Patrick Hand"
+    },
+    {
       "label": "Terminal",
       "value": "terminal",
       "color": "#06D6A0",
@@ -197,6 +206,15 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "headingFont": "'Montserrat', sans-serif",
       "bodyFont": "'DM Sans', sans-serif",
       "description": "Montserrat over DM Sans"
+    },
+    {
+      "label": "Sketchbook",
+      "value": "sketchbook",
+      "color": "#3DC750",
+      "swatchRadius": "999px",
+      "headingFont": "'Caveat Brush', cursive",
+      "bodyFont": "'Patrick Hand', cursive",
+      "description": "Caveat Brush over Patrick Hand"
     },
     {
       "label": "Terminal",

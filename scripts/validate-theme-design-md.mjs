@@ -39,6 +39,12 @@ const SANCTIONED_DRIFT = {
     'display colour':
       'Signal re-keys its purple ramp to navy, whose hue the importer reads as the blue family; the file states the colour, not which ramp carries it.',
   },
+  sketchbook: {
+    elevation:
+      'Sketchbook re-sets its floating and modal shadows as hard zero-blur ink offsets through its extras; the file states that shadow, and the importer fits any shadow off the default geometry as the soft variant.',
+    'type scale':
+      'The file writes sizes as whole pixels, so the 110% body (17.6px) is stated as 18px, which the importer snaps to the next 5% step.',
+  },
   zest: {
     tracking:
       'Zest tightens its display tier through its own extras, not the tracking lever; the file states the tightened display, which the importer fits as a lever.',

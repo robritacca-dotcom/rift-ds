@@ -53,6 +53,10 @@ Add the id to `HUE_ORDER` (same file) in its curated position — the array's ow
 
 **Making it the served theme** (the look every visitor gets before choosing one) is a separate decision for the owner. Its one home is `SERVED_THEME_ID` in `website/src/lib/theme/brand.ts`: change it there and never restate the id elsewhere, since the root layout and Storybook's preview both read the constant. The selector order leads with the served theme by derivation, so there is no second edit; then run `npm run verify`.
 
+### 2b. Optionally, a treatment
+
+A look that needs what no token says (a hard offset under a control, an uneven corner on one element type, a face on buttons alone) gets it from a **treatment stylesheet**, never from a new token or a component change: `website/src/styles/theme-treatments/<id>.css`, imported once from `website/src/app/layout.tsx`, every rule in `@layer site.treatment` and scoped under `html[data-brand="<id>"]`, reading only semantic tokens and writing no colour. It is the CSS a consumer would write over the theme, so it ships on the site, not in the package. design.md's "Theme treatments" owns what a treatment may and may not do, and `scripts/validate-theme-treatments.mjs` holds the mechanics. Most themes need none; Sketchbook is the worked example.
+
 ### 3. Generate, gate, verify
 
 ```bash

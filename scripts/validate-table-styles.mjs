@@ -38,7 +38,12 @@ const OWNERS = new Set([
 ]);
 
 /** Stylesheets outside OWNERS allowed to colour a table part, with the reason. */
-const SANCTIONED = new Map([]);
+const SANCTIONED = new Map([
+  [
+    'website/src/styles/theme-treatments/sketchbook.css',
+    "The Sketchbook treatment sets one hard offset in the theme's ink under every surface it draws, the bordered table frame among them; it colours no row, cell or divider, and validate-theme-treatments.mjs holds it to semantic tokens.",
+  ],
+]);
 
 // TableToolbar's `ds-table-toolbar` classes share the prefix but draw the
 // control bar beside a table, never a table part, so they are left out.

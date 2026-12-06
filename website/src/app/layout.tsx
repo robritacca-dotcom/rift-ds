@@ -12,6 +12,10 @@ import "rift-ds/tokens/presets/presets.css";
 import "rift-ds/fonts/material-symbols.css";
 import { Nunito_Sans } from "next/font/google";
 import "./globals.css";
+// The theme treatments: what a theme's look needs beyond its tokens, in
+// the site.treatment layer above the components and scoped to its own
+// data-brand (design.md's "Theme treatments").
+import "@/styles/theme-treatments/sketchbook.css";
 import { buildDesignSystemJsonLd, buildWebsiteJsonLd, SITE_URL } from "@/lib/structuredData";
 import { AUTHOR_NAME, AUTHOR_URL, BRAND_NAME, BRAND_TAGLINE, GA_ID, TITLE_SUFFIX } from "@/config/brand.generated";
 import { BASE_THEME_ID, LEGACY_BASE_THEME_ID, SERVED_THEME_ID } from "@/lib/theme/brand";

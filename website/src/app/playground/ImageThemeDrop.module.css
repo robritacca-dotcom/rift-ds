@@ -81,11 +81,12 @@
      same size. */
   min-height: 320px;
   overflow: hidden;
-  border-radius: var(--radius-600);
+  border-radius: var(--site-surface-corner, var(--radius-600));
   border: var(--border-025) solid var(--color-bg-container-border);
   /* Behind the picture while it decodes, and behind any transparency in it. */
   background: var(--color-bg-container-secondary);
   animation: imageCardEnter var(--motion-duration-slow) var(--motion-ease-entrance) both;
+  box-shadow: var(--site-surface-shadow, none);
 }
 
 @keyframes imageCardEnter {

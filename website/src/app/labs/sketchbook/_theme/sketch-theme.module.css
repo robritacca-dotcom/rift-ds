@@ -1,0 +1,41 @@
+/* The sketch labs' one ornament: a wobbly pencil outline, drawn twice
+   through the SVG filter SketchTheme defines. Everything else these labs
+   show is the real Sketchbook theme and its treatment. The filter needs
+   markup in the page, so no theme can ship it; it stays a lab experiment. */
+
+.filterDefs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* The surfaces that hold a Stat or a chart: the treatment gives them their
+   ink edge, offset and uneven corner; the lab traces the edge in pencil on
+   top. Reached by structure, as the treatment reaches them. */
+.wobble :global(:has(> .ds-stat)),
+.wobble :global(:has(> .ds-chart)) {
+  position: relative;
+  border-color: transparent;
+}
+
+.wobble :global(:has(> .ds-stat))::before,
+.wobble :global(:has(> .ds-stat))::after,
+.wobble :global(:has(> .ds-chart))::before,
+.wobble :global(:has(> .ds-chart))::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 2.5px solid var(--color-text-primary);
+  border-radius: inherit;
+  pointer-events: none;
+  filter: url(#sketch-rough);
+}
+
+/* The second pass: thinner, a touch off the first, as a hand retraces. */
+.wobble :global(:has(> .ds-stat))::after,
+.wobble :global(:has(> .ds-chart))::after {
+  inset: -4px -1px -1px -4px;
+  border-width: 1.25px;
+  opacity: 0.5;
+  rotate: 0.3deg;
+}

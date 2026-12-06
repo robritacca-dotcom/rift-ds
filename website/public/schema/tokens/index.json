@@ -58,6 +58,12 @@
       "dark": "https://rift-ds.com/schema/tokens/forest.dark.tokens.json"
     },
     {
+      "id": "sketchbook",
+      "label": "Sketchbook",
+      "light": "https://rift-ds.com/schema/tokens/sketchbook.light.tokens.json",
+      "dark": "https://rift-ds.com/schema/tokens/sketchbook.dark.tokens.json"
+    },
+    {
       "id": "terminal",
       "label": "Terminal",
       "light": "https://rift-ds.com/schema/tokens/terminal.light.tokens.json",

@@ -3,12 +3,13 @@
   flex-direction: column;
   gap: var(--primitive-gap-400);
   padding: var(--primitive-gap-1000);
-  border: 1px solid var(--color-bg-container-border);
-  border-radius: var(--primitive-radius-600);
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--site-surface-corner, var(--primitive-radius-600));
   background: var(--color-bg-container-primary);
   /* Anchor targets clear the sticky site header and its progressive
      blur — the shared clearance in globals.css owns the geometry */
   scroll-margin-top: var(--layout-anchor-clearance);
+  box-shadow: var(--site-surface-shadow, none);
 }
 
 /* ============================================

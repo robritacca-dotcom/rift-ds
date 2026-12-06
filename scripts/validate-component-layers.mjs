@@ -30,7 +30,12 @@
  *   4. Every layer order statement in src/ and website/src/ lists a prefix
  *      of ORDER, so no sheet can declare the three layers in another order.
  *      (The token files state only the first two names; components are
- *      appended after them whichever sheet is read first.)
+ *      appended after them whichever sheet is read first.) The website
+ *      alone may append SITE_LAYERS after the full three: site.treatment
+ *      holds the theme treatment stylesheets, which outrank component
+ *      styles the way a consumer's own sheet would while still sitting in a
+ *      layer (design.md's "Theme treatments";
+ *      scripts/validate-theme-treatments.mjs owns their contents).
  *
  * The token files' own layering is validate-token-layers.mjs's job. Runs in
  * the validate-registry chain: it reads source CSS only.
@@ -41,6 +46,8 @@ import { finish } from './lib/report.mjs';
 
 const ORDER_NAMES = ['rift.tokens', 'rift.preset', 'rift.components'];
 const ORDER = `@layer ${ORDER_NAMES.join(', ')};`;
+/** Layers only the website may append after ORDER, in this order. */
+const SITE_LAYERS = ['site.treatment'];
 
 const errors = [];
 
@@ -111,7 +118,9 @@ for (const path of allSheets) {
   for (const match of css.matchAll(/@layer\s+([^{;]+);/g)) {
     statements += 1;
     const names = match[1].split(',').map((n) => n.trim());
-    const prefix = ORDER_NAMES.slice(0, names.length);
+    const site = path.startsWith(fromRoot('website/src'));
+    const allowed = site ? [...ORDER_NAMES, ...SITE_LAYERS] : ORDER_NAMES;
+    const prefix = allowed.slice(0, names.length);
     if (names.join() !== prefix.join()) {
       const line = css.slice(0, match.index).split('\n').length;
       errors.push(

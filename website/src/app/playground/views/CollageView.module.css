@@ -118,8 +118,9 @@
   gap: var(--gap-400);
   padding: var(--padding-500);
   border: var(--border-025) solid var(--color-bg-container-border);
-  border-radius: var(--radius-600);
+  border-radius: var(--site-surface-corner, var(--radius-600));
   background: var(--color-bg-container-primary);
+  box-shadow: var(--site-surface-shadow, none);
 }
 
 .tileTitle {

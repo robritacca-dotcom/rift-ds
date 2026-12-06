@@ -101,10 +101,10 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  border-radius: var(--radius-600);
+  border-radius: var(--site-surface-corner, var(--radius-600));
   border: var(--border-025) solid var(--color-bg-container-border);
   background: var(--color-bg-glass);
-  box-shadow: var(--shadow-floating);
+  box-shadow: var(--site-surface-shadow, var(--shadow-floating));
   backdrop-filter: blur(24px);
 }
 

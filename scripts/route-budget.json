@@ -100,6 +100,10 @@
       "js": 577000,
       "html": 54000
     },
+    "/labs/sketchbook/merchant-sales": {
+      "js": 650000,
+      "css": 195000
+    },
     "/labs/site-frame": {
       "js": 679000,
       "css": 192000

@@ -1,0 +1,235 @@
+/*
+ * AUTO-GENERATED. Do not edit.
+ * Theme preset "sketchbook" (Sketchbook).
+ * Source of truth: website/src/lib/theme/presets.ts (THEME_PRESETS + presetOverrides).
+ * Fonts: self-hosted from src/fonts/presets/ (scripts/sync-preset-fonts.mjs; OFL-1.1).
+ * Regenerate: node scripts/generate-preset-stylesheets.mjs
+ * Import after tokens.css, then set data-brand="sketchbook" on <html>.
+ * Layered (rift.preset): any unlayered rule of yours outranks it.
+ */
+@layer rift.tokens, rift.preset;
+
+@font-face {
+  font-family: 'Patrick Hand';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../fonts/presets/patrick-hand-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Patrick Hand';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../fonts/presets/patrick-hand-400-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Caveat Brush';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../fonts/presets/caveat-brush-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Caveat Brush';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../fonts/presets/caveat-brush-400-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@layer rift.preset {
+  html[data-brand="sketchbook"], html[data-brand="sketchbook"] [data-theme="light"] {
+    --color-action-neutral-border: var(--primitive-neutral-10);
+    --color-action-primary-bg: var(--primitive-green-07);
+    --color-action-primary-bg-active: var(--primitive-green-09);
+    --color-action-primary-bg-hover: var(--primitive-green-08);
+    --color-action-primary-border: var(--primitive-neutral-10);
+    --color-action-primary-border-secondary: var(--primitive-green-07);
+    --color-action-primary-border-tertiary: var(--primitive-green-07);
+    --color-action-primary-text: var(--primitive-green-02);
+    --color-action-primary-text-secondary: var(--primitive-green-10);
+    --color-action-primary-text-tertiary: var(--primitive-green-08);
+    --color-ai-gradient-end: var(--primitive-green-09);
+    --color-ai-gradient-mid: var(--primitive-green-07);
+    --color-ai-gradient-start: var(--primitive-green-03);
+    --color-bg-container-border: var(--primitive-neutral-10);
+    --color-brand-mark: var(--primitive-neutral-10);
+    --color-brand-mark-end: var(--primitive-neutral-10);
+    --color-core-accent-amber: #C9721C;
+    --color-core-accent-cobalt: #4483DA;
+    --color-core-accent-coral: #D9483B;
+    --color-core-accent-gold: #A88A0E;
+    --color-core-accent-mint: #2E8C5A;
+    --color-core-accent-violet: #9670DB;
+    --color-core-ui-primary: var(--primitive-green-07);
+    --color-core-ui-secondary: var(--primitive-green-10);
+    --color-input-border-hover: var(--primitive-green-05);
+    --color-input-border-primary: var(--primitive-neutral-10);
+    --color-input-border-selected: var(--primitive-green-07);
+    --color-product-mark: var(--primitive-neutral-10);
+    --color-table-border: var(--primitive-neutral-10);
+    --font-display-1-weight: 400;
+    --font-display-2-weight: 400;
+    --font-family-heading: 'Caveat Brush', cursive;
+    --font-family-primary: 'Patrick Hand', cursive;
+    --font-heading-1-weight: 400;
+    --font-heading-2-weight: 400;
+    --font-heading-3-weight: 400;
+    --font-line-height-1100: 48px;
+    --font-line-height-400: 18px;
+    --font-line-height-500: 22px;
+    --font-line-height-600: 26px;
+    --font-line-height-700: 31px;
+    --font-line-height-800: 35px;
+    --font-line-height-900: 40px;
+    --font-mega-1-weight: 400;
+    --font-mega-2-weight: 400;
+    --font-size-1000: 44px;
+    --font-size-1200: 53px;
+    --font-size-1400: 62px;
+    --font-size-1600: 70px;
+    --font-size-2400: 106px;
+    --font-size-2900: 128px;
+    --font-size-300: 13px;
+    --font-size-3300: 145px;
+    --font-size-350: 15px;
+    --font-size-400: 18px;
+    --font-size-550: 24px;
+    --font-size-600: 26px;
+    --font-size-650: 29px;
+    --font-size-750: 33px;
+    --font-sub-display-weight: 400;
+    --font-title-body-weight: 400;
+    --material-symbols-weight: 400;
+    --primitive-border-025: 2px;
+    --primitive-border-050: 3px;
+    --primitive-green-00: #F8FAF8;
+    --primitive-green-01: #EDF3EE;
+    --primitive-green-02: #CDDDD0;
+    --primitive-green-03: #9BBB9F;
+    --primitive-green-04: #68986F;
+    --primitive-green-05: #558B5C;
+    --primitive-green-06: #3E7B46;
+    --primitive-green-07: #1D6527;
+    --primitive-green-08: #164E1E;
+    --primitive-green-09: #103816;
+    --primitive-green-10: #09210D;
+    --primitive-green-11: #071A0A;
+    --primitive-neutral-00: #FFFDF6;
+    --primitive-neutral-00-a01: rgba(255, 253, 246, 0.01);
+    --primitive-neutral-00-a60: rgba(255, 253, 246, 0.6);
+    --primitive-neutral-00-a90: rgba(255, 253, 246, 0.9);
+    --primitive-neutral-01: #FDF6E6;
+    --primitive-neutral-01-a01: rgba(253, 246, 230, 0.01);
+    --primitive-neutral-01-a60: rgba(253, 246, 230, 0.6);
+    --primitive-neutral-01-a82: rgba(253, 246, 230, 0.82);
+    --primitive-neutral-02: #EADFC7;
+    --primitive-neutral-02-a50: rgba(234, 223, 199, 0.5);
+    --primitive-neutral-02-a80: rgba(234, 223, 199, 0.8);
+    --primitive-neutral-03: #D8CCB4;
+    --primitive-neutral-03-a80: rgba(216, 204, 180, 0.8);
+    --primitive-neutral-04: #B5A893;
+    --primitive-neutral-05: #968A78;
+    --primitive-neutral-06: #74685D;
+    --primitive-neutral-07: #5C5148;
+    --primitive-neutral-07-a80: rgba(92, 81, 72, 0.8);
+    --primitive-neutral-08: #3E3731;
+    --primitive-neutral-08-a50: rgba(62, 55, 49, 0.5);
+    --primitive-neutral-08-a80: rgba(62, 55, 49, 0.8);
+    --primitive-neutral-09: #2E2A26;
+    --primitive-neutral-09-a01: rgba(46, 42, 38, 0.01);
+    --primitive-neutral-09-a60: rgba(46, 42, 38, 0.6);
+    --primitive-neutral-09-a66: rgba(46, 42, 38, 0.66);
+    --primitive-neutral-09-a80: rgba(46, 42, 38, 0.8);
+    --primitive-neutral-10: #24201D;
+    --primitive-neutral-10-a01: rgba(36, 32, 29, 0.01);
+    --primitive-neutral-10-a60: rgba(36, 32, 29, 0.6);
+    --primitive-neutral-11: #1A1715;
+    --primitive-radius-050: 3px;
+    --primitive-radius-100: 6px;
+    --primitive-radius-1200: 67px;
+    --primitive-radius-200: 11px;
+    --primitive-radius-300: 17px;
+    --primitive-radius-400: 22px;
+    --primitive-radius-600: 34px;
+    --shadow-floating: 4px 5px 0 rgba(36, 32, 29, 1);
+    --shadow-modal: 6px 8px 0 rgba(36, 32, 29, 1);
+  }
+
+  html[data-brand="sketchbook"][data-theme="dark"] {
+    --color-action-neutral-border: var(--primitive-neutral-02);
+    --color-action-primary-bg-active: var(--primitive-green-05);
+    --color-action-primary-bg-hover: var(--primitive-green-06);
+    --color-action-primary-border: var(--primitive-neutral-02);
+    --color-action-primary-border-secondary: var(--primitive-green-08);
+    --color-action-primary-text: var(--primitive-green-11);
+    --color-action-primary-text-active: var(--primitive-green-11);
+    --color-action-primary-text-tertiary: var(--primitive-green-07);
+    --color-bg-container-border: var(--primitive-neutral-02);
+    --color-brand-mark: var(--primitive-neutral-01);
+    --color-brand-mark-end: var(--primitive-neutral-01);
+    --color-core-ui-secondary: var(--primitive-green-09);
+    --color-input-border-hover: var(--primitive-green-08);
+    --color-input-border-primary: var(--primitive-neutral-02);
+    --color-input-border-selected: var(--primitive-green-08);
+    --color-product-mark: var(--primitive-neutral-01);
+    --color-table-border: var(--primitive-neutral-02);
+    --primitive-green-00: #F9FDF9;
+    --primitive-green-01: #F0FBF1;
+    --primitive-green-02: #D4F3D9;
+    --primitive-green-03: #A9E6B1;
+    --primitive-green-04: #7DDA8A;
+    --primitive-green-05: #6DD57B;
+    --primitive-green-06: #59CF69;
+    --primitive-green-07: #3DC750;
+    --primitive-green-08: #2F9A3E;
+    --primitive-green-09: #226F2D;
+    --primitive-green-10: #14411A;
+    --primitive-green-11: #0F3214;
+    --shadow-floating: 4px 5px 0 rgba(253, 246, 230, 0.22);
+    --shadow-modal: 6px 8px 0 rgba(253, 246, 230, 0.26);
+  }
+
+  html[data-brand="sketchbook"] [data-theme="dark"] {
+    --color-action-neutral-border: var(--primitive-neutral-02);
+    --color-action-primary-bg: var(--primitive-green-07);
+    --color-action-primary-bg-active: var(--primitive-green-05);
+    --color-action-primary-bg-hover: var(--primitive-green-06);
+    --color-action-primary-border: var(--primitive-neutral-02);
+    --color-action-primary-border-secondary: var(--primitive-green-08);
+    --color-action-primary-border-tertiary: var(--primitive-green-07);
+    --color-action-primary-text: var(--primitive-green-11);
+    --color-action-primary-text-active: var(--primitive-green-11);
+    --color-action-primary-text-secondary: var(--primitive-green-10);
+    --color-action-primary-text-tertiary: var(--primitive-green-07);
+    --color-ai-gradient-end: var(--primitive-green-09);
+    --color-ai-gradient-mid: var(--primitive-green-07);
+    --color-ai-gradient-start: var(--primitive-green-03);
+    --color-bg-container-border: var(--primitive-neutral-02);
+    --color-brand-mark: var(--primitive-neutral-01);
+    --color-brand-mark-end: var(--primitive-neutral-01);
+    --color-core-accent-amber: #C9721C;
+    --color-core-accent-cobalt: #4483DA;
+    --color-core-accent-coral: #D9483B;
+    --color-core-accent-gold: #A88A0E;
+    --color-core-accent-mint: #2E8C5A;
+    --color-core-accent-violet: #9670DB;
+    --color-core-ui-primary: var(--primitive-green-07);
+    --color-core-ui-secondary: var(--primitive-green-09);
+    --color-input-border-hover: var(--primitive-green-08);
+    --color-input-border-primary: var(--primitive-neutral-02);
+    --color-input-border-selected: var(--primitive-green-08);
+    --color-product-mark: var(--primitive-neutral-01);
+    --color-table-border: var(--primitive-neutral-02);
+    --shadow-floating: 4px 5px 0 rgba(253, 246, 230, 0.22);
+    --shadow-modal: 6px 8px 0 rgba(253, 246, 230, 0.26);
+  }
+}

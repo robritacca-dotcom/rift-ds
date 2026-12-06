@@ -4,6 +4,7 @@ import { BASE_THEME_ID, SERVED_THEME_ID } from "./brand";
 import {
   DEFAULT_BRAND,
   accentOverrides,
+  anchoredNeutralOverrides,
   DEFAULT_BRAND_DARK,
   DEFAULT_NEUTRAL_SEED,
   FONT_OPTIONS,
@@ -1103,6 +1104,105 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       purple: "#7E5BC8",
     }),
   },
+  sketchbook: {
+    label: "Sketchbook",
+    // A felt-tip green. Light mode takes the deep pen with a paper-white
+    // label (above 6:1), dark enough that the same green is also a focus
+    // ring and a checked mark on paper at well over 3:1. Dark mode takes the bright marker
+    // with an ink label (6.9:1) on the chalkboard.
+    brand: "#1D6527",
+    brandDark: "#3DC750",
+    // The greys are stated, not tinted: the extras rebuild the neutral
+    // scale as paper and ink, so the tint lever stands down.
+    tintOn: false,
+    tintSeed: DEFAULT_NEUTRAL_SEED,
+    tintStrength: 0,
+    // Soft, generous corners on everything, pills on the buttons: drawn
+    // shapes, never machined ones. The treatment stylesheet adds the
+    // uneven hand-drawn corner on a few element types.
+    radiusScale: 140,
+    pill: true,
+    density: 100,
+    // Handwriting sits small on its body, so the whole ladder steps up.
+    typeScale: 110,
+    motionScale: 100,
+    // The floating and modal shadows are re-set below as hard ink
+    // offsets; the lever stays at the base geometry underneath them.
+    elevation: "default",
+    // Both faces ship one weight, so every tier sits at 400 and the hand
+    // carries the hierarchy, as Anton does for Marquee.
+    displayWeight: 400,
+    headingWeight: 400,
+    bodyWeight: SHIPPED_BODY_WEIGHT,
+    tracking: 0,
+    iconWeight: 400,
+    iconFill: false,
+    logoTone: "ink",
+    logoEndTone: "matched",
+    displayTone: "ink",
+    headingTone: "ink",
+    textTone: "ink",
+    // Neat print hand for the body, a brush marker for titles and figures.
+    fontLabel: "Patrick Hand (handwriting)",
+    headingFontLabel: "Caveat Brush (handwriting)",
+    aiGradient: "tonal",
+    // Felt-tip sextet, each at 3:1 or more on the card in both modes, so a
+    // chart series or an avatar fill never fades into the paper.
+    accents: {
+      coral: "#D9483B",
+      violet: "#9670DB",
+      cobalt: "#4483DA",
+      amber: "#C9721C",
+      gold: "#A88A0E",
+      mint: "#2E8C5A",
+    },
+    extraOverrides: {
+      // Paper and ink: the whole neutral scale stated, from the card's
+      // near-white through cream paper to a warm brown-black ink. One
+      // scale serves both modes, as the shipped one does: light mode
+      // writes ink on paper, dark mode reads the ink as its chalkboard and
+      // the paper as its chalk.
+      ...anchoredNeutralOverrides([
+        ["00", "#FFFDF6"],
+        ["01", "#FDF6E6"],
+        ["02", "#EADFC7"],
+        ["03", "#D8CCB4"],
+        ["04", "#B5A893"],
+        ["05", "#968A78"],
+        ["06", "#74685D"],
+        ["07", "#5C5148"],
+        ["08", "#3E3731"],
+        ["09", "#2E2A26"],
+        ["10", "#24201D"],
+        ["11", "#1A1715"],
+      ])!.overrides,
+      // A marker line, not a hairline: every edge in the system thickens.
+      "--primitive-border-025": "2px",
+      "--primitive-border-050": "3px",
+      // Every outline is drawn in the ink: cards, fields, the secondary
+      // and neutral buttons, the table frame and the app shell.
+      "--color-bg-container-border": "var(--primitive-neutral-10)",
+      "--color-input-border-primary": "var(--primitive-neutral-10)",
+      "--color-action-neutral-border": "var(--primitive-neutral-10)",
+      "--color-action-primary-border": "var(--primitive-neutral-10)",
+      "--color-table-border": "var(--primitive-neutral-10)",
+      // Depth is a hard offset of ink, never a blur.
+      "--shadow-floating": "4px 5px 0 rgba(36, 32, 29, 1)",
+      "--shadow-modal": "6px 8px 0 rgba(36, 32, 29, 1)",
+    },
+    extraOverridesDark: {
+      // On the chalkboard the outlines are drawn in chalk.
+      "--color-bg-container-border": "var(--primitive-neutral-02)",
+      "--color-input-border-primary": "var(--primitive-neutral-02)",
+      "--color-action-neutral-border": "var(--primitive-neutral-02)",
+      "--color-action-primary-border": "var(--primitive-neutral-02)",
+      "--color-table-border": "var(--primitive-neutral-02)",
+      // A dark offset would vanish into the board, so the offset is a
+      // faint chalk smudge instead.
+      "--shadow-floating": "4px 5px 0 rgba(253, 246, 230, 0.22)",
+      "--shadow-modal": "6px 8px 0 rgba(253, 246, 230, 0.26)",
+    },
+  },
   pink: {
     label: "Bubblegum",
     // Hot pink, landing in the red family — deep enough that the lifted
@@ -1276,6 +1376,7 @@ const HUE_ORDER: ReadonlyArray<string> = [
   "marquee",
   "zest",
   "forest",
+  "sketchbook",
   "terminal",
   BASE_THEME_ID,
   "contrast",
@@ -1311,6 +1412,7 @@ export const THEME_TAGLINES: Readonly<Record<string, string>> = {
   gold: "Bold and electric, bright yellow on ink with grotesk headings and a quicker step.",
   zest: "Fresh and confident, lime on deep forest over crisp white, under heavy, tight forest headlines.",
   forest: "Grounded and calm, a deep woods green with organic softness throughout.",
+  sketchbook: "Playful and hand-drawn, felt-tip green on cream paper with handwriting faces, ink outlines and a chalkboard in the dark.",
   terminal: "A command line as a brand: monospace type, square corners, no shadows and fast replies.",
   pink: "Playful and rounded, hot pink with bubbly type and pills everywhere.",
   violet: "Luxurious and unhurried, a serif display over generous spacing and wide, soft corners.",

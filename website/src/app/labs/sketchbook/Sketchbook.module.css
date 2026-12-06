@@ -1,0 +1,399 @@
+/* The sketchbook lab's ornament, over the real Sketchbook theme (the
+   preset and its treatment; _theme/SketchTheme.tsx switches it on). The
+   colours are the theme's own roles, named once here as the page's pens,
+   so the notebook follows the colour mode: paper and ink in light, a
+   chalkboard in dark. The tilts, tape, doodles and pencil retraces are the
+   experiment, and stay in the lab. */
+
+/* ─── The page: notebook paper ───────────────────────────────────────── */
+
+.sketch {
+  --sketch-ink: var(--color-text-primary);
+  --sketch-paper: var(--color-bg-page-primary);
+  --sketch-card: var(--color-bg-container-primary);
+  --sketch-margin: color-mix(in srgb, var(--color-status-error-icon) 45%, transparent);
+  --sketch-line: color-mix(in srgb, var(--color-status-info-icon) 18%, transparent);
+  --sketch-highlight: color-mix(in srgb, var(--color-status-warning-icon) 45%, transparent);
+  --sketch-red: var(--color-status-error-icon);
+  --sketch-green: var(--color-status-positive-icon);
+  --sketch-yellow: var(--color-status-warning-bg);
+  --sketch-pink: var(--color-status-error-bg);
+  --sketch-blue: var(--color-status-info-bg);
+  --sketch-mint: var(--color-status-positive-bg);
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  padding: 48px 40px 64px;
+  overflow: clip;
+  color: var(--sketch-ink);
+  font-family: var(--font-family-body);
+  font-size: 19px;
+  /* Notebook paper: a red margin and blue rules. */
+  background-color: var(--sketch-paper);
+  background-image:
+    linear-gradient(90deg, transparent 63px, var(--sketch-margin) 63px, var(--sketch-margin) 65px, transparent 65px),
+    repeating-linear-gradient(0deg, transparent 0 31px, var(--sketch-line) 31px 32px);
+}
+
+/* ─── Margin doodles ───────────────────────────────────────────────────── */
+
+.doodles {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.doodle {
+  position: absolute;
+  fill: none;
+  stroke: var(--sketch-ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.5;
+  filter: url(#sketch-rough);
+}
+
+.doodleStar { inset-block-start: 8px; inset-inline-start: 72px; width: 44px; fill: var(--sketch-highlight); opacity: 0.8; rotate: -12deg; }
+.doodleSpiral { inset-block-start: 14px; inset-inline-end: 18%; width: 40px; }
+.doodlePlane { inset-block-start: 6px; inset-inline-end: 4%; width: 72px; rotate: 8deg; }
+.doodleTrail { stroke-dasharray: 4 6; }
+.doodleHeart { inset-block-end: 14px; inset-inline-start: 22%; width: 38px; fill: var(--sketch-pink); opacity: 0.8; rotate: 10deg; }
+.doodleSquiggle { inset-block-end: 22px; inset-inline-end: 12%; width: 120px; stroke: var(--sketch-green); opacity: 0.7; }
+.doodleSun { inset-block-end: 10px; inset-inline-start: 6px; width: 48px; fill: var(--sketch-yellow); opacity: 0.8; }
+
+/* ─── The window: a card drawn on the page ─────────────────────────────── */
+
+.window {
+  position: relative;
+  max-width: 1440px;
+  margin-inline: auto;
+  background: var(--sketch-card);
+  border: 3px solid transparent;
+  border-radius: var(--radius-600);
+  box-shadow: 8px 10px 0 var(--sketch-ink);
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 24px;
+  border-block-end: 3px dashed var(--sketch-ink);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo {
+  width: 38px;
+  height: 38px;
+  fill: var(--sketch-highlight);
+  stroke: var(--sketch-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  filter: url(#sketch-rough);
+  rotate: -8deg;
+}
+
+.logo circle {
+  fill: var(--sketch-red);
+}
+
+.brandName {
+  white-space: nowrap;
+  font-family: var(--font-family-heading);
+  font-size: 34px;
+  line-height: 1;
+}
+
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+
+.sidebar {
+  padding: 20px 12px;
+  border-inline-end: 3px dashed var(--sketch-ink);
+}
+
+/* The current page is highlighted in marker, slightly off the line. */
+.sidebar :global(a[aria-current="page"]) {
+  background:
+    linear-gradient(100deg, transparent 2%, var(--sketch-highlight) 4%, var(--sketch-highlight) 94%, transparent 97%);
+  border-radius: var(--radius-300);
+  rotate: -1deg;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  padding: 20px 28px 32px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.toolbarEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.period {
+  flex: 0 0 180px;
+  width: 180px;
+}
+
+/* ─── Controls: the theme outlines them; this page adds a wiggle ─────── */
+
+/* ─── Pencil outlines: the ink line drawn twice through the wobble ─────── */
+
+.window::before,
+.window::after,
+.note::before,
+.note::after,
+.sheet::before,
+.sheet::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 3px solid var(--sketch-ink);
+  border-radius: inherit;
+  pointer-events: none;
+  filter: url(#sketch-rough);
+}
+
+/* The second pass: thinner, a touch off the first, as a hand retraces. */
+.window::after,
+.note::after,
+.sheet::after {
+  inset: -5px -2px -2px -5px;
+  border-width: 1.5px;
+  opacity: 0.55;
+  rotate: 0.4deg;
+}
+
+.main :global(.ds-button) {
+  font-size: 21px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .main :global(.ds-button:hover),
+  .main :global(.ds-icon-button:hover) {
+    animation: sketch-wiggle 360ms ease-in-out;
+  }
+}
+
+@keyframes sketch-wiggle {
+  0%, 100% { rotate: 0deg; }
+  30% { rotate: -2.5deg; }
+  65% { rotate: 2deg; }
+}
+
+/* ─── Sticky notes ─────────────────────────────────────────────────────── */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.note {
+  position: relative;
+  padding: 20px 22px;
+  border: 3px solid transparent;
+  border-radius: var(--radius-400);
+  box-shadow: 5px 6px 0 var(--sketch-ink);
+  transition: rotate 200ms ease, translate 200ms ease;
+}
+
+.note:nth-child(1) { rotate: -1.4deg; }
+.note:nth-child(2) { rotate: 0.9deg; }
+.note:nth-child(3) { rotate: -0.6deg; }
+.note:nth-child(4) { rotate: 1.3deg; }
+
+.note:hover {
+  rotate: 0deg;
+  translate: 0 -4px;
+}
+
+.notePink { background: var(--sketch-pink); }
+.noteBlue { background: var(--sketch-blue); }
+.noteYellow { background: var(--sketch-yellow); }
+.noteMint { background: var(--sketch-mint); }
+
+.note :global(.ds-stat__value) {
+  font-family: var(--font-family-heading);
+  font-size: 44px;
+  line-height: 1.05;
+}
+
+.note :global(.ds-stat__label) {
+  font-size: 21px;
+  font-weight: 700;
+}
+
+/* The delta is circled in pen. */
+.note :global(.ds-stat__delta) {
+  padding: 2px 10px;
+  border: 2px solid currentColor;
+  border-radius: 60% 40% 55% 45% / 55% 45% 60% 40%;
+  font-weight: 700;
+  rotate: -4deg;
+}
+
+/* ─── The sheet: a page taped down ─────────────────────────────────────── */
+
+.sheet {
+  position: relative;
+  padding: 28px 28px 20px;
+  background: var(--sketch-card);
+  border: 3px solid transparent;
+  border-radius: var(--radius-600);
+  box-shadow: 7px 8px 0 var(--sketch-ink);
+  rotate: 0.25deg;
+}
+
+.tape {
+  position: absolute;
+  inset-block-start: -14px;
+  width: 110px;
+  height: 28px;
+  background: color-mix(in srgb, var(--sketch-highlight) 70%, transparent);
+  border-inline: 2px dashed color-mix(in srgb, var(--sketch-ink) 30%, transparent);
+}
+
+.tapeStart { inset-inline-start: 36px; rotate: -6deg; }
+.tapeEnd { inset-inline-end: 36px; rotate: 5deg; }
+
+.sheetHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.sheetTitle {
+  position: relative;
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.scribble {
+  position: absolute;
+  inset-inline: -4px;
+  inset-block-end: -10px;
+  width: calc(100% + 8px);
+  height: 14px;
+  fill: none;
+  stroke: var(--sketch-green);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.search {
+  margin-inline-start: auto;
+  width: min(320px, 100%);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-block: 26px 18px;
+}
+
+.table {
+  /* This page rules its table in ink on a pink head, a louder page than the theme. */
+  --color-table-header-bg: var(--sketch-pink);
+  --color-table-body-bg: transparent;
+  --color-table-divider: var(--sketch-ink);
+  font-size: 19px;
+}
+
+.table :global(th) {
+  font-family: var(--font-family-heading);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.workerId {
+  font-weight: 700;
+}
+
+.member {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.member :global(.ds-avatar) {
+  border: 2.5px solid var(--sketch-ink);
+  box-shadow: 2px 3px 0 var(--sketch-ink);
+}
+
+.memberText {
+  display: flex;
+  flex-direction: column;
+}
+
+.memberName {
+  font-weight: 700;
+}
+
+.memberEmail {
+  color: var(--color-text-secondary);
+}
+
+.actions {
+  display: inline-flex;
+  gap: 10px;
+}
+
+.empty {
+  margin: 20px 0 4px;
+  text-align: center;
+  font-size: 22px;
+  color: var(--color-text-secondary);
+}
+
+/* ─── Narrower pages ───────────────────────────────────────────────────── */
+
+@media (max-width: 1080px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .body { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { display: none; }
+}
+
+@media (max-width: 760px) {
+  .sketch { padding: 24px 12px 40px; }
+  .brandName { font-size: 26px; }
+  .topBar { padding: 12px 14px; }
+  .stats { grid-template-columns: minmax(0, 1fr); }
+  .main { padding: 16px; }
+  .sheet { padding: 24px 14px 16px; overflow-x: auto; }
+  .search { margin-inline-start: 0; width: 100%; }
+}

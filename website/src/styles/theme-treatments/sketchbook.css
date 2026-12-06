@@ -1,0 +1,147 @@
+/* The Sketchbook theme's treatment: what its look needs that no token says.
+   The preset (THEME_PRESETS.sketchbook in website/src/lib/theme/presets.ts)
+   carries every colour, face, weight and edge; this sheet adds three things
+   on top, the way a consumer would over a theme:
+
+   - a hard offset under the controls and surfaces drawn in ink, which
+     lifts on hover and goes flat when pressed, like a paper cutout;
+   - an uneven, hand-drawn corner on those same element types (the radius
+     tokens are untouched, so every concentric corner elsewhere holds);
+   - buttons lettered in the marker face, and figures that line up.
+
+   Every colour comes from the theme's tokens, so the sheet holds in both
+   modes: ink offsets on paper, a faint chalk smudge on the chalkboard.
+   design.md's "Theme treatments" owns the pattern and
+   scripts/validate-theme-treatments.mjs its mechanics. */
+
+@layer rift.tokens, rift.preset, rift.components, site.treatment;
+
+@layer site.treatment {
+  /* The offset's colour and the shapes, named once. On paper the offset is
+     the ink itself; on the chalkboard a dark offset would vanish, so it is
+     the chalk at a fraction of its strength. The offsets are declared again
+     on every region that sets its own mode, because a custom property is
+     resolved where it is declared: a region pinned dark inside a light page
+     (AppLayout) gets the chalk, not the page's ink. */
+  html[data-brand="sketchbook"] {
+    --sketchbook-corner-button: 255px 22px 225px 18px / 18px 225px 22px 255px;
+    --sketchbook-corner-field: 14px 6px 16px 5px / 6px 16px 5px 14px;
+    --sketchbook-corner-surface: 26px 10px 28px 8px / 10px 28px 8px 26px;
+  }
+
+  html[data-brand="sketchbook"],
+  html[data-brand="sketchbook"] [data-theme] {
+    --sketchbook-offset-colour: var(--color-text-primary);
+    --sketchbook-offset: 2px 3px 0 var(--sketchbook-offset-colour);
+    --sketchbook-offset-lift: 3px 5px 0 var(--sketchbook-offset-colour);
+    --sketchbook-offset-surface: 4px 5px 0 var(--sketchbook-offset-colour);
+    --sketchbook-offset-surface-lift: 6px 8px 0 var(--sketchbook-offset-colour);
+    /* The site's own surface hooks (TocCard reads them), so the site's
+       cards are drawn the way the library's are. */
+    --site-surface-corner: var(--sketchbook-corner-surface);
+    --site-surface-shadow: var(--sketchbook-offset-surface);
+    --site-surface-shadow-hover: var(--sketchbook-offset-surface-lift);
+  }
+
+  html[data-brand="sketchbook"][data-theme="dark"],
+  html[data-brand="sketchbook"] [data-theme="dark"] {
+    --sketchbook-offset-colour: color-mix(in srgb, var(--color-text-primary) 22%, transparent);
+  }
+
+  /* ─── Controls ───────────────────────────────────────────────────────── */
+
+  html[data-brand="sketchbook"] :is(
+    .ds-button--primary,
+    .ds-button--secondary,
+    .ds-button--neutral,
+    .ds-icon-button--secondary
+  ):not(.ds-button--glass, .ds-icon-button--glass) {
+    border-radius: var(--sketchbook-corner-button);
+    box-shadow: var(--sketchbook-offset);
+    transition:
+      translate var(--motion-duration-fast) var(--motion-ease-standard),
+      box-shadow var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-base) var(--motion-ease-standard);
+  }
+
+  html[data-brand="sketchbook"] :is(
+    .ds-input:not(.ds-input--affixed) .ds-input__field,
+    .ds-input--affixed .ds-input__field-wrapper,
+    .ds-dropdown__trigger
+  ) {
+    border-radius: var(--sketchbook-corner-field);
+    box-shadow: var(--sketchbook-offset);
+  }
+
+  html[data-brand="sketchbook"] .ds-segmented-control {
+    box-shadow: var(--sketchbook-offset);
+  }
+
+  /* Lift on hover, press flat: the cutout moves, the offset answers. */
+  html[data-brand="sketchbook"] :is(
+    .ds-button--primary,
+    .ds-button--secondary,
+    .ds-button--neutral,
+    .ds-icon-button--secondary
+  ):not(.ds-button--glass, .ds-icon-button--glass, :disabled):hover {
+    translate: -1px -1px;
+    box-shadow: var(--sketchbook-offset-lift);
+  }
+
+  html[data-brand="sketchbook"] :is(
+    .ds-button--primary,
+    .ds-button--secondary,
+    .ds-button--neutral,
+    .ds-icon-button--secondary
+  ):not(.ds-button--glass, .ds-icon-button--glass, :disabled):active {
+    translate: 2px 3px;
+    box-shadow: none;
+  }
+
+  /* A disabled control lies flat on the page. */
+  html[data-brand="sketchbook"] :is(.ds-button, .ds-icon-button):disabled {
+    box-shadow: none;
+  }
+
+  /* Button labels are lettered with the marker. */
+  html[data-brand="sketchbook"] .ds-button {
+    font-family: var(--font-family-heading);
+    letter-spacing: 0.02em;
+  }
+
+  /* ─── Surfaces ───────────────────────────────────────────────────────── */
+
+  /* The library's cards, widgets, charts and bordered tables. The site's own
+     cards are reached through the surface hooks set above, never by
+     guessing at structure. */
+  html[data-brand="sketchbook"] :is(
+    .ds-card,
+    .ds-widget,
+    .ds-chart:not(.ds-chart--bare),
+    .ds-table__wrapper
+  ) {
+    border-radius: var(--sketchbook-corner-surface);
+    box-shadow: var(--sketchbook-offset-surface);
+  }
+
+  /* ─── Figures ────────────────────────────────────────────────────────── */
+
+  html[data-brand="sketchbook"] :is(.ds-table__cell, .ds-stat__value) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ─── Motion ─────────────────────────────────────────────────────────── */
+
+  /* The offset still answers a press; the control itself stays put. The
+     selectors match the hover and press rules above, so this wins. */
+  @media (prefers-reduced-motion: reduce) {
+    html[data-brand="sketchbook"] :is(
+      .ds-button--primary,
+      .ds-button--secondary,
+      .ds-button--neutral,
+      .ds-icon-button--secondary
+    ):not(.ds-button--glass, .ds-icon-button--glass, :disabled):is(:hover, :active) {
+      translate: none;
+    }
+  }
+}

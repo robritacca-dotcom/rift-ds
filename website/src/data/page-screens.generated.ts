@@ -764,6 +764,12 @@ export const pageScreens: Record<string, PageScreen> = {
   "/labs/site-frame/components/button": {
     "about": "the site frame bench's sub page: the Button page hosted in SiteLayout, a labs page outside the IA whose prose restates the real Button page"
   },
+  "/labs/sketchbook": {
+    "about": "a noindex theme experiment drawing a people dashboard in marker on notebook paper, the library re-skinned by tokens; its prose is fictional demo data"
+  },
+  "/labs/sketchbook/merchant-sales": {
+    "about": "the merchant sales template drawn in the sketchbook hand-drawn theme, a noindex theme experiment whose prose is the fictional demo data of the template"
+  },
   "/labs/table-command": {
     "about": "the table command bench: a fictional order ledger staged to test the toolbar AI command, a labs page outside the IA"
   },

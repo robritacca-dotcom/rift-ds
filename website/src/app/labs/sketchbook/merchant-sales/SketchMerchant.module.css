@@ -1,0 +1,6 @@
+/* The merchant sales template under the Sketchbook theme. The theme's
+   host steps out of the layout, so the template's shell sits on the page
+   exactly as it does on its own route. */
+.page {
+  display: contents;
+}

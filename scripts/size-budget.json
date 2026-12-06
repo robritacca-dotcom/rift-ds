@@ -47,6 +47,6 @@
     "./tokens/breakpoints": 1100,
     "./tokens/motion": 900,
     "./tokens/registry": 2100,
-    "./tokens/values": 29000
+    "./tokens/values": 32000
   }
 }

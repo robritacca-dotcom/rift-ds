@@ -1993,6 +1993,9 @@ export const FONT_OPTIONS: FontOption[] = [
   { label: "Lora (serif)", family: "'Lora', serif", googleParam: "Lora:wght@400;500;600;700" },
   { label: "Playfair Display (serif)", family: "'Playfair Display', serif", googleParam: "Playfair+Display:wght@400;500;600;700;800" },
   { label: "IBM Plex Mono", family: "'IBM Plex Mono', monospace", googleParam: "IBM+Plex+Mono:wght@300;400;500;600;700" },
+  /* A handwriting face: neat print letters, one weight, legible down to a
+     dense table, so it can carry a whole body. */
+  { label: "Patrick Hand (handwriting)", family: "'Patrick Hand', cursive", googleParam: "Patrick+Hand" },
 ];
 
 /**
@@ -2023,6 +2026,9 @@ export const HEADING_FONT_OPTIONS: FontOption[] = [
      so large display type draws tighter and more characterful than its
      small sizes. */
   { label: "Bricolage Grotesque", family: "'Bricolage Grotesque', sans-serif", googleParam: "Bricolage+Grotesque:opsz,wght@12..96,300..800" },
+  /* Heading-only face: a brush-marker hand for titles and figures. One
+     weight, so a theme that takes it sets both heading tiers to 400. */
+  { label: "Caveat Brush (handwriting)", family: "'Caveat Brush', cursive", googleParam: "Caveat+Brush" },
 ];
 
 /**

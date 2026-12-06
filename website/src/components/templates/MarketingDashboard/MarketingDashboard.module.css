@@ -52,12 +52,13 @@
      layouts and both themes. */
   border: var(--border-025) solid
     color-mix(in srgb, var(--color-bg-container-border) 60%, transparent);
-  border-radius: var(--radius-600);
+  border-radius: var(--site-surface-corner, var(--radius-600));
   padding: var(--padding-500);
   display: flex;
   flex-direction: column;
   gap: var(--gap-400);
   min-width: 0;
+  box-shadow: var(--site-surface-shadow, none);
 }
 
 /* The campaigns table sits directly on the page - the DataTable brings its

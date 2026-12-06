@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.47.1",
+      "date": "2026-12-06",
+      "title": "Look-alikes named, and every token described",
+      "body": [
+        "Components a reader could mistake for each other now name each other, with the condition that picks between them: 61 new pairs, from Checkbox and SelectionCard to Alert, Banner and Toast, Tooltip, HoverCard and Popover, the date pickers and the chart pairs. Each sentence shows on both components’ pages, in their markdown and schemas, and in the MCP endpoint’s answer.",
+        "Every semantic token now carries a description of its role, written above it in the shipped token CSS and published as `$description` in every DTCG file, so design tools and agents read what a token is for beside its value. Nothing is removed or renamed."
+      ]
+    },
+    {
       "version": "1.47.0",
       "date": "2026-12-06",
       "title": "Act on a DataTable from your own controls",

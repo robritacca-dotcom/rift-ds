@@ -154,7 +154,9 @@ export default function SchemasPage() {
               <a href="https://www.designtokens.org/" className={s.inlineLink}>W3C Design Tokens Community Group</a>, and the
               files follow its
               2025.10 release. Every token carries its DTCG type: colour, dimension, number, font
-              family and weight, shadow, duration or easing curve. Breakpoint overrides stay in{" "}
+              family and weight, shadow, duration or easing curve. Every semantic token also carries
+              a description of its role: what it is for and where it is used, which its name alone
+              does not say. Breakpoint overrides stay in{" "}
               <code>{PACKAGE_NAME}/tokens/values</code>, since DTCG has no way to say them.
             </p>
             <Table

@@ -15,75 +15,104 @@
 
 [data-theme="light"], :root {
   /* Text */
+  /** Running text and primary content, at the far end of the neutral ramp from the page floor. */
   --color-text-primary: var(--primitive-neutral-10);
+  /** Quieter text a step down from the primary: emphasised body and card subheadings. */
   --color-text-secondary: var(--primitive-neutral-07);
+  /** The quietest readable text: labels, helper text and captions, held to 4.5:1 on the page and a card. */
   --color-text-tertiary: var(--primitive-neutral-06);
+  /** De-emphasised secondary labels, on a step that inverts in dark mode. */
   --color-text-inverse: var(--primitive-neutral-04);
+  /** Text on an inverse container, such as ImageCompare’s handle label and the calendar’s today marker. */
   --color-text-on-inverse: var(--primitive-neutral-01);
   /* Error text on a plain surface: a field's error message, on the page
      or a card. The status family's text role is tuned for its own fill
      (near-white on the dark error fill), so it cannot do this job. */
+  /** Error text written straight on the page or a card: a field’s error message, or its helper line and counter once the field is in error. */
   --color-text-error: var(--primitive-red-09);
   /* Text by type tier. The display tier (Mega, Display 1 and 2, Sub
      Display) and the heading tier (Headings 1 to 3) each carry a colour
      role of their own, aliasing the primary text until a theme gives the
      tier a tone, so a headline can take a colour the paragraph under it
      does not. */
+  /** Text in a display-tier style (Mega, Display 1 and 2, Sub Display). Follows the primary text unless a theme gives the tier a tone of its own. */
   --color-text-display: var(--color-text-primary);
+  /** Text in a heading-tier style (Headings 1 to 3). Follows the primary text unless a theme gives the tier a tone of its own. */
   --color-text-heading: var(--color-text-primary);
   /* Brand mark: the two stops of the logo's gradient. They alias the
      action fill and its pressed step, which is what the mark has always
      worn; a theme can give the logo a tone of its own without moving the
      action colour. */
+  /** The first stop of the logo mark’s gradient, and of a mock product’s mark. Follows the action fill unless a theme colours the logo apart from the action. */
   --color-brand-mark: var(--color-action-primary-bg);
+  /** The second stop of the logo mark’s gradient. Follows the action fill’s pressed step unless a theme gives the mark a second colour. */
   --color-brand-mark-end: var(--color-action-primary-bg-active);
   /* A template's fictional product mark, which follows the core UI
      colour rather than the action; the logo tone colours it with the
      brand mark. */
+  /** The disc a template’s fictional product wears (ProductMark). Follows the core UI colour, and moves with the brand mark when a theme sets a logo tone. */
   --color-product-mark: var(--color-core-ui-primary);
 
   /* Icon */
+  /** The default icon colour: tertiary buttons, field icons and navigation icons. */
   --color-icon-primary: var(--primitive-neutral-06);
+  /** A de-emphasised icon, a step quieter than the default. */
   --color-icon-secondary: var(--primitive-neutral-04);
+  /** The neutral disc behind an icon in the icon tile pattern. A fill for a small mark, outside the container ramp. */
   --color-icon-bg: var(--primitive-neutral-01);
 
   /* Label */
+  /** The neutral fill behind a small data label, LegendTile’s tile. */
   --color-label-bg: var(--primitive-neutral-01);
 
   /* Background - Page */
+  /** The floor of every screen: the page background everything else sits on. */
   --color-bg-page-primary: var(--primitive-neutral-01);
+  /** The far end of the neutral ramp from the page: the strong edge that marks today in DatePicker, EventCalendar and GanttChart. */
   --color-bg-page-inverse: var(--primitive-neutral-10);
 
   /* Background - App shell: the inset layout's two planes. The shell is
      the colour behind the rail and around the inset box; the surface is
      the box the page's content sits in, the far end of the neutral ramp,
      so the content plane reads furthest forward. */
+  /** An app shell’s back plane: behind a flush rail and its side panel, the floating rail card’s fill, and the plane around an inset content surface. */
   --color-bg-app-shell: var(--primitive-neutral-01);
+  /** An app shell’s content plane: the far end of the neutral ramp in each mode, so the content reads a step off the shell. */
   --color-bg-app-surface: var(--primitive-neutral-00);
   /* The hairline on the shell's raised edge: the floating rail card, the
      inset content surface and a chat panel seated in the shell. The
      container border by default; a flat theme may tone it to the shell
      colour so the rail reads as a plain fill with no rule. */
+  /** The hairline on an app shell’s raised edge: the floating rail card, the inset content surface and a chat panel seated in the shell. */
   --color-bg-app-shell-border: var(--color-bg-container-border);
 
   /* Background - Container */
+  /** The first surface above the page: sidebars, section bands and card fills. It reads as a surface by its contrast with the floor, whichever is lighter. */
   --color-bg-container-primary: var(--primitive-neutral-00);
+  /** The first container step at near-zero opacity: the clear end of a fade into the container, such as a Timeline connector or Reasoning’s edge. */
   --color-bg-container-primary-transparent: var(--primitive-neutral-00-a01);
   /* The semi surface rides the glass-strength white, not the 60% one: light
      containers should read bright white, with the ambient background only
      whispering through. */
+  /** The first container step, slightly translucent: a card or a field that lets a shader or a pattern behind it show through. */
   --color-bg-container-primary-semi: var(--primitive-neutral-00-a90);
+  /** The second surface step: nested containers and divider fills. */
   --color-bg-container-secondary: var(--primitive-neutral-01);
+  /** The third surface step: pressed states, control tracks (Slider, ProgressBar, Meter, Spinner, Gauge) and the deepest nesting. */
   --color-bg-container-tertiary: var(--primitive-neutral-02);
+  /** A high-contrast inverted surface, such as ImageCompare’s handle label and the calendar’s today marker. Always paired with the on-inverse text. */
   --color-bg-container-inverse: var(--primitive-neutral-09);
+  /** The hairline border on containers and cards. */
   --color-bg-container-border: var(--primitive-neutral-02);
 
   /* Glass: the translucent floating-surface fill (chat panel, floating
      sidebar). Deliberately translucent in both themes so the page's
      colours reach the surface; pair it with backdrop-filter: blur(24px). */
+  /** The translucent fill of a floating glass surface, paired with a backdrop blur so the page’s colours reach it. */
   --color-bg-glass: var(--primitive-neutral-00-a90);
 
   /* Divider */
+  /** A rule between sections, horizontal or vertical. */
   --color-divider: var(--primitive-neutral-02-a80);
 
   /* Tables: one family every table reads (Table, DataTable, Prose's
@@ -94,30 +123,44 @@
      white, between the off-white container step and the full grey band.
      Each aliases a container role, so a theme that retunes the container
      ramp retunes its tables with it. */
+  /** The fill behind a table’s body rows. */
   --color-table-body-bg: var(--color-bg-container-primary);
+  /** The fill of a table’s header row, a half step off the body in both modes. */
   --color-table-header-bg: var(--primitive-neutral-02-a50);
+  /** A table row under the pointer, kept apart from the header so a hovered row never reads as a second header. */
   --color-table-row-hover-bg: var(--color-bg-container-secondary);
+  /** Every other row of a striped table. */
   --color-table-row-stripe-bg: var(--color-bg-container-secondary);
+  /** A selected table row, held while its checkbox is on. */
   --color-table-row-selected-bg: var(--color-bg-container-tertiary);
+  /** The line between table rows and under the header. */
   --color-table-divider: var(--color-divider);
+  /** The outline of a bordered table. */
   --color-table-border: var(--color-divider);
+  /** The ring an editable cell wears after a save failed and its value rolled back. Follows the error status role. */
   --color-table-cell-failed: var(--color-status-error-border);
 
   /* Chat bubbles — sent (the person) and received (the agent). Both alias
      the container-secondary / text-primary pair today; they exist as their
      own roles so chat surfaces can be re-themed later without touching the
      container ramp. */
+  /** The fill of the person’s outgoing chat bubble. */
   --color-chat-bubble-sent-bg: var(--color-bg-container-secondary);
+  /** Text inside the person’s outgoing chat bubble. */
   --color-chat-bubble-sent-text: var(--color-text-primary);
+  /** The fill of a received chat bubble, when the agent’s turn renders as a bubble at all. */
   --color-chat-bubble-received-bg: var(--color-bg-container-secondary);
+  /** Text inside a received chat bubble. */
   --color-chat-bubble-received-text: var(--color-text-primary);
   /* The composer's context note — the quietest tint per theme, the nearest
      neutral to each shell that still separates from it. Its own role, not a
      container alias, because it deliberately sits off the container ramp. */
+  /** The fill of the Composer’s context note: the quietest neutral tint that still separates from the shell around it. */
   --color-chat-context-bg: var(--primitive-neutral-01);
   /* The fill every chat card sits on: the crisp end of the neutral ramp,
      white in light and black in dark, so the cards read sharp against
      the reply and the bubbles. */
+  /** The fill every chat card sits on, and QuestionCard’s rows: the crisp end of the neutral ramp. */
   --color-chat-card-bg: var(--primitive-neutral-00);
 
   /* Calendar surfaces — EventCalendar's day cells and event pills. Their own
@@ -129,66 +172,97 @@
      cell tint — always one step off the hovered cell — and the hover-only
      border ring is an obvious mid-grey, so the pill under the pointer is
      never in doubt while resting pills stay quiet. */
+  /** The resting fill of an in-month day cell. */
   --color-calendar-cell-bg: var(--primitive-neutral-01);
+  /** A clickable day cell under the pointer, one gentle step away from the event pill fill. */
   --color-calendar-cell-bg-hover: var(--primitive-neutral-02-a80);
+  /** The resting fill of an event pill: the calendar container’s own surface, so a pill reads as a window down to it. */
   --color-calendar-event-bg: var(--color-bg-container-primary);
+  /** An event pill under the pointer, which takes the resting cell tint so it stays one step off the hovered cell. */
   --color-calendar-event-bg-hover: var(--color-calendar-cell-bg);
+  /** The hairline ring on the event pill under the pointer; resting pills carry a transparent border. */
   --color-calendar-event-border: var(--primitive-neutral-04);
 
   /* Overlay & controls */
+  /** The backdrop behind a modal (Dialog, AlertDialog, Drawer, CommandPalette), darker in dark mode so the modal still separates. */
   --color-scrim: var(--primitive-true-black-semi);
   /* The knob on an action-coloured track (ToggleSwitch, SelectionCard's
      toggle). Chained to the on-action ink rather than a fixed neutral, so
      every theme's AA-held action pairing keeps the thumb legible — a
      light action fill (Smoke, Volt) gets a dark thumb automatically. */
+  /** The knob on an action-coloured track (a toggle switch that is on), chained to the on-action ink so it stays legible on any action fill. */
   --color-control-thumb: var(--color-action-primary-text);
 
   /* Elevation — the only shadows in the system (floating surfaces + modals) */
+  /** The shadow of a floating surface: menus, popovers, tooltips, a floating rail. One of the system’s only shadows. */
   --shadow-floating: 0 4px 16px rgba(0, 0, 0, 0.12);
+  /** The deeper shadow of a modal surface: dialogs, drawers and viewers. */
   --shadow-modal: 0 8px 32px rgba(0, 0, 0, 0.2);
   /* The edge of a pinned table column while content scrolls under it: a
      soft, symmetric falloff drawn on a thin strip at the column's edge,
      which clips it to the scrolling side. */
+  /** The soft falloff at the edge of a pinned table column while content scrolls under it. */
   --shadow-table-pinned: 0 0 12px rgba(0, 0, 0, 0.16);
 
   /* Action - Primary. The action colour is theme-dependent: one teal step
      cannot clear 3:1 against both a white page and a near-black one while
      also carrying a 4.5:1 label, so light takes a deep fill under a light
      label and the dark theme inverts it (see tokens-dark.css). */
+  /** The action colour: primary call-to-action fills, focus rings, active field borders, the on state of a control and the selected item of an exclusive set. Never decorative. */
   --color-action-primary-bg: var(--primitive-teal-08);
+  /** The action fill under the pointer. */
   --color-action-primary-bg-hover: var(--primitive-teal-09);
+  /** The action fill while pressed or active. */
   --color-action-primary-bg-active: var(--primitive-teal-10);
+  /** Text and icons on the action fill at rest. */
   --color-action-primary-text: var(--primitive-teal-02);
+  /** Text on a hovered or pressed action fill. */
   --color-action-primary-text-active: var(--primitive-neutral-01);
+  /** The deepest step of the action ramp as text, in both modes. No component reads it today; it is kept for a consumer’s own action-coloured text. */
   --color-action-primary-text-secondary: var(--primitive-teal-10);
+  /** Action-coloured text on the page: tertiary button labels and links, held to 4.5:1 on the page and a card. */
   --color-action-primary-text-tertiary: var(--primitive-teal-09);
+  /** The outline of a secondary (outlined) Button or IconButton. */
   --color-action-primary-border: var(--primitive-teal-10);
+  /** A brighter action border step: the completed step’s border and connector in Stepper. */
   --color-action-primary-border-secondary: var(--primitive-teal-08);
+  /** The hover ring on a RadioButton. */
   --color-action-primary-border-tertiary: var(--primitive-teal-08);
 
   /* Action - Icon. The active icon sits on the same hover/active fills as
      the active label, so it IS the active label: a theme that repaints
      those fills repairs labels and icons in one declaration. */
+  /** An icon on a neutral control at rest, such as a tertiary Button, a SegmentedControl segment or an IconButton. */
   --color-action-icon-default: var(--primitive-neutral-10);
+  /** An icon on a hovered or pressed action fill, the same ink as the active label. */
   --color-action-icon-active: var(--color-action-primary-text-active);
 
   /* Action - Passive (Secondary button) */
+  /** The label of a ghost (tertiary) button. */
   --color-action-passive-text: var(--primitive-neutral-10);
+  /** The near-transparent fill of a ghost (tertiary) control at rest. */
   --color-action-passive-bg: var(--primitive-neutral-01-a01);
+  /** The translucent neutral fill of a ghost control or a list row under the pointer. */
   --color-action-passive-bg-hover: var(--primitive-neutral-02-a50);
+  /** The fill of a ghost control or a list row while pressed or current, a step deeper than its hover. */
   --color-action-passive-bg-active: var(--primitive-neutral-02-a80);
 
   /* Action - Neutral (grey filled buttons). Unlike passive, the fill is a
      solid grey step that stays visible at rest — a filled button without
      the action teal's "click here" weight. Hover and active deepen in
      light mode and brighten in dark, like the primary family. */
+  /** The solid grey fill of a primary-emphasis button in the neutral tone: filled at rest without the action colour’s weight. */
   --color-action-neutral-bg: var(--primitive-neutral-02);
+  /** The neutral fill under the pointer. */
   --color-action-neutral-bg-hover: var(--primitive-neutral-03);
+  /** The neutral fill while pressed or active. */
   --color-action-neutral-bg-active: var(--primitive-neutral-04);
+  /** Text and icons on the neutral fill. */
   --color-action-neutral-text: var(--primitive-neutral-10);
   /* The outlined neutral button's edge (secondary emphasis, neutral tone):
      the container border's step, so it matches a SegmentedControl beside
      it without the action colour. */
+  /** The outline of a secondary-emphasis button in the neutral tone, matching a SegmentedControl beside it. */
   --color-action-neutral-border: var(--primitive-neutral-02);
 
   /* Action - Destructive (dangerous or irreversible actions). Keyed to the
@@ -199,37 +273,59 @@
      (primary-emphasis) one at rest; hover and active walk away from the
      page like the primary family. Every label clears AA on its fill, and
      the outlined label clears it on the page. */
+  /** The danger fill: a filled destructive button at rest, and an outlined one on hover and press. Keyed to the error ramp, so danger reads as danger in every theme. */
   --color-action-destructive-bg: var(--primitive-red-08);
+  /** The filled destructive button under the pointer. */
   --color-action-destructive-bg-hover: var(--primitive-red-09);
+  /** The filled destructive button while pressed. */
   --color-action-destructive-bg-active: var(--primitive-red-10);
+  /** Label and icon on the destructive fill, AA on every step. */
   --color-action-destructive-text: var(--primitive-neutral-00);
+  /** Label and icon of a destructive control on the page: outlined destructive buttons and destructive menu and command rows. */
   --color-action-destructive-text-secondary: var(--primitive-red-09);
+  /** The outline of a destructive control, on the fill’s step. */
   --color-action-destructive-border: var(--primitive-red-08);
 
   /* Core colours */
+  /** The core UI colour, the brand’s key outside the action role: the product mark follows it, and it never stands in for the action colour. */
   --color-core-ui-primary: var(--primitive-teal-08);
+  /** The core UI colour’s deeper partner, used where the brand colour should appear without meaning “click here”, such as the ambient field’s last light source. */
   --color-core-ui-secondary: var(--primitive-teal-10);
+  /** A core accent outside the brand’s ramp. Feeds an ambient light source and a chart series. */
   --color-core-accent-coral: var(--primitive-red-07);
+  /** A core accent outside the brand’s ramp. Feeds an ambient light source and a chart series. */
   --color-core-accent-violet: var(--primitive-purple-07);
+  /** A core accent outside the brand’s ramp. Feeds an ambient light source and a chart series. */
   --color-core-accent-cobalt: var(--primitive-blue-07);
+  /** A core accent outside the brand’s ramp. Feeds an ambient light source and a chart series. */
   --color-core-accent-amber: var(--primitive-orange-07);
+  /** A core accent outside the brand’s ramp. Feeds an ambient light source, a chart series and Rating’s stars. */
   --color-core-accent-gold: var(--primitive-yellow-07);
+  /** A core accent outside the brand’s ramp. Feeds an ambient light source and a chart series. */
   --color-core-accent-mint: var(--primitive-green-07);
 
   /* Ambient: the background shader's six blob colours. Each follows a core
      accent by default; a theme re-points them to tune the ambient field
      without moving the chart series the accents also feed. */
+  /** The first coloured light of the ambient background field. Points at a core accent so the field and the charts share colours, and can move apart from it. */
   --color-ambient-1: var(--color-core-accent-gold);
+  /** The second coloured light of the ambient background field. Points at a core accent so the field and the charts share colours, and can move apart from it. */
   --color-ambient-2: var(--color-core-accent-mint);
+  /** The third coloured light of the ambient background field. Points at a core accent so the field and the charts share colours, and can move apart from it. */
   --color-ambient-3: var(--color-core-accent-violet);
+  /** The fourth coloured light of the ambient background field. Points at a core accent so the field and the charts share colours, and can move apart from it. */
   --color-ambient-4: var(--color-core-accent-cobalt);
+  /** The fifth coloured light of the ambient background field. Points at a core accent so the field and the charts share colours, and can move apart from it. */
   --color-ambient-5: var(--color-core-accent-coral);
+  /** The sixth coloured light of the ambient background field. Points at a core accent so the field and the charts share colours, and can move apart from it. */
   --color-ambient-6: var(--color-core-accent-amber);
 
   /* Trend: the "number went up / went down" role (Stat deltas, table
      movers). Theme-split for contrast: the brightest ramp steps that hold
      AA on the primary container, the mint/coral accents on dark ones. */
+  /** A number that went up: a Stat delta or a table mover. Held to AA on the primary container. */
   --color-trend-up: var(--primitive-green-09);
+  /** A number that went down: a Stat delta or a table mover. Held to AA on the primary container. */
   --color-trend-down: var(--primitive-red-08);
 
   /* File type: "what kind of document is this" on an attachment's type
@@ -239,39 +335,63 @@
      the format, so it is the same in every theme and both modes. The
      mark's lettering is drawn in a text colour, never in these, so
      nothing has to be read against them. */
+  /** The fixed colour of a PDF’s type mark on an attachment. Not themed. */
   --color-file-pdf: var(--primitive-file-pdf);
+  /** The fixed colour of a spreadsheet’s type mark on an attachment. Not themed. */
   --color-file-spreadsheet: var(--primitive-file-spreadsheet);
+  /** The fixed colour of a text document’s type mark on an attachment. Not themed. */
   --color-file-document: var(--primitive-file-document);
+  /** The fixed colour of a presentation’s type mark on an attachment. Not themed. */
   --color-file-presentation: var(--primitive-file-presentation);
 
   /* Status - Positive */
+  /** The pale fill of a positive (success) status surface: Badge, Alert, Banner, Toast. */
   --color-status-positive-bg: var(--primitive-green-02);
+  /** The positive (success) status role’s key colour: an edge, a Meter fill, a StatusDot. */
   --color-status-positive-border: var(--primitive-green-07);
+  /** Text on the positive (success) status fill, readable on it. */
   --color-status-positive-text: var(--primitive-green-09);
+  /** The icon of a positive (success) status, such as an Alert’s or a step’s state mark. */
   --color-status-positive-icon: var(--primitive-green-08);
 
   /* Status - Warning */
+  /** The pale fill of a warning status surface: Badge, Alert, Banner, Toast. */
   --color-status-warning-bg: var(--primitive-orange-02);
+  /** The warning status role’s key colour: an edge, a Meter fill, a StatusDot. */
   --color-status-warning-border: var(--primitive-orange-07);
+  /** Text on the warning status fill, readable on it. */
   --color-status-warning-text: var(--primitive-orange-09);
+  /** The icon of a warning status, such as an Alert’s or a step’s state mark. */
   --color-status-warning-icon: var(--primitive-orange-08);
 
   /* Status - Error */
+  /** The pale fill of a error status surface: Badge, Alert, Banner, Toast. */
   --color-status-error-bg: var(--primitive-red-02);
+  /** The error status role’s key colour: an edge, a Meter fill, a StatusDot. */
   --color-status-error-border: var(--primitive-red-07);
+  /** Text on the error status fill, readable on it. */
   --color-status-error-text: var(--primitive-red-09);
+  /** The icon of a error status, such as an Alert’s or a step’s state mark. */
   --color-status-error-icon: var(--primitive-red-08);
 
   /* Status - Info */
+  /** The pale fill of a info status surface: Badge, Alert, Banner, Toast. */
   --color-status-info-bg: var(--primitive-blue-02);
+  /** The info status role’s key colour: an edge, a Meter fill, a StatusDot. */
   --color-status-info-border: var(--primitive-blue-07);
+  /** Text on the info status fill, readable on it. */
   --color-status-info-text: var(--primitive-blue-08);
+  /** The icon of a info status, such as an Alert’s or a step’s state mark. */
   --color-status-info-icon: var(--primitive-blue-06);
 
   /* Status - Neutral */
+  /** The pale fill of a neutral status surface: Badge, Alert, Banner, Toast. */
   --color-status-neutral-bg: var(--primitive-neutral-01);
+  /** The neutral status role’s key colour: an edge, a Meter fill, a StatusDot. */
   --color-status-neutral-border: var(--primitive-neutral-07);
+  /** Text on the neutral status fill, readable on it. */
   --color-status-neutral-text: var(--primitive-neutral-07);
+  /** The icon of a neutral status, such as an Alert’s or a step’s state mark. */
   --color-status-neutral-icon: var(--primitive-neutral-06);
 
   /* The -icon step is the status glyph colour for plain surfaces (a step
@@ -284,31 +404,47 @@
      (AiButton's ring and glow), never as fills for ordinary chrome.
      One luminous set, shared with dark: the deeper inks read as a heavy
      dark border on white surfaces. */
+  /** The first stop of the AI gradient, the “a model answers here” signal. Only ever a gradient stop, never a flat fill. */
   --color-ai-gradient-start: var(--primitive-red-05);
+  /** The middle stop of the AI gradient. Only ever a gradient stop, never a flat fill. */
   --color-ai-gradient-mid: var(--primitive-blue-05);
+  /** The last stop of the AI gradient, deeper than the other two. Only ever a gradient stop, never a flat fill. */
   --color-ai-gradient-end: var(--primitive-teal-07);
   /* The AI button's solid field: pushed past the page floor in the theme's
      own direction — bright white here, true black in dark — so the entry
      point punches out of any surface instead of frosting into it. */
+  /** The AI button’s field: the theme’s extreme surface, brighter than the light page and deeper than the dark one, so the button punches out of what it floats over. */
   --color-ai-button-bg: var(--primitive-neutral-00);
 
   /* Chart - Contribution heatmap ramp (level 0 = none → level 4 = most) */
+  /** A day with no activity in ContributionGraph: the container’s own surface. */
   --color-chart-contribution-0: var(--color-bg-container-primary);
+  /** The lightest activity level in ContributionGraph. */
   --color-chart-contribution-1: var(--primitive-green-02);
+  /** The second activity level in ContributionGraph. */
   --color-chart-contribution-2: var(--primitive-green-04);
+  /** The third activity level in ContributionGraph. */
   --color-chart-contribution-3: var(--primitive-green-07);
+  /** The busiest activity level in ContributionGraph. */
   --color-chart-contribution-4: var(--primitive-green-09);
 
   /* Chart - Ordered series ramp for multi-series charts. Series 1 follows
      the action teal (theme-split with it); 2-7 alias the core accents, so
      re-theming an accent re-themes every chart that uses its slot. A theme
      may re-point any of them in its extras. */
+  /** The first chart series. The one sanctioned use of the action colour in data, leading the series palette. */
   --color-chart-series-1: var(--color-action-primary-bg);
+  /** The second chart series, in the order a chart assigns colours. */
   --color-chart-series-2: var(--color-core-accent-mint);
+  /** The third chart series, in the order a chart assigns colours. */
   --color-chart-series-3: var(--color-core-accent-gold);
+  /** The fourth chart series, in the order a chart assigns colours. */
   --color-chart-series-4: var(--color-core-accent-coral);
+  /** The fifth chart series, in the order a chart assigns colours. */
   --color-chart-series-5: var(--color-core-accent-violet);
+  /** The sixth chart series, in the order a chart assigns colours. */
   --color-chart-series-6: var(--color-core-accent-amber);
+  /** The seventh chart series, in the order a chart assigns colours. */
   --color-chart-series-7: var(--color-core-accent-cobalt);
 
   /* Pixel ink - The six inks a generated pixel avatar is drawn in, one per
@@ -318,11 +454,17 @@
      wants a text-like contrast rather than a chart fill's: deep on the ramp
      here, high on it in the dark theme. Yellow and green sit a step deeper
      than the rest because their ramps stay bright for longer. */
+  /** The first of six inks a PixelAvatar is drawn in, chosen from its name. */
   --color-pixel-ink-1: var(--primitive-red-08);
+  /** The second of six inks a PixelAvatar is drawn in, chosen from its name. */
   --color-pixel-ink-2: var(--primitive-orange-08);
+  /** The third of six inks a PixelAvatar is drawn in, chosen from its name. */
   --color-pixel-ink-3: var(--primitive-yellow-09);
+  /** The fourth of six inks a PixelAvatar is drawn in, chosen from its name. */
   --color-pixel-ink-4: var(--primitive-green-09);
+  /** The fifth of six inks a PixelAvatar is drawn in, chosen from its name. */
   --color-pixel-ink-5: var(--primitive-blue-07);
+  /** The sixth of six inks a PixelAvatar is drawn in, chosen from its name. */
   --color-pixel-ink-6: var(--primitive-purple-08);
 
   /* Code - Syntax roles for highlighted code in a CodeBlock. Text on
@@ -331,17 +473,24 @@
      would turn into a second action colour. A comment reads as quiet text,
      so it aliases the tertiary text role. Unhighlighted code stays
      monochrome; these only colour code a consumer has run a highlighter over. */
+  /** Highlighted keywords in a code surface. */
   --color-code-keyword: var(--primitive-purple-08);
+  /** Highlighted strings in a code surface. */
   --color-code-string: var(--primitive-green-09);
+  /** Highlighted function names in a code surface. */
   --color-code-function: var(--primitive-blue-08);
+  /** Highlighted constants and numbers in a code surface. */
   --color-code-constant: var(--primitive-orange-09);
+  /** Highlighted comments in a code surface. */
   --color-code-comment: var(--color-text-tertiary);
 
   /* Count badge - The solid pill a count rides on an icon's corner or
      trails a row with (a toolbar's filter count, a tab's unread count, a
      nav row's count, a bar's dot): the error
      ramp at a step its figures read on, so it is seen at a glance. */
+  /** The fill of a count badge, the number on an icon or a tab: the error ramp at a step its figures read on. */
   --color-count-badge-bg: var(--primitive-red-08);
+  /** The figures on a count badge. */
   --color-count-badge-text: var(--primitive-neutral-01);
 
   /* Avatar - The six fills an initials avatar takes, picked by the name, each
@@ -349,84 +498,142 @@
      (the brand's ramp is left out for the same reason). A pale step with a
      deep one on it, so the initials read as text (8.7:1 at the least) and
      neighbours in a stack read apart. They identify; they never signal. */
+  /** The first of six fills behind an Avatar’s initials, chosen from the name. */
   --color-avatar-bg-1: var(--primitive-red-02);
+  /** The second of six fills behind an Avatar’s initials, chosen from the name. */
   --color-avatar-bg-2: var(--primitive-orange-02);
+  /** The third of six fills behind an Avatar’s initials, chosen from the name. */
   --color-avatar-bg-3: var(--primitive-yellow-02);
+  /** The fourth of six fills behind an Avatar’s initials, chosen from the name. */
   --color-avatar-bg-4: var(--primitive-green-02);
+  /** The fifth of six fills behind an Avatar’s initials, chosen from the name. */
   --color-avatar-bg-5: var(--primitive-blue-02);
+  /** The sixth of six fills behind an Avatar’s initials, chosen from the name. */
   --color-avatar-bg-6: var(--primitive-purple-02);
+  /** The initials on the first Avatar fill. */
   --color-avatar-text-1: var(--primitive-red-10);
+  /** The initials on the second Avatar fill. */
   --color-avatar-text-2: var(--primitive-orange-10);
+  /** The initials on the third Avatar fill. */
   --color-avatar-text-3: var(--primitive-yellow-10);
+  /** The initials on the fourth Avatar fill. */
   --color-avatar-text-4: var(--primitive-green-10);
+  /** The initials on the fifth Avatar fill. */
   --color-avatar-text-5: var(--primitive-blue-10);
+  /** The initials on the sixth Avatar fill. */
   --color-avatar-text-6: var(--primitive-purple-10);
 
   /* Input */
+  /** The value typed into a field. */
   --color-input-text-primary: var(--primitive-neutral-10);
+  /** A field’s placeholder text. */
   --color-input-text-placeholder: var(--primitive-neutral-06);
+  /** Text in a disabled field. */
   --color-input-text-disabled: var(--primitive-neutral-04);
+  /** A muted field text that inverts between modes. No component reads it today; it is kept for a consumer’s own fields. */
   --color-input-text-inverse: var(--primitive-neutral-04);
+  /** A field’s resting hairline, kept quiet because the field’s own surface marks it out. */
   --color-input-border-primary: var(--primitive-neutral-02);
+  /** A field’s border under the pointer: a mid step of the action ramp, clearing 3:1 against the page. */
   --color-input-border-hover: var(--primitive-teal-06);
+  /** The ring of an unchecked checkbox or radio: a stronger neutral that clears 3:1 against the field fill. */
   --color-input-indicator-border: var(--primitive-neutral-05);
+  /** A focused or active field’s border, in the action colour and held to 3:1. */
   --color-input-border-selected: var(--primitive-teal-08);
+  /** A disabled field’s border. */
   --color-input-border-disabled: var(--primitive-neutral-03);
+  /** A field’s fill, and the surface of a choice offered as a row (SelectionCard, QuestionCard’s options). */
   --color-input-bg-primary: var(--primitive-neutral-00);
+  /** A disabled field’s fill. */
   --color-input-bg-disabled: var(--primitive-neutral-02);
 
   /* Spacing (from primitives) */
+  /** Reserved for rare micro elements, such as the meeting edges of a SplitButton. */
   --radius-050: var(--primitive-radius-050);
+  /** Badges. */
   --radius-100: var(--primitive-radius-100);
+  /** Small sub-elements and inner nested surfaces, and floating panels (Popover, HoverCard). */
   --radius-200: var(--primitive-radius-200);
+  /** Every field, plus modals and standard containers that are not content cards. */
   --radius-300: var(--primitive-radius-300);
+  /** Large feature cards and hero containers. */
   --radius-400: var(--primitive-radius-400);
+  /** Content cards (Card, Panel, Widget, the chart frame, a bordered table), chat bubbles and chat cards. */
   --radius-600: var(--primitive-radius-600);
+  /** Pill containers and oversized decorative elements. */
   --radius-1200: var(--primitive-radius-1200);
   /* Fully round by default; a theme may cap it at its input corner (the
      radius lever's pill switch), so a button and a field share one curve. */
+  /** Every button, in every variant, and toggle thumbs. */
   --radius-pill: var(--primitive-radius-pill);
 
+  /** Badge vertical padding. */
   --padding-050: var(--primitive-padding-050);
+  /** Micro insets. */
   --padding-100: var(--primitive-padding-100);
+  /** The vertical padding of a compact button or field. */
   --padding-150: var(--primitive-padding-150);
+  /** The vertical padding of a default button, a badge’s horizontal padding, and the floor for the icon side of a box. */
   --padding-200: var(--primitive-padding-200);
+  /** The horizontal padding of a compact button or field. */
   --padding-300: var(--primitive-padding-300);
+  /** The horizontal padding of a default field, and the baseline inner padding of a card. */
   --padding-400: var(--primitive-padding-400);
+  /** The horizontal padding of a default button. */
   --padding-500: var(--primitive-padding-500);
+  /** The inset of a large card. */
   --padding-1000: var(--primitive-padding-1000);
 
+  /** The hairline: every container, field and card edge. */
   --border-025: var(--primitive-border-025);
+  /** The heavier line, twice the hairline: a checkbox or radio ring, a tab’s underline, a Timeline connector. */
   --border-050: var(--primitive-border-050);
 
   /* Icon size — theme-independent, so defined here only (like radius and
      padding) rather than duplicated into tokens-dark.css. Components set
      `--icon-size` to one of these; .material-symbols-rounded reads it for
      font-size, box size, and optical size together. */
+  /** Compact icons: compact controls, inline affordances, chips and list chevrons. */
   --icon-size-500: var(--primitive-icon-500);   /* 20px — compact controls */
+  /** The default icon size, what an icon is unless told otherwise. */
   --icon-size-600: var(--primitive-icon-600);   /* 24px — default */
+  /** Feature icons, such as EntityCard’s and a section header’s. */
   --icon-size-800: var(--primitive-icon-800);   /* 32px — feature */
+  /** Illustration icons on marketing pages and empty states. */
   --icon-size-1200: var(--primitive-icon-1200);   /* 48px — marketing */
 
   /* Control height: the one height every row control takes at each size,
      border included (fields, buttons, pickers, segmented controls). */
+  /** The height of a default control: fields, pickers, Button, IconButton, SegmentedControl’s track, ToggleGroup and FilterBar’s chips. */
   --control-height-default: var(--primitive-control-height-1000); /* 40px — default controls */
+  /** The height of the same controls at the compact size. */
   --control-height-compact: var(--primitive-control-height-800);  /* 32px — compact controls */
 
+  /** The tightest inline gap, such as an icon and its label at micro scale. */
   --gap-050: var(--primitive-gap-050);
+  /** The gap inside a compact component. */
   --gap-100: var(--primitive-gap-100);
+  /** The standard gap between an icon and its label, and between a button’s parts. */
   --gap-200: var(--primitive-gap-200);
+  /** The gap between stacked form fields. */
   --gap-300: var(--primitive-gap-300);
+  /** The gap between elements inside a card. */
   --gap-400: var(--primitive-gap-400);
+  /** The gap between elements of a section. */
   --gap-500: var(--primitive-gap-500);
+  /** The gap between cards, and other major internal gaps. */
   --gap-1000: var(--primitive-gap-1000);
 
   /* Section rhythm — page-level spacing between major blocks. These are
      the only spacing tokens with a responsive step (see the collapse
      block at the bottom of this file). */
+  /** The gap between groups of components; steps down on a narrow screen. */
   --gap-1500: var(--primitive-gap-1500);       /* 60px */
+  /** The gap between major page sections; steps down on a narrow screen. */
   --gap-2000: var(--primitive-gap-2000);     /* 80px */
+  /** The largest break between page sections; steps down on a narrow screen. */
   --gap-3000: var(--primitive-gap-3000);   /* 120px */
+  /** Section-level insets; steps down on a narrow screen. */
   --padding-1500: var(--primitive-padding-1500); /* 60px */
 
   /* Stacking — the z-index of every surface that rises out of its

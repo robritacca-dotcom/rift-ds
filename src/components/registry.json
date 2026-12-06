@@ -75,7 +75,10 @@
       "description": "Collapsible content sections for organising related information.",
       "category": "data-display",
       "client": true,
-      "pattern": "accordion"
+      "pattern": "accordion",
+      "alternatives": [
+        { "name": "Tabs", "when": "one section shows at a time, picked from a row of labels" }
+      ]
     },
     {
       "name": "ActionBar",
@@ -157,7 +160,12 @@
       "description": "Contextual feedback with status variants, optional dismiss, and compact sizing.",
       "category": "feedback",
       "client": false,
-      "partPatterns": [{ "pattern": "button", "part": "dismiss button" }]
+      "partPatterns": [{ "pattern": "button", "part": "dismiss button" }],
+      "alternatives": [
+        { "name": "Banner", "when": "the message concerns the whole page and spans its width at the top" },
+        { "name": "Toast", "when": "the message reports something that just happened and can leave on its own" },
+        { "name": "ErrorSummary", "when": "the message lists a form’s errors, each a link to its field" }
+      ]
     },
     {
       "name": "AlertDialog",
@@ -179,7 +187,10 @@
       "category": "navigation",
       "client": true,
       "families": ["popup"],
-      "pattern": "link"
+      "pattern": "link",
+      "alternatives": [
+        { "name": "SideNav", "when": "the links go to other pages rather than sections of this one" }
+      ]
     },
     {
       "name": "AnimatedNumber",
@@ -236,7 +247,10 @@
       "client": true,
       "folder": "Chart",
       "recharts": true,
-      "keys": { "by": "platform", "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer." }
+      "keys": { "by": "platform", "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer." },
+      "alternatives": [
+        { "name": "LineChart", "when": "only the trend matters, or the series cross each other" }
+      ]
     },
     {
       "name": "ArtifactCard",
@@ -297,7 +311,11 @@
       "category": "ai",
       "client": true,
       "folder": "Attachment",
-      "pattern": "dialog"
+      "pattern": "dialog",
+      "alternatives": [
+        { "name": "Lightbox", "when": "the pictures are a gallery on the page rather than a message’s files" },
+        { "name": "DocumentViewer", "when": "the document sits on the page rather than in a dialog" }
+      ]
     },
     {
       "name": "Avatar",
@@ -306,7 +324,10 @@
       "description": "A person's or an organisation's image, with initials and icon fallback, a status indicator, and multiple sizes.",
       "category": "data-display",
       "client": true,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "PixelAvatar", "when": "there is no picture and a generated mark should stand for the name" }
+      ]
     },
     {
       "name": "AvatarGroup",
@@ -333,7 +354,11 @@
       "description": "Small inline status labels with info, positive, warning, error, and neutral variants.",
       "category": "data-display",
       "client": false,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "Chip", "when": "the label is an attribute, a filter or metadata rather than a status" },
+        { "name": "StatusDot", "when": "a dot, with or without a label beside it, is enough to carry the status" }
+      ]
     },
     {
       "name": "Banner",
@@ -342,7 +367,10 @@
       "description": "Full-width status strip for page-level announcements, with an action slot and optional dismissal.",
       "category": "feedback",
       "client": false,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "Alert", "when": "the message belongs to one part of the page and sits in the content beside it" }
+      ]
     },
     {
       "name": "BarChart",
@@ -353,7 +381,10 @@
       "client": true,
       "folder": "Chart",
       "recharts": true,
-      "keys": { "by": "platform", "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer." }
+      "keys": { "by": "platform", "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer." },
+      "alternatives": [
+        { "name": "StackedBarChart", "when": "each bar splits into the parts of its total" }
+      ]
     },
     {
       "name": "BentoTile",
@@ -362,7 +393,10 @@
       "description": "A feature tile for a bento grid, with a safe content area, a shader pair, solid or transparent background, and an overlay it opens into.",
       "category": "data-display",
       "client": true,
-      "partPatterns": [{ "pattern": "dialog", "part": "expanded overlay" }]
+      "partPatterns": [{ "pattern": "dialog", "part": "expanded overlay" }],
+      "alternatives": [
+        { "name": "Card", "when": "the tile previews a page in an index grid" }
+      ]
     },
     {
       "name": "BentoTileArt",
@@ -381,7 +415,10 @@
       "description": "Mobile tab bar for three to five destinations, in the Rift style or as iOS Liquid Glass or Material 3 Expressive.",
       "category": "navigation",
       "client": true,
-      "partPatterns": [{ "pattern": "button", "part": "destinations" }]
+      "partPatterns": [{ "pattern": "button", "part": "destinations" }],
+      "alternatives": [
+        { "name": "Tabs", "when": "the tabs switch panels inside one screen" }
+      ]
     },
     {
       "name": "Breadcrumb",
@@ -401,7 +438,8 @@
       "client": true,
       "pattern": "button",
       "alternatives": [
-        { "name": "IconButton", "when": "the action is an icon alone and should name itself on hover" }
+        { "name": "IconButton", "when": "the action is an icon alone and should name itself on hover" },
+        { "name": "Link", "when": "the press takes the reader to another page, especially inside a sentence" }
       ]
     },
     {
@@ -411,7 +449,10 @@
       "description": "Horizontal and vertical button group layouts for related actions and navigation patterns.",
       "category": "actions",
       "client": false,
-      "partPatterns": [{ "pattern": "button", "part": "buttons" }]
+      "partPatterns": [{ "pattern": "button", "part": "buttons" }],
+      "alternatives": [
+        { "name": "ToggleGroup", "when": "the buttons stay pressed to show what is on" }
+      ]
     },
     {
       "name": "Card",
@@ -422,7 +463,10 @@
       "client": true,
       "keys": { "by": "none" },
       "alternatives": [
-        { "name": "PaymentCard", "when": "the tile is a payment card, drawn as its face with the brand, the last four digits and the holder" }
+        { "name": "PaymentCard", "when": "the tile is a payment card, drawn as its face with the brand, the last four digits and the holder" },
+        { "name": "Panel", "when": "the surface holds a dashboard’s content rather than previewing a page" },
+        { "name": "BentoTile", "when": "the tile is a feature in a bento grid with a shader texture" },
+        { "name": "EntityCard", "when": "the tile shows only an icon or a picture with a label, and links nowhere" }
       ]
     },
     {
@@ -432,7 +476,10 @@
       "description": "A deck of cards showing one at a time, flipped through with a lift-and-settle animation.",
       "category": "data-display",
       "client": true,
-      "keys": { "by": "component", "note": "With the stack focused, the arrow keys step to the next card and back, and Space and Enter also advance." }
+      "keys": { "by": "component", "note": "With the stack focused, the arrow keys step to the next card and back, and Space and Enter also advance." },
+      "alternatives": [
+        { "name": "Carousel", "when": "the slides run side by side, with arrows and dots" }
+      ]
     },
     {
       "name": "Carousel",
@@ -441,7 +488,10 @@
       "description": "Sliding content viewer with navigation arrows, dot indicators, auto-play, and keyboard support.",
       "category": "data-display",
       "client": true,
-      "partPatterns": [{ "pattern": "tabs", "part": "slide dots" }]
+      "partPatterns": [{ "pattern": "tabs", "part": "slide dots" }],
+      "alternatives": [
+        { "name": "CardStack", "when": "the cards are a deck shown one at a time and flipped through" }
+      ]
     },
     {
       "name": "ChatHeader",
@@ -488,7 +538,9 @@
       "client": true,
       "pattern": "checkbox",
       "alternatives": [
-        { "name": "RadioButton", "when": "only one option can be chosen" }
+        { "name": "RadioButton", "when": "only one option can be chosen" },
+        { "name": "SelectionCard", "when": "each choice deserves a large card with a description, such as a plan or an onboarding option" },
+        { "name": "ToggleSwitch", "when": "the setting takes effect the moment it is flipped" }
       ]
     },
     {
@@ -510,7 +562,10 @@
       "description": "Compact pills for attributes, filters, and inline metadata.",
       "category": "data-display",
       "client": false,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "Badge", "when": "the label reports a status in one of the five status roles" }
+      ]
     },
     {
       "name": "CodeBlock",
@@ -522,6 +577,9 @@
       "partPatterns": [
         { "pattern": "disclosure", "part": "collapsible section" },
         { "pattern": "tabs", "part": "snippet tabs" }
+      ],
+      "alternatives": [
+        { "name": "CodeDiff", "when": "the code shows a change, with added and removed lines" }
       ]
     },
     {
@@ -531,7 +589,10 @@
       "description": "Unified diff view for code changes, with added, removed, and context lines.",
       "category": "ai",
       "client": false,
-      "keys": { "by": "platform", "note": "A focusable scroll region: the browser scrolls it with the arrow, Page, Home and End keys." }
+      "keys": { "by": "platform", "note": "A focusable scroll region: the browser scrolls it with the arrow, Page, Home and End keys." },
+      "alternatives": [
+        { "name": "CodeBlock", "when": "the code is shown as it is, with no change to mark" }
+      ]
     },
     {
       "name": "ColorPicker",
@@ -541,7 +602,10 @@
       "category": "forms",
       "client": true,
       "families": ["popup"],
-      "keys": { "by": "component", "note": "Opening moves focus onto the colour area, where the arrow keys move both axes, Home and End take saturation to its ends, and Escape closes the panel." }
+      "keys": { "by": "component", "note": "Opening moves focus onto the colour area, where the arrow keys move both axes, Home and End take saturation to its ends, and Escape closes the panel." },
+      "alternatives": [
+        { "name": "InspectorColorPicker", "when": "the colour setting is one labelled row of an inspector panel" }
+      ]
     },
     {
       "name": "ComboChart",
@@ -594,7 +658,10 @@
       "description": "An auto-growing message input with send and stop states, a page-context note, a file tray fed by picker, paste and drop, and Enter-to-send.",
       "category": "ai",
       "client": true,
-      "keys": { "by": "component", "note": "Enter sends, Shift and Enter adds a line, and with a mention list open the arrow keys move through it, Enter or Tab writes the choice and Escape closes it." }
+      "keys": { "by": "component", "note": "Enter sends, Shift and Enter adds a line, and with a mention list open the arrow keys move through it, Enter or Tab writes the choice and Escape closes it." },
+      "alternatives": [
+        { "name": "Textarea", "when": "the field is part of a form" }
+      ]
     },
     {
       "name": "ContactCard",
@@ -646,7 +713,10 @@
       "description": "An amount of money as a decimal string, read in the locale's marks and grouped once the field is left.",
       "category": "forms",
       "client": true,
-      "keys": { "by": "component", "note": "Arrow Up and Arrow Down step the amount by its step, between its minimum and maximum." }
+      "keys": { "by": "component", "note": "Arrow Up and Arrow Down step the amount by its step, between its minimum and maximum." },
+      "alternatives": [
+        { "name": "Input", "when": "the value is free text" }
+      ]
     },
     {
       "name": "DataTable",
@@ -668,7 +738,10 @@
       "category": "forms",
       "client": true,
       "families": ["field"],
-      "keys": { "by": "platform", "note": "A native date input: the browser owns its keys and its picker." }
+      "keys": { "by": "platform", "note": "A native date input: the browser owns its keys and its picker." },
+      "alternatives": [
+        { "name": "DatePicker", "when": "the calendar sits on the page rather than behind a field" }
+      ]
     },
     {
       "name": "DatePicker",
@@ -677,7 +750,12 @@
       "description": "Inline calendar with month navigation, day selection, and today indicator.",
       "category": "forms",
       "client": true,
-      "pattern": "calendar"
+      "pattern": "calendar",
+      "alternatives": [
+        { "name": "DateInput", "when": "the date is one field in a form" },
+        { "name": "DateRangePicker", "when": "the reader picks a start and an end day" },
+        { "name": "EventCalendar", "when": "the calendar shows events on their days rather than taking a date" }
+      ]
     },
     {
       "name": "DateRangePicker",
@@ -686,7 +764,10 @@
       "description": "An inline calendar for choosing a range of days, one or two months wide, with presets.",
       "category": "forms",
       "client": true,
-      "pattern": "calendar"
+      "pattern": "calendar",
+      "alternatives": [
+        { "name": "DatePicker", "when": "the reader picks a single day" }
+      ]
     },
     {
       "name": "Deadline",
@@ -717,7 +798,10 @@
       "description": "Terms and their values for review screens, receipts, and account details, stacked, in two columns, or in a grid.",
       "category": "data-display",
       "client": false,
-      "partPatterns": [{ "pattern": "button", "part": "copy button" }]
+      "partPatterns": [{ "pattern": "button", "part": "copy button" }],
+      "alternatives": [
+        { "name": "List", "when": "the items are single entries rather than terms and values" }
+      ]
     },
     {
       "name": "Dialog",
@@ -728,7 +812,8 @@
       "client": true,
       "pattern": "dialog",
       "alternatives": [
-        { "name": "AlertDialog", "when": "the task is a simple confirm-or-cancel prompt" }
+        { "name": "AlertDialog", "when": "the task is a simple confirm-or-cancel prompt" },
+        { "name": "Drawer", "when": "the panel slides in from an edge, such as filters or a record’s details beside the page" }
       ]
     },
     {
@@ -756,7 +841,10 @@
       "description": "A PDF, an image or a text file shown on the page, with download and a fallback where the browser will not embed it.",
       "category": "data-display",
       "client": true,
-      "keys": { "by": "platform", "note": "A focusable scroll region: the browser scrolls it with the arrow, Page, Home and End keys." }
+      "keys": { "by": "platform", "note": "A focusable scroll region: the browser scrolls it with the arrow, Page, Home and End keys." },
+      "alternatives": [
+        { "name": "AttachmentViewer", "when": "the files belong to a chat message and open in a dialog" }
+      ]
     },
     {
       "name": "Drawer",
@@ -765,7 +853,10 @@
       "description": "An edge-anchored panel that slides in from any side, modal by default or resting beside a live page, for filter panels, detail views, and mobile navigation.",
       "category": "overlays",
       "client": true,
-      "partPatterns": [{ "pattern": "dialog", "part": "modal drawer, the default" }]
+      "partPatterns": [{ "pattern": "dialog", "part": "modal drawer, the default" }],
+      "alternatives": [
+        { "name": "Dialog", "when": "the task sits in the middle of the screen and needs the reader’s full attention" }
+      ]
     },
     {
       "name": "DrillMenu",
@@ -792,7 +883,8 @@
         { "name": "Combobox", "when": "the option list is long, searchable or server-backed" },
         { "name": "DropdownMenu", "when": "the options are actions, not a form value" },
         { "name": "RadioButton", "when": "the options are few enough to show all at once" },
-        { "name": "RichDropdown", "when": "the whole look of each choice is the point, such as a theme preset or a brand kit" }
+        { "name": "RichDropdown", "when": "the whole look of each choice is the point, such as a theme preset or a brand kit" },
+        { "name": "InspectorDropdown", "when": "the select is one labelled row of an inspector panel" }
       ]
     },
     {
@@ -807,7 +899,8 @@
       "alternatives": [
         { "name": "ContextMenu", "when": "the menu opens on the content itself" },
         { "name": "Dropdown", "when": "the choice is a form value" },
-        { "name": "Menubar", "when": "several menus sit side by side in a persistent bar" }
+        { "name": "Menubar", "when": "several menus sit side by side in a persistent bar" },
+        { "name": "Popover", "when": "the panel holds free content or a form rather than a list of actions" }
       ]
     },
     {
@@ -826,7 +919,10 @@
       "description": "Compact display-only card with a centred icon or image and a label, used in the Icons and Logos galleries.",
       "category": "data-display",
       "client": false,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "Card", "when": "the tile has a title and previews a page it links to" }
+      ]
     },
     {
       "name": "EntitySwitcher",
@@ -844,7 +940,10 @@
       "description": "Every error on a form at the top of it, each a link that moves focus to its field.",
       "category": "feedback",
       "client": true,
-      "partPatterns": [{ "pattern": "link", "part": "links to each field" }]
+      "partPatterns": [{ "pattern": "link", "part": "links to each field" }],
+      "alternatives": [
+        { "name": "Alert", "when": "the message is one notice rather than a list of field errors" }
+      ]
     },
     {
       "name": "EventCalendar",
@@ -853,7 +952,10 @@
       "description": "A month, a week or a day of events: pills on their days, overflow counts in the month, a legend that can filter, and a panel for the chosen day.",
       "category": "data-display",
       "client": true,
-      "partPatterns": [{ "pattern": "button", "part": "navigation buttons" }]
+      "partPatterns": [{ "pattern": "button", "part": "navigation buttons" }],
+      "alternatives": [
+        { "name": "DatePicker", "when": "the reader picks a date" }
+      ]
     },
     {
       "name": "Field",
@@ -903,7 +1005,10 @@
       "category": "forms",
       "client": true,
       "families": ["popup"],
-      "partPatterns": [{ "pattern": "listbox", "part": "list of options" }]
+      "partPatterns": [{ "pattern": "listbox", "part": "list of options" }],
+      "alternatives": [
+        { "name": "TableToolbar", "when": "the filters sit over a table with its search, sort and views" }
+      ]
     },
     {
       "name": "FormSection",
@@ -946,7 +1051,10 @@
       "description": "A radial dial for a single bounded reading, recoloured through the status roles as it crosses thresholds.",
       "category": "charts",
       "client": false,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "RadialChart", "when": "several completion rings sit together" }
+      ]
     },
     {
       "name": "Globe",
@@ -979,7 +1087,8 @@
       "client": false,
       "keys": { "by": "none" },
       "alternatives": [
-        { "name": "SectionTitle", "when": "the heading opens a page section, with a divider line or a count or action beside the title" }
+        { "name": "SectionTitle", "when": "the heading opens a page section, with a divider line or a count or action beside the title" },
+        { "name": "Text", "when": "the text is running text rather than a title" }
       ]
     },
     {
@@ -989,7 +1098,11 @@
       "description": "Rich preview panel that opens from hover or focus, with interactive content and position options.",
       "category": "overlays",
       "client": true,
-      "pattern": "tooltip"
+      "pattern": "tooltip",
+      "alternatives": [
+        { "name": "Tooltip", "when": "a short text label is all it shows" },
+        { "name": "Popover", "when": "the panel opens on a press and holds controls or a form" }
+      ]
     },
     {
       "name": "Icon",
@@ -1032,7 +1145,11 @@
       "families": ["field"],
       "pattern": "textbox",
       "alternatives": [
-        { "name": "Textarea", "when": "the content needs more than one line" }
+        { "name": "Textarea", "when": "the content needs more than one line" },
+        { "name": "NumberInput", "when": "the value is a number with steps and bounds" },
+        { "name": "CurrencyInput", "when": "the value is an amount of money" },
+        { "name": "MaskedInput", "when": "the value has a fixed shape, such as a phone or card number" },
+        { "name": "InspectorInput", "when": "the field is one labelled row of an inspector panel" }
       ]
     },
     {
@@ -1043,7 +1160,10 @@
       "category": "inspector",
       "client": true,
       "folder": "Inspector",
-      "keys": { "by": "component", "note": "It is ColorPicker in the inspector’s dress: opening moves focus onto the colour area, where the arrow keys move both axes, and Escape closes the panel with focus back on the swatch.", "see": "ColorPicker" }
+      "keys": { "by": "component", "note": "It is ColorPicker in the inspector’s dress: opening moves focus onto the colour area, where the arrow keys move both axes, and Escape closes the panel with focus back on the swatch.", "see": "ColorPicker" },
+      "alternatives": [
+        { "name": "ColorPicker", "when": "the colour picker sits on a page or in a form rather than in an inspector panel’s row" }
+      ]
     },
     {
       "name": "InspectorDropdown",
@@ -1053,7 +1173,10 @@
       "category": "inspector",
       "client": true,
       "folder": "Inspector",
-      "pattern": "combobox"
+      "pattern": "combobox",
+      "alternatives": [
+        { "name": "Dropdown", "when": "the select sits on a page or in a form rather than in an inspector panel’s row" }
+      ]
     },
     {
       "name": "InspectorInput",
@@ -1063,7 +1186,10 @@
       "category": "inspector",
       "client": true,
       "folder": "Inspector",
-      "pattern": "textbox"
+      "pattern": "textbox",
+      "alternatives": [
+        { "name": "Input", "when": "the field sits on a page or in a form rather than in an inspector panel’s row" }
+      ]
     },
     {
       "name": "InspectorSection",
@@ -1096,7 +1222,10 @@
       "category": "inspector",
       "client": true,
       "folder": "Inspector",
-      "keys": { "by": "platform", "note": "A native range input: the browser’s own arrow, Home, End and Page keys move it." }
+      "keys": { "by": "platform", "note": "A native range input: the browser’s own arrow, Home, End and Page keys move it." },
+      "alternatives": [
+        { "name": "Slider", "when": "the slider sits on a page or in a form rather than in an inspector panel’s row" }
+      ]
     },
     {
       "name": "InspectorToggleSwitch",
@@ -1106,7 +1235,10 @@
       "category": "inspector",
       "client": true,
       "folder": "Inspector",
-      "pattern": "switch"
+      "pattern": "switch",
+      "alternatives": [
+        { "name": "ToggleSwitch", "when": "the switch sits on a page or in a form rather than in an inspector panel’s row" }
+      ]
     },
     {
       "name": "Instructions",
@@ -1115,7 +1247,10 @@
       "description": "Step-by-step guidance with numbered badges, connecting lines, and horizontal layout.",
       "category": "data-display",
       "client": false,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "Timeline", "when": "the entries are a history or a process told in order, each with a time or a title" }
+      ]
     },
     {
       "name": "InterruptCard",
@@ -1124,7 +1259,10 @@
       "description": "A human-in-the-loop checkpoint with a question from the agent and option buttons to decide.",
       "category": "ai",
       "client": false,
-      "partPatterns": [{ "pattern": "button", "part": "buttons" }]
+      "partPatterns": [{ "pattern": "button", "part": "buttons" }],
+      "alternatives": [
+        { "name": "QuestionCard", "when": "the answer keeps the conversation going, sent as the next message" }
+      ]
     },
     {
       "name": "Kbd",
@@ -1151,7 +1289,10 @@
       "description": "Fullscreen media viewer on the shared overlay stack: deep scrim, caption chip, gallery stepping, trapped and restored focus.",
       "category": "overlays",
       "client": true,
-      "pattern": "dialog"
+      "pattern": "dialog",
+      "alternatives": [
+        { "name": "AttachmentViewer", "when": "the files belong to a chat message, with download and plain states for files it cannot show" }
+      ]
     },
     {
       "name": "LineChart",
@@ -1162,7 +1303,11 @@
       "client": true,
       "folder": "Chart",
       "recharts": true,
-      "keys": { "by": "platform", "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer." }
+      "keys": { "by": "platform", "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer." },
+      "alternatives": [
+        { "name": "AreaChart", "when": "the volume under the line matters, or the series stack into a total" },
+        { "name": "Sparkline", "when": "the trend sits inline in a stat or a table cell, with no axes" }
+      ]
     },
     {
       "name": "Link",
@@ -1171,7 +1316,10 @@
       "description": "A text link inside a sentence, on its own, or skipping to the content, routed through the app's link component.",
       "category": "typography",
       "client": false,
-      "pattern": "link"
+      "pattern": "link",
+      "alternatives": [
+        { "name": "Button", "when": "the press performs an action rather than going to a page" }
+      ]
     },
     {
       "name": "LinkList",
@@ -1180,7 +1328,10 @@
       "description": "Linked items with logo, label, and subtitle.",
       "category": "data-display",
       "client": false,
-      "pattern": "link"
+      "pattern": "link",
+      "alternatives": [
+        { "name": "List", "when": "the items are text rather than links with logos" }
+      ]
     },
     {
       "name": "List",
@@ -1189,7 +1340,11 @@
       "description": "Ordered and unordered lists marked with a disc, a number, a check, or an icon.",
       "category": "typography",
       "client": false,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "DescriptionList", "when": "each item is a term with its value" },
+        { "name": "LinkList", "when": "each item is a link with a logo and a subtitle" }
+      ]
     },
     {
       "name": "MapCallout",
@@ -1216,7 +1371,11 @@
       "description": "A field that writes its value into a shape as it is typed, with a sensitive mode that hides it.",
       "category": "forms",
       "client": true,
-      "pattern": "textbox"
+      "pattern": "textbox",
+      "alternatives": [
+        { "name": "Input", "when": "the value is free text with no fixed shape" },
+        { "name": "PinInput", "when": "the value is a one-time code typed a character to a box" }
+      ]
     },
     {
       "name": "MegaMenu",
@@ -1274,7 +1433,10 @@
       "description": "Level indicator for a known quantity, with a status-coloured fill and an optional value readout.",
       "category": "feedback",
       "client": false,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "ProgressBar", "when": "the bar shows a task moving towards done" }
+      ]
     },
     {
       "name": "ModelPicker",
@@ -1293,7 +1455,10 @@
       "description": "A persistent notification inbox with unread count, filter tabs, and per-item actions.",
       "category": "feedback",
       "client": true,
-      "pattern": "tabs"
+      "pattern": "tabs",
+      "alternatives": [
+        { "name": "Toast", "when": "the notice is brief and leaves on its own" }
+      ]
     },
     {
       "name": "NumberInput",
@@ -1303,7 +1468,10 @@
       "category": "forms",
       "client": true,
       "families": ["field"],
-      "partPatterns": [{ "pattern": "textbox", "part": "field" }, { "pattern": "button", "part": "step buttons" }]
+      "partPatterns": [{ "pattern": "textbox", "part": "field" }, { "pattern": "button", "part": "step buttons" }],
+      "alternatives": [
+        { "name": "Input", "when": "the value is free text" }
+      ]
     },
     {
       "name": "OrgChart",
@@ -1345,7 +1513,11 @@
       "description": "The plain dashboard surface: a rounded container with padding and a gap, borderless unless it needs an edge.",
       "category": "layout",
       "client": false,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "Widget", "when": "the section has a title, rows and a footer" },
+        { "name": "Card", "when": "the tile previews a page and links to it from an index grid" }
+      ]
     },
     {
       "name": "PaymentCard",
@@ -1368,7 +1540,10 @@
       "client": true,
       "folder": "Chart",
       "recharts": true,
-      "keys": { "by": "platform", "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer." }
+      "keys": { "by": "platform", "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer." },
+      "alternatives": [
+        { "name": "Treemap", "when": "the parts are many or nested" }
+      ]
     },
     {
       "name": "PinInput",
@@ -1377,7 +1552,10 @@
       "description": "Segmented one-time-code input with auto-advance, paste support, and completion callback.",
       "category": "forms",
       "client": true,
-      "keys": { "by": "component", "note": "Typing fills a cell and moves on, Backspace clears and steps back, and the arrow keys move between cells." }
+      "keys": { "by": "component", "note": "Typing fills a cell and moves on, Backspace clears and steps back, and the arrow keys move between cells." },
+      "alternatives": [
+        { "name": "MaskedInput", "when": "the value has a fixed shape but is typed into one field" }
+      ]
     },
     {
       "name": "PixelAvatar",
@@ -1386,7 +1564,10 @@
       "description": "A generated character mark drawn from a name: the same name is always the same pixel creature in the same ink.",
       "category": "data-display",
       "client": false,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "Avatar", "when": "the person or organisation has a picture or initials to show" }
+      ]
     },
     {
       "name": "Popover",
@@ -1396,7 +1577,12 @@
       "category": "overlays",
       "client": true,
       "families": ["popup"],
-      "partPatterns": [{ "pattern": "disclosure", "part": "trigger of a click popover" }]
+      "partPatterns": [{ "pattern": "disclosure", "part": "trigger of a click popover" }],
+      "alternatives": [
+        { "name": "Tooltip", "when": "a short label shown on hover or focus is enough" },
+        { "name": "HoverCard", "when": "the panel only previews something and opens on hover or focus" },
+        { "name": "DropdownMenu", "when": "the panel is a list of actions" }
+      ]
     },
     {
       "name": "ProgressBar",
@@ -1407,7 +1593,8 @@
       "client": false,
       "keys": { "by": "none" },
       "alternatives": [
-        { "name": "Spinner", "when": "the wait is indeterminate" }
+        { "name": "Spinner", "when": "the wait is indeterminate" },
+        { "name": "Meter", "when": "the bar shows how full something is, such as storage used, rather than how far along" }
       ]
     },
     {
@@ -1436,7 +1623,10 @@
       "description": "Token-styled typography for rendered markdown and rich agent output.",
       "category": "ai",
       "client": false,
-      "partPatterns": [{ "pattern": "link", "part": "links" }]
+      "partPatterns": [{ "pattern": "link", "part": "links" }],
+      "alternatives": [
+        { "name": "Text", "when": "the text is one run in a tier of the type scale" }
+      ]
     },
     {
       "name": "QuestionCard",
@@ -1445,7 +1635,10 @@
       "description": "An agent's question with answers to pick: one or several, a set asked a step at a time, kept as a record once answered.",
       "category": "ai",
       "client": true,
-      "keys": { "by": "component", "note": "The digits pick an option by its position, and Enter or Space choose the focused one. A lone question answers on the pick, and a set or a multiple-choice question on its button." }
+      "keys": { "by": "component", "note": "The digits pick an option by its position, and Enter or Space choose the focused one. A lone question answers on the pick, and a set or a multiple-choice question on its button." },
+      "alternatives": [
+        { "name": "InterruptCard", "when": "the run is paused on a tool call until the reader allows or denies it" }
+      ]
     },
     {
       "name": "Quote",
@@ -1476,7 +1669,10 @@
       "client": true,
       "folder": "Chart",
       "recharts": true,
-      "keys": { "by": "platform", "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer." }
+      "keys": { "by": "platform", "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer." },
+      "alternatives": [
+        { "name": "Gauge", "when": "one bounded reading is coloured by the thresholds it crosses" }
+      ]
     },
     {
       "name": "RadioButton",
@@ -1488,7 +1684,8 @@
       "pattern": "radio-group",
       "alternatives": [
         { "name": "Checkbox", "when": "users can select more than one" },
-        { "name": "Dropdown", "when": "the list of options is long" }
+        { "name": "Dropdown", "when": "the list of options is long" },
+        { "name": "SelectionCard", "when": "each choice deserves a large card with a description, such as a plan or an onboarding option" }
       ]
     },
     {
@@ -1569,7 +1766,8 @@
       "pattern": "tabs",
       "alternatives": [
         { "name": "InspectorSegmentedControl", "when": "the choice is one labelled row of an inspector panel, where it fills the row" },
-        { "name": "Tabs", "when": "the options are distinct content sections with their own panels" }
+        { "name": "Tabs", "when": "the options are distinct content sections with their own panels" },
+        { "name": "ToggleGroup", "when": "several options can be on at once, or the buttons toggle settings such as text formatting" }
       ]
     },
     {
@@ -1582,6 +1780,10 @@
       "partPatterns": [
         { "pattern": "checkbox", "part": "cards" },
         { "pattern": "radio-group", "part": "cards in radio mode" }
+      ],
+      "alternatives": [
+        { "name": "Checkbox", "when": "the options are plain form fields and several can be chosen" },
+        { "name": "RadioButton", "when": "the options are plain form fields and only one can be chosen" }
       ]
     },
     {
@@ -1591,7 +1793,10 @@
       "description": "An ambient WebGL2 field of soft light sources that sample colour tokens, with a reported fallback status.",
       "category": "effects",
       "client": true,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "ShaderScene", "when": "the background is a drawn scene, such as a horizon, rather than soft light" }
+      ]
     },
     {
       "name": "ShaderScene",
@@ -1600,7 +1805,10 @@
       "description": "A WebGL2 scene, from a night horizon to a spiral galaxy or one of your own in GLSL, in the theme's field colours, with fades, vignette and grain.",
       "category": "effects",
       "client": true,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "ShaderField", "when": "soft ambient light behind the page is enough" }
+      ]
     },
     {
       "name": "SideNav",
@@ -1611,7 +1819,9 @@
       "client": true,
       "partPatterns": [{ "pattern": "disclosure", "part": "collapsible section" }],
       "alternatives": [
-        { "name": "DrillMenu", "when": "the menu fills a phone screen and each branch should open as a level of its own" }
+        { "name": "DrillMenu", "when": "the menu fills a phone screen and each branch should open as a level of its own" },
+        { "name": "AnchorNav", "when": "the links jump to headings on the current page" },
+        { "name": "SubNavPanel", "when": "the column lists one section’s pages beside an app’s rail" }
       ]
     },
     {
@@ -1640,7 +1850,10 @@
       "category": "navigation",
       "client": true,
       "families": ["popup"],
-      "keys": { "by": "component", "note": "Focusing a section opens its panel, Arrow Down moves into it, and Escape closes it." }
+      "keys": { "by": "component", "note": "Focusing a section opens its panel, Arrow Down moves into it, and Escape closes it." },
+      "alternatives": [
+        { "name": "TopAppBar", "when": "the header tops a phone app screen, with a menu or a back button" }
+      ]
     },
     {
       "name": "SiteLayout",
@@ -1661,7 +1874,10 @@
       "description": "Placeholder loading indicators with text, circular, and rectangular variants.",
       "category": "feedback",
       "client": false,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "Spinner", "when": "there is no layout to preview, such as a button or a small region" }
+      ]
     },
     {
       "name": "Slider",
@@ -1670,7 +1886,10 @@
       "description": "Range input for selecting a value between a minimum and maximum, in default and compact sizes.",
       "category": "forms",
       "client": true,
-      "keys": { "by": "platform", "note": "A native range input: the browser’s own arrow, Home, End and Page keys move it." }
+      "keys": { "by": "platform", "note": "A native range input: the browser’s own arrow, Home, End and Page keys move it." },
+      "alternatives": [
+        { "name": "InspectorSlider", "when": "the slider is one labelled row of an inspector panel, where the whole bar is the control" }
+      ]
     },
     {
       "name": "SourceChip",
@@ -1680,7 +1899,10 @@
       "category": "ai",
       "client": true,
       "families": ["popup"],
-      "partPatterns": [{ "pattern": "tooltip", "part": "source preview" }]
+      "partPatterns": [{ "pattern": "tooltip", "part": "source preview" }],
+      "alternatives": [
+        { "name": "SourceTrail", "when": "the list shows every source the agent opened while answering" }
+      ]
     },
     {
       "name": "SourceTrail",
@@ -1689,7 +1911,10 @@
       "description": "The sources an agent opened while answering, as a collapsible list with per-item status.",
       "category": "ai",
       "client": true,
-      "partPatterns": [{ "pattern": "disclosure", "part": "collapsible section" }]
+      "partPatterns": [{ "pattern": "disclosure", "part": "collapsible section" }],
+      "alternatives": [
+        { "name": "SourceChip", "when": "one source is cited inline at the claim it supports" }
+      ]
     },
     {
       "name": "Sparkline",
@@ -1698,7 +1923,10 @@
       "description": "Inline trend line for stats and table cells, drawn without axes or chrome.",
       "category": "charts",
       "client": false,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "LineChart", "when": "the reader needs axes, a legend or the values" }
+      ]
     },
     {
       "name": "Spinner",
@@ -1709,7 +1937,8 @@
       "client": false,
       "keys": { "by": "none" },
       "alternatives": [
-        { "name": "ProgressBar", "when": "the completion fraction is known" }
+        { "name": "ProgressBar", "when": "the completion fraction is known" },
+        { "name": "Skeleton", "when": "the content’s layout is known and can be drawn as placeholders while it loads" }
       ]
     },
     {
@@ -1751,7 +1980,10 @@
       "client": true,
       "folder": "Chart",
       "recharts": true,
-      "keys": { "by": "platform", "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer." }
+      "keys": { "by": "platform", "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer." },
+      "alternatives": [
+        { "name": "BarChart", "when": "each bar is one value" }
+      ]
     },
     {
       "name": "Stat",
@@ -1769,7 +2001,10 @@
       "description": "The bare status mark: a dot in the five status roles, with an optional label and a live pulse for recording and online-now states.",
       "category": "feedback",
       "client": false,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "Badge", "when": "the status reads as a word in a tinted label" }
+      ]
     },
     {
       "name": "Stepper",
@@ -1780,7 +2015,8 @@
       "client": true,
       "keys": { "by": "none" },
       "alternatives": [
-        { "name": "Wizard", "when": "the steps need their container, their heading and Back and Continue" }
+        { "name": "Wizard", "when": "the steps need their container, their heading and Back and Continue" },
+        { "name": "Timeline", "when": "the entries are a history of what happened rather than a flow’s progress" }
       ]
     },
     {
@@ -1799,7 +2035,10 @@
       "description": "Secondary navigation column listing one section's pages, with group headings and one level of accordion nesting.",
       "category": "layout",
       "client": true,
-      "partPatterns": [{ "pattern": "disclosure", "part": "collapsible section" }]
+      "partPatterns": [{ "pattern": "disclosure", "part": "collapsible section" }],
+      "alternatives": [
+        { "name": "SideNav", "when": "the links run several levels deep in a drawer or a long sidebar" }
+      ]
     },
     {
       "name": "Swatch",
@@ -1832,7 +2071,8 @@
       "keys": { "by": "component", "note": "Alt and the up or down arrow reorder a column or a sort row, and Escape closes a panel." },
       "alternatives": [
         { "name": "ActionBar", "when": "the actions finish the work on a long list or form, docked below it rather than over a table" },
-        { "name": "AppToolbar", "when": "the bar runs along the top of the whole page, holding the app’s search, icon controls and AI chat" }
+        { "name": "AppToolbar", "when": "the bar runs along the top of the whole page, holding the app’s search, icon controls and AI chat" },
+        { "name": "FilterBar", "when": "a row of filter chips is all the collection needs" }
       ]
     },
     {
@@ -1844,7 +2084,9 @@
       "client": true,
       "pattern": "tabs",
       "alternatives": [
-        { "name": "SegmentedControl", "when": "the options switch a view mode or a filter" }
+        { "name": "SegmentedControl", "when": "the options switch a view mode or a filter" },
+        { "name": "Accordion", "when": "the sections stack and more than one can be open" },
+        { "name": "BottomNav", "when": "the tabs are a phone app’s top-level destinations, pinned to the bottom" }
       ]
     },
     {
@@ -1867,7 +2109,11 @@
       "description": "Running text in a tier of the type scale, with tones, truncation, and tabular figures.",
       "category": "typography",
       "client": false,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "Heading", "when": "the text titles a section and belongs in the page’s outline" },
+        { "name": "Prose", "when": "the text is rendered markdown or rich agent output, with headings and lists" }
+      ]
     },
     {
       "name": "Textarea",
@@ -1879,7 +2125,8 @@
       "families": ["field"],
       "pattern": "textbox",
       "alternatives": [
-        { "name": "Input", "when": "the value fits on a single line" }
+        { "name": "Input", "when": "the value fits on a single line" },
+        { "name": "Composer", "when": "the field sends a chat message, with files and a stop state" }
       ]
     },
     {
@@ -1952,7 +2199,11 @@
       "description": "Ordered sequences: histories and steppers.",
       "category": "data-display",
       "client": false,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "Stepper", "when": "the steps track the reader’s progress through a flow" },
+        { "name": "Instructions", "when": "the steps tell the reader what to do, each with a label and a description" }
+      ]
     },
     {
       "name": "Toast",
@@ -1961,7 +2212,11 @@
       "description": "Temporary notification with status variants, auto-dismiss, and stacking via ToastProvider.",
       "category": "feedback",
       "client": true,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "Alert", "when": "the message must stay in the layout until it is dealt with" },
+        { "name": "NotificationCenter", "when": "the notices must wait in an inbox to be read later" }
+      ]
     },
     {
       "name": "ToggleGroup",
@@ -1970,7 +2225,11 @@
       "description": "A set of two-state buttons that can be toggled on or off, supporting text and icon items.",
       "category": "actions",
       "client": true,
-      "pattern": "toggle-button"
+      "pattern": "toggle-button",
+      "alternatives": [
+        { "name": "SegmentedControl", "when": "the options switch between views of the same content" },
+        { "name": "ButtonGroup", "when": "each button runs an action or goes to a page rather than staying on" }
+      ]
     },
     {
       "name": "ToggleSwitch",
@@ -1979,7 +2238,11 @@
       "description": "Binary on/off toggle control with sliding thumb and check indicator, for settings that take effect immediately.",
       "category": "forms",
       "client": true,
-      "pattern": "switch"
+      "pattern": "switch",
+      "alternatives": [
+        { "name": "Checkbox", "when": "the choice is submitted with the rest of a form" },
+        { "name": "InspectorToggleSwitch", "when": "the switch is one labelled row of an inspector panel, where the whole bar toggles" }
+      ]
     },
     {
       "name": "ToolCall",
@@ -2011,7 +2274,11 @@
       "description": "Contextual text label that appears on hover or focus with position and delay options.",
       "category": "overlays",
       "client": true,
-      "pattern": "tooltip"
+      "pattern": "tooltip",
+      "alternatives": [
+        { "name": "HoverCard", "when": "the preview holds more than a short label, such as links, a picture or a profile" },
+        { "name": "Popover", "when": "the panel opens on a press and holds controls" }
+      ]
     },
     {
       "name": "TopAppBar",
@@ -2020,7 +2287,10 @@
       "description": "Mobile screen header with a menu or back button, title, and actions, in Rift, iOS, or Android style, collapsing on scroll.",
       "category": "navigation",
       "client": true,
-      "partPatterns": [{ "pattern": "button", "part": "buttons" }]
+      "partPatterns": [{ "pattern": "button", "part": "buttons" }],
+      "alternatives": [
+        { "name": "SiteHeader", "when": "the header tops a website, with section links and menus" }
+      ]
     },
     {
       "name": "TreeView",
@@ -2043,7 +2313,10 @@
       "client": true,
       "folder": "Chart",
       "recharts": true,
-      "keys": { "by": "none" }
+      "keys": { "by": "none" },
+      "alternatives": [
+        { "name": "PieChart", "when": "a few parts make up one whole" }
+      ]
     },
     {
       "name": "UsageCard",
@@ -2075,7 +2348,8 @@
         { "name": "SectionTitle", "when": "the heading only opens a section of the page, with no tile or rows of its own" },
         { "name": "Grid", "when": "cells of any kind should sit in equal columns and share a row’s height" },
         { "name": "FormSection", "when": "the section holds a form’s fields and its own save" },
-        { "name": "DecisionRow", "when": "each row waits on a yes or a no and settles to the answer" }
+        { "name": "DecisionRow", "when": "each row waits on a yes or a no and settles to the answer" },
+        { "name": "Panel", "when": "the surface needs only a padded container, with no title of its own" }
       ]
     },
     {

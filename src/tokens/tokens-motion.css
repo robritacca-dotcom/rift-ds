@@ -20,10 +20,14 @@
      structural changes, slower for page reveals.
      ============================================ */
 
-  --motion-duration-fast: 150ms;     /* Quick feedback: hovers, icons, tooltips */
-  --motion-duration-base: 200ms;     /* Default for color/opacity/border transitions */
-  --motion-duration-slow: 300ms;     /* Structural: accordion, sidebar, toast enter */
-  --motion-duration-slower: 600ms;   /* Deliberate page-entrance reveals */
+  /** Quick feedback: hovers, icons, tooltips and navigation links. */
+  --motion-duration-fast: 150ms;
+  /** The default transition, for colour, opacity and border changes. */
+  --motion-duration-base: 200ms;
+  /** A structural change: an accordion opening, a sidebar’s width, a toast entering. */
+  --motion-duration-slow: 300ms;
+  /** A deliberate entrance reveal on a page. */
+  --motion-duration-slower: 600ms;
 
   /* ============================================
      DURATIONS — EXTENDED
@@ -31,22 +35,33 @@
      day-to-day scale.
      ============================================ */
 
-  --motion-duration-instant: 75ms;        /* Sub-threshold: takes the edge off a size change without reading as motion (Composer grow/shrink) */
-  --motion-duration-deliberate: 400ms;    /* Carousel slide */
-  --motion-duration-orbit: 120000ms;      /* One full turn of an auto-rotating surface (Globe): a tempo, so it paces with the schedule durations */
-  --motion-duration-loop-spin: 1000ms;    /* Spinner rotation */
-  --motion-duration-loop-shimmer: 1800ms; /* Skeleton shimmer, agent label sweep */
-  --motion-duration-loop-matrix: 1400ms;  /* Agent dot-matrix cycle (twelve slots) */
+  /** Under the threshold of motion: takes the edge off a size change without reading as movement, such as the Composer growing. */
+  --motion-duration-instant: 75ms;
+  /** A slide that should be followed by eye, such as a Carousel moving. */
+  --motion-duration-deliberate: 400ms;
+  /** One full turn of an auto-rotating surface, such as Globe’s slow spin. */
+  --motion-duration-orbit: 120000ms;
+  /** One rotation of a Spinner. */
+  --motion-duration-loop-spin: 1000ms;
+  /** One sweep of a Skeleton’s shimmer, or an agent label’s sweep. */
+  --motion-duration-loop-shimmer: 1800ms;
+  /** One cycle of the agent dot matrix’s twelve slots. */
+  --motion-duration-loop-matrix: 1400ms;
 
   /* ============================================
      EASINGS
      ============================================ */
 
-  --motion-ease-standard: ease;                                /* General default */
-  --motion-ease-emphasized: cubic-bezier(0.4, 0, 0.2, 1);      /* Size/layout changes */
-  --motion-ease-entrance: cubic-bezier(0.16, 1, 0.3, 1);       /* Decelerate for enter animations */
-  --motion-ease-linear: linear;                                /* Continuous loops: spinner, progress */
-  --motion-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);     /* Playful overshoot: toggle thumb */
+  /** The general default curve, for colour and opacity transitions. */
+  --motion-ease-standard: ease;
+  /** The curve for a size or layout change: a sidebar’s width, an accordion’s height. */
+  --motion-ease-emphasized: cubic-bezier(0.4, 0, 0.2, 1);
+  /** An expressive decelerating curve for something entering: a modal, a menu, a toast. */
+  --motion-ease-entrance: cubic-bezier(0.16, 1, 0.3, 1);
+  /** Continuous motion with no easing: spinners and progress bars. */
+  --motion-ease-linear: linear;
+  /** A playful overshoot, such as a toggle switch’s thumb. */
+  --motion-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 /* ============================================

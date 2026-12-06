@@ -16,6 +16,7 @@
      FONT FAMILIES
      ============================================ */
 
+  /** The theme’s face. The heading and body families point at it unless a theme gives them faces of their own. */
   --font-family-primary: 'Nunito Sans', sans-serif;
 
   /* Family roles. Every type-scale step chains to one of these two
@@ -25,11 +26,14 @@
      overriding --font-family-primary still re-fonts everything at once —
      a consumer who wants a display face over a text face overrides the
      roles separately instead. */
+  /** The face of the display and heading tiers: Mega, Display, Sub Display and Headings 1 to 3. */
   --font-family-heading: var(--font-family-primary);
+  /** The face of the body tiers: Title Body, the paragraph styles, Overline and Caption. */
   --font-family-body: var(--font-family-primary);
 
   /* The one sanctioned monospace stack — CodeBlock, CodeDiff and Prose
      code. Anything monospace references this token. */
+  /** The monospace face of every code surface: CodeBlock, CodeDiff and Prose’s code. */
   --font-family-code: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas,
     monospace;
   /* Code's optical size, as a font-size-adjust aspect: a monospace face
@@ -37,6 +41,7 @@
      size, so code set at the paragraph's size is scaled to the body face's
      lowercase height (about half the font size for the faces the themes
      ship) and reads level with the text around it. */
+  /** The x-height ratio code is set to, so a monospace face sits at the same visual size as the text around it. */
   --font-code-aspect: 0.5;
 
   /* ============================================
@@ -49,27 +54,48 @@
      their bundles.
      ============================================ */
 
+  /** A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Caption. */
   --font-size-300: 12px;
+  /** A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Paragraph SM, Paragraph SM Emphasis and Overline. */
   --font-size-350: 14px;
+  /** A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Title Body, Paragraph Emphasis and Paragraph. */
   --font-size-400: 16px;
+  /** A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Heading 3. */
   --font-size-550: 22px;
+  /** A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Sub Display. */
   --font-size-600: 24px;
+  /** A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Heading 2. */
   --font-size-650: 26px;
+  /** A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Sub Display and Heading 1. */
   --font-size-750: 30px;
+  /** A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Display 2. */
   --font-size-1000: 40px;
+  /** A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Display 1. */
   --font-size-1200: 48px;
+  /** A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Mega 2. */
   --font-size-1400: 56px;
+  /** A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Display 2 and Mega 1. */
   --font-size-1600: 64px;
+  /** A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Display 1. */
   --font-size-2400: 96px;
+  /** A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Mega 2. */
   --font-size-2900: 116px;
+  /** A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Mega 1. */
   --font-size-3300: 132px;
 
+  /** A step on the line height ladder the type styles resolve through; use a type style rather than the step. Carries Caption. */
   --font-line-height-400: 16px;
+  /** A step on the line height ladder the type styles resolve through; use a type style rather than the step. Carries Paragraph SM, Paragraph SM Emphasis and Overline. */
   --font-line-height-500: 20px;
+  /** A step on the line height ladder the type styles resolve through; use a type style rather than the step. Carries Title Body, Paragraph Emphasis and Paragraph. */
   --font-line-height-600: 24px;
+  /** A step on the line height ladder the type styles resolve through; use a type style rather than the step. Carries Heading 3. */
   --font-line-height-700: 28px;
+  /** A step on the line height ladder the type styles resolve through; use a type style rather than the step. Carries Heading 2. */
   --font-line-height-800: 32px;
+  /** A step on the line height ladder the type styles resolve through; use a type style rather than the step. Carries Sub Display. */
   --font-line-height-900: 36px;
+  /** A step on the line height ladder the type styles resolve through; use a type style rather than the step. Carries Sub Display and Heading 1. */
   --font-line-height-1100: 44px;
 
   /* ============================================
@@ -84,38 +110,63 @@
      ============================================ */
 
   /* Mega 1 - Largest display text */
+  /** The face of Mega 1, the largest marketing hero tier; never in app UI. */
   --font-mega-1-family: var(--font-family-heading);
+  /** The size of Mega 1, the largest marketing hero tier; never in app UI. */
   --font-mega-1-size: var(--font-size-3300);
+  /** The weight of Mega 1, the largest marketing hero tier; never in app UI. */
   --font-mega-1-weight: 300;
+  /** The line height of Mega 1, the largest marketing hero tier; never in app UI. */
   --font-mega-1-line-height: 0.92;
+  /** The tracking of Mega 1, the largest marketing hero tier; never in app UI. */
   --font-mega-1-letter-spacing: 0.02em; /* 2% */
 
   /* Mega 2 */
+  /** The face of Mega 2, the second marketing hero tier; never in app UI. */
   --font-mega-2-family: var(--font-family-heading);
+  /** The size of Mega 2, the second marketing hero tier; never in app UI. */
   --font-mega-2-size: var(--font-size-2900);
+  /** The weight of Mega 2, the second marketing hero tier; never in app UI. */
   --font-mega-2-weight: 300;
+  /** The line height of Mega 2, the second marketing hero tier; never in app UI. */
   --font-mega-2-line-height: 0.92;
+  /** The tracking of Mega 2, the second marketing hero tier; never in app UI. */
   --font-mega-2-letter-spacing: 0.02em; /* 2% */
 
   /* Display 1 */
+  /** The face of Display 1, for large marketing section heads. */
   --font-display-1-family: var(--font-family-heading);
+  /** The size of Display 1, for large marketing section heads. */
   --font-display-1-size: var(--font-size-2400);
+  /** The weight of Display 1, for large marketing section heads. */
   --font-display-1-weight: 300;
+  /** The line height of Display 1, for large marketing section heads. */
   --font-display-1-line-height: 1.05;
+  /** The tracking of Display 1, for large marketing section heads. */
   --font-display-1-letter-spacing: 0.02em; /* 2% */
 
   /* Display 2 */
+  /** The face of Display 2, for marketing section heads. */
   --font-display-2-family: var(--font-family-heading);
+  /** The size of Display 2, for marketing section heads. */
   --font-display-2-size: var(--font-size-1600);
+  /** The weight of Display 2, for marketing section heads. */
   --font-display-2-weight: 300;
+  /** The line height of Display 2, for marketing section heads. */
   --font-display-2-line-height: 1.1;
+  /** The tracking of Display 2, for marketing section heads. */
   --font-display-2-letter-spacing: 0.015em; /* 1.5% */
 
   /* Sub Display */
+  /** The face of Sub Display, for sub-section heads on marketing pages and headline numerals. */
   --font-sub-display-family: var(--font-family-heading);
+  /** The size of Sub Display, for sub-section heads on marketing pages and headline numerals. */
   --font-sub-display-size: var(--font-size-750);
+  /** The weight of Sub Display, for sub-section heads on marketing pages and headline numerals. */
   --font-sub-display-weight: 300;
+  /** The line height of Sub Display, for sub-section heads on marketing pages and headline numerals. */
   --font-sub-display-line-height: var(--font-line-height-1100);
+  /** The tracking of Sub Display, for sub-section heads on marketing pages and headline numerals. */
   --font-sub-display-letter-spacing: 0.015em; /* 1.5% */
 
   /* ============================================
@@ -123,24 +174,39 @@
      ============================================ */
 
   /* Heading 1 */
+  /** The face of Heading 1, the page-level h1 of an app or docs page. */
   --font-heading-1-family: var(--font-family-heading);
+  /** The size of Heading 1, the page-level h1 of an app or docs page. */
   --font-heading-1-size: var(--font-size-750);
+  /** The weight of Heading 1, the page-level h1 of an app or docs page. */
   --font-heading-1-weight: 600;
+  /** The line height of Heading 1, the page-level h1 of an app or docs page. */
   --font-heading-1-line-height: var(--font-line-height-1100);
+  /** The tracking of Heading 1, the page-level h1 of an app or docs page. */
   --font-heading-1-letter-spacing: 0.015em; /* 1.5% */
 
   /* Heading 2 */
+  /** The face of Heading 2, for section headings in an app or docs page. */
   --font-heading-2-family: var(--font-family-heading);
+  /** The size of Heading 2, for section headings in an app or docs page. */
   --font-heading-2-size: var(--font-size-650);
+  /** The weight of Heading 2, for section headings in an app or docs page. */
   --font-heading-2-weight: 600;
+  /** The line height of Heading 2, for section headings in an app or docs page. */
   --font-heading-2-line-height: var(--font-line-height-800);
+  /** The tracking of Heading 2, for section headings in an app or docs page. */
   --font-heading-2-letter-spacing: 0.015em; /* 1.5% */
 
   /* Heading 3 */
+  /** The face of Heading 3, for sub-section headings in an app or docs page. */
   --font-heading-3-family: var(--font-family-heading);
+  /** The size of Heading 3, for sub-section headings in an app or docs page. */
   --font-heading-3-size: var(--font-size-550);
+  /** The weight of Heading 3, for sub-section headings in an app or docs page. */
   --font-heading-3-weight: 600;
+  /** The line height of Heading 3, for sub-section headings in an app or docs page. */
   --font-heading-3-line-height: var(--font-line-height-700);
+  /** The tracking of Heading 3, for sub-section headings in an app or docs page. */
   --font-heading-3-letter-spacing: 0.015em; /* 1.5% */
 
   /* ============================================
@@ -148,38 +214,63 @@
      ============================================ */
 
   /* Title Body */
+  /** The face of Title Body, for card titles, table column heads and bold labels. */
   --font-title-body-family: var(--font-family-body);
+  /** The size of Title Body, for card titles, table column heads and bold labels. */
   --font-title-body-size: var(--font-size-400);
+  /** The weight of Title Body, for card titles, table column heads and bold labels. */
   --font-title-body-weight: 600;
+  /** The line height of Title Body, for card titles, table column heads and bold labels. */
   --font-title-body-line-height: var(--font-line-height-600);
+  /** The tracking of Title Body, for card titles, table column heads and bold labels. */
   --font-title-body-letter-spacing: -0.01em; /* -1% */
 
   /* Paragraph Em (emphasis — medium weight, between paragraph and title body) */
+  /** The face of Paragraph Emphasis, for emphasised body, button labels and field labels. */
   --font-paragraph-emphasis-family: var(--font-family-body);
+  /** The size of Paragraph Emphasis, for emphasised body, button labels and field labels. */
   --font-paragraph-emphasis-size: var(--font-size-400);
+  /** The weight of Paragraph Emphasis, for emphasised body, button labels and field labels. */
   --font-paragraph-emphasis-weight: 500;
+  /** The line height of Paragraph Emphasis, for emphasised body, button labels and field labels. */
   --font-paragraph-emphasis-line-height: var(--font-line-height-600);
+  /** The tracking of Paragraph Emphasis, for emphasised body, button labels and field labels. */
   --font-paragraph-emphasis-letter-spacing: -0.01em; /* -1% */
 
   /* Paragraph */
+  /** The face of Paragraph, the default running text. */
   --font-paragraph-family: var(--font-family-body);
+  /** The size of Paragraph, the default running text. */
   --font-paragraph-size: var(--font-size-400);
+  /** The weight of Paragraph, the default running text. */
   --font-paragraph-weight: 400;
+  /** The line height of Paragraph, the default running text. */
   --font-paragraph-line-height: var(--font-line-height-600);
+  /** The tracking of Paragraph, the default running text. */
   --font-paragraph-letter-spacing: 0;
 
   /* Paragraph SM */
+  /** The face of Paragraph SM, for secondary body and helper text. */
   --font-paragraph-sm-family: var(--font-family-body);
+  /** The size of Paragraph SM, for secondary body and helper text. */
   --font-paragraph-sm-size: var(--font-size-350);
+  /** The weight of Paragraph SM, for secondary body and helper text. */
   --font-paragraph-sm-weight: 400;
+  /** The line height of Paragraph SM, for secondary body and helper text. */
   --font-paragraph-sm-line-height: var(--font-line-height-500);
+  /** The tracking of Paragraph SM, for secondary body and helper text. */
   --font-paragraph-sm-letter-spacing: 0;
 
   /* Paragraph SM Em (emphasis — medium weight small paragraph) */
+  /** The face of Paragraph SM Emphasis, for compact button labels, badge text and emphasised helpers. */
   --font-paragraph-sm-emphasis-family: var(--font-family-body);
+  /** The size of Paragraph SM Emphasis, for compact button labels, badge text and emphasised helpers. */
   --font-paragraph-sm-emphasis-size: var(--font-size-350);
+  /** The weight of Paragraph SM Emphasis, for compact button labels, badge text and emphasised helpers. */
   --font-paragraph-sm-emphasis-weight: 500;
+  /** The line height of Paragraph SM Emphasis, for compact button labels, badge text and emphasised helpers. */
   --font-paragraph-sm-emphasis-line-height: var(--font-line-height-500);
+  /** The tracking of Paragraph SM Emphasis, for compact button labels, badge text and emphasised helpers. */
   --font-paragraph-sm-emphasis-letter-spacing: 0;
 
   /* Overline — the uppercase label face: an eyebrow over a title, a map
@@ -187,19 +278,29 @@
      open tracking, because capitals at this size need air to stay legible.
      Pair with text-transform: uppercase at the use site — the tokens set the
      metrics, never the casing. */
+  /** The face of Overline, for uppercase labels such as eyebrows and code-language chips. */
   --font-overline-family: var(--font-family-body);
+  /** The size of Overline, for uppercase labels such as eyebrows and code-language chips. */
   --font-overline-size: var(--font-size-350);
+  /** The weight of Overline, for uppercase labels such as eyebrows and code-language chips. */
   --font-overline-weight: 600;
+  /** The line height of Overline, for uppercase labels such as eyebrows and code-language chips. */
   --font-overline-line-height: var(--font-line-height-500);
+  /** The tracking of Overline, for uppercase labels such as eyebrows and code-language chips. */
   --font-overline-letter-spacing: 0.08em; /* +8% */
 
   /* Caption — the floor of the scale. Footnotes and disclaimers: a line the
      reader should be able to find but never has to read to use the screen.
      Never on a control, never for running text. */
+  /** The face of Caption, the floor of the scale, for footnotes and disclaimers. */
   --font-caption-family: var(--font-family-body);
+  /** The size of Caption, the floor of the scale, for footnotes and disclaimers. */
   --font-caption-size: var(--font-size-300);
+  /** The weight of Caption, the floor of the scale, for footnotes and disclaimers. */
   --font-caption-weight: 400;
+  /** The line height of Caption, the floor of the scale, for footnotes and disclaimers. */
   --font-caption-line-height: var(--font-line-height-400);
+  /** The tracking of Caption, the floor of the scale, for footnotes and disclaimers. */
   --font-caption-letter-spacing: 0;
 }
 

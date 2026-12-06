@@ -311,6 +311,7 @@ Checklist before shipping a component:
 - [ ] Dark mode verified (toggle `data-theme="dark"` in Storybook)
 - [ ] Disabled state at `opacity: 0.4`, `cursor: not-allowed` (a control held inert by a loading contract keeps full colour with `cursor: progress`; design.md owns the exception)
 - [ ] Interactive elements have ARIA roles and keyboard navigation
+- [ ] Its look-alikes are named: every component a reader could pick by mistake is an `alternatives` pair on both entries, with the condition that decides
 - [ ] Its keys are classified in the registry: a `pattern` (or `partPatterns`) the keyboard contract tests it against, or `keys` saying who owns them (`scripts/validate-keyboard-patterns.mjs` fails on an unclassified component)
 - [ ] At least one Storybook story per variant
 - [ ] Steps 5 to 8 done, with `client` in the registry matching the `'use client'` directive
@@ -329,7 +330,7 @@ A token that exists only in CSS is incomplete. The `new-token` skill has the ope
    - Spacing, radius, border, icon size, control height: `tokens-light.css` only (a control-height step is also a row of `CONTROL_HEIGHT_STEPS` in `website/src/lib/theme/theme-overrides.ts`).
    - Typography: `tokens-typography.css` (a new type style is also a row of `TYPE_STYLES` in `theme-overrides.ts`). Motion: `tokens-motion.css`.
    - Only colour and shadow are theme-split; anything else in `tokens-dark.css` is dead weight.
-2. **Document it in `design.md`**: its role and how it relates to its neighbours, never its colour value (design.md is theme-agnostic).
+2. **Describe it, and document it in `design.md`**: a `/** … */` doc comment directly above a semantic token's declaration is its published `$description` in the DTCG files (generation fails on a semantic token without one; a `--layer-*` token's required trailing comment serves instead), and design.md records its role and how it relates to its neighbours, never its colour value (design.md is theme-agnostic).
 3. **Add it to the foundations pages** (the printed values are build-checked against the CSS, so type what the token resolves to):
    - Semantic colours: `website/src/app/foundations/colour-mode/page.tsx` (every colour token needs a swatch, build-enforced in both directions)
    - Primitives: `website/src/app/foundations/colour-primitives/page.tsx`

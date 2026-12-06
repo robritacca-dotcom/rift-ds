@@ -23,6 +23,8 @@ export type ThemeMode = 'light' | 'dark';
 export interface ThemeTokenValues {
   /** The theme's display name, as a theme menu shows it ("Signal"). It can differ from the id ("plum"), which is the preset's `data-brand` value and stylesheet name. */
   readonly label: string;
+  /** `core` when the theme's contrast is guaranteed; `example` when it ships and can be picked but its contrast is not guaranteed. */
+  readonly tier: 'core' | 'example';
   /** Token name to resolved literal, light mode. */
   readonly light: Readonly<Record<string, string>>;
   /** Token name to resolved literal, dark mode. */
@@ -53,6 +55,8 @@ export interface ShippedTheme {
    * null for the base look, which needs neither.
    */
   readonly brand: string | null;
+  /** `core` when the theme's contrast is guaranteed; `example` when it is not. */
+  readonly tier: 'core' | 'example';
 }
 
 /** Every shipped theme, the base look first, with its display name and the attribute that applies it. */
@@ -60,6 +64,7 @@ export const SHIPPED_THEMES: readonly ShippedTheme[] = THEME_IDS.map((id) => ({
   id,
   label: tokenValues[id].label,
   brand: id === BASE_THEME_ID ? null : id,
+  tier: tokenValues[id].tier,
 }));
 
 /**

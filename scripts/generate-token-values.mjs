@@ -406,7 +406,7 @@ function buildDtcg({ id, label, mode, names, raw, resolved }) {
  */
 export async function assembleTokenValues() {
   const source = await loadThemeSource();
-  const { THEME_PRESETS, DEFAULT_THEME_LABEL, presetOverrides } = source;
+  const { THEME_PRESETS, DEFAULT_THEME_LABEL, presetOverrides, themeTier } = source;
   const semantic = Object.values(deriveTokenRegistry().categories).flat().sort();
   const primitives = parseTokenNames(read(join(tokensDir, 'tokens-primitives.css'))).sort();
   const names = [...primitives, ...semantic];
@@ -425,8 +425,9 @@ export async function assembleTokenValues() {
     const resolved = resolveTokenValues(names, preset ? overrides : {});
 
     // The display name rides with the values, so a host's theme menu reads
-    // "Signal" without knowing it ships as the `plum` preset.
-    const theme = { label };
+    // "Signal" without knowing it ships as the `plum` preset; the tier says
+    // whether its contrast is guaranteed (core) or not (example).
+    const theme = { label, tier: themeTier(id) };
     for (const mode of MODES) {
       theme[mode] = sortedObject(semantic.map((name) => [name, resolved.get(name)[mode].value]));
     }

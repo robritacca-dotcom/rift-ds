@@ -164,6 +164,12 @@ function presetLabels() {
   return Object.fromEntries(Object.entries(themes).map(([id, theme]) => [id, theme.label]));
 }
 
+/** Each theme's tier by id (`core` or `example`), from the generated token values. */
+function presetTiers() {
+  const { themes } = JSON.parse(readFileSync(join(repoRoot, 'src', 'tokens', 'values.json'), 'utf8'));
+  return Object.fromEntries(Object.entries(themes).map(([id, theme]) => [id, theme.tier]));
+}
+
 /** The shipped themes a consumer picks from, each with its shown name and
     the id it ships under, in name order: every preset whose shown name has
     a stylesheet of its own (the base theme has none). */
@@ -171,7 +177,7 @@ function shippedThemes() {
   const files = new Set(presetIds());
   return Object.entries(presetLabels())
     .filter(([, label]) => files.has(label.toLowerCase()))
-    .map(([id, label]) => ({ id, label }))
+    .map(([id, label]) => ({ id, label, tier: presetTiers()[id] }))
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
@@ -191,8 +197,14 @@ function baseThemeLabel() {
  */
 function designChoices(origin) {
   // Each theme with the id it ships under, since most ids are not the name.
-  const themes = shippedThemes().map(({ id, label }) => `${label} (\`${id}\`)`);
-  const themeList = `${themes.slice(0, -1).join(', ')} and ${themes.at(-1)}`;
+  // Core themes first; the rest are examples, marked once as a group.
+  const named = ({ id, label }) => `${label} (\`${id}\`)`;
+  const andList = (items) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items[0]);
+  const core = shippedThemes().filter((t) => t.tier === 'core').map(named);
+  const examples = shippedThemes().filter((t) => t.tier !== 'core').map(named);
+  const themeList = examples.length
+    ? `${andList(core)}; and, contrast not guaranteed, ${andList(examples)}`
+    : andList(core);
   const renamed = shippedThemes().find(({ id, label }) => label.toLowerCase() !== id);
   const alias = renamed
     ? ` A theme also answers to its name in lower case (${renamed.label} applies as \`${renamed.id}\` or \`${renamed.label.toLowerCase()}\`), as an attribute and as a stylesheet.`

@@ -47,6 +47,16 @@ Be deliberate about breaking changes: components are exported both from the barr
 - Run `npm run verify` if anything at all is uncommitted or you haven't verified since the last change.
 - **Check the README's head against the live site, every release.** The banner (`.github/readme-banner.jpg`) is a screenshot with no generator, and it heads the npm package page. Open the image and the deployed homepage side by side and compare what the picture states: the headline, the subtitle, each figure in the stats row, the header's logo and links, and the hero's layout. If anything differs, run `node scripts/capture-readme-banner.mjs`, open the new image to confirm it shows the current hero, and commit it with the bump in step 3. Then read the README's opening paragraph against the site's headline and subtitle and bring it in line when they have moved, following `content-design.md`. Say in the report whether the banner was re-shot or found current; "not checked" is not an outcome.
 
+### 2b. Check the release state
+
+After the bump in step 3 is committed and pushed, and before every dispatch in steps 4 and 5, run:
+
+```bash
+node scripts/validate-release-state.mjs
+```
+
+It refuses a dirty tree, a HEAD that is not origin's main, a version already on npm, a version that is not the next patch, minor or major after the latest published one (a bumped version that never shipped), and a last release left untagged or missing from the release log. The workflow runs it too, before it builds. A refusal is the answer, not an obstacle: fix the state, never work around the check.
+
 ### 3. Bump and commit
 
 **Three files carry the version — edit the first two, regenerate the third:**

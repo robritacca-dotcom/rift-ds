@@ -78,6 +78,12 @@ jobs:
           npm install -g npm@latest
           npm --version
       - run: npm ci
+      # Refuses a release whose state is wrong before anything is built: the
+      # commit is not origin's main, the version is already on npm or skips
+      # one, or the last release was never tagged or logged. Its doc block
+      # owns the checks; it runs on a dry run too.
+      - name: Release state
+        run: node scripts/validate-release-state.mjs
       - run: npm run lint
       - run: npm run build
       - run: npm run build:lib

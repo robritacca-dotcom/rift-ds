@@ -1576,7 +1576,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
-            "name": "tabIcons",
+            "name": "showTabIcon",
             "type": "boolean",
             "required": false,
             "description": "Whether the selected tab wears its icon beside its label. The others show their label alone",
@@ -1588,6 +1588,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Accessible name of the tab strip",
             "defaultValue": "'Areas'"
+          },
+          {
+            "name": "tabsCycleLabel",
+            "type": "((current: string, next: string) => string)",
+            "required": false,
+            "description": "The collapsed rail's tab circle's accessible name, from the selected tab's label and the next one's, for a site in another language. Default: \"Areas: Banking. Switch to Payroll\", from `tabsLabel`"
           },
           {
             "name": "collapsibleSections",

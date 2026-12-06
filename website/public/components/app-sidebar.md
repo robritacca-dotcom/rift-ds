@@ -25,8 +25,9 @@ Generated from the rift-ds registry and prop JSDoc, version 1.46.0. The same dat
 | tab | `string` | no |  | Key of the selected tab, for a controlled strip |
 | defaultTab | `string` | no |  | Key of the tab selected at first (uncontrolled). Defaults to the first tab |
 | onTabChange | `((tab: string, detail: { direction: AppSidebarTabDirection; }) => void)` | no |  | Fires with the picked tab's key and which way the switch moved, so the host can move its page the same way |
-| tabIcons | `boolean` | no | `true` | Whether the selected tab wears its icon beside its label. The others show their label alone |
+| showTabIcon | `boolean` | no | `true` | Whether the selected tab wears its icon beside its label. The others show their label alone |
 | tabsLabel | `string` | no | `'Areas'` | Accessible name of the tab strip |
+| tabsCycleLabel | `((current: string, next: string) => string)` | no |  | The collapsed rail's tab circle's accessible name, from the selected tab's label and the next one's, for a site in another language. Default: "Areas: Banking. Switch to Payroll", from `tabsLabel` |
 | collapsibleSections | `boolean` | no | `false` | Let the reader fold each titled section under its heading: the heading becomes a toggle with a chevron, and the section's rows glide shut beneath it. Every section starts open. A section is known by its `id`, or its `category` when it has none, the key the fold state lists. The collapsed rail and the phone drawer show every row whatever is folded, since neither shows the headings. |
 | collapsedSections | `string[]` | no |  | Controlled list of folded sections, by each section's `id` (its `category` when it has none). Needs `collapsibleSections`. |
 | defaultCollapsedSections | `string[]` | no |  | Sections folded at first (uncontrolled), by `id` (else `category`). Needs `collapsibleSections`. |
@@ -253,7 +254,7 @@ interface AppSidebarTab {
   key: string;
   /** The tab's text */
   label: string;
-  /** Material Symbol name, drawn on the selected tab (see `tabIcons`) and as the collapsed rail's cycle circle */
+  /** Material Symbol name, drawn on the selected tab (see `showTabIcon`) and as the collapsed rail's cycle circle */
   icon?: string;
   /** The rail's navigation while this tab is selected */
   sections: AppSidebarSection[];

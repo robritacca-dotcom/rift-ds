@@ -136,7 +136,7 @@ export interface AppSidebarTab {
   key: string;
   /** The tab's text */
   label: string;
-  /** Material Symbol name, drawn on the selected tab (see `tabIcons`) and as the collapsed rail's cycle circle */
+  /** Material Symbol name, drawn on the selected tab (see `showTabIcon`) and as the collapsed rail's cycle circle */
   icon?: string;
   /** The rail's navigation while this tab is selected */
   sections: AppSidebarSection[];
@@ -182,9 +182,11 @@ type AppSidebarOwnProps = {
   /** Fires with the picked tab's key and which way the switch moved, so the host can move its page the same way */
   onTabChange?: (tab: string, detail: { direction: AppSidebarTabDirection }) => void;
   /** Whether the selected tab wears its icon beside its label. The others show their label alone */
-  tabIcons?: boolean;
+  showTabIcon?: boolean;
   /** Accessible name of the tab strip */
   tabsLabel?: string;
+  /** The collapsed rail's tab circle's accessible name, from the selected tab's label and the next one's, for a site in another language. Default: "Areas: Banking. Switch to Payroll", from `tabsLabel` */
+  tabsCycleLabel?: (current: string, next: string) => string;
   /**
    * Let the reader fold each titled section under its heading: the heading
    * becomes a toggle with a chevron, and the section's rows glide shut
@@ -535,10 +537,10 @@ function useTabSlide(sectionsRef: React.RefObject<HTMLDivElement | null>, tabKey
     drops it, measured with the icon in place so it never flips back and
     forth, and again whenever the strip's width, the tabs or the fonts
     change. A label that still runs out ends in an ellipsis. */
-function useTabFit(stripRef: React.RefObject<HTMLDivElement | null>, tabIcons: boolean, measureKey: string) {
+function useTabFit(stripRef: React.RefObject<HTMLDivElement | null>, showTabIcon: boolean, measureKey: string) {
   useLayoutEffect(() => {
     const strip = stripRef.current;
-    if (!strip || !tabIcons) return;
+    if (!strip || !showTabIcon) return;
     const fit = () => {
       strip.removeAttribute('data-tight');
       const cut = Array.from(
@@ -560,7 +562,7 @@ function useTabFit(stripRef: React.RefObject<HTMLDivElement | null>, tabIcons: b
       live = false;
       resize.disconnect();
     };
-  }, [stripRef, tabIcons, measureKey]);
+  }, [stripRef, showTabIcon, measureKey]);
 }
 
 export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(function AppSidebar({
@@ -569,8 +571,9 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
   tab: controlledTab,
   defaultTab,
   onTabChange,
-  tabIcons = true,
+  showTabIcon = true,
   tabsLabel = 'Areas',
+  tabsCycleLabel,
   collapsibleSections = false,
   collapsedSections,
   defaultCollapsedSections,
@@ -637,7 +640,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
   const sectionsRef = useRef<HTMLDivElement | null>(null);
   const captureTabSlide = useTabSlide(sectionsRef, activeTab?.key);
   const tabsStripRef = useRef<HTMLDivElement | null>(null);
-  useTabFit(tabsStripRef, tabIcons, `${tabs?.map((t) => t.label).join('\u0000')}|${activeTab?.key}|${size}`);
+  useTabFit(tabsStripRef, showTabIcon, `${tabs?.map((t) => t.label).join('\u0000')}|${activeTab?.key}|${size}`);
   const selectTab = (key: string) => {
     if (!tabs || key === activeTab?.key) return;
     const next = tabs.findIndex((t) => t.key === key);
@@ -1225,7 +1228,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                 segments={tabs!.map((t) => ({
                   value: t.key,
                   label: t.label,
-                  icon: tabIcons && t.key === activeTab.key ? t.icon : undefined,
+                  icon: showTabIcon && t.key === activeTab.key ? t.icon : undefined,
                 }))}
               />
             </div>
@@ -1235,6 +1238,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                 tone="neutral"
                 cycle
                 aria-label={tabsLabel}
+                cycleLabel={tabsCycleLabel}
                 value={activeTab.key}
                 onValueChange={selectTab}
                 segments={tabs!.map((t) => ({ value: t.key, label: t.label, icon: t.icon }))}

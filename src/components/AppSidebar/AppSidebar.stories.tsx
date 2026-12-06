@@ -1050,26 +1050,29 @@ export const Tabs: Story = {
   },
 };
 
-/** Two tabs, labels alone: `tabIcons={false}` drops the selected tab's icon. */
+/** Two tabs, labels alone: `showTabIcon={false}` drops the selected tab's icon. */
 export const TabsWithoutIcons: Story = {
   args: {
     tabs: sampleTabs.slice(0, 2),
-    tabIcons: false,
+    showTabIcon: false,
     activeKey: 'home',
   },
 };
 
 /** On the collapsed rail the strip becomes one circle on the rail's axis,
-    the selected tab's icon, which steps to the next tab. */
+    the selected tab's icon, which steps to the next tab. Its name comes
+    from `tabsCycleLabel`, here in another language. */
 export const TabsCollapsed: Story = {
   args: {
     tabs: sampleTabs,
     sections: sharedSections,
     defaultExpanded: false,
     activeKey: 'home',
+    tabsCycleLabel: (current, next) => `${current}, weiter zu ${next}`,
   },
   play: async ({ canvasElement }) => {
     const circle = canvasElement.querySelector('.ds-app-sidebar__tabs-strip--collapsed button') as HTMLButtonElement;
+    await expect(circle).toHaveAttribute('aria-label', 'Banking, weiter zu Payroll');
     await userEvent.click(circle);
     await waitFor(() => expect(within(canvasElement).getAllByText('Overview')[0]).toBeInTheDocument());
   },

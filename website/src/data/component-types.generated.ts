@@ -326,7 +326,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "AppSidebarTab": {
         "kind": "interface",
-        "definition": "interface AppSidebarTab {\n  /** Unique key for this tab; the value `tab` and `onTabChange` carry */\n  key: string;\n  /** The tab's text */\n  label: string;\n  /** Material Symbol name, drawn on the selected tab (see `tabIcons`) and as the collapsed rail's cycle circle */\n  icon?: string;\n  /** The rail's navigation while this tab is selected */\n  sections: AppSidebarSection[];\n}",
+        "definition": "interface AppSidebarTab {\n  /** Unique key for this tab; the value `tab` and `onTabChange` carry */\n  key: string;\n  /** The tab's text */\n  label: string;\n  /** Material Symbol name, drawn on the selected tab (see `showTabIcon`) and as the collapsed rail's cycle circle */\n  icon?: string;\n  /** The rail's navigation while this tab is selected */\n  sections: AppSidebarSection[];\n}",
         "description": "One of the rail's top tabs (`tabs`): a part of the product with a nav of its own.",
         "refs": [
           "AppSidebarSection"

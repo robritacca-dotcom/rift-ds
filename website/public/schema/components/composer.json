@@ -402,5 +402,12 @@
   },
   "size": {
     "gzip": 11725
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Textarea",
+      "when": "the field is part of a form",
+      "schemaUrl": "https://rift-ds.com/schema/components/textarea.json"
+    }
+  ]
 }

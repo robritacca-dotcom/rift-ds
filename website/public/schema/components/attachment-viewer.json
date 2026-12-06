@@ -247,5 +247,17 @@
   ],
   "size": {
     "gzip": 11831
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Lightbox",
+      "when": "the pictures are a gallery on the page rather than a message’s files",
+      "schemaUrl": "https://rift-ds.com/schema/components/lightbox.json"
+    },
+    {
+      "name": "DocumentViewer",
+      "when": "the document sits on the page rather than in a dialog",
+      "schemaUrl": "https://rift-ds.com/schema/components/document-viewer.json"
+    }
+  ]
 }

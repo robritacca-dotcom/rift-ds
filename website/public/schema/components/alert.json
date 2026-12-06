@@ -132,5 +132,22 @@
   ],
   "size": {
     "gzip": 590
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Banner",
+      "when": "the message concerns the whole page and spans its width at the top",
+      "schemaUrl": "https://rift-ds.com/schema/components/banner.json"
+    },
+    {
+      "name": "Toast",
+      "when": "the message reports something that just happened and can leave on its own",
+      "schemaUrl": "https://rift-ds.com/schema/components/toast.json"
+    },
+    {
+      "name": "ErrorSummary",
+      "when": "the message lists a form’s errors, each a link to its field",
+      "schemaUrl": "https://rift-ds.com/schema/components/error-summary.json"
+    }
+  ]
 }

@@ -172,5 +172,12 @@
   },
   "size": {
     "gzip": 3639
-  }
+  },
+  "alternatives": [
+    {
+      "name": "LineChart",
+      "when": "only the trend matters, or the series cross each other",
+      "schemaUrl": "https://rift-ds.com/schema/components/line-chart.json"
+    }
+  ]
 }

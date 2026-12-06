@@ -91,5 +91,12 @@
   },
   "size": {
     "gzip": 6718
-  }
+  },
+  "alternatives": [
+    {
+      "name": "ShaderScene",
+      "when": "the background is a drawn scene, such as a horizon, rather than soft light",
+      "schemaUrl": "https://rift-ds.com/schema/components/shader-scene.json"
+    }
+  ]
 }

@@ -164,5 +164,12 @@
   },
   "size": {
     "gzip": 3555
-  }
+  },
+  "alternatives": [
+    {
+      "name": "BarChart",
+      "when": "each bar is one value",
+      "schemaUrl": "https://rift-ds.com/schema/components/bar-chart.json"
+    }
+  ]
 }

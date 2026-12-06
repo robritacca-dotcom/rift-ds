@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/sub-nav-panel
 - Schema: https://rift-ds.com/schema/components/sub-nav-panel.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Side nav](https://rift-ds.com/components/side-nav.md) instead when the links run several levels deep in a drawer or a long sidebar.
+
 ## SubNavPanel props
 
 | Prop | Type | Required | Default | Description |

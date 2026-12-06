@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/error-summary
 - Schema: https://rift-ds.com/schema/components/error-summary.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Alert](https://rift-ds.com/components/alert.md) instead when the message is one notice rather than a list of field errors.
+
 ## ErrorSummary props
 
 | Prop | Type | Required | Default | Description |

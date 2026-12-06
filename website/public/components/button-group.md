@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/button-group
 - Schema: https://rift-ds.com/schema/components/button-group.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Toggle group](https://rift-ds.com/components/toggle-group.md) instead when the buttons stay pressed to show what is on.
+
 ## ButtonGroup props
 
 | Prop | Type | Required | Default | Description |

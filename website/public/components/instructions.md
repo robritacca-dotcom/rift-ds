@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/instructions
 - Schema: https://rift-ds.com/schema/components/instructions.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Timeline](https://rift-ds.com/components/timeline.md) instead when the entries are a history or a process told in order, each with a time or a title.
+
 ## Instructions props
 
 | Prop | Type | Required | Default | Description |

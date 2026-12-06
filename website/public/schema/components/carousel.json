@@ -191,5 +191,12 @@
   ],
   "size": {
     "gzip": 1564
-  }
+  },
+  "alternatives": [
+    {
+      "name": "CardStack",
+      "when": "the cards are a deck shown one at a time and flipped through",
+      "schemaUrl": "https://rift-ds.com/schema/components/card-stack.json"
+    }
+  ]
 }

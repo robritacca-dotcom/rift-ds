@@ -63,5 +63,12 @@
   },
   "size": {
     "gzip": 626
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Card",
+      "when": "the tile has a title and previews a page it links to",
+      "schemaUrl": "https://rift-ds.com/schema/components/card.json"
+    }
+  ]
 }

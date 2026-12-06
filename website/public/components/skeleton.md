@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/skeleton
 - Schema: https://rift-ds.com/schema/components/skeleton.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Spinner](https://rift-ds.com/components/spinner.md) instead when there is no layout to preview, such as a button or a small region.
+
 ## Skeleton props
 
 | Prop | Type | Required | Default | Description |

@@ -91,5 +91,12 @@
   ],
   "size": {
     "gzip": 1865
-  }
+  },
+  "alternatives": [
+    {
+      "name": "ToggleGroup",
+      "when": "the buttons stay pressed to show what is on",
+      "schemaUrl": "https://rift-ds.com/schema/components/toggle-group.json"
+    }
+  ]
 }

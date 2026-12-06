@@ -131,5 +131,12 @@
   },
   "size": {
     "gzip": 3716
-  }
+  },
+  "alternatives": [
+    {
+      "name": "PieChart",
+      "when": "a few parts make up one whole",
+      "schemaUrl": "https://rift-ds.com/schema/components/pie-chart.json"
+    }
+  ]
 }

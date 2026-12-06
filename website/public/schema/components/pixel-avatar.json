@@ -105,5 +105,12 @@
   },
   "size": {
     "gzip": 1026
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Avatar",
+      "when": "the person or organisation has a picture or initials to show",
+      "schemaUrl": "https://rift-ds.com/schema/components/avatar.json"
+    }
+  ]
 }

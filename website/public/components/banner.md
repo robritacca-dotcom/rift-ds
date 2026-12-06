@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/banner
 - Schema: https://rift-ds.com/schema/components/banner.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Alert](https://rift-ds.com/components/alert.md) instead when the message belongs to one part of the page and sits in the content beside it.
+
 ## Banner props
 
 | Prop | Type | Required | Default | Description |

@@ -137,5 +137,12 @@
   },
   "size": {
     "gzip": 1116
-  }
+  },
+  "alternatives": [
+    {
+      "name": "InspectorSlider",
+      "when": "the slider is one labelled row of an inspector panel, where the whole bar is the control",
+      "schemaUrl": "https://rift-ds.com/schema/components/inspector-slider.json"
+    }
+  ]
 }

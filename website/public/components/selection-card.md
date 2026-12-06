@@ -12,6 +12,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/selection-card
 - Schema: https://rift-ds.com/schema/components/selection-card.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Checkbox](https://rift-ds.com/components/checkbox.md) instead when the options are plain form fields and several can be chosen.
+- Use [Radio button](https://rift-ds.com/components/radio-button.md) instead when the options are plain form fields and only one can be chosen.
+
 ## SelectionCard props
 
 | Prop | Type | Required | Default | Description |

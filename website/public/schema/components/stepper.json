@@ -96,6 +96,11 @@
       "name": "Wizard",
       "when": "the steps need their container, their heading and Back and Continue",
       "schemaUrl": "https://rift-ds.com/schema/components/wizard.json"
+    },
+    {
+      "name": "Timeline",
+      "when": "the entries are a history of what happened rather than a flow’s progress",
+      "schemaUrl": "https://rift-ds.com/schema/components/timeline.json"
     }
   ]
 }

@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/inspector-input
 - Schema: https://rift-ds.com/schema/components/inspector-input.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Input](https://rift-ds.com/components/input.md) instead when the field sits on a page or in a form rather than in an inspector panel’s row.
+
 ## InspectorInput props
 
 | Prop | Type | Required | Default | Description |

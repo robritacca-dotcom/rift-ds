@@ -12,6 +12,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/attachment-viewer
 - Schema: https://rift-ds.com/schema/components/attachment-viewer.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Lightbox](https://rift-ds.com/components/lightbox.md) instead when the pictures are a gallery on the page rather than a message’s files.
+- Use [Document viewer](https://rift-ds.com/components/document-viewer.md) instead when the document sits on the page rather than in a dialog.
+
 ## AttachmentViewer props
 
 | Prop | Type | Required | Default | Description |

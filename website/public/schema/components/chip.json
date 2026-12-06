@@ -113,5 +113,12 @@
   },
   "size": {
     "gzip": 652
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Badge",
+      "when": "the label reports a status in one of the five status roles",
+      "schemaUrl": "https://rift-ds.com/schema/components/badge.json"
+    }
+  ]
 }

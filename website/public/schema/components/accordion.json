@@ -99,5 +99,12 @@
   ],
   "size": {
     "gzip": 598
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Tabs",
+      "when": "one section shows at a time, picked from a row of labels",
+      "schemaUrl": "https://rift-ds.com/schema/components/tabs.json"
+    }
+  ]
 }

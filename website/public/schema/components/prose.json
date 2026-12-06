@@ -79,5 +79,12 @@
   ],
   "size": {
     "gzip": 262
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Text",
+      "when": "the text is one run in a tier of the type scale",
+      "schemaUrl": "https://rift-ds.com/schema/components/text.json"
+    }
+  ]
 }

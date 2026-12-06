@@ -162,5 +162,22 @@
   ],
   "size": {
     "gzip": 3200
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Tooltip",
+      "when": "a short label shown on hover or focus is enough",
+      "schemaUrl": "https://rift-ds.com/schema/components/tooltip.json"
+    },
+    {
+      "name": "HoverCard",
+      "when": "the panel only previews something and opens on hover or focus",
+      "schemaUrl": "https://rift-ds.com/schema/components/hover-card.json"
+    },
+    {
+      "name": "DropdownMenu",
+      "when": "the panel is a list of actions",
+      "schemaUrl": "https://rift-ds.com/schema/components/dropdown-menu.json"
+    }
+  ]
 }

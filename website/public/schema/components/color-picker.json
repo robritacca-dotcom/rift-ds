@@ -183,5 +183,12 @@
   },
   "size": {
     "gzip": 5044
-  }
+  },
+  "alternatives": [
+    {
+      "name": "InspectorColorPicker",
+      "when": "the colour setting is one labelled row of an inspector panel",
+      "schemaUrl": "https://rift-ds.com/schema/components/inspector-color-picker.json"
+    }
+  ]
 }

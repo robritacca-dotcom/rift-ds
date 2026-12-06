@@ -16,6 +16,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 
 - Use [Checkbox](https://rift-ds.com/components/checkbox.md) instead when users can select more than one.
 - Use [Dropdown](https://rift-ds.com/components/dropdown.md) instead when the list of options is long.
+- Use [Selection card](https://rift-ds.com/components/selection-card.md) instead when each choice deserves a large card with a description, such as a plan or an onboarding option.
 
 ## RadioButton props
 

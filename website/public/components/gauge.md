@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/gauge
 - Schema: https://rift-ds.com/schema/components/gauge.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Radial chart](https://rift-ds.com/components/radial-chart.md) instead when several completion rings sit together.
+
 ## Gauge props
 
 | Prop | Type | Required | Default | Description |

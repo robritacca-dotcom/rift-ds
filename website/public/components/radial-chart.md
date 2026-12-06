@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/radial-chart
 - Schema: https://rift-ds.com/schema/components/radial-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Gauge](https://rift-ds.com/components/gauge.md) instead when one bounded reading is coloured by the thresholds it crosses.
+
 ## RadialChart props
 
 | Prop | Type | Required | Default | Description |

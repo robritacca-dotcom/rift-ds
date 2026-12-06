@@ -15,6 +15,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 ## Alternatives
 
 - Use [Icon button](https://rift-ds.com/components/icon-button.md) instead when the action is an icon alone and should name itself on hover.
+- Use [Link](https://rift-ds.com/components/link.md) instead when the press takes the reader to another page, especially inside a sentence.
 
 ## Button props
 

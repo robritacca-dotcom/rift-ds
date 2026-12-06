@@ -176,5 +176,17 @@
   ],
   "size": {
     "gzip": 2226
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Checkbox",
+      "when": "the choice is submitted with the rest of a form",
+      "schemaUrl": "https://rift-ds.com/schema/components/checkbox.json"
+    },
+    {
+      "name": "InspectorToggleSwitch",
+      "when": "the switch is one labelled row of an inspector panel, where the whole bar toggles",
+      "schemaUrl": "https://rift-ds.com/schema/components/inspector-toggle-switch.json"
+    }
+  ]
 }

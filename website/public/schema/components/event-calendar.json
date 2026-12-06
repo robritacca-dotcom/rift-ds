@@ -403,5 +403,12 @@
   ],
   "size": {
     "gzip": 4929
-  }
+  },
+  "alternatives": [
+    {
+      "name": "DatePicker",
+      "when": "the reader picks a date",
+      "schemaUrl": "https://rift-ds.com/schema/components/date-picker.json"
+    }
+  ]
 }

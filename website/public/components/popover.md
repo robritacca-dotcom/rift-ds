@@ -12,6 +12,12 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/popover
 - Schema: https://rift-ds.com/schema/components/popover.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Tooltip](https://rift-ds.com/components/tooltip.md) instead when a short label shown on hover or focus is enough.
+- Use [Hover card](https://rift-ds.com/components/hover-card.md) instead when the panel only previews something and opens on hover or focus.
+- Use [Dropdown menu](https://rift-ds.com/components/dropdown-menu.md) instead when the panel is a list of actions.
+
 ## Popover props
 
 | Prop | Type | Required | Default | Description |

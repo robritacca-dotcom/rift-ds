@@ -151,6 +151,11 @@
       "name": "AlertDialog",
       "when": "the task is a simple confirm-or-cancel prompt",
       "schemaUrl": "https://rift-ds.com/schema/components/alert-dialog.json"
+    },
+    {
+      "name": "Drawer",
+      "when": "the panel slides in from an edge, such as filters or a record’s details beside the page",
+      "schemaUrl": "https://rift-ds.com/schema/components/drawer.json"
     }
   ]
 }

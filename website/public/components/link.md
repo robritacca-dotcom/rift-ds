@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/link
 - Schema: https://rift-ds.com/schema/components/link.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Button](https://rift-ds.com/components/button.md) instead when the press performs an action rather than going to a page.
+
 ## Link props
 
 | Prop | Type | Required | Default | Description |

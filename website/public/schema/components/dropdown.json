@@ -263,6 +263,11 @@
       "name": "RichDropdown",
       "when": "the whole look of each choice is the point, such as a theme preset or a brand kit",
       "schemaUrl": "https://rift-ds.com/schema/components/rich-dropdown.json"
+    },
+    {
+      "name": "InspectorDropdown",
+      "when": "the select is one labelled row of an inspector panel",
+      "schemaUrl": "https://rift-ds.com/schema/components/inspector-dropdown.json"
     }
   ]
 }

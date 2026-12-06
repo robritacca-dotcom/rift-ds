@@ -155,5 +155,17 @@
   ],
   "size": {
     "gzip": 640
-  }
+  },
+  "alternatives": [
+    {
+      "name": "SegmentedControl",
+      "when": "the options switch between views of the same content",
+      "schemaUrl": "https://rift-ds.com/schema/components/segmented-control.json"
+    },
+    {
+      "name": "ButtonGroup",
+      "when": "each button runs an action or goes to a page rather than staying on",
+      "schemaUrl": "https://rift-ds.com/schema/components/button-group.json"
+    }
+  ]
 }

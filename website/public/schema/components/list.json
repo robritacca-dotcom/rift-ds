@@ -135,5 +135,17 @@
   },
   "size": {
     "gzip": 2494
-  }
+  },
+  "alternatives": [
+    {
+      "name": "DescriptionList",
+      "when": "each item is a term with its value",
+      "schemaUrl": "https://rift-ds.com/schema/components/description-list.json"
+    },
+    {
+      "name": "LinkList",
+      "when": "each item is a link with a logo and a subtitle",
+      "schemaUrl": "https://rift-ds.com/schema/components/link-list.json"
+    }
+  ]
 }

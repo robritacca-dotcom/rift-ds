@@ -299,5 +299,12 @@
   ],
   "size": {
     "gzip": 8216
-  }
+  },
+  "alternatives": [
+    {
+      "name": "CodeDiff",
+      "when": "the code shows a change, with added and removed lines",
+      "schemaUrl": "https://rift-ds.com/schema/components/code-diff.json"
+    }
+  ]
 }

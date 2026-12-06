@@ -12,6 +12,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/text
 - Schema: https://rift-ds.com/schema/components/text.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Heading](https://rift-ds.com/components/heading.md) instead when the text titles a section and belongs in the page’s outline.
+- Use [Prose](https://rift-ds.com/components/prose.md) instead when the text is rendered markdown or rich agent output, with headings and lists.
+
 ## Text props
 
 | Prop | Type | Required | Default | Description |

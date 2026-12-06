@@ -165,5 +165,12 @@
   ],
   "size": {
     "gzip": 6513
-  }
+  },
+  "alternatives": [
+    {
+      "name": "SideNav",
+      "when": "the links run several levels deep in a drawer or a long sidebar",
+      "schemaUrl": "https://rift-ds.com/schema/components/side-nav.json"
+    }
+  ]
 }

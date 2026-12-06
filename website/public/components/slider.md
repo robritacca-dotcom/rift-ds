@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/slider
 - Schema: https://rift-ds.com/schema/components/slider.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Inspector slider](https://rift-ds.com/components/inspector-slider.md) instead when the slider is one labelled row of an inspector panel, where the whole bar is the control.
+
 ## Slider props
 
 | Prop | Type | Required | Default | Description |

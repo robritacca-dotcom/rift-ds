@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/prose
 - Schema: https://rift-ds.com/schema/components/prose.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Text](https://rift-ds.com/components/text.md) instead when the text is one run in a tier of the type scale.
+
 ## Prose props
 
 | Prop | Type | Required | Default | Description |

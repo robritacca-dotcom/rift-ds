@@ -212,6 +212,11 @@
       "name": "Menubar",
       "when": "several menus sit side by side in a persistent bar",
       "schemaUrl": "https://rift-ds.com/schema/components/menubar.json"
+    },
+    {
+      "name": "Popover",
+      "when": "the panel holds free content or a form rather than a list of actions",
+      "schemaUrl": "https://rift-ds.com/schema/components/popover.json"
     }
   ]
 }

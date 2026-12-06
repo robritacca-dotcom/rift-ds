@@ -141,5 +141,12 @@
   ],
   "size": {
     "gzip": 7452
-  }
+  },
+  "alternatives": [
+    {
+      "name": "TableToolbar",
+      "when": "the filters sit over a table with its search, sort and views",
+      "schemaUrl": "https://rift-ds.com/schema/components/table-toolbar.json"
+    }
+  ]
 }

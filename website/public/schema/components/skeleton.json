@@ -75,5 +75,12 @@
   },
   "size": {
     "gzip": 421
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Spinner",
+      "when": "there is no layout to preview, such as a button or a small region",
+      "schemaUrl": "https://rift-ds.com/schema/components/spinner.json"
+    }
+  ]
 }

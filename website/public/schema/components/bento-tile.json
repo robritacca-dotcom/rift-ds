@@ -187,5 +187,12 @@
   ],
   "size": {
     "gzip": 13976
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Card",
+      "when": "the tile previews a page in an index grid",
+      "schemaUrl": "https://rift-ds.com/schema/components/card.json"
+    }
+  ]
 }

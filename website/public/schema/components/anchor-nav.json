@@ -120,5 +120,12 @@
   ],
   "size": {
     "gzip": 2741
-  }
+  },
+  "alternatives": [
+    {
+      "name": "SideNav",
+      "when": "the links go to other pages rather than sections of this one",
+      "schemaUrl": "https://rift-ds.com/schema/components/side-nav.json"
+    }
+  ]
 }

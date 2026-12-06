@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/drawer
 - Schema: https://rift-ds.com/schema/components/drawer.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Dialog](https://rift-ds.com/components/dialog.md) instead when the task sits in the middle of the screen and needs the reader’s full attention.
+
 ## Drawer props
 
 | Prop | Type | Required | Default | Description |

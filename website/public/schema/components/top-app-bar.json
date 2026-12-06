@@ -248,5 +248,12 @@
   ],
   "size": {
     "gzip": 10385
-  }
+  },
+  "alternatives": [
+    {
+      "name": "SiteHeader",
+      "when": "the header tops a website, with section links and menus",
+      "schemaUrl": "https://rift-ds.com/schema/components/site-header.json"
+    }
+  ]
 }

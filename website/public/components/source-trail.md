@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/source-trail
 - Schema: https://rift-ds.com/schema/components/source-trail.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Source chip](https://rift-ds.com/components/source-chip.md) instead when one source is cited inline at the claim it supports.
+
 ## SourceTrail props
 
 | Prop | Type | Required | Default | Description |

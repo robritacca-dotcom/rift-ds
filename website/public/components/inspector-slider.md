@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/inspector-slider
 - Schema: https://rift-ds.com/schema/components/inspector-slider.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Slider](https://rift-ds.com/components/slider.md) instead when the slider sits on a page or in a form rather than in an inspector panel’s row.
+
 ## InspectorSlider props
 
 | Prop | Type | Required | Default | Description |

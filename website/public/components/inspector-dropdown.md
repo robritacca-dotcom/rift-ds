@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/inspector-dropdown
 - Schema: https://rift-ds.com/schema/components/inspector-dropdown.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Dropdown](https://rift-ds.com/components/dropdown.md) instead when the select sits on a page or in a form rather than in an inspector panel’s row.
+
 ## InspectorDropdown props
 
 | Prop | Type | Required | Default | Description |

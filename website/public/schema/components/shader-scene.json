@@ -144,5 +144,12 @@
   },
   "size": {
     "gzip": 32929
-  }
+  },
+  "alternatives": [
+    {
+      "name": "ShaderField",
+      "when": "soft ambient light behind the page is enough",
+      "schemaUrl": "https://rift-ds.com/schema/components/shader-field.json"
+    }
+  ]
 }

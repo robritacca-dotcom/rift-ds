@@ -12,6 +12,12 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/alert
 - Schema: https://rift-ds.com/schema/components/alert.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Banner](https://rift-ds.com/components/banner.md) instead when the message concerns the whole page and spans its width at the top.
+- Use [Toast](https://rift-ds.com/components/toast.md) instead when the message reports something that just happened and can leave on its own.
+- Use [Error summary](https://rift-ds.com/components/error-summary.md) instead when the message lists a form’s errors, each a link to its field.
+
 ## Alert props
 
 | Prop | Type | Required | Default | Description |

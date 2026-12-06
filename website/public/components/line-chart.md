@@ -12,6 +12,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/line-chart
 - Schema: https://rift-ds.com/schema/components/line-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Area chart](https://rift-ds.com/components/area-chart.md) instead when the volume under the line matters, or the series stack into a total.
+- Use [Sparkline](https://rift-ds.com/components/sparkline.md) instead when the trend sits inline in a stat or a table cell, with no axes.
+
 ## LineChart props
 
 | Prop | Type | Required | Default | Description |

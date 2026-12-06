@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/code-block
 - Schema: https://rift-ds.com/schema/components/code-block.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Code diff](https://rift-ds.com/components/code-diff.md) instead when the code shows a change, with added and removed lines.
+
 ## CodeBlock props
 
 | Prop | Type | Required | Default | Description |

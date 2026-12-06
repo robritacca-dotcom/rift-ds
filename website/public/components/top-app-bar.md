@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/top-app-bar
 - Schema: https://rift-ds.com/schema/components/top-app-bar.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Site header](https://rift-ds.com/components/site-header.md) instead when the header tops a website, with section links and menus.
+
 ## TopAppBar props
 
 | Prop | Type | Required | Default | Description |

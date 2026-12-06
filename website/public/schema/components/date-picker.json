@@ -238,5 +238,22 @@
   ],
   "size": {
     "gzip": 3269
-  }
+  },
+  "alternatives": [
+    {
+      "name": "DateInput",
+      "when": "the date is one field in a form",
+      "schemaUrl": "https://rift-ds.com/schema/components/date-input.json"
+    },
+    {
+      "name": "DateRangePicker",
+      "when": "the reader picks a start and an end day",
+      "schemaUrl": "https://rift-ds.com/schema/components/date-range-picker.json"
+    },
+    {
+      "name": "EventCalendar",
+      "when": "the calendar shows events on their days rather than taking a date",
+      "schemaUrl": "https://rift-ds.com/schema/components/event-calendar.json"
+    }
+  ]
 }

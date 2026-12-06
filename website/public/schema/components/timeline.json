@@ -128,5 +128,17 @@
   },
   "size": {
     "gzip": 1829
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Stepper",
+      "when": "the steps track the reader’s progress through a flow",
+      "schemaUrl": "https://rift-ds.com/schema/components/stepper.json"
+    },
+    {
+      "name": "Instructions",
+      "when": "the steps tell the reader what to do, each with a label and a description",
+      "schemaUrl": "https://rift-ds.com/schema/components/instructions.json"
+    }
+  ]
 }

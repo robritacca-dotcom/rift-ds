@@ -92,5 +92,12 @@
   },
   "size": {
     "gzip": 375
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Badge",
+      "when": "the status reads as a word in a tinted label",
+      "schemaUrl": "https://rift-ds.com/schema/components/badge.json"
+    }
+  ]
 }

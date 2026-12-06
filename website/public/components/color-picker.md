@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/color-picker
 - Schema: https://rift-ds.com/schema/components/color-picker.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Inspector colour picker](https://rift-ds.com/components/inspector-color-picker.md) instead when the colour setting is one labelled row of an inspector panel.
+
 ## ColorPicker props
 
 | Prop | Type | Required | Default | Description |

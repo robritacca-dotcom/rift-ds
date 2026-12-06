@@ -12,6 +12,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/toast
 - Schema: https://rift-ds.com/schema/components/toast.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Alert](https://rift-ds.com/components/alert.md) instead when the message must stay in the layout until it is dealt with.
+- Use [Notification centre](https://rift-ds.com/components/notification-center.md) instead when the notices must wait in an inbox to be read later.
+
 ## Toast props
 
 | Prop | Type | Required | Default | Description |

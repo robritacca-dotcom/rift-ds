@@ -270,6 +270,11 @@
       "name": "IconButton",
       "when": "the action is an icon alone and should name itself on hover",
       "schemaUrl": "https://rift-ds.com/schema/components/icon-button.json"
+    },
+    {
+      "name": "Link",
+      "when": "the press takes the reader to another page, especially inside a sentence",
+      "schemaUrl": "https://rift-ds.com/schema/components/link.json"
     }
   ]
 }

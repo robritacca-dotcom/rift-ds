@@ -15,6 +15,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 ## Alternatives
 
 - Use [Drill menu](https://rift-ds.com/components/drill-menu.md) instead when the menu fills a phone screen and each branch should open as a level of its own.
+- Use [Anchor nav](https://rift-ds.com/components/anchor-nav.md) instead when the links jump to headings on the current page.
+- Use [Sub-nav panel](https://rift-ds.com/components/sub-nav-panel.md) instead when the column lists one section’s pages beside an app’s rail.
 
 ## SideNav props
 

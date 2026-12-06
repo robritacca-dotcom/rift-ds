@@ -90,5 +90,12 @@
   },
   "size": {
     "gzip": 821
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Timeline",
+      "when": "the entries are a history or a process told in order, each with a time or a title",
+      "schemaUrl": "https://rift-ds.com/schema/components/timeline.json"
+    }
+  ]
 }

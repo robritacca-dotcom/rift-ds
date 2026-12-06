@@ -202,6 +202,26 @@
       "name": "Textarea",
       "when": "the content needs more than one line",
       "schemaUrl": "https://rift-ds.com/schema/components/textarea.json"
+    },
+    {
+      "name": "NumberInput",
+      "when": "the value is a number with steps and bounds",
+      "schemaUrl": "https://rift-ds.com/schema/components/number-input.json"
+    },
+    {
+      "name": "CurrencyInput",
+      "when": "the value is an amount of money",
+      "schemaUrl": "https://rift-ds.com/schema/components/currency-input.json"
+    },
+    {
+      "name": "MaskedInput",
+      "when": "the value has a fixed shape, such as a phone or card number",
+      "schemaUrl": "https://rift-ds.com/schema/components/masked-input.json"
+    },
+    {
+      "name": "InspectorInput",
+      "when": "the field is one labelled row of an inspector panel",
+      "schemaUrl": "https://rift-ds.com/schema/components/inspector-input.json"
     }
   ]
 }

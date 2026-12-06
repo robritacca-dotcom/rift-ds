@@ -15,6 +15,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 ## Alternatives
 
 - Use [Input](https://rift-ds.com/components/input.md) instead when the value fits on a single line.
+- Use [Composer](https://rift-ds.com/components/composer.md) instead when the field sends a chat message, with files and a stop state.
 
 ## Textarea props
 

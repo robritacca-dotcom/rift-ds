@@ -1831,127 +1831,158 @@
   "color": {
     "action-destructive-bg": {
       "$type": "color",
-      "$value": "{primitive.red-08}"
+      "$value": "{primitive.red-08}",
+      "$description": "The danger fill: a filled destructive button at rest, and an outlined one on hover and press. Keyed to the error ramp, so danger reads as danger in every theme."
     },
     "action-destructive-bg-active": {
       "$type": "color",
-      "$value": "{primitive.red-10}"
+      "$value": "{primitive.red-10}",
+      "$description": "The filled destructive button while pressed."
     },
     "action-destructive-bg-hover": {
       "$type": "color",
-      "$value": "{primitive.red-09}"
+      "$value": "{primitive.red-09}",
+      "$description": "The filled destructive button under the pointer."
     },
     "action-destructive-border": {
       "$type": "color",
-      "$value": "{primitive.red-08}"
+      "$value": "{primitive.red-08}",
+      "$description": "The outline of a destructive control, on the fill’s step."
     },
     "action-destructive-text": {
       "$type": "color",
-      "$value": "{primitive.neutral-00}"
+      "$value": "{primitive.neutral-00}",
+      "$description": "Label and icon on the destructive fill, AA on every step."
     },
     "action-destructive-text-secondary": {
       "$type": "color",
-      "$value": "{primitive.red-09}"
+      "$value": "{primitive.red-09}",
+      "$description": "Label and icon of a destructive control on the page: outlined destructive buttons and destructive menu and command rows."
     },
     "action-icon-active": {
       "$type": "color",
-      "$value": "{color.action-primary-text-active}"
+      "$value": "{color.action-primary-text-active}",
+      "$description": "An icon on a hovered or pressed action fill, the same ink as the active label."
     },
     "action-icon-default": {
       "$type": "color",
-      "$value": "{primitive.neutral-10}"
+      "$value": "{primitive.neutral-10}",
+      "$description": "An icon on a neutral control at rest, such as a tertiary Button, a SegmentedControl segment or an IconButton."
     },
     "action-neutral-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}"
+      "$value": "{primitive.neutral-02}",
+      "$description": "The solid grey fill of a primary-emphasis button in the neutral tone: filled at rest without the action colour’s weight."
     },
     "action-neutral-bg-active": {
       "$type": "color",
-      "$value": "{primitive.neutral-04}"
+      "$value": "{primitive.neutral-04}",
+      "$description": "The neutral fill while pressed or active."
     },
     "action-neutral-bg-hover": {
       "$type": "color",
-      "$value": "{primitive.neutral-03}"
+      "$value": "{primitive.neutral-03}",
+      "$description": "The neutral fill under the pointer."
     },
     "action-neutral-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}"
+      "$value": "{primitive.neutral-02}",
+      "$description": "The outline of a secondary-emphasis button in the neutral tone, matching a SegmentedControl beside it."
     },
     "action-neutral-text": {
       "$type": "color",
-      "$value": "{primitive.neutral-10}"
+      "$value": "{primitive.neutral-10}",
+      "$description": "Text and icons on the neutral fill."
     },
     "action-passive-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-01-a01}"
+      "$value": "{primitive.neutral-01-a01}",
+      "$description": "The near-transparent fill of a ghost (tertiary) control at rest."
     },
     "action-passive-bg-active": {
       "$type": "color",
-      "$value": "{primitive.neutral-02-a80}"
+      "$value": "{primitive.neutral-02-a80}",
+      "$description": "The fill of a ghost control or a list row while pressed or current, a step deeper than its hover."
     },
     "action-passive-bg-hover": {
       "$type": "color",
-      "$value": "{primitive.neutral-02-a50}"
+      "$value": "{primitive.neutral-02-a50}",
+      "$description": "The translucent neutral fill of a ghost control or a list row under the pointer."
     },
     "action-passive-text": {
       "$type": "color",
-      "$value": "{primitive.neutral-10}"
+      "$value": "{primitive.neutral-10}",
+      "$description": "The label of a ghost (tertiary) button."
     },
     "action-primary-bg": {
       "$type": "color",
-      "$value": "{primitive.green-07}"
+      "$value": "{primitive.green-07}",
+      "$description": "The action colour: primary call-to-action fills, focus rings, active field borders, the on state of a control and the selected item of an exclusive set. Never decorative."
     },
     "action-primary-bg-active": {
       "$type": "color",
-      "$value": "{primitive.green-05}"
+      "$value": "{primitive.green-05}",
+      "$description": "The action fill while pressed or active."
     },
     "action-primary-bg-hover": {
       "$type": "color",
-      "$value": "{primitive.green-06}"
+      "$value": "{primitive.green-06}",
+      "$description": "The action fill under the pointer."
     },
     "action-primary-border": {
       "$type": "color",
-      "$value": "{primitive.green-10}"
+      "$value": "{primitive.green-10}",
+      "$description": "The outline of a secondary (outlined) Button or IconButton."
     },
     "action-primary-border-secondary": {
       "$type": "color",
-      "$value": "{primitive.green-07}"
+      "$value": "{primitive.green-07}",
+      "$description": "A brighter action border step: the completed step’s border and connector in Stepper."
     },
     "action-primary-border-tertiary": {
       "$type": "color",
-      "$value": "{primitive.green-07}"
+      "$value": "{primitive.green-07}",
+      "$description": "The hover ring on a RadioButton."
     },
     "action-primary-text": {
       "$type": "color",
-      "$value": "{primitive.green-11}"
+      "$value": "{primitive.green-11}",
+      "$description": "Text and icons on the action fill at rest."
     },
     "action-primary-text-active": {
       "$type": "color",
-      "$value": "{primitive.green-11}"
+      "$value": "{primitive.green-11}",
+      "$description": "Text on a hovered or pressed action fill."
     },
     "action-primary-text-secondary": {
       "$type": "color",
-      "$value": "{primitive.green-10}"
+      "$value": "{primitive.green-10}",
+      "$description": "The deepest step of the action ramp as text, in both modes. No component reads it today; it is kept for a consumer’s own action-coloured text."
     },
     "action-primary-text-tertiary": {
       "$type": "color",
-      "$value": "{primitive.green-09}"
+      "$value": "{primitive.green-09}",
+      "$description": "Action-coloured text on the page: tertiary button labels and links, held to 4.5:1 on the page and a card."
     },
     "ai-button-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-00}"
+      "$value": "{primitive.neutral-00}",
+      "$description": "The AI button’s field: the theme’s extreme surface, brighter than the light page and deeper than the dark one, so the button punches out of what it floats over."
     },
     "ai-gradient-end": {
       "$type": "color",
-      "$value": "{primitive.green-09}"
+      "$value": "{primitive.green-09}",
+      "$description": "The last stop of the AI gradient, deeper than the other two. Only ever a gradient stop, never a flat fill."
     },
     "ai-gradient-mid": {
       "$type": "color",
-      "$value": "{primitive.green-07}"
+      "$value": "{primitive.green-07}",
+      "$description": "The middle stop of the AI gradient. Only ever a gradient stop, never a flat fill."
     },
     "ai-gradient-start": {
       "$type": "color",
-      "$value": "{primitive.green-03}"
+      "$value": "{primitive.green-03}",
+      "$description": "The first stop of the AI gradient, the “a model answers here” signal. Only ever a gradient stop, never a flat fill."
     },
     "ambient-1": {
       "$type": "color",
@@ -1964,7 +1995,8 @@
         ],
         "alpha": 1,
         "hex": "#7ce8c2"
-      }
+      },
+      "$description": "The first coloured light of the ambient background field. Points at a core accent so the field and the charts share colours, and can move apart from it."
     },
     "ambient-2": {
       "$type": "color",
@@ -1977,7 +2009,8 @@
         ],
         "alpha": 1,
         "hex": "#06d6a0"
-      }
+      },
+      "$description": "The second coloured light of the ambient background field. Points at a core accent so the field and the charts share colours, and can move apart from it."
     },
     "ambient-3": {
       "$type": "color",
@@ -1990,7 +2023,8 @@
         ],
         "alpha": 1,
         "hex": "#3dbfa8"
-      }
+      },
+      "$description": "The third coloured light of the ambient background field. Points at a core accent so the field and the charts share colours, and can move apart from it."
     },
     "ambient-4": {
       "$type": "color",
@@ -2003,7 +2037,8 @@
         ],
         "alpha": 1,
         "hex": "#2fa98f"
-      }
+      },
+      "$description": "The fourth coloured light of the ambient background field. Points at a core accent so the field and the charts share colours, and can move apart from it."
     },
     "ambient-5": {
       "$type": "color",
@@ -2016,7 +2051,8 @@
         ],
         "alpha": 1,
         "hex": "#5de4c1"
-      }
+      },
+      "$description": "The fifth coloured light of the ambient background field. Points at a core accent so the field and the charts share colours, and can move apart from it."
     },
     "ambient-6": {
       "$type": "color",
@@ -2029,231 +2065,288 @@
         ],
         "alpha": 1,
         "hex": "#9befd9"
-      }
+      },
+      "$description": "The sixth coloured light of the ambient background field. Points at a core accent so the field and the charts share colours, and can move apart from it."
     },
     "avatar-bg-1": {
       "$type": "color",
-      "$value": "{primitive.red-02}"
+      "$value": "{primitive.red-02}",
+      "$description": "The first of six fills behind an Avatar’s initials, chosen from the name."
     },
     "avatar-bg-2": {
       "$type": "color",
-      "$value": "{primitive.orange-02}"
+      "$value": "{primitive.orange-02}",
+      "$description": "The second of six fills behind an Avatar’s initials, chosen from the name."
     },
     "avatar-bg-3": {
       "$type": "color",
-      "$value": "{primitive.yellow-02}"
+      "$value": "{primitive.yellow-02}",
+      "$description": "The third of six fills behind an Avatar’s initials, chosen from the name."
     },
     "avatar-bg-4": {
       "$type": "color",
-      "$value": "{primitive.green-02}"
+      "$value": "{primitive.green-02}",
+      "$description": "The fourth of six fills behind an Avatar’s initials, chosen from the name."
     },
     "avatar-bg-5": {
       "$type": "color",
-      "$value": "{primitive.blue-02}"
+      "$value": "{primitive.blue-02}",
+      "$description": "The fifth of six fills behind an Avatar’s initials, chosen from the name."
     },
     "avatar-bg-6": {
       "$type": "color",
-      "$value": "{primitive.purple-02}"
+      "$value": "{primitive.purple-02}",
+      "$description": "The sixth of six fills behind an Avatar’s initials, chosen from the name."
     },
     "avatar-text-1": {
       "$type": "color",
-      "$value": "{primitive.red-10}"
+      "$value": "{primitive.red-10}",
+      "$description": "The initials on the first Avatar fill."
     },
     "avatar-text-2": {
       "$type": "color",
-      "$value": "{primitive.orange-10}"
+      "$value": "{primitive.orange-10}",
+      "$description": "The initials on the second Avatar fill."
     },
     "avatar-text-3": {
       "$type": "color",
-      "$value": "{primitive.yellow-10}"
+      "$value": "{primitive.yellow-10}",
+      "$description": "The initials on the third Avatar fill."
     },
     "avatar-text-4": {
       "$type": "color",
-      "$value": "{primitive.green-10}"
+      "$value": "{primitive.green-10}",
+      "$description": "The initials on the fourth Avatar fill."
     },
     "avatar-text-5": {
       "$type": "color",
-      "$value": "{primitive.blue-10}"
+      "$value": "{primitive.blue-10}",
+      "$description": "The initials on the fifth Avatar fill."
     },
     "avatar-text-6": {
       "$type": "color",
-      "$value": "{primitive.purple-10}"
+      "$value": "{primitive.purple-10}",
+      "$description": "The initials on the sixth Avatar fill."
     },
     "bg-app-shell": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}"
+      "$value": "{primitive.neutral-01}",
+      "$description": "An app shell’s back plane: behind a flush rail and its side panel, the floating rail card’s fill, and the plane around an inset content surface."
     },
     "bg-app-shell-border": {
       "$type": "color",
-      "$value": "{color.bg-container-border}"
+      "$value": "{color.bg-container-border}",
+      "$description": "The hairline on an app shell’s raised edge: the floating rail card, the inset content surface and a chat panel seated in the shell."
     },
     "bg-app-surface": {
       "$type": "color",
-      "$value": "{primitive.neutral-00}"
+      "$value": "{primitive.neutral-00}",
+      "$description": "An app shell’s content plane: the far end of the neutral ramp in each mode, so the content reads a step off the shell."
     },
     "bg-container-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}"
+      "$value": "{primitive.neutral-02}",
+      "$description": "The hairline border on containers and cards."
     },
     "bg-container-inverse": {
       "$type": "color",
-      "$value": "{primitive.neutral-09}"
+      "$value": "{primitive.neutral-09}",
+      "$description": "A high-contrast inverted surface, such as ImageCompare’s handle label and the calendar’s today marker. Always paired with the on-inverse text."
     },
     "bg-container-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-00}"
+      "$value": "{primitive.neutral-00}",
+      "$description": "The first surface above the page: sidebars, section bands and card fills. It reads as a surface by its contrast with the floor, whichever is lighter."
     },
     "bg-container-primary-semi": {
       "$type": "color",
-      "$value": "{primitive.neutral-00-a90}"
+      "$value": "{primitive.neutral-00-a90}",
+      "$description": "The first container step, slightly translucent: a card or a field that lets a shader or a pattern behind it show through."
     },
     "bg-container-primary-transparent": {
       "$type": "color",
-      "$value": "{primitive.neutral-00-a01}"
+      "$value": "{primitive.neutral-00-a01}",
+      "$description": "The first container step at near-zero opacity: the clear end of a fade into the container, such as a Timeline connector or Reasoning’s edge."
     },
     "bg-container-secondary": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}"
+      "$value": "{primitive.neutral-01}",
+      "$description": "The second surface step: nested containers and divider fills."
     },
     "bg-container-tertiary": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}"
+      "$value": "{primitive.neutral-02}",
+      "$description": "The third surface step: pressed states, control tracks (Slider, ProgressBar, Meter, Spinner, Gauge) and the deepest nesting."
     },
     "bg-glass": {
       "$type": "color",
-      "$value": "{primitive.neutral-00-a90}"
+      "$value": "{primitive.neutral-00-a90}",
+      "$description": "The translucent fill of a floating glass surface, paired with a backdrop blur so the page’s colours reach it."
     },
     "bg-page-inverse": {
       "$type": "color",
-      "$value": "{primitive.neutral-10}"
+      "$value": "{primitive.neutral-10}",
+      "$description": "The far end of the neutral ramp from the page: the strong edge that marks today in DatePicker, EventCalendar and GanttChart."
     },
     "bg-page-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}"
+      "$value": "{primitive.neutral-01}",
+      "$description": "The floor of every screen: the page background everything else sits on."
     },
     "brand-mark": {
       "$type": "color",
-      "$value": "{color.action-primary-bg}"
+      "$value": "{color.action-primary-bg}",
+      "$description": "The first stop of the logo mark’s gradient, and of a mock product’s mark. Follows the action fill unless a theme colours the logo apart from the action."
     },
     "brand-mark-end": {
       "$type": "color",
-      "$value": "{color.action-primary-bg-active}"
+      "$value": "{color.action-primary-bg-active}",
+      "$description": "The second stop of the logo mark’s gradient. Follows the action fill’s pressed step unless a theme gives the mark a second colour."
     },
     "calendar-cell-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}"
+      "$value": "{primitive.neutral-01}",
+      "$description": "The resting fill of an in-month day cell."
     },
     "calendar-cell-bg-hover": {
       "$type": "color",
-      "$value": "{primitive.neutral-02-a80}"
+      "$value": "{primitive.neutral-02-a80}",
+      "$description": "A clickable day cell under the pointer, one gentle step away from the event pill fill."
     },
     "calendar-event-bg": {
       "$type": "color",
-      "$value": "{color.bg-container-primary}"
+      "$value": "{color.bg-container-primary}",
+      "$description": "The resting fill of an event pill: the calendar container’s own surface, so a pill reads as a window down to it."
     },
     "calendar-event-bg-hover": {
       "$type": "color",
-      "$value": "{color.calendar-cell-bg}"
+      "$value": "{color.calendar-cell-bg}",
+      "$description": "An event pill under the pointer, which takes the resting cell tint so it stays one step off the hovered cell."
     },
     "calendar-event-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-04}"
+      "$value": "{primitive.neutral-04}",
+      "$description": "The hairline ring on the event pill under the pointer; resting pills carry a transparent border."
     },
     "chart-contribution-0": {
       "$type": "color",
-      "$value": "{color.bg-container-primary}"
+      "$value": "{color.bg-container-primary}",
+      "$description": "A day with no activity in ContributionGraph: the container’s own surface."
     },
     "chart-contribution-1": {
       "$type": "color",
-      "$value": "{primitive.green-02}"
+      "$value": "{primitive.green-02}",
+      "$description": "The lightest activity level in ContributionGraph."
     },
     "chart-contribution-2": {
       "$type": "color",
-      "$value": "{primitive.green-04}"
+      "$value": "{primitive.green-04}",
+      "$description": "The second activity level in ContributionGraph."
     },
     "chart-contribution-3": {
       "$type": "color",
-      "$value": "{primitive.green-07}"
+      "$value": "{primitive.green-07}",
+      "$description": "The third activity level in ContributionGraph."
     },
     "chart-contribution-4": {
       "$type": "color",
-      "$value": "{primitive.green-09}"
+      "$value": "{primitive.green-09}",
+      "$description": "The busiest activity level in ContributionGraph."
     },
     "chart-series-1": {
       "$type": "color",
-      "$value": "{color.action-primary-bg}"
+      "$value": "{color.action-primary-bg}",
+      "$description": "The first chart series. The one sanctioned use of the action colour in data, leading the series palette."
     },
     "chart-series-2": {
       "$type": "color",
-      "$value": "{color.core-accent-mint}"
+      "$value": "{color.core-accent-mint}",
+      "$description": "The second chart series, in the order a chart assigns colours."
     },
     "chart-series-3": {
       "$type": "color",
-      "$value": "{color.core-accent-gold}"
+      "$value": "{color.core-accent-gold}",
+      "$description": "The third chart series, in the order a chart assigns colours."
     },
     "chart-series-4": {
       "$type": "color",
-      "$value": "{color.core-accent-coral}"
+      "$value": "{color.core-accent-coral}",
+      "$description": "The fourth chart series, in the order a chart assigns colours."
     },
     "chart-series-5": {
       "$type": "color",
-      "$value": "{color.core-accent-violet}"
+      "$value": "{color.core-accent-violet}",
+      "$description": "The fifth chart series, in the order a chart assigns colours."
     },
     "chart-series-6": {
       "$type": "color",
-      "$value": "{color.core-accent-amber}"
+      "$value": "{color.core-accent-amber}",
+      "$description": "The sixth chart series, in the order a chart assigns colours."
     },
     "chart-series-7": {
       "$type": "color",
-      "$value": "{color.core-accent-cobalt}"
+      "$value": "{color.core-accent-cobalt}",
+      "$description": "The seventh chart series, in the order a chart assigns colours."
     },
     "chat-bubble-received-bg": {
       "$type": "color",
-      "$value": "{color.bg-container-secondary}"
+      "$value": "{color.bg-container-secondary}",
+      "$description": "The fill of a received chat bubble, when the agent’s turn renders as a bubble at all."
     },
     "chat-bubble-received-text": {
       "$type": "color",
-      "$value": "{color.text-primary}"
+      "$value": "{color.text-primary}",
+      "$description": "Text inside a received chat bubble."
     },
     "chat-bubble-sent-bg": {
       "$type": "color",
-      "$value": "{color.bg-container-secondary}"
+      "$value": "{color.bg-container-secondary}",
+      "$description": "The fill of the person’s outgoing chat bubble."
     },
     "chat-bubble-sent-text": {
       "$type": "color",
-      "$value": "{color.text-primary}"
+      "$value": "{color.text-primary}",
+      "$description": "Text inside the person’s outgoing chat bubble."
     },
     "chat-card-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-00}"
+      "$value": "{primitive.neutral-00}",
+      "$description": "The fill every chat card sits on, and QuestionCard’s rows: the crisp end of the neutral ramp."
     },
     "chat-context-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}"
+      "$value": "{primitive.neutral-01}",
+      "$description": "The fill of the Composer’s context note: the quietest neutral tint that still separates from the shell around it."
     },
     "code-comment": {
       "$type": "color",
-      "$value": "{color.text-tertiary}"
+      "$value": "{color.text-tertiary}",
+      "$description": "Highlighted comments in a code surface."
     },
     "code-constant": {
       "$type": "color",
-      "$value": "{primitive.orange-09}"
+      "$value": "{primitive.orange-09}",
+      "$description": "Highlighted constants and numbers in a code surface."
     },
     "code-function": {
       "$type": "color",
-      "$value": "{primitive.blue-08}"
+      "$value": "{primitive.blue-08}",
+      "$description": "Highlighted function names in a code surface."
     },
     "code-keyword": {
       "$type": "color",
-      "$value": "{primitive.purple-08}"
+      "$value": "{primitive.purple-08}",
+      "$description": "Highlighted keywords in a code surface."
     },
     "code-string": {
       "$type": "color",
-      "$value": "{primitive.green-09}"
+      "$value": "{primitive.green-09}",
+      "$description": "Highlighted strings in a code surface."
     },
     "control-thumb": {
       "$type": "color",
-      "$value": "{color.action-primary-text}"
+      "$value": "{color.action-primary-text}",
+      "$description": "The knob on an action-coloured track (a toggle switch that is on), chained to the on-action ink so it stays legible on any action fill."
     },
     "core-accent-amber": {
       "$type": "color",
@@ -2266,7 +2359,8 @@
         ],
         "alpha": 1,
         "hex": "#57e0b0"
-      }
+      },
+      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source and a chart series."
     },
     "core-accent-cobalt": {
       "$type": "color",
@@ -2279,7 +2373,8 @@
         ],
         "alpha": 1,
         "hex": "#2fa98f"
-      }
+      },
+      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source and a chart series."
     },
     "core-accent-coral": {
       "$type": "color",
@@ -2292,7 +2387,8 @@
         ],
         "alpha": 1,
         "hex": "#35d6a0"
-      }
+      },
+      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source and a chart series."
     },
     "core-accent-gold": {
       "$type": "color",
@@ -2305,7 +2401,8 @@
         ],
         "alpha": 1,
         "hex": "#7ce8c2"
-      }
+      },
+      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source, a chart series and Rating’s stars."
     },
     "core-accent-mint": {
       "$type": "color",
@@ -2318,7 +2415,8 @@
         ],
         "alpha": 1,
         "hex": "#06d6a0"
-      }
+      },
+      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source and a chart series."
     },
     "core-accent-violet": {
       "$type": "color",
@@ -2331,360 +2429,445 @@
         ],
         "alpha": 1,
         "hex": "#3dbfa8"
-      }
+      },
+      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source and a chart series."
     },
     "core-ui-primary": {
       "$type": "color",
-      "$value": "{primitive.green-07}"
+      "$value": "{primitive.green-07}",
+      "$description": "The core UI colour, the brand’s key outside the action role: the product mark follows it, and it never stands in for the action colour."
     },
     "core-ui-secondary": {
       "$type": "color",
-      "$value": "{primitive.green-10}"
+      "$value": "{primitive.green-10}",
+      "$description": "The core UI colour’s deeper partner, used where the brand colour should appear without meaning “click here”, such as the ambient field’s last light source."
     },
     "count-badge-bg": {
       "$type": "color",
-      "$value": "{primitive.red-08}"
+      "$value": "{primitive.red-08}",
+      "$description": "The fill of a count badge, the number on an icon or a tab: the error ramp at a step its figures read on."
     },
     "count-badge-text": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}"
+      "$value": "{primitive.neutral-01}",
+      "$description": "The figures on a count badge."
     },
     "divider": {
       "$type": "color",
-      "$value": "{primitive.neutral-02-a80}"
+      "$value": "{primitive.neutral-02-a80}",
+      "$description": "A rule between sections, horizontal or vertical."
     },
     "file-document": {
       "$type": "color",
-      "$value": "{primitive.file-document}"
+      "$value": "{primitive.file-document}",
+      "$description": "The fixed colour of a text document’s type mark on an attachment. Not themed."
     },
     "file-pdf": {
       "$type": "color",
-      "$value": "{primitive.file-pdf}"
+      "$value": "{primitive.file-pdf}",
+      "$description": "The fixed colour of a PDF’s type mark on an attachment. Not themed."
     },
     "file-presentation": {
       "$type": "color",
-      "$value": "{primitive.file-presentation}"
+      "$value": "{primitive.file-presentation}",
+      "$description": "The fixed colour of a presentation’s type mark on an attachment. Not themed."
     },
     "file-spreadsheet": {
       "$type": "color",
-      "$value": "{primitive.file-spreadsheet}"
+      "$value": "{primitive.file-spreadsheet}",
+      "$description": "The fixed colour of a spreadsheet’s type mark on an attachment. Not themed."
     },
     "icon-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}"
+      "$value": "{primitive.neutral-01}",
+      "$description": "The neutral disc behind an icon in the icon tile pattern. A fill for a small mark, outside the container ramp."
     },
     "icon-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-06}"
+      "$value": "{primitive.neutral-06}",
+      "$description": "The default icon colour: tertiary buttons, field icons and navigation icons."
     },
     "icon-secondary": {
       "$type": "color",
-      "$value": "{primitive.neutral-04}"
+      "$value": "{primitive.neutral-04}",
+      "$description": "A de-emphasised icon, a step quieter than the default."
     },
     "input-bg-disabled": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}"
+      "$value": "{primitive.neutral-02}",
+      "$description": "A disabled field’s fill."
     },
     "input-bg-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-00}"
+      "$value": "{primitive.neutral-00}",
+      "$description": "A field’s fill, and the surface of a choice offered as a row (SelectionCard, QuestionCard’s options)."
     },
     "input-border-disabled": {
       "$type": "color",
-      "$value": "{primitive.neutral-03}"
+      "$value": "{primitive.neutral-03}",
+      "$description": "A disabled field’s border."
     },
     "input-border-hover": {
       "$type": "color",
-      "$value": "{primitive.green-08}"
+      "$value": "{primitive.green-08}",
+      "$description": "A field’s border under the pointer: a mid step of the action ramp, clearing 3:1 against the page."
     },
     "input-border-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}"
+      "$value": "{primitive.neutral-02}",
+      "$description": "A field’s resting hairline, kept quiet because the field’s own surface marks it out."
     },
     "input-border-selected": {
       "$type": "color",
-      "$value": "{primitive.green-09}"
+      "$value": "{primitive.green-09}",
+      "$description": "A focused or active field’s border, in the action colour and held to 3:1."
     },
     "input-indicator-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-05}"
+      "$value": "{primitive.neutral-05}",
+      "$description": "The ring of an unchecked checkbox or radio: a stronger neutral that clears 3:1 against the field fill."
     },
     "input-text-disabled": {
       "$type": "color",
-      "$value": "{primitive.neutral-04}"
+      "$value": "{primitive.neutral-04}",
+      "$description": "Text in a disabled field."
     },
     "input-text-inverse": {
       "$type": "color",
-      "$value": "{primitive.neutral-04}"
+      "$value": "{primitive.neutral-04}",
+      "$description": "A muted field text that inverts between modes. No component reads it today; it is kept for a consumer’s own fields."
     },
     "input-text-placeholder": {
       "$type": "color",
-      "$value": "{primitive.neutral-06}"
+      "$value": "{primitive.neutral-06}",
+      "$description": "A field’s placeholder text."
     },
     "input-text-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-10}"
+      "$value": "{primitive.neutral-10}",
+      "$description": "The value typed into a field."
     },
     "label-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}"
+      "$value": "{primitive.neutral-01}",
+      "$description": "The neutral fill behind a small data label, LegendTile’s tile."
     },
     "pixel-ink-1": {
       "$type": "color",
-      "$value": "{primitive.red-08}"
+      "$value": "{primitive.red-08}",
+      "$description": "The first of six inks a PixelAvatar is drawn in, chosen from its name."
     },
     "pixel-ink-2": {
       "$type": "color",
-      "$value": "{primitive.orange-08}"
+      "$value": "{primitive.orange-08}",
+      "$description": "The second of six inks a PixelAvatar is drawn in, chosen from its name."
     },
     "pixel-ink-3": {
       "$type": "color",
-      "$value": "{primitive.yellow-09}"
+      "$value": "{primitive.yellow-09}",
+      "$description": "The third of six inks a PixelAvatar is drawn in, chosen from its name."
     },
     "pixel-ink-4": {
       "$type": "color",
-      "$value": "{primitive.green-09}"
+      "$value": "{primitive.green-09}",
+      "$description": "The fourth of six inks a PixelAvatar is drawn in, chosen from its name."
     },
     "pixel-ink-5": {
       "$type": "color",
-      "$value": "{primitive.blue-07}"
+      "$value": "{primitive.blue-07}",
+      "$description": "The fifth of six inks a PixelAvatar is drawn in, chosen from its name."
     },
     "pixel-ink-6": {
       "$type": "color",
-      "$value": "{primitive.purple-08}"
+      "$value": "{primitive.purple-08}",
+      "$description": "The sixth of six inks a PixelAvatar is drawn in, chosen from its name."
     },
     "product-mark": {
       "$type": "color",
-      "$value": "{color.core-ui-primary}"
+      "$value": "{color.core-ui-primary}",
+      "$description": "The disc a template’s fictional product wears (ProductMark). Follows the core UI colour, and moves with the brand mark when a theme sets a logo tone."
     },
     "scrim": {
       "$type": "color",
-      "$value": "{primitive.true-black-semi}"
+      "$value": "{primitive.true-black-semi}",
+      "$description": "The backdrop behind a modal (Dialog, AlertDialog, Drawer, CommandPalette), darker in dark mode so the modal still separates."
     },
     "status-error-bg": {
       "$type": "color",
-      "$value": "{primitive.red-02}"
+      "$value": "{primitive.red-02}",
+      "$description": "The pale fill of a error status surface: Badge, Alert, Banner, Toast."
     },
     "status-error-border": {
       "$type": "color",
-      "$value": "{primitive.red-07}"
+      "$value": "{primitive.red-07}",
+      "$description": "The error status role’s key colour: an edge, a Meter fill, a StatusDot."
     },
     "status-error-icon": {
       "$type": "color",
-      "$value": "{primitive.red-08}"
+      "$value": "{primitive.red-08}",
+      "$description": "The icon of a error status, such as an Alert’s or a step’s state mark."
     },
     "status-error-text": {
       "$type": "color",
-      "$value": "{primitive.red-09}"
+      "$value": "{primitive.red-09}",
+      "$description": "Text on the error status fill, readable on it."
     },
     "status-info-bg": {
       "$type": "color",
-      "$value": "{primitive.blue-02}"
+      "$value": "{primitive.blue-02}",
+      "$description": "The pale fill of a info status surface: Badge, Alert, Banner, Toast."
     },
     "status-info-border": {
       "$type": "color",
-      "$value": "{primitive.blue-07}"
+      "$value": "{primitive.blue-07}",
+      "$description": "The info status role’s key colour: an edge, a Meter fill, a StatusDot."
     },
     "status-info-icon": {
       "$type": "color",
-      "$value": "{primitive.blue-06}"
+      "$value": "{primitive.blue-06}",
+      "$description": "The icon of a info status, such as an Alert’s or a step’s state mark."
     },
     "status-info-text": {
       "$type": "color",
-      "$value": "{primitive.blue-08}"
+      "$value": "{primitive.blue-08}",
+      "$description": "Text on the info status fill, readable on it."
     },
     "status-neutral-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}"
+      "$value": "{primitive.neutral-01}",
+      "$description": "The pale fill of a neutral status surface: Badge, Alert, Banner, Toast."
     },
     "status-neutral-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-07}"
+      "$value": "{primitive.neutral-07}",
+      "$description": "The neutral status role’s key colour: an edge, a Meter fill, a StatusDot."
     },
     "status-neutral-icon": {
       "$type": "color",
-      "$value": "{primitive.neutral-06}"
+      "$value": "{primitive.neutral-06}",
+      "$description": "The icon of a neutral status, such as an Alert’s or a step’s state mark."
     },
     "status-neutral-text": {
       "$type": "color",
-      "$value": "{primitive.neutral-07}"
+      "$value": "{primitive.neutral-07}",
+      "$description": "Text on the neutral status fill, readable on it."
     },
     "status-positive-bg": {
       "$type": "color",
-      "$value": "{primitive.green-02}"
+      "$value": "{primitive.green-02}",
+      "$description": "The pale fill of a positive (success) status surface: Badge, Alert, Banner, Toast."
     },
     "status-positive-border": {
       "$type": "color",
-      "$value": "{primitive.green-07}"
+      "$value": "{primitive.green-07}",
+      "$description": "The positive (success) status role’s key colour: an edge, a Meter fill, a StatusDot."
     },
     "status-positive-icon": {
       "$type": "color",
-      "$value": "{primitive.green-08}"
+      "$value": "{primitive.green-08}",
+      "$description": "The icon of a positive (success) status, such as an Alert’s or a step’s state mark."
     },
     "status-positive-text": {
       "$type": "color",
-      "$value": "{primitive.green-09}"
+      "$value": "{primitive.green-09}",
+      "$description": "Text on the positive (success) status fill, readable on it."
     },
     "status-warning-bg": {
       "$type": "color",
-      "$value": "{primitive.orange-02}"
+      "$value": "{primitive.orange-02}",
+      "$description": "The pale fill of a warning status surface: Badge, Alert, Banner, Toast."
     },
     "status-warning-border": {
       "$type": "color",
-      "$value": "{primitive.orange-07}"
+      "$value": "{primitive.orange-07}",
+      "$description": "The warning status role’s key colour: an edge, a Meter fill, a StatusDot."
     },
     "status-warning-icon": {
       "$type": "color",
-      "$value": "{primitive.orange-08}"
+      "$value": "{primitive.orange-08}",
+      "$description": "The icon of a warning status, such as an Alert’s or a step’s state mark."
     },
     "status-warning-text": {
       "$type": "color",
-      "$value": "{primitive.orange-09}"
+      "$value": "{primitive.orange-09}",
+      "$description": "Text on the warning status fill, readable on it."
     },
     "table-body-bg": {
       "$type": "color",
-      "$value": "{color.bg-container-primary}"
+      "$value": "{color.bg-container-primary}",
+      "$description": "The fill behind a table’s body rows."
     },
     "table-border": {
       "$type": "color",
-      "$value": "{color.divider}"
+      "$value": "{color.divider}",
+      "$description": "The outline of a bordered table."
     },
     "table-cell-failed": {
       "$type": "color",
-      "$value": "{color.status-error-border}"
+      "$value": "{color.status-error-border}",
+      "$description": "The ring an editable cell wears after a save failed and its value rolled back. Follows the error status role."
     },
     "table-divider": {
       "$type": "color",
-      "$value": "{color.divider}"
+      "$value": "{color.divider}",
+      "$description": "The line between table rows and under the header."
     },
     "table-header-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-02-a50}"
+      "$value": "{primitive.neutral-02-a50}",
+      "$description": "The fill of a table’s header row, a half step off the body in both modes."
     },
     "table-row-hover-bg": {
       "$type": "color",
-      "$value": "{color.bg-container-secondary}"
+      "$value": "{color.bg-container-secondary}",
+      "$description": "A table row under the pointer, kept apart from the header so a hovered row never reads as a second header."
     },
     "table-row-selected-bg": {
       "$type": "color",
-      "$value": "{color.bg-container-tertiary}"
+      "$value": "{color.bg-container-tertiary}",
+      "$description": "A selected table row, held while its checkbox is on."
     },
     "table-row-stripe-bg": {
       "$type": "color",
-      "$value": "{color.bg-container-secondary}"
+      "$value": "{color.bg-container-secondary}",
+      "$description": "Every other row of a striped table."
     },
     "text-display": {
       "$type": "color",
-      "$value": "{color.text-primary}"
+      "$value": "{color.text-primary}",
+      "$description": "Text in a display-tier style (Mega, Display 1 and 2, Sub Display). Follows the primary text unless a theme gives the tier a tone of its own."
     },
     "text-error": {
       "$type": "color",
-      "$value": "{primitive.red-09}"
+      "$value": "{primitive.red-09}",
+      "$description": "Error text written straight on the page or a card: a field’s error message, or its helper line and counter once the field is in error."
     },
     "text-heading": {
       "$type": "color",
-      "$value": "{color.text-primary}"
+      "$value": "{color.text-primary}",
+      "$description": "Text in a heading-tier style (Headings 1 to 3). Follows the primary text unless a theme gives the tier a tone of its own."
     },
     "text-inverse": {
       "$type": "color",
-      "$value": "{primitive.neutral-04}"
+      "$value": "{primitive.neutral-04}",
+      "$description": "De-emphasised secondary labels, on a step that inverts in dark mode."
     },
     "text-on-inverse": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}"
+      "$value": "{primitive.neutral-01}",
+      "$description": "Text on an inverse container, such as ImageCompare’s handle label and the calendar’s today marker."
     },
     "text-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-10}"
+      "$value": "{primitive.neutral-10}",
+      "$description": "Running text and primary content, at the far end of the neutral ramp from the page floor."
     },
     "text-secondary": {
       "$type": "color",
-      "$value": "{primitive.neutral-07}"
+      "$value": "{primitive.neutral-07}",
+      "$description": "Quieter text a step down from the primary: emphasised body and card subheadings."
     },
     "text-tertiary": {
       "$type": "color",
-      "$value": "{primitive.neutral-06}"
+      "$value": "{primitive.neutral-06}",
+      "$description": "The quietest readable text: labels, helper text and captions, held to 4.5:1 on the page and a card."
     },
     "trend-down": {
       "$type": "color",
-      "$value": "{primitive.red-08}"
+      "$value": "{primitive.red-08}",
+      "$description": "A number that went down: a Stat delta or a table mover. Held to AA on the primary container."
     },
     "trend-up": {
       "$type": "color",
-      "$value": "{primitive.green-09}"
+      "$value": "{primitive.green-09}",
+      "$description": "A number that went up: a Stat delta or a table mover. Held to AA on the primary container."
     }
   },
   "font": {
     "caption-family": {
       "$type": "fontFamily",
-      "$value": "{font.family-body}"
+      "$value": "{font.family-body}",
+      "$description": "The face of Caption, the floor of the scale, for footnotes and disclaimers."
     },
     "caption-letter-spacing": {
       "$type": "number",
       "$value": 0,
-      "$description": "A multiple of the font size (CSS em)."
+      "$description": "The tracking of Caption, the floor of the scale, for footnotes and disclaimers. A multiple of the font size (CSS em)."
     },
     "caption-line-height": {
       "$type": "dimension",
-      "$value": "{font.line-height-400}"
+      "$value": "{font.line-height-400}",
+      "$description": "The line height of Caption, the floor of the scale, for footnotes and disclaimers."
     },
     "caption-size": {
       "$type": "dimension",
-      "$value": "{font.size-300}"
+      "$value": "{font.size-300}",
+      "$description": "The size of Caption, the floor of the scale, for footnotes and disclaimers."
     },
     "caption-weight": {
       "$type": "fontWeight",
-      "$value": 400
+      "$value": 400,
+      "$description": "The weight of Caption, the floor of the scale, for footnotes and disclaimers."
     },
     "code-aspect": {
       "$type": "number",
-      "$value": 0.5
+      "$value": 0.5,
+      "$description": "The x-height ratio code is set to, so a monospace face sits at the same visual size as the text around it."
     },
     "display-1-family": {
       "$type": "fontFamily",
-      "$value": "{font.family-heading}"
+      "$value": "{font.family-heading}",
+      "$description": "The face of Display 1, for large marketing section heads."
     },
     "display-1-letter-spacing": {
       "$type": "number",
       "$value": 0.02,
-      "$description": "A multiple of the font size (CSS em)."
+      "$description": "The tracking of Display 1, for large marketing section heads. A multiple of the font size (CSS em)."
     },
     "display-1-line-height": {
       "$type": "number",
-      "$value": 1.05
+      "$value": 1.05,
+      "$description": "The line height of Display 1, for large marketing section heads."
     },
     "display-1-size": {
       "$type": "dimension",
-      "$value": "{font.size-2400}"
+      "$value": "{font.size-2400}",
+      "$description": "The size of Display 1, for large marketing section heads."
     },
     "display-1-weight": {
       "$type": "fontWeight",
-      "$value": 300
+      "$value": 300,
+      "$description": "The weight of Display 1, for large marketing section heads."
     },
     "display-2-family": {
       "$type": "fontFamily",
-      "$value": "{font.family-heading}"
+      "$value": "{font.family-heading}",
+      "$description": "The face of Display 2, for marketing section heads."
     },
     "display-2-letter-spacing": {
       "$type": "number",
       "$value": 0.015,
-      "$description": "A multiple of the font size (CSS em)."
+      "$description": "The tracking of Display 2, for marketing section heads. A multiple of the font size (CSS em)."
     },
     "display-2-line-height": {
       "$type": "number",
-      "$value": 1.1
+      "$value": 1.1,
+      "$description": "The line height of Display 2, for marketing section heads."
     },
     "display-2-size": {
       "$type": "dimension",
-      "$value": "{font.size-1600}"
+      "$value": "{font.size-1600}",
+      "$description": "The size of Display 2, for marketing section heads."
     },
     "display-2-weight": {
       "$type": "fontWeight",
-      "$value": 300
+      "$value": 300,
+      "$description": "The weight of Display 2, for marketing section heads."
     },
     "family-body": {
       "$type": "fontFamily",
-      "$value": "{font.family-primary}"
+      "$value": "{font.family-primary}",
+      "$description": "The face of the body tiers: Title Body, the paragraph styles, Overline and Caption."
     },
     "family-code": {
       "$type": "fontFamily",
@@ -2695,541 +2878,642 @@
         "Menlo",
         "Consolas",
         "monospace"
-      ]
+      ],
+      "$description": "The monospace face of every code surface: CodeBlock, CodeDiff and Prose’s code."
     },
     "family-heading": {
       "$type": "fontFamily",
-      "$value": "{font.family-primary}"
+      "$value": "{font.family-primary}",
+      "$description": "The face of the display and heading tiers: Mega, Display, Sub Display and Headings 1 to 3."
     },
     "family-primary": {
       "$type": "fontFamily",
       "$value": [
         "IBM Plex Mono",
         "monospace"
-      ]
+      ],
+      "$description": "The theme’s face. The heading and body families point at it unless a theme gives them faces of their own."
     },
     "heading-1-family": {
       "$type": "fontFamily",
-      "$value": "{font.family-heading}"
+      "$value": "{font.family-heading}",
+      "$description": "The face of Heading 1, the page-level h1 of an app or docs page."
     },
     "heading-1-letter-spacing": {
       "$type": "number",
       "$value": 0.015,
-      "$description": "A multiple of the font size (CSS em)."
+      "$description": "The tracking of Heading 1, the page-level h1 of an app or docs page. A multiple of the font size (CSS em)."
     },
     "heading-1-line-height": {
       "$type": "dimension",
-      "$value": "{font.line-height-1100}"
+      "$value": "{font.line-height-1100}",
+      "$description": "The line height of Heading 1, the page-level h1 of an app or docs page."
     },
     "heading-1-size": {
       "$type": "dimension",
-      "$value": "{font.size-750}"
+      "$value": "{font.size-750}",
+      "$description": "The size of Heading 1, the page-level h1 of an app or docs page."
     },
     "heading-1-weight": {
       "$type": "fontWeight",
-      "$value": 600
+      "$value": 600,
+      "$description": "The weight of Heading 1, the page-level h1 of an app or docs page."
     },
     "heading-2-family": {
       "$type": "fontFamily",
-      "$value": "{font.family-heading}"
+      "$value": "{font.family-heading}",
+      "$description": "The face of Heading 2, for section headings in an app or docs page."
     },
     "heading-2-letter-spacing": {
       "$type": "number",
       "$value": 0.015,
-      "$description": "A multiple of the font size (CSS em)."
+      "$description": "The tracking of Heading 2, for section headings in an app or docs page. A multiple of the font size (CSS em)."
     },
     "heading-2-line-height": {
       "$type": "dimension",
-      "$value": "{font.line-height-800}"
+      "$value": "{font.line-height-800}",
+      "$description": "The line height of Heading 2, for section headings in an app or docs page."
     },
     "heading-2-size": {
       "$type": "dimension",
-      "$value": "{font.size-650}"
+      "$value": "{font.size-650}",
+      "$description": "The size of Heading 2, for section headings in an app or docs page."
     },
     "heading-2-weight": {
       "$type": "fontWeight",
-      "$value": 600
+      "$value": 600,
+      "$description": "The weight of Heading 2, for section headings in an app or docs page."
     },
     "heading-3-family": {
       "$type": "fontFamily",
-      "$value": "{font.family-heading}"
+      "$value": "{font.family-heading}",
+      "$description": "The face of Heading 3, for sub-section headings in an app or docs page."
     },
     "heading-3-letter-spacing": {
       "$type": "number",
       "$value": 0.015,
-      "$description": "A multiple of the font size (CSS em)."
+      "$description": "The tracking of Heading 3, for sub-section headings in an app or docs page. A multiple of the font size (CSS em)."
     },
     "heading-3-line-height": {
       "$type": "dimension",
-      "$value": "{font.line-height-700}"
+      "$value": "{font.line-height-700}",
+      "$description": "The line height of Heading 3, for sub-section headings in an app or docs page."
     },
     "heading-3-size": {
       "$type": "dimension",
-      "$value": "{font.size-550}"
+      "$value": "{font.size-550}",
+      "$description": "The size of Heading 3, for sub-section headings in an app or docs page."
     },
     "heading-3-weight": {
       "$type": "fontWeight",
-      "$value": 600
+      "$value": 600,
+      "$description": "The weight of Heading 3, for sub-section headings in an app or docs page."
     },
     "line-height-1100": {
       "$type": "dimension",
       "$value": {
         "value": 44,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the line height ladder the type styles resolve through; use a type style rather than the step. Carries Sub Display and Heading 1."
     },
     "line-height-400": {
       "$type": "dimension",
       "$value": {
         "value": 16,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the line height ladder the type styles resolve through; use a type style rather than the step. Carries Caption."
     },
     "line-height-500": {
       "$type": "dimension",
       "$value": {
         "value": 20,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the line height ladder the type styles resolve through; use a type style rather than the step. Carries Paragraph SM, Paragraph SM Emphasis and Overline."
     },
     "line-height-600": {
       "$type": "dimension",
       "$value": {
         "value": 24,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the line height ladder the type styles resolve through; use a type style rather than the step. Carries Title Body, Paragraph Emphasis and Paragraph."
     },
     "line-height-700": {
       "$type": "dimension",
       "$value": {
         "value": 28,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the line height ladder the type styles resolve through; use a type style rather than the step. Carries Heading 3."
     },
     "line-height-800": {
       "$type": "dimension",
       "$value": {
         "value": 32,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the line height ladder the type styles resolve through; use a type style rather than the step. Carries Heading 2."
     },
     "line-height-900": {
       "$type": "dimension",
       "$value": {
         "value": 36,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the line height ladder the type styles resolve through; use a type style rather than the step. Carries Sub Display."
     },
     "mega-1-family": {
       "$type": "fontFamily",
-      "$value": "{font.family-heading}"
+      "$value": "{font.family-heading}",
+      "$description": "The face of Mega 1, the largest marketing hero tier; never in app UI."
     },
     "mega-1-letter-spacing": {
       "$type": "number",
       "$value": 0.02,
-      "$description": "A multiple of the font size (CSS em)."
+      "$description": "The tracking of Mega 1, the largest marketing hero tier; never in app UI. A multiple of the font size (CSS em)."
     },
     "mega-1-line-height": {
       "$type": "number",
-      "$value": 0.92
+      "$value": 0.92,
+      "$description": "The line height of Mega 1, the largest marketing hero tier; never in app UI."
     },
     "mega-1-size": {
       "$type": "dimension",
-      "$value": "{font.size-3300}"
+      "$value": "{font.size-3300}",
+      "$description": "The size of Mega 1, the largest marketing hero tier; never in app UI."
     },
     "mega-1-weight": {
       "$type": "fontWeight",
-      "$value": 300
+      "$value": 300,
+      "$description": "The weight of Mega 1, the largest marketing hero tier; never in app UI."
     },
     "mega-2-family": {
       "$type": "fontFamily",
-      "$value": "{font.family-heading}"
+      "$value": "{font.family-heading}",
+      "$description": "The face of Mega 2, the second marketing hero tier; never in app UI."
     },
     "mega-2-letter-spacing": {
       "$type": "number",
       "$value": 0.02,
-      "$description": "A multiple of the font size (CSS em)."
+      "$description": "The tracking of Mega 2, the second marketing hero tier; never in app UI. A multiple of the font size (CSS em)."
     },
     "mega-2-line-height": {
       "$type": "number",
-      "$value": 0.92
+      "$value": 0.92,
+      "$description": "The line height of Mega 2, the second marketing hero tier; never in app UI."
     },
     "mega-2-size": {
       "$type": "dimension",
-      "$value": "{font.size-2900}"
+      "$value": "{font.size-2900}",
+      "$description": "The size of Mega 2, the second marketing hero tier; never in app UI."
     },
     "mega-2-weight": {
       "$type": "fontWeight",
-      "$value": 300
+      "$value": 300,
+      "$description": "The weight of Mega 2, the second marketing hero tier; never in app UI."
     },
     "overline-family": {
       "$type": "fontFamily",
-      "$value": "{font.family-body}"
+      "$value": "{font.family-body}",
+      "$description": "The face of Overline, for uppercase labels such as eyebrows and code-language chips."
     },
     "overline-letter-spacing": {
       "$type": "number",
       "$value": 0.08,
-      "$description": "A multiple of the font size (CSS em)."
+      "$description": "The tracking of Overline, for uppercase labels such as eyebrows and code-language chips. A multiple of the font size (CSS em)."
     },
     "overline-line-height": {
       "$type": "dimension",
-      "$value": "{font.line-height-500}"
+      "$value": "{font.line-height-500}",
+      "$description": "The line height of Overline, for uppercase labels such as eyebrows and code-language chips."
     },
     "overline-size": {
       "$type": "dimension",
-      "$value": "{font.size-350}"
+      "$value": "{font.size-350}",
+      "$description": "The size of Overline, for uppercase labels such as eyebrows and code-language chips."
     },
     "overline-weight": {
       "$type": "fontWeight",
-      "$value": 600
+      "$value": 600,
+      "$description": "The weight of Overline, for uppercase labels such as eyebrows and code-language chips."
     },
     "paragraph-emphasis-family": {
       "$type": "fontFamily",
-      "$value": "{font.family-body}"
+      "$value": "{font.family-body}",
+      "$description": "The face of Paragraph Emphasis, for emphasised body, button labels and field labels."
     },
     "paragraph-emphasis-letter-spacing": {
       "$type": "number",
       "$value": -0.01,
-      "$description": "A multiple of the font size (CSS em)."
+      "$description": "The tracking of Paragraph Emphasis, for emphasised body, button labels and field labels. A multiple of the font size (CSS em)."
     },
     "paragraph-emphasis-line-height": {
       "$type": "dimension",
-      "$value": "{font.line-height-600}"
+      "$value": "{font.line-height-600}",
+      "$description": "The line height of Paragraph Emphasis, for emphasised body, button labels and field labels."
     },
     "paragraph-emphasis-size": {
       "$type": "dimension",
-      "$value": "{font.size-400}"
+      "$value": "{font.size-400}",
+      "$description": "The size of Paragraph Emphasis, for emphasised body, button labels and field labels."
     },
     "paragraph-emphasis-weight": {
       "$type": "fontWeight",
-      "$value": 500
+      "$value": 500,
+      "$description": "The weight of Paragraph Emphasis, for emphasised body, button labels and field labels."
     },
     "paragraph-family": {
       "$type": "fontFamily",
-      "$value": "{font.family-body}"
+      "$value": "{font.family-body}",
+      "$description": "The face of Paragraph, the default running text."
     },
     "paragraph-letter-spacing": {
       "$type": "number",
       "$value": 0,
-      "$description": "A multiple of the font size (CSS em)."
+      "$description": "The tracking of Paragraph, the default running text. A multiple of the font size (CSS em)."
     },
     "paragraph-line-height": {
       "$type": "dimension",
-      "$value": "{font.line-height-600}"
+      "$value": "{font.line-height-600}",
+      "$description": "The line height of Paragraph, the default running text."
     },
     "paragraph-size": {
       "$type": "dimension",
-      "$value": "{font.size-400}"
+      "$value": "{font.size-400}",
+      "$description": "The size of Paragraph, the default running text."
     },
     "paragraph-sm-emphasis-family": {
       "$type": "fontFamily",
-      "$value": "{font.family-body}"
+      "$value": "{font.family-body}",
+      "$description": "The face of Paragraph SM Emphasis, for compact button labels, badge text and emphasised helpers."
     },
     "paragraph-sm-emphasis-letter-spacing": {
       "$type": "number",
       "$value": 0,
-      "$description": "A multiple of the font size (CSS em)."
+      "$description": "The tracking of Paragraph SM Emphasis, for compact button labels, badge text and emphasised helpers. A multiple of the font size (CSS em)."
     },
     "paragraph-sm-emphasis-line-height": {
       "$type": "dimension",
-      "$value": "{font.line-height-500}"
+      "$value": "{font.line-height-500}",
+      "$description": "The line height of Paragraph SM Emphasis, for compact button labels, badge text and emphasised helpers."
     },
     "paragraph-sm-emphasis-size": {
       "$type": "dimension",
-      "$value": "{font.size-350}"
+      "$value": "{font.size-350}",
+      "$description": "The size of Paragraph SM Emphasis, for compact button labels, badge text and emphasised helpers."
     },
     "paragraph-sm-emphasis-weight": {
       "$type": "fontWeight",
-      "$value": 500
+      "$value": 500,
+      "$description": "The weight of Paragraph SM Emphasis, for compact button labels, badge text and emphasised helpers."
     },
     "paragraph-sm-family": {
       "$type": "fontFamily",
-      "$value": "{font.family-body}"
+      "$value": "{font.family-body}",
+      "$description": "The face of Paragraph SM, for secondary body and helper text."
     },
     "paragraph-sm-letter-spacing": {
       "$type": "number",
       "$value": 0,
-      "$description": "A multiple of the font size (CSS em)."
+      "$description": "The tracking of Paragraph SM, for secondary body and helper text. A multiple of the font size (CSS em)."
     },
     "paragraph-sm-line-height": {
       "$type": "dimension",
-      "$value": "{font.line-height-500}"
+      "$value": "{font.line-height-500}",
+      "$description": "The line height of Paragraph SM, for secondary body and helper text."
     },
     "paragraph-sm-size": {
       "$type": "dimension",
-      "$value": "{font.size-350}"
+      "$value": "{font.size-350}",
+      "$description": "The size of Paragraph SM, for secondary body and helper text."
     },
     "paragraph-sm-weight": {
       "$type": "fontWeight",
-      "$value": 400
+      "$value": 400,
+      "$description": "The weight of Paragraph SM, for secondary body and helper text."
     },
     "paragraph-weight": {
       "$type": "fontWeight",
-      "$value": 400
+      "$value": 400,
+      "$description": "The weight of Paragraph, the default running text."
     },
     "size-1000": {
       "$type": "dimension",
       "$value": {
         "value": 40,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Display 2."
     },
     "size-1200": {
       "$type": "dimension",
       "$value": {
         "value": 48,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Display 1."
     },
     "size-1400": {
       "$type": "dimension",
       "$value": {
         "value": 56,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Mega 2."
     },
     "size-1600": {
       "$type": "dimension",
       "$value": {
         "value": 64,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Display 2 and Mega 1."
     },
     "size-2400": {
       "$type": "dimension",
       "$value": {
         "value": 96,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Display 1."
     },
     "size-2900": {
       "$type": "dimension",
       "$value": {
         "value": 116,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Mega 2."
     },
     "size-300": {
       "$type": "dimension",
       "$value": {
         "value": 12,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Caption."
     },
     "size-3300": {
       "$type": "dimension",
       "$value": {
         "value": 132,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Mega 1."
     },
     "size-350": {
       "$type": "dimension",
       "$value": {
         "value": 14,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Paragraph SM, Paragraph SM Emphasis and Overline."
     },
     "size-400": {
       "$type": "dimension",
       "$value": {
         "value": 16,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Title Body, Paragraph Emphasis and Paragraph."
     },
     "size-550": {
       "$type": "dimension",
       "$value": {
         "value": 22,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Heading 3."
     },
     "size-600": {
       "$type": "dimension",
       "$value": {
         "value": 24,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Sub Display."
     },
     "size-650": {
       "$type": "dimension",
       "$value": {
         "value": 26,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Heading 2."
     },
     "size-750": {
       "$type": "dimension",
       "$value": {
         "value": 30,
         "unit": "px"
-      }
+      },
+      "$description": "A step on the type size ladder the type styles resolve through; use a type style rather than the step. Carries Sub Display and Heading 1."
     },
     "sub-display-family": {
       "$type": "fontFamily",
-      "$value": "{font.family-heading}"
+      "$value": "{font.family-heading}",
+      "$description": "The face of Sub Display, for sub-section heads on marketing pages and headline numerals."
     },
     "sub-display-letter-spacing": {
       "$type": "number",
       "$value": 0.015,
-      "$description": "A multiple of the font size (CSS em)."
+      "$description": "The tracking of Sub Display, for sub-section heads on marketing pages and headline numerals. A multiple of the font size (CSS em)."
     },
     "sub-display-line-height": {
       "$type": "dimension",
-      "$value": "{font.line-height-1100}"
+      "$value": "{font.line-height-1100}",
+      "$description": "The line height of Sub Display, for sub-section heads on marketing pages and headline numerals."
     },
     "sub-display-size": {
       "$type": "dimension",
-      "$value": "{font.size-750}"
+      "$value": "{font.size-750}",
+      "$description": "The size of Sub Display, for sub-section heads on marketing pages and headline numerals."
     },
     "sub-display-weight": {
       "$type": "fontWeight",
-      "$value": 300
+      "$value": 300,
+      "$description": "The weight of Sub Display, for sub-section heads on marketing pages and headline numerals."
     },
     "title-body-family": {
       "$type": "fontFamily",
-      "$value": "{font.family-body}"
+      "$value": "{font.family-body}",
+      "$description": "The face of Title Body, for card titles, table column heads and bold labels."
     },
     "title-body-letter-spacing": {
       "$type": "number",
       "$value": -0.01,
-      "$description": "A multiple of the font size (CSS em)."
+      "$description": "The tracking of Title Body, for card titles, table column heads and bold labels. A multiple of the font size (CSS em)."
     },
     "title-body-line-height": {
       "$type": "dimension",
-      "$value": "{font.line-height-600}"
+      "$value": "{font.line-height-600}",
+      "$description": "The line height of Title Body, for card titles, table column heads and bold labels."
     },
     "title-body-size": {
       "$type": "dimension",
-      "$value": "{font.size-400}"
+      "$value": "{font.size-400}",
+      "$description": "The size of Title Body, for card titles, table column heads and bold labels."
     },
     "title-body-weight": {
       "$type": "fontWeight",
-      "$value": 600
+      "$value": 600,
+      "$description": "The weight of Title Body, for card titles, table column heads and bold labels."
     }
   },
   "gap": {
     "100": {
       "$type": "dimension",
-      "$value": "{primitive.gap-100}"
+      "$value": "{primitive.gap-100}",
+      "$description": "The gap inside a compact component."
     },
     "200": {
       "$type": "dimension",
-      "$value": "{primitive.gap-200}"
+      "$value": "{primitive.gap-200}",
+      "$description": "The standard gap between an icon and its label, and between a button’s parts."
     },
     "300": {
       "$type": "dimension",
-      "$value": "{primitive.gap-300}"
+      "$value": "{primitive.gap-300}",
+      "$description": "The gap between stacked form fields."
     },
     "400": {
       "$type": "dimension",
-      "$value": "{primitive.gap-400}"
+      "$value": "{primitive.gap-400}",
+      "$description": "The gap between elements inside a card."
     },
     "500": {
       "$type": "dimension",
-      "$value": "{primitive.gap-500}"
+      "$value": "{primitive.gap-500}",
+      "$description": "The gap between elements of a section."
     },
     "1000": {
       "$type": "dimension",
-      "$value": "{primitive.gap-1000}"
+      "$value": "{primitive.gap-1000}",
+      "$description": "The gap between cards, and other major internal gaps."
     },
     "1500": {
       "$type": "dimension",
-      "$value": "{primitive.gap-1500}"
+      "$value": "{primitive.gap-1500}",
+      "$description": "The gap between groups of components; steps down on a narrow screen."
     },
     "2000": {
       "$type": "dimension",
-      "$value": "{primitive.gap-2000}"
+      "$value": "{primitive.gap-2000}",
+      "$description": "The gap between major page sections; steps down on a narrow screen."
     },
     "3000": {
       "$type": "dimension",
-      "$value": "{primitive.gap-3000}"
+      "$value": "{primitive.gap-3000}",
+      "$description": "The largest break between page sections; steps down on a narrow screen."
     },
     "050": {
       "$type": "dimension",
-      "$value": "{primitive.gap-050}"
+      "$value": "{primitive.gap-050}",
+      "$description": "The tightest inline gap, such as an icon and its label at micro scale."
     }
   },
   "padding": {
     "100": {
       "$type": "dimension",
-      "$value": "{primitive.padding-100}"
+      "$value": "{primitive.padding-100}",
+      "$description": "Micro insets."
     },
     "150": {
       "$type": "dimension",
-      "$value": "{primitive.padding-150}"
+      "$value": "{primitive.padding-150}",
+      "$description": "The vertical padding of a compact button or field."
     },
     "200": {
       "$type": "dimension",
-      "$value": "{primitive.padding-200}"
+      "$value": "{primitive.padding-200}",
+      "$description": "The vertical padding of a default button, a badge’s horizontal padding, and the floor for the icon side of a box."
     },
     "300": {
       "$type": "dimension",
-      "$value": "{primitive.padding-300}"
+      "$value": "{primitive.padding-300}",
+      "$description": "The horizontal padding of a compact button or field."
     },
     "400": {
       "$type": "dimension",
-      "$value": "{primitive.padding-400}"
+      "$value": "{primitive.padding-400}",
+      "$description": "The horizontal padding of a default field, and the baseline inner padding of a card."
     },
     "500": {
       "$type": "dimension",
-      "$value": "{primitive.padding-500}"
+      "$value": "{primitive.padding-500}",
+      "$description": "The horizontal padding of a default button."
     },
     "1000": {
       "$type": "dimension",
-      "$value": "{primitive.padding-1000}"
+      "$value": "{primitive.padding-1000}",
+      "$description": "The inset of a large card."
     },
     "1500": {
       "$type": "dimension",
-      "$value": "{primitive.padding-1500}"
+      "$value": "{primitive.padding-1500}",
+      "$description": "Section-level insets; steps down on a narrow screen."
     },
     "050": {
       "$type": "dimension",
-      "$value": "{primitive.padding-050}"
+      "$value": "{primitive.padding-050}",
+      "$description": "Badge vertical padding."
     }
   },
   "radius": {
     "100": {
       "$type": "dimension",
-      "$value": "{primitive.radius-100}"
+      "$value": "{primitive.radius-100}",
+      "$description": "Badges."
     },
     "200": {
       "$type": "dimension",
-      "$value": "{primitive.radius-200}"
+      "$value": "{primitive.radius-200}",
+      "$description": "Small sub-elements and inner nested surfaces, and floating panels (Popover, HoverCard)."
     },
     "300": {
       "$type": "dimension",
-      "$value": "{primitive.radius-300}"
+      "$value": "{primitive.radius-300}",
+      "$description": "Every field, plus modals and standard containers that are not content cards."
     },
     "400": {
       "$type": "dimension",
-      "$value": "{primitive.radius-400}"
+      "$value": "{primitive.radius-400}",
+      "$description": "Large feature cards and hero containers."
     },
     "600": {
       "$type": "dimension",
-      "$value": "{primitive.radius-600}"
+      "$value": "{primitive.radius-600}",
+      "$description": "Content cards (Card, Panel, Widget, the chart frame, a bordered table), chat bubbles and chat cards."
     },
     "1200": {
       "$type": "dimension",
-      "$value": "{primitive.radius-1200}"
+      "$value": "{primitive.radius-1200}",
+      "$description": "Pill containers and oversized decorative elements."
     },
     "050": {
       "$type": "dimension",
-      "$value": "{primitive.radius-050}"
+      "$value": "{primitive.radius-050}",
+      "$description": "Reserved for rare micro elements, such as the meeting edges of a SplitButton."
     },
     "pill": {
       "$type": "dimension",
-      "$value": "{primitive.radius-pill}"
+      "$value": "{primitive.radius-pill}",
+      "$description": "Every button, in every variant, and toggle thumbs."
     }
   },
   "border": {
     "025": {
       "$type": "dimension",
-      "$value": "{primitive.border-025}"
+      "$value": "{primitive.border-025}",
+      "$description": "The hairline: every container, field and card edge."
     },
     "050": {
       "$type": "dimension",
-      "$value": "{primitive.border-050}"
+      "$value": "{primitive.border-050}",
+      "$description": "The heavier line, twice the hairline: a checkbox or radio ring, a tab’s underline, a Timeline connector."
     }
   },
   "shadow": {
@@ -3263,7 +3547,8 @@
           "unit": "px"
         },
         "inset": false
-      }
+      },
+      "$description": "The shadow of a floating surface: menus, popovers, tooltips, a floating rail. One of the system’s only shadows."
     },
     "modal": {
       "$type": "shadow",
@@ -3295,7 +3580,8 @@
           "unit": "px"
         },
         "inset": false
-      }
+      },
+      "$description": "The deeper shadow of a modal surface: dialogs, drawers and viewers."
     },
     "table-pinned": {
       "$type": "shadow",
@@ -3327,35 +3613,42 @@
           "unit": "px"
         },
         "inset": false
-      }
+      },
+      "$description": "The soft falloff at the edge of a pinned table column while content scrolls under it."
     }
   },
   "icon-size": {
     "500": {
       "$type": "dimension",
-      "$value": "{primitive.icon-500}"
+      "$value": "{primitive.icon-500}",
+      "$description": "Compact icons: compact controls, inline affordances, chips and list chevrons."
     },
     "600": {
       "$type": "dimension",
-      "$value": "{primitive.icon-600}"
+      "$value": "{primitive.icon-600}",
+      "$description": "The default icon size, what an icon is unless told otherwise."
     },
     "800": {
       "$type": "dimension",
-      "$value": "{primitive.icon-800}"
+      "$value": "{primitive.icon-800}",
+      "$description": "Feature icons, such as EntityCard’s and a section header’s."
     },
     "1200": {
       "$type": "dimension",
-      "$value": "{primitive.icon-1200}"
+      "$value": "{primitive.icon-1200}",
+      "$description": "Illustration icons on marketing pages and empty states."
     }
   },
   "control-height": {
     "compact": {
       "$type": "dimension",
-      "$value": "{primitive.control-height-800}"
+      "$value": "{primitive.control-height-800}",
+      "$description": "The height of the same controls at the compact size."
     },
     "default": {
       "$type": "dimension",
-      "$value": "{primitive.control-height-1000}"
+      "$value": "{primitive.control-height-1000}",
+      "$description": "The height of a default control: fields, pickers, Button, IconButton, SegmentedControl’s track, ToggleGroup and FilterBar’s chips."
     }
   },
   "motion": {
@@ -3364,70 +3657,80 @@
       "$value": {
         "value": 160,
         "unit": "ms"
-      }
+      },
+      "$description": "The default transition, for colour, opacity and border changes."
     },
     "duration-deliberate": {
       "$type": "duration",
       "$value": {
         "value": 320,
         "unit": "ms"
-      }
+      },
+      "$description": "A slide that should be followed by eye, such as a Carousel moving."
     },
     "duration-fast": {
       "$type": "duration",
       "$value": {
         "value": 120,
         "unit": "ms"
-      }
+      },
+      "$description": "Quick feedback: hovers, icons, tooltips and navigation links."
     },
     "duration-instant": {
       "$type": "duration",
       "$value": {
         "value": 75,
         "unit": "ms"
-      }
+      },
+      "$description": "Under the threshold of motion: takes the edge off a size change without reading as movement, such as the Composer growing."
     },
     "duration-loop-matrix": {
       "$type": "duration",
       "$value": {
         "value": 1400,
         "unit": "ms"
-      }
+      },
+      "$description": "One cycle of the agent dot matrix’s twelve slots."
     },
     "duration-loop-shimmer": {
       "$type": "duration",
       "$value": {
         "value": 1800,
         "unit": "ms"
-      }
+      },
+      "$description": "One sweep of a Skeleton’s shimmer, or an agent label’s sweep."
     },
     "duration-loop-spin": {
       "$type": "duration",
       "$value": {
         "value": 1000,
         "unit": "ms"
-      }
+      },
+      "$description": "One rotation of a Spinner."
     },
     "duration-orbit": {
       "$type": "duration",
       "$value": {
         "value": 96000,
         "unit": "ms"
-      }
+      },
+      "$description": "One full turn of an auto-rotating surface, such as Globe’s slow spin."
     },
     "duration-slow": {
       "$type": "duration",
       "$value": {
         "value": 240,
         "unit": "ms"
-      }
+      },
+      "$description": "A structural change: an accordion opening, a sidebar’s width, a toast entering."
     },
     "duration-slower": {
       "$type": "duration",
       "$value": {
         "value": 480,
         "unit": "ms"
-      }
+      },
+      "$description": "A deliberate entrance reveal on a page."
     },
     "ease-emphasized": {
       "$type": "cubicBezier",
@@ -3436,7 +3739,8 @@
         0,
         0.2,
         1
-      ]
+      ],
+      "$description": "The curve for a size or layout change: a sidebar’s width, an accordion’s height."
     },
     "ease-entrance": {
       "$type": "cubicBezier",
@@ -3445,7 +3749,8 @@
         1,
         0.3,
         1
-      ]
+      ],
+      "$description": "An expressive decelerating curve for something entering: a modal, a menu, a toast."
     },
     "ease-linear": {
       "$type": "cubicBezier",
@@ -3454,7 +3759,8 @@
         0,
         1,
         1
-      ]
+      ],
+      "$description": "Continuous motion with no easing: spinners and progress bars."
     },
     "ease-spring": {
       "$type": "cubicBezier",
@@ -3463,7 +3769,8 @@
         1.56,
         0.64,
         1
-      ]
+      ],
+      "$description": "A playful overshoot, such as a toggle switch’s thumb."
     },
     "ease-standard": {
       "$type": "cubicBezier",
@@ -3472,57 +3779,70 @@
         0.1,
         0.25,
         1
-      ]
+      ],
+      "$description": "The general default curve, for colour and opacity transitions."
     }
   },
   "layer": {
     "chat-launcher": {
       "$type": "number",
-      "$value": 1080
+      "$value": 1080,
+      "$description": "The chat button."
     },
     "chat-panel": {
       "$type": "number",
-      "$value": 1100
+      "$value": 1100,
+      "$description": "The chat panel itself."
     },
     "chat-scrim": {
       "$type": "number",
-      "$value": 1090
+      "$value": 1090,
+      "$description": "The scrim behind the chat panel."
     },
     "command": {
       "$type": "number",
-      "$value": 110
+      "$value": 110,
+      "$description": "The command palette, above an open modal."
     },
     "dropdown": {
       "$type": "number",
-      "$value": 10
+      "$value": 10,
+      "$description": "Menus and panels anchored to a control."
     },
     "floating": {
       "$type": "number",
-      "$value": 50
+      "$value": 50,
+      "$description": "Hover cards, context menus; tooltips without the top layer."
     },
     "modal": {
       "$type": "number",
-      "$value": 100
+      "$value": 100,
+      "$description": "Dialogs, drawers and viewers."
     },
     "nav": {
       "$type": "number",
-      "$value": 80
+      "$value": 80,
+      "$description": "Fixed mobile navigation and its trigger."
     },
     "nav-rail": {
       "$type": "number",
-      "$value": 100
+      "$value": 100,
+      "$description": "The app rail and its open mobile drawer."
     },
     "nav-scrim": {
       "$type": "number",
-      "$value": 90
+      "$value": 90,
+      "$description": "The scrim behind the mobile nav drawer."
     },
     "sticky": {
       "$type": "number",
-      "$value": 10
+      "$value": 10,
+      "$description": "Bars pinned to an edge while the page scrolls."
     },
     "toast": {
       "$type": "number",
-      "$value": 200
+      "$value": 200,
+      "$description": "Transient feedback, above every modal."
     }
   }
 }

@@ -144,5 +144,12 @@
   ],
   "size": {
     "gzip": 3889
-  }
+  },
+  "alternatives": [
+    {
+      "name": "SourceTrail",
+      "when": "the list shows every source the agent opened while answering",
+      "schemaUrl": "https://rift-ds.com/schema/components/source-trail.json"
+    }
+  ]
 }

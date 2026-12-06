@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/composer
 - Schema: https://rift-ds.com/schema/components/composer.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Textarea](https://rift-ds.com/components/textarea.md) instead when the field is part of a form.
+
 ## Composer props
 
 | Prop | Type | Required | Default | Description |

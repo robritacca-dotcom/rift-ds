@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/code-diff
 - Schema: https://rift-ds.com/schema/components/code-diff.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Code block](https://rift-ds.com/components/code-block.md) instead when the code is shown as it is, with no change to mark.
+
 ## CodeDiff props
 
 | Prop | Type | Required | Default | Description |

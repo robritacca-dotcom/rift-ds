@@ -82,6 +82,11 @@
       "name": "Spinner",
       "when": "the wait is indeterminate",
       "schemaUrl": "https://rift-ds.com/schema/components/spinner.json"
+    },
+    {
+      "name": "Meter",
+      "when": "the bar shows how full something is, such as storage used, rather than how far along",
+      "schemaUrl": "https://rift-ds.com/schema/components/meter.json"
     }
   ]
 }

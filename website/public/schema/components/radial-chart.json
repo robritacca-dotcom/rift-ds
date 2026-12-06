@@ -162,5 +162,12 @@
   },
   "size": {
     "gzip": 3241
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Gauge",
+      "when": "one bounded reading is coloured by the thresholds it crosses",
+      "schemaUrl": "https://rift-ds.com/schema/components/gauge.json"
+    }
+  ]
 }

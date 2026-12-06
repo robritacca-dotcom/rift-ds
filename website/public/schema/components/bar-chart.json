@@ -165,5 +165,12 @@
   },
   "size": {
     "gzip": 3404
-  }
+  },
+  "alternatives": [
+    {
+      "name": "StackedBarChart",
+      "when": "each bar splits into the parts of its total",
+      "schemaUrl": "https://rift-ds.com/schema/components/stacked-bar-chart.json"
+    }
+  ]
 }

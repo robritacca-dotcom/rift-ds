@@ -12,6 +12,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/hover-card
 - Schema: https://rift-ds.com/schema/components/hover-card.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Tooltip](https://rift-ds.com/components/tooltip.md) instead when a short text label is all it shows.
+- Use [Popover](https://rift-ds.com/components/popover.md) instead when the panel opens on a press and holds controls or a form.
+
 ## HoverCard props
 
 | Prop | Type | Required | Default | Description |

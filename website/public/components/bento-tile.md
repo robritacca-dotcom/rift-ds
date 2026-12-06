@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/bento-tile
 - Schema: https://rift-ds.com/schema/components/bento-tile.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Card](https://rift-ds.com/components/card.md) instead when the tile previews a page in an index grid.
+
 ## BentoTile props
 
 | Prop | Type | Required | Default | Description |

@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/chip
 - Schema: https://rift-ds.com/schema/components/chip.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Badge](https://rift-ds.com/components/badge.md) instead when the label reports a status in one of the five status roles.
+
 ## Chip props
 
 | Prop | Type | Required | Default | Description |

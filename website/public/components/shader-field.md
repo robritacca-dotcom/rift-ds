@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/shader-field
 - Schema: https://rift-ds.com/schema/components/shader-field.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Shader scene](https://rift-ds.com/components/shader-scene.md) instead when the background is a drawn scene, such as a horizon, rather than soft light.
+
 ## ShaderField props
 
 | Prop | Type | Required | Default | Description |

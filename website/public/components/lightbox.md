@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/lightbox
 - Schema: https://rift-ds.com/schema/components/lightbox.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Attachment viewer](https://rift-ds.com/components/attachment-viewer.md) instead when the files belong to a chat message, with download and plain states for files it cannot show.
+
 ## Lightbox props
 
 | Prop | Type | Required | Default | Description |

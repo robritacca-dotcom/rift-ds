@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/pin-input
 - Schema: https://rift-ds.com/schema/components/pin-input.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Masked input](https://rift-ds.com/components/masked-input.md) instead when the value has a fixed shape but is typed into one field.
+
 ## PinInput props
 
 | Prop | Type | Required | Default | Description |

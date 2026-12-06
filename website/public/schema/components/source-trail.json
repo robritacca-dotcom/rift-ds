@@ -168,5 +168,12 @@
   ],
   "size": {
     "gzip": 4846
-  }
+  },
+  "alternatives": [
+    {
+      "name": "SourceChip",
+      "when": "one source is cited inline at the claim it supports",
+      "schemaUrl": "https://rift-ds.com/schema/components/source-chip.json"
+    }
+  ]
 }

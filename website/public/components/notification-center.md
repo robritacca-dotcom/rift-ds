@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/notification-center
 - Schema: https://rift-ds.com/schema/components/notification-center.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Toast](https://rift-ds.com/components/toast.md) instead when the notice is brief and leaves on its own.
+
 ## NotificationCenter props
 
 | Prop | Type | Required | Default | Description |

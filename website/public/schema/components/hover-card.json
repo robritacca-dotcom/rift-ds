@@ -98,5 +98,17 @@
   ],
   "size": {
     "gzip": 2843
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Tooltip",
+      "when": "a short text label is all it shows",
+      "schemaUrl": "https://rift-ds.com/schema/components/tooltip.json"
+    },
+    {
+      "name": "Popover",
+      "when": "the panel opens on a press and holds controls or a form",
+      "schemaUrl": "https://rift-ds.com/schema/components/popover.json"
+    }
+  ]
 }

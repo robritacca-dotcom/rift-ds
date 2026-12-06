@@ -159,6 +159,21 @@
       "name": "PaymentCard",
       "when": "the tile is a payment card, drawn as its face with the brand, the last four digits and the holder",
       "schemaUrl": "https://rift-ds.com/schema/components/payment-card.json"
+    },
+    {
+      "name": "Panel",
+      "when": "the surface holds a dashboard’s content rather than previewing a page",
+      "schemaUrl": "https://rift-ds.com/schema/components/panel.json"
+    },
+    {
+      "name": "BentoTile",
+      "when": "the tile is a feature in a bento grid with a shader texture",
+      "schemaUrl": "https://rift-ds.com/schema/components/bento-tile.json"
+    },
+    {
+      "name": "EntityCard",
+      "when": "the tile shows only an icon or a picture with a label, and links nowhere",
+      "schemaUrl": "https://rift-ds.com/schema/components/entity-card.json"
     }
   ]
 }

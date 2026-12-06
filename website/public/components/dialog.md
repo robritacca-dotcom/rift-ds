@@ -15,6 +15,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 ## Alternatives
 
 - Use [Alert dialog](https://rift-ds.com/components/alert-dialog.md) instead when the task is a simple confirm-or-cancel prompt.
+- Use [Drawer](https://rift-ds.com/components/drawer.md) instead when the panel slides in from an edge, such as filters or a record’s details beside the page.
 
 ## Dialog props
 

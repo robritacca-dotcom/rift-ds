@@ -285,6 +285,11 @@
       "name": "Dropdown",
       "when": "the list of options is long",
       "schemaUrl": "https://rift-ds.com/schema/components/dropdown.json"
+    },
+    {
+      "name": "SelectionCard",
+      "when": "each choice deserves a large card with a description, such as a plan or an onboarding option",
+      "schemaUrl": "https://rift-ds.com/schema/components/selection-card.json"
     }
   ]
 }

@@ -15,6 +15,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 ## Alternatives
 
 - Use [Wizard](https://rift-ds.com/components/wizard.md) instead when the steps need their container, their heading and Back and Continue.
+- Use [Timeline](https://rift-ds.com/components/timeline.md) instead when the entries are a history of what happened rather than a flow’s progress.
 
 ## Stepper props
 

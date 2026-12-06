@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/site-header
 - Schema: https://rift-ds.com/schema/components/site-header.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Top app bar](https://rift-ds.com/components/top-app-bar.md) instead when the header tops a phone app screen, with a menu or a back button.
+
 ## SiteHeader props
 
 | Prop | Type | Required | Default | Description |

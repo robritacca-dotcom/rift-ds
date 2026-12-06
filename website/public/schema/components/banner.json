@@ -113,5 +113,12 @@
   },
   "size": {
     "gzip": 568
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Alert",
+      "when": "the message belongs to one part of the page and sits in the content beside it",
+      "schemaUrl": "https://rift-ds.com/schema/components/alert.json"
+    }
+  ]
 }

@@ -227,6 +227,11 @@
       "name": "Tabs",
       "when": "the options are distinct content sections with their own panels",
       "schemaUrl": "https://rift-ds.com/schema/components/tabs.json"
+    },
+    {
+      "name": "ToggleGroup",
+      "when": "several options can be on at once, or the buttons toggle settings such as text formatting",
+      "schemaUrl": "https://rift-ds.com/schema/components/toggle-group.json"
     }
   ]
 }

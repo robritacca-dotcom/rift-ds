@@ -202,6 +202,16 @@
       "name": "DrillMenu",
       "when": "the menu fills a phone screen and each branch should open as a level of its own",
       "schemaUrl": "https://rift-ds.com/schema/components/drill-menu.json"
+    },
+    {
+      "name": "AnchorNav",
+      "when": "the links jump to headings on the current page",
+      "schemaUrl": "https://rift-ds.com/schema/components/anchor-nav.json"
+    },
+    {
+      "name": "SubNavPanel",
+      "when": "the column lists one section’s pages beside an app’s rail",
+      "schemaUrl": "https://rift-ds.com/schema/components/sub-nav-panel.json"
     }
   ]
 }

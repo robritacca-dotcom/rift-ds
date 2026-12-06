@@ -122,5 +122,12 @@
   ],
   "size": {
     "gzip": 1438
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Alert",
+      "when": "the message is one notice rather than a list of field errors",
+      "schemaUrl": "https://rift-ds.com/schema/components/alert.json"
+    }
+  ]
 }

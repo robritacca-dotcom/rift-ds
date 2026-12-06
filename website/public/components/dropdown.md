@@ -18,6 +18,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Use [Dropdown menu](https://rift-ds.com/components/dropdown-menu.md) instead when the options are actions, not a form value.
 - Use [Radio button](https://rift-ds.com/components/radio-button.md) instead when the options are few enough to show all at once.
 - Use [Rich dropdown](https://rift-ds.com/components/rich-dropdown.md) instead when the whole look of each choice is the point, such as a theme preset or a brand kit.
+- Use [Inspector dropdown](https://rift-ds.com/components/inspector-dropdown.md) instead when the select is one labelled row of an inspector panel.
 
 ## Dropdown props
 

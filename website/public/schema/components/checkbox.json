@@ -348,6 +348,16 @@
       "name": "RadioButton",
       "when": "only one option can be chosen",
       "schemaUrl": "https://rift-ds.com/schema/components/radio-button.json"
+    },
+    {
+      "name": "SelectionCard",
+      "when": "each choice deserves a large card with a description, such as a plan or an onboarding option",
+      "schemaUrl": "https://rift-ds.com/schema/components/selection-card.json"
+    },
+    {
+      "name": "ToggleSwitch",
+      "when": "the setting takes effect the moment it is flipped",
+      "schemaUrl": "https://rift-ds.com/schema/components/toggle-switch.json"
     }
   ]
 }

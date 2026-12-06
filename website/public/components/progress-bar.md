@@ -15,6 +15,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 ## Alternatives
 
 - Use [Spinner](https://rift-ds.com/components/spinner.md) instead when the wait is indeterminate.
+- Use [Meter](https://rift-ds.com/components/meter.md) instead when the bar shows how full something is, such as storage used, rather than how far along.
 
 ## ProgressBar props
 

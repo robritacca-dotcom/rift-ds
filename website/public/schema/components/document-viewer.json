@@ -208,5 +208,12 @@
   },
   "size": {
     "gzip": 7367
-  }
+  },
+  "alternatives": [
+    {
+      "name": "AttachmentViewer",
+      "when": "the files belong to a chat message and open in a dialog",
+      "schemaUrl": "https://rift-ds.com/schema/components/attachment-viewer.json"
+    }
+  ]
 }

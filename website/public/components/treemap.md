@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/treemap
 - Schema: https://rift-ds.com/schema/components/treemap.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Pie chart](https://rift-ds.com/components/pie-chart.md) instead when a few parts make up one whole.
+
 ## Treemap props
 
 | Prop | Type | Required | Default | Description |

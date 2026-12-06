@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/bottom-nav
 - Schema: https://rift-ds.com/schema/components/bottom-nav.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Tabs](https://rift-ds.com/components/tabs.md) instead when the tabs switch panels inside one screen.
+
 ## BottomNav props
 
 | Prop | Type | Required | Default | Description |

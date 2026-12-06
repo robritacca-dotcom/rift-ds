@@ -15,6 +15,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 ## Alternatives
 
 - Use [Radio button](https://rift-ds.com/components/radio-button.md) instead when only one option can be chosen.
+- Use [Selection card](https://rift-ds.com/components/selection-card.md) instead when each choice deserves a large card with a description, such as a plan or an onboarding option.
+- Use [Toggle switch](https://rift-ds.com/components/toggle-switch.md) instead when the setting takes effect the moment it is flipped.
 
 ## Checkbox props
 

@@ -153,5 +153,17 @@
   },
   "size": {
     "gzip": 1743
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Alert",
+      "when": "the message must stay in the layout until it is dealt with",
+      "schemaUrl": "https://rift-ds.com/schema/components/alert.json"
+    },
+    {
+      "name": "NotificationCenter",
+      "when": "the notices must wait in an inbox to be read later",
+      "schemaUrl": "https://rift-ds.com/schema/components/notification-center.json"
+    }
+  ]
 }

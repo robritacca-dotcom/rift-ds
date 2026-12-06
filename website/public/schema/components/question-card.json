@@ -164,5 +164,12 @@
   },
   "size": {
     "gzip": 10251
-  }
+  },
+  "alternatives": [
+    {
+      "name": "InterruptCard",
+      "when": "the run is paused on a tool call until the reader allows or denies it",
+      "schemaUrl": "https://rift-ds.com/schema/components/interrupt-card.json"
+    }
+  ]
 }

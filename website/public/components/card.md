@@ -15,6 +15,9 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 ## Alternatives
 
 - Use [Payment card](https://rift-ds.com/components/payment-card.md) instead when the tile is a payment card, drawn as its face with the brand, the last four digits and the holder.
+- Use [Panel](https://rift-ds.com/components/panel.md) instead when the surface holds a dashboard’s content rather than previewing a page.
+- Use [Bento tile](https://rift-ds.com/components/bento-tile.md) instead when the tile is a feature in a bento grid with a shader texture.
+- Use [Entity card](https://rift-ds.com/components/entity-card.md) instead when the tile shows only an icon or a picture with a label, and links nowhere.
 
 ## Card props
 

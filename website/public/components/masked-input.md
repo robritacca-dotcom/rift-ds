@@ -12,6 +12,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/masked-input
 - Schema: https://rift-ds.com/schema/components/masked-input.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Input](https://rift-ds.com/components/input.md) instead when the value is free text with no fixed shape.
+- Use [Pin input](https://rift-ds.com/components/pin-input.md) instead when the value is a one-time code typed a character to a box.
+
 ## MaskedInput props
 
 | Prop | Type | Required | Default | Description |

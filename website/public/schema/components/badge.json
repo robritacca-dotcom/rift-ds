@@ -54,5 +54,17 @@
   },
   "size": {
     "gzip": 248
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Chip",
+      "when": "the label is an attribute, a filter or metadata rather than a status",
+      "schemaUrl": "https://rift-ds.com/schema/components/chip.json"
+    },
+    {
+      "name": "StatusDot",
+      "when": "a dot, with or without a label beside it, is enough to carry the status",
+      "schemaUrl": "https://rift-ds.com/schema/components/status-dot.json"
+    }
+  ]
 }

@@ -12,6 +12,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/list
 - Schema: https://rift-ds.com/schema/components/list.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Description list](https://rift-ds.com/components/description-list.md) instead when each item is a term with its value.
+- Use [Link list](https://rift-ds.com/components/link-list.md) instead when each item is a link with a logo and a subtitle.
+
 ## List props
 
 | Prop | Type | Required | Default | Description |

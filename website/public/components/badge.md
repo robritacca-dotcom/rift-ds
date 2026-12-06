@@ -12,6 +12,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/badge
 - Schema: https://rift-ds.com/schema/components/badge.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Chip](https://rift-ds.com/components/chip.md) instead when the label is an attribute, a filter or metadata rather than a status.
+- Use [Status dot](https://rift-ds.com/components/status-dot.md) instead when a dot, with or without a label beside it, is enough to carry the status.
+
 ## Badge props
 
 | Prop | Type | Required | Default | Description |

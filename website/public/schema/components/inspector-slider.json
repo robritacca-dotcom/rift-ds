@@ -111,5 +111,12 @@
   },
   "size": {
     "gzip": 976
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Slider",
+      "when": "the slider sits on a page or in a form rather than in an inspector panel’s row",
+      "schemaUrl": "https://rift-ds.com/schema/components/slider.json"
+    }
+  ]
 }

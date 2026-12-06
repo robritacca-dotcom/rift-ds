@@ -113,5 +113,12 @@
   },
   "size": {
     "gzip": 802
-  }
+  },
+  "alternatives": [
+    {
+      "name": "ProgressBar",
+      "when": "the bar shows a task moving towards done",
+      "schemaUrl": "https://rift-ds.com/schema/components/progress-bar.json"
+    }
+  ]
 }

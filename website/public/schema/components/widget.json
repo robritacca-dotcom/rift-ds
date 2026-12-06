@@ -327,6 +327,11 @@
       "name": "DecisionRow",
       "when": "each row waits on a yes or a no and settles to the answer",
       "schemaUrl": "https://rift-ds.com/schema/components/decision-row.json"
+    },
+    {
+      "name": "Panel",
+      "when": "the surface needs only a padded container, with no title of its own",
+      "schemaUrl": "https://rift-ds.com/schema/components/panel.json"
     }
   ]
 }

@@ -16,6 +16,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 
 - Use [Inspector segments](https://rift-ds.com/components/inspector-segmented-control.md) instead when the choice is one labelled row of an inspector panel, where it fills the row.
 - Use [Tabs](https://rift-ds.com/components/tabs.md) instead when the options are distinct content sections with their own panels.
+- Use [Toggle group](https://rift-ds.com/components/toggle-group.md) instead when several options can be on at once, or the buttons toggle settings such as text formatting.
 
 ## SegmentedControl props
 

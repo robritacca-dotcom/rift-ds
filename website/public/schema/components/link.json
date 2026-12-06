@@ -151,5 +151,12 @@
   ],
   "size": {
     "gzip": 863
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Button",
+      "when": "the press performs an action rather than going to a page",
+      "schemaUrl": "https://rift-ds.com/schema/components/button.json"
+    }
+  ]
 }

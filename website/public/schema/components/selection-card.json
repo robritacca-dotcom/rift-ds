@@ -153,5 +153,17 @@
   ],
   "size": {
     "gzip": 3843
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Checkbox",
+      "when": "the options are plain form fields and several can be chosen",
+      "schemaUrl": "https://rift-ds.com/schema/components/checkbox.json"
+    },
+    {
+      "name": "RadioButton",
+      "when": "the options are plain form fields and only one can be chosen",
+      "schemaUrl": "https://rift-ds.com/schema/components/radio-button.json"
+    }
+  ]
 }

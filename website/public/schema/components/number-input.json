@@ -167,5 +167,12 @@
   ],
   "size": {
     "gzip": 1453
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Input",
+      "when": "the value is free text",
+      "schemaUrl": "https://rift-ds.com/schema/components/input.json"
+    }
+  ]
 }

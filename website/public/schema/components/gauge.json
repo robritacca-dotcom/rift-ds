@@ -171,5 +171,12 @@
   },
   "size": {
     "gzip": 1456
-  }
+  },
+  "alternatives": [
+    {
+      "name": "RadialChart",
+      "when": "several completion rings sit together",
+      "schemaUrl": "https://rift-ds.com/schema/components/radial-chart.json"
+    }
+  ]
 }

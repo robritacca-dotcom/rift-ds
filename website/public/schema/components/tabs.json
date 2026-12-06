@@ -175,6 +175,16 @@
       "name": "SegmentedControl",
       "when": "the options switch a view mode or a filter",
       "schemaUrl": "https://rift-ds.com/schema/components/segmented-control.json"
+    },
+    {
+      "name": "Accordion",
+      "when": "the sections stack and more than one can be open",
+      "schemaUrl": "https://rift-ds.com/schema/components/accordion.json"
+    },
+    {
+      "name": "BottomNav",
+      "when": "the tabs are a phone app’s top-level destinations, pinned to the bottom",
+      "schemaUrl": "https://rift-ds.com/schema/components/bottom-nav.json"
     }
   ]
 }

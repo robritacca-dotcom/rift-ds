@@ -15,6 +15,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 ## Alternatives
 
 - Use [Textarea](https://rift-ds.com/components/textarea.md) instead when the content needs more than one line.
+- Use [Number input](https://rift-ds.com/components/number-input.md) instead when the value is a number with steps and bounds.
+- Use [Currency input](https://rift-ds.com/components/currency-input.md) instead when the value is an amount of money.
+- Use [Masked input](https://rift-ds.com/components/masked-input.md) instead when the value has a fixed shape, such as a phone or card number.
+- Use [Inspector input](https://rift-ds.com/components/inspector-input.md) instead when the field is one labelled row of an inspector panel.
 
 ## Input props
 

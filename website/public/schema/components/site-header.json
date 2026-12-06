@@ -299,5 +299,12 @@
   },
   "size": {
     "gzip": 13595
-  }
+  },
+  "alternatives": [
+    {
+      "name": "TopAppBar",
+      "when": "the header tops a phone app screen, with a menu or a back button",
+      "schemaUrl": "https://rift-ds.com/schema/components/top-app-bar.json"
+    }
+  ]
 }

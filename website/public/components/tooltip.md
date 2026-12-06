@@ -12,6 +12,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/tooltip
 - Schema: https://rift-ds.com/schema/components/tooltip.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Hover card](https://rift-ds.com/components/hover-card.md) instead when the preview holds more than a short label, such as links, a picture or a profile.
+- Use [Popover](https://rift-ds.com/components/popover.md) instead when the panel opens on a press and holds controls.
+
 ## Tooltip props
 
 | Prop | Type | Required | Default | Description |

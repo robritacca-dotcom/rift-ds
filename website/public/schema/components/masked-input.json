@@ -202,5 +202,17 @@
   ],
   "size": {
     "gzip": 7636
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Input",
+      "when": "the value is free text with no fixed shape",
+      "schemaUrl": "https://rift-ds.com/schema/components/input.json"
+    },
+    {
+      "name": "PinInput",
+      "when": "the value is a one-time code typed a character to a box",
+      "schemaUrl": "https://rift-ds.com/schema/components/pin-input.json"
+    }
+  ]
 }

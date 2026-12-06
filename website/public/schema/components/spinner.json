@@ -84,6 +84,11 @@
       "name": "ProgressBar",
       "when": "the completion fraction is known",
       "schemaUrl": "https://rift-ds.com/schema/components/progress-bar.json"
+    },
+    {
+      "name": "Skeleton",
+      "when": "the content’s layout is known and can be drawn as placeholders while it loads",
+      "schemaUrl": "https://rift-ds.com/schema/components/skeleton.json"
     }
   ]
 }

@@ -144,5 +144,12 @@
   ],
   "size": {
     "gzip": 2351
-  }
+  },
+  "alternatives": [
+    {
+      "name": "QuestionCard",
+      "when": "the answer keeps the conversation going, sent as the next message",
+      "schemaUrl": "https://rift-ds.com/schema/components/question-card.json"
+    }
+  ]
 }

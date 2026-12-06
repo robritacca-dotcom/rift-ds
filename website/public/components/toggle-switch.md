@@ -12,6 +12,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/toggle-switch
 - Schema: https://rift-ds.com/schema/components/toggle-switch.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Checkbox](https://rift-ds.com/components/checkbox.md) instead when the choice is submitted with the rest of a form.
+- Use [Inspector toggle switch](https://rift-ds.com/components/inspector-toggle-switch.md) instead when the switch is one labelled row of an inspector panel, where the whole bar toggles.
+
 ## ToggleSwitch props
 
 | Prop | Type | Required | Default | Description |

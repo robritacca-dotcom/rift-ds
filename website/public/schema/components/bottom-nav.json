@@ -168,5 +168,12 @@
   ],
   "size": {
     "gzip": 1261
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Tabs",
+      "when": "the tabs switch panels inside one screen",
+      "schemaUrl": "https://rift-ds.com/schema/components/tabs.json"
+    }
+  ]
 }

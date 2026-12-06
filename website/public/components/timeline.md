@@ -12,6 +12,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/timeline
 - Schema: https://rift-ds.com/schema/components/timeline.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Stepper](https://rift-ds.com/components/stepper.md) instead when the steps track the reader’s progress through a flow.
+- Use [Instructions](https://rift-ds.com/components/instructions.md) instead when the steps tell the reader what to do, each with a label and a description.
+
 ## Timeline props
 
 | Prop | Type | Required | Default | Description |

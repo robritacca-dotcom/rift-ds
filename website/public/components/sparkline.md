@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/sparkline
 - Schema: https://rift-ds.com/schema/components/sparkline.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Line chart](https://rift-ds.com/components/line-chart.md) instead when the reader needs axes, a legend or the values.
+
 ## Sparkline props
 
 | Prop | Type | Required | Default | Description |

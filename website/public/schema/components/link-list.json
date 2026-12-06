@@ -88,5 +88,12 @@
   ],
   "size": {
     "gzip": 838
-  }
+  },
+  "alternatives": [
+    {
+      "name": "List",
+      "when": "the items are text rather than links with logos",
+      "schemaUrl": "https://rift-ds.com/schema/components/list.json"
+    }
+  ]
 }

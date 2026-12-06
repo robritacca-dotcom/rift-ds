@@ -121,5 +121,12 @@
   },
   "size": {
     "gzip": 985
-  }
+  },
+  "alternatives": [
+    {
+      "name": "LineChart",
+      "when": "the reader needs axes, a legend or the values",
+      "schemaUrl": "https://rift-ds.com/schema/components/line-chart.json"
+    }
+  ]
 }

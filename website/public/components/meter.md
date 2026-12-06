@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/meter
 - Schema: https://rift-ds.com/schema/components/meter.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Progress bar](https://rift-ds.com/components/progress-bar.md) instead when the bar shows a task moving towards done.
+
 ## Meter props
 
 | Prop | Type | Required | Default | Description |

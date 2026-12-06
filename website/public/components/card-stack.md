@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/card-stack
 - Schema: https://rift-ds.com/schema/components/card-stack.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Carousel](https://rift-ds.com/components/carousel.md) instead when the slides run side by side, with arrows and dots.
+
 ## CardStack props
 
 | Prop | Type | Required | Default | Description |

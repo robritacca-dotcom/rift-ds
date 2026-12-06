@@ -113,5 +113,12 @@
   },
   "size": {
     "gzip": 1062
-  }
+  },
+  "alternatives": [
+    {
+      "name": "DatePicker",
+      "when": "the calendar sits on the page rather than behind a field",
+      "schemaUrl": "https://rift-ds.com/schema/components/date-picker.json"
+    }
+  ]
 }

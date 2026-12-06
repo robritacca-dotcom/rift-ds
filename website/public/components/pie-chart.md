@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/pie-chart
 - Schema: https://rift-ds.com/schema/components/pie-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Treemap](https://rift-ds.com/components/treemap.md) instead when the parts are many or nested.
+
 ## PieChart props
 
 | Prop | Type | Required | Default | Description |

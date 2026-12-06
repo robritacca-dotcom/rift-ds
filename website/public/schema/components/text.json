@@ -153,5 +153,17 @@
   },
   "size": {
     "gzip": 362
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Heading",
+      "when": "the text titles a section and belongs in the page’s outline",
+      "schemaUrl": "https://rift-ds.com/schema/components/heading.json"
+    },
+    {
+      "name": "Prose",
+      "when": "the text is rendered markdown or rich agent output, with headings and lists",
+      "schemaUrl": "https://rift-ds.com/schema/components/prose.json"
+    }
+  ]
 }

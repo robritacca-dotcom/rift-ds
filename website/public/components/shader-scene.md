@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/shader-scene
 - Schema: https://rift-ds.com/schema/components/shader-scene.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Shader field](https://rift-ds.com/components/shader-field.md) instead when soft ambient light behind the page is enough.
+
 ## ShaderScene props
 
 | Prop | Type | Required | Default | Description |

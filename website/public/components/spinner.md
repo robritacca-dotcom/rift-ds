@@ -15,6 +15,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 ## Alternatives
 
 - Use [Progress bar](https://rift-ds.com/components/progress-bar.md) instead when the completion fraction is known.
+- Use [Skeleton](https://rift-ds.com/components/skeleton.md) instead when the content’s layout is known and can be drawn as placeholders while it loads.
 
 ## Spinner props
 

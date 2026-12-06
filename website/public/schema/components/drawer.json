@@ -189,5 +189,12 @@
   ],
   "size": {
     "gzip": 6459
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Dialog",
+      "when": "the task sits in the middle of the screen and needs the reader’s full attention",
+      "schemaUrl": "https://rift-ds.com/schema/components/dialog.json"
+    }
+  ]
 }

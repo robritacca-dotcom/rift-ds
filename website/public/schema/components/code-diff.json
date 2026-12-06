@@ -91,5 +91,12 @@
   },
   "size": {
     "gzip": 1103
-  }
+  },
+  "alternatives": [
+    {
+      "name": "CodeBlock",
+      "when": "the code is shown as it is, with no change to mark",
+      "schemaUrl": "https://rift-ds.com/schema/components/code-block.json"
+    }
+  ]
 }

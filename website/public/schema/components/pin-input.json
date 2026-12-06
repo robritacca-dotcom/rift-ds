@@ -133,5 +133,12 @@
   },
   "size": {
     "gzip": 1772
-  }
+  },
+  "alternatives": [
+    {
+      "name": "MaskedInput",
+      "when": "the value has a fixed shape but is typed into one field",
+      "schemaUrl": "https://rift-ds.com/schema/components/masked-input.json"
+    }
+  ]
 }

@@ -15,6 +15,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 ## Alternatives
 
 - Use [Section title](https://rift-ds.com/components/section-title.md) instead when the heading opens a page section, with a divider line or a count or action beside the title.
+- Use [Text](https://rift-ds.com/components/text.md) instead when the text is running text rather than a title.
 
 ## Heading props
 

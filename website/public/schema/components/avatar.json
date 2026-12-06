@@ -132,5 +132,12 @@
   },
   "size": {
     "gzip": 763
-  }
+  },
+  "alternatives": [
+    {
+      "name": "PixelAvatar",
+      "when": "there is no picture and a generated mark should stand for the name",
+      "schemaUrl": "https://rift-ds.com/schema/components/pixel-avatar.json"
+    }
+  ]
 }

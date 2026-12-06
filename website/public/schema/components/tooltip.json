@@ -98,5 +98,17 @@
   ],
   "size": {
     "gzip": 3216
-  }
+  },
+  "alternatives": [
+    {
+      "name": "HoverCard",
+      "when": "the preview holds more than a short label, such as links, a picture or a profile",
+      "schemaUrl": "https://rift-ds.com/schema/components/hover-card.json"
+    },
+    {
+      "name": "Popover",
+      "when": "the panel opens on a press and holds controls",
+      "schemaUrl": "https://rift-ds.com/schema/components/popover.json"
+    }
+  ]
 }

@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/date-range-picker
 - Schema: https://rift-ds.com/schema/components/date-range-picker.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Date picker](https://rift-ds.com/components/date-picker.md) instead when the reader picks a single day.
+
 ## DateRangePicker props
 
 | Prop | Type | Required | Default | Description |

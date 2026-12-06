@@ -12,6 +12,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/panel
 - Schema: https://rift-ds.com/schema/components/panel.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Widget](https://rift-ds.com/components/widget.md) instead when the section has a title, rows and a footer.
+- Use [Card](https://rift-ds.com/components/card.md) instead when the tile previews a page and links to it from an index grid.
+
 ## Panel props
 
 | Prop | Type | Required | Default | Description |

@@ -556,6 +556,11 @@
       "name": "AppToolbar",
       "when": "the bar runs along the top of the whole page, holding the app’s search, icon controls and AI chat",
       "schemaUrl": "https://rift-ds.com/schema/components/app-toolbar.json"
+    },
+    {
+      "name": "FilterBar",
+      "when": "a row of filter chips is all the collection needs",
+      "schemaUrl": "https://rift-ds.com/schema/components/filter-bar.json"
     }
   ]
 }

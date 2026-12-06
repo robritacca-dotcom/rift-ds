@@ -140,5 +140,12 @@
   },
   "size": {
     "gzip": 3140
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Treemap",
+      "when": "the parts are many or nested",
+      "schemaUrl": "https://rift-ds.com/schema/components/treemap.json"
+    }
+  ]
 }

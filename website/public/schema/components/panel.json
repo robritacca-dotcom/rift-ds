@@ -63,5 +63,17 @@
   },
   "size": {
     "gzip": 273
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Widget",
+      "when": "the section has a title, rows and a footer",
+      "schemaUrl": "https://rift-ds.com/schema/components/widget.json"
+    },
+    {
+      "name": "Card",
+      "when": "the tile previews a page and links to it from an index grid",
+      "schemaUrl": "https://rift-ds.com/schema/components/card.json"
+    }
+  ]
 }

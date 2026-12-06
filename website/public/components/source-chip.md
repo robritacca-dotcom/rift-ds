@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/source-chip
 - Schema: https://rift-ds.com/schema/components/source-chip.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Source trail](https://rift-ds.com/components/source-trail.md) instead when the list shows every source the agent opened while answering.
+
 ## SourceChip props
 
 | Prop | Type | Required | Default | Description |

@@ -104,5 +104,12 @@
   },
   "size": {
     "gzip": 1194
-  }
+  },
+  "alternatives": [
+    {
+      "name": "Carousel",
+      "when": "the slides run side by side, with arrows and dots",
+      "schemaUrl": "https://rift-ds.com/schema/components/carousel.json"
+    }
+  ]
 }

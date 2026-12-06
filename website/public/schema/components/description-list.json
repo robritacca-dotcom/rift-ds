@@ -252,5 +252,12 @@
   ],
   "size": {
     "gzip": 7193
-  }
+  },
+  "alternatives": [
+    {
+      "name": "List",
+      "when": "the items are single entries rather than terms and values",
+      "schemaUrl": "https://rift-ds.com/schema/components/list.json"
+    }
+  ]
 }

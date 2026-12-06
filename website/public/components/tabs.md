@@ -15,6 +15,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 ## Alternatives
 
 - Use [Segmented control](https://rift-ds.com/components/segmented-control.md) instead when the options switch a view mode or a filter.
+- Use [Accordion](https://rift-ds.com/components/accordion.md) instead when the sections stack and more than one can be open.
+- Use [Bottom nav](https://rift-ds.com/components/bottom-nav.md) instead when the tabs are a phone app’s top-level destinations, pinned to the bottom.
 
 ## Tabs props
 

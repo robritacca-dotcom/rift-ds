@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/entity-card
 - Schema: https://rift-ds.com/schema/components/entity-card.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Card](https://rift-ds.com/components/card.md) instead when the tile has a title and previews a page it links to.
+
 ## EntityCard props
 
 | Prop | Type | Required | Default | Description |

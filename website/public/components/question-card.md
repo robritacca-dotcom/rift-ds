@@ -12,6 +12,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same dat
 - Live docs: https://rift-ds.com/components/question-card
 - Schema: https://rift-ds.com/schema/components/question-card.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
+## Alternatives
+
+- Use [Interrupt card](https://rift-ds.com/components/interrupt-card.md) instead when the run is paused on a tool call until the reader allows or denies it.
+
 ## QuestionCard props
 
 | Prop | Type | Required | Default | Description |

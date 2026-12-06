@@ -172,5 +172,17 @@
   },
   "size": {
     "gzip": 3593
-  }
+  },
+  "alternatives": [
+    {
+      "name": "AreaChart",
+      "when": "the volume under the line matters, or the series stack into a total",
+      "schemaUrl": "https://rift-ds.com/schema/components/area-chart.json"
+    },
+    {
+      "name": "Sparkline",
+      "when": "the trend sits inline in a stat or a table cell, with no axes",
+      "schemaUrl": "https://rift-ds.com/schema/components/sparkline.json"
+    }
+  ]
 }

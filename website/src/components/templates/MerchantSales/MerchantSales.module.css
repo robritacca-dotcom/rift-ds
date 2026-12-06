@@ -6,6 +6,48 @@
    section — on the dashboard rung set: gap-lg between regions and between
    Panels, gap-md inside a region, gap-sm inside a cluster. */
 
+/* One page of the screen: Sales, or another tab's landing page. It is
+   the content column's own stack, so the page lays out as before. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}
+
+.page[hidden] {
+  display: none;
+}
+
+/* A tab switch: the page drifts in from the side of the tab picked, as the
+   rail's nav does. Two names of one animation, swapped each switch, so a
+   page that stays mounted replays it. */
+.pageInA {
+  animation: merchant-page-in-a var(--motion-duration-slow) var(--motion-ease-emphasized) both;
+}
+
+.pageInB {
+  animation: merchant-page-in-b var(--motion-duration-slow) var(--motion-ease-emphasized) both;
+}
+
+.pageBack {
+  --merchant-page-dir: -1;
+}
+
+@keyframes merchant-page-in-a {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--padding-1000) * var(--merchant-page-dir, 1) * var(--ds-inline-sign, 1)));
+  }
+}
+
+@keyframes merchant-page-in-b {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--padding-1000) * var(--merchant-page-dir, 1) * var(--ds-inline-sign, 1)));
+  }
+}
+
 .content {
   width: 100%;
   /* This screen's contained width; the shell centres the column at it

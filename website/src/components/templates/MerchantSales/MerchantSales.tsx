@@ -31,6 +31,7 @@ import { LegendTile } from "rift-ds/components/LegendTile/LegendTile";
 import { AreaChart, ComboChart } from "rift-ds/charts";
 import { Stat } from "rift-ds/components/Stat/Stat";
 import { Heading } from "rift-ds/components/Heading/Heading";
+import { EmptyState } from "rift-ds/components/EmptyState/EmptyState";
 import styles from "./MerchantSales.module.css";
 import TemplateAssistant from "../TemplateAssistant/TemplateAssistant";
 import { MerchantChatProvider, MerchantChatWidget, useToastsClearOfPanel, type TableBridge } from "./MerchantChat";
@@ -64,27 +65,82 @@ import OrdersTable from "./OrdersTable";
 
 /* ---------------------------------------------------------------- data */
 
-const NAV_SECTIONS: AppSidebarSection[] = [
+/* The rail's three tabs, each a part of the business with a nav of its
+   own; Account follows every tab's (AppSidebar's shared sections). Store
+   lands on this screen, Sales; the other two land on a page of their own,
+   which slides in from the tab's side as the rail's nav does. */
+type MerchantTab = "store" | "payments" | "books";
+
+const NAV_TABS: { key: MerchantTab; label: string; icon: string; home: string; sections: AppSidebarSection[] }[] = [
   {
-    category: "Store",
-    items: [
-      { key: "sales", icon: "monitoring", label: "Sales" },
+    key: "store",
+    label: "Store",
+    icon: "storefront",
+    home: "sales",
+    sections: [
       {
-        key: "products",
-        icon: "inventory_2",
-        label: "Products",
-        children: [
-          { key: "products-catalogue", label: "Catalogue" },
-          { key: "products-inventory", label: "Inventory" },
-          { key: "products-pricing", label: "Pricing" },
+        items: [
+          { key: "sales", icon: "monitoring", label: "Sales" },
+          {
+            key: "products",
+            icon: "inventory_2",
+            label: "Products",
+            children: [
+              { key: "products-catalogue", label: "Catalogue" },
+              { key: "products-inventory", label: "Inventory" },
+              { key: "products-pricing", label: "Pricing" },
+            ],
+          },
+          { key: "customers", icon: "group", label: "Customers" },
+          { key: "fulfilment", icon: "local_shipping", label: "Fulfilment" },
+          { key: "returns", icon: "assignment_return", label: "Returns" },
+          { key: "promotions", icon: "sell", label: "Promotions" },
         ],
       },
-      { key: "customers", icon: "group", label: "Customers" },
-      { key: "fulfilment", icon: "local_shipping", label: "Fulfilment" },
-      { key: "returns", icon: "assignment_return", label: "Returns" },
-      { key: "promotions", icon: "sell", label: "Promotions" },
     ],
   },
+  {
+    key: "payments",
+    label: "Payments",
+    icon: "payments",
+    home: "payouts",
+    sections: [
+      {
+        items: [
+          { key: "payouts", icon: "account_balance", label: "Payouts" },
+          { key: "transactions", icon: "receipt_long", label: "Transactions" },
+          { key: "disputes", icon: "report", label: "Disputes" },
+          { key: "invoices", icon: "request_quote", label: "Invoices" },
+        ],
+      },
+    ],
+  },
+  {
+    key: "books",
+    label: "Books",
+    icon: "menu_book",
+    home: "ledger",
+    sections: [
+      {
+        items: [
+          { key: "ledger", icon: "description", label: "General ledger" },
+          { key: "reconcile", icon: "rule", label: "Reconciliation" },
+          { key: "taxes", icon: "percent", label: "Sales tax" },
+        ],
+      },
+      {
+        category: "Reports",
+        items: [
+          { key: "pnl", icon: "query_stats", label: "Profit and loss" },
+          { key: "balance", icon: "balance", label: "Balance sheet" },
+        ],
+      },
+    ],
+  },
+];
+
+/* Under every tab. */
+const SHARED_SECTIONS: AppSidebarSection[] = [
   {
     category: "Account",
     items: [
@@ -93,6 +149,25 @@ const NAV_SECTIONS: AppSidebarSection[] = [
     ],
   },
 ];
+
+/* The landing pages of the two other tabs: a page head over an empty
+   state, which is where a new merchant's payouts and books begin. */
+const TAB_PAGES: Record<Exclude<MerchantTab, "store">, { title: string; icon: string; empty: string; body: string; action: string }> = {
+  payments: {
+    title: "Payouts",
+    icon: "account_balance",
+    empty: "No payouts yet",
+    body: "Your first payout lands two business days after October's sales settle.",
+    action: "Add a bank account",
+  },
+  books: {
+    title: "General ledger",
+    icon: "description",
+    empty: "Your books start here",
+    body: "Connect an accounting app and every order in the ledger posts as a journal entry.",
+    action: "Connect your books",
+  },
+};
 
 /* The assistant's welcome chips: a few drawn at random from here on each new chat. */
 const CHAT_STARTERS = [
@@ -303,6 +378,17 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
 
   /* The templates carousel's Mobile mode: previewed as a phone app. */
   const appFrame = useAppFrame();
+  /* The rail's tab and the page it opened; each switch replays the page's
+     entrance from the tab's side (two names of one animation, swapped so
+     it restarts without remounting Sales and losing the table's state). */
+  const [tab, setTab] = useState<MerchantTab>("store");
+  const [turn, setTurn] = useState<{ n: number; direction: "forward" | "back" } | null>(null);
+  const tabDef = NAV_TABS.find((t) => t.key === tab) ?? NAV_TABS[0];
+  const tabPage = tab === "store" ? null : TAB_PAGES[tab];
+  const pageTitle = tabPage?.title ?? "Sales";
+  const pageMotion = turn
+    ? `${turn.n % 2 ? styles.pageInA : styles.pageInB} ${turn.direction === "back" ? styles.pageBack : ""}`
+    : "";
   /* The store switcher under the brand row, its tree picked with ?entities=. */
   const stores = useSampleEntities("merchant");
 
@@ -330,20 +416,26 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
   return (
     <TemplateShell
       sidebar={{
-        sections: NAV_SECTIONS,
+        tabs: NAV_TABS,
+        tab,
+        onTabChange: (key, { direction }) => {
+          setTab(key as MerchantTab);
+          setTurn((t) => ({ n: (t?.n ?? 0) + 1, direction }));
+        },
+        sections: SHARED_SECTIONS,
         profile: { name: "Priya Raman", email: "priya@larkspur.example" },
-        activeKey: "sales",
+        activeKey: tabDef.home,
         logo: <ProductMark />,
         logoText: "Larkspur",
       }}
       entitySwitcher={stores && { ...stores, switcherLabel: "Switch store" }}
       chatOpen={open && view !== "full"}
-      frame={{ title: "Sales", subtitle: "Larkspur · Merchant" }}
+      frame={{ title: pageTitle, subtitle: "Larkspur · Merchant" }}
       contentClassName={styles.content}
       tabBar={
         <AppFrameTabBar
-          sections={NAV_SECTIONS}
-          activeKey="sales"
+          sections={[...tabDef.sections, ...SHARED_SECTIONS]}
+          activeKey={tabDef.home}
           productName="Larkspur"
           onAsk={toggleOpen}
         />
@@ -370,6 +462,25 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
           />
           )}
 
+          {/* The other tabs' landing pages. */}
+          {tabPage && (
+            <div className={`${styles.page} ${pageMotion}`}>
+              {appFrame ? null : (
+                <PageHeader breadcrumb={[{ label: "Larkspur", href: "#" }, { label: tabPage.title }]} title={tabPage.title} />
+              )}
+              <EmptyState
+                variant="bordered"
+                icon={tabPage.icon}
+                title={tabPage.empty}
+                description={tabPage.body}
+                action={<Button label={tabPage.action} variant="secondary" />}
+              />
+            </div>
+          )}
+
+          {/* Sales stays mounted under another tab, hidden, so the table, its
+              selection and the chat's focus are as they were on the way back. */}
+          <div className={`${styles.page} ${tabPage ? "" : pageMotion}`} hidden={Boolean(tabPage)}>
           {/* --------------------------------------------- page head */}
           {/* In the app frame the frame names the page, so only the actions stay. */}
           {appFrame ? (
@@ -466,6 +577,7 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
               setPending(null);
             }}
           />
+          </div>
     </TemplateShell>
   );
 }

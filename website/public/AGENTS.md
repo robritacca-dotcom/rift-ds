@@ -1,6 +1,6 @@
 # Building with rift-ds
 
-You are building React UI with rift-ds 1.47.0. Follow this file before writing any code with it. It was generated from the library's registries, so every name in it exists.
+You are building React UI with rift-ds 1.47.1. Follow this file before writing any code with it. It was generated from the library's registries, so every name in it exists.
 
 ## Set up, start to finish
 

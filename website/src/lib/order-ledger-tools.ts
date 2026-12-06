@@ -11,8 +11,14 @@ import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
 import { COLUMN_KEYS, LEDGER_COLUMNS, ledgerRows } from "@/data/order-ledger";
 import type { LedgerViewChange } from "./order-ledger-view";
 import { withEdit, type OrderEdits } from "./order-actions";
-import { TYPE_DEFAULTS, type ColumnType } from "../../../src/components/DataTable/columnTypes";
-import { OPERATORS, VALUELESS, matches, type Filter, type FilterKind, type FilterOperator } from "../../../src/components/DataTable/filterModel";
+import type { DataTableColumnType as ColumnType, DataTableFilter as Filter, DataTableFilterOperator as FilterOperator } from "rift-ds/components/DataTable/DataTable";
+import {
+  dataTableFilterKind,
+  dataTableFilterOperators,
+  isValuelessOperator,
+  matchesDataTableFilter,
+  type DataTableFilterKind as FilterKind,
+} from "rift-ds/components/DataTable/filters";
 
 type LooseColumn = { key: string; header: string; type?: ColumnType; options?: { value: string }[]; groupable?: boolean };
 const COLUMNS = LEDGER_COLUMNS as readonly LooseColumn[];
@@ -35,13 +41,14 @@ export function currentRows(): DataTableRow[] {
   return Object.keys(edits).length ? ledgerRows().map((row) => (edits[row.id] ? { ...row, values: withEdit(row.values, edits[row.id]) } : row)) : ledgerRows();
 }
 
-const kindOf = (col: LooseColumn): FilterKind => (col.type ? TYPE_DEFAULTS[col.type].filter : col.options ? "enum" : "text");
-/* Free-text columns also take a list: it is how a top-N becomes a filter, and how
-   the orders a reader ticked (orderId isAnyOf their ids) become one. */
-const operatorsFor = (col: LooseColumn): FilterOperator[] =>
-  kindOf(col) === "text" && !col.options ? [...OPERATORS.text, "isAnyOf", "isNoneOf"] : OPERATORS[kindOf(col)];
+const kindOf = (col: LooseColumn): FilterKind => (col.type ? dataTableFilterKind(col.type) : col.options ? "enum" : "text");
+/* Free-text columns also take a list (a view's operators): it is how a top-N becomes
+   a filter, and how the orders a reader ticked (orderId isAnyOf their ids) become one. */
+const operatorsFor = (col: LooseColumn): readonly FilterOperator[] =>
+  dataTableFilterOperators(kindOf(col), { view: !col.options });
 
-const ALL_OPERATORS = [...new Set(Object.values(OPERATORS).flat()), "isAnyOf", "isNoneOf"] as FilterOperator[];
+const FILTER_KINDS: FilterKind[] = ["text", "number", "date", "enum", "tags", "boolean"];
+const ALL_OPERATORS = [...new Set(FILTER_KINDS.flatMap((kind) => dataTableFilterOperators(kind, { view: true })))];
 
 const FILTER_SCHEMA = {
   type: "object",
@@ -140,7 +147,7 @@ const filterRows = (rows: DataTableRow[], filters: Omit<Filter, "id">[]) =>
   filters.length === 0
     ? rows
     : rows.filter((row) =>
-        filters.every((filter) => matches({ ...filter, id: "" } as Filter, row.values[filter.column] as Parameters<typeof matches>[1])),
+        filters.every((filter) => matchesDataTableFilter(filter, row.values[filter.column] as Parameters<typeof matchesDataTableFilter>[1])),
       );
 
 /** The rows a set of filters and a search leave. */
@@ -218,7 +225,7 @@ export function filterProblems(filters: Omit<Filter, "id">[]) {
     else if (!operatorsFor(col).includes(filter.operator)) problems.push(`${filter.column} does not take ${filter.operator}; it takes ${operatorsFor(col).join(", ")}.`);
     else if (filter.operator === "between" && !(Array.isArray(filter.value) && filter.value.length === 2)) problems.push(`${filter.column} between needs a [low, high] list.`);
     else if (["isAnyOf", "isNoneOf", "hasAnyOf", "hasAllOf", "hasNoneOf"].includes(filter.operator) && !Array.isArray(filter.value)) problems.push(`${filter.column} ${filter.operator} needs a list.`);
-    else if (!VALUELESS.has(filter.operator) && (filter.value == null || filter.value === "")) problems.push(`${filter.column} ${filter.operator} needs a value.`);
+    else if (!isValuelessOperator(filter.operator) && (filter.value == null || filter.value === "")) problems.push(`${filter.column} ${filter.operator} needs a value.`);
   }
   return problems;
 }

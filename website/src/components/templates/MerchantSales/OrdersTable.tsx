@@ -13,12 +13,11 @@
 
 import { memo, useEffect, useMemo, useState, type RefObject } from "react";
 import { Badge } from "rift-ds/components/Badge/Badge";
-import { DataTable, type DataTableColumn, type DataTableRow } from "rift-ds/components/DataTable/DataTable";
+import { DataTable, useDataTable, type DataTableColumn, type DataTableRow } from "rift-ds/components/DataTable/DataTable";
 import { TableToolbar } from "rift-ds/components/TableToolbar/TableToolbar";
 import { COLUMN_KEYS, LEDGER_COLUMNS, ledgerRows } from "@/data/order-ledger";
 import { MERCHANT_OPENING_FILTER, MERCHANT_OPENING_SORT, MERCHANT_SHOWN_COLUMNS } from "@/data/merchant-sales";
 import { askOrderLedger } from "@/lib/order-ledger-command";
-import { useTableContext } from "../../../../../src/components/DataTable/tableContext";
 import type { TableBridge } from "./MerchantChat";
 import type { PageView } from "./chatFocus";
 import { ORDER_ACTIONS, withEdit, type OrderActionId, type OrderEdits } from "@/lib/order-actions";
@@ -56,7 +55,7 @@ const narrowed = (view: TableBridge["view"]) =>
 
 /* Keeps the chat's hold on the table current, and tells it how far the table is narrowed. It renders nothing, and sits in the toolbar slot because that is inside the table's context. */
 function TableBridgeSeat({ bridge: bridgeRef, onPageView }: { bridge: RefObject<TableBridge | null>; onPageView: (view: PageView) => void }) {
-  const table = useTableContext();
+  const table = useDataTable();
   useEffect(() => {
     bridgeRef.current = table;
   });

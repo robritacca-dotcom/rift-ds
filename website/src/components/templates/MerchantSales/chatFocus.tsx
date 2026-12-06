@@ -21,7 +21,7 @@ import { DocumentChip } from "rift-ds/components/DocumentChip/DocumentChip";
 import type { ChatSelection } from "rift-ds/chat";
 import { LEDGER_COLUMNS } from "@/data/order-ledger";
 import { MERCHANT_KPIS } from "@/data/merchant-sales";
-import type { TableContextValue } from "../../../../../src/components/DataTable/tableContext";
+import type { DataTableHandle } from "rift-ds/components/DataTable/DataTable";
 import styles from "./MerchantSales.module.css";
 
 export type ChatFocus =
@@ -82,7 +82,7 @@ export function ChatFocusProvider({
   bridge,
   children,
 }: {
-  bridge: React.RefObject<Pick<TableContextValue, "setSelectedIds"> | null>;
+  bridge: React.RefObject<Pick<DataTableHandle, "setSelectedIds"> | null>;
   children: React.ReactNode;
 }) {
   const focusRef = React.useRef<ChatFocus | null>(null);

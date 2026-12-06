@@ -6,8 +6,8 @@
  */
 
 import { COLUMN_KEYS } from "@/data/order-ledger";
-import { VALUELESS, type Filter } from "../../../src/components/DataTable/filterModel";
-import type { TableView } from "../../../src/components/DataTable/views";
+import type { DataTableFilter as Filter, DataTableView as TableView } from "rift-ds/components/DataTable/DataTable";
+import { isValuelessOperator } from "rift-ds/components/DataTable/filters";
 
 /** A change to the table. For each field, null leaves it as it is and a value replaces it whole. */
 export type LedgerViewChange = {
@@ -24,7 +24,7 @@ export type LedgerViewChange = {
 export function nextView(current: TableView, view: LedgerViewChange): TableView {
   const next: TableView = { ...current, version: 1 };
   if (view.search !== null) next.search = view.search;
-  if (view.filters) next.filters = view.filters.map((filter, index) => ({ ...filter, id: `${filter.column}-${index + 1}`, value: VALUELESS.has(filter.operator) ? undefined : filter.value }));
+  if (view.filters) next.filters = view.filters.map((filter, index) => ({ ...filter, id: `${filter.column}-${index + 1}`, value: isValuelessOperator(filter.operator) ? undefined : filter.value }));
   if (view.sorts) next.sorts = view.sorts;
   if (view.visibleColumns) {
     next.hiddenColumns = COLUMN_KEYS.filter((key) => !view.visibleColumns!.includes(key));

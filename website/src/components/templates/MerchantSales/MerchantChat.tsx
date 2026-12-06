@@ -36,8 +36,7 @@ import { Icon } from "rift-ds/components/Icon/Icon";
 import { ToastProvider, useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS, MOTION_TABLE_COMMAND_SKELETON_MS } from "rift-ds/tokens/motion";
 import { nextView, type LedgerViewChange } from "@/lib/order-ledger-view";
-import type { TableContextValue } from "../../../../../src/components/DataTable/tableContext";
-import type { TableView } from "../../../../../src/components/DataTable/views";
+import type { DataTableHandle, DataTableView as TableView } from "rift-ds/components/DataTable/DataTable";
 import { ChatFocusProvider, SentFocusChip, flashRows, focusForRequest, focusLabel, useFocusStarters, namedOrders, useChatFocus } from "./chatFocus";
 import { useOrderEdits } from "./orderEdits";
 import { ORDER_ACTIONS, readoutFor, theseOrders, undoReadoutFor, type ActionPlan, type ActionReadout } from "@/lib/order-actions";
@@ -50,7 +49,8 @@ const MAX_CONFIRMED_IDS = 500;
 const MAX_LOGGED = 10;
 
 /** What the chat needs of the table: set by OrdersTable's bridge while it is mounted. */
-export type TableBridge = Pick<TableContextValue, "view" | "applyView" | "setCommandLanding" | "matchingIds" | "matchingCount" | "setSelectedIds">;
+/* The orders table as the chat steers it: DataTable's public handle, the reach a consumer's own assistant gets. */
+export type TableBridge = DataTableHandle;
 type BridgeRef = React.RefObject<TableBridge | null>;
 
 /* A change is undone from its receipt or its toast, so the two share the record. */
@@ -74,9 +74,9 @@ const subscribeDock = (onChange: () => void) => {
 const readDocked = () => window.matchMedia(DOCK_QUERY).matches;
 
 function applyToTable(table: TableBridge, view: TableView) {
-  table.setCommandLanding(true);
+  table.setPending(true);
   table.applyView(view);
-  setTimeout(() => table.setCommandLanding(false), MOTION_TABLE_COMMAND_SKELETON_MS);
+  setTimeout(() => table.setPending(false), MOTION_TABLE_COMMAND_SKELETON_MS);
 }
 
 const useDocked = () => React.useSyncExternalStore(subscribeDock, readDocked, () => false);

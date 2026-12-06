@@ -14,7 +14,7 @@ import { guardrails } from '../chat/guardrails';
 import { LEDGER_TODAY, ROW_COUNT } from '@/data/order-ledger';
 import { LEDGER_COLUMNS_TEXT, LEDGER_TOOLS, VIEW_SCHEMA, columnValues, describeQuery, matchingRows, queryData, viewProblems, type ColumnValuesInput, type QueryInput } from '@/lib/order-ledger-tools';
 import { nextView, type LedgerViewChange } from '@/lib/order-ledger-view';
-import type { TableView } from '../../../../../src/components/DataTable/views';
+import type { DataTableView as TableView } from 'rift-ds/components/DataTable/DataTable';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

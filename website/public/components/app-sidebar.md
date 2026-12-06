@@ -1,6 +1,6 @@
 # App sidebar
 
-Collapsible navigation rail whose sub-items open in a side panel beside it or an accordion beneath their row, with category headings and a profile section.
+Collapsible navigation rail with optional top tabs that swap the whole nav; sub-items open in a side panel beside it or an accordion beneath their row.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.46.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 

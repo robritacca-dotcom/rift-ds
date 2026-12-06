@@ -592,7 +592,7 @@ export default function AppSidebarPage() {
       <section className={styles.section}>
         <SectionTitle title="Tabs" />
         <p className={styles.sectionBody}>
-          When a product has parts with a nav of their own, such as banking, payroll and books, tabs at the top of the rail switch between them. Each tab carries its own sections, and the rail&apos;s sections follow every tab&apos;s as the shared ones. Picking a tab slides the new nav in from the side of the tab you picked, and onTabChange reports that direction so the page can follow. The selected tab wears its icon, the strip takes the rail&apos;s density, and on the collapsed rail it becomes one circle that steps through the tabs.
+          When a product has parts with a nav of their own, such as banking, payroll and books, tabs at the top of the rail switch between them. Each tab carries its own sections, and the rail&apos;s sections follow every tab&apos;s as the shared ones. Picking a tab slides the new nav in from the side of the tab you picked, and onTabChange reports that direction so the page can follow. The selected tab wears its icon unless the labels need the room, the strip takes the rail&apos;s density, and on the collapsed rail it becomes one circle that steps through the tabs.
         </p>
         <TabsDemo />
       </section>

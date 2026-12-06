@@ -677,8 +677,9 @@ export default function ChatView({
           logoText: title,
           profile: { name: "Jordan Reyes", meta: "jordan@acme.example" },
           /* The templates' Layout row, in the product's own rail: the
-             shell mode and the density in one side panel, so the chrome is
-             set from inside it, in step with the inspector's levers. */
+             shell mode and the density in one side panel (a chat has no
+             content width), so the chrome is set from inside it, in step
+             with the inspector's levers. */
           sections: [
             {
               category: "Appearance",

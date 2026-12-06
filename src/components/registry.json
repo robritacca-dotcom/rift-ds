@@ -206,7 +206,7 @@
       "name": "AppSidebar",
       "label": "App sidebar",
       "slug": "app-sidebar",
-      "description": "Collapsible navigation rail whose sub-items open in a side panel beside it or an accordion beneath their row, with category headings and a profile section.",
+      "description": "Collapsible navigation rail with optional top tabs that swap the whole nav; sub-items open in a side panel beside it or an accordion beneath their row.",
       "category": "layout",
       "client": true,
       "keys": { "by": "component", "note": "In its drawer form (below the mobile breakpoint, or when its host asks) the rail is a modal drawer: opening moves focus inside, Tab stays inside, and Escape closes it." },

@@ -1527,7 +1527,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "App sidebar",
     "slug": "app-sidebar",
     "category": "layout",
-    "description": "Collapsible navigation rail whose sub-items open in a side panel beside it or an accordion beneath their row, with category headings and a profile section.",
+    "description": "Collapsible navigation rail with optional top tabs that swap the whole nav; sub-items open in a side panel beside it or an accordion beneath their row.",
     "client": true,
     "importPath": "rift-ds/components/AppSidebar/AppSidebar",
     "barrel": "main",

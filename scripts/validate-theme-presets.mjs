@@ -65,7 +65,7 @@
  *      (the shipped token files and Smoke). An example theme runs the same
  *      checks, and what it misses is printed as a report, never a failure:
  *      it ships and can be picked, and its contrast is not guaranteed
- *      (the themes pages say so). Pins are for core themes only, so a pin
+ *      (the get-started guide says so). Pins are for core themes only, so a pin
  *      naming an example theme fails. Every other check (a, b, d, e, and a
  *      pairing token that resolves to no colour) holds every theme.
  *      `node scripts/validate-theme-presets.mjs --examples` prints the

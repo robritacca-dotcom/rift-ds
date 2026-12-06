@@ -144,6 +144,17 @@ const bases = (b: Record<string, string>): AdvancedColorState => ({
   bases: b,
 });
 
+/** The core themes: the base look and Smoke, the two whose contrast is
+    guaranteed. Every other preset is an example: it ships and can be
+    picked like any theme, but its contrast is not guaranteed. This is the
+    one home of the split; the token values (`tier`), the get-started
+    guide and the agent starter read it from here. The themes pages and
+    the theme menus never mark it. */
+export const CORE_THEME_IDS: readonly string[] = [BASE_THEME_ID, "mono"];
+export type ThemeTier = "core" | "example";
+export const themeTier = (id: string): ThemeTier =>
+  CORE_THEME_IDS.includes(id) ? "core" : "example";
+
 export const THEME_PRESETS: Record<string, ThemePreset> = {
   warm: {
     label: "Ember",

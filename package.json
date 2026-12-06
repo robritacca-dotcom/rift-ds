@@ -75,6 +75,7 @@
     "./components/Widget/WidgetDisclosure": null,
     "./components/DescriptionList/DescriptionListCopy": null,
     "./components/Chart/ActiveReporter": null,
+    "./components/GanttChart/GanttTodayRule": null,
     "./components/Chart/ChartSkeleton": null
   },
   "scripts": {

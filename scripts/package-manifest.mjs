@@ -177,6 +177,7 @@ export const INTERNAL_PARTS = [
   { file: 'Widget/WidgetDisclosure', reason: "Widget's disclosure toggle; Widget is the public surface" },
   { file: 'DescriptionList/DescriptionListCopy', reason: "the copy button a DescriptionList row carries, the client island of a server component; DescriptionList is the public surface" },
   { file: 'Chart/ActiveReporter', reason: "reports the active point from inside each cartesian chart's tooltip content; the charts are the public surface, through onActiveChange and the ChartActiveHandler type" },
+  { file: 'GanttChart/GanttTodayRule', reason: "GanttChart's today rule when no day is pinned, the client island that reads the device's date after hydration; GanttChart is the public surface" },
   { file: 'Chart/ChartSkeleton', reason: "the placeholder each recharts chart draws in its body until its marks exist; the charts are the public surface, through loading and loadingLabel" },
 ];
 

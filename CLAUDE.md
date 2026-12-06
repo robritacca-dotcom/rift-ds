@@ -56,7 +56,7 @@ Notes an agent needs while editing them:
 - **Generated files are never hand-edited.** Edit the source and rebuild; `scripts/validate-generated-files.mjs` rebuilds every generated surface whose generator exports `surface()` (`UNCHECKED` there names the rest and what holds each) and fails on a stale file or an orphan; run alone it also fails a hand edit, and in CI the drift guard does.
 - **Release log**: one entry per published npm version, written by the `release` skill at publish time and never otherwise.
 - **Page summaries**: a new static page needs a summary and a starters pool, or must be chromeless; component pages derive theirs.
-- **Theme presets**: `presetOverrides` in `presets.ts` is the one composer the stylesheets and the playground export are written from; every preset sets every lever and passes the contrast gate.
+- **Theme presets**: `presetOverrides` in `presets.ts` is the one composer the stylesheets and the playground export are written from; every preset sets every lever, and the core themes (`CORE_THEME_IDS`: Tide and Smoke) pass the contrast gate; the others are example themes, whose contrast is reported rather than gated and which the get-started guide says are not guaranteed.
 - **Ambient background**: the site's config for the library's `ShaderField`; tune it with `?tune=1` in dev. `BlurBackground` mounts once, in the root layout.
 - **Site backgrounds**: one row per pick the header's background menu offers, painted on every page and kept in localStorage like the theme pick; a row names a library `ShaderScene` and its tuning for each band, the row with no scene is the field, and the row marked `off` paints nothing. The accessor's doc block owns the tuning rationale.
 - **Figma frames**: the only Figma check, and advisory by the owner's rule: Figma work is never allowed to hold back a ship, so no check that reads the kit or its map may fail a step.
@@ -154,7 +154,7 @@ npm run graph           # regenerate the /graph data; `-- tree <name>` / `-- who
 
 Manual, following the `release` skill. The `Release` workflow (`.github/workflows/release.yml`, dry-run by default) builds `dist/`, runs `scripts/smoke-consumer.mjs`, then publishes **from `dist/`** with provenance. The root package.json stays `private` forever.
 - **The version lives in three places that move together**: `PACKAGE_VERSION` in `scripts/package-manifest.mjs` (authoritative), the root package.json's `version`, and `package-lock.json` (refresh with `npm install --package-lock-only`). `validate-package-exports.mjs` fails when they disagree.
-- **A published version can never be reused**, even after unpublishing.
+- **A published version can never be reused**, even after unpublishing. `scripts/validate-release-state.mjs` refuses a release that would, or that skips a version, or that leaves the last one untagged or unlogged; the `release` skill and `release.yml` run it, and CI and `verify` never do.
 - **The registry lags the workflow by minutes**: a 404 right after a green publish is propagation; never re-run on it.
 - **Auth is Trusted Publishing (OIDC)**, keyed to the workflow **filename**: renaming `release.yml` breaks publishing, and `permissions: id-token: write` is load-bearing. A dry run never authenticates.
 

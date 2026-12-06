@@ -57,7 +57,7 @@
           "type": "string",
           "typeKind": "primitive",
           "required": false,
-          "description": "Pins the today rule to a given day (YYYY-MM-DD) instead of the render-time clock, so a statically built page and its hydrating client can never disagree about where the rule sits. The chart renders on the server and reads the clock only to draw the rule, so on a page a framework prerenders and checks for a clock read (Next's `cacheComponents`), pass this or set `showToday={false}`, or the build fails."
+          "description": "Pins the today rule to a given day (YYYY-MM-DD), drawn with the rest of the chart on the server. Without it the rule shows the device's date, read in the browser once the page is interactive, so a prerendered page never reads the clock and the rule appears after hydration."
         },
         {
           "name": "showGrid",
@@ -200,7 +200,7 @@
     "by": "none"
   },
   "size": {
-    "gzip": 2504
+    "gzip": 2697
   },
   "alternatives": [
     {

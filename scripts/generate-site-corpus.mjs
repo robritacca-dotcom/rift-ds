@@ -448,6 +448,10 @@ const INLINE_VALUES = new Map(Object.entries({
     themeSource.THEME_SELECTOR_ORDER.filter((id) => id !== themeBrand.BASE_THEME_ID)
       .map((id) => themeSource.THEME_PRESETS[id].label)
       .join(', '),
+  'CORE_THEME_IDS.filter((id) => id !== BASE_THEME_ID).map((id) => THEME_PRESETS[id].label).join(" and ")': () =>
+    themeSource.CORE_THEME_IDS.filter((id) => id !== themeBrand.BASE_THEME_ID)
+      .map((id) => themeSource.THEME_PRESETS[id].label)
+      .join(' and '),
   BEHAVIOUR_MODULE_COUNT: () => a11yCoverage().behaviourModules,
   // The keyboard contract's classes, counted as /foundations/accessibility counts them.
   inContract: () =>

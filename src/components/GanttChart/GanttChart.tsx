@@ -2,6 +2,7 @@ import React from 'react';
 import { DEFAULT_LOCALE } from '../../behaviors/locale';
 import '../Chart/Chart.css';
 import { Skeleton } from '../Skeleton/Skeleton';
+import { GanttTodayRule } from './GanttTodayRule';
 import './GanttChart.css';
 import '../../behaviors/visually-hidden.css';
 
@@ -61,7 +62,7 @@ type GanttChartOwnProps = {
   range?: { start: string; end: string };
   /** Draws the vertical today rule when today falls inside the range. */
   showToday?: boolean;
-  /** Pins the today rule to a given day (YYYY-MM-DD) instead of the render-time clock, so a statically built page and its hydrating client can never disagree about where the rule sits. The chart renders on the server and reads the clock only to draw the rule, so on a page a framework prerenders and checks for a clock read (Next's `cacheComponents`), pass this or set `showToday={false}`, or the build fails. */
+  /** Pins the today rule to a given day (YYYY-MM-DD), drawn with the rest of the chart on the server. Without it the rule shows the device's date, read in the browser once the page is interactive, so a prerendered page never reads the clock and the rule appears after hydration. */
   today?: string;
   /** Draws the faint vertical gridline at each month boundary behind the bars. */
   showGrid?: boolean;
@@ -245,14 +246,13 @@ export const GanttChart = React.forwardRef<HTMLDivElement, GanttChartProps>(
       }
     }
 
-    // The clock is read only when the rule is drawn, so showToday={false}
-    // prerenders under a framework that refuses a render-time clock.
-    const now = !showToday ? null : today ? parseDay(today) : new Date();
-    const todayStart = now && isValidDay(now)
-      ? new Date(now.getFullYear(), now.getMonth(), now.getDate())
-      : null;
-    const todayPercent = drawable && todayStart ? percentOf(todayStart) : -1;
+    // A pinned `today` places the rule here, on the server. Without one the
+    // rule is GanttTodayRule's: it reads the device's date in the browser
+    // only, so no render reads the clock and every prerender is stable.
+    const pinned = showToday && today ? parseDay(today) : null;
+    const todayPercent = drawable && pinned && isValidDay(pinned) ? percentOf(pinned) : -1;
     const todayVisible = showToday && drawable && todayPercent >= 0 && todayPercent <= 100;
+    const deviceRule = showToday && drawable && !today && rangeStart !== null;
 
     const blocks = buildBlocks(items, milestones);
 
@@ -363,6 +363,14 @@ export const GanttChart = React.forwardRef<HTMLDivElement, GanttChartProps>(
           <span className={`${baseClass}__today`} style={{ left: `${todayPercent}%` }}>
             <span className={`${baseClass}__today-label`}>{todayLabel}</span>
           </span>
+        )}
+        {deviceRule && (
+          <GanttTodayRule
+            rangeStart={(rangeStart as Date).getTime()}
+            totalDays={totalDays}
+            baseClass={baseClass}
+            label={todayLabel}
+          />
         )}
       </div>
     );

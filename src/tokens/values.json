@@ -4,6 +4,7 @@
   "themes": {
     "tide": {
       "label": "Tide",
+      "tier": "core",
       "light": {
         "--border-025": "1px",
         "--border-050": "2px",
@@ -708,6 +709,7 @@
     },
     "mono": {
       "label": "Smoke",
+      "tier": "core",
       "light": {
         "--border-025": "1px",
         "--border-050": "2px",
@@ -1412,6 +1414,7 @@
     },
     "coral": {
       "label": "Getaway",
+      "tier": "example",
       "light": {
         "--border-025": "1px",
         "--border-050": "2px",
@@ -2116,6 +2119,7 @@
     },
     "warm": {
       "label": "Ember",
+      "tier": "example",
       "light": {
         "--border-025": "1px",
         "--border-050": "2px",
@@ -2820,6 +2824,7 @@
     },
     "plum": {
       "label": "Signal",
+      "tier": "example",
       "light": {
         "--border-025": "1px",
         "--border-050": "2px",
@@ -3524,6 +3529,7 @@
     },
     "gold": {
       "label": "Volt",
+      "tier": "example",
       "light": {
         "--border-025": "1px",
         "--border-050": "2px",
@@ -4222,6 +4228,7 @@
     },
     "marquee": {
       "label": "Marquee",
+      "tier": "example",
       "light": {
         "--border-025": "1px",
         "--border-050": "2px",
@@ -4920,6 +4927,7 @@
     },
     "zest": {
       "label": "Zest",
+      "tier": "example",
       "light": {
         "--border-025": "1px",
         "--border-050": "2px",
@@ -5624,6 +5632,7 @@
     },
     "forest": {
       "label": "Forest",
+      "tier": "example",
       "light": {
         "--border-025": "1px",
         "--border-050": "2px",
@@ -6328,6 +6337,7 @@
     },
     "terminal": {
       "label": "Terminal",
+      "tier": "example",
       "light": {
         "--border-025": "1px",
         "--border-050": "2px",
@@ -7026,6 +7036,7 @@
     },
     "contrast": {
       "label": "Blueprint",
+      "tier": "example",
       "light": {
         "--border-025": "1px",
         "--border-050": "2px",
@@ -7730,6 +7741,7 @@
     },
     "violet": {
       "label": "Velvet",
+      "tier": "example",
       "light": {
         "--border-025": "1px",
         "--border-050": "2px",
@@ -8434,6 +8446,7 @@
     },
     "pink": {
       "label": "Bubblegum",
+      "tier": "example",
       "light": {
         "--border-025": "1px",
         "--border-050": "2px",

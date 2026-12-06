@@ -679,8 +679,8 @@ If the project already has screens, ${restyleInstruction(pkg, "them", "this them
  * into an AGENTS.md the project already has, the theme section follows the
  * starter's Setup, and the stylesheet closes the file so the instructions
  * read first. Every section of the starter is carried unchanged, but for
- * one step: where the starter says to pick a shipped theme, a themed file
- * says to use this one.
+ * its theme-choice steps (THEME_CHOICE_STEPS): where the starter says to
+ * pick or ask for a shipped theme, a themed file says to use this one.
  */
 export { FONT_HOOKS };
 
@@ -688,8 +688,39 @@ export { FONT_HOOKS };
     writes it (scripts/validate-theme-export.mjs fails if the starter stops
     carrying a line this matches). */
 export const PICK_THEME_STEP = /^1\. \*\*Pick a shipped theme\.\*\*.*$/m;
-const useThemeStep = (name: string) =>
-  `1. **Use this project's theme.** The ${name} theme below is the look, so do not pick a shipped one: import no preset stylesheet and set no \`data-brand\`. Apply it as its section says before the first screen.`;
+/** The Set up step that asks the person which shipped theme to wear. */
+export const ASK_THEME_STEP = /^(\d+)\. \*\*The theme\.\*\* Ask the person once which shipped theme.*$/m;
+
+/** Every step of the starter that has the reader choose a shipped theme,
+    each with what a themed file says in its place. A project holding a
+    themed file has made that choice, so a step left as written would
+    contradict its theme section. scripts/validate-theme-export.mjs fails
+    when the starter carries a numbered step about a shipped theme and
+    `data-brand` that no pattern here matches, so a new one cannot slip
+    through unrewritten. */
+export const THEME_CHOICE_STEPS: ReadonlyArray<{
+  pattern: RegExp;
+  rewrite: (name: string, number: string) => string;
+}> = [
+  {
+    pattern: PICK_THEME_STEP,
+    rewrite: (name) =>
+      `1. **Use this project's theme.** The ${name} theme below is the look, so do not pick a shipped one: import no preset stylesheet and set no \`data-brand\`. Apply it as its section says before the first screen.`,
+  },
+  {
+    pattern: ASK_THEME_STEP,
+    rewrite: (name, number) =>
+      `${number}. **The theme.** This project's theme is ${name}, in its section below, so do not ask the person to pick a shipped one: import no preset stylesheet, set no \`data-brand\`, and apply it as that section says.`,
+  },
+];
+
+/** A starter section with its theme-choice steps rewritten for `name`. */
+export const rewriteThemeChoice = (text: string, name: string) =>
+  THEME_CHOICE_STEPS.reduce(
+    (out, { pattern, rewrite }) =>
+      out.replace(pattern, (_line, number: string | undefined) => rewrite(name, number ?? "1")),
+    text
+  );
 
 export function buildThemedAgentsMd(
   preset: ThemePreset,
@@ -700,12 +731,12 @@ export function buildThemedAgentsMd(
   const text = starter.replace(/\r\n/g, "\n").trimEnd();
   const [opening, ...rest] = text.split("\n## ");
   const pristine = buildThemeBlocks(preset).pristine;
-  /* The starter's first choice is a shipped theme. A project holding this
-     file has made that choice already, so the step says so instead: left
-     as written it would contradict the theme section two headings on. */
+  /* The starter has the reader choose a shipped theme. A project holding
+     this file has made that choice already, so those steps say so instead:
+     left as written they would contradict the theme section. */
   const sections = rest.map((section) => {
     const text = `## ${section}`.trimEnd();
-    return pristine ? text : text.replace(PICK_THEME_STEP, useThemeStep(name));
+    return pristine ? text : rewriteThemeChoice(text, name);
   });
   const setup = sections.findIndex((section) => section.startsWith("## Setup"));
   const theme = themedSection(preset, context).trimEnd();

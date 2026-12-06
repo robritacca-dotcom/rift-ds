@@ -30,13 +30,17 @@
     },
     "theme": {
       "type": "object",
-      "required": ["label", "light", "dark"],
+      "required": ["label", "tier", "light", "dark"],
       "additionalProperties": false,
       "properties": {
         "label": {
           "type": "string",
           "minLength": 1,
           "description": "The theme's display name, as a theme menu shows it. It can differ from the id, which is the preset's data-brand value and stylesheet name."
+        },
+        "tier": {
+          "enum": ["core", "example"],
+          "description": "Whether the theme's contrast is guaranteed: core themes are held to WCAG AA; example themes ship and can be picked, but their contrast is not guaranteed."
         },
         "light": {
           "$ref": "#/$defs/valueMap",

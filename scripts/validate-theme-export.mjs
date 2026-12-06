@@ -30,7 +30,13 @@
  *      button downloads carries the live starter (website/public/AGENTS.md)
  *      word for word, opening paragraph and every section, places its
  *      theme section after the starter's Setup, and ends with exactly the
- *      exported CSS; its theme section joins the prose check in 4.
+ *      exported CSS; its theme section joins the prose check in 4. The one
+ *      sanctioned difference is the starter's theme-choice steps
+ *      (THEME_CHOICE_STEPS in the export module): every pattern there must
+ *      still match the starter, every numbered starter step that speaks of
+ *      a shipped theme and `data-brand` must be matched by one (so a new
+ *      choice step cannot ship unrewritten, as the Set up step once did),
+ *      and none may survive into a themed file.
  *   6. The colours the prose names. For every preset and two fixtures (an
  *      import that restates greys, a black action key), the action colour
  *      and its rest, hover and pressed fills named in THEME.md are the ones
@@ -166,8 +172,19 @@ const themeSectionOf = (md) => {
   return md.slice(start, end < 0 ? undefined : end);
 };
 const agentsSections = {};
-if (!themeExport.PICK_THEME_STEP.test(starter)) {
-  errors.push(`website/public/AGENTS.md no longer carries the "Pick a shipped theme" step PICK_THEME_STEP in ${exportPath} matches, so a themed export would keep the starter's theme step beside its own; move the pattern with the starter`);
+const choiceSteps = themeExport.THEME_CHOICE_STEPS;
+choiceSteps.forEach(({ pattern }) => {
+  if (!pattern.test(starter)) {
+    errors.push(`website/public/AGENTS.md no longer carries a step THEME_CHOICE_STEPS in ${exportPath} matches (${pattern}), so a themed export would keep the starter's theme step beside its own; move the pattern with the starter`);
+  }
+});
+/* A numbered step that has the reader choose a shipped theme names both;
+   each must be one the export rewrites. */
+for (const line of starter.split('\n')) {
+  if (/^\d+\. /.test(line) && /shipped theme/i.test(line) && /data-brand/.test(line)
+    && !choiceSteps.some(({ pattern }) => new RegExp(pattern.source).test(line))) {
+    errors.push(`website/public/AGENTS.md step "${line.slice(0, 60)}…" has the reader choose a shipped theme, but no THEME_CHOICE_STEPS pattern in ${exportPath} matches it, so a themed export would carry it unchanged; add a pattern and its rewrite`);
+  }
 }
 
 for (const [id, preset] of Object.entries(THEME_PRESETS)) {
@@ -177,15 +194,15 @@ for (const [id, preset] of Object.entries(THEME_PRESETS)) {
     errors.push(`preset "${id}": the themed AGENTS.md lost the starter's opening paragraph`);
   }
   const custom = themeExport.buildThemeCss(preset) !== themeExport.PRISTINE_CSS;
-  if (custom && /Pick a shipped theme/.test(md.split('\n## theme.css')[0].replace(themeSectionOf(md), ''))) {
-    errors.push(`preset "${id}": the themed AGENTS.md still tells the reader to pick a shipped theme, which its own theme section forbids`);
+  const outsideTheme = md.split('\n## theme.css')[0].replace(themeSectionOf(md), '');
+  if (custom && choiceSteps.some(({ pattern }) => pattern.test(outsideTheme))) {
+    errors.push(`preset "${id}": the themed AGENTS.md still tells the reader to choose a shipped theme, which its own theme section forbids`);
   }
+  const name = md.match(/^# .+, in the (.+) theme$/m)?.[1] ?? '';
   for (const starterSection of starterSections) {
-    // One step differs by design: "pick a shipped theme" becomes "use this
-    // project's theme" in a file that carries one.
-    const section = custom
-      ? starterSection.replace(themeExport.PICK_THEME_STEP, (step) => md.split('\n').find((line) => line.startsWith("1. **Use this project's theme.**")) ?? step)
-      : starterSection;
+    // The theme-choice steps differ by design: a file that carries a theme
+    // says to use it.
+    const section = custom ? themeExport.rewriteThemeChoice(starterSection, name) : starterSection;
     if (!md.includes(section)) {
       errors.push(`preset "${id}": the themed AGENTS.md does not carry the starter's "${section.split('\n')[0]}" section word for word`);
     }

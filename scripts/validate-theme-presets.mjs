@@ -59,6 +59,17 @@
  *      error text to 4.5:1 on the page and a card, MARK_PAIRINGS a
  *      focused field's border to 3:1, and FOCUS_RING_PAIRINGS the focus
  *      ring to 3:1 against the page, a card and a sidebar.
+ *
+ *      Core and example themes. The contrast checks (c, f and g's two
+ *      rules) gate only the core themes, CORE_THEME_IDS in presets.ts
+ *      (the shipped token files and Smoke). An example theme runs the same
+ *      checks, and what it misses is printed as a report, never a failure:
+ *      it ships and can be picked, and its contrast is not guaranteed
+ *      (the get-started guide says so). Pins are for core themes only, so a pin
+ *      naming an example theme fails. Every other check (a, b, d, e, and a
+ *      pairing token that resolves to no colour) holds every theme.
+ *      `node scripts/validate-theme-presets.mjs --examples` prints the
+ *      example themes' report in full.
  *   g. The status roles — each role's text holds 4.5:1 on its own fill,
  *      and the five roles stay apart: any two fills and any two borders
  *      differ by the ΔE floor in STATUS_MIN_DELTA (the block beside it
@@ -227,28 +238,10 @@ const PAIRINGS = [...BASE_PAIRINGS, ...LOGO_PAIRINGS];
     its authoritative record — pinning is deliberate acceptance, never a
     silent weakening of the gate. */
 const SANCTIONED_AA_GAPS = new Map([
-  // The focus ring, in the four theme cells whose action colour sits close
-  // to the surfaces in luminance. Found 2026-11-30 when FOCUS_RING_PAIRINGS
-  // was added, and pinned rather than fixed: clearing 3:1 means moving a
-  // preset's action colour or giving the ring a token of its own, and both
-  // are the owner's design decision. Until then a keyboard user of these
-  // four cells gets a ring that is hard to see.
-  // Marquee's light action colour is a yellow, close to the pale page in luminance.
-  ['marquee|light|--color-bg-page-primary|--color-action-primary-bg', '1.58'],
-  ['marquee|light|--color-bg-container-primary|--color-action-primary-bg', '1.77'],
-  ['marquee|light|--color-bg-app-shell|--color-action-primary-bg', '1.58'],
-  // Terminal's light action colour is a bright mint, close to the pale page in luminance.
-  ['terminal|light|--color-bg-page-primary|--color-action-primary-bg', '1.66'],
-  ['terminal|light|--color-bg-container-primary|--color-action-primary-bg', '1.88'],
-  ['terminal|light|--color-bg-app-shell|--color-action-primary-bg', '1.66'],
-  // Forest's dark action colour is a deep green, close to the near-black page.
-  ['forest|dark|--color-bg-page-primary|--color-action-primary-bg', '2.37'],
-  ['forest|dark|--color-bg-container-primary|--color-action-primary-bg', '2.28'],
-  ['forest|dark|--color-bg-app-shell|--color-action-primary-bg', '2.25'],
-  // Blueprint's (id contrast) dark action colour is a saturated blue, a hair under 3:1 on the near-black page.
-  ['contrast|dark|--color-bg-page-primary|--color-action-primary-bg', '2.98'],
-  ['contrast|dark|--color-bg-container-primary|--color-action-primary-bg', '2.85'],
-  ['contrast|dark|--color-bg-app-shell|--color-action-primary-bg', '2.82'],
+  // Core themes only (the shipped tokens and Smoke). An example theme's
+  // contrast is reported, not gated, so it is never pinned here. The
+  // focus-ring cells pinned here until 2026-12-06 were all example themes
+  // (Marquee and Terminal light, Forest and Blueprint dark).
 ]);
 
 /** f. The pixel inks on the dark page. PixelAvatar and the PromptSuggestions
@@ -263,10 +256,8 @@ const PIXEL_INK_BAND = { min: 3, max: 16 };
     their computed ratio like SANCTIONED_AA_GAPS, so a fix or a further
     slide fails until the pin moves. */
 const SANCTIONED_INK_GAPS = new Map([
-  // Plum's purple ramp is its brand ramp pulled dark, so the purple ink
-  // sits close to the page. Accepted 2026-11-13 so the band could ship
-  // without a colour change; retuning Plum's ink is a separate decision.
-  ['plum|--color-pixel-ink-6', '2.32'],
+  // Core themes only, like SANCTIONED_AA_GAPS. Signal's (plum) purple ink,
+  // pinned here until 2026-12-06, is an example theme's and is reported.
 ]);
 
 /** d. The levers a preset stores as a number. */
@@ -302,7 +293,13 @@ const REQUIRED_ACCENT_ROLES = [
 
 const errors = [];
 
-const { THEME_PRESETS, presetOverrides, DEFAULT_BRAND, THEME_TAGLINES, THEME_SELECTOR_ORDER, TEXT_TONES, LOGO_TONES, LOGO_END_TONES } = await loadThemeSource();
+const { THEME_PRESETS, presetOverrides, DEFAULT_BRAND, THEME_TAGLINES, THEME_SELECTOR_ORDER, TEXT_TONES, LOGO_TONES, LOGO_END_TONES, themeTier } = await loadThemeSource();
+
+/* Contrast misses in an example theme land here, not in errors: they are
+   reported, never gated. `shipped` is the base theme, which is core. */
+const exampleNotes = [];
+const isCore = (id) => id === 'shipped' || themeTier(id) === 'core';
+const contrastSink = (id) => (isCore(id) ? errors : exampleNotes);
 
 /** Resolve a custom property to a literal value: the preset's override
     map first, then the theme's semantic CSS (dark falls through to
@@ -373,11 +370,13 @@ const checkPairings = (id, theme, overrides, logoToned = false) => {
     if (!fill || !fg) continue;
     pairChecks += 1;
     const ratio = contrastRatio(fill, fg);
-    minRatio = Math.min(minRatio, ratio / min);
+    if (isCore(id)) minRatio = Math.min(minRatio, ratio / min);
     const key = `${id}|${theme}|${fillName}|${fgName}`;
     const pinned = SANCTIONED_AA_GAPS.get(key);
     if (ratio < min) {
-      if (pinned !== ratio.toFixed(2)) {
+      if (!isCore(id)) {
+        exampleNotes.push(`${label}: ${fgName} on ${fillName} is ${ratio.toFixed(2)}:1, below ${min}:1 (${usage})`);
+      } else if (pinned !== ratio.toFixed(2)) {
         errors.push(
           `${label}: ${fgName} on ${fillName} is ${ratio.toFixed(2)}:1, below ${min}:1 (${usage}; ` +
             `fill rgb(${fill.map(Math.round).join(', ')}), foreground rgb(${fg.map(Math.round).join(', ')})) — ` +
@@ -409,7 +408,9 @@ const checkPixelInks = (id, overrides) => {
     const key = `${id}|${ink}`;
     const pinned = SANCTIONED_INK_GAPS.get(key);
     const inBand = ratio >= PIXEL_INK_BAND.min && ratio <= PIXEL_INK_BAND.max;
-    if (!inBand && pinned !== ratio.toFixed(2)) {
+    if (!inBand && !isCore(id)) {
+      exampleNotes.push(`${label}: ${ink} is ${ratio.toFixed(2)}:1 on the page, outside the ${PIXEL_INK_BAND.min}:1 to ${PIXEL_INK_BAND.max}:1 band`);
+    } else if (!inBand && pinned !== ratio.toFixed(2)) {
       errors.push(
         `${label}: ${ink} is ${ratio.toFixed(2)}:1 on the page, outside the ${PIXEL_INK_BAND.min}:1 to ` +
           `${PIXEL_INK_BAND.max}:1 band the six inks share; move the ink to a step inside the band, ` +
@@ -486,7 +487,7 @@ const checkStatusRoles = (id, theme, overrides) => {
     statusChecks += 1;
     const ratio = contrastRatio(fills[role], text);
     if (ratio < 4.5) {
-      errors.push(`${label}: --color-status-${role}-text on --color-status-${role}-bg is ${ratio.toFixed(2)}:1, below 4.5:1 (a ${role} Badge or Alert's text on its own fill)`);
+      contrastSink(id).push(`${label}: --color-status-${role}-text on --color-status-${role}-bg is ${ratio.toFixed(2)}:1, below 4.5:1 (a ${role} Badge or Alert's text on its own fill)`);
     }
   }
   for (const [kind, set, part] of [['fill', fills, 'bg'], ['mark', borders, 'border']]) {
@@ -500,7 +501,7 @@ const checkStatusRoles = (id, theme, overrides) => {
         minStatusDelta[kind] = Math.min(minStatusDelta[kind], delta);
         if (process.env.STATUS_DEBUG) console.log(label, kind, a, b, delta.toFixed(1));
         if (delta < min) {
-          errors.push(
+          contrastSink(id).push(
             `${label}: --color-status-${a}-${part} and --color-status-${b}-${part} are ${delta.toFixed(1)} apart (ΔE), under the ${min} that keeps two status roles from reading as one ` +
               `(rgb(${set[a].map(Math.round).join(', ')}) and rgb(${set[b].map(Math.round).join(', ')})) — give one role a tone of its own in the preset's extraOverrides`
           );
@@ -589,6 +590,12 @@ for (const theme of ['light', 'dark']) {
   checkStatusRoles('shipped', theme, {});
 }
 checkPixelInks('shipped', {});
+for (const key of [...SANCTIONED_AA_GAPS.keys(), ...SANCTIONED_INK_GAPS.keys()]) {
+  const id = key.split('|')[0];
+  if (id in THEME_PRESETS && !isCore(id)) {
+    errors.push(`a pin names "${key}", an example theme: example themes are reported, never pinned; remove the pin`);
+  }
+}
 for (const key of SANCTIONED_INK_GAPS.keys()) {
   const [id, ink] = key.split('|');
   if ((id !== 'shipped' && !(id in THEME_PRESETS)) || !PIXEL_INKS.includes(ink)) {
@@ -641,6 +648,12 @@ for (const id of Object.keys(THEME_TAGLINES)) {
   }
 }
 
+const exampleIds = Object.keys(THEME_PRESETS).filter((id) => !isCore(id));
+if (process.argv.includes('--examples')) {
+  console.log(`Example themes (contrast not guaranteed), ${exampleNotes.length} misses:`);
+  for (const note of exampleNotes) console.log(`  - ${note}`);
+}
+
 finish(
   '✗ Theme preset validation failed — a preset does not deliver a complete data-brand theme:',
   errors,
@@ -649,5 +662,6 @@ finish(
     `and type-tier pairings hold contrast across ${cells} theme cells (${pairChecks} checks, ${SANCTIONED_AA_GAPS.size} pinned gaps, ` +
     `tightest at ${minRatio.toFixed(2)}× its minimum), the ${PIXEL_INKS.length} pixel inks sit in their dark-page band ` +
     `(${inkChecks} checks, ${SANCTIONED_INK_GAPS.size} pinned), the ${STATUS_ROLES.length} status roles hold their text and stay apart ` +
-    `(${statusChecks} checks, closest fills ${minStatusDelta.fill.toFixed(1)} and borders ${minStatusDelta.mark.toFixed(1)} ΔE), and every theme has its one-line description.`
+    `(${statusChecks} checks, closest fills ${minStatusDelta.fill.toFixed(1)} and borders ${minStatusDelta.mark.toFixed(1)} ΔE), and every theme has its one-line description. ` +
+    `Contrast gates the core themes; the ${exampleIds.length} example themes miss ${exampleNotes.length} contrast checks, reported, not gated (--examples lists them).`
 );

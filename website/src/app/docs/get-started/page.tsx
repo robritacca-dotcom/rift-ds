@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
-import { THEME_PRESETS, THEME_SELECTOR_ORDER } from "@/lib/theme/presets";
+import { CORE_THEME_IDS, THEME_PRESETS, THEME_SELECTOR_ORDER } from "@/lib/theme/presets";
 import { BASE_THEME_ID } from "@/lib/theme/brand";
 import styles from "./page.module.css";
 import FloatingAnchorNav from "@/components/FloatingAnchorNav/FloatingAnchorNav";
@@ -46,6 +46,7 @@ const PAGE_SECTIONS = [
   { id: "forms", label: "Forms" },
   { id: "chat-agent-ui", label: "Chat" },
   { id: "ambient-background", label: "Ambient background" },
+  { id: "support", label: "What's supported" },
   { id: "built-with", label: "Built with" },
 ];
 
@@ -727,6 +728,10 @@ export default function GetStartedPage() {
                   .map((id) => THEME_PRESETS[id].label)
                   .join(", ")}
                 . Each also loads alone from <code>tokens/presets/&lt;name&gt;.css</code>, and answers to its name in lowercase as the attribute, as well as to its id.
+                {" "}
+                {CORE_THEME_IDS.filter((id) => id !== BASE_THEME_ID).map((id) => THEME_PRESETS[id].label).join(" and ")}{" "}
+                and the base theme are core, and their contrast is guaranteed; the others are{" "}
+                <Link href="/foundations/themes" className={styles.inlineLink}>example themes</Link>, and theirs is not.
               </p>
               <CodeBlock code={PRESET_SNIPPET} language="tsx" showCopy />
               <p className={styles.sectionNote}>
@@ -856,6 +861,24 @@ export default function GetStartedPage() {
               </p>
               <CodeBlock code={SHADER_SNIPPET} language="tsx" showCopy />
             </div>
+          </section>
+
+          {/* What's supported */}
+          <section id="support" className={`${styles.section} animate-in animate-delay-4`}>
+            <SectionTitle title="What's supported" />
+            <p className={styles.sectionNote}>
+              <strong>Tested on every release:</strong> a Next.js App Router app on
+              create-next-app&rsquo;s defaults, and a Vite app, both on React 19 and
+              installed with npm.
+            </p>
+            <p className={styles.sectionNote}>
+              <strong>Should work, not tested:</strong> other React frameworks and
+              package managers.
+            </p>
+            <p className={styles.sectionNote}>
+              <strong>Yours to adapt:</strong> blocks and templates are starting code you
+              own and edit, and an example theme&rsquo;s contrast is not guaranteed.
+            </p>
           </section>
 
           {/* Built with */}

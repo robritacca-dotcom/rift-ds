@@ -236,19 +236,19 @@ export const Announcements: Story = {
     const sortButton = canvas.getByRole('button', { name: 'Customer' });
     await userEvent.click(sortButton);
     await expect(sortButton.closest('th')).toHaveAttribute('aria-sort', 'ascending');
-    await expect(live).toHaveTextContent('Sorted by Customer, ascending');
+    await waitFor(() => expect(live).toHaveTextContent('Sorted by Customer, ascending'));
     await expect(sortButton).toHaveFocus();
     await userEvent.click(sortButton);
     await userEvent.click(sortButton);
     await expect(sortButton.closest('th')).not.toHaveAttribute('aria-sort');
-    await expect(live).toHaveTextContent('Sort cleared');
+    await waitFor(() => expect(live).toHaveTextContent('Sort cleared'));
 
     // Each row is named by its row header, and so is its checkbox.
     await expect(canvas.getByRole('rowheader', { name: 'John Clarkson' })).toBeInTheDocument();
     await expect(canvas.getByRole('checkbox', { name: 'Select John Clarkson' })).toBeInTheDocument();
 
     await userEvent.click(canvas.getByRole('checkbox', { name: 'Select all rows on this page' }));
-    await expect(live).toHaveTextContent('4 selected');
+    await waitFor(() => expect(live).toHaveTextContent('4 selected'));
 
     await userEvent.click(canvas.getByRole('button', { name: 'Next page' }));
     await waitFor(() => expect(live).toHaveTextContent('Page 2 of 3, rows 5 to 8 of 10'));

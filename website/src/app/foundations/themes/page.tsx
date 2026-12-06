@@ -6,8 +6,10 @@ import { Button } from "rift-ds/components/Button/Button";
 import { IconButton } from "rift-ds/components/IconButton/IconButton";
 import { CodeBlock } from "rift-ds/components/CodeBlock/CodeBlock";
 import {
+  EXAMPLE_THEME_NOTE,
   THEME_PRESETS,
   themeSelectorTiles,
+  themeTier,
 } from "@/lib/theme/presets";
 import { SHIPPED_ACCENTS, motionSpeedPercent } from "@/lib/theme/theme-overrides";
 import { installScopedThemes, THEME_SCOPE_ATTRIBUTE } from "@/lib/theme/scoped-theme";
@@ -65,7 +67,8 @@ export default function ThemesPage() {
           background, and the chart palette. Apply one and this page rethemes around you,
           which is the honest preview. Your own brand takes the same
           path: the playground builds it live and copies out paste-ready
-          CSS.
+          CSS. Tide and Smoke are the core themes, and their contrast is
+          guaranteed; the rest are examples, and theirs is not.
         </p>
       </div>
 
@@ -125,6 +128,9 @@ export default function ThemesPage() {
                 <p className={styles.cardLevers}>
                   the raw token files, exactly as shipped
                 </p>
+              )}
+              {themeTier(tile.value) === "example" && (
+                <p className={styles.cardLevers}>{EXAMPLE_THEME_NOTE}</p>
               )}
 
               <div className={styles.cardActions}>

@@ -147,14 +147,15 @@ const bases = (b: Record<string, string>): AdvancedColorState => ({
 /** The core themes: the base look and Smoke, the two whose contrast is
     guaranteed. Every other preset is an example: it ships and can be
     picked like any theme, but its contrast is not guaranteed. This is the
-    one home of the split; the token values (`tier`), the theme menus and
+    one home of the split; the token values (`tier`), the themes pages and
     the agent starter read it from here. */
 export const CORE_THEME_IDS: readonly string[] = [BASE_THEME_ID, "mono"];
 export type ThemeTier = "core" | "example";
 export const themeTier = (id: string): ThemeTier =>
   CORE_THEME_IDS.includes(id) ? "core" : "example";
-/** The mark an example theme carries where it is picked. */
-export const EXAMPLE_THEME_MARK = "Not guaranteed";
+/** The note an example theme carries in the docs (the themes pages and the
+    agent starter). The site's theme menus stay unmarked. */
+export const EXAMPLE_THEME_NOTE = "Example theme: contrast not guaranteed.";
 
 export const THEME_PRESETS: Record<string, ThemePreset> = {
   warm: {
@@ -1388,10 +1389,7 @@ export function themeSelectorTiles(theme: "light" | "dark"): RichDropdownOption[
       swatchRadius: swatchRadius(p.radiusScale, p.pill),
       headingFont: headingStack(p.headingFontLabel, p.fontLabel),
       bodyFont: bodyStack(p.fontLabel),
-      description:
-        themeTier(value) === "example"
-          ? `${pairingLine(p.fontLabel, p.headingFontLabel)} · ${EXAMPLE_THEME_MARK}`
-          : pairingLine(p.fontLabel, p.headingFontLabel),
+      description: pairingLine(p.fontLabel, p.headingFontLabel),
     };
   });
 }

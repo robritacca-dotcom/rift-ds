@@ -23,7 +23,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "8px",
       "headingFont": "'Poppins', sans-serif",
       "bodyFont": "'DM Sans', sans-serif",
-      "description": "Poppins over DM Sans · Not guaranteed"
+      "description": "Poppins over DM Sans"
     },
     {
       "label": "Ember",
@@ -32,7 +32,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "999px",
       "headingFont": "'Lora', serif",
       "bodyFont": "'Source Sans 3', sans-serif",
-      "description": "Lora over Source Sans 3 · Not guaranteed"
+      "description": "Lora over Source Sans 3"
     },
     {
       "label": "Signal",
@@ -41,7 +41,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "2px",
       "headingFont": "'Bricolage Grotesque', sans-serif",
       "bodyFont": "'Figtree', sans-serif",
-      "description": "Bricolage Grotesque over Figtree · Not guaranteed"
+      "description": "Bricolage Grotesque over Figtree"
     },
     {
       "label": "Volt",
@@ -50,7 +50,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "2px",
       "headingFont": "'Space Grotesk', sans-serif",
       "bodyFont": "'Manrope', sans-serif",
-      "description": "Space Grotesk over Manrope · Not guaranteed"
+      "description": "Space Grotesk over Manrope"
     },
     {
       "label": "Marquee",
@@ -59,7 +59,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "2px",
       "headingFont": "'Anton', sans-serif",
       "bodyFont": "'Work Sans', sans-serif",
-      "description": "Anton over Work Sans · Not guaranteed"
+      "description": "Anton over Work Sans"
     },
     {
       "label": "Zest",
@@ -68,7 +68,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "999px",
       "headingFont": "'Inter Tight', sans-serif",
       "bodyFont": "'Inter', sans-serif",
-      "description": "Inter Tight over Inter · Not guaranteed"
+      "description": "Inter Tight over Inter"
     },
     {
       "label": "Forest",
@@ -77,7 +77,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "4px",
       "headingFont": "'Montserrat', sans-serif",
       "bodyFont": "'DM Sans', sans-serif",
-      "description": "Montserrat over DM Sans · Not guaranteed"
+      "description": "Montserrat over DM Sans"
     },
     {
       "label": "Terminal",
@@ -86,7 +86,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "0px",
       "headingFont": "'IBM Plex Mono', monospace",
       "bodyFont": "'IBM Plex Mono', monospace",
-      "description": "IBM Plex Mono · Not guaranteed"
+      "description": "IBM Plex Mono"
     },
     {
       "label": "Tide",
@@ -104,7 +104,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "5px",
       "headingFont": "'IBM Plex Sans', sans-serif",
       "bodyFont": "'IBM Plex Sans', sans-serif",
-      "description": "IBM Plex Sans · Not guaranteed"
+      "description": "IBM Plex Sans"
     },
     {
       "label": "Velvet",
@@ -113,7 +113,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "999px",
       "headingFont": "'Playfair Display', serif",
       "bodyFont": "'Plus Jakarta Sans', sans-serif",
-      "description": "Playfair Display over Plus Jakarta Sans · Not guaranteed"
+      "description": "Playfair Display over Plus Jakarta Sans"
     },
     {
       "label": "Bubblegum",
@@ -122,7 +122,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "999px",
       "headingFont": "'Fredoka', sans-serif",
       "bodyFont": "'Nunito', sans-serif",
-      "description": "Fredoka over Nunito · Not guaranteed"
+      "description": "Fredoka over Nunito"
     }
   ],
   "dark": [
@@ -142,7 +142,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "8px",
       "headingFont": "'Poppins', sans-serif",
       "bodyFont": "'DM Sans', sans-serif",
-      "description": "Poppins over DM Sans · Not guaranteed"
+      "description": "Poppins over DM Sans"
     },
     {
       "label": "Ember",
@@ -151,7 +151,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "999px",
       "headingFont": "'Lora', serif",
       "bodyFont": "'Source Sans 3', sans-serif",
-      "description": "Lora over Source Sans 3 · Not guaranteed"
+      "description": "Lora over Source Sans 3"
     },
     {
       "label": "Signal",
@@ -160,7 +160,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "2px",
       "headingFont": "'Bricolage Grotesque', sans-serif",
       "bodyFont": "'Figtree', sans-serif",
-      "description": "Bricolage Grotesque over Figtree · Not guaranteed"
+      "description": "Bricolage Grotesque over Figtree"
     },
     {
       "label": "Volt",
@@ -169,7 +169,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "2px",
       "headingFont": "'Space Grotesk', sans-serif",
       "bodyFont": "'Manrope', sans-serif",
-      "description": "Space Grotesk over Manrope · Not guaranteed"
+      "description": "Space Grotesk over Manrope"
     },
     {
       "label": "Marquee",
@@ -178,7 +178,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "2px",
       "headingFont": "'Anton', sans-serif",
       "bodyFont": "'Work Sans', sans-serif",
-      "description": "Anton over Work Sans · Not guaranteed"
+      "description": "Anton over Work Sans"
     },
     {
       "label": "Zest",
@@ -187,7 +187,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "999px",
       "headingFont": "'Inter Tight', sans-serif",
       "bodyFont": "'Inter', sans-serif",
-      "description": "Inter Tight over Inter · Not guaranteed"
+      "description": "Inter Tight over Inter"
     },
     {
       "label": "Forest",
@@ -196,7 +196,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "4px",
       "headingFont": "'Montserrat', sans-serif",
       "bodyFont": "'DM Sans', sans-serif",
-      "description": "Montserrat over DM Sans · Not guaranteed"
+      "description": "Montserrat over DM Sans"
     },
     {
       "label": "Terminal",
@@ -205,7 +205,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "0px",
       "headingFont": "'IBM Plex Mono', monospace",
       "bodyFont": "'IBM Plex Mono', monospace",
-      "description": "IBM Plex Mono · Not guaranteed"
+      "description": "IBM Plex Mono"
     },
     {
       "label": "Tide",
@@ -223,7 +223,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "5px",
       "headingFont": "'IBM Plex Sans', sans-serif",
       "bodyFont": "'IBM Plex Sans', sans-serif",
-      "description": "IBM Plex Sans · Not guaranteed"
+      "description": "IBM Plex Sans"
     },
     {
       "label": "Velvet",
@@ -232,7 +232,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "999px",
       "headingFont": "'Playfair Display', serif",
       "bodyFont": "'Plus Jakarta Sans', sans-serif",
-      "description": "Playfair Display over Plus Jakarta Sans · Not guaranteed"
+      "description": "Playfair Display over Plus Jakarta Sans"
     },
     {
       "label": "Bubblegum",
@@ -241,7 +241,7 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "swatchRadius": "999px",
       "headingFont": "'Fredoka', sans-serif",
       "bodyFont": "'Nunito', sans-serif",
-      "description": "Fredoka over Nunito · Not guaranteed"
+      "description": "Fredoka over Nunito"
     }
   ]
 };

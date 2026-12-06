@@ -22,7 +22,7 @@ import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
 import { installScopedThemes, THEME_SCOPE_ATTRIBUTE } from "@/lib/theme/scoped-theme";
 import { applyBrand, readBrand, SERVED_THEME_ID, subscribeBrand } from "@/lib/theme/brand";
 import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
-import { themeTagline } from "@/lib/theme/presets";
+import { EXAMPLE_THEME_NOTE, themeTagline, themeTier } from "@/lib/theme/presets";
 import { typeStyleColour } from "@/lib/theme/theme-overrides";
 import styles from "./specimen.module.css";
 import { ThemeBanner } from "../ThemeBanner";
@@ -238,6 +238,7 @@ export function ThemeSpecimen({ id, label }: ThemeSpecimenProps) {
               </div>
             </div>
             {tagline && <p className={styles.tagline}>{tagline}</p>}
+            {themeTier(id) === "example" && <p className={styles.tagline}>{EXAMPLE_THEME_NOTE}</p>}
           </header>
         <div className={styles.body}>
           {/* 01 Colour */}

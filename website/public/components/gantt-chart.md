@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.46.0. The same dat
 - Import: `import { GanttChart } from 'rift-ds';`
 - Deep import: `import { GanttChart } from 'rift-ds/components/GanttChart/GanttChart';`
 - Rendering: server-renderable (no 'use client')
-- Size: 2.5 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 2.7 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/gantt-chart
 - Schema: https://rift-ds.com/schema/components/gantt-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -24,7 +24,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.46.0. The same dat
 | milestones | `GanttChartMilestone[]` | no | `[]` | Point-in-time markers, each rendered as its own diamond row at the end of its group. |
 | range | `{ start: string; end: string; }` | no |  | Explicit timeline window (YYYY-MM-DD both ends). Without it the range fits the data. Either way the window snaps outward to whole months, so an explicit range starts on the first of its start month and runs to the end of its end month. |
 | showToday | `boolean` | no | `true` | Draws the vertical today rule when today falls inside the range. |
-| today | `string` | no |  | Pins the today rule to a given day (YYYY-MM-DD) instead of the render-time clock, so a statically built page and its hydrating client can never disagree about where the rule sits. The chart renders on the server and reads the clock only to draw the rule, so on a page a framework prerenders and checks for a clock read (Next's `cacheComponents`), pass this or set `showToday={false}`, or the build fails. |
+| today | `string` | no |  | Pins the today rule to a given day (YYYY-MM-DD), drawn with the rest of the chart on the server. Without it the rule shows the device's date, read in the browser once the page is interactive, so a prerendered page never reads the clock and the rule appears after hydration. |
 | showGrid | `boolean` | no | `true` | Draws the faint vertical gridline at each month boundary behind the bars. |
 | selectedId | `string` | no |  | Id of the highlighted item. Selection is controlled; pair it with `onItemClick`. |
 | onItemClick | `((item: GanttChartItem) => void)` | no |  | Called with the item when a bar is clicked. Bars render as buttons only when this is set; without it the chart is inert and renders from a Server Component. |

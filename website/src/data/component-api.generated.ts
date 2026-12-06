@@ -8014,7 +8014,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "rowActionsVisibility",
             "type": "\"hover\" | \"always\"",
             "required": false,
-            "description": "When the inline actions show: on row hover and focus (the default, and always on a touch screen), or always. The More button shows at rest either way, so the column never reads as empty.",
+            "description": "When the inline actions show: on row hover and focus (the default, and always on a touch screen), or always. The More button shows at rest either way, and a row with only inline actions shows them at rest, so the column never reads as empty.",
             "values": [
               "always",
               "hover"

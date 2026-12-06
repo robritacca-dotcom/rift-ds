@@ -513,6 +513,11 @@
   }
 }
 
+/* A row with no More button: its inline actions are all the column holds, so they show at rest. */
+.ds-data-table__grid--actions-hover .ds-data-table__inline-action--rest {
+  opacity: 1;
+}
+
 /* Grid mode: the active cell takes the focus ring, inset so the frame
    never clips it. */
 .ds-table [data-col]:focus-visible {

@@ -402,7 +402,9 @@ export const RowActions: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByRole('button', { name: 'Edit' })).toHaveLength(4);
+    // Each row's Edit is named with its row, so the four read apart.
+    await expect(canvas.getAllByRole('button', { name: /^Edit, / })).toHaveLength(4);
+    await expect(canvas.getByRole('button', { name: 'Edit, John Clarkson' })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole('button', { name: 'More actions for John Clarkson' }));
     await expect(await within(document.body).findByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');

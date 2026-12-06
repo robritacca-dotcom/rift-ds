@@ -350,6 +350,8 @@ export interface DataTableColumnLabels {
   actionsColumn: string;
   /** Accessible name of a row's More menu button, given the row's name. */
   moreActions: (rowName: string) => string;
+  /** Accessible name of a row's inline action button, given the action's label and the row's name, so each reads apart from the same action on other rows. Its tooltip stays the action's label. */
+  rowAction: (actionLabel: string, rowName: string) => string;
   /** Announced after a column moves, given its header, its new position and the column count. */
   movedColumn: (header: string, position: number, count: number) => string;
   /** Announced after a row moves, given its name, its new position and the row count. */
@@ -423,6 +425,7 @@ const DEFAULT_COLUMN_LABELS: DataTableColumnLabels = {
   toggleDetails: (rowName, expanded) => `${expanded ? 'Hide' : 'Show'} details for ${rowName}`,
   actionsColumn: 'Actions',
   moreActions: (rowName) => `More actions for ${rowName}`,
+  rowAction: (actionLabel, rowName) => `${actionLabel}, ${rowName}`,
   movedColumn: (header, position, count) => `${header} moved to column ${position} of ${count}`,
   movedRow: (rowName, position, count) => `${rowName} moved to row ${position} of ${count}`,
   pinnedColumn: (header, edge) => `${header} pinned to the ${edge}`,
@@ -905,7 +908,7 @@ type DataTableOwnProps<R extends DataTableRow = DataTableRow> = {
   onSizeChange?: (size: 'default' | 'compact') => void;
   /** The filters' words, merged over their English defaults. */
   filterLabels?: Partial<DataTableFilterLabels>;
-  /** When the inline actions show: on row hover and focus (the default, and always on a touch screen), or always. The More button shows at rest either way, so the column never reads as empty. */
+  /** When the inline actions show: on row hover and focus (the default, and always on a touch screen), or always. The More button shows at rest either way, and a row with only inline actions shows them at rest, so the column never reads as empty. */
   rowActionsVisibility?: 'hover' | 'always';
   /**
    * The BCP 47 locale the table formats and sorts in, such as `de-DE`: every
@@ -3598,11 +3601,17 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
                   .map((action) => (
                     <IconButton
                       key={action.id}
-                      className={`${baseClass}__inline-action`}
+                      className={[
+                        `${baseClass}__inline-action`,
+                        // With no More button beside them, the inline actions are the column's only content, so they show at rest.
+                        !actionsFor(row).some((other) => !other.inline) && `${baseClass}__inline-action--rest`,
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
                       icon={action.icon ?? 'bolt'}
                       variant="tertiary"
                       size="compact"
-                      label={action.label}
+                      label={labels.rowAction(action.label, name)}
                       tooltip={action.label}
                       tooltipPosition="start"
                       disabled={action.disabled}
@@ -3702,6 +3711,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   const searching = !manual && rows.length > 0 && search.trim().toLowerCase() !== needle;
   /* A load that failed with nothing to show: the body says so, and a count of zero or a page size beside it would say otherwise. */
   const failedEmpty = Boolean(error) && rows.length === 0;
+  /* A table with no rows at all, unsearched and unfiltered, says so in its body; a count of zero beside it says nothing more. */
+  const holdsNothing = !loading && rows.length === 0 && (!manual || matchCount === 0) && search.trim() === '' && filters.length === 0;
   const retryButton = onRetry && (
     <Button variant="secondary" tone="neutral" size="compact" iconLeft="refresh" label={loadWords.retry} onClick={onRetry} />
   );
@@ -3903,6 +3914,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
             title={loadWords.errorTitle}
             description={error}
             action={retryButton || undefined}
+            tone="error"
             variant={frameless ? 'plain' : 'bordered'}
             size="compact"
             role="alert"
@@ -3926,7 +3938,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
                 ? null
                 : selectable && currentSelection.length > 0 && !selectionClaimed
                 ? selectedLabel(allMatching ? matchCount - exceptIds.length : currentSelection.length)
-                : countClaimed || failedEmpty
+                : countClaimed || failedEmpty || holdsNothing
                   ? null
                   : resultsLabel(matchCount)}
             </span>

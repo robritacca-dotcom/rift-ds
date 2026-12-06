@@ -127,7 +127,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.46.0. The same dat
 | defaultSize | `"default" \| "compact"` | no |  | Starting density, for uncontrolled use when a TableToolbar's density switch sets it; `size` controls it. |
 | onSizeChange | `((size: "default" \| "compact") => void)` | no |  | Fires when a TableToolbar's density switch changes the density. |
 | filterLabels | `Partial<FilterLabels>` | no |  | The filters' words, merged over their English defaults. |
-| rowActionsVisibility | `"hover" \| "always"` | no | `'hover'` | When the inline actions show: on row hover and focus (the default, and always on a touch screen), or always. The More button shows at rest either way, so the column never reads as empty. |
+| rowActionsVisibility | `"hover" \| "always"` | no | `'hover'` | When the inline actions show: on row hover and focus (the default, and always on a touch screen), or always. The More button shows at rest either way, and a row with only inline actions shows them at rest, so the column never reads as empty. |
 | locale | `string` | no |  | The BCP 47 locale the table formats and sorts in, such as `de-DE`: every typed column without a `format.locale` of its own, and the order text sorts in. Defaults to the nearest LocaleProvider's, else `en-US`. |
 | className | `string` | no | `''` | Additional CSS classes |
 
@@ -388,6 +388,8 @@ interface DataTableColumnLabels {
   actionsColumn: string;
   /** Accessible name of a row's More menu button, given the row's name. */
   moreActions: (rowName: string) => string;
+  /** Accessible name of a row's inline action button, given the action's label and the row's name, so each reads apart from the same action on other rows. Its tooltip stays the action's label. */
+  rowAction: (actionLabel: string, rowName: string) => string;
   /** Announced after a column moves, given its header, its new position and the column count. */
   movedColumn: (header: string, position: number, count: number) => string;
   /** Announced after a row moves, given its name, its new position and the row count. */

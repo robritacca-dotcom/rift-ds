@@ -69,7 +69,7 @@ export default function LandingPage() {
             Acme brings your plans, your tasks and your numbers together, so the whole team sees the same picture and moves on it.
           </Text>
           <Stack direction="row" gap="300" justify="center" wrap>
-            <Button variant="primary" label="Start free" href="#" />
+            <Button variant="primary" label="Start free" href="/sign-up" />
             <Button variant="secondary" tone="neutral" label="See how it works" href="#features" />
           </Stack>
         </Stack>
@@ -147,8 +147,8 @@ export default function LandingPage() {
           <Heading level={2} tier="display-2" align="center" balance>Ready when your team is</Heading>
           <Text align="center" tone="neutral">Start free for 14 days. No card, no call, no catch.</Text>
           <Stack direction="row" gap="300" justify="center" wrap>
-            <Button variant="primary" label="Start free" href="#" />
-            <Button variant="tertiary" label="See pricing" href="#" iconRight="arrow_forward" />
+            <Button variant="primary" label="Start free" href="/sign-up" />
+            <Button variant="tertiary" label="See pricing" href="/pricing" iconRight="arrow_forward" />
           </Stack>
         </Stack>
       </Band>

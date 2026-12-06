@@ -40,6 +40,8 @@ interface Plan {
   price?: Record<Period, string>;
   features: string[];
   action: string;
+  /** Where the action goes: the sign-up block's route, or a placeholder fragment until the page exists. */
+  href: string;
   /** The plan most teams pick: it takes the badge and the primary button. */
   featured?: boolean;
 }
@@ -52,6 +54,7 @@ const PLANS: Plan[] = [
     price: { monthly: '0', yearly: '0' },
     features: ['Up to 5 people', '3 projects', 'Community support'],
     action: 'Start free',
+    href: '/sign-up',
   },
   {
     id: 'team',
@@ -60,6 +63,7 @@ const PLANS: Plan[] = [
     price: { monthly: '15', yearly: '12' },
     features: ['Unlimited people', 'Unlimited projects', 'Answers in plain words', 'Support within the hour'],
     action: 'Start free trial',
+    href: '/sign-up',
     featured: true,
   },
   {
@@ -68,6 +72,7 @@ const PLANS: Plan[] = [
     summary: 'For a company with rules to meet.',
     features: ['Everything in Team', 'Single sign-on', 'Audit log', 'A named contact'],
     action: 'Talk to sales',
+    href: '#contact-sales',
   },
 ];
 
@@ -154,7 +159,7 @@ export default function PricingPage() {
                     variant={plan.featured ? 'primary' : 'secondary'}
                     tone={plan.featured ? 'default' : 'neutral'}
                     label={plan.action}
-                    href="#"
+                    href={plan.href}
                     className={styles.full}
                   />
                   <List variant="unordered" marker="check">

@@ -297,7 +297,7 @@ export function Settings() {
     <AppShell
       activeKey="settings"
       activeSubKey={active}
-      breadcrumb={[{ label: PRODUCT_NAME, href: '#' }, { label: 'Settings', href: '#general' }, { label: section.label }]}
+      breadcrumb={[{ label: PRODUCT_NAME, href: '/' }, { label: 'Settings', href: '#general' }, { label: section.label }]}
       title={section.label}
       description={section.description}
     >

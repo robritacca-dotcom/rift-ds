@@ -69,7 +69,7 @@ export default function DashboardPage() {
   return (
     <AppShell
       activeKey="dashboard"
-      breadcrumb={[{ label: 'Workspace', href: '#' }, { label: 'Dashboard' }]}
+      breadcrumb={[{ label: 'Workspace', href: '/' }, { label: 'Dashboard' }]}
       title="Dashboard"
       actions={
         <>

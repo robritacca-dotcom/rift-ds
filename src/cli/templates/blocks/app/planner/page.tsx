@@ -17,7 +17,7 @@ export default function PlannerPage() {
   return (
     <AppShell
       activeKey="projects"
-      breadcrumb={[{ label: PRODUCT_NAME, href: '#' }, { label: 'Planner' }]}
+      breadcrumb={[{ label: PRODUCT_NAME, href: '/' }, { label: 'Planner' }]}
       title="Planner"
       actions={<Button label="Add a row" variant="secondary" iconLeft="add" />}
     >

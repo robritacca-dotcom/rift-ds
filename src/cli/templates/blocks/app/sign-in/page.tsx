@@ -79,7 +79,7 @@ export default function SignInPage() {
           />
           <div className={styles.row}>
             <Checkbox label="Remember me" checked={remember} onCheckedChange={setRemember} />
-            <Button variant="tertiary" size="compact" label="Forgot password?" href="#" />
+            <Button variant="tertiary" size="compact" label="Forgot password?" href="#forgot-password" />
           </div>
           <Button type="submit" variant="primary" label="Sign in" className={styles.full} />
         </form>

@@ -14,7 +14,7 @@ export default function StarterPage() {
   return (
     <AppShell
       activeKey="home"
-      breadcrumb={[{ label: 'Workspace', href: '#' }, { label: 'Home' }]}
+      breadcrumb={[{ label: 'Workspace', href: '/' }, { label: 'Home' }]}
       title="Home"
       actions={<Button variant="primary" size="compact" label="New project" iconLeft="add" />}
     >

@@ -42,7 +42,7 @@ export function Inbox() {
   return (
     <AppShell
       activeKey="inbox"
-      breadcrumb={[{ label: PRODUCT_NAME, href: '#' }, { label: 'Notifications' }]}
+      breadcrumb={[{ label: PRODUCT_NAME, href: '/' }, { label: 'Notifications' }]}
       title="Notifications"
       actions={
         <>

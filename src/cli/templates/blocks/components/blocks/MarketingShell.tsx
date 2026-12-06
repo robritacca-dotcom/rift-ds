@@ -40,30 +40,30 @@ const SECTIONS: SiteHeaderSection[] = [
   { id: 'docs', label: 'Docs', href: '#docs' },
 ];
 
-/** The footer's sitemap. */
+/** The footer's sitemap: the other blocks' routes where a block writes the page, and a fragment as a placeholder where none does yet. */
 const FOOTER_COLUMNS: SiteFooterColumn[] = [
   {
     label: 'Product',
     links: [
-      { label: 'Overview', href: '#' },
-      { label: 'Pricing', href: '#' },
-      { label: 'Changelog', href: '#' },
+      { label: 'Overview', href: '/landing' },
+      { label: 'Pricing', href: '/pricing' },
+      { label: 'Changelog', href: '#changelog' },
     ],
   },
   {
     label: 'Resources',
     links: [
-      { label: 'Docs', href: '#' },
-      { label: 'Guides', href: '#' },
-      { label: 'Status', href: '#' },
+      { label: 'Docs', href: '/docs' },
+      { label: 'Guides', href: '/guide' },
+      { label: 'Status', href: '#status' },
     ],
   },
   {
     label: 'Company',
     links: [
-      { label: 'About', href: '#' },
-      { label: 'Careers', href: '#' },
-      { label: 'Contact', href: '#' },
+      { label: 'About', href: '#about' },
+      { label: 'Careers', href: '#careers' },
+      { label: 'Contact', href: '#contact' },
     ],
   },
 ];
@@ -86,14 +86,14 @@ export function MarketingShell({ currentHref, children }: MarketingShellProps) {
         actions={<ThemeToggle size="compact" cycle />}
         wideActions={
           <>
-            <Button variant="tertiary" label="Sign in" href="#" />
-            <Button variant="primary" label="Get started" href="#" />
+            <Button variant="tertiary" label="Sign in" href="/sign-in" />
+            <Button variant="primary" label="Get started" href="/sign-up" />
           </>
         }
         drawerFooter={
           <>
-            <Button variant="secondary" tone="neutral" label="Sign in" href="#" />
-            <Button variant="primary" label="Get started" href="#" />
+            <Button variant="secondary" tone="neutral" label="Sign in" href="/sign-in" />
+            <Button variant="primary" label="Get started" href="/sign-up" />
           </>
         }
       />

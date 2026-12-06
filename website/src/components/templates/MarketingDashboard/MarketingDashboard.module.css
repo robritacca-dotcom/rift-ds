@@ -10,9 +10,6 @@
    runs full (the shell's width switch, in any layout), with equal side
    padding. */
 .content {
-  /* This screen's contained width; the shell centres the column at it
-     unless the page runs full width (the shell recipe's width axis). */
-  --ds-shell-contained-width: 1440px;
   padding: var(--padding-500) var(--padding-1000) var(--padding-1500);
   display: flex;
   flex-direction: column;

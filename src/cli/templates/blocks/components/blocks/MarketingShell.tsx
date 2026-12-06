@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * The shell the marketing blocks sit in: rift-ds's SiteHeader over the page
  * and a SiteFooter under it, sharing one page width. `Band` is the
@@ -14,6 +16,7 @@
 
 import type { ReactNode } from 'react';
 import { Button } from 'rift-ds/components/Button/Button';
+import { useLinkComponent } from 'rift-ds/behaviors/LinkProvider';
 import { SiteFooter, type SiteFooterColumn } from 'rift-ds/components/SiteFooter/SiteFooter';
 import { SiteHeader, type SiteHeaderSection } from 'rift-ds/components/SiteHeader/SiteHeader';
 import { ThemeToggle } from 'rift-ds/components/ThemeToggle/ThemeToggle';
@@ -76,6 +79,10 @@ export interface MarketingShellProps {
 }
 
 export function MarketingShell({ currentHref, children }: MarketingShellProps) {
+  /* SiteFooter renders on the server and takes its link component as a
+     prop, so the footer's links route through the app's links (RiftRoot's
+     LinkProvider) like the header's do. */
+  const linkComponent = useLinkComponent();
   return (
     <div className={styles.shell} data-ds-width="contained" data-ds-contained={PAGE_WIDTH}>
       <SiteHeader
@@ -105,6 +112,7 @@ export function MarketingShell({ currentHref, children }: MarketingShellProps) {
           description="The one place your team plans, ships and learns."
           columns={FOOTER_COLUMNS}
           legal={`© ${PRODUCT_NAME}, Inc.`}
+          linkComponent={linkComponent}
         />
       </div>
     </div>

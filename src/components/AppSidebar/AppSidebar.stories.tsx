@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { AppSidebar } from './AppSidebar';
 import { Checkbox } from '../Checkbox/Checkbox';
 import { ThemeToggle } from '../ThemeToggle/ThemeToggle';
@@ -963,5 +963,151 @@ export const FoldForPanel: Story = {
     await expect(nav).toHaveClass('ds-app-sidebar--expanded');
     await userEvent.click(canvas.getByRole('button', { name: /Reports/ }));
     await waitFor(() => expect(nav).not.toHaveClass('ds-app-sidebar--expanded'));
+  },
+};
+
+const sampleTabs = [
+  {
+    key: 'banking',
+    label: 'Banking',
+    icon: 'account_balance',
+    sections: [
+      {
+        items: [
+          { key: 'home', icon: 'home', label: 'Home' },
+          { key: 'transactions', icon: 'receipt_long', label: 'Transactions' },
+          { key: 'cards', icon: 'credit_card', label: 'Cards' },
+        ],
+      },
+    ],
+  },
+  {
+    key: 'payroll',
+    label: 'Payroll',
+    icon: 'group',
+    sections: [
+      {
+        items: [
+          { key: 'overview', icon: 'space_dashboard', label: 'Overview' },
+          { key: 'people', icon: 'group', label: 'People' },
+          { key: 'run', icon: 'play_circle', label: 'Run payroll' },
+        ],
+      },
+    ],
+  },
+  {
+    key: 'books',
+    label: 'Books',
+    icon: 'menu_book',
+    sections: [
+      {
+        items: [
+          { key: 'ledger', icon: 'description', label: 'General ledger' },
+          { key: 'reconcile', icon: 'rule', label: 'Reconciliation' },
+        ],
+      },
+    ],
+  },
+];
+
+/** Shared sections follow every tab's own. */
+const sharedSections = [
+  {
+    category: 'Account',
+    items: [
+      { key: 'settings', icon: 'settings', label: 'Settings' },
+      { key: 'help', icon: 'help', label: 'Help & Support' },
+    ],
+  },
+];
+
+/** Top tabs: each tab is a part of the product with a nav of its own. The
+    strip sits above the top slot, the selected tab wears its icon, and
+    picking a tab swaps the nav, sliding it in from the tab's side;
+    `onTabChange` reports which way, for the page to follow. `sections`
+    become the shared sections under every tab's own. */
+export const Tabs: Story = {
+  args: {
+    tabs: sampleTabs,
+    sections: sharedSections,
+    activeKey: 'home',
+    onTabChange: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const strip = canvas.getByRole('tablist', { name: 'Areas' });
+    await expect(within(strip).getByRole('tab', { name: /Banking/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(canvas.getAllByText('Transactions')[0]).toBeVisible();
+    await userEvent.click(within(strip).getByRole('tab', { name: /Books/ }));
+    await expect(args.onTabChange).toHaveBeenCalledWith('books', { direction: 'forward' });
+    await waitFor(() => expect(canvas.getAllByText('General ledger')[0]).toBeVisible());
+    // The shared sections stay under the new tab's own.
+    await expect(canvas.getAllByText('Settings')[0]).toBeVisible();
+    // The outgoing copy is gone once the slide ends, and nothing is doubled.
+    await waitFor(() => expect(canvasElement.querySelector('.ds-app-sidebar__sections--tab-out')).toBeNull());
+    await userEvent.click(within(strip).getByRole('tab', { name: /Banking/ }));
+    await expect(args.onTabChange).toHaveBeenLastCalledWith('banking', { direction: 'back' });
+  },
+};
+
+/** Two tabs, labels alone: `tabIcons={false}` drops the selected tab's icon. */
+export const TabsWithoutIcons: Story = {
+  args: {
+    tabs: sampleTabs.slice(0, 2),
+    tabIcons: false,
+    activeKey: 'home',
+  },
+};
+
+/** On the collapsed rail the strip becomes one circle on the rail's axis,
+    the selected tab's icon, which steps to the next tab. */
+export const TabsCollapsed: Story = {
+  args: {
+    tabs: sampleTabs,
+    sections: sharedSections,
+    defaultExpanded: false,
+    activeKey: 'home',
+  },
+  play: async ({ canvasElement }) => {
+    const circle = canvasElement.querySelector('.ds-app-sidebar__tabs-strip--collapsed button') as HTMLButtonElement;
+    await userEvent.click(circle);
+    await waitFor(() => expect(within(canvasElement).getAllByText('Overview')[0]).toBeInTheDocument());
+  },
+};
+
+/** The strip fits the rail without spilling, three tabs with the selected
+    one's icon, at both densities (the compact rail is narrower). */
+const tabsFit = async (canvasElement: HTMLElement) => {
+  const strip = canvasElement.querySelector('.ds-app-sidebar__tabs-strip .ds-segmented-control') as HTMLElement;
+  await waitFor(() => expect(strip.scrollWidth).toBeLessThanOrEqual(strip.clientWidth + 1));
+  // Every label shows whole: none is cut to an ellipsis.
+  for (const label of Array.from(strip.querySelectorAll('.ds-segmented-control__segment .ds-segmented-control__label')) as HTMLElement[]) {
+    await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+  }
+  const rail = canvasElement.querySelector('.ds-app-sidebar') as HTMLElement;
+  await expect(strip.getBoundingClientRect().right).toBeLessThanOrEqual(rail.getBoundingClientRect().right);
+};
+
+export const TabsFitDefault: Story = {
+  args: { tabs: sampleTabs, activeKey: 'home' },
+  play: async ({ canvasElement }) => tabsFit(canvasElement),
+};
+
+/** The compact density: the narrower rail still holds three tabs. */
+export const TabsCompact: Story = {
+  args: { tabs: sampleTabs, sections: sharedSections, size: 'compact', activeKey: 'home' },
+  parameters: { contentOffset: 240 },
+  play: async ({ canvasElement }) => tabsFit(canvasElement),
+};
+
+/** Compact and collapsed: the circle sits on the compact rail's axis. */
+export const TabsCompactCollapsed: Story = {
+  args: { tabs: sampleTabs, size: 'compact', defaultExpanded: false, activeKey: 'home' },
+  play: async ({ canvasElement }) => {
+    const circle = canvasElement.querySelector('.ds-app-sidebar__tabs-strip--collapsed button') as HTMLElement;
+    const rail = canvasElement.querySelector('.ds-app-sidebar') as HTMLElement;
+    const c = circle.getBoundingClientRect();
+    const r = rail.getBoundingClientRect();
+    await expect(Math.abs(c.left + c.width / 2 - (r.left + r.width / 2))).toBeLessThan(2);
   },
 };

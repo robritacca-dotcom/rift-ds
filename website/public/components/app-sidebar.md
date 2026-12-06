@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.46.0. The same dat
 - Import: `import { AppSidebar } from 'rift-ds';`
 - Deep import: `import { AppSidebar } from 'rift-ds/components/AppSidebar/AppSidebar';`
 - Rendering: client component (declares 'use client')
-- Size: 17.8 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 21.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/app-sidebar
 - Schema: https://rift-ds.com/schema/components/app-sidebar.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -20,7 +20,13 @@ Generated from the rift-ds registry and prop JSDoc, version 1.46.0. The same dat
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| sections | `AppSidebarSection[]` | yes |  | Navigation sections |
+| sections | `AppSidebarSection[]` | no | `[]` | Navigation sections. With `tabs`, these follow every tab's own sections, for what belongs to the whole product (settings, help) |
+| tabs | `AppSidebarTab[]` | no |  | Top tabs, two or three, each a part of the product with a nav of its own (banking, payroll, books). The strip sits above `topSlot`, and picking a tab swaps the whole nav, the new one sliding in from the side of the tab picked. On the collapsed rail the strip becomes one circle that steps through the tabs. A tab that changes the nav usually changes the page too: slide the page with `onTabChange`'s direction |
+| tab | `string` | no |  | Key of the selected tab, for a controlled strip |
+| defaultTab | `string` | no |  | Key of the tab selected at first (uncontrolled). Defaults to the first tab |
+| onTabChange | `((tab: string, detail: { direction: AppSidebarTabDirection; }) => void)` | no |  | Fires with the picked tab's key and which way the switch moved, so the host can move its page the same way |
+| tabIcons | `boolean` | no | `true` | Whether the selected tab wears its icon beside its label. The others show their label alone |
+| tabsLabel | `string` | no | `'Areas'` | Accessible name of the tab strip |
 | collapsibleSections | `boolean` | no | `false` | Let the reader fold each titled section under its heading: the heading becomes a toggle with a chevron, and the section's rows glide shut beneath it. Every section starts open. A section is known by its `id`, or its `category` when it has none, the key the fold state lists. The collapsed rail and the phone drawer show every row whatever is folded, since neither shows the headings. |
 | collapsedSections | `string[]` | no |  | Controlled list of folded sections, by each section's `id` (its `category` when it has none). Needs `collapsibleSections`. |
 | defaultCollapsedSections | `string[]` | no |  | Sections folded at first (uncontrolled), by `id` (else `category`). Needs `collapsibleSections`. |
@@ -235,6 +241,31 @@ interface AppSidebarSubItem {
    */
   children?: AppSidebarSubItem[];
 }
+```
+
+### AppSidebarTab
+
+One of the rail's top tabs (`tabs`): a part of the product with a nav of its own.
+
+```ts
+interface AppSidebarTab {
+  /** Unique key for this tab; the value `tab` and `onTabChange` carry */
+  key: string;
+  /** The tab's text */
+  label: string;
+  /** Material Symbol name, drawn on the selected tab (see `tabIcons`) and as the collapsed rail's cycle circle */
+  icon?: string;
+  /** The rail's navigation while this tab is selected */
+  sections: AppSidebarSection[];
+}
+```
+
+### AppSidebarTabDirection
+
+How a tab switch moved: toward the tab strip's end (`forward`) or its start (`back`).
+
+```ts
+type AppSidebarTabDirection = 'forward' | 'back';
 ```
 
 ### DrillMenuEntry

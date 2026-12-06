@@ -24,31 +24,34 @@ const organisation: EntitySwitcherItem[] = [
     id: "northwind",
     name: "Northwind Group",
     description: "Holding company",
+    fill: 2,
     children: [
       {
         id: "consumer",
         name: "Consumer",
         description: "Business unit",
+        fill: 4,
         children: [
           {
             id: "growth",
             name: "Growth marketing",
             description: "Department",
+            fill: 1,
             children: [
-              { id: "larkspur", name: "Larkspur Coffee", description: "Advertiser" },
-              { id: "tidewater", name: "Tidewater Cycles", description: "Advertiser" },
-              { id: "harbor", name: "Harbor Books", description: "Advertiser" },
+              { id: "larkspur", name: "Larkspur Coffee", description: "Advertiser", fill: 3 },
+              { id: "tidewater", name: "Tidewater Cycles", description: "Advertiser", fill: 5 },
+              { id: "harbor", name: "Harbor Books", description: "Advertiser", fill: 1 },
             ],
           },
-          { id: "brand", name: "Brand", description: "Department" },
-          { id: "lifecycle", name: "Lifecycle", description: "Department" },
+          { id: "brand", name: "Brand", description: "Department", fill: 6 },
+          { id: "lifecycle", name: "Lifecycle", description: "Department", fill: 2 },
         ],
       },
-      { id: "enterprise", name: "Enterprise", description: "Business unit" },
-      { id: "labs", name: "Labs", description: "Business unit", disabled: true },
+      { id: "enterprise", name: "Enterprise", description: "Business unit", fill: 6 },
+      { id: "labs", name: "Labs", description: "Business unit", fill: 3, disabled: true },
     ],
   },
-  { id: "halcyon", name: "Halcyon Studio", description: "Agency client" },
+  { id: "halcyon", name: "Halcyon Studio", description: "Agency client", fill: 4 },
 ];
 
 const InlineMark = () => (

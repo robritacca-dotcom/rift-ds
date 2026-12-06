@@ -21,7 +21,7 @@ const FLAT: EntitySwitcherItem[] = [
 ];
 
 /** One entity: the switcher still shows who you are, with nothing to switch to. */
-const SINGLE: EntitySwitcherItem[] = [{ id: "boardline", name: "Boardline", description: "Team space" }];
+const SINGLE: EntitySwitcherItem[] = [{ id: "boardline", name: "Boardline", description: "Team space", fill: 2 }];
 
 /** Company → business unit → department, with advertisers under one of them. */
 const DEEP: EntitySwitcherItem[] = [
@@ -29,40 +29,44 @@ const DEEP: EntitySwitcherItem[] = [
     id: "boardline",
     name: "Boardline",
     description: "Holding company",
+    fill: 2,
     children: [
       {
         id: "bu-consumer",
         name: "Consumer",
         description: "Business unit · 4 teams",
+        fill: 4,
         children: [
           {
             id: "dep-growth",
             name: "Growth marketing",
             description: "Department",
+            fill: 1,
             children: [
-              { id: "adv-northwind", name: "Northwind Outfitters", description: "Advertiser" },
-              { id: "adv-larkspur", name: "Larkspur Coffee", description: "Advertiser" },
-              { id: "adv-tidewater", name: "Tidewater Cycles", description: "Advertiser" },
+              { id: "adv-northwind", name: "Northwind Outfitters", description: "Advertiser", fill: 1 },
+              { id: "adv-larkspur", name: "Larkspur Coffee", description: "Advertiser", fill: 3 },
+              { id: "adv-tidewater", name: "Tidewater Cycles", description: "Advertiser", fill: 5 },
             ],
           },
-          { id: "dep-brand", name: "Brand", description: "Department" },
-          { id: "dep-lifecycle", name: "Lifecycle", description: "Department" },
-          { id: "dep-social", name: "Social", description: "Department" },
+          { id: "dep-brand", name: "Brand", description: "Department", fill: 6 },
+          { id: "dep-lifecycle", name: "Lifecycle", description: "Department", fill: 2 },
+          { id: "dep-social", name: "Social", description: "Department", fill: 4 },
         ],
       },
       {
         id: "bu-enterprise",
         name: "Enterprise",
         description: "Business unit · 2 teams",
+        fill: 6,
         children: [
-          { id: "dep-demand", name: "Demand generation", description: "Department" },
-          { id: "dep-events", name: "Field events", description: "Department" },
+          { id: "dep-demand", name: "Demand generation", description: "Department", fill: 1 },
+          { id: "dep-events", name: "Field events", description: "Department", fill: 5 },
         ],
       },
-      { id: "bu-labs", name: "Labs", description: "Business unit" },
+      { id: "bu-labs", name: "Labs", description: "Business unit", fill: 3 },
     ],
   },
-  { id: "halcyon", name: "Halcyon Studio", description: "Agency client" },
+  { id: "halcyon", name: "Halcyon Studio", description: "Agency client", fill: 6 },
 ];
 
 /** Larkspur's storefronts side by side, each on its own avatar fill: every one of them reads the same ledger. */

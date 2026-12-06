@@ -288,7 +288,7 @@ export default function TemplateShell({
                 <AppShellSizeProvider key={value} size={value}>
                   <AppSidebar
                     {...sidebar}
-                    sections={[...sidebar.sections, appearance]}
+                    sections={[...(sidebar.sections ?? []), appearance]}
                     layout={layout}
                     size={value}
                     subNav="panel"
@@ -308,7 +308,7 @@ export default function TemplateShell({
             <div className={styles.sidebar}>
               <AppSidebar
                 {...sidebar}
-                sections={[...sidebar.sections, appearance]}
+                sections={[...(sidebar.sections ?? []), appearance]}
                 layout={layout}
                 size={density}
                 subNav="panel"
@@ -352,7 +352,14 @@ export default function TemplateShell({
             subtitle={frame.subtitle}
             menu={{
               title: sidebar.logoText ?? frame.title,
-              sections: [...sidebar.sections, appearance],
+              // A tabbed rail's menu lists the selected tab's sections, then
+              // the shared ones (the rail's own order). Needs a controlled
+              // `tab`; uncontrolled, the first tab's.
+              sections: [
+                ...((sidebar.tabs?.find((t) => t.key === sidebar.tab) ?? sidebar.tabs?.[0])?.sections ?? []),
+                ...(sidebar.sections ?? []),
+                appearance,
+              ],
               activeKey: sidebar.activeKey ?? "",
               profile: sidebar.profile,
               topEntries: drawerTopEntries,

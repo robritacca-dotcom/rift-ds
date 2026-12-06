@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.46.0. The same dat
 - Import: `import { PromptSuggestions } from 'rift-ds';`
 - Deep import: `import { PromptSuggestions } from 'rift-ds/components/PromptSuggestions/PromptSuggestions';`
 - Rendering: client component (declares 'use client')
-- Size: 4.3 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 4.4 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/prompt-suggestions
 - Schema: https://rift-ds.com/schema/components/prompt-suggestions.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

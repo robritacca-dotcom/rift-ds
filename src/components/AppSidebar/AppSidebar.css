@@ -1021,6 +1021,131 @@
 }
 
 /* ============================================
+   TOP TABS
+   ============================================ */
+
+/* The strip and its collapsed form, the cycle circle, share one cell and
+   crossfade with the rail, as the footer's two forms do. The strip sits on
+   the nav rows' inset. */
+.ds-app-sidebar__tabs {
+  display: grid;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.ds-app-sidebar__tabs-strip {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding-inline: var(--padding-300);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-duration-base) var(--motion-ease-standard);
+}
+
+.ds-app-sidebar--expanded .ds-app-sidebar__tabs-strip:not(.ds-app-sidebar__tabs-strip--collapsed),
+.ds-app-sidebar:not(.ds-app-sidebar--expanded) .ds-app-sidebar__tabs-strip--collapsed {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Each tab takes its label's width rather than an equal share, so a long
+   label and the selected tab's icon borrow from a short neighbour; a
+   label longer than the rail allows ends in an ellipsis rather than
+   running past the strip. */
+.ds-app-sidebar__tabs-strip .ds-segmented-control .ds-segmented-control__segment {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* One padding step under the control's own, at both densities, so three
+     labels and the selected tab's icon fit the rail's width. */
+  padding-inline: var(--padding-300);
+}
+
+.ds-app-sidebar__tabs-strip .ds-segmented-control .ds-segmented-control__segment--icon-start {
+  padding-inline-start: var(--padding-200);
+}
+
+.ds-app-sidebar__tabs-strip .ds-segmented-control--compact .ds-segmented-control__segment {
+  padding-inline: var(--padding-150);
+}
+
+.ds-app-sidebar__tabs-strip .ds-segmented-control--compact .ds-segmented-control__segment--icon-start {
+  padding-inline-start: var(--padding-100);
+}
+
+.ds-app-sidebar__tabs-strip .ds-segmented-control__label:not(.ds-segmented-control__label--tip) {
+  /* The top slot's type, a step under the rows': the strip holds three
+     labels where a row holds one. The control keeps its own height. */
+  font-size: var(--font-paragraph-sm-emphasis-size);
+  line-height: var(--font-paragraph-sm-emphasis-line-height);
+  letter-spacing: var(--font-paragraph-sm-emphasis-letter-spacing);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Too tight for the selected tab's icon (AppSidebar.tsx measures it). */
+.ds-app-sidebar__tabs-strip[data-tight] .ds-segmented-control__segment--active .ds-segmented-control__icon {
+  display: none;
+}
+
+.ds-app-sidebar__tabs-strip[data-tight] .ds-segmented-control .ds-segmented-control__segment--icon-start {
+  padding-inline-start: var(--padding-300);
+}
+
+.ds-app-sidebar__tabs-strip[data-tight] .ds-segmented-control--compact .ds-segmented-control__segment--icon-start {
+  padding-inline-start: var(--padding-150);
+}
+
+.ds-app-sidebar__tabs-strip--collapsed {
+  display: flex;
+  justify-content: center;
+  padding-inline: 0;
+}
+
+/* The tab switch: the outgoing nav (a copy laid over the incoming one)
+   drifts a short way toward the side it leaves by and fades, while the
+   incoming one drifts in from the far side. The direction is the tab's:
+   AppSidebar.tsx writes --ds-app-sidebar-tab-dir (1 toward the strip's
+   end, -1 toward its start), turned for the reading direction here. The
+   top block clips the drift. */
+.ds-app-sidebar--tabbed .ds-app-sidebar__top {
+  position: relative;
+  transition: gap var(--motion-duration-slow) var(--motion-ease-emphasized);
+}
+
+/* Collapsed, the tab circle and the top slot's mark close up as the
+   groups below them do: the section gap's collapsed step, on the rail's
+   own motion. */
+.ds-app-sidebar--tabbed:not(.ds-app-sidebar--expanded) .ds-app-sidebar__top {
+  gap: var(--gap-500);
+}
+
+.ds-app-sidebar__sections--tab-out {
+  position: absolute;
+  pointer-events: none;
+  animation: ds-app-sidebar-tab-out var(--motion-duration-fast) var(--motion-ease-standard) both;
+}
+
+.ds-app-sidebar__sections--tab-in {
+  animation: ds-app-sidebar-tab-in var(--motion-duration-base) var(--motion-ease-emphasized) both;
+}
+
+@keyframes ds-app-sidebar-tab-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--padding-500) * -1 * var(--ds-app-sidebar-tab-dir, 1) * var(--ds-inline-sign, 1)));
+  }
+}
+
+@keyframes ds-app-sidebar-tab-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--padding-500) * 1.5 * var(--ds-app-sidebar-tab-dir, 1) * var(--ds-inline-sign, 1)));
+  }
+}
+
+/* ============================================
    PROFILE
    ============================================ */
 .ds-app-sidebar__profile {

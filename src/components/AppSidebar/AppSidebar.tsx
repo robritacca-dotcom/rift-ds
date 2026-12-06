@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect, useId, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { useLinkComponent, type LinkComponent } from '../../behaviors/LinkProvider';
 import { handleLayerEscape, useLayer } from '../../behaviors/useLayer';
 import { useFocusScope } from '../../behaviors/useFocusScope';
@@ -20,6 +20,7 @@ import { MOTION_SCROLL_SETTLE_MS, MOTION_HOVER_QUICK_SHOW_DELAY_MS } from '../..
 import { DrillMenu, type DrillMenuEntry, type DrillMenuItem } from '../DrillMenu/DrillMenu';
 import type { SubNavPanelItem } from '../SubNavPanel/SubNavPanel';
 import { Tooltip } from '../Tooltip/Tooltip';
+import { SegmentedControl } from '../SegmentedControl/SegmentedControl';
 import '../../behaviors/shell.css';
 import './AppSidebar.css';
 import '../../behaviors/direction.css';
@@ -129,6 +130,21 @@ export interface AppSidebarSection {
   action?: AppSidebarSectionAction;
 }
 
+/** One of the rail's top tabs (`tabs`): a part of the product with a nav of its own. */
+export interface AppSidebarTab {
+  /** Unique key for this tab; the value `tab` and `onTabChange` carry */
+  key: string;
+  /** The tab's text */
+  label: string;
+  /** Material Symbol name, drawn on the selected tab (see `tabIcons`) and as the collapsed rail's cycle circle */
+  icon?: string;
+  /** The rail's navigation while this tab is selected */
+  sections: AppSidebarSection[];
+}
+
+/** How a tab switch moved: toward the tab strip's end (`forward`) or its start (`back`). */
+export type AppSidebarTabDirection = 'forward' | 'back';
+
 export interface AppSidebarProfile {
   /** User display name */
   name: string;
@@ -148,8 +164,27 @@ export type AppSidebarLayout = 'flush' | 'floating' | 'inset';
 
 /** Props owned by AppSidebar itself — everything else falls through to the `<nav>`. */
 type AppSidebarOwnProps = {
-  /** Navigation sections */
-  sections: AppSidebarSection[];
+  /** Navigation sections. With `tabs`, these follow every tab's own sections, for what belongs to the whole product (settings, help) */
+  sections?: AppSidebarSection[];
+  /**
+   * Top tabs, two or three, each a part of the product with a nav of its
+   * own (banking, payroll, books). The strip sits above `topSlot`, and
+   * picking a tab swaps the whole nav, the new one sliding in from the side
+   * of the tab picked. On the collapsed rail the strip becomes one circle
+   * that steps through the tabs. A tab that changes the nav usually changes
+   * the page too: slide the page with `onTabChange`'s direction
+   */
+  tabs?: AppSidebarTab[];
+  /** Key of the selected tab, for a controlled strip */
+  tab?: string;
+  /** Key of the tab selected at first (uncontrolled). Defaults to the first tab */
+  defaultTab?: string;
+  /** Fires with the picked tab's key and which way the switch moved, so the host can move its page the same way */
+  onTabChange?: (tab: string, detail: { direction: AppSidebarTabDirection }) => void;
+  /** Whether the selected tab wears its icon beside its label. The others show their label alone */
+  tabIcons?: boolean;
+  /** Accessible name of the tab strip */
+  tabsLabel?: string;
   /**
    * Let the reader fold each titled section under its heading: the heading
    * becomes a toggle with a chevron, and the section's rows glide shut
@@ -438,8 +473,104 @@ function DefaultLogo() {
  * passed `id` replaces the generated one, and the mobile trigger's
  * `aria-controls` follows it.
  */
+/** The tab switch's slide (`tabs`). The outgoing nav is copied from the
+    DOM at the pick, before the new tab renders (the pick fills the returned
+    ref), laid over the incoming nav once it commits, and both glide out of
+    and into the rail's clip by CSS (AppSidebar.css), the copy removed when
+    its animation ends. A tab changed from outside (a controlled host with
+    no pick) simply swaps. Returns the capture the pick calls, with the
+    direction the switch moves (1 toward the strip's end, -1 back). */
+function useTabSlide(sectionsRef: React.RefObject<HTMLDivElement | null>, tabKey: string | undefined) {
+  const outgoing = useRef<{ node: HTMLElement; dir: number } | null>(null);
+  useLayoutEffect(() => {
+    const slide = outgoing.current;
+    const incoming = sectionsRef.current;
+    if (!slide) return;
+    outgoing.current = null;
+    if (!incoming || !incoming.parentElement) return;
+    const parent = incoming.parentElement;
+    const copy = slide.node;
+    copy.removeAttribute('id');
+    copy.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+    copy.setAttribute('aria-hidden', 'true');
+    copy.inert = true;
+    const box = incoming.getBoundingClientRect();
+    const frame = parent.getBoundingClientRect();
+    copy.style.insetBlockStart = `${box.top - frame.top + parent.scrollTop}px`;
+    copy.style.insetInlineStart = `${box.left - frame.left}px`;
+    copy.style.inlineSize = `${box.width}px`;
+    copy.classList.add(`ds-app-sidebar__sections--tab-out`);
+    for (const el of [copy, incoming]) el.style.setProperty('--ds-app-sidebar-tab-dir', String(slide.dir));
+    parent.appendChild(copy);
+    incoming.classList.remove(`ds-app-sidebar__sections--tab-in`);
+    // Restart the entrance when a second switch lands mid-slide.
+    void incoming.offsetWidth;
+    incoming.classList.add(`ds-app-sidebar__sections--tab-in`);
+    const done = (event: AnimationEvent) => {
+      if (event.target === copy) copy.remove();
+    };
+    copy.addEventListener('animationend', done);
+    const settle = (event: AnimationEvent) => {
+      if (event.target !== incoming) return;
+      incoming.classList.remove(`ds-app-sidebar__sections--tab-in`);
+      incoming.removeEventListener('animationend', settle);
+    };
+    incoming.addEventListener('animationend', settle);
+    return () => {
+      copy.remove();
+      incoming.removeEventListener('animationend', settle);
+    };
+  }, [sectionsRef, tabKey]);
+  return useCallback(
+    (dir: number) => {
+      const old = sectionsRef.current;
+      outgoing.current = old ? { node: old.cloneNode(true) as HTMLElement, dir } : null;
+    },
+    [sectionsRef],
+  );
+}
+
+/** The selected tab's icon is a nicety: when the labels would not show
+    whole with it (a wide face, a long label, a narrow rail), the strip
+    drops it, measured with the icon in place so it never flips back and
+    forth, and again whenever the strip's width, the tabs or the fonts
+    change. A label that still runs out ends in an ellipsis. */
+function useTabFit(stripRef: React.RefObject<HTMLDivElement | null>, tabIcons: boolean, measureKey: string) {
+  useLayoutEffect(() => {
+    const strip = stripRef.current;
+    if (!strip || !tabIcons) return;
+    const fit = () => {
+      strip.removeAttribute('data-tight');
+      const cut = Array.from(
+        strip.querySelectorAll<HTMLElement>('.ds-segmented-control__label:not(.ds-segmented-control__label--tip)'),
+      ).some((label) => label.scrollWidth > label.clientWidth);
+      strip.toggleAttribute('data-tight', cut);
+    };
+    fit();
+    let lastWidth = strip.clientWidth;
+    const resize = new ResizeObserver(() => {
+      if (strip.clientWidth === lastWidth) return;
+      lastWidth = strip.clientWidth;
+      fit();
+    });
+    resize.observe(strip);
+    let live = true;
+    document.fonts?.ready.then(() => live && fit());
+    return () => {
+      live = false;
+      resize.disconnect();
+    };
+  }, [stripRef, tabIcons, measureKey]);
+}
+
 export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(function AppSidebar({
-  sections,
+  sections: sectionsProp = [],
+  tabs,
+  tab: controlledTab,
+  defaultTab,
+  onTabChange,
+  tabIcons = true,
+  tabsLabel = 'Areas',
   collapsibleSections = false,
   collapsedSections,
   defaultCollapsedSections,
@@ -493,6 +624,27 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
 }, ref) {
   const baseClass = 'ds-app-sidebar';
   const size = useAppShellSize(sizeProp);
+  /* Top tabs: the selected tab's sections lead the rail, the shared ones follow. */
+  const hasTabs = Boolean(tabs && tabs.length > 0);
+  if (tabs && tabs.length > 3) {
+    warnOnce('AppSidebar: `tabs` takes two or three tabs; more will not fit the rail.');
+  }
+  const [internalTab, setInternalTab] = useState(defaultTab);
+  const tabKey = controlledTab ?? internalTab;
+  const activeTab = hasTabs ? (tabs!.find((t) => t.key === tabKey) ?? tabs![0]) : undefined;
+  const sections = activeTab ? [...activeTab.sections, ...sectionsProp] : sectionsProp;
+  const tabIndex = activeTab ? tabs!.indexOf(activeTab) : -1;
+  const sectionsRef = useRef<HTMLDivElement | null>(null);
+  const captureTabSlide = useTabSlide(sectionsRef, activeTab?.key);
+  const tabsStripRef = useRef<HTMLDivElement | null>(null);
+  useTabFit(tabsStripRef, tabIcons, `${tabs?.map((t) => t.label).join('\u0000')}|${activeTab?.key}|${size}`);
+  const selectTab = (key: string) => {
+    if (!tabs || key === activeTab?.key) return;
+    const next = tabs.findIndex((t) => t.key === key);
+    captureTabSlide(next > tabIndex ? 1 : -1);
+    if (controlledTab === undefined) setInternalTab(key);
+    onTabChange?.(key, { direction: next > tabIndex ? 'forward' : 'back' });
+  };
   // The deprecated boolean still floats the rail when no layout is given.
   const layout: AppSidebarLayout = layoutProp ?? (floatingProp ? 'floating' : 'inset');
   const floating = layout === 'floating';
@@ -710,7 +862,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
       }
       return next;
     });
-  }, []);
+  }, [setOpenKeys]);
 
   /* ---- Side panel (the level below the accordion, or the whole
      second level when subNav is 'panel') ----
@@ -952,6 +1104,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
     form ? `${baseClass}--${form}-form` : '',
     mobileOpen ? `${baseClass}--mobile-open` : '',
     isPanelMode ? `${baseClass}--panel-mode` : '',
+    hasTabs ? `${baseClass}--tabbed` : '',
     size !== 'default' ? `${baseClass}--${size}` : '',
     className,
   ]
@@ -1054,6 +1207,42 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
           )}
         </div>
 
+        {/* The top tabs. Expanded (and in the drawer), a strip of the tabs
+            with the selected one's icon; collapsed, one circle on the rail's
+            axis that steps through them. The two forms share one cell and
+            crossfade with the rail, as the footer's do. */}
+        {hasTabs && activeTab && (
+          <div className={`${baseClass}__tabs`}>
+            <div ref={tabsStripRef} className={`${baseClass}__tabs-strip`} inert={!showExpanded}>
+              <SegmentedControl
+                // The strip takes the rail's density, as every control in it does.
+                size={size === 'compact' ? 'compact' : 'default'}
+                tone="neutral"
+                fullWidth
+                aria-label={tabsLabel}
+                value={activeTab.key}
+                onValueChange={selectTab}
+                segments={tabs!.map((t) => ({
+                  value: t.key,
+                  label: t.label,
+                  icon: tabIcons && t.key === activeTab.key ? t.icon : undefined,
+                }))}
+              />
+            </div>
+            <div className={`${baseClass}__tabs-strip ${baseClass}__tabs-strip--collapsed`} inert={showExpanded}>
+              <SegmentedControl
+                size={size === 'compact' ? 'compact' : 'default'}
+                tone="neutral"
+                cycle
+                aria-label={tabsLabel}
+                value={activeTab.key}
+                onValueChange={selectTab}
+                segments={tabs!.map((t) => ({ value: t.key, label: t.label, icon: t.icon }))}
+              />
+            </div>
+          </div>
+        )}
+
         {/* Consumer slot under the logo row; hidden while collapsed, it is
             inert, unless it persists and draws its own collapsed form */}
         {topSlot && !(mobileOpen && drawerTopEntries) && (
@@ -1074,6 +1263,8 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
         {/* The phone drawer: every level as a DrillMenu */}
         {mobileOpen ? (
           <DrillMenu
+            // A new tab is a new menu: it opens at its top level.
+            key={activeTab?.key}
             className={`${baseClass}__drawer-stack`}
             items={drawerStack}
             defaultPath={drawerPath}
@@ -1088,7 +1279,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
             }}
           />
         ) : (
-        <div className={`${baseClass}__sections`}>
+        <div ref={sectionsRef} className={`${baseClass}__sections`}>
         {loading ? (
           /* Placeholders in the rows' own boxes (the row, its seat, its
              label), so every size and state rule that places a row places

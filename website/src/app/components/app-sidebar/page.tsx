@@ -14,12 +14,29 @@ import styles from "./page.module.css";
 import ComponentInstallStrip from "@/components/ComponentInstallStrip/ComponentInstallStrip";
 
 /** A placeholder app screen behind each demo rail, so the rail reads beside content. */
-function MockAppContent() {
+/** The page a demo rail has open: its tab and title, and which way the last
+    tab switch moved, so the page slides in from the tab's side as the rail
+    does. A change of `turn` replays the entrance. */
+type MockPage = { tab: string; title: string; turn: number; direction?: "forward" | "back" };
+
+function MockAppContent({ page }: { page?: MockPage } = {}) {
   return (
     <div className={styles.mockContent} aria-hidden="true">
       <div className={styles.mockSurface}>
+        <div
+          key={page?.turn}
+          className={`${styles.mockPage} ${page?.direction ? styles.mockPageIn : page?.turn ? styles.mockPageFade : ""}`}
+          style={page?.direction === "back" ? ({ "--mock-page-dir": -1 } as React.CSSProperties) : undefined}
+        >
         <div className={styles.mockHeader}>
-          <span className={styles.mockTitle} />
+          {page ? (
+            <div className={styles.mockHeading}>
+              <span className={styles.mockEyebrow}>{page.tab}</span>
+              <span className={styles.mockPageTitle}>{page.title}</span>
+            </div>
+          ) : (
+            <span className={styles.mockTitle} />
+          )}
           <span className={styles.mockAction} />
         </div>
         <div className={styles.mockStats}>
@@ -33,6 +50,7 @@ function MockAppContent() {
           <span className={styles.mockRow} />
           <span className={styles.mockRow} />
         </div>
+        </div>
       </div>
     </div>
   );
@@ -42,13 +60,14 @@ const demoEntities: EntitySwitcherItem[] = [
   {
     id: "northwind",
     name: "Northwind Group",
+    fill: 2,
     description: "Company",
     children: [
-      { id: "consumer", name: "Consumer", description: "Business unit" },
-      { id: "enterprise", name: "Enterprise", description: "Business unit" },
+      { id: "consumer", name: "Consumer", description: "Business unit", fill: 4 },
+      { id: "enterprise", name: "Enterprise", description: "Business unit", fill: 6 },
     ],
   },
-  { id: "halcyon", name: "Halcyon Studio", description: "Agency client" },
+  { id: "halcyon", name: "Halcyon Studio", description: "Agency client", fill: 3 },
 ];
 
 const switcherSections = [
@@ -282,6 +301,125 @@ function ContainerDemo() {
   );
 }
 
+const tabDemo = [
+  {
+    key: "banking",
+    label: "Banking",
+    icon: "account_balance",
+    sections: [
+      {
+        items: [
+          { key: "home", icon: "home", label: "Home" },
+          { key: "transactions", icon: "receipt_long", label: "Transactions" },
+          { key: "cards", icon: "credit_card", label: "Cards" },
+        ],
+      },
+    ],
+  },
+  {
+    key: "payroll",
+    label: "Payroll",
+    icon: "group",
+    sections: [
+      {
+        items: [
+          { key: "overview", icon: "space_dashboard", label: "Overview" },
+          { key: "people", icon: "group", label: "People" },
+          { key: "run", icon: "play_circle", label: "Run payroll" },
+        ],
+      },
+    ],
+  },
+  {
+    key: "books",
+    label: "Books",
+    icon: "menu_book",
+    sections: [
+      {
+        items: [
+          { key: "ledger", icon: "description", label: "General ledger" },
+          { key: "reconcile", icon: "rule", label: "Reconciliation" },
+        ],
+      },
+    ],
+  },
+];
+
+const tabDemoShared: AppSidebarSection[] = [
+  { category: "Account", items: [{ key: "settings", icon: "settings", label: "Settings" }] },
+];
+
+const densities = [
+  { value: "default", label: "Default" },
+  { value: "compact", label: "Compact" },
+];
+
+function TabsDemo() {
+  const [density, setDensity] = React.useState<"default" | "compact">("default");
+  const [active, setActive] = React.useState("home");
+  const [tab, setTab] = React.useState("banking");
+  const [turn, setTurn] = React.useState<{ n: number; direction?: "forward" | "back" }>({ n: 0 });
+  const current = tabDemo.find((t) => t.key === tab) ?? tabDemo[0];
+  const title =
+    [...current.sections, ...tabDemoShared].flatMap((s) => s.items).find((i) => i.key === active)?.label ?? "";
+  return (
+    <>
+      <div className={styles.layoutSwitch}>
+        <SegmentedControl
+          aria-label="Density"
+          size="compact"
+          segments={densities}
+          value={density}
+          onValueChange={(v) => setDensity(v as "default" | "compact")}
+        />
+      </div>
+      <div className={styles.sidebarDemo} data-anchor-ignore>
+        <MockAppContent page={{ tab: current.label, title, turn: turn.n, direction: turn.direction }} />
+        <AppSidebar
+          tabs={tabDemo.map((t) => ({
+            ...t,
+            sections: t.sections.map((s) => ({
+              ...s,
+              items: s.items.map((i) => ({
+                ...i,
+                onClick: () => {
+                  setActive(i.key);
+                  setTurn((t) => ({ n: t.n + 1 }));
+                },
+              })),
+            })),
+          }))}
+          tab={tab}
+          onTabChange={(key, { direction }) => {
+            // A new tab opens on its first page, and the page follows the rail.
+            setTab(key);
+            setActive(tabDemo.find((t) => t.key === key)!.sections[0].items[0].key);
+            setTurn((t) => ({ n: t.n + 1, direction }));
+          }}
+          sections={tabDemoShared.map((sec) => ({
+            ...sec,
+            items: sec.items.map((i) => ({
+              ...i,
+              onClick: () => {
+                setActive(i.key);
+                setTurn((t) => ({ n: t.n + 1 }));
+              },
+            })),
+          }))}
+          size={density}
+          profile={demoProfile}
+          activeKey={active}
+          subNav="panel"
+          defaultExpanded={true}
+          showMobileTrigger={false}
+          persistentTopSlot
+          topSlot={<EntitySwitcher items={demoEntities} defaultValue="consumer" switcherLabel="Switch workspace" />}
+        />
+      </div>
+    </>
+  );
+}
+
 export default function AppSidebarPage() {
   const [demoLayout, setDemoLayout] = React.useState<DemoLayout>("inset");
 
@@ -448,6 +586,15 @@ export default function AppSidebarPage() {
             }
           />
         </div>
+      </section>
+
+      {/* Top tabs */}
+      <section className={styles.section}>
+        <SectionTitle title="Tabs" />
+        <p className={styles.sectionBody}>
+          When a product has parts with a nav of their own, such as banking, payroll and books, tabs at the top of the rail switch between them. Each tab carries its own sections, and the rail&apos;s sections follow every tab&apos;s as the shared ones. Picking a tab slides the new nav in from the side of the tab you picked, and onTabChange reports that direction so the page can follow. The selected tab wears its icon, the strip takes the rail&apos;s density, and on the collapsed rail it becomes one circle that steps through the tabs.
+        </p>
+        <TabsDemo />
       </section>
 
       {/* Third level, accordion mode */}

@@ -2,8 +2,8 @@
   "$comment": "Gzipped JavaScript ceilings, in bytes, for what an import of the published package costs. scripts/validate-size-budget.mjs owns the method and the rules. Each ceiling was set about a tenth over its measured size; raise one in the change that grows it, and lower one in the change that shrinks it, since a ceiling far above its measure fails too.",
   "componentCeiling": 12000,
   "components": {
-    "AppLayout": 19000,
-    "AppSidebar": 18100,
+    "AppLayout": 23400,
+    "AppSidebar": 22400,
     "AppToolbar": 20500,
     "AttachmentGroup": 15000,
     "AttachmentViewer": 13000,
@@ -18,7 +18,7 @@
     "WorldMap": 117000
   },
   "subpaths": {
-    ".": 377400,
+    ".": 378500,
     "./behaviors/LinkProvider": 600,
     "./behaviors/deferComponent": 800,
     "./behaviors/LocaleProvider": 700,
@@ -27,7 +27,7 @@
     "./behaviors/shortcuts": 2800,
     "./behaviors/useScrollLock": 900,
     "./charts": 10400,
-    "./chat": 88000,
+    "./chat": 88600,
     "./chat/actions": 2000,
     "./chat/demo": 41000,
     "./chat/server": 11500,

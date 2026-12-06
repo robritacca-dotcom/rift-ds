@@ -20,11 +20,62 @@
           "name": "sections",
           "type": "AppSidebarSection[]",
           "typeKind": "array",
-          "required": true,
-          "description": "Navigation sections",
+          "required": false,
+          "description": "Navigation sections. With `tabs`, these follow every tab's own sections, for what belongs to the whole product (settings, help)",
+          "defaultExpression": "[]",
           "typeRefs": [
             "AppSidebarSection"
           ]
+        },
+        {
+          "name": "tabs",
+          "type": "AppSidebarTab[]",
+          "typeKind": "array",
+          "required": false,
+          "description": "Top tabs, two or three, each a part of the product with a nav of its\nown (banking, payroll, books). The strip sits above `topSlot`, and\npicking a tab swaps the whole nav, the new one sliding in from the side\nof the tab picked. On the collapsed rail the strip becomes one circle\nthat steps through the tabs. A tab that changes the nav usually changes\nthe page too: slide the page with `onTabChange`'s direction",
+          "typeRefs": [
+            "AppSidebarTab"
+          ]
+        },
+        {
+          "name": "tab",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Key of the selected tab, for a controlled strip"
+        },
+        {
+          "name": "defaultTab",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Key of the tab selected at first (uncontrolled). Defaults to the first tab"
+        },
+        {
+          "name": "onTabChange",
+          "type": "((tab: string, detail: { direction: AppSidebarTabDirection; }) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Fires with the picked tab's key and which way the switch moved, so the host can move its page the same way",
+          "typeRefs": [
+            "AppSidebarTabDirection"
+          ]
+        },
+        {
+          "name": "tabIcons",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Whether the selected tab wears its icon beside its label. The others show their label alone",
+          "default": true
+        },
+        {
+          "name": "tabsLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Accessible name of the tab strip",
+          "default": "Areas"
         },
         {
           "name": "collapsibleSections",
@@ -493,6 +544,19 @@
       "kind": "interface",
       "definition": "interface AppSidebarSubItem {\n  /** Unique key for this sub-item */\n  key: string;\n  /** Display label */\n  label: string;\n  /** Click handler — also fires on a link sub-item, so a consumer can route client-side */\n  onClick?: () => void;\n  /** Renders the sub-item as a real link to this URL instead of a button. Ignored when the sub-item has children, whose row opens them */\n  href?: string;\n  /** Trailing pill, e.g. unread items. A count takes the count badge colours; a word stays a quiet pill */\n  badge?: string | number;\n  /** A second line under the label, shown where the sub-item is listed in the side panel and the phone drawer */\n  description?: string;\n  /** Icon before the label in the side panel and the phone drawer: a Material Symbol name or a custom element, such as a swatch */\n  icon?: string | React.ReactNode;\n  /** In a list of choices (a setting's options), whether this one is chosen: true carries the chosen mark in the side panel and the phone drawer. Picking a choice is an action, so the panel and the drawer stay open */\n  selected?: boolean;\n  /** Group heading this entry sits under when it is listed in the panel (see `subNav`); ignored in the accordion */\n  group?: string;\n  /**\n   * The next level down. With `subNav=\"accordion\"` a sub-item's children are\n   * level 3 and open in the side panel; with `subNav=\"panel\"` they are the\n   * panel's own accordion. Navigation stops at three levels, so deeper\n   * children are not rendered.\n   */\n  children?: AppSidebarSubItem[];\n}"
     },
+    "AppSidebarTab": {
+      "kind": "interface",
+      "definition": "interface AppSidebarTab {\n  /** Unique key for this tab; the value `tab` and `onTabChange` carry */\n  key: string;\n  /** The tab's text */\n  label: string;\n  /** Material Symbol name, drawn on the selected tab (see `tabIcons`) and as the collapsed rail's cycle circle */\n  icon?: string;\n  /** The rail's navigation while this tab is selected */\n  sections: AppSidebarSection[];\n}",
+      "description": "One of the rail's top tabs (`tabs`): a part of the product with a nav of its own.",
+      "refs": [
+        "AppSidebarSection"
+      ]
+    },
+    "AppSidebarTabDirection": {
+      "kind": "type",
+      "definition": "type AppSidebarTabDirection = 'forward' | 'back';",
+      "description": "How a tab switch moved: toward the tab strip's end (`forward`) or its start (`back`)."
+    },
     "DrillMenuEntry": {
       "kind": "type",
       "definition": "type DrillMenuEntry = DrillMenuItem | DrillMenuSection;",
@@ -548,7 +612,7 @@
     "note": "In its drawer form (below the mobile breakpoint, or when its host asks) the rail is a modal drawer: opening moves focus inside, Tab stays inside, and Escape closes it."
   },
   "size": {
-    "gzip": 17814
+    "gzip": 21905
   },
   "alternatives": [
     {

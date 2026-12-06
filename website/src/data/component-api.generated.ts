@@ -1538,11 +1538,56 @@ export const componentApi: readonly ComponentApiEntry[] = [
           {
             "name": "sections",
             "type": "AppSidebarSection[]",
-            "required": true,
-            "description": "Navigation sections",
+            "required": false,
+            "description": "Navigation sections. With `tabs`, these follow every tab's own sections, for what belongs to the whole product (settings, help)",
+            "defaultValue": "[]",
             "typeRefs": [
               "AppSidebarSection"
             ]
+          },
+          {
+            "name": "tabs",
+            "type": "AppSidebarTab[]",
+            "required": false,
+            "description": "Top tabs, two or three, each a part of the product with a nav of its\nown (banking, payroll, books). The strip sits above `topSlot`, and\npicking a tab swaps the whole nav, the new one sliding in from the side\nof the tab picked. On the collapsed rail the strip becomes one circle\nthat steps through the tabs. A tab that changes the nav usually changes\nthe page too: slide the page with `onTabChange`'s direction",
+            "typeRefs": [
+              "AppSidebarTab"
+            ]
+          },
+          {
+            "name": "tab",
+            "type": "string",
+            "required": false,
+            "description": "Key of the selected tab, for a controlled strip"
+          },
+          {
+            "name": "defaultTab",
+            "type": "string",
+            "required": false,
+            "description": "Key of the tab selected at first (uncontrolled). Defaults to the first tab"
+          },
+          {
+            "name": "onTabChange",
+            "type": "((tab: string, detail: { direction: AppSidebarTabDirection; }) => void)",
+            "required": false,
+            "description": "Fires with the picked tab's key and which way the switch moved, so the host can move its page the same way",
+            "typeRefs": [
+              "AppSidebarTabDirection"
+            ]
+          },
+          {
+            "name": "tabIcons",
+            "type": "boolean",
+            "required": false,
+            "description": "Whether the selected tab wears its icon beside its label. The others show their label alone",
+            "defaultValue": "true"
+          },
+          {
+            "name": "tabsLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name of the tab strip",
+            "defaultValue": "'Areas'"
           },
           {
             "name": "collapsibleSections",

@@ -324,6 +324,19 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "kind": "interface",
         "definition": "interface AppSidebarSubItem {\n  /** Unique key for this sub-item */\n  key: string;\n  /** Display label */\n  label: string;\n  /** Click handler — also fires on a link sub-item, so a consumer can route client-side */\n  onClick?: () => void;\n  /** Renders the sub-item as a real link to this URL instead of a button. Ignored when the sub-item has children, whose row opens them */\n  href?: string;\n  /** Trailing pill, e.g. unread items. A count takes the count badge colours; a word stays a quiet pill */\n  badge?: string | number;\n  /** A second line under the label, shown where the sub-item is listed in the side panel and the phone drawer */\n  description?: string;\n  /** Icon before the label in the side panel and the phone drawer: a Material Symbol name or a custom element, such as a swatch */\n  icon?: string | React.ReactNode;\n  /** In a list of choices (a setting's options), whether this one is chosen: true carries the chosen mark in the side panel and the phone drawer. Picking a choice is an action, so the panel and the drawer stay open */\n  selected?: boolean;\n  /** Group heading this entry sits under when it is listed in the panel (see `subNav`); ignored in the accordion */\n  group?: string;\n  /**\n   * The next level down. With `subNav=\"accordion\"` a sub-item's children are\n   * level 3 and open in the side panel; with `subNav=\"panel\"` they are the\n   * panel's own accordion. Navigation stops at three levels, so deeper\n   * children are not rendered.\n   */\n  children?: AppSidebarSubItem[];\n}"
       },
+      "AppSidebarTab": {
+        "kind": "interface",
+        "definition": "interface AppSidebarTab {\n  /** Unique key for this tab; the value `tab` and `onTabChange` carry */\n  key: string;\n  /** The tab's text */\n  label: string;\n  /** Material Symbol name, drawn on the selected tab (see `tabIcons`) and as the collapsed rail's cycle circle */\n  icon?: string;\n  /** The rail's navigation while this tab is selected */\n  sections: AppSidebarSection[];\n}",
+        "description": "One of the rail's top tabs (`tabs`): a part of the product with a nav of its own.",
+        "refs": [
+          "AppSidebarSection"
+        ]
+      },
+      "AppSidebarTabDirection": {
+        "kind": "type",
+        "definition": "type AppSidebarTabDirection = 'forward' | 'back';",
+        "description": "How a tab switch moved: toward the tab strip's end (`forward`) or its start (`back`)."
+      },
       "DrillMenuEntry": {
         "kind": "type",
         "definition": "type DrillMenuEntry = DrillMenuItem | DrillMenuSection;",

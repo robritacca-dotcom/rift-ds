@@ -1121,6 +1121,19 @@
   gap: var(--gap-500);
 }
 
+/* The tabs clear the logo's band by the logo's own inset, so the circle
+   (or the strip) has the room under the band's line that the logo has
+   above it: twice the band inset from the logo row. Expanded, the top
+   block's gap already gives at least that; collapsed, the tighter gap
+   takes the rest as a margin, on the rail's motion. */
+.ds-app-sidebar__tabs {
+  transition: margin-block-start var(--motion-duration-slow) var(--motion-ease-emphasized);
+}
+
+.ds-app-sidebar--tabbed:not(.ds-app-sidebar--expanded) .ds-app-sidebar__tabs {
+  margin-block-start: calc(2 * var(--ds-shell-bar-inset, var(--padding-500)) - var(--gap-500));
+}
+
 .ds-app-sidebar__sections--tab-out {
   position: absolute;
   pointer-events: none;

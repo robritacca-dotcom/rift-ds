@@ -51,20 +51,32 @@ const swatch = (color: string, radius?: string) => (
   <span className={styles.railSwatch} style={{ backgroundColor: color, borderRadius: radius }} />
 );
 
+/* The template column's contained width: read after the next frame, once
+   the column has mounted, as a string so the snapshot stays stable. */
+function subscribeColumn(onChange: () => void) {
+  const frame = requestAnimationFrame(onChange);
+  return () => cancelAnimationFrame(frame);
+}
+
+function readContainedWidth() {
+  const column = document.querySelector<HTMLElement>("[data-template-content]");
+  return column ? getComputedStyle(column).getPropertyValue("--ds-shell-contained-width").trim() : "";
+}
+
 /**
- * The templates' Appearance section: Theme, Mode, Layout and Width as
- * rows that each show their current value and open their choices (Layout's
- * in two groups, the shell mode and the density), where
+ * The templates' Appearance section: Theme, Mode and Layout as rows that
+ * each show their current value and open their choices (Layout's in three
+ * groups, the shell mode, the density and the content width), where
  * the chosen one carries the mark and a pick applies at once. The template
  * rail opens them in its side panel and its phone drawer drills into
  * them; the chat home's history rail, an AppSidebar too, takes the same
- * section. Layout and Width leave below the mobile
- * breakpoint, where every mode gives way to the plain page and the width
- * changes nothing.
+ * section. Layout leaves below the mobile breakpoint, where every mode
+ * gives way to the plain page and the width changes nothing.
  *
  * `scope` names whose layout the rows write: every template's (the
- * default), or the chat home's, which keeps its own, has no Width (a chat
- * is its own page) and adds the Backdrop a flush chat carries.
+ * default), or the chat home's, which keeps its own, has no density or
+ * content width (a chat is its own page) and adds the Backdrop a flush
+ * chat carries.
  */
 export function useAppearanceRailSection({ scope = "templates" }: { scope?: TemplateLayoutScope } = {}): AppSidebarSection {
   const brand = useSyncExternalStore(subscribeBrand, readBrand, () => SERVED_THEME_ID);
@@ -82,8 +94,11 @@ export function useAppearanceRailSection({ scope = "templates" }: { scope?: Temp
   const backdrop = useChatBackdrop();
   const backdropNow = CHAT_BACKDROPS.find((option) => option.value === backdrop) ?? CHAT_BACKDROPS[0];
   const layoutNow = TEMPLATE_LAYOUTS.find((option) => option.value === layout) ?? TEMPLATE_LAYOUTS[0];
-  const widthNow = TEMPLATE_WIDTHS.find((option) => option.value === width) ?? TEMPLATE_WIDTHS[0];
   const phone = useSyncExternalStore(subscribePhone, readPhone, () => false);
+  /* Default (contained) is the open template's own width, read off its
+     column (TemplateShell marks it), so the panel prints the number the
+     page runs at. */
+  const containedWidth = useSyncExternalStore(subscribeColumn, readContainedWidth, () => "");
 
   return {
     category: "Appearance",
@@ -129,9 +144,11 @@ export function useAppearanceRailSection({ scope = "templates" }: { scope?: Temp
               label: "Layout",
               icon: layoutNow.icon,
               value: layoutNow.label,
-              /* Two groups in one panel: the shell mode, then (for the
+              /* Three groups in one panel: the shell mode, then (for the
                  templates) the density, the size the rail, its panel and
-                 the bar draw at, since that is all it changes too. */
+                 the bar draw at, and the content width, how wide the page
+                 runs inside the shell, since that is all either changes
+                 too. */
               children: [
                 ...TEMPLATE_LAYOUTS.map((option) => ({
                   key: `layout-${option.value}`,
@@ -152,6 +169,20 @@ export function useAppearanceRailSection({ scope = "templates" }: { scope?: Temp
                       selected: option.value === density,
                       group: "Density",
                       onClick: () => setTemplateDensity(option.value as TemplateDensity),
+                    }))),
+                ...(scope === "chat"
+                  ? []
+                  : TEMPLATE_WIDTHS.map((option) => ({
+                      key: `width-${option.value}`,
+                      label: option.label,
+                      description:
+                        option.value === "contained" && containedWidth !== ""
+                          ? containedWidth === "100%" ? "100%" : `Up to ${containedWidth}`
+                          : option.description,
+                      icon: option.icon,
+                      selected: option.value === width,
+                      group: "Content width",
+                      onClick: () => setTemplateWidth(option.value as TemplateWidth),
                     }))),
               ],
             },
@@ -174,22 +205,7 @@ export function useAppearanceRailSection({ scope = "templates" }: { scope?: Temp
                     },
                   ]
                 : []
-              : [
-                {
-                  key: "appearance-width",
-                  label: "Width",
-                  icon: widthNow.icon,
-                  value: widthNow.label,
-                  children: TEMPLATE_WIDTHS.map((option) => ({
-                    key: `width-${option.value}`,
-                    label: option.label,
-                    description: option.description,
-                    icon: option.icon,
-                    selected: option.value === width,
-                    onClick: () => setTemplateWidth(option.value as TemplateWidth),
-                  })),
-                },
-                ]),
+              : []),
           ]),
     ],
   };

@@ -112,10 +112,11 @@
    the column has (an open chat or an expanded rail narrows it without the
    viewport changing) with @container template-content queries. */
 /* The Narrow width: a slim centred column whatever the screen's own
-   contained width. Doubled to outrank the template's content class, which
-   sets its own on the same element. */
+   contained width. It caps the column through the recipe's maximum, so the
+   template's contained width stays readable on the column (the Layout
+   panel prints it). Doubled to outrank the template's content class. */
 .shell[data-template-width="narrow"] .content.content {
-  --ds-shell-contained-width: 960px;
+  --ds-shell-content-max: var(--template-narrow-width);
 }
 
 .content {

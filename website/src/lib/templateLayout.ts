@@ -44,10 +44,17 @@ export type TemplateWidth = "narrow" | "contained" | "full";
    shows at every window: a dashboard restacks into fewer columns. The
    screens' own contained widths (1440 to 1680px) only part from full on a
    window wider than that. */
+/** The Narrow width's cap, in pixels: TemplateShell writes it to the page
+    as --template-narrow-width, and the Layout panel prints it. */
+export const TEMPLATE_NARROW_WIDTH_PX = 960;
+
+/** The content widths. Contained's description is the template's own
+    width, read off the page where it shows (the Layout panel); this one is
+    its fallback before the page has mounted. */
 export const TEMPLATE_WIDTHS: readonly { value: TemplateWidth; label: string; icon: string; description: string }[] = [
-  { value: "narrow", label: "Narrow", icon: "width_normal", description: "A slim centred column" },
-  { value: "contained", label: "Contained", icon: "width_wide", description: "Centred at the screen's own width" },
-  { value: "full", label: "Full width", icon: "width_full", description: "The whole column, edge to edge" },
+  { value: "narrow", label: "Narrow", icon: "width_normal", description: `Up to ${TEMPLATE_NARROW_WIDTH_PX}px` },
+  { value: "contained", label: "Default", icon: "width_wide", description: "Up to the screen's own width" },
+  { value: "full", label: "Full width", icon: "width_full", description: "100%" },
 ];
 
 export const DEFAULT_TEMPLATE_WIDTH: TemplateWidth = "contained";

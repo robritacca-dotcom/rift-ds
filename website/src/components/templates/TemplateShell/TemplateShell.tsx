@@ -56,6 +56,7 @@ import {
   TEMPLATE_DENSITIES,
   TEMPLATE_LAYOUTS,
   TEMPLATE_LAYOUT_KEY,
+  TEMPLATE_NARROW_WIDTH_PX,
   TEMPLATE_WIDTHS,
   TEMPLATE_WIDTH_KEY,
   type TemplateLayout,
@@ -244,6 +245,7 @@ export default function TemplateShell({
   const content = (
     <div
       className={[styles.content, contentClassName].filter(Boolean).join(" ")}
+      data-template-content=""
     >
       {children}
     </div>
@@ -273,6 +275,7 @@ export default function TemplateShell({
              step (the module's data-template-width rule). */
           data-ds-width={width === "full" ? "full" : "contained"}
           data-template-width={width}
+          style={{ "--template-narrow-width": `${TEMPLATE_NARROW_WIDTH_PX}px` } as React.CSSProperties}
           data-template-density={density}
           data-shell-pending={hydrated ? undefined : ""}
           suppressHydrationWarning

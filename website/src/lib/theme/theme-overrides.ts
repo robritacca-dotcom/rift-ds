@@ -1376,22 +1376,24 @@ export type ElevationVariant = "default" | "flat" | "soft";
 /* Explicit per-theme shadow values. "default" mirrors the shipped
    tokens (held to them by the mirror guard, so the no-op cannot drift);
    "flat" removes depth for print-like looks; "soft" widens and lowers
-   the same geometry for a gentler float. */
+   the same geometry for a gentler float. The pinned table column's
+   falloff (--shadow-table-pinned) is a scroll cue, not depth, so no
+   variant touches it: every theme keeps the shipped one, flat included. */
 const ELEVATION_VARIANTS: Record<
   ElevationVariant,
-  Record<"light" | "dark", { floating: string; modal: string; pinned: string }>
+  Record<"light" | "dark", { floating: string; modal: string }>
 > = {
   default: {
-    light: { floating: "0 4px 16px rgba(0, 0, 0, 0.12)", modal: "0 8px 32px rgba(0, 0, 0, 0.2)", pinned: "0 0 12px rgba(0, 0, 0, 0.16)" },
-    dark: { floating: "0 4px 16px rgba(0, 0, 0, 0.55)", modal: "0 8px 32px rgba(0, 0, 0, 0.6)", pinned: "0 0 12px rgba(0, 0, 0, 0.6)" },
+    light: { floating: "0 4px 16px rgba(0, 0, 0, 0.12)", modal: "0 8px 32px rgba(0, 0, 0, 0.2)" },
+    dark: { floating: "0 4px 16px rgba(0, 0, 0, 0.55)", modal: "0 8px 32px rgba(0, 0, 0, 0.6)" },
   },
   flat: {
-    light: { floating: "none", modal: "none", pinned: "none" },
-    dark: { floating: "none", modal: "none", pinned: "none" },
+    light: { floating: "none", modal: "none" },
+    dark: { floating: "none", modal: "none" },
   },
   soft: {
-    light: { floating: "0 6px 24px rgba(0, 0, 0, 0.08)", modal: "0 12px 48px rgba(0, 0, 0, 0.14)", pinned: "0 0 16px rgba(0, 0, 0, 0.12)" },
-    dark: { floating: "0 6px 24px rgba(0, 0, 0, 0.45)", modal: "0 12px 48px rgba(0, 0, 0, 0.5)", pinned: "0 0 16px rgba(0, 0, 0, 0.5)" },
+    light: { floating: "0 6px 24px rgba(0, 0, 0, 0.08)", modal: "0 12px 48px rgba(0, 0, 0, 0.14)" },
+    dark: { floating: "0 6px 24px rgba(0, 0, 0, 0.45)", modal: "0 12px 48px rgba(0, 0, 0, 0.5)" },
   },
 };
 
@@ -1457,7 +1459,6 @@ export function elevationOverrides(
   return {
     "--shadow-floating": pair.floating,
     "--shadow-modal": pair.modal,
-    "--shadow-table-pinned": pair.pinned,
   };
 }
 

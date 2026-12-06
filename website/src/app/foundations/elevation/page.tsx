@@ -42,8 +42,8 @@ const shadowTokens: ShadowToken[] = [
     token: "--shadow-table-pinned",
     tileClass: "elevationTilePinned",
     light: "0 0 12px rgba(0, 0, 0, 0.16)",
-    dark: "0 0 12px rgba(0, 0, 0, 0.6)",
-    usedBy: "The scrolling edge of a pinned DataTable column, once content has scrolled under it",
+    dark: "0 0 14px rgba(255, 255, 255, 0.12)",
+    usedBy: "The scrolling edge of a pinned DataTable column, once content has scrolled under it; a light falloff in dark mode, and the same in every theme",
   },
 ];
 

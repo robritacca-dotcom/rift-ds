@@ -3310,7 +3310,7 @@
             0,
             0
           ],
-          "alpha": 0,
+          "alpha": 0.16,
           "hex": "#000000"
         },
         "offsetX": {
@@ -3322,7 +3322,7 @@
           "unit": "px"
         },
         "blur": {
-          "value": 0,
+          "value": 12,
           "unit": "px"
         },
         "spread": {

@@ -220,7 +220,6 @@
     --primitive-yellow-11: #373011;
     --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.08);
     --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.14);
-    --shadow-table-pinned: 0 0 16px rgba(0, 0, 0, 0.12);
   }
 
   html[data-brand="zest"][data-theme="dark"] {
@@ -251,7 +250,6 @@
     --primitive-neutral-01-a82: rgba(232, 233, 231, 0.82);
     --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
     --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);
-    --shadow-table-pinned: 0 0 16px rgba(0, 0, 0, 0.5);
   }
 
   html[data-brand="zest"] [data-theme="dark"] {
@@ -295,6 +293,5 @@
     --color-text-display: var(--color-text-primary);
     --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
     --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);
-    --shadow-table-pinned: 0 0 16px rgba(0, 0, 0, 0.5);
   }
 }

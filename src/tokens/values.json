@@ -677,7 +677,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 4px 16px rgba(0, 0, 0, 0.55)",
         "--shadow-modal": "0 8px 32px rgba(0, 0, 0, 0.6)",
-        "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.6)"
+        "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
         "(max-width: 768px)": {
@@ -1045,7 +1045,7 @@
         "--radius-pill": "5px",
         "--shadow-floating": "none",
         "--shadow-modal": "none",
-        "--shadow-table-pinned": "none"
+        "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
         "--border-025": "1px",
@@ -1382,7 +1382,7 @@
         "--radius-pill": "5px",
         "--shadow-floating": "none",
         "--shadow-modal": "none",
-        "--shadow-table-pinned": "none"
+        "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
         "(max-width: 768px)": {
@@ -1750,7 +1750,7 @@
         "--radius-pill": "12px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.08)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.14)",
-        "--shadow-table-pinned": "0 0 16px rgba(0, 0, 0, 0.12)"
+        "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
         "--border-025": "1px",
@@ -2087,7 +2087,7 @@
         "--radius-pill": "12px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.45)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.5)",
-        "--shadow-table-pinned": "0 0 16px rgba(0, 0, 0, 0.5)"
+        "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
         "(max-width: 768px)": {
@@ -2792,7 +2792,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 4px 16px rgba(0, 0, 0, 0.55)",
         "--shadow-modal": "0 8px 32px rgba(0, 0, 0, 0.6)",
-        "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.6)"
+        "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
         "(max-width: 768px)": {
@@ -3160,7 +3160,7 @@
         "--radius-pill": "4px",
         "--shadow-floating": "none",
         "--shadow-modal": "none",
-        "--shadow-table-pinned": "none"
+        "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
         "--border-025": "1px",
@@ -3497,7 +3497,7 @@
         "--radius-pill": "4px",
         "--shadow-floating": "none",
         "--shadow-modal": "none",
-        "--shadow-table-pinned": "none"
+        "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
         "(max-width: 768px)": {
@@ -4202,7 +4202,7 @@
         "--radius-pill": "4px",
         "--shadow-floating": "0 4px 16px rgba(0, 0, 0, 0.55)",
         "--shadow-modal": "0 8px 32px rgba(0, 0, 0, 0.6)",
-        "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.6)"
+        "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
         "(max-width: 768px)": {
@@ -4564,7 +4564,7 @@
         "--radius-pill": "2px",
         "--shadow-floating": "none",
         "--shadow-modal": "none",
-        "--shadow-table-pinned": "none"
+        "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
         "--border-025": "1px",
@@ -4901,7 +4901,7 @@
         "--radius-pill": "2px",
         "--shadow-floating": "none",
         "--shadow-modal": "none",
-        "--shadow-table-pinned": "none"
+        "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
         "(max-width: 768px)": {
@@ -5263,7 +5263,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.08)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.14)",
-        "--shadow-table-pinned": "0 0 16px rgba(0, 0, 0, 0.12)"
+        "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
         "--border-025": "1px",
@@ -5600,7 +5600,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.45)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.5)",
-        "--shadow-table-pinned": "0 0 16px rgba(0, 0, 0, 0.5)"
+        "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
         "(max-width: 768px)": {
@@ -5968,7 +5968,7 @@
         "--radius-pill": "6px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.08)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.14)",
-        "--shadow-table-pinned": "0 0 16px rgba(0, 0, 0, 0.12)"
+        "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
         "--border-025": "1px",
@@ -6305,7 +6305,7 @@
         "--radius-pill": "6px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.45)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.5)",
-        "--shadow-table-pinned": "0 0 16px rgba(0, 0, 0, 0.5)"
+        "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
         "(max-width: 768px)": {
@@ -6673,7 +6673,7 @@
         "--radius-pill": "0px",
         "--shadow-floating": "none",
         "--shadow-modal": "none",
-        "--shadow-table-pinned": "none"
+        "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
         "--border-025": "1px",
@@ -7010,7 +7010,7 @@
         "--radius-pill": "0px",
         "--shadow-floating": "none",
         "--shadow-modal": "none",
-        "--shadow-table-pinned": "none"
+        "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
         "(max-width: 768px)": {
@@ -7709,7 +7709,7 @@
         "--radius-pill": "7px",
         "--shadow-floating": "0 4px 16px rgba(0, 0, 0, 0.55)",
         "--shadow-modal": "0 8px 32px rgba(0, 0, 0, 0.6)",
-        "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.6)"
+        "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
         "(max-width: 768px)": {
@@ -8077,7 +8077,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.08)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.14)",
-        "--shadow-table-pinned": "0 0 16px rgba(0, 0, 0, 0.12)"
+        "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
         "--border-025": "1px",
@@ -8414,7 +8414,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.45)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.5)",
-        "--shadow-table-pinned": "0 0 16px rgba(0, 0, 0, 0.5)"
+        "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
         "(max-width: 768px)": {
@@ -8782,7 +8782,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.08)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.14)",
-        "--shadow-table-pinned": "0 0 16px rgba(0, 0, 0, 0.12)"
+        "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
         "--border-025": "1px",
@@ -9119,7 +9119,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.45)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.5)",
-        "--shadow-table-pinned": "0 0 16px rgba(0, 0, 0, 0.5)"
+        "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
         "(max-width: 768px)": {

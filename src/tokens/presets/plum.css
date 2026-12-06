@@ -232,7 +232,6 @@
     --primitive-yellow-11: #35280E;
     --shadow-floating: none;
     --shadow-modal: none;
-    --shadow-table-pinned: none;
   }
 
   html[data-brand="plum"][data-theme="dark"], html[data-brand="signal"][data-theme="dark"] {
@@ -322,6 +321,5 @@
     --color-text-display: #C9DAF5;
     --shadow-floating: none;
     --shadow-modal: none;
-    --shadow-table-pinned: none;
   }
 }

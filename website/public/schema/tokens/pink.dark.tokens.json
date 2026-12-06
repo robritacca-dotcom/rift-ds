@@ -3306,12 +3306,12 @@
         "color": {
           "colorSpace": "srgb",
           "components": [
-            0,
-            0,
-            0
+            1,
+            1,
+            1
           ],
-          "alpha": 0.5,
-          "hex": "#000000"
+          "alpha": 0.12,
+          "hex": "#ffffff"
         },
         "offsetX": {
           "value": 0,
@@ -3322,7 +3322,7 @@
           "unit": "px"
         },
         "blur": {
-          "value": 16,
+          "value": 14,
           "unit": "px"
         },
         "spread": {

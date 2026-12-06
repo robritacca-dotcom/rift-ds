@@ -249,7 +249,6 @@
     --primitive-yellow-11: #342F19;
     --shadow-floating: none;
     --shadow-modal: none;
-    --shadow-table-pinned: none;
   }
 
   html[data-brand="terminal"][data-theme="dark"] {
@@ -301,6 +300,5 @@
     --color-input-border-selected: var(--primitive-green-08);
     --shadow-floating: none;
     --shadow-modal: none;
-    --shadow-table-pinned: none;
   }
 }

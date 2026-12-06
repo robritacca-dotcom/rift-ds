@@ -248,7 +248,6 @@
     --primitive-yellow-11: #322B1A;
     --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.08);
     --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.14);
-    --shadow-table-pinned: 0 0 16px rgba(0, 0, 0, 0.12);
   }
 
   html[data-brand="violet"][data-theme="dark"], html[data-brand="velvet"][data-theme="dark"] {
@@ -284,7 +283,6 @@
     --primitive-purple-11: #201034;
     --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
     --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);
-    --shadow-table-pinned: 0 0 16px rgba(0, 0, 0, 0.5);
   }
 
   html[data-brand="violet"] [data-theme="dark"], html[data-brand="velvet"] [data-theme="dark"] {
@@ -324,6 +322,5 @@
     --color-product-mark: var(--primitive-purple-04);
     --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
     --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);
-    --shadow-table-pinned: 0 0 16px rgba(0, 0, 0, 0.5);
   }
 }

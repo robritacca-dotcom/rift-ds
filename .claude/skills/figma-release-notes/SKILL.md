@@ -30,7 +30,7 @@ It records kit changes only. A library change the kit has not caught up with yet
 The kit's conventions (variables, never pinning a Theme or Mode, the page background) live in the `new-figma-component` skill; this page follows them. Its own recipe:
 
 - **The page** is named `Release notes` and sits after `About / Get started`, before the first divider. One auto-layout wrapper frame, also named `Release notes`, holds everything.
-- **The header card** comes first: the top bar (the Rift DS mark and the meta links, as on a component page), the title, an intro paragraph, and a status pill whose text reads `Latest: <date>`.
+- **The header card** comes first: the top bar (the Rift DS wordmark and the author button, as on a component page), the title, an intro paragraph, and a status pill whose text reads `Latest: <date>`.
 - **One card per entry**, newest directly under the header. A card is named `<date> · <title>` and holds:
   1. **Heading**: the date (`Paragraph/Small`, secondary text), the title (`Heading/2`, primary text) and a one or two sentence summary (`Paragraph/Default`, secondary text).
   2. **Changes**: a wrapping two-column row of change cards, each a frame named after its title, holding the title (`Title/Body`) and a sentence or three (`Paragraph/Small`, secondary text).

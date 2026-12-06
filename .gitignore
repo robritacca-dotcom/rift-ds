@@ -88,3 +88,6 @@ website/src/app/api/local/
 
 # The owner's history and decision log: local only, never published.
 /HISTORY.md
+
+# The owner's sprint retros: local only, never published (they name dogfood findings).
+/LAUNCH-RETRO.md

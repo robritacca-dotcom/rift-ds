@@ -39,7 +39,7 @@ export const Default: Story = {
     ],
     defaultFilters: [{ id: 'status-1', column: 'status', operator: 'isAnyOf', value: ['Open'] }],
     count: { shown: 2, total: 4 },
-    actions: <Button variant="secondary" size="compact" iconLeft="download" label="Export" />,
+    actions: <Button variant="secondary" iconLeft="download" label="Export" />,
   },
 };
 
@@ -520,8 +520,8 @@ export const CrowdedFold: Story = {
             showCount
             actions={
               <>
-                <Button variant="secondary" size="compact" iconLeft="download" label="Export" />
-                <Button variant="primary" size="compact" iconLeft="add" label="New issue" />
+                <Button variant="secondary" iconLeft="download" label="Export" />
+                <Button variant="primary" iconLeft="add" label="New issue" />
               </>
             }
           />

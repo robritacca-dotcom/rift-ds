@@ -36,11 +36,11 @@
 
 /* A row of controls shares one curve, and the density switch's track sets
    it (design.md's "A row of controls shares one curve"): the bar's buttons,
-   icon buttons and filter chips take the track's corner, so a theme that
-   squares the pill token gives the row one curve, not the track's beside
-   the buttons' tighter one. The search field keeps a field's radius. At the
-   shipped pill every term saturates and nothing changes. */
-.ds-table-toolbar__main :is(.ds-button, .ds-icon-button, .ds-chip) {
+   icon buttons, filter chips and search field take the track's corner, so
+   a theme that squares the pill token gives the row one curve, not the
+   track's beside tighter ones. At the shipped pill every term saturates
+   and nothing changes. */
+.ds-table-toolbar__main :is(.ds-button, .ds-icon-button, .ds-chip, .ds-table-toolbar__search .ds-input__field) {
   border-radius: calc(var(--radius-pill) + var(--padding-100));
 }
 

@@ -20694,7 +20694,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "actions",
             "type": "ReactNode",
             "required": false,
-            "description": "Any other controls at the bar's end, after the actions."
+            "description": "Any other controls at the bar's end, after the actions. Give them the bar's size, so they stand as tall as its own controls: the default size, or `compact` on a compact bar. For actions, `primaryAction` and `secondaryActions` draw bar-sized controls on their own."
           },
           {
             "name": "command",

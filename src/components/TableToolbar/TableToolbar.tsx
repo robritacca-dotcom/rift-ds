@@ -385,7 +385,7 @@ type TableToolbarOwnProps = {
   primaryAction?: TableToolbarAction;
   /** Actions beside the primary one (Export, Import), drawn as icon buttons before it, each named and tooltipped by its label; folded, they move into the More panel. */
   secondaryActions?: TableToolbarAction[];
-  /** Any other controls at the bar's end, after the actions. */
+  /** Any other controls at the bar's end, after the actions. Give them the bar's size, so they stand as tall as its own controls: the default size, or `compact` on a compact bar. For actions, `primaryAction` and `secondaryActions` draw bar-sized controls on their own. */
   actions?: React.ReactNode;
   /**
    * The AI command: a button at the bar's start that turns the whole row into a

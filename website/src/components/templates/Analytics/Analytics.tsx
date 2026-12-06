@@ -6,7 +6,10 @@
  * with who is on the site this minute, and the charts run on from under it.
  * The map dissolves on every edge, deepest behind the top bar and the page's
  * name so they read over it, and the bar's search is frosted (AppToolbar's
- * `searchGlass`) because the map runs under it.
+ * `searchGlass`) because the map runs under it. A switch beside the page's
+ * name turns the backdrop into a Globe of the same cities, in the same
+ * source colours under the same key, drifting until a city is pinned (the
+ * convergence that retired the relay console template).
  *
  * Composition calls, against design.md's Template screens rules: the shell,
  * top bar and panels are merchant sales' (rule 9), so the two read as
@@ -29,6 +32,7 @@
  */
 
 import React from "react";
+import { deferComponent } from "rift-ds/behaviors/deferComponent";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
 import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
 import { Icon } from "rift-ds/components/Icon/Icon";
@@ -47,6 +51,7 @@ import { LegendTile } from "rift-ds/components/LegendTile/LegendTile";
 import { MapLegend } from "rift-ds/components/MapLegend/MapLegend";
 import { ProgressBar } from "rift-ds/components/ProgressBar/ProgressBar";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
+import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
 import { Stat } from "rift-ds/components/Stat/Stat";
 import { StatusDot } from "rift-ds/components/StatusDot/StatusDot";
 import {
@@ -72,6 +77,7 @@ import { ProductMark } from "../ProductMark/ProductMark";
 import TemplateShell from "../TemplateShell/TemplateShell";
 import TemplateToolbar from "../TemplateShell/TemplateToolbar";
 import { useStagedProductName } from "../useStagedProductName";
+import type { AnalyticsGlobeCity } from "./AnalyticsGlobe";
 import styles from "./Analytics.module.css";
 
 /* ---------------------------------------------------------------- data */
@@ -175,6 +181,27 @@ const MAP_POINTS: WorldMapPoint[] = CITIES.map((city) => ({
   label: `${city.name} ${city.users}`,
   color: sourceColor(city.source),
 }));
+
+/* The same cities on the globe: one dataset, two projections, so the key,
+   the colours and the readouts never change with the view. */
+const GLOBE_CITIES: AnalyticsGlobeCity[] = CITIES.map((city) => ({
+  id: city.id,
+  name: city.name,
+  country: city.country,
+  lat: city.lat,
+  lng: city.lng,
+  users: city.users,
+  views: city.views,
+  color: sourceColor(city.source),
+  sourceLabel: SOURCE_LABEL[city.source],
+}));
+
+/* The globe is a choice few visits make, so its code is not part of the
+   page: it loads when Globe is picked, never ahead of it (no idle or hover
+   preload, the owner's call on this screen), and the backdrop stays empty
+   for the moment it takes. */
+const deferredGlobe = deferComponent(() => import("./AnalyticsGlobe").then((module) => module.default));
+const DeferredGlobe = deferredGlobe.Component;
 
 /* Clips the far north and south; the stage's height follows this window's
    shape (Analytics.module.css), so every city stays in frame at any width. */
@@ -398,6 +425,22 @@ export default function Analytics() {
   /* The templates carousel's Mobile mode: previewed as a phone app. */
   const appFrame = useAppFrame();
   const [chatOpen, setChatOpen] = React.useState(false);
+  /* The backdrop's projection: the flat map, or the globe the visitors
+     drift around on. */
+  const [view, setView] = React.useState("map");
+
+  const projection = (
+    <SegmentedControl
+      segments={[
+        { value: "map", label: "Map", icon: "map" },
+        { value: "globe", label: "Globe", icon: "public" },
+      ]}
+      value={view}
+      onValueChange={setView}
+      aria-label="Visitor projection"
+      className={styles.projection}
+    />
+  );
 
   return (
     <TemplateShell
@@ -435,16 +478,24 @@ export default function Analytics() {
     >
       {/* The backdrop: it sits behind the whole first screen and dissolves
           into the page as the panels take over. */}
-      <div className={`${styles.map} ${appFrame ? styles.mapApp : ""}`}>
-        <WorldMap
-          points={MAP_POINTS}
-          bounds={MAP_BOUNDS}
-          fit="cover"
-          showLabels
-          renderHoverCard={renderCityCard}
-          label="Active users by city"
-        />
-      </div>
+      {view === "map" ? (
+        <div className={`${styles.map} ${appFrame ? styles.mapApp : ""}`}>
+          <WorldMap
+            points={MAP_POINTS}
+            bounds={MAP_BOUNDS}
+            fit="cover"
+            showLabels
+            renderHoverCard={renderCityCard}
+            label="Active users by city"
+          />
+        </div>
+      ) : (
+        <div className={`${styles.map} ${styles.globeBackdrop} ${appFrame ? styles.mapApp : ""}`}>
+          <React.Suspense fallback={null}>
+            <DeferredGlobe cities={GLOBE_CITIES} className={styles.globe} />
+          </React.Suspense>
+        </div>
+      )}
 
       {/* The map runs under the bar, so the search frosts it. */}
       {!appFrame && (
@@ -464,8 +515,13 @@ export default function Analytics() {
               { label: "Realtime" },
             ]}
             title="Realtime"
+            actions={projection}
           />
         )}
+
+        {/* The app dressing has no page head, so the switch rides the
+            stage's top on its own. */}
+        {appFrame && <div className={styles.projectionApp}>{projection}</div>}
 
         {!appFrame && (
           <MapLegend

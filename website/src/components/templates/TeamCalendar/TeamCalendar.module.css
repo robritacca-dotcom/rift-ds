@@ -225,8 +225,8 @@
 /* The calendar's own chrome is the widget default (radius-md, hairline
    border, padding-md); beside the rail's Panel that reads as two different
    surfaces. Restyled here to the template family's panel: radius-xl,
-   borderless, padding-lg — the relay console's stage and the marketing
-   dashboard's panels set the convention. */
+   borderless, padding-lg, the convention the marketing dashboard's
+   panels set. */
 .calendar :global(.ds-event-calendar) {
   min-height: 100%;
   border: none;

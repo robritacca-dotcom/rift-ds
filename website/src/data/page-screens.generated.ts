@@ -812,12 +812,6 @@ export const pageScreens: Record<string, PageScreen> = {
   "/templates/mobile-dashboard": {
     "about": "the mobile dashboard template rendered full viewport, a phone-only app screen — its prose is fictional demo data; its name and summary reach the corpus through the site map's Templates list, drawn from templatesSidebarLinks"
   },
-  "/templates/profit-and-loss": {
-    "about": "the profit and loss template rendered full viewport — its prose is a fictional company's figures; its name and summary reach the corpus through the site map's Templates list, drawn from templatesSidebarLinks"
-  },
-  "/templates/relay-console": {
-    "about": "the relay console template rendered full viewport — its prose is fictional network telemetry; its name and summary reach the corpus through the site map's Templates list, drawn from templatesSidebarLinks"
-  },
   "/templates/roadmap-planner": {
     "about": "the roadmap planner template rendered full viewport — its prose is a fictional product plan; its name and summary reach the corpus through the site map's Templates list, drawn from templatesSidebarLinks"
   },

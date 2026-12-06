@@ -32,6 +32,7 @@ import {
 import { ActionCard } from "rift-ds/components/ActionCard/ActionCard";
 import { ActionReadout as ActionReadoutCard } from "rift-ds/components/ActionReadout/ActionReadout";
 import { Button } from "rift-ds/components/Button/Button";
+import { Icon } from "rift-ds/components/Icon/Icon";
 import { ToastProvider, useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS, MOTION_TABLE_COMMAND_SKELETON_MS } from "rift-ds/tokens/motion";
 import { nextView, type LedgerViewChange } from "@/lib/order-ledger-view";
@@ -400,7 +401,16 @@ export function MerchantChatWidget({ starters }: { starters: Starter[] }) {
   return (
     <ChatWidget
       title="Larkspur AI"
-      tagline="Ask about the orders on this page, or tell me how to change the table"
+      /* The site chat's welcome (SiteChat/welcome.ts): the mark over a centred
+         column, the greeting as the title, one short line, the starters as a
+         numbered list. The mark is the AI icon the page's Ask AI actions wear. */
+      welcomeAlign="center"
+      welcomeLogo={<Icon name="auto_awesome" size="1200" tone="inherit" />}
+      showGreeting={false}
+      tagline={(greeting: string) => greeting}
+      welcomeDescription="What do you want to know about your orders?"
+      startersLayout="list"
+      startersNumbered
       placeholder="Ask anything"
       starters={shownStarters}
       startersKey={generated.key ? `merchant-sales-${generated.key}` : `merchant-sales-${starterSeed}`}

@@ -500,11 +500,6 @@ export const templatesSidebarLinks: NavLink[] = [
     hideFromShowcase: true,
   },
   {
-    href: "/templates/relay-console",
-    label: "Relay console",
-    description: "A network operations screen flipping between globe and map",
-  },
-  {
     href: "/templates/team-calendar",
     label: "Team calendar",
     description: "A month view with the sprint's to-dos on a rail beside it",
@@ -513,11 +508,6 @@ export const templatesSidebarLinks: NavLink[] = [
     href: "/templates/household-accounts",
     label: "Household accounts",
     description: "Every account a family holds, who owns it and what it holds today",
-  },
-  {
-    href: "/templates/profit-and-loss",
-    label: "Profit and loss",
-    description: "A quarterly statement down to the bottom line, against the last",
   },
   {
     href: "/templates/roadmap-planner",

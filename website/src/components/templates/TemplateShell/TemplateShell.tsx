@@ -2,7 +2,7 @@
 
 /**
  * The app-shell template family's one shell: merchant sales, the analytics
- * screen, the relay console, the roadmap planner and the team calendar all
+ * screen, the roadmap planner and the team calendar all
  * lay out through it (and the marketing dashboard, now a lab at
  * /labs/marketing). It owns the AppSidebar (with its Appearance
  * section and the All templates action), the main column, the room a docked
@@ -18,7 +18,7 @@
  *   the page scrolls. A template is always the floor of its page, so it
  *   takes no backdrop: the blur is a chat's alone.
  * - `floating`: the rail floats as a card on the shell colour and the content column is
- *   centred at the template's own max width; the page scrolls.
+ *   centred at the contained width; the page scrolls.
  * - `inset`: the rail runs flush on the app shell colour and the content
  *   sits in a surface inset from the other edges, scrolling
  *   inside it; a docked assistant takes the same inset treatment.

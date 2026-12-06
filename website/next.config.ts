@@ -103,6 +103,12 @@ const nextConfig: NextConfig = {
       { source: "/templates/marketing-dashboard", destination: "/templates/merchant-sales", permanent: true },
       // The agent workbench template was retired; shared links land on the index.
       { source: "/templates/agent-workbench", destination: "/templates", permanent: true },
+      // The profit and loss template was retired; it showed nothing the other
+      // report screens do not. Shared links land on the index.
+      { source: "/templates/profit-and-loss", destination: "/templates", permanent: true },
+      // The relay console was folded into analytics, which took its globe and
+      // its Globe/Map switch for the same visitor cities.
+      { source: "/templates/relay-console", destination: "/templates/analytics", permanent: true },
       // The per-skill walkthrough pages and the loops page were folded into
       // /skills in November 2026: a walkthrough lands on its skill's card,
       // and the loops page on the recurring skills.

@@ -1,15 +1,11 @@
 /* Templates: Fernhouse's household accounts. Every colour, space, radius
-   and type style is a semantic token; the only raw value is the column's
-   contained width, which pages own everywhere else on the site. The shell
+   and type style is a semantic token, and the column takes the shell's widths
+   like every template. The shell
    is TemplateShell's; the page is the figures and the list of accounts
    under its header. */
 
 .content {
   width: 100%;
-  /* This screen's contained width: a list of five columns reads best in a
-     column narrower than a dashboard's. The shell centres the column at it
-     unless the page runs full width (the shell recipe's width axis). */
-  --ds-shell-contained-width: 1120px;
   min-width: 0;
   display: flex;
   flex-direction: column;

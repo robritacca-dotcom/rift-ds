@@ -121,8 +121,7 @@
 
 .content {
   /* The shell recipe's width axis: centred at the screen's contained width
-     (1440px from the shell root, or the template's own, set on its
-     content class),
+     (1440px from the shell root, the same for every template),
      or the whole column when the page runs full, in any layout. */
   position: relative;
   width: 100%;
@@ -343,20 +342,41 @@
 .inset .surface .content.content {
   max-width: none;
   /* The content is the surface's scroller, so it keeps the surface's full
-     width (the scrollbar stays at the surface's edge) and centres a
-     contained page with its padding instead of a maximum: the larger of
-     the gutter and half the room past the contained width. */
-  padding-left: max(var(--padding-500), calc((100% - var(--ds-shell-contained-width)) / 2)); /* ds-allow(physical): equal on both sides, so the reading direction changes nothing */
-  padding-right: max(var(--padding-500), calc((100% - var(--ds-shell-contained-width)) / 2)); /* ds-allow(physical): equal on both sides, so the reading direction changes nothing */
+     width (the scrollbar stays at the surface's edge) and centres the page
+     with its padding instead of a maximum: the larger of the gutter and
+     half the room past the column the Content width pick asks for (the
+     rules below; the contained width by default), plus the templates' own
+     side padding (--padding-1000), which the column's maximum counts in
+     Flush and Floating, so a capped page is as wide in every layout. The
+     always-showing scrollbar (its width below) comes out of the room too,
+     half from each side. */
+  --inset-column: var(--ds-shell-contained-width);
+  --inset-side: max(var(--padding-500), calc((100% - var(--inset-column) - var(--padding-300)) / 2 + var(--padding-1000)));
+  padding-left: var(--inset-side); /* ds-allow(physical): equal on both sides, so the reading direction changes nothing */
+  padding-right: var(--inset-side); /* ds-allow(physical): equal on both sides, so the reading direction changes nothing */
   /* The bar's fill and blur run to the surface's edges, and the surface's
      clip masks them to its rounded corners. */
   --sticky-bleed: var(--padding-500);
   overflow-y: auto;
+  /* The scrollbar's room is kept whether or not the page scrolls, so the
+     column's width above holds on a short page too. */
+  scrollbar-gutter: stable;
   /* The chat thread's bottom fade: a mask on the scroller, so the content
      dissolves into the surface as it scrolls out through the floor.
      ds-allow(color): mask alpha keywords (black/transparent), not palette colours */
   -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--gap-1000)), transparent);
   mask-image: linear-gradient(to bottom, black calc(100% - var(--gap-1000)), transparent);
+}
+
+/* The Content width pick, in inset: Narrow centres the slim column, Full
+   width leaves only the gutter (the surface is its own frame, so the page
+   needs no more than that). */
+.shell[data-template-width="narrow"].inset .surface .content.content {
+  --inset-column: var(--template-narrow-width);
+}
+
+.shell[data-template-width="full"].inset .surface .content.content {
+  --inset-side: var(--padding-500);
 }
 
 /* The scrollbar always shows. macOS overlay scrollbars hide until a scroll

@@ -35,9 +35,8 @@ The live implementations under `website/src/components/templates/` are the sourc
 - A timeline or scheduling stage — the roadmap planner or team calendar
 - A stage behind a scrolling grid (a map under the first screen, no KPI band, a Describe interpreter that bills no model) — the analytics template
 - An assistant home (the real chat as the page, a board of tiles under the composer) — the chat home
-- An instrument with one subject in two projections (a map or globe stage, a stage-mounted toolbar, full-width content) — the relay console
+- A stage behind the page with two projections of one dataset (a map or a globe, flipped beside the page name) — the analytics template
 - A phone-only app screen (platform chrome, drawn as a framed device on the dotted stage at wider widths) — the mobile dashboard
-- A report read down its lines (a statement of heading and total rows, a figures band over it, charts beside it), with every amount a decimal string through rift-ds/format — the profit and loss
 - A single centred form with no app shell — the sign-in screen
 - A marketing page with no app shell (a hero, sections and a footer, a hamburger drawer at narrow widths and a bottom tab bar on a phone) — the landing page
 - A documentation site laid out by SiteLayout rather than an app shell (a header with mega menus, a long sectioned SideNav sidebar, a component article with code and reference tables, an on-this-page rail, SiteFooter, and the site frame's two layout presets as a live switch) — the docs template

@@ -60,8 +60,8 @@
 }
 
 /* The chart's own chrome is the widget default (radius-lg, hairline border);
-   restyled here to the template family's panel: radius-xl, borderless — the
-   relay console's stage and the team calendar's grid set the convention. */
+   restyled here to the template family's panel: radius-xl, borderless, the
+   convention the team calendar's grid shares. */
 .stage :global(.ds-chart) {
   border: none;
   border-radius: var(--radius-600);

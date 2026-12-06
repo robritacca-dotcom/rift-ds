@@ -1,7 +1,7 @@
 {
   "$comment": "The icons in the website's cut of the icon font, and the fingerprints of what it was cut from. Written by scripts/generate-site-icons.mjs; never edited by hand.",
-  "from": "e63358863ed7eb27344d2ee804ee125c460438260599f0a706b1ece190365ae5",
-  "font": "d102974ad29e40857aea1b3d9ced2679bc39437c8b7b0505fbd0d81ba5d1b2d3",
+  "from": "3f0284232f89501b6e03b7c39d3bf685c20e95fa4256e6f2c94090912d6f592b",
+  "font": "51ecd68eb28cdcdd0c63e444111c750712b36a8b89a07fd4ab8ade017b42aea6",
   "icons": [
     "ac_unit",
     "access_time",
@@ -109,7 +109,6 @@
     "cast",
     "cast_connected",
     "category",
-    "cell_tower",
     "chat",
     "chat_bubble",
     "check",
@@ -619,7 +618,6 @@
     "sailing",
     "sanitizer",
     "satellite",
-    "satellite_alt",
     "save",
     "save_as",
     "savings",

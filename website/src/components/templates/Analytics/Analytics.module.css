@@ -81,6 +81,35 @@
   }
 }
 
+/* The globe projection: the same backdrop box, the sphere centred in it at
+   the box's height, so it sits behind the first screen as the map does. The
+   sides need no fade (the sphere ends on its own), only the floor. */
+.globeBackdrop {
+  display: flex;
+  justify-content: center;
+  /* Clear of the top bar and the page's name, which the map runs under but
+     a sphere would lose its crown to. */
+  padding-block-start: calc(var(--padding-1500) * 2);
+  --analytics-map-fade-x: linear-gradient(black, black);
+  --analytics-map-fade-y: linear-gradient(to bottom, black 88%, transparent);
+}
+
+.mapApp.globeBackdrop {
+  padding-block-start: var(--padding-500);
+}
+
+.globe {
+  block-size: 100%;
+  inline-size: auto;
+  aspect-ratio: 1;
+  max-inline-size: 100%;
+}
+
+/* The projection switch in the app dressing, at the stage's top. */
+.projectionApp {
+  align-self: flex-start;
+}
+
 /* The city card inside the marker's HoverCard. */
 .card {
   display: flex;
@@ -320,13 +349,20 @@
   z-index: 2;
 }
 
-/* Only as wide as its words, so the row's empty end is never over a card.
-   The header is a size container (PageHeader.css), whose intrinsic width is
-   zero, so fit-content folded the title to a letter a line; this header has
-   no actions to fold, so it needs no container. */
+/* The full row, so the Map and Globe switch sits at its end, with the pointer
+   passing through the row's empty middle to the markers and cards under it
+   (only the words and the switch take it). Not a size container: the switch
+   is one control and never folds under the title. */
 .pageName {
-  width: fit-content;
   container-type: normal;
+}
+
+.pageName :global(.ds-page-header__row) {
+  pointer-events: none;
+}
+
+.pageName :global(.ds-page-header__row) > * {
+  pointer-events: auto;
 }
 
 /* The marker with the open card rises above its neighbours, as a hovered one

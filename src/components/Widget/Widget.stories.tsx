@@ -366,3 +366,22 @@ export const Loading: Story = {
   ...Default,
   args: { ...Default.args, loading: true },
 };
+
+/** A row on a phone with a long meta: the meta gives way first, to half the line at most, so the title keeps the rest. */
+export const NarrowRowLongMeta: Story = {
+  parameters: { frameWidth: '280px' },
+  render: (args) => (
+    <Widget {...args} title="Activity" count={undefined}>
+      <WidgetRow title="Juniper Health Partners" description="Renewal" meta="Updated 3 hours ago by Priya Shah" />
+    </Widget>
+  ),
+  play: async ({ canvasElement }) => {
+    const row = canvasElement.querySelector<HTMLElement>('.ds-widget-row')!;
+    const title = row.querySelector<HTMLElement>('.ds-widget-row__title')!;
+    const meta = row.querySelector<HTMLElement>('.ds-widget-row__meta')!;
+    // The meta stops at half the row, so the title keeps a readable share of what is left.
+    const rowWidth = row.getBoundingClientRect().width;
+    await expect(meta.getBoundingClientRect().width).toBeLessThanOrEqual(rowWidth / 2 + 1);
+    await expect(title.getBoundingClientRect().width).toBeGreaterThanOrEqual(rowWidth * 0.4);
+  },
+};

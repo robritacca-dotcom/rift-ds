@@ -264,8 +264,16 @@
   color: var(--color-text-tertiary);
 }
 
+/* The meta gives way before the title does: on a narrow row it shrinks to
+   half the line at most and ends in an ellipsis, so the title always keeps
+   the other half rather than being crushed to a few letters. */
 .ds-widget-row__meta {
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
+  max-inline-size: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-caption-family);
   font-size: var(--font-caption-size);
   font-weight: var(--font-caption-weight);

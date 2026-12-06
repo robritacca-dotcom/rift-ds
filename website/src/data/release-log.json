@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.47.0",
+      "date": "2026-12-06",
+      "title": "Act on a DataTable from your own controls",
+      "body": [
+        "`useDataTable()` reads and steers the table it sits in, from its toolbar slot or TableToolbar’s `actions`: the view and `applyView`, the rows that match and how many, the selection and its setter, and `setPending` for skeleton rows while an answer is on its way. A server writing filters for the table reads the same filter model from the new `rift-ds/components/DataTable/filters`, with no React.",
+        "Tables gain row-named inline actions (`rowAction`), inline actions at rest when a row has nothing else, an error-toned failed load, no count on an empty table, focus that stops clear of pinned columns, end-aligned headers that line up with their figures, and a pinned edge that shows in dark mode and in every theme. TableToolbar’s controls share one curve, its search field included.",
+        "GanttChart with no `today` no longer breaks a Next build under `cacheComponents`. WidgetRow’s meta gives way before its title. Tide and Smoke are the core themes, whose contrast is guaranteed, and each theme in `rift-ds/tokens/values` carries its `tier`. The blocks’ links now go to real routes. Nothing is removed or renamed."
+      ]
+    },
+    {
       "version": "1.46.0",
       "date": "2026-12-06",
       "title": "Tabs at the top of the app sidebar, and setup from AGENTS.md",

@@ -2,7 +2,7 @@
 
 Collapsible navigation rail with optional top tabs that swap the whole nav; sub-items open in a side panel beside it or an accordion beneath their row.
 
-Generated from the rift-ds registry and prop JSDoc, version 1.46.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
+Generated from the rift-ds registry and prop JSDoc, version 1.47.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
 - Category: layout
 - Import: `import { AppSidebar } from 'rift-ds';`

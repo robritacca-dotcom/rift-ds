@@ -374,6 +374,10 @@ export const QUALITY_GATE: QualityGateGroup[] = [
         "text": "An element that drops the browser's focus outline draws an indicator of its own, or says in place what shows its focus."
       },
       {
+        "name": "validate-has-subjects",
+        "text": "A :has() on an ancestor styles a named element, never any element, so no DOM change restyles the whole page."
+      },
+      {
         "name": "validate-design-counts",
         "text": "The family sizes design.md states in words match the token CSS."
       },

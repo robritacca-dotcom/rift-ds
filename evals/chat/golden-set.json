@@ -829,6 +829,42 @@
     }
   },
   {
+    "description": "developer: an off-site home comes back in the copy frame, never as a bare address in a sentence (live session: the hosted Storybook's address sat in prose)",
+    "vars": {
+      "question": "Where is the Storybook?"
+    },
+    "assert": [
+      {
+        "type": "regex",
+        "value": "```[a-z]*\\n\\s*https://storybook\\.\\S+\\s*\\n```"
+      }
+    ],
+    "metadata": {
+      "seat": "developer",
+      "requiredFacts": []
+    }
+  },
+  {
+    "description": "developer: a command the site publishes comes back fenced, never 'not published' (live session: the chat said the Storybook commands were not on the site)",
+    "vars": {
+      "question": "How do I run Storybook?"
+    },
+    "assert": [
+      {
+        "type": "regex",
+        "value": "```bash\\n[\\s\\S]*npm run storybook[\\s\\S]*\\n```"
+      },
+      {
+        "type": "javascript",
+        "value": "!/not published|aren't published|isn't published/i.test(output)"
+      }
+    ],
+    "metadata": {
+      "seat": "developer",
+      "requiredFacts": []
+    }
+  },
+  {
     "description": "screen: the tick beside the chat's own reply line, asked on the Agent status page (live session: the chat said it could not see the screen) (S1)",
     "vars": {
       "question": "I see a green checkmark in the dots beside 'Thought for 3s'. What is it?",

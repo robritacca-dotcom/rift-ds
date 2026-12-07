@@ -85,9 +85,9 @@ export function chartState({ height, error, onRetry, empty, emptyState, labels }
 }
 
 /** Whether every value a chart plots is zero or missing: a pie or a funnel of nothing. */
-export function allZero(data: Record<string, unknown>[], key: string): boolean {
+export function allZero<T extends object>(data: readonly T[], key: keyof T & string): boolean {
   return data.every((row) => {
-    const value = row[key];
+    const value: unknown = row[key];
     return typeof value !== 'number' || value === 0;
   });
 }

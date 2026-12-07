@@ -106,6 +106,37 @@
           "default": "Loading chart"
         },
         {
+          "name": "error",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given."
+        },
+        {
+          "name": "onRetry",
+          "type": "(() => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called by the error state's Try again button. Without it the error shows with no button."
+        },
+        {
+          "name": "emptyState",
+          "type": "ReactNode",
+          "typeKind": "reference",
+          "required": false,
+          "description": "What to render when there is nothing to draw, in place of the built-in empty state."
+        },
+        {
+          "name": "stateLabels",
+          "type": "Partial<ChartStateLabels>",
+          "typeKind": "reference",
+          "required": false,
+          "description": "The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button.",
+          "typeRefs": [
+            "ChartStateLabels"
+          ]
+        },
+        {
           "name": "className",
           "type": "string",
           "typeKind": "primitive",
@@ -117,6 +148,11 @@
     }
   ],
   "types": {
+    "ChartStateLabels": {
+      "kind": "type",
+      "definition": "type ChartStateLabels = {\n  /** The headline when there is nothing to draw. */\n  emptyTitle: string;\n  /** The line under it; empty by default, since only the host knows what fills the chart. */\n  emptyDescription: string;\n  /** The headline of a failed load; the host's `error` message reads under it. */\n  errorTitle: string;\n  /** The retry button's label, shown when the host passes `onRetry`. */\n  retry: string;\n};",
+      "description": "The words of a chart's empty and failed states, merged over their English defaults."
+    },
     "ChartSummaryItem": {
       "kind": "interface",
       "definition": "interface ChartSummaryItem {\n  /** Label shown above the value */\n  label: string;\n  /** Formatted value to display */\n  value: string | number;\n}"
@@ -126,11 +162,15 @@
       "definition": "interface TreemapDataItem {\n  /** Display name for the node */\n  name: string;\n  /** Numeric size — determines rectangle area */\n  size: number;\n  /** Optional fill colour */\n  color?: string;\n  /** Nested children for hierarchical data */\n  children?: TreemapDataItem[];\n  [key: string]: unknown;\n}"
     }
   },
+  "externalTypes": {
+    "Partial": "typescript",
+    "ReactNode": "react"
+  },
   "keys": {
     "by": "none"
   },
   "size": {
-    "gzip": 3716
+    "gzip": 5734
   },
   "alternatives": [
     {

@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.1. The same dat
 - Import: `import { FunnelChart } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { FunnelChart } from 'rift-ds/components/FunnelChart/FunnelChart';`
 - Rendering: client component (declares 'use client')
-- Size: 3.0 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 5.1 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/funnel-chart
 - Schema: https://rift-ds.com/schema/components/funnel-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -28,6 +28,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.1. The same dat
 | minStageShare | `number` | no |  | Floor percentage from the stepped-bar rendering this chart used to have. Deprecated: The funnel now draws true trapezoids sized by value, so a height floor no longer applies; the prop is ignored. |
 | loading | `boolean` | no | `false` | Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched. Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about. |
 | loadingLabel | `string` | no | `'Loading chart'` | Accessible name announced while `loading`. |
+| error | `string` | no |  | A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given. |
+| onRetry | `(() => void)` | no |  | Called by the error state's Try again button. Without it the error shows with no button. |
+| emptyState | `ReactNode` | no |  | What to render when there is nothing to draw, in place of the built-in empty state. |
+| stateLabels | `Partial<ChartStateLabels>` | no |  | The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard
@@ -35,6 +39,23 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.1. The same dat
 The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer. Those keys belong to the platform, so no test of this library presses them.
 
 ## Types
+
+### ChartStateLabels
+
+The words of a chart's empty and failed states, merged over their English defaults.
+
+```ts
+type ChartStateLabels = {
+  /** The headline when there is nothing to draw. */
+  emptyTitle: string;
+  /** The line under it; empty by default, since only the host knows what fills the chart. */
+  emptyDescription: string;
+  /** The headline of a failed load; the host's `error` message reads under it. */
+  errorTitle: string;
+  /** The retry button's label, shown when the host passes `onRetry`. */
+  retry: string;
+};
+```
 
 ### FunnelStage
 
@@ -53,3 +74,5 @@ interface FunnelStage {
   displayValue?: string;
 }
 ```
+
+Types from other packages: `Partial` (typescript), `ReactNode` (react).

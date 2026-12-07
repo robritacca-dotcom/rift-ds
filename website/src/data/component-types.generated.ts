@@ -442,12 +442,19 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "definition": "type ChartActiveHandler = (\n  datum: Record<string, unknown> | null,\n  index: number | null,\n) => void;",
         "description": "The `onActiveChange` callback of the charts drawn from one `data` array\nover a shared x-axis (Area, Line, Bar, StackedBar, Combo): the active row\nof `data` and its index, or `null, null` when no point is active."
       },
+      "ChartStateLabels": {
+        "kind": "type",
+        "definition": "type ChartStateLabels = {\n  /** The headline when there is nothing to draw. */\n  emptyTitle: string;\n  /** The line under it; empty by default, since only the host knows what fills the chart. */\n  emptyDescription: string;\n  /** The headline of a failed load; the host's `error` message reads under it. */\n  errorTitle: string;\n  /** The retry button's label, shown when the host passes `onRetry`. */\n  retry: string;\n};",
+        "description": "The words of a chart's empty and failed states, merged over their English defaults."
+      },
       "ChartSummaryItem": {
         "kind": "interface",
         "definition": "interface ChartSummaryItem {\n  /** Label shown above the value */\n  label: string;\n  /** Formatted value to display */\n  value: string | number;\n}"
       }
     },
     "externalTypes": {
+      "Partial": "typescript",
+      "ReactNode": "react",
       "Record": "typescript"
     }
   },
@@ -610,12 +617,19 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "definition": "type ChartActiveHandler = (\n  datum: Record<string, unknown> | null,\n  index: number | null,\n) => void;",
         "description": "The `onActiveChange` callback of the charts drawn from one `data` array\nover a shared x-axis (Area, Line, Bar, StackedBar, Combo): the active row\nof `data` and its index, or `null, null` when no point is active."
       },
+      "ChartStateLabels": {
+        "kind": "type",
+        "definition": "type ChartStateLabels = {\n  /** The headline when there is nothing to draw. */\n  emptyTitle: string;\n  /** The line under it; empty by default, since only the host knows what fills the chart. */\n  emptyDescription: string;\n  /** The headline of a failed load; the host's `error` message reads under it. */\n  errorTitle: string;\n  /** The retry button's label, shown when the host passes `onRetry`. */\n  retry: string;\n};",
+        "description": "The words of a chart's empty and failed states, merged over their English defaults."
+      },
       "ChartSummaryItem": {
         "kind": "interface",
         "definition": "interface ChartSummaryItem {\n  /** Label shown above the value */\n  label: string;\n  /** Formatted value to display */\n  value: string | number;\n}"
       }
     },
     "externalTypes": {
+      "Partial": "typescript",
+      "ReactNode": "react",
       "Record": "typescript"
     }
   },
@@ -861,12 +875,19 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "definition": "type ChartActiveHandler = (\n  datum: Record<string, unknown> | null,\n  index: number | null,\n) => void;",
         "description": "The `onActiveChange` callback of the charts drawn from one `data` array\nover a shared x-axis (Area, Line, Bar, StackedBar, Combo): the active row\nof `data` and its index, or `null, null` when no point is active."
       },
+      "ChartStateLabels": {
+        "kind": "type",
+        "definition": "type ChartStateLabels = {\n  /** The headline when there is nothing to draw. */\n  emptyTitle: string;\n  /** The line under it; empty by default, since only the host knows what fills the chart. */\n  emptyDescription: string;\n  /** The headline of a failed load; the host's `error` message reads under it. */\n  errorTitle: string;\n  /** The retry button's label, shown when the host passes `onRetry`. */\n  retry: string;\n};",
+        "description": "The words of a chart's empty and failed states, merged over their English defaults."
+      },
       "ChartSummaryItem": {
         "kind": "interface",
         "definition": "interface ChartSummaryItem {\n  /** Label shown above the value */\n  label: string;\n  /** Formatted value to display */\n  value: string | number;\n}"
       }
     },
     "externalTypes": {
+      "Partial": "typescript",
+      "ReactNode": "react",
       "Record": "typescript"
     }
   },
@@ -1748,13 +1769,21 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
   },
   "funnel-chart": {
     "types": {
+      "ChartStateLabels": {
+        "kind": "type",
+        "definition": "type ChartStateLabels = {\n  /** The headline when there is nothing to draw. */\n  emptyTitle: string;\n  /** The line under it; empty by default, since only the host knows what fills the chart. */\n  emptyDescription: string;\n  /** The headline of a failed load; the host's `error` message reads under it. */\n  errorTitle: string;\n  /** The retry button's label, shown when the host passes `onRetry`. */\n  retry: string;\n};",
+        "description": "The words of a chart's empty and failed states, merged over their English defaults."
+      },
       "FunnelStage": {
         "kind": "interface",
         "definition": "interface FunnelStage {\n  /** Stage name, shown beside the stage and read into the chart's accessible label. */\n  label: string;\n  /** Raw count for the stage — drives the stage's width as a share of the first stage. */\n  value: number;\n  /**\n   * Preformatted value (\"96.4K\") for the tooltip and the accessible label.\n   * Falls back to the raw `value`, locale-formatted.\n   */\n  displayValue?: string;\n}",
         "description": "One stage of the funnel, ordered widest first."
       }
     },
-    "externalTypes": {}
+    "externalTypes": {
+      "Partial": "typescript",
+      "ReactNode": "react"
+    }
   },
   "gantt-chart": {
     "types": {
@@ -1969,6 +1998,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "definition": "type ChartActiveHandler = (\n  datum: Record<string, unknown> | null,\n  index: number | null,\n) => void;",
         "description": "The `onActiveChange` callback of the charts drawn from one `data` array\nover a shared x-axis (Area, Line, Bar, StackedBar, Combo): the active row\nof `data` and its index, or `null, null` when no point is active."
       },
+      "ChartStateLabels": {
+        "kind": "type",
+        "definition": "type ChartStateLabels = {\n  /** The headline when there is nothing to draw. */\n  emptyTitle: string;\n  /** The line under it; empty by default, since only the host knows what fills the chart. */\n  emptyDescription: string;\n  /** The headline of a failed load; the host's `error` message reads under it. */\n  errorTitle: string;\n  /** The retry button's label, shown when the host passes `onRetry`. */\n  retry: string;\n};",
+        "description": "The words of a chart's empty and failed states, merged over their English defaults."
+      },
       "ChartSummaryItem": {
         "kind": "interface",
         "definition": "interface ChartSummaryItem {\n  /** Label shown above the value */\n  label: string;\n  /** Formatted value to display */\n  value: string | number;\n}"
@@ -1987,6 +2021,8 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       }
     },
     "externalTypes": {
+      "Partial": "typescript",
+      "ReactNode": "react",
       "Record": "typescript"
     }
   },
@@ -2349,6 +2385,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
   },
   "pie-chart": {
     "types": {
+      "ChartStateLabels": {
+        "kind": "type",
+        "definition": "type ChartStateLabels = {\n  /** The headline when there is nothing to draw. */\n  emptyTitle: string;\n  /** The line under it; empty by default, since only the host knows what fills the chart. */\n  emptyDescription: string;\n  /** The headline of a failed load; the host's `error` message reads under it. */\n  errorTitle: string;\n  /** The retry button's label, shown when the host passes `onRetry`. */\n  retry: string;\n};",
+        "description": "The words of a chart's empty and failed states, merged over their English defaults."
+      },
       "ChartSummaryItem": {
         "kind": "interface",
         "definition": "interface ChartSummaryItem {\n  /** Label shown above the value */\n  label: string;\n  /** Formatted value to display */\n  value: string | number;\n}"
@@ -2358,7 +2399,10 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "definition": "interface PieSlice {\n  /** Display name */\n  name: string;\n  /** Numeric value */\n  value: number;\n  /** Slice fill colour */\n  color?: string;\n}"
       }
     },
-    "externalTypes": {}
+    "externalTypes": {
+      "Partial": "typescript",
+      "ReactNode": "react"
+    }
   },
   "pixel-avatar": {
     "types": {
@@ -2437,6 +2481,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
   },
   "radar-chart": {
     "types": {
+      "ChartStateLabels": {
+        "kind": "type",
+        "definition": "type ChartStateLabels = {\n  /** The headline when there is nothing to draw. */\n  emptyTitle: string;\n  /** The line under it; empty by default, since only the host knows what fills the chart. */\n  emptyDescription: string;\n  /** The headline of a failed load; the host's `error` message reads under it. */\n  errorTitle: string;\n  /** The retry button's label, shown when the host passes `onRetry`. */\n  retry: string;\n};",
+        "description": "The words of a chart's empty and failed states, merged over their English defaults."
+      },
       "ChartSummaryItem": {
         "kind": "interface",
         "definition": "interface ChartSummaryItem {\n  /** Label shown above the value */\n  label: string;\n  /** Formatted value to display */\n  value: string | number;\n}"
@@ -2447,11 +2496,18 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       }
     },
     "externalTypes": {
+      "Partial": "typescript",
+      "ReactNode": "react",
       "Record": "typescript"
     }
   },
   "radial-chart": {
     "types": {
+      "ChartStateLabels": {
+        "kind": "type",
+        "definition": "type ChartStateLabels = {\n  /** The headline when there is nothing to draw. */\n  emptyTitle: string;\n  /** The line under it; empty by default, since only the host knows what fills the chart. */\n  emptyDescription: string;\n  /** The headline of a failed load; the host's `error` message reads under it. */\n  errorTitle: string;\n  /** The retry button's label, shown when the host passes `onRetry`. */\n  retry: string;\n};",
+        "description": "The words of a chart's empty and failed states, merged over their English defaults."
+      },
       "ChartSummaryItem": {
         "kind": "interface",
         "definition": "interface ChartSummaryItem {\n  /** Label shown above the value */\n  label: string;\n  /** Formatted value to display */\n  value: string | number;\n}"
@@ -2461,7 +2517,10 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "definition": "interface RadialDataItem {\n  /** Display name */\n  name: string;\n  /** Numeric value */\n  value: number;\n  /** Ring fill colour */\n  color?: string;\n}"
       }
     },
-    "externalTypes": {}
+    "externalTypes": {
+      "Partial": "typescript",
+      "ReactNode": "react"
+    }
   },
   "radio-button": {
     "types": {},
@@ -2518,6 +2577,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
   },
   "scatter-chart": {
     "types": {
+      "ChartStateLabels": {
+        "kind": "type",
+        "definition": "type ChartStateLabels = {\n  /** The headline when there is nothing to draw. */\n  emptyTitle: string;\n  /** The line under it; empty by default, since only the host knows what fills the chart. */\n  emptyDescription: string;\n  /** The headline of a failed load; the host's `error` message reads under it. */\n  errorTitle: string;\n  /** The retry button's label, shown when the host passes `onRetry`. */\n  retry: string;\n};",
+        "description": "The words of a chart's empty and failed states, merged over their English defaults."
+      },
       "ChartSummaryItem": {
         "kind": "interface",
         "definition": "interface ChartSummaryItem {\n  /** Label shown above the value */\n  label: string;\n  /** Formatted value to display */\n  value: string | number;\n}"
@@ -2528,6 +2592,8 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       }
     },
     "externalTypes": {
+      "Partial": "typescript",
+      "ReactNode": "react",
       "Record": "typescript"
     }
   },
@@ -2917,12 +2983,19 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "definition": "type ChartActiveHandler = (\n  datum: Record<string, unknown> | null,\n  index: number | null,\n) => void;",
         "description": "The `onActiveChange` callback of the charts drawn from one `data` array\nover a shared x-axis (Area, Line, Bar, StackedBar, Combo): the active row\nof `data` and its index, or `null, null` when no point is active."
       },
+      "ChartStateLabels": {
+        "kind": "type",
+        "definition": "type ChartStateLabels = {\n  /** The headline when there is nothing to draw. */\n  emptyTitle: string;\n  /** The line under it; empty by default, since only the host knows what fills the chart. */\n  emptyDescription: string;\n  /** The headline of a failed load; the host's `error` message reads under it. */\n  errorTitle: string;\n  /** The retry button's label, shown when the host passes `onRetry`. */\n  retry: string;\n};",
+        "description": "The words of a chart's empty and failed states, merged over their English defaults."
+      },
       "ChartSummaryItem": {
         "kind": "interface",
         "definition": "interface ChartSummaryItem {\n  /** Label shown above the value */\n  label: string;\n  /** Formatted value to display */\n  value: string | number;\n}"
       }
     },
     "externalTypes": {
+      "Partial": "typescript",
+      "ReactNode": "react",
       "Record": "typescript"
     }
   },
@@ -3447,6 +3520,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
   },
   "treemap": {
     "types": {
+      "ChartStateLabels": {
+        "kind": "type",
+        "definition": "type ChartStateLabels = {\n  /** The headline when there is nothing to draw. */\n  emptyTitle: string;\n  /** The line under it; empty by default, since only the host knows what fills the chart. */\n  emptyDescription: string;\n  /** The headline of a failed load; the host's `error` message reads under it. */\n  errorTitle: string;\n  /** The retry button's label, shown when the host passes `onRetry`. */\n  retry: string;\n};",
+        "description": "The words of a chart's empty and failed states, merged over their English defaults."
+      },
       "ChartSummaryItem": {
         "kind": "interface",
         "definition": "interface ChartSummaryItem {\n  /** Label shown above the value */\n  label: string;\n  /** Formatted value to display */\n  value: string | number;\n}"
@@ -3456,7 +3534,10 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "definition": "interface TreemapDataItem {\n  /** Display name for the node */\n  name: string;\n  /** Numeric size — determines rectangle area */\n  size: number;\n  /** Optional fill colour */\n  color?: string;\n  /** Nested children for hierarchical data */\n  children?: TreemapDataItem[];\n  [key: string]: unknown;\n}"
       }
     },
-    "externalTypes": {}
+    "externalTypes": {
+      "Partial": "typescript",
+      "ReactNode": "react"
+    }
   },
   "usage-card": {
     "types": {

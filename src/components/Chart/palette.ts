@@ -1,3 +1,5 @@
+import { createElement } from 'react';
+
 /**
  * The ordered series palette shared by every multi-series chart.
  * Each entry is a var() reference to the `--color-chart-series-{n}` token,
@@ -35,4 +37,40 @@ export function readTokenPx(name: string, fallback: string): number {
   if (typeof window === 'undefined') return base;
   const value = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
   return Number.isFinite(value) && value > 0 ? value : base;
+}
+
+/**
+ * The space, in pixels, recharts keeps between two category ticks before it
+ * skips one, so long labels on a narrow chart thin out instead of crowding.
+ */
+export const CHART_MIN_TICK_GAP = 16;
+
+/**
+ * Whether every value a chart plots under `keys` is a whole number (or
+ * missing). A value axis over counts then never prints a fractional tick
+ * such as 2.5 orders: the charts pass `allowDecimals={!allIntegers(…)}`.
+ */
+export function allIntegers(data: Record<string, unknown>[], keys: string[]): boolean {
+  return data.every((row) =>
+    keys.every((key) => {
+      const value = row[key];
+      return typeof value !== 'number' || Number.isInteger(value);
+    }),
+  );
+}
+
+/**
+ * The one legend recipe every recharts chart draws: an 8px circle marker,
+ * the tooltip's dot, ahead of a label in the secondary text colour at the
+ * caption size. Spread onto `<Legend>`.
+ */
+export function chartLegendProps(textColor: string, textSize: number) {
+  return {
+    iconType: 'circle' as const,
+    iconSize: 8,
+    wrapperStyle: { color: textColor, fontSize: textSize },
+    /* Recharts paints a legend label in its series colour unless told
+       otherwise; a label is text, so it takes the text colour. */
+    formatter: (value: string) => createElement('span', { style: { color: textColor, fontSize: textSize } }, value),
+  };
 }

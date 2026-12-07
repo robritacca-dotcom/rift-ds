@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, waitFor } from 'storybook/test';
+import { expect, fn, userEvent, waitFor } from 'storybook/test';
 import { LineChart } from './LineChart';
 
 const monthlyData = [
@@ -88,4 +88,22 @@ export const SummaryKeyedToSeries: Story = {
 /** While the host is still fetching, the chart holds the outline of its own type in place of the drawing. */
 export const Loading: Story = {
   args: { loading: true },
+};
+
+/** Nothing to draw: the body holds the chart's height with a quiet empty state instead of bare axes. */
+export const Empty: Story = {
+  args: { data: [] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('No data to show')).toBeVisible();
+  },
+};
+
+/** A failed load: the error tone, announced, with Try again when the host can retry. */
+export const LoadError: Story = {
+  args: { error: 'The server took too long to answer.', onRetry: fn() },
+  play: async ({ canvas, args }) => {
+    await expect(canvas.getByRole('alert')).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Try again' }));
+    await expect(args.onRetry).toHaveBeenCalled();
+  },
 };

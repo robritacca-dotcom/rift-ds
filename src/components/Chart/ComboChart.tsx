@@ -13,9 +13,10 @@ import {
 } from 'recharts';
 import type { ChartActiveHandler, ChartSummaryItem } from './BarChart';
 import { ActiveReporter } from './ActiveReporter';
-import { getChartSeriesColors, readTokenPx } from './palette';
+import { getChartSeriesColors, readTokenPx, allIntegers, CHART_MIN_TICK_GAP } from './palette';
 import { useChartAnimation } from './useChartAnimation';
 import { ChartSkeleton } from './ChartSkeleton';
+import { chartState, type ChartStateLabels } from './ChartState';
 import './Chart.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { formatAxisNumber, formatNumber } from '../../behaviors/locale';
@@ -88,6 +89,16 @@ type ComboChartOwnProps = {
   loading?: boolean;
   /** Accessible name announced while `loading`. */
   loadingLabel?: string;
+  /** A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given. */
+  error?: string;
+  /** Called by the error state's Try again button. Without it the error shows with no button. */
+  onRetry?: () => void;
+  /** What to render when there is nothing to draw, in place of the built-in empty state. */
+  emptyState?: React.ReactNode;
+  /** The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button. */
+  stateLabels?: Partial<ChartStateLabels>;
+  /** The accessible name of the drawing, the tab stop whose arrow keys step through the data. Defaults to `title`, else "Chart". */
+  drawingLabel?: string;
   /** Additional CSS classes on the wrapper */
   className?: string;
 };
@@ -155,6 +166,11 @@ export const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(({
   bare = false,
   loading = false,
   loadingLabel = 'Loading chart',
+  error,
+  onRetry,
+  emptyState,
+  stateLabels,
+  drawingLabel,
   className = '',
   onActiveChange,
   yAxisFormatter,
@@ -203,6 +219,11 @@ export const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(({
     [locale, data, xKey, onActiveChange],
   );
 
+  const state = loading
+    ? null
+    : chartState({ height, error, onRetry, empty: data.length === 0, emptyState, labels: stateLabels });
+  const drawingName = drawingLabel ?? title ?? 'Chart';
+
   return (
     <div
       {...rest}
@@ -236,20 +257,22 @@ export const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(({
 
       {/* Chart */}
       <div className={`${baseClass}__body`}>
-        <ChartSkeleton shape="combo" height={height} loading={loading} loadingLabel={loadingLabel} />
-        {!loading && <ResponsiveContainer width="100%" height={height}>
-          <RechartsComposedChart
+        {state ?? <ChartSkeleton shape="combo" height={height} loading={loading} loadingLabel={loadingLabel} />}
+        {!loading && !state && <ResponsiveContainer width="100%" height={height}>
+          <RechartsComposedChart title={drawingName}
             data={data}
             margin={{ top: 8, right: secondaryAxis ? -12 : 4, bottom: 0, left: -12 }}
           >
             <CartesianGrid vertical={false} stroke={gridColor} />
             <XAxis
               dataKey={xKey}
+              minTickGap={CHART_MIN_TICK_GAP}
               tick={{ fill: textSecondary, fontSize: textSize }}
               tickLine={false}
               axisLine={{ stroke: gridColor }}
             />
             <YAxis
+              allowDecimals={!allIntegers(data, secondaryAxis ? [barKey] : [barKey, lineKey])}
               tickFormatter={yAxisFormatter ?? formatTick}
               yAxisId="bar"
               tick={{ fill: textSecondary, fontSize: textSize }}
@@ -258,6 +281,7 @@ export const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(({
             />
             {secondaryAxis && (
               <YAxis
+                allowDecimals={!allIntegers(data, [lineKey])}
                 tickFormatter={secondaryAxisFormatter ?? formatTick}
                 yAxisId="line"
                 orientation="right"

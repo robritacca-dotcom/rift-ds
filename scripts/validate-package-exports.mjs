@@ -232,7 +232,7 @@ const INTERNAL_MODULES = new Map([
   ['src/components/ContributionGraph/weeks.ts',
     'places each day on its own weekday\'s row and week\'s column; the graph is the public surface'],
   ['src/components/Chart/palette.ts',
-    'series-colour reader shared by the chart set; the --color-chart-series tokens it reads are the public surface'],
+    'the series colours, legend recipe and tick rules shared by the chart set; the --color-chart-series tokens it reads and the charts it configures are the public surface'],
   ['src/components/Attachment/typeMark.ts',
     'the type mark the attachment tile and viewer both draw; the components are the public surface, and the mark has no meaning outside them'],
   ['src/components/WorldMap/land.ts',

@@ -121,6 +121,16 @@
   position: relative;
 }
 
+/* A chart's empty or failed state holds the chart's height (ChartState.tsx),
+   so the card keeps its place, and its EmptyState fills that box. */
+.ds-chart__state {
+  display: grid;
+}
+
+.ds-chart__state > * {
+  block-size: 100%;
+}
+
 /* A bar is a large filled mass, so it takes a wash of its series colour, the
    way an area fill does; thin marks (lines, dots, swatches) keep the full token. */
 .ds-chart__bar .recharts-rectangle {

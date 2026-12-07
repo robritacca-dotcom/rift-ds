@@ -2243,6 +2243,39 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'Loading chart'"
           },
           {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "description": "A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given."
+          },
+          {
+            "name": "onRetry",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Called by the error state's Try again button. Without it the error shows with no button."
+          },
+          {
+            "name": "emptyState",
+            "type": "ReactNode",
+            "required": false,
+            "description": "What to render when there is nothing to draw, in place of the built-in empty state."
+          },
+          {
+            "name": "stateLabels",
+            "type": "Partial<ChartStateLabels>",
+            "required": false,
+            "description": "The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button.",
+            "typeRefs": [
+              "ChartStateLabels"
+            ]
+          },
+          {
+            "name": "drawingLabel",
+            "type": "string",
+            "required": false,
+            "description": "The accessible name of the drawing, the tab stop whose arrow keys step through the data. Defaults to `title`, else \"Chart\"."
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -3570,6 +3603,39 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Accessible name announced while `loading`.",
             "defaultValue": "'Loading chart'"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "description": "A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given."
+          },
+          {
+            "name": "onRetry",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Called by the error state's Try again button. Without it the error shows with no button."
+          },
+          {
+            "name": "emptyState",
+            "type": "ReactNode",
+            "required": false,
+            "description": "What to render when there is nothing to draw, in place of the built-in empty state."
+          },
+          {
+            "name": "stateLabels",
+            "type": "Partial<ChartStateLabels>",
+            "required": false,
+            "description": "The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button.",
+            "typeRefs": [
+              "ChartStateLabels"
+            ]
+          },
+          {
+            "name": "drawingLabel",
+            "type": "string",
+            "required": false,
+            "description": "The accessible name of the drawing, the tab stop whose arrow keys step through the data. Defaults to `title`, else \"Chart\"."
           },
           {
             "name": "className",
@@ -5827,6 +5893,39 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Accessible name announced while `loading`.",
             "defaultValue": "'Loading chart'"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "description": "A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given."
+          },
+          {
+            "name": "onRetry",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Called by the error state's Try again button. Without it the error shows with no button."
+          },
+          {
+            "name": "emptyState",
+            "type": "ReactNode",
+            "required": false,
+            "description": "What to render when there is nothing to draw, in place of the built-in empty state."
+          },
+          {
+            "name": "stateLabels",
+            "type": "Partial<ChartStateLabels>",
+            "required": false,
+            "description": "The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button.",
+            "typeRefs": [
+              "ChartStateLabels"
+            ]
+          },
+          {
+            "name": "drawingLabel",
+            "type": "string",
+            "required": false,
+            "description": "The accessible name of the drawing, the tab stop whose arrow keys step through the data. Defaults to `title`, else \"Chart\"."
           },
           {
             "name": "className",
@@ -11286,6 +11385,33 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'Loading chart'"
           },
           {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "description": "A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given."
+          },
+          {
+            "name": "onRetry",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Called by the error state's Try again button. Without it the error shows with no button."
+          },
+          {
+            "name": "emptyState",
+            "type": "ReactNode",
+            "required": false,
+            "description": "What to render when there is nothing to draw, in place of the built-in empty state."
+          },
+          {
+            "name": "stateLabels",
+            "type": "Partial<ChartStateLabels>",
+            "required": false,
+            "description": "The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button.",
+            "typeRefs": [
+              "ChartStateLabels"
+            ]
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -13599,6 +13725,39 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'Loading chart'"
           },
           {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "description": "A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given."
+          },
+          {
+            "name": "onRetry",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Called by the error state's Try again button. Without it the error shows with no button."
+          },
+          {
+            "name": "emptyState",
+            "type": "ReactNode",
+            "required": false,
+            "description": "What to render when there is nothing to draw, in place of the built-in empty state."
+          },
+          {
+            "name": "stateLabels",
+            "type": "Partial<ChartStateLabels>",
+            "required": false,
+            "description": "The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button.",
+            "typeRefs": [
+              "ChartStateLabels"
+            ]
+          },
+          {
+            "name": "drawingLabel",
+            "type": "string",
+            "required": false,
+            "description": "The accessible name of the drawing, the tab stop whose arrow keys step through the data. Defaults to `title`, else \"Chart\"."
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -15771,6 +15930,39 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'Loading chart'"
           },
           {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "description": "A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given."
+          },
+          {
+            "name": "onRetry",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Called by the error state's Try again button. Without it the error shows with no button."
+          },
+          {
+            "name": "emptyState",
+            "type": "ReactNode",
+            "required": false,
+            "description": "What to render when there is nothing to draw, in place of the built-in empty state."
+          },
+          {
+            "name": "stateLabels",
+            "type": "Partial<ChartStateLabels>",
+            "required": false,
+            "description": "The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button.",
+            "typeRefs": [
+              "ChartStateLabels"
+            ]
+          },
+          {
+            "name": "drawingLabel",
+            "type": "string",
+            "required": false,
+            "description": "The accessible name of the drawing, the tab stop whose arrow keys step through the data. Defaults to `title`, else \"Chart\"."
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -16665,6 +16857,39 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'Loading chart'"
           },
           {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "description": "A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given."
+          },
+          {
+            "name": "onRetry",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Called by the error state's Try again button. Without it the error shows with no button."
+          },
+          {
+            "name": "emptyState",
+            "type": "ReactNode",
+            "required": false,
+            "description": "What to render when there is nothing to draw, in place of the built-in empty state."
+          },
+          {
+            "name": "stateLabels",
+            "type": "Partial<ChartStateLabels>",
+            "required": false,
+            "description": "The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button.",
+            "typeRefs": [
+              "ChartStateLabels"
+            ]
+          },
+          {
+            "name": "drawingLabel",
+            "type": "string",
+            "required": false,
+            "description": "The accessible name of the drawing, the tab stop whose arrow keys step through the data. Defaults to `title`, else \"Chart\"."
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -16792,6 +17017,39 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Accessible name announced while `loading`.",
             "defaultValue": "'Loading chart'"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "description": "A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given."
+          },
+          {
+            "name": "onRetry",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Called by the error state's Try again button. Without it the error shows with no button."
+          },
+          {
+            "name": "emptyState",
+            "type": "ReactNode",
+            "required": false,
+            "description": "What to render when there is nothing to draw, in place of the built-in empty state."
+          },
+          {
+            "name": "stateLabels",
+            "type": "Partial<ChartStateLabels>",
+            "required": false,
+            "description": "The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button.",
+            "typeRefs": [
+              "ChartStateLabels"
+            ]
+          },
+          {
+            "name": "drawingLabel",
+            "type": "string",
+            "required": false,
+            "description": "The accessible name of the drawing, the tab stop whose arrow keys step through the data. Defaults to `title`, else \"Chart\"."
           },
           {
             "name": "className",
@@ -17554,6 +17812,39 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Accessible name announced while `loading`.",
             "defaultValue": "'Loading chart'"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "description": "A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given."
+          },
+          {
+            "name": "onRetry",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Called by the error state's Try again button. Without it the error shows with no button."
+          },
+          {
+            "name": "emptyState",
+            "type": "ReactNode",
+            "required": false,
+            "description": "What to render when there is nothing to draw, in place of the built-in empty state."
+          },
+          {
+            "name": "stateLabels",
+            "type": "Partial<ChartStateLabels>",
+            "required": false,
+            "description": "The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button.",
+            "typeRefs": [
+              "ChartStateLabels"
+            ]
+          },
+          {
+            "name": "drawingLabel",
+            "type": "string",
+            "required": false,
+            "description": "The accessible name of the drawing, the tab stop whose arrow keys step through the data. Defaults to `title`, else \"Chart\"."
           },
           {
             "name": "className",
@@ -19720,6 +20011,39 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Accessible name announced while `loading`.",
             "defaultValue": "'Loading chart'"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "description": "A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given."
+          },
+          {
+            "name": "onRetry",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Called by the error state's Try again button. Without it the error shows with no button."
+          },
+          {
+            "name": "emptyState",
+            "type": "ReactNode",
+            "required": false,
+            "description": "What to render when there is nothing to draw, in place of the built-in empty state."
+          },
+          {
+            "name": "stateLabels",
+            "type": "Partial<ChartStateLabels>",
+            "required": false,
+            "description": "The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button.",
+            "typeRefs": [
+              "ChartStateLabels"
+            ]
+          },
+          {
+            "name": "drawingLabel",
+            "type": "string",
+            "required": false,
+            "description": "The accessible name of the drawing, the tab stop whose arrow keys step through the data. Defaults to `title`, else \"Chart\"."
           },
           {
             "name": "className",
@@ -23202,6 +23526,33 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Accessible name announced while `loading`.",
             "defaultValue": "'Loading chart'"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "description": "A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given."
+          },
+          {
+            "name": "onRetry",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Called by the error state's Try again button. Without it the error shows with no button."
+          },
+          {
+            "name": "emptyState",
+            "type": "ReactNode",
+            "required": false,
+            "description": "What to render when there is nothing to draw, in place of the built-in empty state."
+          },
+          {
+            "name": "stateLabels",
+            "type": "Partial<ChartStateLabels>",
+            "required": false,
+            "description": "The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button.",
+            "typeRefs": [
+              "ChartStateLabels"
+            ]
           },
           {
             "name": "className",

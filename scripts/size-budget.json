@@ -26,7 +26,7 @@
     "./behaviors/AppShellSize": 500,
     "./behaviors/shortcuts": 2800,
     "./behaviors/useScrollLock": 900,
-    "./charts": 10400,
+    "./charts": 13000,
     "./chat": 88600,
     "./chat/actions": 2000,
     "./chat/demo": 41000,

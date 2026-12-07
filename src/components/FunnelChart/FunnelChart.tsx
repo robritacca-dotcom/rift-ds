@@ -11,6 +11,7 @@ import {
 import { getChartSeriesColors } from '../Chart/palette';
 import { useChartAnimation } from '../Chart/useChartAnimation';
 import { ChartSkeleton } from '../Chart/ChartSkeleton';
+import { chartState, allZero, type ChartStateLabels } from '../Chart/ChartState';
 import '../Chart/Chart.css';
 import './FunnelChart.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
@@ -70,6 +71,14 @@ type FunnelChartOwnProps = {
   loading?: boolean;
   /** Accessible name announced while `loading`. */
   loadingLabel?: string;
+  /** A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given. */
+  error?: string;
+  /** Called by the error state's Try again button. Without it the error shows with no button. */
+  onRetry?: () => void;
+  /** What to render when there is nothing to draw, in place of the built-in empty state. */
+  emptyState?: React.ReactNode;
+  /** The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button. */
+  stateLabels?: Partial<ChartStateLabels>;
   /** Additional CSS classes */
   className?: string;
 };
@@ -152,6 +161,10 @@ export const FunnelChart = React.forwardRef<HTMLDivElement, FunnelChartProps>(
       minStageShare,
       loading = false,
       loadingLabel = 'Loading chart',
+      error,
+      onRetry,
+      emptyState,
+      stateLabels,
       className = '',
       locale: localeProp,
       ...rest
@@ -187,6 +200,10 @@ export const FunnelChart = React.forwardRef<HTMLDivElement, FunnelChartProps>(
       [locale],
   );
 
+    const state = loading
+      ? null
+      : chartState({ height, error, onRetry, empty: allZero(data, 'value'), emptyState, labels: stateLabels });
+
     return (
       <div {...rest} ref={ref} className={classes}>
         {(title || subtitle) && (
@@ -199,11 +216,11 @@ export const FunnelChart = React.forwardRef<HTMLDivElement, FunnelChartProps>(
         )}
         <div
           className={`${chartClass}__body`}
-          role={loading ? undefined : 'img'}
-          aria-label={loading ? undefined : ariaLabel}
+          role={loading || state ? undefined : 'img'}
+          aria-label={loading || state ? undefined : ariaLabel}
         >
-          <ChartSkeleton shape="funnel" height={height} loading={loading} loadingLabel={loadingLabel} />
-          {!loading && <ResponsiveContainer width="100%" height={height}>
+          {state ?? <ChartSkeleton shape="funnel" height={height} loading={loading} loadingLabel={loadingLabel} />}
+          {!loading && !state && <ResponsiveContainer width="100%" height={height}>
             {/* The labels sit beyond each stage's right edge, and the first
                 stage spans the whole width, so the chart keeps room on the
                 right for the longest label (an estimate at the label size:

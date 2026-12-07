@@ -10,9 +10,10 @@ import {
   PolarAngleAxis,
 } from 'recharts';
 import type { ChartSummaryItem } from './BarChart';
-import { getChartSeriesColors, readTokenPx } from './palette';
+import { getChartSeriesColors, readTokenPx, chartLegendProps } from './palette';
 import { useChartAnimation } from './useChartAnimation';
 import { ChartSkeleton } from './ChartSkeleton';
+import { chartState, allZero, type ChartStateLabels } from './ChartState';
 import './Chart.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { formatNumber } from '../../behaviors/locale';
@@ -77,6 +78,16 @@ type RadialChartOwnProps = {
   loading?: boolean;
   /** Accessible name announced while `loading`. */
   loadingLabel?: string;
+  /** A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given. */
+  error?: string;
+  /** Called by the error state's Try again button. Without it the error shows with no button. */
+  onRetry?: () => void;
+  /** What to render when there is nothing to draw, in place of the built-in empty state. */
+  emptyState?: React.ReactNode;
+  /** The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button. */
+  stateLabels?: Partial<ChartStateLabels>;
+  /** The accessible name of the drawing, the tab stop whose arrow keys step through the data. Defaults to `title`, else "Chart". */
+  drawingLabel?: string;
   /** Additional CSS classes on the wrapper */
   className?: string;
 };
@@ -132,6 +143,11 @@ export const RadialChart = React.forwardRef<HTMLDivElement, RadialChartProps>(({
   bare = false,
   loading = false,
   loadingLabel = 'Loading chart',
+  error,
+  onRetry,
+  emptyState,
+  stateLabels,
+  drawingLabel,
   className = '',
   locale: localeProp,
   ...rest
@@ -164,6 +180,11 @@ export const RadialChart = React.forwardRef<HTMLDivElement, RadialChartProps>(({
     [locale],
   );
 
+  const state = loading
+    ? null
+    : chartState({ height, error, onRetry, empty: allZero(data, 'value'), emptyState, labels: stateLabels });
+  const drawingName = drawingLabel ?? title ?? 'Chart';
+
   return (
     <div
       {...rest}
@@ -195,9 +216,9 @@ export const RadialChart = React.forwardRef<HTMLDivElement, RadialChartProps>(({
       )}
 
       <div className={`${baseClass}__body`}>
-        <ChartSkeleton shape="radial" height={height} loading={loading} loadingLabel={loadingLabel} />
-        {!loading && <ResponsiveContainer width="100%" height={height}>
-          <RechartsRadialBarChart
+        {state ?? <ChartSkeleton shape="radial" height={height} loading={loading} loadingLabel={loadingLabel} />}
+        {!loading && !state && <ResponsiveContainer width="100%" height={height}>
+          <RechartsRadialBarChart title={drawingName}
             cx="50%"
             cy="50%"
             innerRadius={innerRadius}
@@ -218,17 +239,13 @@ export const RadialChart = React.forwardRef<HTMLDivElement, RadialChartProps>(({
             {showLegend && (
               <Legend
                 verticalAlign="bottom"
-                iconType="circle"
-                iconSize={8}
+                {...chartLegendProps(textSecondary, textSize)}
                 {...({ payload: chartData.map((d) => ({
                   value: d.name,
                   type: 'circle' as const,
                   color: d.fill,
                   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
                 })) } as any)}
-                formatter={(value: string) => (
-                  <span style={{ color: textSecondary, fontSize: textSize }}>{value}</span>
-                )}
               />
             )}
           </RechartsRadialBarChart>

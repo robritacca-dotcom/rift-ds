@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.1. The same dat
 - Import: `import { LineChart } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { LineChart } from 'rift-ds/components/Chart/LineChart';`
 - Rendering: client component (declares 'use client')
-- Size: 3.6 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 5.7 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/line-chart
 - Schema: https://rift-ds.com/schema/components/line-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -35,6 +35,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.1. The same dat
 | onActiveChange | `ChartActiveHandler` | no |  | Called when the active point changes: with the row of `data` under the pointer or the keyboard cursor and its index, and with `null, null` once neither is on the plot. For a headline figure that follows the cursor. |
 | loading | `boolean` | no | `false` | Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched. Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about. |
 | loadingLabel | `string` | no | `'Loading chart'` | Accessible name announced while `loading`. |
+| error | `string` | no |  | A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given. |
+| onRetry | `(() => void)` | no |  | Called by the error state's Try again button. Without it the error shows with no button. |
+| emptyState | `ReactNode` | no |  | What to render when there is nothing to draw, in place of the built-in empty state. |
+| stateLabels | `Partial<ChartStateLabels>` | no |  | The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button. |
+| drawingLabel | `string` | no |  | The accessible name of the drawing, the tab stop whose arrow keys step through the data. Defaults to `title`, else "Chart". |
 | className | `string` | no | `''` | Additional CSS classes on the wrapper |
 
 ## Keyboard
@@ -54,6 +59,23 @@ type ChartActiveHandler = (
   datum: Record<string, unknown> | null,
   index: number | null,
 ) => void;
+```
+
+### ChartStateLabels
+
+The words of a chart's empty and failed states, merged over their English defaults.
+
+```ts
+type ChartStateLabels = {
+  /** The headline when there is nothing to draw. */
+  emptyTitle: string;
+  /** The line under it; empty by default, since only the host knows what fills the chart. */
+  emptyDescription: string;
+  /** The headline of a failed load; the host's `error` message reads under it. */
+  errorTitle: string;
+  /** The retry button's label, shown when the host passes `onRetry`. */
+  retry: string;
+};
 ```
 
 ### ChartSummaryItem
@@ -93,4 +115,4 @@ interface LineSeriesConfig {
 }
 ```
 
-Types from other packages: `Record` (typescript).
+Types from other packages: `Partial` (typescript), `ReactNode` (react), `Record` (typescript).

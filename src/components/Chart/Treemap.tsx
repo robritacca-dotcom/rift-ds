@@ -10,6 +10,7 @@ import type { ChartSummaryItem } from './BarChart';
 import { getChartSeriesColors } from './palette';
 import { useChartAnimation } from './useChartAnimation';
 import { ChartSkeleton } from './ChartSkeleton';
+import { chartState, type ChartStateLabels } from './ChartState';
 import './Chart.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { formatNumber } from '../../behaviors/locale';
@@ -71,6 +72,14 @@ type TreemapOwnProps = {
   loading?: boolean;
   /** Accessible name announced while `loading`. */
   loadingLabel?: string;
+  /** A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given. */
+  error?: string;
+  /** Called by the error state's Try again button. Without it the error shows with no button. */
+  onRetry?: () => void;
+  /** What to render when there is nothing to draw, in place of the built-in empty state. */
+  emptyState?: React.ReactNode;
+  /** The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button. */
+  stateLabels?: Partial<ChartStateLabels>;
   /** Additional CSS classes on the wrapper */
   className?: string;
 };
@@ -270,6 +279,10 @@ export const Treemap = React.forwardRef<HTMLDivElement, TreemapProps>(({
   sizeLabel = 'Size',
   loading = false,
   loadingLabel = 'Loading chart',
+  error,
+  onRetry,
+  emptyState,
+  stateLabels,
   className = '',
   locale: localeProp,
   ...rest
@@ -289,6 +302,10 @@ export const Treemap = React.forwardRef<HTMLDivElement, TreemapProps>(({
     (props: any) => <TreemapTooltip {...props} locale={locale} sizeLabel={sizeLabel} />,
     [sizeLabel, locale],
   );
+
+  const state = loading
+    ? null
+    : chartState({ height, error, onRetry, empty: data.length === 0, emptyState, labels: stateLabels });
 
   return (
     <div
@@ -321,8 +338,8 @@ export const Treemap = React.forwardRef<HTMLDivElement, TreemapProps>(({
       )}
 
       <div className={`${baseClass}__body`}>
-        <ChartSkeleton shape="treemap" height={height} loading={loading} loadingLabel={loadingLabel} />
-        {!loading && <ResponsiveContainer width="100%" height={height}>
+        {state ?? <ChartSkeleton shape="treemap" height={height} loading={loading} loadingLabel={loadingLabel} />}
+        {!loading && !state && <ResponsiveContainer width="100%" height={height}>
           <RechartsTreemap
             {...animation}
             data={data}

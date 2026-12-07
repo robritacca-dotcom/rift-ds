@@ -13,10 +13,11 @@ import {
   ZAxis,
 } from 'recharts';
 import type { ChartSummaryItem } from './BarChart';
-import { getChartSeriesColors, readTokenPx } from './palette';
+import { getChartSeriesColors, readTokenPx, chartLegendProps } from './palette';
 import { useChartAnimation } from './useChartAnimation';
 import { MOTION_CHART_ENTRANCE_MS } from '../../tokens/motion';
 import { ChartSkeleton } from './ChartSkeleton';
+import { chartState, type ChartStateLabels } from './ChartState';
 import './Chart.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { formatAxisNumber, formatNumber } from '../../behaviors/locale';
@@ -83,6 +84,16 @@ type ScatterChartOwnProps = {
   loading?: boolean;
   /** Accessible name announced while `loading`. */
   loadingLabel?: string;
+  /** A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given. */
+  error?: string;
+  /** Called by the error state's Try again button. Without it the error shows with no button. */
+  onRetry?: () => void;
+  /** What to render when there is nothing to draw, in place of the built-in empty state. */
+  emptyState?: React.ReactNode;
+  /** The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button. */
+  stateLabels?: Partial<ChartStateLabels>;
+  /** The accessible name of the drawing, the tab stop whose arrow keys step through the data. Defaults to `title`, else "Chart". */
+  drawingLabel?: string;
   /** Additional CSS classes on the wrapper */
   className?: string;
 };
@@ -141,6 +152,11 @@ export const ScatterChart = React.forwardRef<HTMLDivElement, ScatterChartProps>(
   bare = false,
   loading = false,
   loadingLabel = 'Loading chart',
+  error,
+  onRetry,
+  emptyState,
+  stateLabels,
+  drawingLabel,
   className = '',
   yAxisFormatter,
   locale: localeProp,
@@ -177,6 +193,11 @@ export const ScatterChart = React.forwardRef<HTMLDivElement, ScatterChartProps>(
     [xLabel, yLabel, locale],
   );
 
+  const state = loading
+    ? null
+    : chartState({ height, error, onRetry, empty: datasets.every((d) => d.data.length === 0), emptyState, labels: stateLabels });
+  const drawingName = drawingLabel ?? title ?? 'Chart';
+
   return (
     <div
       {...rest}
@@ -208,9 +229,9 @@ export const ScatterChart = React.forwardRef<HTMLDivElement, ScatterChartProps>(
       )}
 
       <div className={`${baseClass}__body`}>
-        <ChartSkeleton shape="scatter" height={height} loading={loading} loadingLabel={loadingLabel} />
-        {!loading && <ResponsiveContainer width="100%" height={height}>
-          <RechartsScatterChart margin={{ top: 8, right: 4, bottom: 0, left: -12 }}>
+        {state ?? <ChartSkeleton shape="scatter" height={height} loading={loading} loadingLabel={loadingLabel} />}
+        {!loading && !state && <ResponsiveContainer width="100%" height={height}>
+          <RechartsScatterChart title={drawingName} margin={{ top: 8, right: 4, bottom: 0, left: -12 }}>
             <CartesianGrid stroke={gridColor} />
             <XAxis
               tickFormatter={formatTick}
@@ -243,12 +264,7 @@ export const ScatterChart = React.forwardRef<HTMLDivElement, ScatterChartProps>(
             ))}
             {datasets.length > 1 && (
               <Legend
-                wrapperStyle={{ color: textSecondary, fontSize: textSize }}
-                /* Recharts paints a legend label in its series colour unless
-                   told otherwise; a label is text, so it takes the text colour. */
-                formatter={(value: string) => (
-                  <span style={{ color: textSecondary }}>{value}</span>
-                )}
+                {...chartLegendProps(textSecondary, textSize)}
               />
             )}
           </RechartsScatterChart>

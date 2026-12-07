@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.1. The same dat
 - Import: `import { Treemap } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { Treemap } from 'rift-ds/components/Chart/Treemap';`
 - Rendering: client component (declares 'use client')
-- Size: 3.7 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 5.7 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/treemap
 - Schema: https://rift-ds.com/schema/components/treemap.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -31,6 +31,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.1. The same dat
 | sizeLabel | `string` | no | `'Size'` | The tooltip's name for a tile's value. Defaults to "Size". |
 | loading | `boolean` | no | `false` | Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched. Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about. |
 | loadingLabel | `string` | no | `'Loading chart'` | Accessible name announced while `loading`. |
+| error | `string` | no |  | A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given. |
+| onRetry | `(() => void)` | no |  | Called by the error state's Try again button. Without it the error shows with no button. |
+| emptyState | `ReactNode` | no |  | What to render when there is nothing to draw, in place of the built-in empty state. |
+| stateLabels | `Partial<ChartStateLabels>` | no |  | The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button. |
 | className | `string` | no | `''` | Additional CSS classes on the wrapper |
 
 ## Keyboard
@@ -38,6 +42,23 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.1. The same dat
 Nothing here takes focus, so there are no keys. A test holds that.
 
 ## Types
+
+### ChartStateLabels
+
+The words of a chart's empty and failed states, merged over their English defaults.
+
+```ts
+type ChartStateLabels = {
+  /** The headline when there is nothing to draw. */
+  emptyTitle: string;
+  /** The line under it; empty by default, since only the host knows what fills the chart. */
+  emptyDescription: string;
+  /** The headline of a failed load; the host's `error` message reads under it. */
+  errorTitle: string;
+  /** The retry button's label, shown when the host passes `onRetry`. */
+  retry: string;
+};
+```
 
 ### ChartSummaryItem
 
@@ -65,3 +86,5 @@ interface TreemapDataItem {
   [key: string]: unknown;
 }
 ```
+
+Types from other packages: `Partial` (typescript), `ReactNode` (react).

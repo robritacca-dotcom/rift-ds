@@ -7,6 +7,7 @@ import { mentionListboxId, mentionOptionId, splitMentions } from './mentions';
 import type { MentionItem, MentionSource } from './mentions';
 import { mirrorClass } from '../../behaviors/direction';
 import { matchParts } from '../../behaviors/matchParts';
+import { useStableList } from '../../behaviors/useStableList';
 
 /* The data shapes and helpers live in a React-free module with a subpath
    of its own (`rift-ds/components/Mention/mentions`), so a Server Component
@@ -177,6 +178,10 @@ export const MentionMenu = React.forwardRef<HTMLDivElement, MentionMenuProps>(
     const menuId = id ?? generatedId;
     const listRef = useRef<HTMLDivElement | null>(null);
 
+    /* Keyed on the rows, not the array, so a parent filtering inline does not
+       re-measure on every render. */
+    const listedItems = useStableList(items, (item) => item.id);
+
     /* Keep the highlighted row in view by moving the list alone. scrollIntoView
        would walk every scrollable ancestor and could shift the page under a
        person who is only pressing an arrow key. */
@@ -191,7 +196,7 @@ export const MentionMenu = React.forwardRef<HTMLDivElement, MentionMenuProps>(
       else if (bottom > list.scrollTop + list.clientHeight) {
         list.scrollTop = bottom - list.clientHeight;
       }
-    }, [activeId, items]);
+    }, [activeId, listedItems]);
 
     if (items.length === 0 && !emptyText) return null;
 

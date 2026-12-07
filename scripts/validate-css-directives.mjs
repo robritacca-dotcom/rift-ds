@@ -68,6 +68,10 @@ export const CATEGORIES = new Set([
   // names what shows it. scripts/validate-focus-outlines.mjs is what
   // requires it.
   'focus',
+  // A :has() on an ancestor over an unselective subject (`> *`), measured
+  // cheap in a browser; the reason names the measurement.
+  // scripts/validate-has-subjects.mjs is what requires it.
+  'has',
 ]);
 
 /** Recursively collect .css files under a repo-relative directory. */

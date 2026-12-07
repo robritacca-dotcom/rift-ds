@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useStableList } from '../../behaviors/useStableList';
 import './Inspector.css';
 
 /** One choice in an InspectorSegmentedControl. */
@@ -85,12 +86,16 @@ export const InspectorSegmentedControl = React.forwardRef<
     // rather than sliding in from the strip's start.
     const [pillReady, setPillReady] = React.useState(false);
 
+    /* Keyed on what the chips draw, not the array, so a parent that maps its
+       options inline does not re-measure on every render. */
+    const drawnOptions = useStableList(options, (option) => `${option.value}:${option.label}`);
     const measure = React.useCallback(() => {
       const strip = segmentsRef.current;
-      const index = options.findIndex((option) => option.value === selected);
+      const index = drawnOptions.findIndex((option) => option.value === selected);
       const chip = index >= 0 ? (strip?.children[index + 1] as HTMLElement | undefined) : undefined;
-      setPill(chip ? { x: chip.offsetLeft, w: chip.offsetWidth } : null);
-    }, [options, selected]);
+      const next = chip ? { x: chip.offsetLeft, w: chip.offsetWidth } : null;
+      setPill((current) => (current && next && current.x === next.x && current.w === next.w ? current : next));
+    }, [drawnOptions, selected]);
 
     React.useLayoutEffect(measure, [measure]);
 

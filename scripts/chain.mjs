@@ -111,6 +111,7 @@ export const CHAIN = [
   ['validate-raw-values'],
   ['validate-logical-properties'],
   ['validate-focus-outlines'],
+  ['validate-has-subjects', 'build'],
   ['validate-design-counts'],
   ['validate-class-names'],
   ['validate-js-timings'],

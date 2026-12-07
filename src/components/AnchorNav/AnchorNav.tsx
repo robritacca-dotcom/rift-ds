@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { useLayer } from '../../behaviors/useLayer';
 import { headingSlug } from '../../behaviors/headingSlug';
+import { useStableList } from '../../behaviors/useStableList';
 import './AnchorNav.css';
 import '../../behaviors/direction.css';
 import { mirrorClass } from '../../behaviors/direction';
@@ -159,7 +160,10 @@ export const AnchorNav = React.forwardRef<HTMLElement, AnchorNavProps>(
     const navRef = useRef<HTMLElement>(null);
     useImperativeHandle(ref, () => navRef.current as HTMLElement);
     const discovered = useHeadingItems(itemsProp ? undefined : fromHeadings);
-    const items = itemsProp ?? discovered;
+    /* One reference while the sections are the same ones, so a parent that
+       builds its items inline does not re-subscribe the scroll tracking and
+       re-measure every heading on each render. */
+    const items = useStableList(itemsProp ?? discovered, (item) => `${item.id}:${item.label}`);
 
     const floating = variant === 'floating';
     const [open, setOpen] = useState(false);

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useStableList } from '../../behaviors/useStableList';
 import './SegmentedControl.css';
 import '../../behaviors/visually-hidden.css';
 import '../../fonts/material-symbols.css';
@@ -314,9 +315,16 @@ export const SegmentedControl = React.forwardRef<HTMLDivElement, SegmentedContro
       latestPositionPill.current = positionPill;
     }, [positionPill]);
 
+    /* Keyed on what the segments draw, not the array: a caller that maps its
+       segments inline hands over a new array every render, and placing the
+       pill reads layout (useStableList owns why that matters). */
+    const drawnSegments = useStableList(
+      segments,
+      (segment) => `${segment.value}:${segment.label}:${typeof segment.icon === 'string' ? segment.icon : segment.icon ? 1 : 0}:${segment.disabled ? 1 : 0}`
+    );
     useLayoutEffect(() => {
       positionPill(hasPositionedRef.current);
-    }, [positionPill, segments, size, fullWidth, collapseMode]);
+    }, [positionPill, drawnSegments, size, fullWidth, collapseMode]);
 
     /* The collapse measurement. It runs from the full render (the only state
        that can be measured for all three widths at once) and then just picks

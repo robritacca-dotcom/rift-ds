@@ -125,6 +125,7 @@
     "validate-action-colour": { "group": "tokens", "text": "The action colour appears only in the roles design.md reserves it for." },
     "validate-css-directives": { "group": "tokens", "text": "Every ds-allow directive follows the grammar and names a known category." },
     "validate-raw-values": { "group": "tokens", "text": "No literal colour, timing, type or off-scale value in the package's CSS." },
+    "validate-has-subjects": { "group": "tokens", "text": "A :has() on an ancestor styles a named element, never any element, so no DOM change restyles the whole page." },
     "validate-focus-outlines": { "group": "tokens", "text": "An element that drops the browser's focus outline draws an indicator of its own, or says in place what shows its focus." },
     "validate-logical-properties": { "group": "tokens", "text": "Package CSS uses logical properties, so layout follows the reading direction." },
     "validate-design-counts": { "group": "tokens", "text": "The family sizes design.md states in words match the token CSS." },

@@ -551,8 +551,11 @@
     --ds-table-line: transparent;
   }
 
-  /* The tile, on hover and on keyboard focus inside the row. */
-  .ds-table.ds-table--frameless .ds-table__body .ds-table__row:is(:hover, :has(:focus-visible)) > * {
+  /* The tile, on hover and on keyboard focus inside the row. A rule with a
+     :has() on the row names the cells as `:where(td, th)`, never `*`: an
+     ancestor :has() over an unselective subject makes Chrome restyle the
+     whole page on every DOM change (scripts/validate-has-subjects.mjs). */
+  .ds-table.ds-table--frameless .ds-table__body .ds-table__row:is(:hover, :has(:focus-visible)) > :where(td, th) {
     --ds-table-fill: var(--ds-table-tile, var(--color-bg-container-primary));
     --ds-table-edge: var(--color-table-divider);
   }
@@ -563,7 +566,7 @@
   }
 
   /* The line above a selected row hides too. */
-  .ds-table.ds-table--frameless .ds-table__body .ds-table__row:has(+ .ds-table__row--selected) > * {
+  .ds-table.ds-table--frameless .ds-table__body .ds-table__row:has(+ .ds-table__row--selected) > :where(td, th) {
     --ds-table-line: transparent;
   }
 
@@ -572,17 +575,17 @@
      step apart at most, so a divider in its own colour would vanish and a
      block of selected rows would read as one slab. Where they meet, their
      corners square off, so the block is one rounded shape. */
-  .ds-table.ds-table--frameless .ds-table__body .ds-table__row.ds-table__row--selected:has(+ .ds-table__row--selected) > * {
+  .ds-table.ds-table--frameless .ds-table__body .ds-table__row.ds-table__row--selected:has(+ .ds-table__row--selected) > :where(td, th) {
     --ds-table-line: var(--ds-table-surface, var(--ds-shell-surface, var(--color-bg-page-primary)));
     --ds-table-line-size: 100%;
     --ds-table-line-at: bottom;
   }
 
-  .ds-table.ds-table--frameless .ds-table__body .ds-table__row.ds-table__row--selected:has(+ .ds-table__row--selected) > :first-child {
+  .ds-table.ds-table--frameless .ds-table__body .ds-table__row.ds-table__row--selected:has(+ .ds-table__row--selected) > :where(td, th):first-child {
     border-end-start-radius: 0;
   }
 
-  .ds-table.ds-table--frameless .ds-table__body .ds-table__row.ds-table__row--selected:has(+ .ds-table__row--selected) > :last-child {
+  .ds-table.ds-table--frameless .ds-table__body .ds-table__row.ds-table__row--selected:has(+ .ds-table__row--selected) > :where(td, th):last-child {
     border-end-end-radius: 0;
   }
 
@@ -631,16 +634,21 @@
     justify-content: center;
   }
 
+  /* The control's cell says whether it shows (--ds-table-control-shown, set
+     by the rules below), and whatever the cell holds follows. */
   .ds-table--outer-control .ds-table__row > :first-child > * {
-    opacity: 0;
+    opacity: var(--ds-table-control-shown, 0);
     transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
-  .ds-table--outer-control .ds-table__body .ds-table__row:is(:hover, :has(:focus-visible), .ds-table__row--selected) > :first-child > *,
-  .ds-table--outer-control .ds-table__row > :first-child:has(:focus-visible, :checked, [aria-checked="true"], [aria-checked="mixed"]) > *,
-  .ds-table--outer-control:is(:hover, [data-selecting], :has(.ds-table__body :is(:checked, [aria-checked="true"]))) .ds-table__head .ds-table__row > :first-child > *,
-  .ds-table--outer-control:is([data-selecting], :has(.ds-table__body :is(:checked, [aria-checked="true"]))) .ds-table__body .ds-table__row > :first-child > * {
-    opacity: 1;
+  /* Revealed on the cell, not its children: a rule with a :has() before
+     its subject names the element it styles (the tile above says why), and
+     the cell is the one element every control column has. */
+  .ds-table--outer-control .ds-table__body .ds-table__row:is(:hover, :has(:focus-visible), .ds-table__row--selected) > :where(td, th):first-child,
+  .ds-table--outer-control .ds-table__row > :where(td, th):first-child:has(:focus-visible, :checked, [aria-checked="true"], [aria-checked="mixed"]),
+  .ds-table--outer-control:is(:hover, [data-selecting], :has(.ds-table__body :is(:checked, [aria-checked="true"]))) .ds-table__head .ds-table__row > :where(td, th):first-child,
+  .ds-table--outer-control:is([data-selecting], :has(.ds-table__body :is(:checked, [aria-checked="true"]))) .ds-table__body .ds-table__row > :where(td, th):first-child {
+    --ds-table-control-shown: 1;
   }
 
   @media (hover: none) {

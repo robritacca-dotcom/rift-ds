@@ -35,7 +35,8 @@
  * wrote it; that judgement is the author's.
  *
  * The sources: every page's prose (read through the TypeScript AST from the
- * route's whole folder, JSX text plus the attributes in PROSE_ATTRIBUTES),
+ * route's whole folder, JSX text plus the attributes in PROSE_ATTRIBUTES,
+ * and every bash CodeBlock's command, fenced: see commandBlock),
  * the corpus-facts() data blocks, the data registries, and the root specs
  * (CLAUDE.md and design.md condensed, content-design.md in full). The page
  * list is the filesystem (site-routes.mjs), so a new page is covered with no
@@ -441,6 +442,17 @@ const INLINE_VALUES = new Map(Object.entries({
     Object.values(jsonOf(join(repoRoot, 'src', 'tokens', 'registry.json')).categories).reduce((sum, names) => sum + names.length, 0),
   TOKEN_CATEGORY_COUNT: () => Object.keys(jsonOf(join(repoRoot, 'src', 'tokens', 'registry.json')).categories).length,
   RELEASE_COUNT: () => releaseLog().releases.length,
+  // The clone snippet's folder name, the repository's last path segment.
+  'REPOSITORY_URL.split("/").pop()': () => REPOSITORY_URL.split('/').pop(),
+  // The chat widget's install lines on /docs/chat, read from its registry.
+  'chatWidget.command': () => jsonOf(join(repoRoot, 'src', 'chat', 'registry.json')).widgets[0].command,
+  'chatWidget.slug': () => jsonOf(join(repoRoot, 'src', 'chat', 'registry.json')).widgets[0].slug,
+  // The skills CLI line on /docs/get-started: the repository's owner/name.
+  'REPOSITORY_URL.replace("https://github.com/", "")': () => REPOSITORY_URL.replace('https://github.com/', ''),
+  // The first theme the Figma kit carries, for the DTCG example on /docs/figma.
+  'KIT_THEME_IDS[0]': (sourceFile) => literalValue(sourceFile, 'KIT_THEMES')[0].id,
+  '(chatWidget.peers["./chat"] ?? []).join(" ")': () =>
+    (jsonOf(join(repoRoot, 'src', 'chat', 'registry.json')).widgets[0].peers['./chat'] ?? []).join(' '),
   SYSTEM_THEME_COUNT: () => Object.keys(jsonOf(join(repoRoot, 'src', 'tokens', 'values.json')).themes).length,
   'themeList(KIT_THEME_LABELS)': (sourceFile) =>
     andList(literalValue(sourceFile, 'KIT_THEMES').map((theme) => theme.label)),
@@ -635,6 +647,76 @@ function isStructuralString(node) {
   return false;
 }
 
+/**
+ * A terminal command a page shows in a CodeBlock, as a fenced bash block.
+ *
+ * Code samples stay out of the corpus (they are long, and the component
+ * contracts reach the chat through its tools), but a command is the one
+ * kind of code a visitor asks for by name: "how do I run Storybook" has its
+ * answer in the clone snippet on /docs/get-started. Left out, the chat said
+ * the commands were not published. So a CodeBlock whose `language` is
+ * `bash` carries its `code` into the page's text, fenced, which is also the
+ * shape the persona tells the model to answer in. A command whose code the
+ * walk cannot resolve fails generation rather than vanishing silently.
+ *
+ * Returns undefined for any other node, so the walk goes on as before.
+ */
+function commandBlock(node, sourceFile) {
+  if (!ts.isJsxElement(node) && !ts.isJsxSelfClosingElement(node)) return undefined;
+  if (jsxTagName(node) !== 'CodeBlock') return undefined;
+  const language = jsxAttribute(node, 'language')?.initializer;
+  if (!language || !ts.isStringLiteral(language) || language.text !== 'bash') return undefined;
+  const code = jsxAttribute(node, 'code')?.initializer;
+  let value;
+  if (code && ts.isStringLiteral(code)) value = code.text;
+  else if (code && ts.isJsxExpression(code) && code.expression) value = codeValue(code.expression, sourceFile);
+  if (typeof value !== 'string') {
+    // A command built per item inside a map (`init block ${block.name}`),
+    // or by a function, or imported from a module, is not text the walk can
+    // read, and its items reach the corpus through their own section. A
+    // template literal declared in the page that will not resolve is a bug.
+    const expression = code && ts.isJsxExpression(code) ? code.expression : undefined;
+    const template = expression && ts.isIdentifier(expression) && declaredTemplate(expression.text, sourceFile);
+    if (lenientExpressions || !template) return undefined;
+    throw new Error(
+      `generate-site-corpus: ${sourceFile.fileName}: a bash CodeBlock's code (${code?.getText(sourceFile) ?? 'none'}) ` +
+        `does not resolve to text; make it a constant the walk can read, or add it to INLINE_VALUES.`
+    );
+  }
+  return `\`\`\`bash\n${value.replace(/\r\n/g, '\n').trim()}\n\`\`\``;
+}
+
+/** True when the file declares `name` as a template literal. */
+function declaredTemplate(name, sourceFile) {
+  for (const statement of sourceFile.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (ts.isIdentifier(declaration.name) && declaration.name.text === name) {
+        const init = declaration.initializer;
+        return Boolean(init && (ts.isTemplateExpression(init) || ts.isNoSubstitutionTemplateLiteral(init) || ts.isStringLiteral(init)));
+      }
+    }
+  }
+  return false;
+}
+
+/** A command's text: the expression itself, or a same-file const it names, template literals included. */
+function codeValue(expression, sourceFile) {
+  const direct = valueOf(expression, sourceFile);
+  if (typeof direct === 'string') return direct;
+  if (!ts.isIdentifier(expression)) return undefined;
+  for (const statement of sourceFile.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (ts.isIdentifier(declaration.name) && declaration.name.text === expression.text && declaration.initializer) {
+        const value = valueOf(declaration.initializer, sourceFile);
+        return typeof value === 'string' ? value : undefined;
+      }
+    }
+  }
+  return undefined;
+}
+
 /* Exported so validate-shipped-prose.mjs checks exactly the text this
    extracts. Two readers of "what counts as page prose" would drift; one
    cannot. */
@@ -716,6 +798,14 @@ export function extractProse(source, fileName) {
 
   const visit = (node) => {
     if (isSkippedElement(node)) return;
+    const command = commandBlock(node, sourceFile);
+    if (command !== undefined) {
+      if (!seen.has(command)) {
+        seen.add(command);
+        lines.push(command);
+      }
+      return;
+    }
     if (isLinkCard(node)) {
       push(cardText(node));
     } else if (isBlockElement(node)) {

@@ -1,3 +1,4 @@
+import { expect, fn, userEvent } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Gauge } from './Gauge';
 
@@ -109,4 +110,14 @@ export const Tones: Story = {
 export const Loading: Story = {
   ...Default,
   args: { ...Default.args, loading: true },
+};
+
+/** A failed load: the error tone, announced, with Try again when the host can retry. */
+export const LoadError: Story = {
+  args: { error: 'The server took too long to answer.', onRetry: fn() },
+  play: async ({ canvas, args }) => {
+    await expect(canvas.getByRole('alert')).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Try again' }));
+    await expect(args.onRetry).toHaveBeenCalled();
+  },
 };

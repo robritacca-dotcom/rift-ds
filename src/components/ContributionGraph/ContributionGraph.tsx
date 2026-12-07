@@ -2,6 +2,7 @@ import React from 'react';
 import { DEFAULT_LOCALE, weekStartOf, type Weekday } from '../../behaviors/locale';
 import { buildWeeks } from './weeks';
 import '../Chart/Chart.css';
+import { chartState, type ChartStateLabels } from '../Chart/ChartState';
 import './ContributionGraph.css';
 
 export interface ContributionDay {
@@ -75,6 +76,14 @@ type ContributionGraphOwnProps = {
   loading?: boolean;
   /** Accessible name announced while `loading`. */
   loadingLabel?: string;
+  /** A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given. */
+  error?: string;
+  /** Called by the error state's Try again button. Without it the error shows with no button. */
+  onRetry?: () => void;
+  /** What to render when there is nothing to draw, in place of the built-in empty state. */
+  emptyState?: React.ReactNode;
+  /** The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button. */
+  stateLabels?: Partial<ChartStateLabels>;
 };
 
 export interface ContributionGraphProps
@@ -159,6 +168,10 @@ export const ContributionGraph = React.forwardRef<HTMLDivElement, ContributionGr
   className = '',
   loading = false,
   loadingLabel = 'Loading',
+  error,
+  onRetry,
+  emptyState,
+  stateLabels,
   ...rest
 }, ref) => {
   const builtWeeks = buildWeeks(days, weekStartsOn ?? weekStartOf(locale));
@@ -166,6 +179,9 @@ export const ContributionGraph = React.forwardRef<HTMLDivElement, ContributionGr
   const weeks = loading && builtWeeks.length === 0 ? LOADING_WEEKS : builtWeeks;
   const monthLabels = loading ? [] : buildMonthLabels(weeks, monthsOr(monthLabelsProp, locale));
   const cellLabel = cellLabelProp ?? cellLabelFor(locale);
+  const state = loading
+    ? null
+    : chartState({ error, onRetry, empty: days.length === 0, emptyState, labels: stateLabels });
 
   const chartClass = 'ds-chart';
   const classes = [
@@ -196,6 +212,7 @@ export const ContributionGraph = React.forwardRef<HTMLDivElement, ContributionGr
         </div>
       )}
       <div className={`${chartClass}__body ds-contribution-graph__content`}>
+      {state ?? (<>
       <div className="ds-contribution-graph__scroll">
         {showMonthLabels && (
           <div
@@ -261,6 +278,7 @@ export const ContributionGraph = React.forwardRef<HTMLDivElement, ContributionGr
           )}
         </div>
       )}
+      </>)}
       </div>
     </div>
   );

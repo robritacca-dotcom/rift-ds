@@ -1,3 +1,4 @@
+import { expect, fn, userEvent } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ContributionGraph, type ContributionDay } from './ContributionGraph';
 
@@ -116,4 +117,22 @@ export const FewWeeks: Story = {
 export const Loading: Story = {
   ...Default,
   args: { ...Default.args, loading: true },
+};
+
+/** Nothing to draw: a quiet empty state in place of the drawing. */
+export const Empty: Story = {
+  args: { days: [] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('No data to show')).toBeVisible();
+  },
+};
+
+/** A failed load: the error tone, announced, with Try again when the host can retry. */
+export const LoadError: Story = {
+  args: { error: 'The server took too long to answer.', onRetry: fn() },
+  play: async ({ canvas, args }) => {
+    await expect(canvas.getByRole('alert')).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Try again' }));
+    await expect(args.onRetry).toHaveBeenCalled();
+  },
 };

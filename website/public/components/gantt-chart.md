@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.1. The same dat
 - Import: `import { GanttChart } from 'rift-ds';`
 - Deep import: `import { GanttChart } from 'rift-ds/components/GanttChart/GanttChart';`
 - Rendering: server-renderable (no 'use client')
-- Size: 2.7 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 4.7 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/gantt-chart
 - Schema: https://rift-ds.com/schema/components/gantt-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -38,6 +38,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.1. The same dat
 | projectedLabel | `string` | no | `'projected'` | The word a `projected` bar's tooltip and accessible text carries. Defaults to "projected". |
 | loading | `boolean` | no | `false` | Holds placeholder rows, a label line beside a placeholder bar, in place of the timeline while the plan is being fetched: as many as `items` holds, or four when it is empty. |
 | loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
+| error | `string` | no |  | A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given. |
+| onRetry | `(() => void)` | no |  | Called by the error state's Try again button. Without it the error shows with no button. |
+| emptyState | `ReactNode` | no |  | What to render when there is nothing to draw, in place of the built-in empty state. |
+| stateLabels | `Partial<ChartStateLabels>` | no |  | The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard
@@ -45,6 +49,23 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.1. The same dat
 Nothing here takes focus, so there are no keys. A test holds that.
 
 ## Types
+
+### ChartStateLabels
+
+The words of a chart's empty and failed states, merged over their English defaults.
+
+```ts
+type ChartStateLabels = {
+  /** The headline when there is nothing to draw. */
+  emptyTitle: string;
+  /** The line under it; empty by default, since only the host knows what fills the chart. */
+  emptyDescription: string;
+  /** The headline of a failed load; the host's `error` message reads under it. */
+  errorTitle: string;
+  /** The retry button's label, shown when the host passes `onRetry`. */
+  retry: string;
+};
+```
 
 ### GanttChartColor
 
@@ -106,3 +127,5 @@ interface GanttChartMilestone {
   group?: string;
 }
 ```
+
+Types from other packages: `Partial` (typescript), `ReactNode` (react).

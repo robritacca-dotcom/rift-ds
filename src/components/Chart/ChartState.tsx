@@ -22,8 +22,8 @@ export const CHART_STATE_LABELS: ChartStateLabels = {
 };
 
 interface ChartStateOptions {
-  /** The chart area's height in pixels, which the state holds so the card never jumps. */
-  height: number;
+  /** The chart area's height in pixels, which the state holds so the card never jumps; a chart with no fixed height lets the state size itself. */
+  height?: number;
   /** A failed load's message; wins over empty. */
   error?: string;
   /** The error state's Try again button. */

@@ -1,6 +1,7 @@
 import React from 'react';
 import { DEFAULT_LOCALE } from '../../behaviors/locale';
 import '../Chart/Chart.css';
+import { chartState, type ChartStateLabels } from '../Chart/ChartState';
 import { Skeleton } from '../Skeleton/Skeleton';
 import { GanttTodayRule } from './GanttTodayRule';
 import './GanttChart.css';
@@ -97,6 +98,14 @@ type GanttChartOwnProps = {
   loading?: boolean;
   /** Accessible name announced while `loading`. */
   loadingLabel?: string;
+  /** A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given. */
+  error?: string;
+  /** Called by the error state's Try again button. Without it the error shows with no button. */
+  onRetry?: () => void;
+  /** What to render when there is nothing to draw, in place of the built-in empty state. */
+  emptyState?: React.ReactNode;
+  /** The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button. */
+  stateLabels?: Partial<ChartStateLabels>;
   /** Additional CSS classes */
   className?: string;
 };
@@ -181,6 +190,10 @@ export const GanttChart = React.forwardRef<HTMLDivElement, GanttChartProps>(
       projectedLabel = 'projected',
       loading = false,
       loadingLabel = 'Loading',
+      error,
+      onRetry,
+      emptyState,
+      stateLabels,
       className = '',
       ...rest
     },
@@ -375,6 +388,10 @@ export const GanttChart = React.forwardRef<HTMLDivElement, GanttChartProps>(
       </div>
     );
 
+    const state = loading
+      ? null
+      : chartState({ error, onRetry, empty: items.length === 0 && milestones.length === 0, emptyState, labels: stateLabels });
+
     return (
       <div {...rest} ref={ref} className={classes}>
         {(title || subtitle) && (
@@ -417,7 +434,8 @@ export const GanttChart = React.forwardRef<HTMLDivElement, GanttChartProps>(
               </div>
             </div>
           )}
-          {drawable && !loading && (
+          {state}
+          {drawable && !loading && !state && (
             <div className={`${baseClass}__scroll`}>
               <div className={`${baseClass}__canvas`}>
                 <div className={`${baseClass}__axis`} aria-hidden="true">

@@ -1068,6 +1068,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
   },
   "contribution-graph": {
     "types": {
+      "ChartStateLabels": {
+        "kind": "type",
+        "definition": "type ChartStateLabels = {\n  /** The headline when there is nothing to draw. */\n  emptyTitle: string;\n  /** The line under it; empty by default, since only the host knows what fills the chart. */\n  emptyDescription: string;\n  /** The headline of a failed load; the host's `error` message reads under it. */\n  errorTitle: string;\n  /** The retry button's label, shown when the host passes `onRetry`. */\n  retry: string;\n};",
+        "description": "The words of a chart's empty and failed states, merged over their English defaults."
+      },
       "ContributionDay": {
         "kind": "interface",
         "definition": "interface ContributionDay {\n  /** ISO date string, e.g. \"2026-07-08\" */\n  date: string;\n  /** Number of contributions on this day */\n  count: number;\n  /** Intensity level 0 (none) to 4 (most) — drives the cell colour */\n  level: 0 | 1 | 2 | 3 | 4;\n}"
@@ -1079,7 +1084,9 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       }
     },
     "externalTypes": {
-      "Date": "typescript"
+      "Date": "typescript",
+      "Partial": "typescript",
+      "ReactNode": "react"
     }
   },
   "currency-input": {
@@ -1787,6 +1794,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
   },
   "gantt-chart": {
     "types": {
+      "ChartStateLabels": {
+        "kind": "type",
+        "definition": "type ChartStateLabels = {\n  /** The headline when there is nothing to draw. */\n  emptyTitle: string;\n  /** The line under it; empty by default, since only the host knows what fills the chart. */\n  emptyDescription: string;\n  /** The headline of a failed load; the host's `error` message reads under it. */\n  errorTitle: string;\n  /** The retry button's label, shown when the host passes `onRetry`. */\n  retry: string;\n};",
+        "description": "The words of a chart's empty and failed states, merged over their English defaults."
+      },
       "GanttChartColor": {
         "kind": "type",
         "definition": "type GanttChartColor =\n  | 'neutral'\n  | 'coral'\n  | 'violet'\n  | 'cobalt'\n  | 'amber'\n  | 'gold'\n  | 'mint';",
@@ -1809,17 +1821,27 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         ]
       }
     },
-    "externalTypes": {}
+    "externalTypes": {
+      "Partial": "typescript",
+      "ReactNode": "react"
+    }
   },
   "gauge": {
     "types": {
+      "ChartStateLabels": {
+        "kind": "type",
+        "definition": "type ChartStateLabels = {\n  /** The headline when there is nothing to draw. */\n  emptyTitle: string;\n  /** The line under it; empty by default, since only the host knows what fills the chart. */\n  emptyDescription: string;\n  /** The headline of a failed load; the host's `error` message reads under it. */\n  errorTitle: string;\n  /** The retry button's label, shown when the host passes `onRetry`. */\n  retry: string;\n};",
+        "description": "The words of a chart's empty and failed states, merged over their English defaults."
+      },
       "GaugeThreshold": {
         "kind": "interface",
         "definition": "interface GaugeThreshold {\n  /** Reading at which this tone takes over. */\n  value: number;\n  /** Tone applied from this reading upward. */\n  tone: 'accent' | 'positive' | 'warning' | 'error' | 'neutral';\n}",
         "description": "One colour switch point: at or above `value`, the dial takes `tone`."
       }
     },
-    "externalTypes": {}
+    "externalTypes": {
+      "Partial": "typescript"
+    }
   },
   "globe": {
     "types": {

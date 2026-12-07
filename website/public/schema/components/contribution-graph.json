@@ -166,11 +166,47 @@
           "required": false,
           "description": "Accessible name announced while `loading`.",
           "default": "Loading"
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given."
+        },
+        {
+          "name": "onRetry",
+          "type": "(() => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called by the error state's Try again button. Without it the error shows with no button."
+        },
+        {
+          "name": "emptyState",
+          "type": "ReactNode",
+          "typeKind": "reference",
+          "required": false,
+          "description": "What to render when there is nothing to draw, in place of the built-in empty state."
+        },
+        {
+          "name": "stateLabels",
+          "type": "Partial<ChartStateLabels>",
+          "typeKind": "reference",
+          "required": false,
+          "description": "The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button.",
+          "typeRefs": [
+            "ChartStateLabels"
+          ]
         }
       ]
     }
   ],
   "types": {
+    "ChartStateLabels": {
+      "kind": "type",
+      "definition": "type ChartStateLabels = {\n  /** The headline when there is nothing to draw. */\n  emptyTitle: string;\n  /** The line under it; empty by default, since only the host knows what fills the chart. */\n  emptyDescription: string;\n  /** The headline of a failed load; the host's `error` message reads under it. */\n  errorTitle: string;\n  /** The retry button's label, shown when the host passes `onRetry`. */\n  retry: string;\n};",
+      "description": "The words of a chart's empty and failed states, merged over their English defaults."
+    },
     "ContributionDay": {
       "kind": "interface",
       "definition": "interface ContributionDay {\n  /** ISO date string, e.g. \"2026-07-08\" */\n  date: string;\n  /** Number of contributions on this day */\n  count: number;\n  /** Intensity level 0 (none) to 4 (most) — drives the cell colour */\n  level: 0 | 1 | 2 | 3 | 4;\n}"
@@ -182,12 +218,14 @@
     }
   },
   "externalTypes": {
-    "Date": "typescript"
+    "Date": "typescript",
+    "Partial": "typescript",
+    "ReactNode": "react"
   },
   "keys": {
     "by": "none"
   },
   "size": {
-    "gzip": 1910
+    "gzip": 3967
   }
 }

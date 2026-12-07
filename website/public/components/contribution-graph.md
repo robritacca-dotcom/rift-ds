@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.1. The same dat
 - Import: `import { ContributionGraph } from 'rift-ds';`
 - Deep import: `import { ContributionGraph } from 'rift-ds/components/ContributionGraph/ContributionGraph';`
 - Rendering: server-renderable (no 'use client')
-- Size: 1.9 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 4.0 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/contribution-graph
 - Schema: https://rift-ds.com/schema/components/contribution-graph.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -34,12 +34,33 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.1. The same dat
 | className | `string` | no | `''` | Additional CSS classes |
 | loading | `boolean` | no | `false` | Draws the grid with every day empty, pulsing, while the activity is being fetched: the weeks `days` covers, or half a year when it is empty. |
 | loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
+| error | `string` | no |  | A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given. |
+| onRetry | `(() => void)` | no |  | Called by the error state's Try again button. Without it the error shows with no button. |
+| emptyState | `ReactNode` | no |  | What to render when there is nothing to draw, in place of the built-in empty state. |
+| stateLabels | `Partial<ChartStateLabels>` | no |  | The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button. |
 
 ## Keyboard
 
 Nothing here takes focus, so there are no keys. A test holds that.
 
 ## Types
+
+### ChartStateLabels
+
+The words of a chart's empty and failed states, merged over their English defaults.
+
+```ts
+type ChartStateLabels = {
+  /** The headline when there is nothing to draw. */
+  emptyTitle: string;
+  /** The line under it; empty by default, since only the host knows what fills the chart. */
+  emptyDescription: string;
+  /** The headline of a failed load; the host's `error` message reads under it. */
+  errorTitle: string;
+  /** The retry button's label, shown when the host passes `onRetry`. */
+  retry: string;
+};
+```
 
 ### ContributionDay
 
@@ -62,4 +83,4 @@ A day of the week as `Date.getDay()` numbers it: 0 is Sunday, 6 is Saturday.
 type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 ```
 
-Types from other packages: `Date` (typescript).
+Types from other packages: `Date` (typescript), `Partial` (typescript), `ReactNode` (react).

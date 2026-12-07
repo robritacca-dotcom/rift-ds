@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.1. The same dat
 - Import: `import { Gauge } from 'rift-ds';`
 - Deep import: `import { Gauge } from 'rift-ds/components/Gauge/Gauge';`
 - Rendering: server-renderable (no 'use client')
-- Size: 1.5 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 3.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/gauge
 - Schema: https://rift-ds.com/schema/components/gauge.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -36,6 +36,9 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.1. The same dat
 | locale | `string` | no | `'en-US'` | The BCP 47 locale the value is written in when no `formatValue` is given, such as `ar-EG`. Defaults to `en-US`. This component can render from a Server Component, so it takes the prop alone and reads no LocaleProvider. |
 | loading | `boolean` | no | `false` | Draws the empty dial, pulsing, with a placeholder where the reading goes, while the value is being fetched. The label stays. |
 | loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
+| error | `string` | no |  | A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given. |
+| onRetry | `(() => void)` | no |  | Called by the error state's Try again button. Without it the error shows with no button. |
+| stateLabels | `Partial<ChartStateLabels>` | no |  | The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard
@@ -43,6 +46,23 @@ Generated from the rift-ds registry and prop JSDoc, version 1.47.1. The same dat
 Nothing here takes focus, so there are no keys. A test holds that.
 
 ## Types
+
+### ChartStateLabels
+
+The words of a chart's empty and failed states, merged over their English defaults.
+
+```ts
+type ChartStateLabels = {
+  /** The headline when there is nothing to draw. */
+  emptyTitle: string;
+  /** The line under it; empty by default, since only the host knows what fills the chart. */
+  emptyDescription: string;
+  /** The headline of a failed load; the host's `error` message reads under it. */
+  errorTitle: string;
+  /** The retry button's label, shown when the host passes `onRetry`. */
+  retry: string;
+};
+```
 
 ### GaugeThreshold
 
@@ -56,3 +76,5 @@ interface GaugeThreshold {
   tone: 'accent' | 'positive' | 'warning' | 'error' | 'neutral';
 }
 ```
+
+Types from other packages: `Partial` (typescript).

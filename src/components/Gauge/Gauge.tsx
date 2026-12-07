@@ -1,5 +1,6 @@
 import React from 'react';
 import '../Chart/Chart.css';
+import { chartState, type ChartStateLabels } from '../Chart/ChartState';
 import { Skeleton } from '../Skeleton/Skeleton';
 import './Gauge.css';
 import { DEFAULT_LOCALE, formatNumber } from '../../behaviors/locale';
@@ -60,6 +61,12 @@ type GaugeOwnProps = {
   loading?: boolean;
   /** Accessible name announced while `loading`. */
   loadingLabel?: string;
+  /** A failed load's message. It replaces the drawing with an error state, announced, with a Try again button when `onRetry` is given. */
+  error?: string;
+  /** Called by the error state's Try again button. Without it the error shows with no button. */
+  onRetry?: () => void;
+  /** The words of the empty and failed states, merged over their English defaults: the empty title and line, a failed load's title and its retry button. */
+  stateLabels?: Partial<ChartStateLabels>;
   /** Additional CSS classes */
   className?: string;
 };
@@ -101,6 +108,9 @@ export const Gauge = React.forwardRef<HTMLDivElement, GaugeProps>(
       locale = DEFAULT_LOCALE,
       loading = false,
       loadingLabel = 'Loading',
+      error,
+      onRetry,
+      stateLabels,
       className = '',
       ...rest
     },
@@ -140,6 +150,8 @@ export const Gauge = React.forwardRef<HTMLDivElement, GaugeProps>(
     // aria-label follows them there.
     const { 'aria-label': restAriaLabel, ...restProps } = rest;
 
+    const state = loading ? null : chartState({ height: size, error, onRetry, empty: false, labels: stateLabels });
+
     return (
       <div {...restProps} ref={ref} className={classes}>
         {(title || subtitle) && (
@@ -151,7 +163,7 @@ export const Gauge = React.forwardRef<HTMLDivElement, GaugeProps>(
           </div>
         )}
         <div className={`${chartClass}__body ${baseClass}__body`}>
-          <div
+          {state ?? <div
             className={`${baseClass}__dial`}
             style={{ width: size, height: size }}
             {...(loading
@@ -208,7 +220,7 @@ export const Gauge = React.forwardRef<HTMLDivElement, GaugeProps>(
                 {label && <span className={`${baseClass}__label`}>{label}</span>}
               </div>
             )}
-          </div>
+          </div>}
         </div>
       </div>
     );

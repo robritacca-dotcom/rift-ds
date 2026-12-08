@@ -121,13 +121,13 @@
 }
 
 .ds-prose li + li {
-  margin-block-start: var(--gap-100);
+  margin-block-start: var(--gap-200);
 }
 
-/* Nested lists sit tight under their parent item */
+/* A nested list keeps its parent's rhythm under the item */
 .ds-prose li > ul,
 .ds-prose li > ol {
-  margin-block-start: var(--gap-100);
+  margin-block-start: var(--gap-200);
   margin-block-end: 0;
 }
 

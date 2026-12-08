@@ -537,7 +537,7 @@
           "type": "ReactNode",
           "typeKind": "reference",
           "required": false,
-          "description": "The quiet line pinned to the widget's floor: what the chat is and where its policy lives.",
+          "description": "The quiet line pinned to the widget's floor: what the chat is and where its policy lives. `false` drops it.",
           "default": "Answers may be wrong."
         },
         {

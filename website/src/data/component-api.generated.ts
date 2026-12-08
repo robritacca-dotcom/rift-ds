@@ -24819,7 +24819,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "disclaimer",
             "type": "ReactNode",
             "required": false,
-            "description": "The quiet line pinned to the widget's floor: what the chat is and where its policy lives.",
+            "description": "The quiet line pinned to the widget's floor: what the chat is and where its policy lives. `false` drops it.",
             "defaultValue": "'Answers may be wrong.'"
           },
           {

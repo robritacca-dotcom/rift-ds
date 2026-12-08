@@ -11,7 +11,6 @@ import { ASSISTANT_NAME } from "@/config/brand.generated";
 import { focusIcon, focusLabel, focusNote, useSiteFocus } from "./siteFocus";
 import { startersForPath } from "./starters";
 import { readWelcomeLab, serverWelcome, subscribeWelcomeLab } from "./welcome";
-import styles from "./SiteChatMount.module.css";
 
 /**
  * What the site tells the package's ChatWidget about itself: the assistant's
@@ -96,13 +95,8 @@ export function useSiteWidgetProps(): Pick<
     placeholder: focus ? "Ask about it" : "Ask, or highlight the page first",
     models: CHAT_MODELS,
     defaultModel: DEFAULT_CHAT_MODEL.value,
-    disclaimer: (
-      <>
-        Answers may be wrong.{" "}
-        <a className={styles.disclaimerLink} href="/privacy">
-          How we use AI and your data
-        </a>
-      </>
-    ),
+    /* No line under the composer: the site footer's Privacy link is where
+       the chat's data use is disclosed. */
+    disclaimer: false,
   };
 }

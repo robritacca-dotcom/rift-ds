@@ -291,7 +291,7 @@ export interface ChatWidgetProps {
   /** How wide the widget slot runs. `column` holds it to the composer's
       bounding box; `wide` lets it run past them, for a dashboard. */
   widgetsWidth?: 'column' | 'wide';
-  /** The quiet line pinned to the widget's floor: what the chat is and where its policy lives. */
+  /** The quiet line pinned to the widget's floor: what the chat is and where its policy lives. `false` drops it. */
   disclaimer?: ReactNode;
   /** Accessible name of the welcome screen's conversation starters. Defaults to "Conversation starters". */
   startersLabel?: string;
@@ -1415,7 +1415,7 @@ export function ChatWidget({
       <div
         className={`ds-chat-widget__bottom ${isEmpty ? 'ds-chat-widget__bottom--welcome' : ''} ${
           widgetsNode ? 'ds-chat-widget__bottom--widgets' : ''
-        }`}
+        } ${disclaimer ? '' : 'ds-chat-widget__bottom--bare'}`}
       >
         {!phone && startersNode}
         {(!phone || widgetsLayout === 'scroll') && widgetsNode}

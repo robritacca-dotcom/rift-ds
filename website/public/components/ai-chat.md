@@ -79,7 +79,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 | widgets | `ReactNode` | no |  | A widget slot on the welcome screen, under the composer and its starters. It takes any content and keeps its natural height, laid out by `widgetsLayout`, so the empty chat reads as a home page rather than a blank prompt. It leaves with the first message, like the rest of the welcome dressing. |
 | widgetsLayout | `"scroll" \| "fit"` | no | `'fit'` | How the widget slot takes its room: `fit` keeps the welcome to one viewport, the composer centred and the widgets below it (scrolling if taller than the widget); `scroll` makes the welcome a page whose widgets run on below the fold. |
 | widgetsWidth | `"wide" \| "column"` | no | `'column'` | How wide the widget slot runs. `column` holds it to the composer's bounding box; `wide` lets it run past them, for a dashboard. |
-| disclaimer | `ReactNode` | no | `'Answers may be wrong.'` | The quiet line pinned to the widget's floor: what the chat is and where its policy lives. |
+| disclaimer | `ReactNode` | no | `'Answers may be wrong.'` | The quiet line pinned to the widget's floor: what the chat is and where its policy lives. `false` drops it. |
 | startersLabel | `string` | no | `'Conversation starters'` | Accessible name of the welcome screen's conversation starters. Defaults to "Conversation starters". |
 | newChatLabel | `string` | no | `'New chat'` | Accessible name of the header's new-chat button. Defaults to "New chat". |
 | showAgentLabel | `string` | no | `'Show the agent panel'` | Accessible name of the agent-pane toggle while the pane is closed. Defaults to "Show the agent panel". |

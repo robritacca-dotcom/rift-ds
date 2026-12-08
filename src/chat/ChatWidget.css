@@ -575,6 +575,12 @@
   }
 }
 
+/* With no disclaimer, the floor keeps the composer one inset clear of the
+   edge, the same distance it keeps from the sides. */
+.ds-chat-widget__bottom--bare {
+  padding-block-end: var(--ds-chat-widget-inset);
+}
+
 /* Locked to the bottom of the widget, in every state. */
 .ds-chat-widget__disclaimer-row {
   margin-top: auto;

@@ -112,6 +112,16 @@ type Story = StoryObj<typeof meta>;
 /** The widget in a panel-sized card on the scripted transport: greeting, starters, composer, disclaimer. */
 export const Default: Story = {};
 
+/** No disclaimer line, for a host that links its policy elsewhere: the composer keeps the same inset from the floor as from the sides. */
+export const NoDisclaimer: Story = {
+  args: { disclaimer: false },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelector('.ds-chat-widget__bottom')).not.toBeNull());
+    expect(canvasElement.querySelector('.ds-chat-widget__disclaimer')).toBeNull();
+    expect(canvasElement.querySelector('.ds-chat-widget__bottom--bare')).not.toBeNull();
+  },
+};
+
 /** A starter sends its label; the user bubble lands and a reply streams in. */
 export const Conversation: Story = {
   render: (args) => (

@@ -581,6 +581,16 @@
   padding-block-end: var(--ds-chat-widget-inset);
 }
 
+/* A phone's floor is the screen's own edge, where a thumb rests and the
+   home indicator sits, so a bare composer stands further off it: a little
+   over a side inset, or clear of the safe area when that is deeper. */
+.ds-chat-widget[data-phone] .ds-chat-widget__bottom--bare {
+  padding-block-end: max(
+    calc(var(--padding-500) + var(--padding-200)),
+    calc(env(safe-area-inset-bottom, 0px) + var(--padding-200))
+  );
+}
+
 /* Locked to the bottom of the widget, in every state. */
 .ds-chat-widget__disclaimer-row {
   margin-top: auto;

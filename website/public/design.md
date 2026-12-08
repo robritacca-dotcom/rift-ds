@@ -273,7 +273,7 @@ The ≤768px column is not a separate token set: the same `--font-*-size` tokens
 - Positive letter-spacing (+1.5–2%) applies to all display and heading sizes. Negative letter-spacing (−1%) applies to title-body and paragraph-em — this tightening is what makes UI labels feel crisp.
 - Buttons use `--font-paragraph-emphasis-*` (default) and `--font-paragraph-sm-emphasis-*` (compact). Weight 500 on interactive controls in the base theme, one step above the paragraph; a theme's body weight moves it with the tier.
 - Overline is the uppercase label face, and always pairs with `text-transform: uppercase` at the use site — the tokens set the metrics, never the casing. Its +8% tracking is the one positive letter-spacing outside the display and heading tiers, because capitals at label size need air to stay legible. A component may keep the metrics and swap the family (MapCallout sets its title in the code face).
-- Caption (12px) is the floor, and it is for text the reader can find but never has to read to use the screen: the site chat's disclaimer line, a footnote under a chart. Never on a control, never for helper text (that is Paragraph SM), never for running copy.
+- Caption (12px) is the floor, and it is for text the reader can find but never has to read to use the screen: a chat's disclaimer line, a footnote under a chart. Never on a control, never for helper text (that is Paragraph SM), never for running copy.
 
 ---
 

@@ -2,7 +2,7 @@ import { pageMetadata } from "@/config/navigation";
 
 export const metadata = pageMetadata(
   "/templates/chat-home",
-  "An assistant whose first screen is a home page: the greeting and composer up top, live tiles below, and a history rail of projects and threads."
+  "Rift AI, the site's own assistant, held full screen: the composer over a board of the system's own numbers, threads that keep their conversations for the visit, and charts that open beside the answer."
 );
 
 export default function ChatHomeTemplateLayout({

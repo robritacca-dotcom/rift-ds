@@ -8,7 +8,7 @@ import type {
   ThreadPanelThreadAction,
 } from '../components/ThreadPanel/ThreadPanel';
 import type { ThreadTab } from '../components/ThreadTabs/ThreadTabs';
-import type { ChatState } from './useChat';
+import type { ChatSnapshot, ChatState } from './useChat';
 import { MOTION_THREAD_NAMING_DELAY_MS } from '../tokens/motion';
 
 /* ============================================
@@ -25,8 +25,10 @@ import { MOTION_THREAD_NAMING_DELAY_MS } from '../tokens/motion';
 
    Switching a thread or a tab moves the selection, never the transcript:
    the widget shows one conversation, and the rail says which the visitor
-   is "in". A host that keeps real conversations per thread wires the
-   callbacks below to its own store.
+   is "in". A host that keeps real conversations per thread either wires
+   the callbacks below to its own store or turns on `keepConversations`,
+   which holds each thread's conversation in memory and swaps it in when
+   the thread is selected.
    ============================================ */
 
 /**
@@ -63,15 +65,23 @@ export interface ThreadsOptions {
   homeGroup?: string;
   /**
    * The name a new thread gets once its shimmer resolves. Called with the
-   * thread's ordinal; a host with a real title generator returns a promise.
+   * thread's ordinal and the text of the utterance that started it; a host
+   * with a real title generator returns a promise.
    */
-  nameThread?: (index: number) => string | Promise<string>;
+  nameThread?: (index: number, firstMessage: string) => string | Promise<string>;
   /** How long the naming shimmer runs. */
   namingDelayMs?: number;
   /** Offer pin and unpin in each row's menu, and keep the pinned group. */
   pins?: boolean;
   /** Keep each row's detail anatomy (description, status, icon, meta). Off strips rows to bare titles. */
   details?: boolean;
+  /**
+   * Keep each thread's conversation for as long as the page is open:
+   * selecting a thread (or its tab) shows that thread's turns again, and
+   * the model is handed its history, so it remembers what was said. Off,
+   * switching moves only the selection. Nothing is stored past a reload.
+   */
+  keepConversations?: boolean;
   /** The label of the New chat row and tab. */
   newThreadLabel?: string;
   /** The row actions' names and a new project's name and meta, merged over their English defaults. */
@@ -131,10 +141,11 @@ const DEFAULT_NAMES = ['New conversation'];
  * the selection clears.
  */
 export function useThreads(
-  chat: Pick<ChatState, 'turns' | 'live' | 'reset'>,
+  chat: Pick<ChatState, 'turns' | 'live' | 'reset'> & Partial<Pick<ChatState, 'snapshot' | 'restore'>>,
   options: ThreadsOptions = {}
 ): ThreadsState {
   const {
+    keepConversations = false,
     pins = true,
     details = true,
     namingDelayMs = THREAD_NAMING_DELAY_MS,
@@ -149,7 +160,9 @@ export function useThreads(
   const labels = useMemo(() => ({ ...DEFAULT_LABELS, ...labelsOption }), [labelsOption]);
   const nameThreadOption = options.nameThread;
   const nameThread = useMemo(
-    () => nameThreadOption ?? ((index: number) => DEFAULT_NAMES[index % DEFAULT_NAMES.length]),
+    () =>
+      nameThreadOption ??
+      ((index: number, _firstMessage: string) => DEFAULT_NAMES[index % DEFAULT_NAMES.length]),
     [nameThreadOption]
   );
   const initialGroups = options.groups ?? [];
@@ -187,6 +200,20 @@ export function useThreads(
     return () => timers.forEach((timer) => clearTimeout(timer));
   }, []);
 
+  /* The conversation behind each thread, when the host keeps them: saved as
+     the visitor leaves a thread and handed back when they return. A ref,
+     since nothing renders from it. */
+  const turnsRef = useRef(chat.turns);
+  useEffect(() => {
+    turnsRef.current = chat.turns;
+  }, [chat.turns]);
+  const conversations = useRef(new Map<string, ChatSnapshot>());
+  /* Set while a selection swaps the conversation in, so an empty restore
+     is not read as the conversation ending. */
+  const switchingRef = useRef(false);
+  const { snapshot, restore } = chat;
+  const keeping = keepConversations && snapshot != null && restore != null;
+
   const updateThread = useCallback(
     (id: string, patch: (thread: ThreadPanelThread) => ThreadPanelThread) => {
       setGroups((current) =>
@@ -217,9 +244,10 @@ export function useThreads(
     setOpenTabs((tabs) => (tabs.includes(id) ? tabs : [...tabs, id]));
     const ordinal = nameCursor.current;
     nameCursor.current += 1;
+    const firstMessage = turnsRef.current.find((turn) => turn.role === 'user')?.text ?? '';
     const timer = setTimeout(async () => {
       namingTimers.current.delete(id);
-      const title = await nameThread(ordinal);
+      const title = await nameThread(ordinal, firstMessage);
       updateThread(id, () => ({ id, title }));
     }, namingDelayMs);
     namingTimers.current.set(id, timer);
@@ -236,6 +264,11 @@ export function useThreads(
   useEffect(() => {
     const had = hadUtteranceRef.current;
     hadUtteranceRef.current = hasUtterance;
+    if (switchingRef.current) {
+      switchingRef.current = false;
+      birthingRef.current = false;
+      return;
+    }
     if (hasUtterance && activeThreadId === '') {
       if (!birthingRef.current) {
         birthingRef.current = true;
@@ -251,16 +284,33 @@ export function useThreads(
   }, [hasUtterance, activeThreadId, beginThread]);
 
   const { reset } = chat;
+  /* Keep the conversation on screen under the thread it belongs to. */
+  const saveActive = useCallback(() => {
+    if (keeping && activeThreadId !== '') conversations.current.set(activeThreadId, snapshot());
+  }, [keeping, activeThreadId, snapshot]);
+
   const startNew = useCallback(() => {
-    reset();
+    if (keeping) {
+      saveActive();
+      /* A restore, not a reset: the turns now held by the saved thread keep
+         their file previews. */
+      restore({ turns: [], history: [] });
+    } else {
+      reset();
+    }
     setActiveThreadId('');
     setRenamingId(null);
-  }, [reset]);
+  }, [keeping, saveActive, restore, reset]);
 
   /* Selecting a thread, from the rail or its tab, moves the pill, opens (or
      revisits) the session's tab, and settles an unread row to idle. */
   const select = useCallback(
     (id: string) => {
+      if (keeping && id !== activeThreadId) {
+        saveActive();
+        switchingRef.current = true;
+        restore(conversations.current.get(id) ?? { turns: [], history: [] });
+      }
       setActiveThreadId(id);
       setOpenTabs((tabs) => (tabs.includes(id) ? tabs : [...tabs, id]));
       updateThread(id, (thread) =>
@@ -268,7 +318,7 @@ export function useThreads(
       );
       onSelect?.(id);
     },
-    [onSelect, updateThread]
+    [keeping, activeThreadId, saveActive, restore, onSelect, updateThread]
   );
 
   const remove = useCallback(
@@ -284,6 +334,7 @@ export function useThreads(
           threads: group.threads.filter((thread) => thread.id !== id),
         }))
       );
+      conversations.current.delete(id);
       setOpenTabs((tabs) => tabs.filter((tab) => tab !== id));
       setRenamingId((renaming) => (renaming === id ? null : renaming));
       if (activeThreadId === id) {

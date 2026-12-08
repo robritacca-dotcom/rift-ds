@@ -1644,3 +1644,63 @@ export const LauncherWaiting: Story = {
     await waitFor(() => expect(spoken(canvasElement)).toBe('Waiting for you'), { timeout: 4000 });
   },
 };
+
+/* A transport that says how much of the conversation it was handed, so a
+   story can tell whether a resumed thread's history reached the model. */
+const countingTransport: ChatTransport = async function* (messages) {
+  yield { type: 'delta', text: `Heard ${messages.length} messages` };
+  yield { type: 'done' };
+};
+
+/** Drives the thread lifecycle by hand and prints the turns on screen. */
+function ThreadHarness() {
+  const { send, turns, threads } = useChatWidget();
+  const first = threads.groups.flatMap((group) => group.threads).at(-1);
+  return (
+    <div style={{ display: 'grid', gap: 'var(--gap-200)' }}>
+      <button type="button" onClick={() => send('Ask')}>Ask</button>
+      <button type="button" onClick={threads.startNew}>New chat</button>
+      <button type="button" disabled={!first} onClick={() => first && threads.select(first.id)}>
+        First thread
+      </button>
+      <ul aria-label="Turns">
+        {turns.map((turn) => (
+          <li key={turn.id}>{turn.text}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** With `keepConversations` on, a thread switched away from and back to shows its turns again, and the model is handed its history. */
+export const KeptConversations: Story = {
+  render: () => (
+    <ChatProvider
+      transport={countingTransport}
+      followups={false}
+      feedback={false}
+      threads={{ keepConversations: true, namingDelayMs: 0 }}
+    >
+      <ThreadHarness />
+    </ChatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const turns = () => within(canvas.getByRole('list', { name: 'Turns' })).queryAllByRole('listitem');
+    const ask = async (heard: number) => {
+      await userEvent.click(canvas.getByRole('button', { name: 'Ask' }));
+      await canvas.findByText(`Heard ${heard} messages`, undefined, { timeout: 4000 });
+    };
+
+    await ask(1);
+    await ask(3);
+    await userEvent.click(canvas.getByRole('button', { name: 'New chat' }));
+    await waitFor(() => expect(turns()).toHaveLength(0));
+    // A second thread starts from nothing.
+    await ask(1);
+    await userEvent.click(canvas.getByRole('button', { name: 'First thread' }));
+    // The first thread's four turns come back, and its history with them.
+    await waitFor(() => expect(turns()).toHaveLength(4));
+    await ask(5);
+  },
+};

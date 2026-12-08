@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
 import {
   ChatProvider,
   type ChatArtifactRenderers,
@@ -50,7 +50,7 @@ export function SiteChatProvider({
   transport?: ChatTransport;
   /** The seat the panel opens in. The site docks right; the playground's stage card is a floating one. */
   defaultPlacement?: ChatPlacement;
-  /** Draws a scripted transport's cards; the live route's one card, a feedback draft, is always drawn. */
+  /** Draws a scripted transport's cards, or the live route's cards a page adds (the chat home's charts); the live route's feedback draft is always drawn. */
   renderers?: ChatCardRenderers;
   /** Draws a scripted transport's live artifacts; the live route sends none. */
   artifactRenderers?: ChatArtifactRenderers;
@@ -58,6 +58,7 @@ export function SiteChatProvider({
   threads?: ThreadsOptions;
   children: ReactNode;
 }) {
+  const liveRenderers = useMemo(() => (renderers ? { ...LIVE_RENDERERS, ...renderers } : LIVE_RENDERERS), [renderers]);
   const provider = (
     <FocusedChatProvider
       transport={transport}
@@ -65,7 +66,7 @@ export function SiteChatProvider({
       followups="/api/chat/followups"
       feedback="/api/chat/feedback"
       fallbackFollowups={FALLBACK_FOLLOWUPS}
-      renderers={transport ? renderers : LIVE_RENDERERS}
+      renderers={transport ? renderers : liveRenderers}
       artifactRenderers={artifactRenderers}
       threads={threads}
       defaultPlacement={defaultPlacement}

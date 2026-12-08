@@ -126,6 +126,27 @@ export interface ChatState {
    * and came back with nothing, so it is never repeated for that turn.
    */
   setTurnFollowups: (turnId: string, followups: string[]) => void;
+  /**
+   * The conversation as it stands, to keep and hand back to `restore`: the
+   * committed turns and what the transport has been told. A response in
+   * flight is not part of it.
+   */
+  snapshot: () => ChatSnapshot;
+  /**
+   * Replace the conversation with one `snapshot` took: abort anything in
+   * flight and show its turns. Its history goes back to the transport, so
+   * the model remembers a conversation it is returned to. Releases nothing
+   * the replaced turns hold, since a host restoring snapshots keeps them.
+   */
+  restore: (snapshot: ChatSnapshot) => void;
+}
+
+/** A conversation `useChat` can be returned to: see `snapshot` and `restore`. */
+export interface ChatSnapshot {
+  /** The committed turns, oldest first. */
+  turns: ChatTurn[];
+  /** What the transport had been told, oldest first. */
+  history: ChatTransportMessage[];
 }
 
 /**
@@ -514,6 +535,21 @@ export function useChat(
     setLive(null);
   }, [releaseAttachments]);
 
+  const snapshot = useCallback(
+    (): ChatSnapshot => ({ turns: turnsRef.current, history: historyRef.current }),
+    []
+  );
+
+  const restore = useCallback((next: ChatSnapshot) => {
+    generationRef.current += 1;
+    abortRef.current?.abort();
+    busyRef.current = false;
+    historyRef.current = next.history;
+    turnsRef.current = next.turns;
+    setTurns(next.turns);
+    setLive(null);
+  }, []);
+
   return {
     turns,
     live,
@@ -529,5 +565,7 @@ export function useChat(
     answerQuestion,
     skipQuestion,
     chooseFollowup,
+    snapshot,
+    restore,
   };
 }

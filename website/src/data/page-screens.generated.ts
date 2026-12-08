@@ -795,7 +795,7 @@ export const pageScreens: Record<string, PageScreen> = {
     "about": "the analytics template rendered full viewport — its prose is fictional demo data; its name and summary reach the corpus through the site map's Templates list, drawn from templatesSidebarLinks"
   },
   "/templates/chat-home": {
-    "about": "the chat home template rendered full viewport, an assistant product whose welcome screen is a board of tiles — its prose is fictional demo data and scripted replies; its name and summary reach the corpus through the site map's Templates list, drawn from templatesSidebarLinks"
+    "about": "the chat home template rendered full viewport, the live site chat held full screen over a board of registry counts (and, framed, the scripted demo of fictional data and replies) — the board restates registry data the corpus already carries; its name and summary reach the corpus through the site map's Templates list, drawn from templatesSidebarLinks"
   },
   "/templates/docs": {
     "about": "the docs template rendered full viewport — its prose is a fictional UI kit's documentation; its name and summary reach the corpus through the site map's Templates list, drawn from templatesSidebarLinks"

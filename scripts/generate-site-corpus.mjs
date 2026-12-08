@@ -1295,7 +1295,7 @@ const EXCLUDED_ROUTES = new Map([
   ['/templates/analytics',
     'the analytics template rendered full viewport — its prose is fictional demo data; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
   ['/templates/chat-home',
-    'the chat home template rendered full viewport, an assistant product whose welcome screen is a board of tiles — its prose is fictional demo data and scripted replies; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
+    'the chat home template rendered full viewport, the live site chat held full screen over a board of registry counts (and, framed, the scripted demo of fictional data and replies) — the board restates registry data the corpus already carries; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
   ['/templates/mobile-dashboard',
     'the mobile dashboard template rendered full viewport, a phone-only app screen — its prose is fictional demo data; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
   ['/templates/team-calendar',

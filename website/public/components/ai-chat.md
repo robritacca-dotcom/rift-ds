@@ -1064,15 +1064,23 @@ interface ThreadsOptions {
   homeGroup?: string;
   /**
    * The name a new thread gets once its shimmer resolves. Called with the
-   * thread's ordinal; a host with a real title generator returns a promise.
+   * thread's ordinal and the text of the utterance that started it; a host
+   * with a real title generator returns a promise.
    */
-  nameThread?: (index: number) => string | Promise<string>;
+  nameThread?: (index: number, firstMessage: string) => string | Promise<string>;
   /** How long the naming shimmer runs. */
   namingDelayMs?: number;
   /** Offer pin and unpin in each row's menu, and keep the pinned group. */
   pins?: boolean;
   /** Keep each row's detail anatomy (description, status, icon, meta). Off strips rows to bare titles. */
   details?: boolean;
+  /**
+   * Keep each thread's conversation for as long as the page is open:
+   * selecting a thread (or its tab) shows that thread's turns again, and
+   * the model is handed its history, so it remembers what was said. Off,
+   * switching moves only the selection. Nothing is stored past a reload.
+   */
+  keepConversations?: boolean;
   /** The label of the New chat row and tab. */
   newThreadLabel?: string;
   /** The row actions' names and a new project's name and meta, merged over their English defaults. */

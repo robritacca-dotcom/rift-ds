@@ -49,7 +49,8 @@ export default function PrivacyPage() {
             one-way stand-in for your network address so abuse can be
             spotted; it is not your name, and it cannot be turned back into
             an address. Everything is deleted after
-            30 days. Do not type anything private into it.
+            30 days. Do not type anything private into it. The full-screen
+            chat on the chat home template is the same chat, kept the same way.
           </p>
           <p className={styles.body}>
             The table command on the merchant sales template and the labs bench works the same way, with less

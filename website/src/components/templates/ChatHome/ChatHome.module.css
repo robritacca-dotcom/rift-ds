@@ -31,3 +31,66 @@
   letter-spacing: var(--font-caption-letter-spacing);
   color: var(--color-text-tertiary);
 }
+
+/* A report in the artifact panel: the model's words over the library's
+   own pieces, one column with room between the sections. */
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1000);
+  /* The panel's body is unpadded, so an artifact pads itself, as the demo's
+     dashboard does: the header's inset on every side, more at the foot. */
+  padding: var(--padding-400);
+  padding-block-end: var(--padding-1000);
+  /* A reading column: an expanded panel would run the prose too wide. */
+  box-sizing: content-box;
+  max-inline-size: 768px;
+  margin-inline: auto;
+}
+
+.reportHeader,
+.reportSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+}
+
+.reportStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--gap-400);
+}
+
+.reportChart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-200);
+  margin: 0;
+}
+
+.reportCaption {
+  font-family: var(--font-caption-family);
+  font-size: var(--font-caption-size);
+  font-weight: var(--font-caption-weight);
+  line-height: var(--font-caption-line-height);
+  letter-spacing: var(--font-caption-letter-spacing);
+  color: var(--color-text-tertiary);
+}
+
+/* The agent pane's groups and their one heading, as the rails draw them
+   (paragraph small in the tertiary text, mixed case). */
+.paneGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-100);
+}
+
+.paneHeading {
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  font-weight: var(--font-paragraph-sm-weight);
+  line-height: var(--font-paragraph-sm-line-height);
+  color: var(--color-text-tertiary);
+  padding: var(--padding-100) var(--padding-200);
+  margin: 0;
+}

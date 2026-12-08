@@ -57,6 +57,8 @@ export {
   type ContextValues,
   type ContextSchema,
 } from './actions';
+/* The card kind an artifact travels as, for a tool that answers with one (rift-ds/chat/server stays React-free). */
+export { ARTIFACT_CARD_KIND, type ChatArtifact } from './types';
 export { sanitiseSelection, selectionLines, DEFAULT_SELECTION_LIMITS, type ChatSelection, type SelectionKind, type SelectionLimits, type SelectionLinesOptions } from './selectionContext';
 export interface ChatToolResult {
   /** The tool result the model reads. */

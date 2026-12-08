@@ -29,9 +29,10 @@ import styles from "./SiteChatMount.module.css";
  * SiteChatProvider, for the seed.
  *
  * The live chat stays text-only on purpose: it never turns on
- * `fileAttachments` or passes `mentions`, which only the playground's and
- * the chat home's simulated chats do, and the fetch transport sends role
- * and text alone, so nothing about a file can reach /api/chat.
+ * `fileAttachments`, which only the playground's and the chat home's
+ * simulated chats do, and the fetch transport sends role and text alone, so
+ * nothing about a file can reach /api/chat. The live chat home adds `@`
+ * mentions, which are words in the message; this hook passes none.
  */
 export function useSiteWidgetProps(): Pick<
   ChatWidgetProps,

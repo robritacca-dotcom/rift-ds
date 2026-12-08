@@ -77,6 +77,7 @@ export {
   useChat,
   DEFAULT_PLACEHOLDER_COPY,
   type ChatState,
+  type ChatSnapshot,
   type ChatSendOptions,
   type ChatPlaceholderCopy,
 } from './useChat';

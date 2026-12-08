@@ -489,7 +489,7 @@ export const templatesSidebarLinks: NavLink[] = [
   {
     href: "/templates/chat-home",
     label: "Chat home",
-    description: "An assistant's home screen: a prompt over a board of live tiles",
+    description: "Rift AI held full screen: a prompt over a board of the system's own numbers",
     hideFromPlayground: true,
   },
   {

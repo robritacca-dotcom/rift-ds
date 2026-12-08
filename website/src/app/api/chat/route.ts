@@ -13,9 +13,11 @@
  * deterministic lookup tools over the generated registries (shared with
  * /api/mcp through @/lib/site-tools), the package's ask_user tool switched
  * on with the site's own rule for when to ask (ASK_VISITOR), the Upstash guardrails, and the
- * notice copy that points people at the docs, and the draft_feedback tool,
+ * notice copy that points people at the docs, the draft_feedback tool,
  * which draws a note on a card for the visitor to send and sends nothing
- * itself.
+ * itself, and, on the chat home alone, make_chart, which draws one of the
+ * system's own series as a card in the conversation, and make_report, which
+ * opens a report the model writes over that data in the artifact panel.
  *
  * The lookup tools cover what the corpus deliberately leaves out: the
  * component prop API, the token registry, and the words of the component
@@ -23,11 +25,13 @@
  * cards, so a visitor sees them only as trace points; the tool loop is
  * bounded by maxModelCalls, whose last pass withholds the tools.
  */
-import { createChatHandler, type ChatTool } from "rift-ds/chat/server";
+import { ARTIFACT_CARD_KIND, createChatHandler, type ChatArtifact, type ChatTool } from "rift-ds/chat/server";
 
 import { siteCorpus } from "@/data/site-corpus.generated";
 import { BUDGET_CHAT_MODEL, CHAT_MODELS, DEFAULT_CHAT_MODEL } from "@/lib/chat-model";
 import { lookupComponent, lookupTokens } from "@/lib/site-tools";
+import { CHART_PAGES, SITE_CHART_KIND, SITE_CHART_SERIES, isSiteChartSeries, siteChart, siteChartText } from "@/lib/site-charts";
+import { REPORT_LIMITS, SITE_REPORT_CATEGORIES, SITE_REPORT_KIND, SITE_STATS, buildSiteReport, siteReportText } from "@/lib/site-report";
 import { FEEDBACK_DRAFT_CARD, buildFeedbackDraft } from "@/lib/feedback-draft";
 import { FEEDBACK_RATING_MAX } from "@/lib/site-feedback";
 
@@ -39,6 +43,13 @@ import { PERSONA } from "./persona";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
+
+/* Whether the request comes from a page whose chat draws the chart card and
+   seats the artifact panel (CHART_PAGES in lib/site-charts.ts). */
+const drawsCharts = (context: string | null): boolean => {
+  const path = context ? (JSON.parse(context) as { path?: string | null }).path : null;
+  return Boolean(path && CHART_PAGES.includes(path));
+};
 
 /* Two deterministic lookups over generated registry data, shared with the
    public MCP endpoint through @/lib/site-tools. The corpus carries the site's
@@ -146,6 +157,116 @@ const CHAT_TOOLS: ChatTool[] = [
       typeof args.category === "string" && args.category.trim()
         ? `Read the ${args.category.trim()} token registry`
         : "Read the token registry",
+  },
+  {
+    /* Draws one of the system's own series (lib/site-charts.ts) as a card
+       in the conversation. Published registry and release-log data only, so
+       it sits inside the corpus's boundary; it calls no model and fetches
+       nothing. */
+    definition: {
+      name: "make_chart",
+      description:
+        "Draw a chart of the design system's own numbers for the visitor, as a card " +
+        "in the conversation: releases by month, the " +
+        "running total of releases over time, components by category, or tokens by " +
+        "category. Use it when the visitor asks for a chart, a trend, growth over time " +
+        "or a breakdown these series cover. It returns the numbers too, so talk about " +
+        "what the chart shows in a sentence or two rather than listing every value. " +
+        "On a page whose chat cannot show a chart it draws nothing and says so; then " +
+        "answer from the numbers in words. " +
+        "There is no other series: for anything else, answer in words.",
+      input_schema: {
+        type: "object",
+        properties: {
+          series: {
+            type: "string",
+            enum: [...SITE_CHART_SERIES],
+            description: "Which series to draw",
+          },
+        },
+        required: ["series"],
+      },
+    },
+    execute: (args, { context }) => {
+      if (!isSiteChartSeries(args.series)) {
+        return `Not drawn: series must be one of ${SITE_CHART_SERIES.join(", ")}.`;
+      }
+      const chart = siteChart(args.series);
+      /* Only a chat that registers the chart card draws it; elsewhere the
+         numbers go to the model to tell in words. */
+      if (!drawsCharts(context)) return siteChartText(chart, false);
+      return { text: siteChartText(chart, true), card: { kind: SITE_CHART_KIND, data: chart } };
+    },
+    tracePoint: () => "Drew a chart",
+  },
+  {
+    /* A report about the system, written by the model and drawn as an
+       artifact in the artifact panel (lib/site-report.ts). The model writes
+       the words and picks the pieces; every number, chart and component
+       list is resolved from the registries, so the report can only show
+       what the published data holds. */
+    definition: {
+      name: "make_report",
+      description:
+        "Write a report about the design system, or a part of it, that opens beside " +
+        "the conversation as a document: a title, a short summary, and sections, each " +
+        "with a heading and any of a body of plain paragraphs, headline stats, one chart " +
+        "and the components of one category. Use it when the visitor asks for a report, " +
+        "an overview, a briefing or a summary document; answer ordinary questions in " +
+        "words. Write the prose from what the site says, in plain sentences without " +
+        "markdown; separate paragraphs with a blank line. The numbers, charts and " +
+        "component lists are filled in from the site's own data, so never type a count " +
+        "in the prose that a stat or chart shows. Three to six sections reads best. " +
+        "Afterwards say in a sentence or two what is in it.",
+      input_schema: {
+        type: "object",
+        properties: {
+          title: { type: "string", description: `The report's title, at most ${REPORT_LIMITS.title} characters` },
+          summary: { type: "string", description: "Two or three sentences on what the report covers" },
+          sections: {
+            type: "array",
+            maxItems: REPORT_LIMITS.sections,
+            items: {
+              type: "object",
+              properties: {
+                heading: { type: "string", description: "The section's heading, a few words" },
+                body: { type: "string", description: "Plain paragraphs, separated by a blank line" },
+                stats: {
+                  type: "array",
+                  items: { type: "string", enum: [...SITE_STATS] },
+                  description: `Up to ${REPORT_LIMITS.stats} headline numbers to show`,
+                },
+                chart: { type: "string", enum: [...SITE_CHART_SERIES], description: "One chart to show" },
+                components: {
+                  type: "string",
+                  enum: [...SITE_REPORT_CATEGORIES],
+                  description: "A component category to list, with links",
+                },
+              },
+              required: ["heading"],
+            },
+          },
+        },
+        required: ["title", "summary", "sections"],
+      },
+    },
+    execute: (args, { context }) => {
+      if (!drawsCharts(context)) {
+        return "Not drawn: this chat cannot open a report on this page. Answer in words, and mention the chat home template, which can.";
+      }
+      const built = buildSiteReport(args);
+      if ("error" in built) return `Not drawn: ${built.error}. Fix it and call again.`;
+      const artifact: ChatArtifact = {
+        id: `report-${crypto.randomUUID()}`,
+        title: built.report.title,
+        kind: SITE_REPORT_KIND,
+        meta: "Report",
+        icon: "article",
+        data: built.report,
+      };
+      return { text: siteReportText(built.report), card: { kind: ARTIFACT_CARD_KIND, data: artifact } };
+    },
+    tracePoint: () => "Wrote a report",
   },
   {
     /* The one tool that leads to a write, and it does not write: it draws a

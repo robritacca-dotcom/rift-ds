@@ -3,6 +3,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -658,6 +659,16 @@ export function ChatWidget({
   const isFull = view === 'full';
   const isEmpty = turns.length === 0 && !live;
 
+  /* A welcome that scrolls as a page always arrives at its top: the root is
+     the scroll container for the welcome and the conversation alike, so
+     without this a new chat (or the last tab closed) would open the
+     greeting wherever the reader had left the board or the transcript. */
+  useLayoutEffect(() => {
+    if (!isEmpty) return;
+    const root = composerRef.current?.closest<HTMLElement>('.ds-chat-widget');
+    if (root) root.scrollTop = 0;
+  }, [isEmpty]);
+
   /* The starters stage a short "generation" the first time the welcome
      screen shows a set: shimmer placeholders for a beat, then the chips
      popping in. The shimmer is theatre (the labels are pre-written) but it
@@ -1242,11 +1253,11 @@ export function ChatWidget({
                   onClick={() => setThreadsOpen(true)}
                 />
               )}
-              {typeof logo === 'string' ? <img src={logo} alt="" width={20} height={20} /> : logo}
               {/* A rail seated beside the header is the chat's brand row,
                   its mark at the top whether expanded or folded to icons,
-                  so the header does not name the chat a second time; the
-                  name returns when the rail gives way to the drawer. */}
+                  so the header draws neither the mark nor the name a second
+                  time; both return when the rail gives way to the drawer. */}
+              {!railNamesChat && (typeof logo === 'string' ? <img src={logo} alt="" width={20} height={20} /> : logo)}
               {!railNamesChat && <span className="ds-chat-widget__brand-name">{title}</span>}
             </span>
           }

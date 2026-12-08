@@ -1644,3 +1644,48 @@ export const LauncherWaiting: Story = {
     await waitFor(() => expect(spoken(canvasElement)).toBe('Waiting for you'), { timeout: 4000 });
   },
 };
+
+/** The chat as a wide home page: the inline rail carries the chat's mark and name, so the header draws neither; the conversation's text lines up with the composer's edges; and a new chat opens its scrolling welcome at the top. */
+export const WideHome: Story = {
+  args: {
+    threads: true,
+    threadsProps: { defaultExpanded: true },
+    logo: <span data-mark="">A</span>,
+    widgetsLayout: 'scroll',
+    widgets: <div style={{ height: 1600 }}>Board</div>,
+  },
+  render: (args) => (
+    <ChatProvider transport={createDemoTransport(FAST)} renderers={DEMO_RENDERERS} followups={false} feedback={false} threads={DEMO_THREADS}>
+      <OpenOnMount>
+        <Stage width={1200} height={760}>
+          <ChatWidget {...args} />
+        </Stage>
+      </OpenOnMount>
+    </ChatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const root = () => canvasElement.querySelector<HTMLElement>('.ds-chat-widget')!;
+    // The rail names the chat, so the header's brand draws no second mark.
+    await canvas.findByText('Compare the plan limits', undefined, { timeout: 4000 });
+    expect(canvasElement.querySelectorAll('.ds-chat-widget__brand [data-mark]')).toHaveLength(0);
+
+    // The welcome scrolls as a page; leave it scrolled down, then talk.
+    root().scrollTop = 600;
+    await userEvent.type(canvas.getByRole('textbox'), 'Hello{Enter}');
+    await waitFor(() => expect(canvasElement.querySelector('.ds-chat-thread__content')).toBeTruthy(), { timeout: 4000 });
+
+    // The conversation's text runs edge to edge with the composer.
+    const content = canvasElement.querySelector<HTMLElement>('.ds-chat-thread__content')!;
+    const composer = canvasElement.querySelector<HTMLElement>('.ds-chat-widget__composer')!.getBoundingClientRect();
+    const box = content.getBoundingClientRect();
+    const style = getComputedStyle(content);
+    expect(Math.abs(box.left + parseFloat(style.paddingInlineStart) - composer.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(box.right - parseFloat(style.paddingInlineEnd) - composer.right)).toBeLessThanOrEqual(1);
+
+    // A new chat brings the welcome back at its top.
+    await userEvent.click(canvas.getAllByRole('button', { name: 'New chat' })[0]);
+    await waitFor(() => expect(canvas.getByText('Board')).toBeInTheDocument(), { timeout: 4000 });
+    expect(root().scrollTop).toBe(0);
+  },
+};

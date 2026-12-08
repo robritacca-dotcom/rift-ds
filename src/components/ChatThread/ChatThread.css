@@ -69,16 +69,24 @@
   display: flex;
   flex-direction: column;
   gap: var(--gap-1000);
-  max-width: var(--ds-chat-thread-content-max-width, none);
+  /* The inline padding, named once: the right side subtracts the measured
+     scrollbar gutter (--ds-chat-thread-gutter, set by the component) so the
+     column stays symmetric and aligned with its surroundings on
+     classic-scrollbar platforms. */
+  --ds-chat-thread-inline-start: var(--ds-chat-thread-padding-inline, var(--padding-500));
+  --ds-chat-thread-inline-end: max(0px, calc(var(--ds-chat-thread-inline-start) - var(--ds-chat-thread-gutter, 0px)));
+  /* The cap is the text's width, whatever box model the page sets: the
+     box is border-box here, and the cap adds the padding back, so a host
+     that caps the column at its composer's width lines the two up under
+     any reset. With no cap the column runs the full width. */
+  box-sizing: border-box;
+  max-width: calc(
+    var(--ds-chat-thread-content-max-width, 100%) + var(--ds-chat-thread-inline-start) + var(--ds-chat-thread-inline-end)
+  );
   margin-inline: auto;
   /* Roomy bottom padding: the end of a long response rests 40px clear of
-     the composer, so the last lines stay readable. The right padding
-     subtracts the measured scrollbar gutter (--ds-chat-thread-gutter, set
-     by the component) so the column stays symmetric and aligned with its
-     surroundings on classic-scrollbar platforms. */
-  padding: var(--padding-500)
-    max(0px, calc(var(--ds-chat-thread-padding-inline, var(--padding-500)) - var(--ds-chat-thread-gutter, 0px)))
-    var(--padding-1000) var(--ds-chat-thread-padding-inline, var(--padding-500));
+     the composer, so the last lines stay readable. */
+  padding: var(--padding-500) var(--ds-chat-thread-inline-end) var(--padding-1000) var(--ds-chat-thread-inline-start);
   /* The first send into an empty thread floats up from composer level —
      a transform glide, since no scroll distance exists yet. Later sends
      glide via scroll instead; this transition only ever sees the
@@ -192,7 +200,6 @@
 }
 
 .ds-chat-thread--bottom-up .ds-chat-thread__content {
-  box-sizing: border-box;
   flex: 1 0 auto;
   justify-content: flex-end;
   width: 100%;

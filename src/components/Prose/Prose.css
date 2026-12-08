@@ -106,9 +106,17 @@
    LISTS
    ============================================ */
 
-.ds-prose ul,
+/* The markers sit outside the text, in the indent, so the indent has to
+   hold the widest marker in the face the theme sets: the spacing step is
+   the floor, and the room grows by character widths where a marker needs
+   more (a bullet and its space, or "10." and its space), as it does in a
+   monospace face. ch follows the face, so no theme overflows. */
+.ds-prose ul {
+  padding-inline-start: max(var(--padding-400), 2ch); /* ds-allow(spacing): a marker's width in the face's own characters */
+}
+
 .ds-prose ol {
-  padding-inline-start: var(--padding-400);
+  padding-inline-start: max(var(--padding-400), 3.5ch); /* ds-allow(spacing): room for a two-digit marker in the face's own characters */
 }
 
 .ds-prose li {

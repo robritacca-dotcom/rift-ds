@@ -374,7 +374,10 @@
 /* The glide needs the rows clipped to the panel; a rail that never folds
    keeps them unclipped. */
 .ds-app-sidebar--collapsible-sections .ds-app-sidebar__section-rows {
-  overflow: hidden;
+  /* Clip, not hidden: a hidden box can still be scrolled, and focusing a
+     row (a click on the last one, say) scrolled it, sliding the first row
+     up under the section's heading. A clipped box never scrolls. */
+  overflow: clip;
 }
 
 /* A section's heading row: its label (or the fold toggle) and, when the

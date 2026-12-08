@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect } from 'storybook/test';
 import { CodeBlock } from '../CodeBlock/CodeBlock';
 import { Prose } from './Prose';
 
@@ -227,4 +228,31 @@ export const WideTable: Story = {
       </Prose>
     </div>
   ),
+};
+
+/** A numbered list past nine items in a monospace face: the indent grows with the face's characters, so "10." stays inside the text's edge. */
+export const LongNumberedList: Story = {
+  render: (args) => (
+    <Prose
+      {...args}
+      style={{ maxWidth: '560px', ['--font-paragraph-family' as string]: 'ui-monospace, monospace' }}
+    >
+      <p>Twelve steps, numbered:</p>
+      <ol>
+        {Array.from({ length: 12 }, (_, index) => (
+          <li key={index}>Step {index + 1} of the migration.</li>
+        ))}
+      </ol>
+    </Prose>
+  ),
+  play: async ({ canvasElement }) => {
+    const list = canvasElement.querySelector('ol')!;
+    const item = list.querySelectorAll('li')[9];
+    const style = getComputedStyle(item);
+    // The widest marker, measured in the item's own face.
+    const context = document.createElement('canvas').getContext('2d')!;
+    context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const marker = context.measureText('10.').width;
+    expect(parseFloat(getComputedStyle(list).paddingInlineStart)).toBeGreaterThanOrEqual(marker);
+  },
 };

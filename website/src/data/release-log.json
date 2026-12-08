@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.48.0",
+      "date": "2026-12-07",
+      "title": "Charts that say when they have nothing",
+      "body": [
+        "Every chart with a card now shows the outcome of a fetch, not only the wait for it. Pass `error` and the chart shows a failed load in the error tone, announced, with Try again when you pass `onRetry`; give it no data and it shows “No data to show” instead of bare axes. Both hold the chart’s height and match DataTable’s empty and failed states. `emptyState` swaps in your own, and `stateLabels` carries the words. Gauge takes the failed state.",
+        "The plot a keyboard steps through is named by the chart’s `title` (or a new `drawingLabel`), and PieChart’s slices no longer add a second tab stop. Every legend draws the tooltip’s 8px dot, a value axis over whole numbers prints whole ticks, and a crowded category axis thins its labels. Nothing is removed or renamed."
+      ]
+    },
+    {
       "version": "1.47.1",
       "date": "2026-12-06",
       "title": "Look-alikes named, and every token described",

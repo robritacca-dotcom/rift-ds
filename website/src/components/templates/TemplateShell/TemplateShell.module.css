@@ -545,7 +545,7 @@
   /* The whole band, whatever the page's width: the gutter at each end,
      plus the room a docked assistant takes at the far end, measured by
      TemplateShell, so the bar stops short of the full-height panel. */
-  padding-inline: var(--padding-500) calc(var(--padding-500) + var(--app-bar-far-room, 0px));
+  padding-inline: var(--ds-shell-gutter) calc(var(--ds-shell-gutter) + var(--app-bar-far-room, 0px));
   box-sizing: border-box;
   background-color: var(--ds-shell-surface);
   /* The recipe's painted hairline, as on the rail and the side panel. */
@@ -568,6 +568,23 @@
    which adds that step to the row itself. */
 .appBarTop .main {
   padding-top: var(--ds-shell-bar-row);
+}
+
+/* A full-width page under the band lines up with it: the content column's
+   sides are the bar's, the shell recipe's gutter, so the page starts under
+   the search field and ends under the bar's last action, in place of the
+   templates' own wider side padding. Published as --template-content-gutter
+   on the column, so a template that needs its side padding (to bleed a
+   row to the edges) reads the one value. Contained pages centre their
+   column and keep their padding; floating and inset hold the bar inside the
+   column, so it lines up there already. Above the phone step only: a phone
+   keeps the bar in the page and the templates' phone padding. Doubled to
+   outrank the template's content class. */
+@media (min-width: 769px) {
+  .appBarTop[data-template-width="full"] .content.content {
+    --template-content-gutter: var(--ds-shell-gutter);
+    padding-inline: var(--template-content-gutter);
+  }
 }
 
 /* The hairline runs on across the rail under its brand row, and under the

@@ -1,0 +1,100 @@
+/* The calendar sidebar. One column, --gap-500 between its parts and
+   --gap-100 between a group's rows; every row a compact control tall, and a
+   calendar's name truncates before it pushes its swatch out of the box. */
+
+.sidebar {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+  min-inline-size: 0;
+}
+
+.create {
+  align-self: flex-start;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-100);
+  min-inline-size: 0;
+}
+
+.groupTitle {
+  margin: 0;
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--font-paragraph-sm-line-height);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  color: var(--color-text-primary);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-100);
+}
+
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--gap-200);
+  min-block-size: var(--control-height-compact);
+}
+
+/* The checkbox's label truncates; the library's label class is the one it names. */
+.check {
+  min-inline-size: 0;
+}
+
+.check :global(.ds-checkbox__label) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.swatch {
+  inline-size: var(--padding-300);
+  block-size: var(--padding-300);
+  border-radius: var(--radius-100);
+  background: var(--lab-accent);
+}
+
+/* Above the view (the station's narrow layout), the parts sit side by side
+   in columns that wrap, so the sidebar costs a row rather than a screen. */
+@container (max-width: 64rem) {
+  .sidebar {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    align-items: start;
+    column-gap: var(--gap-1000);
+  }
+
+  .create {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+/* Add a calendar: the link field over its actions, which wrap. */
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-200);
+  min-inline-size: 0;
+}
+
+.feedActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-100);
+}
+
+/* A subscribed calendar's row carries a remove button after its swatch. */
+.item[data-removable] {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}

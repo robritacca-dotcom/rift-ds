@@ -1,0 +1,416 @@
+/* Labs: the scheduling bench. Semantic tokens throughout. An event's accent
+   arrives as --lab-accent (the core accent role, set inline from
+   ACCENT_TOKEN); its fill is the calendar's event fill, as ResourceTimeline
+   draws a bar, so the label reads in every theme whatever the accent. */
+
+.bench {
+  width: 100%;
+  min-width: 0;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: var(--padding-1000) var(--padding-500) var(--gap-3000);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1000);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+}
+
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-200);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display-2-family);
+  font-size: var(--font-display-2-size);
+  font-weight: var(--font-display-2-weight);
+  line-height: var(--font-display-2-line-height);
+  letter-spacing: var(--font-display-2-letter-spacing);
+}
+
+.lede,
+.note {
+  margin: 0;
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--font-paragraph-sm-line-height);
+  color: var(--color-text-secondary);
+}
+
+.muted {
+  color: var(--color-text-tertiary);
+}
+
+.station {
+  container-type: inline-size;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+  padding: var(--padding-500);
+  border-radius: var(--radius-600);
+  background: var(--color-bg-container-primary);
+  border: var(--border-025) solid var(--color-bg-container-border);
+}
+
+.stationTitle {
+  margin: 0;
+  font-family: var(--font-heading-3-family);
+  font-size: var(--font-heading-3-size);
+  font-weight: var(--font-heading-3-weight);
+  line-height: var(--font-heading-3-line-height);
+  letter-spacing: var(--font-heading-3-letter-spacing);
+}
+
+/* ---------------------------------------------------------------- overlap */
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--gap-500);
+}
+
+.dayFigure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-200);
+}
+
+.caption {
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--font-paragraph-sm-line-height);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+}
+
+.column {
+  position: relative;
+  /* An hour is 3rem tall, as a desk calendar's week grid reads. */
+  block-size: calc(16 * 3rem);
+  margin-inline-start: 3.5rem;
+  border-inline-start: var(--border-025) solid var(--color-divider);
+}
+
+.tickRow {
+  position: absolute;
+  inset-inline: 0;
+  border-block-start: var(--border-025) solid var(--color-divider);
+}
+
+.tickCol {
+  position: absolute;
+  inset-block: 0;
+  border-inline-start: var(--border-025) solid var(--color-divider);
+}
+
+.tickLabel {
+  position: absolute;
+  font-size: var(--font-caption-size);
+  line-height: var(--font-caption-line-height);
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
+.tickRow .tickLabel {
+  inset-inline-end: calc(100% + var(--gap-200));
+  translate: 0 -50%;
+}
+
+.tickCol .tickLabel {
+  inset-block-end: 100%;
+  translate: calc(-50% * var(--ds-inline-sign, 1)) 0;
+}
+
+.box {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--padding-050) var(--padding-100);
+  /* The hairline between neighbours is the box's own inset, not a margin,
+     so the lane maths stays exact. */
+  border: var(--border-025) solid var(--color-calendar-event-border);
+  border-inline-start: calc(2 * var(--border-050)) solid var(--lab-accent);
+  border-radius: var(--radius-200);
+  background: linear-gradient(var(--color-calendar-event-bg) 0 0) var(--color-bg-container-secondary); /* an opaque floor: a translucent theme fill would show overlapping events through each other */
+  font-size: var(--font-caption-size);
+  line-height: var(--font-caption-line-height);
+}
+
+.tentative {
+  border-style: dashed;
+  border-inline-start-style: dashed;
+}
+
+.boxTitle {
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.boxMeta {
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nowRow,
+.nowCol {
+  position: absolute;
+  pointer-events: none;
+  border-color: var(--color-status-error-border);
+  border-style: solid;
+  border-width: 0;
+}
+
+.nowRow {
+  inset-inline: 0;
+  border-block-start-width: var(--border-050);
+}
+
+.nowCol {
+  inset-block: 0;
+  border-inline-start-width: var(--border-050);
+}
+
+/* ------------------------------------------------------------- free/busy */
+
+.freeBusy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-200);
+  overflow-x: auto;
+}
+
+.personRow,
+.axisRow {
+  display: grid;
+  grid-template-columns: 13rem minmax(32rem, 1fr);
+  align-items: center;
+  gap: var(--gap-400);
+}
+
+.axis {
+  position: relative;
+  block-size: var(--gap-500);
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-200);
+  min-width: 0;
+}
+
+.personName {
+  font-size: var(--font-paragraph-sm-size);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.strip {
+  position: relative;
+  block-size: 1.75rem;
+  border-radius: var(--radius-200);
+  background: var(--color-bg-container-secondary);
+  overflow: hidden;
+}
+
+.off,
+.busy,
+.hold,
+.free {
+  position: absolute;
+  inset-block: 0;
+}
+
+.off {
+  /* Off hours: a hatch over the strip, never a colour, so it reads apart from busy. */
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-text-tertiary) 0 var(--border-025),
+    transparent var(--border-025) var(--padding-150)
+  );
+  /* Anchored to the viewport, so neighbouring stretches run on as one hatch. */
+  background-attachment: fixed;
+}
+
+.busy {
+  background: var(--color-status-neutral-border);
+}
+
+.hold {
+  inset-block: var(--padding-050);
+  border: var(--border-050) dashed var(--color-text-tertiary);
+  border-radius: var(--radius-100);
+}
+
+.free {
+  background: var(--color-status-positive-bg);
+  border-inline: var(--border-050) solid var(--color-status-positive-border);
+}
+
+/* ------------------------------------------------------------------ list */
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-200);
+  font-size: var(--font-paragraph-sm-size);
+}
+
+.listItem {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: var(--gap-300);
+  row-gap: var(--gap-100);
+  /* Every row is a Badge tall (its line, padding and border), so a row with one is
+     no taller than a row without. */
+  min-block-size: calc(var(--font-paragraph-sm-emphasis-line-height) + 2 * var(--padding-050) + 2 * var(--border-025));
+}
+
+.dot {
+  inline-size: var(--padding-200);
+  block-size: var(--padding-200);
+  border-radius: var(--radius-pill);
+  background: var(--lab-accent);
+  flex: none;
+}
+
+.listWhen {
+  min-inline-size: 16rem;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------- toolbar */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--gap-300);
+  min-block-size: var(--control-height-default);
+}
+
+.toolbarGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-050);
+}
+
+.rangeTitle {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  font-family: var(--font-heading-3-family);
+  font-size: var(--font-heading-3-size);
+  font-weight: var(--font-heading-3-weight);
+  line-height: var(--font-heading-3-line-height);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* -------------------------------------------------------- calendar body */
+
+/* The sidebar beside the view at a wide station (a week needs the room), above it below 64rem,
+   where the view needs the whole width more than the small month does. */
+.calendarBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-500);
+  min-width: 0;
+}
+
+.calendarBody[data-sidebar="open"] {
+  grid-template-columns: 16rem minmax(0, 1fr);
+}
+
+.calendarMain {
+  min-width: 0;
+}
+
+/* The view switcher: the segments while they fit, a dropdown below that. */
+.viewNarrow {
+  display: none;
+}
+
+@container (max-width: 40rem) {
+  .viewWide {
+    display: none;
+  }
+
+  .viewNarrow {
+    display: block;
+    min-inline-size: 9rem;
+  }
+}
+
+/* ------------------------------------------------------- phone station */
+
+/* The month the compact title opens: a day pick that pushes the view down
+   rather than covering it, as the phone calendars' month drop does. */
+.monthDrop {
+  padding: var(--padding-300);
+  border: var(--border-025) solid var(--color-divider);
+  border-radius: var(--radius-400);
+  background: var(--color-bg-container-secondary);
+}
+
+/* Create, floating: stuck to the screen's bottom edge while the calendar is
+   in view, laid over the calendar's last row rather than taking a row of
+   its own (the negative margin is its height and the station's gap). */
+.fab {
+  position: sticky;
+  inset-block-end: var(--padding-500);
+  z-index: 3;
+  align-self: flex-end;
+  margin-block-start: calc(-1 * (var(--control-height-default) + var(--gap-500) + var(--padding-300)));
+  margin-inline-end: var(--padding-300);
+}
+
+.fab button {
+  box-shadow: var(--shadow-floating);
+}
+
+/* The sheet's header row: the open event's Edit, Duplicate and Delete,
+   beside the sheet's own Close. */
+.sheetActions {
+  display: flex;
+}
+
+.sheetActions > * {
+  margin: 0;
+}
+
+/* The event sheet holds its height (the large bottom drawer's cap) rather
+   than sizing to the event, so a short event and a long one open the same,
+   and the reply sits on its bottom edge. */
+.sheet :global(.ds-drawer__panel) {
+  block-size: 75vh;
+}
+
+/* The calendars drawer keeps its scroll bar's gutter, so the colour
+   swatches at each row's end never sit under the bar. */
+.calendarsDrawer :global(.ds-drawer__body) {
+  scrollbar-gutter: stable;
+}
+
+/* A phone: the station's card keeps a slimmer edge, so the days in view get
+   the width back, as the phone calendars run near edge to edge. */
+@media (max-width: 600px) {
+  .station {
+    padding: var(--padding-300);
+  }
+}

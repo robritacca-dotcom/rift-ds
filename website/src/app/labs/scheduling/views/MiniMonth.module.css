@@ -1,0 +1,150 @@
+/* A small month. Every day is the same square (a compact control tall),
+   with room under its number for the busy dot, so a month of six weeks and
+   a month of four line their rows up. */
+
+.mini {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-100);
+  min-inline-size: 0;
+}
+
+/* The title and, when the month browses on its own, its arrows: one compact control tall. */
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-100);
+  min-block-size: var(--control-height-compact);
+  min-inline-size: 0;
+}
+
+.arrows {
+  display: flex;
+  gap: var(--gap-050);
+  flex: none;
+}
+
+.title,
+.titleButton {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font-family: var(--font-family-body);
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--font-paragraph-sm-line-height);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.titleButton {
+  margin: 0;
+  padding: 0 var(--padding-100);
+  margin-inline-start: calc(-1 * var(--padding-100));
+  border: none;
+  border-radius: var(--radius-200);
+  background: transparent;
+  cursor: pointer;
+}
+
+.titleButton:hover {
+  background: var(--color-calendar-event-bg-hover);
+}
+
+.titleButton:focus-visible,
+.day:focus-visible {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: 1px;
+}
+
+.grid {
+  /* A size container, so the band can measure a column (100cqi / 7). */
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: var(--control-height-compact);
+  row-gap: var(--gap-050);
+}
+
+.weekday {
+  display: grid;
+  place-items: center;
+  font-size: var(--font-caption-size);
+  line-height: var(--font-caption-line-height);
+  color: var(--color-text-tertiary);
+}
+
+/* A grid cell: the day centred in it, over the band when it is in view. */
+.cell {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+}
+
+/* The range in view: one pill a week, under the days (it comes first in the grid). */
+.band {
+  /* Its ends sit on the first and last days' circles, not the columns'
+     edges: a band of one day is exactly that day's circle, never a wider
+     pill behind it. */
+  margin-inline: max(0px, calc((100cqi / 7 - var(--control-height-compact)) / 2));
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-container-secondary);
+}
+
+.day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--control-height-compact);
+  block-size: var(--control-height-compact);
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-caption-size);
+  line-height: var(--font-caption-line-height);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.day:hover {
+  background: var(--color-calendar-event-bg-hover);
+}
+
+/* A day with events: a dot under the number, in the text colour, so it reads in every theme. */
+.day[data-busy]::after {
+  content: "";
+  position: absolute;
+  inset-block-end: var(--padding-050);
+  inset-inline-start: 50%;
+  inline-size: calc(2 * var(--border-050));
+  block-size: calc(2 * var(--border-050));
+  translate: calc(-50% * var(--ds-inline-sign, 1)) 0;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  opacity: 0.6;
+}
+
+/* The day the calendar is on: a ring, apart from today's fill. */
+.day[data-selected] {
+  box-shadow: inset 0 0 0 var(--border-050) var(--color-text-secondary);
+}
+
+.day[aria-current="date"],
+.day[aria-current="date"]:hover {
+  background: var(--color-bg-page-inverse);
+  color: var(--color-text-on-inverse);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day {
+    transition: none;
+  }
+}

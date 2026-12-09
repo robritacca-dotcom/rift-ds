@@ -1,0 +1,262 @@
+/* The event panel. One spacing scale: --gap-300 between rows, --gap-200
+   within one, --gap-100 between words and marks. Every row starts with a
+   fixed-width icon column so text lines up down the panel; text wraps, and
+   only a guest's name truncates (its row holds a control-height avatar). */
+
+.panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+  inline-size: min(24rem, calc(100vw - 2 * var(--padding-500)));
+  max-block-size: min(32rem, 70vh);
+  min-block-size: 0;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--font-paragraph-sm-line-height);
+}
+
+/* What sits between the heading and the footer, and the only part that
+   scrolls, so the title and the panel's actions never leave the screen. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Room for a field's focus ring at the start edge and the block ends,
+     which the scroller would otherwise clip; taken back so nothing moves. */
+  margin-block: calc(-1 * var(--padding-100));
+  padding-block: var(--padding-100);
+  margin-inline-start: calc(-1 * var(--padding-100));
+  padding-inline-start: var(--padding-100);
+  /* The scroll bar, tucked into the popover's padding: the body reaches
+     into it, and gives back all but the gutter (--lab-gutter, measured by
+     useScrollCue), so the content keeps even margins. It is invisible
+     until the reader scrolls (data-scrolling), the chat thread's recipe. */
+  margin-inline-end: calc(-1 * var(--padding-400));
+  padding-inline-end: max(0px, calc(var(--padding-400) - var(--lab-gutter, 0px)));
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color var(--motion-duration-base) var(--motion-ease-standard);
+  /* An edge fades only while there is more beyond it.
+     ds-allow(color): mask alpha keywords (black/transparent), not palette colours */
+  --lab-fade-start: 0px;
+  --lab-fade-end: 0px;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black var(--lab-fade-start),
+    black calc(100% - var(--lab-fade-end)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black var(--lab-fade-start),
+    black calc(100% - var(--lab-fade-end)),
+    transparent
+  );
+}
+
+.bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--gap-100);
+  margin-block-end: calc(-1 * var(--gap-200));
+}
+
+.heading,
+.row {
+  display: grid;
+  grid-template-columns: var(--icon-size-500) minmax(0, 1fr);
+  column-gap: var(--gap-300);
+  align-items: start;
+}
+
+.swatch {
+  inline-size: var(--padding-300);
+  block-size: var(--padding-300);
+  /* Centred on the title's first line. */
+  margin-block-start: calc((var(--font-title-body-line-height) - var(--padding-300)) / 2);
+  justify-self: center;
+  border-radius: var(--radius-100);
+  background: var(--lab-accent);
+}
+
+.headingText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-100);
+  min-inline-size: 0;
+}
+
+.title {
+  margin: 0;
+  /* Title Body, the card title: a panel's heading, a step under the smallest page heading. */
+  font-family: var(--font-title-body-family);
+  font-size: var(--font-title-body-size);
+  font-weight: var(--font-title-body-weight);
+  line-height: var(--font-title-body-line-height);
+  letter-spacing: var(--font-title-body-letter-spacing);
+  overflow-wrap: anywhere;
+}
+
+.when,
+.meta,
+.strong,
+.rowText {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.when,
+.meta {
+  color: var(--color-text-secondary);
+}
+
+.strong {
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+}
+
+/* The icon sits centred on the row's first line. Clipped to its box: the
+   icon font's descent overhangs the glyph's square, and in the last row that
+   overhang made the panel scroll by two pixels. */
+.icon {
+  overflow: clip;
+  justify-self: center;
+  block-size: var(--font-paragraph-sm-line-height);
+  display: inline-flex;
+  align-items: center;
+}
+
+.guests {
+  margin: var(--gap-200) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-100);
+}
+
+.guest {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--gap-200);
+  min-block-size: var(--control-height-compact);
+}
+
+.guestName {
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.response {
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.footer,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-200);
+  min-block-size: var(--control-height-default);
+  padding-block-start: var(--gap-300);
+  border-block-start: var(--border-025) solid var(--color-divider);
+}
+
+.footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.footerLabel {
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+}
+
+.actions {
+  justify-content: flex-end;
+}
+
+/* The draft's More options sits apart from Cancel and Save, at the start. */
+.more {
+  margin-inline-end: auto;
+}
+
+/* The full form: its heading, and two fields side by side that stack when the panel is narrow. */
+.formTitle {
+  margin: 0;
+  /* Title Body, the card title: a panel's heading, a step under the smallest page heading. */
+  font-family: var(--font-title-body-family);
+  font-size: var(--font-title-body-size);
+  font-weight: var(--font-title-body-weight);
+  line-height: var(--font-title-body-line-height);
+  letter-spacing: var(--font-title-body-letter-spacing);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--gap-300);
+  align-items: start;
+}
+
+/* Inline, so it sits on the line beside the name in the closed field as well as in the list. */
+.optionSwatch {
+  display: inline-block;
+  vertical-align: middle;
+  inline-size: var(--padding-300);
+  block-size: var(--padding-300);
+  border-radius: var(--radius-100);
+  background: var(--lab-accent);
+}
+
+.body[data-scrolling] {
+  scrollbar-color: var(--color-divider) transparent;
+}
+
+.body[data-scroll-start] {
+  --lab-fade-start: var(--gap-500);
+}
+
+.body[data-scroll-end] {
+  --lab-fade-end: var(--gap-500);
+}
+
+/* ------------------------------------------------------------- sheet */
+
+/* In a phone's sheet the panel is the sheet's body: as wide as the sheet,
+   with no height of its own, so the sheet scrolls it whole (no inner
+   scroller, fades or tucked gutter), and the reply rides the sheet's
+   bottom edge while what is above it scrolls. */
+.panel[data-sheet] {
+  inline-size: auto;
+  max-block-size: none;
+  min-block-size: 100%;
+}
+
+.panel[data-sheet] .body {
+  overflow: visible;
+  /* No focus-ring room borrowed past the panel's ends: the sheet scrolls,
+     and a borrowed 4px would make it scroll with nothing to show. */
+  margin-block: 0;
+  margin-inline-end: 0;
+  padding-inline-end: 0;
+  mask-image: none;
+}
+
+.panel[data-sheet] .footer {
+  position: sticky;
+  inset-block-end: 0;
+  margin-block-start: auto;
+  padding-block-end: var(--padding-100);
+  background: var(--color-bg-page-primary);
+}

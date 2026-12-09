@@ -239,6 +239,75 @@
       "route": "/components/signature-pad",
       "grip": ".ds-signature-pad__canvas",
       "axis": "both"
+    },
+    {
+      "label": "scheduling bench: move an event",
+      "route": "/labs/scheduling",
+      "grip": "[data-event-id=\"demo\"]",
+      "axis": "both"
+    },
+    {
+      "label": "scheduling bench: resize an event's end",
+      "route": "/labs/scheduling",
+      "grip": "[data-drag-root]:has([data-event-id=\"demo\"]) [data-grip=\"end\"]",
+      "axis": "y"
+    },
+    {
+      "label": "scheduling bench: draw a new event",
+      "route": "/labs/scheduling",
+      "grip": "[data-day-index=\"1\"]",
+      "at": [0.5, 0.85],
+      "axis": "y"
+    },
+    {
+      "label": "scheduling bench: move an all-day event",
+      "route": "/labs/scheduling",
+      "grip": "[data-event-id=\"birthday\"]",
+      "axis": "x"
+    },
+    {
+      "label": "scheduling timeline: hand an event to another person",
+      "route": "/labs/scheduling",
+      "grip": "[data-event-key=\"maya|one-one\"]",
+      "axis": "both"
+    },
+    {
+      "label": "scheduling timeline: resize an event's end",
+      "route": "/labs/scheduling",
+      "grip": "[data-drag-root]:has([data-event-key=\"maya|lunch\"]) [data-grip=\"end\"]",
+      "axis": "x"
+    },
+    {
+      "label": "scheduling timeline: draw a new event",
+      "route": "/labs/scheduling",
+      "grip": "[data-timeline] [data-row-index=\"5\"] [data-off]",
+      "at": [0.3, 0.5],
+      "axis": "x"
+    },
+    {
+      "label": "scheduling month: move an event",
+      "route": "/labs/scheduling",
+      "ready": "[aria-label=\"View\"]",
+      "setup": [{ "click": "[aria-label=\"View\"] :text-is(\"Month\")" }],
+      "grip": "[aria-label=\"Calendar, December 2026\"] [data-event-id=\"demo\"]",
+      "axis": "both"
+    },
+    {
+      "label": "scheduling month: stretch an all-day event",
+      "route": "/labs/scheduling",
+      "ready": "[aria-label=\"View\"]",
+      "setup": [{ "click": "[aria-label=\"View\"] :text-is(\"Month\")" }],
+      "grip": "[aria-label=\"Calendar, December 2026\"] [data-drag-root]:has([data-event-id=\"offsite\"]) [data-grip=\"end\"]",
+      "axis": "x"
+    },
+    {
+      "label": "scheduling month: draw across days",
+      "route": "/labs/scheduling",
+      "ready": "[aria-label=\"View\"]",
+      "setup": [{ "click": "[aria-label=\"View\"] :text-is(\"Month\")" }],
+      "grip": "[aria-label=\"Calendar, December 2026\"] [data-day-index=\"22\"]",
+      "at": [0.5, 0.8],
+      "axis": "x"
     }
   ]
 }

@@ -1,0 +1,12 @@
+/* The year: mini months in as many columns as fit at 14rem each. */
+
+.year {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  /* Months sit a clear step further apart than their days, so each reads as one block. */
+  gap: var(--gap-500) var(--gap-1000);
+  padding: var(--padding-500);
+  border: var(--border-025) solid var(--color-divider);
+  border-radius: var(--radius-400);
+  background: var(--color-bg-container-primary);
+}

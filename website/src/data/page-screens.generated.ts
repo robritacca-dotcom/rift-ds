@@ -755,6 +755,9 @@ export const pageScreens: Record<string, PageScreen> = {
   "/labs/rtl": {
     "about": "the right-to-left bench: the library laid out in placeholder Arabic to test direction, a labs page outside the IA"
   },
+  "/labs/scheduling": {
+    "about": "the scheduling bench: a fictional team's fortnight staged to build the calendar and scheduling views, a labs page outside the IA"
+  },
   "/labs/site-frame": {
     "about": "the site frame bench: the home page hosted in the library's SiteLayout to test the frame, a labs page outside the IA whose prose restates the real home page"
   },

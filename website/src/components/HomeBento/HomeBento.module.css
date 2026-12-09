@@ -279,8 +279,9 @@
   width: var(--icon-size-800);
   height: var(--icon-size-800);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--color-status-positive-fg) 16%, transparent);
-  color: var(--color-status-positive-fg);
+  /* The positive status role's own pair: its tint behind its icon colour. */
+  background: var(--color-status-positive-bg);
+  color: var(--color-status-positive-icon);
   font-size: var(--icon-size);
 }
 

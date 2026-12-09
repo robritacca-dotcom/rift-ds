@@ -359,6 +359,11 @@
 .sidebarSlot {
   min-inline-size: 0;
   overflow-x: clip;
+  /* The clip reaches one step past the column's start edge, so what the
+     sidebar draws there (a button pulled back to align its icon, a focus
+     ring) shows whole; the padding puts the content back where it was. */
+  margin-inline-start: calc(-1 * var(--padding-200));
+  padding-inline-start: var(--padding-200);
   transition: opacity var(--motion-duration-fast) var(--motion-ease-entrance);
 }
 

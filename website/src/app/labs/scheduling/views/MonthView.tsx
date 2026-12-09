@@ -61,6 +61,8 @@ export interface MonthViewProps {
   onEventChange: (id: string, start: Stamp, end: Stamp) => void;
   /** A new all-day event over whole days: `end` is the midnight after its last day. */
   onCreate: (start: Stamp, end: Stamp) => void;
+  /** Takes a plain press on a day instead of onCreate (a drag still creates): the day's span, and where the pointer went down. */
+  onEmptyPress?: (start: Stamp, end: Stamp, x: number, y: number) => void;
   onDelete: (id: string) => void;
   /** A day's number or its "+N more" pressed. */
   onDayOpen: (day: DayString) => void;
@@ -88,6 +90,7 @@ export function MonthView({
   onOpenIdChange,
   onEventChange,
   onCreate,
+  onEmptyPress,
   onDelete,
   onDayOpen,
   renderPanel,
@@ -238,8 +241,11 @@ export function MonthView({
         onEventChange(press.id, result.start, result.end);
       }
     },
-    onPress: (press) => {
-      if (press.kind === "create") onCreate(dayStamps[press.origin.day], dayStamps[press.origin.day] + DAY_MINUTES);
+    onPress: (press, x, y) => {
+      if (press.kind !== "create") return;
+      const start = dayStamps[press.origin.day];
+      if (onEmptyPress) onEmptyPress(start, start + DAY_MINUTES, x, y);
+      else onCreate(start, start + DAY_MINUTES);
     },
   });
 

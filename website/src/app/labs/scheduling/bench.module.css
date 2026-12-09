@@ -462,6 +462,7 @@
    bench's notes are for the bench. */
 .station[data-fill] {
   --sched-view-block: 100%;
+  --sched-surface: var(--ds-shell-surface);
   block-size: 100%;
   min-block-size: 0;
   padding: 0;
@@ -575,4 +576,26 @@
 
 .station[data-entering="view"] .calendarMain > * {
   animation: labEnterFade var(--motion-duration-base) var(--motion-ease-entrance) backwards;
+}
+
+/* ------------------------------------------------------- stacked month */
+
+/* Month on a phone (CalendarStation's `stacked`): the small month held at
+   the top of the column while the picked day's schedule scrolls under it. */
+.stackedMonth {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-400);
+  min-inline-size: 0;
+}
+
+.stackedMonthTop {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  padding-block-end: var(--padding-200);
+  /* The surface it sits on, so it covers the list scrolling under it
+     without showing as a box: the station's fill on the bench, the app
+     shell's surface when the station fills a screen. */
+  background: var(--sched-surface, var(--color-bg-container-primary));
 }

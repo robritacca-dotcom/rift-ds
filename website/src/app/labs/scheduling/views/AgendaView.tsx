@@ -38,6 +38,8 @@ export interface AgendaViewProps {
   renderPanel: (event: ResolvedEvent) => React.ReactNode;
   /** The station shows the open event in a sheet of its own (a phone), so no popover opens here; a press still sets the open event. */
   sheet?: boolean;
+  /** Drops the frame (border, fill, corners), for a host that already gives the list its place: the stacked phone month. */
+  plain?: boolean;
   label: string;
   /** The time column of an all-day event. */
   allDayLabel?: string;
@@ -68,6 +70,7 @@ export function AgendaView({
   onDayOpen,
   renderPanel,
   sheet = false,
+  plain = false,
   label,
   allDayLabel = "All day",
   emptyLabel = "Nothing scheduled.",
@@ -126,14 +129,14 @@ export function AgendaView({
 
   if (groups.length === 0) {
     return (
-      <div ref={rootRef} className={styles.agenda} role="group" aria-label={label}>
+      <div ref={rootRef} className={styles.agenda} data-plain={plain || undefined} role="group" aria-label={label}>
         <p className={styles.empty}>{emptyLabel}</p>
       </div>
     );
   }
 
   return (
-    <div ref={rootRef} className={styles.agenda} role="group" aria-label={label}>
+    <div ref={rootRef} className={styles.agenda} data-plain={plain || undefined} role="group" aria-label={label}>
       {groups.map(({ day, week, rows }) => {
         const isToday = dayString(day) === today;
         const weekFirst = week === null ? null : toStamp(week)!;

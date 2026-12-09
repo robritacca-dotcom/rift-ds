@@ -25,6 +25,18 @@
   color: var(--color-text-secondary);
 }
 
+/* Plain: no frame, the days straight on the host's surface, their rows on
+   its edges. */
+.agenda[data-plain] {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.agenda[data-plain] .day {
+  padding-inline: 0;
+}
+
 .day {
   display: grid;
   grid-template-columns: 9rem minmax(0, 1fr);

@@ -18,7 +18,7 @@ import type { ScheduleFormat } from "./engine/format";
 import type { ResolvedEvent, ScheduleGuest } from "./engine/model";
 import { DAY_MINUTES, addDays, formatStamp, toStamp, weekStart, type Interval, type Stamp } from "./engine/time";
 import { newEventId, type useSchedule } from "./useSchedule";
-import { EventMenu } from "./views/EventMenu";
+import { EventMenu, openEmptyMenu } from "./views/EventMenu";
 import { DraftPanel, EventPanel } from "./views/EventPanel";
 import { ScheduleToolbar } from "./views/ScheduleToolbar";
 import { PeopleTimeline, eventKey } from "./views/PeopleTimeline";
@@ -55,6 +55,9 @@ export function TimelineStation({ schedule, now, format, fill = false }: Timelin
   // The event (by its row key) whose panel the menu's Edit opened, so it opens on the form.
   const [editKey, setEditKey] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  /* A plain click on empty time opens the empty-time menu, and its New event
+     makes the event where the click landed; a right-click there forgets it. */
+  const [slot, setSlot] = useState<Draft | null>(null);
   const [chosen, setChosen] = useState<string[]>(["maya", "jonah", "daniel"]);
   const [minutes, setMinutes] = useState(60);
 
@@ -210,7 +213,21 @@ export function TimelineStation({ schedule, now, format, fill = false }: Timelin
           setEditKey(null);
           if (key) setOpenKey(key);
         }}
-        emptyItems={[{ label: "Go to this week", icon: "today", shortcut: "T", onClick: () => setAnchor(TODAY) }]}
+        onEmptyMenu={(fromClick) => {
+          if (!fromClick) setSlot(null);
+        }}
+        emptyItems={[
+          ...(slot
+            ? [
+                {
+                  label: `New event, ${format.time(slot.start)}`,
+                  icon: "add",
+                  onClick: () => openDraft(slot),
+                },
+              ]
+            : []),
+          { label: "Go to this week", icon: "today", shortcut: "T", onClick: () => setAnchor(TODAY) },
+        ]}
       >
       <PeopleTimeline
         label={`People, ${title}`}
@@ -237,6 +254,10 @@ export function TimelineStation({ schedule, now, format, fill = false }: Timelin
           undoable(`Gave ${titleOf(id)} to ${personName(personId)}`);
         }}
         onCreate={(personId, start, end) => openDraft({ personId, start, end })}
+        onEmptyPress={(personId, start, end, x, y) => {
+          setSlot({ personId, start, end });
+          openEmptyMenu(x, y);
+        }}
         onDelete={(id) => {
           if (openKey?.endsWith(`|${id}`)) setOpenKey(null);
           const name = titleOf(id);

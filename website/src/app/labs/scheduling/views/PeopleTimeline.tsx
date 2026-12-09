@@ -92,6 +92,8 @@ export interface PeopleTimelineProps {
   /** An event dragged (or keyed) onto another person's row: hand it to them. */
   onReassign: (id: string, personId: string, start: Stamp, end: Stamp) => void;
   onCreate: (personId: string, start: Stamp, end: Stamp) => void;
+  /** Takes a plain press on empty time instead of onCreate (a drag still creates): the slot it would make, and where the pointer went down. */
+  onEmptyPress?: (personId: string, start: Stamp, end: Stamp, x: number, y: number) => void;
   onDelete: (id: string) => void;
   renderPanel: (event: ResolvedEvent) => React.ReactNode;
   /** The station shows the open event in a sheet of its own (a phone), so no popover opens here; a press still sets the open event. */
@@ -124,6 +126,7 @@ export function PeopleTimeline({
   onEventChange,
   onReassign,
   onCreate,
+  onEmptyPress,
   onDelete,
   renderPanel,
   sheet = false,
@@ -312,10 +315,12 @@ export function PeopleTimeline({
       if (result.lane !== press.origin.row) onReassign(press.id, people[result.lane].id, result.start, result.end);
       else if (result.start !== press.start || result.end !== press.end) onEventChange(press.id, result.start, result.end);
     },
-    onPress: (press) => {
+    onPress: (press, x, y) => {
       if (press.kind !== "create") return;
       const start = snap(press.origin.stamp, step, "floor");
-      onCreate(people[press.origin.row].id, start, start + defaultMinutes);
+      const personId = people[press.origin.row].id;
+      if (onEmptyPress) onEmptyPress(personId, start, start + defaultMinutes, x, y);
+      else onCreate(personId, start, start + defaultMinutes);
     },
   });
 

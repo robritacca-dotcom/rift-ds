@@ -45,7 +45,7 @@ import { newEventId as newId, type useSchedule } from "./useSchedule";
 import { AgendaView } from "./views/AgendaView";
 import { CalendarSidebar, type CalendarGroup } from "./views/CalendarSidebar";
 import type { EventFields } from "./views/EventEditor";
-import { EventMenu } from "./views/EventMenu";
+import { EventMenu, openEmptyMenu } from "./views/EventMenu";
 import { MiniMonth } from "./views/MiniMonth";
 import { DraftPanel, EventPanel } from "./views/EventPanel";
 import { MonthView } from "./views/MonthView";
@@ -146,6 +146,13 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
   const [anchor, setAnchor] = useState(TODAY);
   const [openId, setOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  /* A plain click on empty time opens the empty-time menu, and its New event
+     makes the event where the click landed; a right-click there forgets it. */
+  const [slot, setSlot] = useState<Draft | null>(null);
+  const menuAt = (next: Draft, x: number, y: number) => {
+    setSlot(next);
+    openEmptyMenu(x, y);
+  };
   // The event whose panel the menu's Edit opened, so it opens on the form.
   const [editId, setEditId] = useState<string | null>(null);
   // The sidebar shows by default on a wide screen and hides on a narrow one, where it would push the
@@ -177,6 +184,11 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   // The small month follows the calendar until the reader steps it on its own.
   const [miniMonth, setMiniMonth] = useState<DayString | null>(null);
+
+  /* Month on a phone is stacked: the month locked at the top, its days
+     marked with dots and no titles, and the picked day's schedule below. A
+     cell is too narrow for an event's name, and a list of the day reads. */
+  const stacked = narrow && view === "month";
 
   const go = (day: DayString) => {
     setAnchor(day);
@@ -487,7 +499,7 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
         onSidebarOpenChange={docked ? setSidebarOpen : setDrawerOpen}
         sidebarLabel="Calendars"
         compact={narrow}
-        onTitlePress={view === "year" ? undefined : () => setMonthOpen((open) => !open)}
+        onTitlePress={view === "year" || stacked ? undefined : () => setMonthOpen((open) => !open)}
         titleExpanded={monthOpen}
       >
         {/* Six segments at a wide station, a dropdown at a narrow one: the container chooses, never both. */}
@@ -528,7 +540,7 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
         )}
       </ScheduleToolbar>
 
-      {narrow && monthOpen && view !== "year" && (
+      {narrow && monthOpen && view !== "year" && !stacked && (
         <div className={styles.monthDrop}>
           <MiniMonth
             month={miniMonth ?? anchor}
@@ -560,8 +572,20 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
           className={styles.calendarMain}
           opens={(id) => id !== DRAFT_ID}
           onOpen={({ id }) => onOpenIdChange(id)}
+          onEmptyMenu={(fromClick) => {
+            if (!fromClick) setSlot(null);
+          }}
           emptyItems={[
-            { label: "New event", icon: "add", shortcut: "C", onClick: create },
+            slot
+              ? {
+                  label: slot.allDay ? `New event, ${format.weekdayShort(slot.start)} ${format.dayNumber(slot.start)}` : `New event, ${format.time(slot.start)}`,
+                  icon: "add",
+                  onClick: () => {
+                    setDraft(slot);
+                    setOpenId(DRAFT_ID);
+                  },
+                }
+              : { label: "New event", icon: "add", shortcut: "C", onClick: create },
             { label: "Go to today", icon: "today", shortcut: "T", onClick: () => go(TODAY) },
           ]}
         >
@@ -581,11 +605,46 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
                 setDraft({ start, end });
                 setOpenId(DRAFT_ID);
               }}
+              onEmptyPress={(start, end, x, y) => menuAt({ start, end }, x, y)}
               onDelete={onDelete}
               renderPanel={renderPanel}
             />
           )}
-          {view === "month" && (
+          {stacked && (
+            <div className={styles.stackedMonth}>
+              <div className={styles.stackedMonthTop}>
+                <MiniMonth
+                  month={anchor}
+                  weekStartsOn={WEEK_STARTS_ON}
+                  format={format}
+                  busy={busy}
+                  today={now === null ? null : dayString(now)}
+                  selected={anchor}
+                  onDayOpen={go}
+                  onStep={(sign) => go(addMonths(anchor, sign))}
+                />
+              </div>
+              <AgendaView
+                sheet
+                plain
+                label={`Schedule, ${format.dayFull(toStamp(anchor)!)}`}
+                from={anchor}
+                days={1}
+                events={events}
+                now={now}
+                format={format}
+                openId={openId}
+                onOpenIdChange={onOpenIdChange}
+                onEventChange={onEventChange}
+                onDelete={onDelete}
+                renderPanel={renderPanel}
+                onDayOpen={openDay}
+                weekStartsOn={WEEK_STARTS_ON}
+                onCreateDay={createOn}
+              />
+            </div>
+          )}
+          {view === "month" && !stacked && (
             <MonthView
               fit={fill}
               sheet={narrow}
@@ -604,6 +663,7 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
                 setDraft({ start, end, allDay: true });
                 setOpenId(DRAFT_ID);
               }}
+              onEmptyPress={(start, end, x, y) => menuAt({ start, end, allDay: true }, x, y)}
               onDayOpen={openDay}
             />
           )}

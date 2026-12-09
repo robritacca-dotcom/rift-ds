@@ -85,8 +85,8 @@ export interface ScheduleDragOptions<P> {
   autoScroll?: (x: number, y: number, press: DragPress<P>) => boolean;
   /** The drag ended where `result` says. Runs once, on release. */
   onCommit: (press: DragPress<P>, result: DragResult) => void;
-  /** A press released without moving. */
-  onPress?: (press: DragPress<P>) => void;
+  /** A press released without moving, and where the pointer went down. */
+  onPress?: (press: DragPress<P>, x: number, y: number) => void;
   /** A touch press held until it lifted, then released without moving: the point it was held at. Without it, a hold sends a `contextmenu` event to the element under the finger. */
   onHold?: (press: DragPress<P>, x: number, y: number) => void;
 }
@@ -156,7 +156,9 @@ export function useScheduleDrag<P>(options: ScheduleDragOptions<P>) {
     if (s.started) opts.current.clear(s.press);
     if (!commit) return;
     if (!s.started) {
-      if (s.lifted) {
+      // Only a finger is held: a mouse press is lifted from the start (so it
+      // drags at once), and released unmoved it is a plain press, never a hold.
+      if (s.touch && s.lifted) {
         // A held press is the event's, not a tap: its click must not also open it.
         if (s.press.id) swallow.current = true;
         const hold = opts.current.onHold;
@@ -166,7 +168,7 @@ export function useScheduleDrag<P>(options: ScheduleDragOptions<P>) {
           document
             .elementFromPoint(s.x, s.y)
             ?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: s.x, clientY: s.y }));
-      } else opts.current.onPress?.(s.press);
+      } else opts.current.onPress?.(s.press, s.x, s.y);
       return;
     }
     if (s.press.id) swallow.current = true;

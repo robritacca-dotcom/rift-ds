@@ -81,6 +81,8 @@ export interface TimeGridProps {
   onEventChange: (id: string, start: Stamp, end: Stamp, becomes?: "allday" | "timed") => void;
   /** A new event drawn or pressed out on empty time. */
   onCreate: (start: Stamp, end: Stamp) => void;
+  /** Takes a plain press on empty time instead of onCreate (a drag still creates): the slot it would make, and where the pointer went down. */
+  onEmptyPress?: (start: Stamp, end: Stamp, x: number, y: number) => void;
   onDelete: (id: string) => void;
   /** What the open event's panel holds. */
   renderPanel: (event: ResolvedEvent) => React.ReactNode;
@@ -118,6 +120,7 @@ export function TimeGrid({
   onOpenIdChange,
   onEventChange,
   onCreate,
+  onEmptyPress,
   onDelete,
   renderPanel,
   sheet = false,
@@ -314,12 +317,14 @@ export function TimeGrid({
         onEventChange(press.id, result.start, result.end, result.becomes);
       }
     },
-    onPress: (press) => {
-      // A plain press on empty time makes an event of the default length; on
-      // an event, the click that follows opens it.
+    onPress: (press, x, y) => {
+      // A plain press on empty time makes an event of the default length (or
+      // is the host's, with onEmptyPress); on an event, the click that
+      // follows opens it.
       if (press.kind !== "create") return;
       const start = dayStamps[press.origin.day] + snap(press.origin.minute, step, "floor");
-      onCreate(start, start + defaultMinutes);
+      if (onEmptyPress) onEmptyPress(start, start + defaultMinutes, x, y);
+      else onCreate(start, start + defaultMinutes);
     },
   });
 

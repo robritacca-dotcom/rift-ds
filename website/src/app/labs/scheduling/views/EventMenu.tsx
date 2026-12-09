@@ -10,6 +10,11 @@
  * until it lifts and then let go (useScheduleDrag sends that hold as a
  * right-click, and holds back the browser's own long-press menu first).
  *
+ * A plain click on empty time opens the same menu (the station calls
+ * `openEmptyMenu` with where the click landed, and its New event then makes
+ * the event there); `onEmptyMenu` hears every opening on empty time, with
+ * whether a click opened it, so a right-click can forget that click's slot.
+ *
  * It reads which event was pressed from the element under the press
  * (`data-event-id`, or `data-event-ref` on a row that repeats an event,
  * and the timeline's `data-event-key`). A press inside an open event panel
@@ -34,10 +39,22 @@ interface EventMenuProps {
   onOpen: (target: MenuTarget) => void;
   /** The menu on empty time. */
   emptyItems: DropdownMenuEntry[];
+  /** Hears the empty-time menu open: `fromClick` when openEmptyMenu opened it. */
+  onEmptyMenu?: (fromClick: boolean) => void;
   label?: string;
 }
 
-export function EventMenu({ children, className, opens, onOpen, emptyItems, label = "Calendar actions" }: EventMenuProps) {
+/** Marks the right-click openEmptyMenu sends, so the menu knows a click opened it. */
+const FROM_CLICK = new WeakSet<Event>();
+
+/** Opens the empty-time menu of the view under a point, as a right-click there would. */
+export function openEmptyMenu(x: number, y: number) {
+  const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y });
+  FROM_CLICK.add(event);
+  document.elementFromPoint(x, y)?.dispatchEvent(event);
+}
+
+export function EventMenu({ children, className, opens, onOpen, emptyItems, onEmptyMenu, label = "Calendar actions" }: EventMenuProps) {
   return (
     <ContextMenu items={emptyItems} aria-label={label} className={className}>
       <div
@@ -49,7 +66,10 @@ export function EventMenu({ children, className, opens, onOpen, emptyItems, labe
           // Bubbling, so a view's own capture handler (a touch press held down) has had its say first.
           const el = (event.target as HTMLElement).closest<HTMLElement>("[data-event-id], [data-event-ref]");
           const id = el?.dataset.eventId ?? el?.dataset.eventRef;
-          if (!id || !opens(id)) return;
+          if (!id || !opens(id)) {
+            onEmptyMenu?.(FROM_CLICK.has(event.nativeEvent));
+            return;
+          }
           event.preventDefault();
           event.stopPropagation();
           onOpen({ id, key: el?.dataset.eventKey });

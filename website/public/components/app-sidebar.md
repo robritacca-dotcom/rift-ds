@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 - Import: `import { AppSidebar } from 'rift-ds';`
 - Deep import: `import { AppSidebar } from 'rift-ds/components/AppSidebar/AppSidebar';`
 - Rendering: client component (declares 'use client')
-- Size: 22.0 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 22.8 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/app-sidebar
 - Schema: https://rift-ds.com/schema/components/app-sidebar.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -61,6 +61,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 | drawerTopEntries | `DrillMenuEntry[]` | no |  | Rows above the sections in the phone drawer, in DrillMenu's shape, such as a switcher that drills into its choices. When set, the drawer shows these in `topSlot`'s place, since a dropdown has no room to open on a full-screen menu. |
 | drawerBottomEntries | `DrillMenuEntry[]` | no |  | Rows after the sections in the phone drawer, in DrillMenu's shape, such as appearance settings that drill into their choices. When set, the drawer shows these in `footerSlot`'s place. |
 | footerAction | `ReactNode` | no |  | One primary action at the rail's foot, below the profile and full width, as the site header's drawer pins its call to action: in the expanded rail and the phone drawer alike, where it stays in view while the levels above it scroll. The collapsed rail has no room for it, so it fades out with the labels and is inert. |
+| footerButton | `AppSidebarFooterButton` | no |  | An optional button at the rail's foot, below the profile: a full-width primary button with its icon and label on the expanded rail and in the phone drawer, and the same action as an icon-only primary button, named by a tooltip, on the collapsed rail. The two forms share one cell and crossfade with the rail, and the hidden one is inert. Prefer it to `footerAction` for a single button, which the collapsed rail cannot keep. |
 | collapsedFooterSlot | `ReactNode` | no |  | Rendered above the profile block while the rail is collapsed, in `footerSlot`'s place: the same controls at their smallest, such as a SegmentedControl's or ThemeToggle's `cycle` circle, stacked and centred on the rail's axis. The two forms share one cell and crossfade with the rail, and whichever is hidden is inert |
 | className | `string` | no | `''` | Additional CSS classes |
 | linkComponent | `LinkComponent` | no |  | The component its links render with, such as Next.js's `Link`, so they navigate through the app's router. Wins over a LinkProvider's; a plain `<a>` when neither is set. |
@@ -90,6 +91,23 @@ The row-control scale an app shell's chrome is drawn at: `default` is 40px, `com
 
 ```ts
 type AppShellSize = 'default' | 'compact';
+```
+
+### AppSidebarFooterButton
+
+The rail's optional bottom button (`footerButton`), such as a way back out of the app.
+
+```ts
+interface AppSidebarFooterButton {
+  /** Its text on the expanded rail and in the drawer, and its accessible name and tooltip on the collapsed rail. */
+  label: string;
+  /** A Material Symbol name, beside the label when expanded and the whole button when collapsed. */
+  icon: string;
+  /** Where it goes: renders a link through the rail's link component. */
+  href?: string;
+  /** What pressing it does. */
+  onClick?: () => void;
+}
 ```
 
 ### AppSidebarItem

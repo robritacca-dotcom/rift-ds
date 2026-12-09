@@ -172,6 +172,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 | defaultCollapsedSections | `string[]` | no |  | Sections folded at first (uncontrolled), keyed as `collapsedSections` is. |
 | onCollapsedSectionsChange | `((collapsedSections: string[]) => void)` | no |  | Fires with the new list of folded sections. |
 | footerAction | `ReactNode` | no |  | Rendered below the profile row, such as a full-width Button back to an index. It fades out while the rail is collapsed. |
+| footerButton | `AppSidebarFooterButton` | no |  | A button at the rail's foot, below the profile: full width when expanded, icon-only with a tooltip when collapsed (AppSidebar's `footerButton`). |
 | collapsedFooterSlot | `ReactNode` | no |  | Rendered in the rail's footer while it is collapsed, in `footerSlot`'s place: the same controls at their smallest, stacked on the rail's axis, crossfading with the full form. |
 | sections | `AppSidebarSection[]` | no |  | The host's own sections after the history, in AppSidebar's shape: a section of setting rows (Appearance) whose choices open in the side panel beside the rail and drill in on the drawer, as the app rail's do. |
 | drawerTopEntries | `DrillMenuEntry[]` | no |  | Rows above the sections in the drawer, in DrillMenu's shape, such as a workspace switcher that drills into its choices. |
@@ -311,6 +312,23 @@ The row-control scale an app shell's chrome is drawn at: `default` is 40px, `com
 
 ```ts
 type AppShellSize = 'default' | 'compact';
+```
+
+### AppSidebarFooterButton
+
+The rail's optional bottom button (`footerButton`), such as a way back out of the app.
+
+```ts
+interface AppSidebarFooterButton {
+  /** Its text on the expanded rail and in the drawer, and its accessible name and tooltip on the collapsed rail. */
+  label: string;
+  /** A Material Symbol name, beside the label when expanded and the whole button when collapsed. */
+  icon: string;
+  /** Where it goes: renders a link through the rail's link component. */
+  href?: string;
+  /** What pressing it does. */
+  onClick?: () => void;
+}
 ```
 
 ### AppSidebarItem

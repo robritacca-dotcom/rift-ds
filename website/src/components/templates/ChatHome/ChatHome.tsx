@@ -76,7 +76,7 @@ import shaded from "@/components/StagedShader/ShadedChat.module.css";
 import { useStagedProductName } from "../useStagedProductName";
 import styles from "./ChatHome.module.css";
 import { ProductMark } from "../ProductMark/ProductMark";
-import { AllTemplatesButton } from "../SidebarSwitchers/SidebarSwitchers";
+import { useAllTemplatesButton } from "../useAllTemplatesButton";
 import { useAppearanceRailSection } from "../TemplateShell/appearance-section";
 import { useChatBackdrop, useTemplateLayout } from "../TemplateShell/useTemplateLayout";
 
@@ -103,6 +103,7 @@ export default function ChatHome() {
 
 function ChatHomeShell() {
   const product = useStagedProductName("Acme Corp");
+  const allTemplates = useAllTemplatesButton();
   const { setOpen, send, turns, live } = useChatWidget();
   /* A conversation frosts the scene, as on the playground's card. */
   const conversing = turns.length > 0 || Boolean(live);
@@ -176,7 +177,7 @@ function ChatHomeShell() {
             collapsibleSections: true,
             profile: { name: "Jordan Reyes", meta: "jordan@acme.example" },
             sections: [appearance],
-            footerAction: <AllTemplatesButton />,
+            footerButton: allTemplates,
           }}
           agent={{
             /* Closed on arrival, so the home screen opens on the board and the

@@ -20,6 +20,8 @@ import { MOTION_SCROLL_SETTLE_MS, MOTION_HOVER_QUICK_SHOW_DELAY_MS } from '../..
 import { DrillMenu, type DrillMenuEntry, type DrillMenuItem } from '../DrillMenu/DrillMenu';
 import type { SubNavPanelItem } from '../SubNavPanel/SubNavPanel';
 import { Tooltip } from '../Tooltip/Tooltip';
+import { Button } from '../Button/Button';
+import { IconButton } from '../IconButton/IconButton';
 import { SegmentedControl } from '../SegmentedControl/SegmentedControl';
 import '../../behaviors/shell.css';
 import './AppSidebar.css';
@@ -108,6 +110,18 @@ export interface AppSidebarSectionAction {
   icon?: string;
   /** What pressing it does. */
   onClick: () => void;
+}
+
+/** The rail's optional bottom button (`footerButton`), such as a way back out of the app. */
+export interface AppSidebarFooterButton {
+  /** Its text on the expanded rail and in the drawer, and its accessible name and tooltip on the collapsed rail. */
+  label: string;
+  /** A Material Symbol name, beside the label when expanded and the whole button when collapsed. */
+  icon: string;
+  /** Where it goes: renders a link through the rail's link component. */
+  href?: string;
+  /** What pressing it does. */
+  onClick?: () => void;
 }
 
 export interface AppSidebarSection {
@@ -338,6 +352,16 @@ type AppSidebarOwnProps = {
    * fades out with the labels and is inert.
    */
   footerAction?: React.ReactNode;
+  /**
+   * An optional button at the rail's foot, below the profile: a full-width
+   * primary button with its icon and label on the expanded rail and in the
+   * phone drawer, and the same action as an icon-only primary button,
+   * named by a tooltip, on the collapsed rail. The two forms share one
+   * cell and crossfade with the rail, and the hidden one is inert. Prefer
+   * it to `footerAction` for a single button, which the collapsed rail
+   * cannot keep.
+   */
+  footerButton?: AppSidebarFooterButton;
   /** Rendered above the profile block while the rail is collapsed, in `footerSlot`'s place: the same controls at their smallest, such as a SegmentedControl's or ThemeToggle's `cycle` circle, stacked and centred on the rail's axis. The two forms share one cell and crossfade with the rail, and whichever is hidden is inert */
   collapsedFooterSlot?: React.ReactNode;
   /** Additional CSS classes */
@@ -607,6 +631,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
   drawerTopEntries,
   drawerBottomEntries,
   footerAction,
+  footerButton,
   collapsedFooterSlot,
   className = '',
   logo,
@@ -1729,6 +1754,33 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
         {footerAction && (
           <div className={`${baseClass}__footer-action`} inert={!showExpanded}>
             {footerAction}
+          </div>
+        )}
+        {footerButton && (
+          <div className={`${baseClass}__footer-button`}>
+            <div className={`${baseClass}__footer-button-full`} inert={!showExpanded}>
+              <Button
+                label={footerButton.label}
+                iconLeft={footerButton.icon}
+                variant="primary"
+                size={size === 'compact' ? 'compact' : 'default'}
+                href={footerButton.href}
+                onClick={footerButton.onClick}
+                linkComponent={Link}
+              />
+            </div>
+            <div className={`${baseClass}__footer-button-icon`} inert={showExpanded}>
+              <IconButton
+                icon={footerButton.icon}
+                label={footerButton.label}
+                variant="primary"
+                size={size === 'compact' ? 'compact' : 'default'}
+                href={footerButton.href}
+                onClick={footerButton.onClick}
+                linkComponent={Link}
+                tooltipPosition="end"
+              />
+            </div>
           </div>
         )}
       </div>

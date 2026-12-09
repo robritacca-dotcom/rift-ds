@@ -1838,7 +1838,7 @@
    selector at its original specificity, so nothing else in the cascade
    moves. */
 .ds-app-sidebar
-  .material-symbols-rounded:not(:where(.ds-app-sidebar__top-slot *, .ds-app-sidebar__footer-slot *, .ds-app-sidebar__footer-action *)) {
+  .material-symbols-rounded:not(:where(.ds-app-sidebar__top-slot *, .ds-app-sidebar__footer-slot *, .ds-app-sidebar__footer-action *, .ds-app-sidebar__footer-button *)) {
   color: inherit;
 }
 
@@ -1959,6 +1959,57 @@
 
 .ds-app-sidebar__footer-action > * {
   width: 100%;
+}
+
+/* The rail's bottom button (footerButton): the full-width button on the
+   expanded rail and the icon-only one on the collapsed rail share one cell,
+   so the foot keeps its height, and crossfade with the labels, the
+   footer slot's two-form rule. The icon form sits on the rail's axis. */
+.ds-app-sidebar__footer-button {
+  display: grid;
+  min-width: 0;
+}
+
+.ds-app-sidebar__footer-button-full,
+.ds-app-sidebar__footer-button-icon {
+  grid-area: 1 / 1;
+  min-width: 0;
+  transition: opacity var(--motion-duration-base) var(--motion-ease-standard);
+}
+
+.ds-app-sidebar__footer-button-full {
+  padding-inline: var(--padding-400);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ds-app-sidebar__footer-button-full > * {
+  width: 100%;
+}
+
+.ds-app-sidebar__footer-button-icon {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.ds-app-sidebar--expanded .ds-app-sidebar__footer-button-full,
+.ds-app-sidebar--mobile-open .ds-app-sidebar__footer-button-full {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ds-app-sidebar--expanded .ds-app-sidebar__footer-button-icon,
+.ds-app-sidebar--mobile-open .ds-app-sidebar__footer-button-icon {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* In the phone sheet it takes over the sheet's bottom padding, clear of
+   the home indicator. */
+.ds-app-sidebar--mobile-open .ds-app-sidebar__footer-button {
+  padding: 0 var(--padding-100) max(var(--padding-500), calc(env(safe-area-inset-bottom) + var(--padding-200)));
+  margin-block-end: calc(-1 * max(var(--padding-500), env(safe-area-inset-bottom)));
 }
 
 /* In the phone sheet it takes over the sheet's bottom padding, clear of

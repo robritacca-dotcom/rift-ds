@@ -49,7 +49,6 @@
 
 import React from "react";
 import { AppSidebar, type AppSidebarProps } from "rift-ds/components/AppSidebar/AppSidebar";
-import { Button } from "rift-ds/components/Button/Button";
 import { useDockViewport } from "rift-ds/chat";
 import { AppShellSizeProvider } from "rift-ds/behaviors/AppShellSize";
 import {
@@ -67,7 +66,7 @@ import { AppFrameScreen, useAppFrame } from "../AppFrame/AppFrame";
 import { EntitySwitcher, type EntitySwitcherProps } from "rift-ds/components/EntitySwitcher/EntitySwitcher";
 import { useAppearanceRailSection } from "./appearance-section";
 import { entitySwitcherEntries } from "./drawer-entries";
-import { useIsStaged } from "../useStagedProductName";
+import { useAllTemplatesButton } from "../useAllTemplatesButton";
 import { TemplateAppBarSlotContext, TemplateShellContext } from "./context";
 import { useShellHydrated, useTemplateDensity, useTemplateLayout, useTemplateWidth } from "./useTemplateLayout";
 import { BREAKPOINT_MOBILE_PX, mediaBelow } from "rift-ds/tokens/breakpoints";
@@ -230,9 +229,9 @@ export default function TemplateShell({
     entitySwitcher?.onValueChange?.(id, item);
   };
   const appearance = useAppearanceRailSection();
-  // A screen staged in the playground is a preview, not a visit: it draws
-  // no way back to the templates index.
-  const staged = useIsStaged();
+  // The way back to every template: none when the playground stages the
+  // screen, which is a preview, not a visit.
+  const allTemplates = useAllTemplatesButton();
   const drawerTopEntries =
     entitySwitcher &&
     entitySwitcherEntries({
@@ -301,7 +300,7 @@ export default function TemplateShell({
                     suppressHydrationWarning
                     topSlot={entitySwitcher && <EntitySwitcher {...entitySwitcher} value={entity} />}
                     persistentTopSlot={!!entitySwitcher}
-                    footerAction={staged ? undefined : <Button label="All templates" variant="primary" iconLeft="arrow_back" href="/templates" />}
+                    footerButton={allTemplates}
                   />
                 </AppShellSizeProvider>
               ))}
@@ -328,7 +327,7 @@ export default function TemplateShell({
                 // The way back to every template belongs to the prototype,
                 // not the app, so it is the rail's one action at its foot
                 // (and the phone drawer's) rather than one of the app's rows.
-                footerAction={staged ? undefined : <Button label="All templates" variant="primary" iconLeft="arrow_back" href="/templates" />}
+                footerButton={allTemplates}
 
               />
             </div>

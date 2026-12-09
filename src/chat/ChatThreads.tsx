@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   AppSidebar,
+  type AppSidebarFooterButton,
   type AppSidebarProps,
   type AppSidebarSection,
 } from '../components/AppSidebar/AppSidebar';
@@ -40,6 +41,8 @@ export interface ChatThreadsProps {
   onCollapsedSectionsChange?: (collapsedSections: string[]) => void;
   /** Rendered below the profile row, such as a full-width Button back to an index. It fades out while the rail is collapsed. */
   footerAction?: ReactNode;
+  /** A button at the rail's foot, below the profile: full width when expanded, icon-only with a tooltip when collapsed (AppSidebar's `footerButton`). */
+  footerButton?: AppSidebarFooterButton;
   /** Rendered in the rail's footer while it is collapsed, in `footerSlot`'s place: the same controls at their smallest, stacked on the rail's axis, crossfading with the full form. */
   collapsedFooterSlot?: ReactNode;
   /**
@@ -119,6 +122,7 @@ export function ChatThreads({
   profile,
   footerSlot,
   footerAction,
+  footerButton,
   collapsibleSections = false,
   collapsedSections: controlledCollapsedSections,
   defaultCollapsedSections,
@@ -272,6 +276,7 @@ export function ChatThreads({
       footerSlot={footerSlot}
       collapsedFooterSlot={collapsedFooterSlot}
       footerAction={footerAction}
+      footerButton={footerButton}
       drawerTopEntries={drawerTopEntries}
       drawerBottomEntries={drawerBottomEntries}
     />

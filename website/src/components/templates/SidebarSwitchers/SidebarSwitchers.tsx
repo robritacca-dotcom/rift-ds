@@ -183,14 +183,3 @@ export function TemplatesBackLink() {
   );
 }
 
-/**
- * The templates' way back to the index as a rail's last word: the full-width
- * primary button TemplateShell seats as AppSidebar's `footerAction`, for a
- * rail that is not TemplateShell's (the chat home's, through ThreadPanel's
- * `footerAction`). Gone while the playground stages the screen.
- */
-export function AllTemplatesButton() {
-  const staged = useIsStaged();
-  if (staged) return null;
-  return <Button label="All templates" variant="primary" iconLeft="arrow_back" href="/templates" />;
-}

@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * The calendar's sidebar: Create, a small month that browses on its own and
+ * The calendar's sidebar: Create when the host puts it here (a host whose
+ * toolbar or floating button carries it leaves it out), a small month that browses on its own and
  * washes the days the calendar shows, and the calendars in groups, each a
  * Checkbox that shows or hides its events with its colour beside it.
  *
@@ -30,7 +31,8 @@ export interface CalendarGroup {
 }
 
 export interface CalendarSidebarProps {
-  onCreate: () => void;
+  /** Shows Create at the top of the sidebar; left out, the host offers it elsewhere. */
+  onCreate?: () => void;
   createLabel?: string;
   /** The month the small month shows. */
   month: DayString;
@@ -76,9 +78,11 @@ export function CalendarSidebar({
 }: CalendarSidebarProps) {
   return (
     <aside className={styles.sidebar} aria-label={label}>
-      <Button variant="primary" size="compact" iconLeft="add" className={styles.create} onClick={onCreate}>
-        {createLabel}
-      </Button>
+      {onCreate && (
+        <Button variant="primary" size="compact" iconLeft="add" className={styles.create} onClick={onCreate}>
+          {createLabel}
+        </Button>
+      )}
 
       <MiniMonth
         month={month}

@@ -3,8 +3,8 @@
 /**
  * The calendar station: every view of one calendar in one frame. The toolbar
  * (the sidebar's menu button, Today, previous and next, the range as its
- * title, the view), the sidebar (Create, a small month, the calendars to
- * show), the view, and the panels its events open. Day, 3 days and Week are
+ * title, the view, and Create, the main action, at its end; a floating
+ * button on a phone), the sidebar (a small month, the calendars to show), the view, and the panels its events open. Day, 3 days and Week are
  * the time grid; Month, Year and Schedule are their own views, and a day
  * pressed in any of them opens that day. Changes go to the schedule the
  * bench owns, each with a toast offering Undo, and Mod+Z undoes the last one.
@@ -13,7 +13,7 @@
  * previous, C create, and D, X, W, M, Y, A for the six views.
  */
 
-import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "rift-ds/components/Button/Button";
 import { Drawer } from "rift-ds/components/Drawer/Drawer";
 import { Dropdown } from "rift-ds/components/Dropdown/Dropdown";
@@ -52,6 +52,7 @@ import { MonthView } from "./views/MonthView";
 import { ScheduleToolbar } from "./views/ScheduleToolbar";
 import { DRAFT_ID, TimeGrid } from "./views/TimeGrid";
 import { YearView, busyDays } from "./views/YearView";
+import { useScrollCue } from "./views/useScrollCue";
 import styles from "./bench.module.css";
 
 type View = "day" | "3day" | "week" | "month" | "year" | "agenda";
@@ -129,6 +130,14 @@ function SheetBody({
   return <>{render(r, barSlot)}</>;
 }
 
+/** Takes the entrance flag down once no entrance is still running (at once, for a range with nothing in it). */
+function settleEntrance(station: HTMLElement) {
+  const running = station
+    .getAnimations({ subtree: true })
+    .some((a) => a instanceof CSSAnimation && /labEnter/.test(a.animationName) && a.playState !== "finished");
+  if (!running) delete station.dataset.entering;
+}
+
 export function CalendarStation({ schedule, now, format, calendars, feed, fill = false }: CalendarStationProps) {
   const { toast } = useToast();
   const stationRef = useRef<HTMLElement>(null);
@@ -197,6 +206,37 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
     if (view === "agenda") return { from: anchor, to: addDays(anchor, AGENDA_DAYS - 1) };
     return null;
   }, [gridDays, days, view, anchor]);
+
+  /* The entrance. When the range or the view changes, the station is
+     flagged data-entering ("view" when the view itself changed) and its
+     events rise in, each day's in order (bench.module.css). The flag comes
+     down when the last entrance ends, so an event that remounts later (a
+     drop on another day, a duplicate, a calendar shown again) appears in
+     place rather than rising. Set on the DOM, so the entrance costs React
+     nothing. */
+  /* Filling a screen, the sidebar and the view's column scroll on their own:
+     their bars stay hidden until the reader scrolls, and an edge fades while
+     there is more past it (useScrollCue, the event panel's treatment). The
+     column is EventMenu's root, so it is found rather than handed a ref. */
+  const sidebarCue = useScrollCue<HTMLDivElement>();
+  const mainCue = useScrollCue<HTMLElement>();
+  useEffect(() => {
+    if (!fill) return;
+    const main = stationRef.current?.querySelector<HTMLElement>(`.${styles.calendarMain}`) ?? null;
+    return main ? mainCue(main) ?? undefined : undefined;
+  }, [fill, mainCue, view]);
+
+  const enterKey = `${view}|${range?.from ?? anchor.slice(0, 4)}`;
+  const lastView = useRef<View | null>(null);
+  useLayoutEffect(() => {
+    const station = stationRef.current;
+    if (!station) return;
+    station.dataset.entering = lastView.current !== null && lastView.current !== view ? "view" : "range";
+    lastView.current = view;
+    settleEntrance(station);
+    // The key names the range and the view; `view` is read through it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enterKey]);
 
   const visible = useMemo(
     () => schedule.resolved.filter((r) => !hidden.has(r.event.calendarId)),
@@ -362,6 +402,10 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
           undoable(`Deleted ${r.event.title}`);
         }}
         onDuplicate={() => duplicate(r.event.id)}
+        onColor={(color) => {
+          schedule.update(r.event.id, { color });
+          undoable(`Recoloured ${r.event.title}`);
+        }}
         onSave={(fields) => {
           schedule.update(r.event.id, { ...fields, allDay: fields.allDay });
           undoable(`Saved ${fields.title}`);
@@ -374,10 +418,6 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
 
   const sidebar = (
         <CalendarSidebar
-          onCreate={() => {
-        setDrawerOpen(false);
-        create();
-      }}
           month={miniMonth ?? anchor}
           onMonthChange={(sign) => setMiniMonth(addMonths(miniMonth ?? anchor, sign))}
           weekStartsOn={WEEK_STARTS_ON}
@@ -426,7 +466,14 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
   const viewLabel = VIEWS.find((v) => v.value === view)!.label;
 
   return (
-    <section ref={stationRef} className={styles.station} data-fill={fill || undefined}>
+    <section
+      ref={stationRef}
+      className={styles.station}
+      data-fill={fill || undefined}
+      onAnimationEnd={(event) => {
+        if (/labEnter/.test(event.animationName)) settleEntrance(event.currentTarget);
+      }}
+    >
       <ScheduleToolbar
         scope={stationRef}
         // A phone names the month, as the phone calendars do (with its year only outside this one);
@@ -473,6 +520,12 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
           />
         </span>
         )}
+        {/* The main action ends the bar, after the views; a phone has the floating button instead. */}
+        {!narrow && (
+          <Button variant="primary" size="compact" iconLeft="add" onClick={create}>
+            Create
+          </Button>
+        )}
       </ScheduleToolbar>
 
       {narrow && monthOpen && view !== "year" && (
@@ -494,25 +547,19 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
         </div>
       )}
 
-      <div className={styles.calendarBody} data-sidebar={sidebarOpen ? "open" : "closed"}>
-        {sidebarOpen && sidebar}
+      {/* Docked, the sidebar stays mounted and its column slides between its width and none (inert
+          while closed); undocked, it lives in the drawer and the body is one column. */}
+      <div className={styles.calendarBody} data-sidebar={!docked ? "none" : sidebarOpen ? "open" : "closed"}>
+        {docked && (
+          <div ref={sidebarCue} className={styles.sidebarSlot} inert={!sidebarOpen}>
+            {sidebar}
+          </div>
+        )}
 
         <EventMenu
           className={styles.calendarMain}
-          colorOf={(id) => (id === DRAFT_ID ? null : (schedule.resolved.find((e) => e.event.id === id)?.color ?? null))}
+          opens={(id) => id !== DRAFT_ID}
           onOpen={({ id }) => onOpenIdChange(id)}
-          onEdit={({ id }) => {
-            if (draft) setDraft(null);
-            setEditId(id);
-            setOpenId(id);
-          }}
-          onDuplicate={duplicate}
-          onColor={(id, color) => {
-            const title = schedule.events.find((e) => e.id === id)?.title;
-            schedule.update(id, { color });
-            undoable(`Recoloured ${title}`);
-          }}
-          onDelete={onDelete}
           emptyItems={[
             { label: "New event", icon: "add", shortcut: "C", onClick: create },
             { label: "Go to today", icon: "today", shortcut: "T", onClick: () => go(TODAY) },
@@ -540,6 +587,7 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
           )}
           {view === "month" && (
             <MonthView
+              fit={fill}
               sheet={narrow}
               label={`Calendar, ${title}`}
               month={anchor}

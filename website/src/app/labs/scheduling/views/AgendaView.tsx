@@ -167,12 +167,16 @@ export function AgendaView({
               </button>
             ) : (
             <ul className={styles.rows}>
-              {rows.map(({ r, nth, of }) => {
+              {rows.map(({ r, nth, of }, order) => {
                 // A multi-day event opens from its first listed day only.
                 const firstListed = nth === 1 || day === start;
                 const isOpen = openId === r.event.id && firstListed;
                 return (
-                  <li key={r.event.id} style={{ ["--lab-accent" as string]: ACCENT_TOKEN[r.color] }}>
+                  <li
+                    key={r.event.id}
+                    // Its place in the day, for the station's staggered entrance.
+                    style={{ ["--lab-accent" as string]: ACCENT_TOKEN[r.color], ["--enter-order" as string]: order }}
+                  >
                     <Popover
                       open={isOpen && !sheet}
                       onOpenChange={(next) => onOpenIdChange(next ? r.event.id : isOpen ? null : openId)}

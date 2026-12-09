@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * What an event's Popover holds: its details, the reader's reply and its
- * actions (Edit, Duplicate, Delete, Close), or, for a draft drawn on empty
+ * What an event's Popover holds: its details, the reader's reply and every
+ * action on it (Edit, Duplicate, Colour, Delete, Close; a right-click on the
+ * event opens this same panel, EventMenu), or, for a draft drawn on empty
  * time, the quick-create form. Edit and the draft's "More options" swap the
  * panel's content for the full form (EventEditor) in the same Popover, so
  * focus stays inside it and Escape still closes it. Composed from the
@@ -17,6 +18,7 @@ import React, { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Avatar } from "rift-ds/components/Avatar/Avatar";
 import { Button } from "rift-ds/components/Button/Button";
+import { DropdownMenu } from "rift-ds/components/DropdownMenu/DropdownMenu";
 import { Icon } from "rift-ds/components/Icon/Icon";
 import { IconButton } from "rift-ds/components/IconButton/IconButton";
 import { Input } from "rift-ds/components/Input/Input";
@@ -24,6 +26,8 @@ import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedC
 import type { ScheduleFormat } from "../engine/format";
 import {
   ACCENT_TOKEN,
+  SCHEDULE_COLORS,
+  type ScheduleColor,
   type ResolvedEvent,
   type ScheduleCalendar,
   type SchedulePerson,
@@ -53,6 +57,8 @@ interface EventPanelProps {
   onClose: () => void;
   onDelete: () => void;
   onDuplicate: () => void;
+  /** Recolours the event, from the colour menu in the panel's bar. */
+  onColor: (color: ScheduleColor) => void;
   onSave: (fields: EventFields) => void;
   onRespond: (response: ScheduleResponse) => void;
   /** Opens on the full form (the menu's Edit asked for it), not the details. */
@@ -75,6 +81,17 @@ function When({ r, format }: { r: ResolvedEvent; format: ScheduleFormat }) {
   );
 }
 
+/** The colours' names, in the colour menu. */
+const COLOR_WORD: Record<ScheduleColor, string> = {
+  neutral: "Grey",
+  coral: "Coral",
+  violet: "Violet",
+  cobalt: "Cobalt",
+  amber: "Amber",
+  gold: "Gold",
+  mint: "Mint",
+};
+
 export function EventPanel({
   r,
   format,
@@ -85,6 +102,7 @@ export function EventPanel({
   onClose,
   onDelete,
   onDuplicate,
+  onColor,
   onSave,
   onRespond,
   startEditing,
@@ -110,6 +128,17 @@ export function EventPanel({
     <div className={styles.bar}>
       <IconButton icon="edit" label="Edit event" variant="tertiary" tone="neutral" size="compact" onClick={() => setEditing(true)} />
       <IconButton icon="content_copy" label="Duplicate event" variant="tertiary" tone="neutral" size="compact" onClick={onDuplicate} />
+      <DropdownMenu
+        size="compact"
+        align="end"
+        trigger={<IconButton icon="palette" label="Colour" variant="tertiary" tone="neutral" size="compact" />}
+        items={SCHEDULE_COLORS.map((c) => ({
+          label: COLOR_WORD[c],
+          selected: c === r.color,
+          icon: <span className={styles.optionSwatch} style={{ ["--lab-accent" as string]: ACCENT_TOKEN[c] }} />,
+          onClick: () => onColor(c),
+        }))}
+      />
       <IconButton icon="delete" label="Delete event" variant="tertiary" tone="neutral" size="compact" onClick={onDelete} />
       {withClose && <IconButton icon="close" label="Close" variant="tertiary" tone="neutral" size="compact" onClick={onClose} />}
     </div>

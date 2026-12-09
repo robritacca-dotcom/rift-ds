@@ -324,17 +324,50 @@
 
 /* -------------------------------------------------------- calendar body */
 
-/* The sidebar beside the view at a wide station (a week needs the room), above it below 64rem,
-   where the view needs the whole width more than the small month does. */
+/* The sidebar beside the view at a wide station (a week needs the room); below
+   64rem it is a drawer and the body is the view alone ("none").
+
+   Docked, opening and closing slide: the sidebar's column runs between its
+   width and nothing, with the gap beside it, on the entrance curve, which
+   answers at once and settles slowly (most of the way in the first third),
+   so the press feels immediate and the view widens as the sidebar leaves.
+   The views follow by container queries alone, so the slide asks nothing
+   of React; reduced motion zeroes the duration. */
 .calendarBody {
+  --sidebar-width: 16rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--gap-500);
+  column-gap: var(--gap-500);
   min-width: 0;
+  transition:
+    grid-template-columns var(--motion-duration-slow) var(--motion-ease-entrance),
+    column-gap var(--motion-duration-slow) var(--motion-ease-entrance);
 }
 
 .calendarBody[data-sidebar="open"] {
-  grid-template-columns: 16rem minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+}
+
+.calendarBody[data-sidebar="closed"] {
+  grid-template-columns: 0rem minmax(0, 1fr);
+  column-gap: 0;
+}
+
+/* The column clips the sidebar rather than squeezing it: its content keeps
+   its width and is uncovered or covered as the column moves. It fades at the
+   fast step, ahead of the column, so it has gone before much of it is cut. */
+.sidebarSlot {
+  min-inline-size: 0;
+  overflow-x: clip;
+  transition: opacity var(--motion-duration-fast) var(--motion-ease-entrance);
+}
+
+.sidebarSlot > * {
+  inline-size: var(--sidebar-width);
+}
+
+.calendarBody[data-sidebar="closed"] .sidebarSlot {
+  opacity: 0;
 }
 
 .calendarMain {
@@ -445,6 +478,46 @@
 .station[data-fill] .calendarBody > * {
   min-block-size: 0;
   overflow-y: auto;
+  /* The bar is hidden until the reader scrolls (data-scrolling, from
+     useScrollCue), and an edge fades only while there is more past it.
+     ds-allow(color): mask alpha keywords (black/transparent), not palette colours */
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color var(--motion-duration-base) var(--motion-ease-standard);
+  --lab-fade-start: 0px;
+  --lab-fade-end: 0px;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black var(--lab-fade-start),
+    black calc(100% - var(--lab-fade-end)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black var(--lab-fade-start),
+    black calc(100% - var(--lab-fade-end)),
+    transparent
+  );
+}
+
+.station[data-fill] .calendarBody > [data-scrolling],
+.station[data-fill] .calendarBody > :hover {
+  scrollbar-color: var(--color-divider) transparent;
+}
+
+.station[data-fill] .calendarBody > [data-scroll-start] {
+  --lab-fade-start: var(--padding-1000);
+}
+
+.station[data-fill] .calendarBody > [data-scroll-end] {
+  --lab-fade-end: var(--padding-1000);
+}
+
+/* The sidebar's content gives the bar its gutter, so nothing is cut at its edge. */
+.station[data-fill] .sidebarSlot > * {
+  inline-size: calc(var(--sidebar-width) - var(--lab-gutter, 0px));
 }
 
 .station[data-fill] .calendarMain {
@@ -468,4 +541,33 @@
   /* A grid column takes its content's width unless held: the views size
      their tracks from their own width, so an unheld column grows forever. */
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* ------------------------------------------------------------- entrance */
+
+/* When the range or the view changes (data-entering, set by the station),
+   the events rise into place: a short lift and a fade on the entrance curve,
+   each a beat after the one above it in its day (--enter-order, set by the
+   views; capped, so a full day never drags). A new view also fades in as a
+   whole. Reduced motion zeroes the durations, so it all just appears. */
+@keyframes labEnterRise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--padding-200));
+  }
+}
+
+@keyframes labEnterFade {
+  from {
+    opacity: 0;
+  }
+}
+
+.station[data-entering] :is([data-event-id], [data-event-ref]) {
+  animation: labEnterRise var(--motion-duration-deliberate) var(--motion-ease-entrance) backwards;
+  animation-delay: calc(min(var(--enter-order, 0), 6) * var(--motion-duration-fast) / 5);
+}
+
+.station[data-entering="view"] .calendarMain > * {
+  animation: labEnterFade var(--motion-duration-base) var(--motion-ease-entrance) backwards;
 }

@@ -13,7 +13,9 @@
  * the calendar.
  */
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import type { BrandMarkData } from "@/data/brand-marks.generated";
+import { Icon } from "rift-ds/components/Icon/Icon";
 import { Button } from "rift-ds/components/Button/Button";
 import { Input } from "rift-ds/components/Input/Input";
 import { feedUrlFrom, parseICalendar } from "../engine/ical";
@@ -37,6 +39,30 @@ export interface FeedSubscribeProps {
   /** The window occurrences are kept in, as UTC milliseconds. */
   window: { from: number; to: number };
   onLoad: (calendarId: string, feed: LoadedFeed) => void;
+}
+
+/* The services a link can come from, shown under the field so the reader
+   recognises theirs at a glance. Google and Apple wear their marks, from the
+   site's mark set (loaded on demand: the set is large, and the sidebar must
+   not wait for it); Outlook has no mark there, so it gets a calendar glyph. */
+const PROVIDERS: { label: string; mark?: string }[] = [
+  { label: "Google", mark: "google" },
+  { label: "Apple", mark: "apple" },
+  { label: "Outlook" },
+];
+
+function useProviderMarks() {
+  const [marks, setMarks] = useState<Map<string, BrandMarkData> | null>(null);
+  useEffect(() => {
+    let live = true;
+    void import("@/data/brand-marks.generated").then(({ BRAND_MARKS }) => {
+      if (live) setMarks(new Map(BRAND_MARKS.filter((m) => PROVIDERS.some((p) => p.mark === m.slug)).map((m) => [m.slug, m])));
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return marks;
 }
 
 export function FeedSubscribe({ nextId, displayZone, window, onLoad }: FeedSubscribeProps) {
@@ -106,6 +132,8 @@ export function FeedSubscribe({ nextId, displayZone, window, onLoad }: FeedSubsc
     read(text, file.name.replace(/\.ics$/i, ""));
   };
 
+  const marks = useProviderMarks();
+
   return (
     <section className={styles.group} aria-labelledby="cal-group-add">
       <h3 id="cal-group-add" className={styles.groupTitle}>
@@ -120,13 +148,32 @@ export function FeedSubscribe({ nextId, displayZone, window, onLoad }: FeedSubsc
           value={link}
           onValueChange={setLink}
           errorText={error ?? undefined}
-          helperText={error ? undefined : (note ?? "Google, Outlook or iCal")}
+          helperText={error ? undefined : (note ?? undefined)}
           action={
             <Button type="submit" variant="tertiary" size="compact" loading={busy} disabled={!link.trim()}>
               Add
             </Button>
           }
         />
+        {!error && !note && (
+          <ul className={styles.providers} aria-label="Works with">
+            {PROVIDERS.map(({ label, mark }) => {
+              const data = mark ? marks?.get(mark) : undefined;
+              return (
+                <li key={label} className={styles.provider}>
+                  {mark ? (
+                    <svg className={styles.providerMark} viewBox="0 0 24 24" aria-hidden="true">
+                      {data && <path d={data.path} />}
+                    </svg>
+                  ) : (
+                    <Icon name="calendar_month" className={styles.providerGlyph} aria-hidden="true" />
+                  )}
+                  {label}
+                </li>
+              );
+            })}
+          </ul>
+        )}
         <div className={styles.feedActions}>
           <Button type="button" variant="tertiary" tone="neutral" size="compact" iconLeft="upload_file" onClick={() => fileRef.current?.click()}>
             Choose file

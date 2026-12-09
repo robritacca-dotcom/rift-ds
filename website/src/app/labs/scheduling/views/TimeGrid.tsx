@@ -541,7 +541,7 @@ export function TimeGrid({
           {days.map((day, i) => (
             <div key={day} className={styles.column} data-day-index={i} data-today={i === todayIndex || undefined}>
               <div className={styles.events}>
-              {timed[i].map((seg) => {
+              {timed[i].map((seg, order) => {
                 const { place, r } = seg;
                 const top = minuteOfDay(seg.start);
                 const length = seg.end - seg.start;
@@ -557,6 +557,8 @@ export function TimeGrid({
                       insetInlineStart: `${(place.lane / place.lanes) * 100}%`,
                       inlineSize: `${(place.span / place.lanes) * 100}%`,
                       ["--lab-accent" as string]: ACCENT_TOKEN[r.color],
+                      // Its place in the day, for the station's staggered entrance.
+                      ["--enter-order" as string]: order,
                     }}
                   >
                     {eventButton(

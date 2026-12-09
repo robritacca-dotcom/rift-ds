@@ -149,6 +149,10 @@ export function TimelineStation({ schedule, now, format, fill = false }: Timelin
         locale={LOCALE}
         startEditing={editKey !== null && editKey === openKey && openKey.endsWith(`|${r.event.id}`)}
         onDuplicate={() => duplicate(r.event.id)}
+        onColor={(color) => {
+          schedule.update(r.event.id, { color });
+          undoable(`Recoloured ${r.event.title}`);
+        }}
         onSave={(fields) => {
           schedule.update(r.event.id, fields);
           undoable(`Saved ${fields.title}`);
@@ -201,27 +205,10 @@ export function TimelineStation({ schedule, now, format, fill = false }: Timelin
 
       <EventMenu
         className={styles.timelineMain}
-        colorOf={(id) => (id === DRAFT_ID ? null : (schedule.resolved.find((e) => e.event.id === id)?.color ?? null))}
+        opens={(id) => id !== DRAFT_ID}
         onOpen={({ key }) => {
           setEditKey(null);
           if (key) setOpenKey(key);
-        }}
-        onEdit={({ key }) => {
-          if (!key) return;
-          setDraft(null);
-          setEditKey(key);
-          setOpenKey(key);
-        }}
-        onDuplicate={duplicate}
-        onColor={(id, color) => {
-          schedule.update(id, { color });
-          undoable(`Recoloured ${titleOf(id)}`);
-        }}
-        onDelete={(id) => {
-          if (openKey?.endsWith(`|${id}`)) setOpenKey(null);
-          const name = titleOf(id);
-          schedule.remove(id);
-          undoable(`Deleted ${name}`);
         }}
         emptyItems={[{ label: "Go to this week", icon: "today", shortcut: "T", onClick: () => setAnchor(TODAY) }]}
       >

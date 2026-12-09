@@ -16,7 +16,9 @@
  *   its days.
  * - A cell shows `maxLanes` lanes and no more: every cell is the same
  *   height whatever the month, and a day with more shows "+N more", which
- *   opens that day.
+ *   opens that day. With `fit`, the weeks share the height the host hands
+ *   the view (--sched-view-block) and a cell shows as many lanes as that
+ *   height holds, never fewer than `maxLanes`.
  *
  * Interactions
  * - Press an event: its details, in a Popover.
@@ -33,7 +35,7 @@
  * dates on a label; the host's state changes once, on release.
  */
 
-import React, { useCallback, useEffect, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Popover } from "rift-ds/components/Popover/Popover";
 import type { ScheduleFormat } from "../engine/format";
 import { layoutLanes } from "../engine/lanes";
@@ -50,8 +52,10 @@ export interface MonthViewProps {
   events: ResolvedEvent[];
   now: Stamp | null;
   format: ScheduleFormat;
-  /** The most lanes a cell shows before "+N more". */
+  /** The most lanes a cell shows before "+N more" (the fewest, with `fit`). */
   maxLanes?: number;
+  /** Fills the host's height, each cell showing as many lanes as fit. */
+  fit?: boolean;
   openId: string | null;
   onOpenIdChange: (id: string | null) => void;
   onEventChange: (id: string, start: Stamp, end: Stamp) => void;
@@ -79,6 +83,7 @@ export function MonthView({
   now,
   format,
   maxLanes = 3,
+  fit = false,
   openId,
   onOpenIdChange,
   onEventChange,
@@ -97,6 +102,38 @@ export function MonthView({
   const refocusRef = useRef<string | null>(null);
 
   const weeks = useMemo(() => monthWeeks(month, weekStartsOn), [month, weekStartsOn]);
+
+  /* Filling, the lanes a cell shows are measured from a week's height: what
+     is left under the day's number, less the "+N more" line, over one lane
+     and its gap. The cells' own minimum stays at `maxLanes`, so the count
+     can fall again when the view shrinks. */
+  const [fitted, setFitted] = useState(maxLanes);
+  useEffect(() => {
+    const node = weeksRef.current;
+    if (!fit || !node) {
+      setFitted(maxLanes);
+      return;
+    }
+    const measure = () => {
+      const week = node.querySelector<HTMLElement>(`.${styles.week}`);
+      const lanes = week?.querySelector<HTMLElement>(`.${styles.lanes}`);
+      const cell = week?.querySelector<HTMLElement>(`.${styles.cell}`);
+      const head = rootRef.current?.querySelector<HTMLElement>(`.${styles.weekday}`);
+      if (!week || !lanes || !cell || !head) return;
+      const grid = getComputedStyle(lanes);
+      const lane = parseFloat(grid.gridAutoRows);
+      const gap = parseFloat(grid.rowGap) || 0;
+      const room =
+        week.clientHeight - lanes.offsetTop - parseFloat(getComputedStyle(head).lineHeight) - parseFloat(getComputedStyle(cell).paddingBlockEnd);
+      if (!(lane > 0)) return;
+      setFitted(Math.max(maxLanes, Math.floor((room + gap) / (lane + gap))));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [fit, maxLanes]);
+  const shown = fit ? fitted : maxLanes;
   const days = useMemo(() => weeks.flat(), [weeks]);
   const dayStamps = useMemo(() => days.map((d) => toStamp(d)!), [days]);
   const first = dayStamps[0];
@@ -122,11 +159,11 @@ export function MonthView({
         const placed = pieces.map((p) => ({ ...p, lane: placements.get(p.id)!.lane }));
         // A day's hidden count: the pieces over it that sit past the last lane shown.
         const hidden = Array.from({ length: 7 }, (_, d) =>
-          placed.filter((p) => p.lane >= maxLanes && p.from <= d && d < p.to).length,
+          placed.filter((p) => p.lane >= shown && p.from <= d && d < p.to).length,
         );
         return { placed, hidden };
       }),
-    [weeks, dayStamps, events, maxLanes],
+    [weeks, dayStamps, events, shown],
   );
 
   /* ---------------------------------------------------- pointer → day */
@@ -280,6 +317,8 @@ export function MonthView({
           gridColumn: `${piece.from + 1} / ${piece.to + 1}`,
           gridRow: piece.lane + 1,
           ["--lab-accent" as string]: ACCENT_TOKEN[r.color],
+          // Its place in the cell's stack, for the station's staggered entrance.
+          ["--enter-order" as string]: piece.lane,
         }}
       >
         <Popover
@@ -324,6 +363,7 @@ export function MonthView({
     <div
       ref={rootRef}
       className={styles.month}
+      data-fit={fit || undefined}
       role="group"
       aria-label={label}
       style={{ ["--mv-lanes" as string]: maxLanes }}
@@ -382,7 +422,7 @@ export function MonthView({
               );
             })}
             <div className={styles.lanes}>
-              {laid[w].placed.filter((p) => p.lane < maxLanes).map((p) => eventPiece(p, w))}
+              {laid[w].placed.filter((p) => p.lane < shown).map((p) => eventPiece(p, w))}
             </div>
           </div>
         ))}

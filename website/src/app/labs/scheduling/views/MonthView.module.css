@@ -49,6 +49,18 @@
   position: relative;
 }
 
+/* Filling its host (fit): as tall as the host says, the weeks sharing it
+   evenly and never shorter than their lanes need. */
+.month[data-fit] {
+  block-size: var(--sched-view-block, auto);
+}
+
+.month[data-fit] .weeks {
+  flex: 1;
+  display: grid;
+  grid-auto-rows: minmax(min-content, 1fr);
+}
+
 .week {
   position: relative;
   display: grid;

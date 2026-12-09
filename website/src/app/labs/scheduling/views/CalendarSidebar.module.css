@@ -84,14 +84,60 @@
 .feed {
   display: flex;
   flex-direction: column;
-  gap: var(--gap-200);
+  gap: var(--gap-300);
   min-inline-size: 0;
 }
 
-.feedActions {
+/* The services a link can come from: a mark and a name each, monochrome in
+   the quiet text colour, so they read as a hint rather than as buttons. */
+.providers {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--gap-100) var(--gap-400);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-caption-size);
+  line-height: var(--font-caption-line-height);
+  color: var(--color-text-secondary);
+}
+
+/* A mark at the caption's size: three fifths of the smallest icon step,
+   as tall as the name beside it, so the row stays a quiet hint. */
+.provider {
+  --provider-mark: calc(var(--icon-size-500) * 0.6);
+  display: inline-flex;
+  align-items: center;
   gap: var(--gap-100);
+}
+
+.providerMark {
+  inline-size: var(--provider-mark);
+  block-size: var(--provider-mark);
+  flex: none;
+  fill: currentColor;
+}
+
+.providerGlyph {
+  color: inherit;
+}
+
+/* A Material glyph draws inside a margin of its own box, so it takes a
+   third more than the marks to look the same size. Icon sets its size
+   inline on its wrapper, so the size is set on the glyph inside. */
+.providerGlyph > * {
+  --icon-size: calc(var(--provider-mark) * 4 / 3);
+}
+
+/* The file and the sample, one under the other, their icons on the
+   field's edge: a compact button pads its icon side by one step
+   (--padding-200), and they are pulled back by that step. */
+.feedActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-050);
+  margin-inline-start: calc(-1 * var(--padding-200));
 }
 
 /* A subscribed calendar's row carries a remove button after its swatch. */

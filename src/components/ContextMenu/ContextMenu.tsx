@@ -343,18 +343,23 @@ export const ContextMenu = React.forwardRef<HTMLDivElement, ContextMenuProps>(
       };
     }, [isOpen, handleClose]);
 
-    /* Clamp the panel inside the viewport, then focus it for keyboard nav */
+    /* Clamp the panel inside the viewport, then focus it for keyboard nav.
+       It is measured by its layout size, never its bounding box: the panel
+       opens scaling in from 96%, so in this first frame the box reads 4%
+       small and a menu opened near an edge was clamped short of it, its
+       last row under the screen's edge. */
     useLayoutEffect(() => {
       if (!isOpen || !panelRef.current || !position) return;
       const panel = panelRef.current;
-      const rect = panel.getBoundingClientRect();
+      const width = panel.offsetWidth;
+      const height = panel.offsetHeight;
       const margin = 8;
       let { x, y } = position;
-      if (x + rect.width + margin > window.innerWidth) {
-        x = Math.max(margin, window.innerWidth - rect.width - margin);
+      if (x + width + margin > window.innerWidth) {
+        x = Math.max(margin, window.innerWidth - width - margin);
       }
-      if (y + rect.height + margin > window.innerHeight) {
-        y = Math.max(margin, window.innerHeight - rect.height - margin);
+      if (y + height + margin > window.innerHeight) {
+        y = Math.max(margin, window.innerHeight - height - margin);
       }
       if (x !== position.x || y !== position.y) {
         setPosition({ x, y });

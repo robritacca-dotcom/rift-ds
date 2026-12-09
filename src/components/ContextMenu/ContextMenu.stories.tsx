@@ -1,6 +1,6 @@
 import type React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { fn } from 'storybook/test';
+import { expect, fn, waitFor, within } from 'storybook/test';
 import { ContextMenu } from './ContextMenu';
 import type { DropdownMenuEntry } from '../DropdownMenu/DropdownMenu';
 
@@ -96,5 +96,28 @@ export const SelectedState: Story = {
         ],
       },
     ],
+  },
+};
+
+/* Opened at the window's bottom-right corner, the menu moves up and in so
+   all of it shows, a margin inside the edges. Measured once its scale-in has
+   finished: the clamp once read the half-scaled box and stopped short. */
+export const OpensNearTheEdge: Story = {
+  args: { items: richItems },
+  play: async ({ canvasElement }) => {
+    const target = within(canvasElement).getByText('Right-click here');
+    target.dispatchEvent(
+      new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        clientX: window.innerWidth - 2,
+        clientY: window.innerHeight - 2,
+      }),
+    );
+    const panel = await within(document.body).findByRole('menu');
+    await waitFor(() => expect(panel.getAnimations().length).toBe(0));
+    const rect = panel.getBoundingClientRect();
+    await expect(rect.bottom).toBeLessThanOrEqual(window.innerHeight - 8 + 0.5);
+    await expect(rect.right).toBeLessThanOrEqual(window.innerWidth - 8 + 0.5);
   },
 };

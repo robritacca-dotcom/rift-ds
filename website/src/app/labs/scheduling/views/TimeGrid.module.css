@@ -25,7 +25,8 @@
 
   display: flex;
   flex-direction: column;
-  block-size: min(80vh, 48rem);
+  /* A host that fills a screen hands the grid its height (--sched-view-block). */
+  block-size: var(--sched-view-block, min(80vh, 48rem));
   min-block-size: 24rem;
   border: var(--border-025) solid var(--color-divider);
   border-radius: var(--radius-400);

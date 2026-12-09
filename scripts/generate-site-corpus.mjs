@@ -1278,6 +1278,8 @@ const EXCLUDED_ROUTES = new Map([
     'the table test bench: fictional projects staged to judge the tables, a labs page outside the IA'],
   ['/labs/table-command',
     'the table command bench: a fictional order ledger staged to test the toolbar AI command, a labs page outside the IA'],
+  ['/labs/scheduling/app',
+    'the scheduling bench as an app screen: the same fictional team calendar inside an app shell, a labs page outside the IA'],
   ['/labs/scheduling',
     'the scheduling bench: a fictional team\'s fortnight staged to build the calendar and scheduling views, a labs page outside the IA'],
   ['/labs/rtl',

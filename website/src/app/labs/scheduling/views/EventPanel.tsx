@@ -201,7 +201,7 @@ export function EventPanel({
           <span className={styles.footerLabel}>Going?</span>
           <SegmentedControl
             size="compact"
-            ariaLabel="Your reply"
+            aria-label="Your reply"
             value={mine.response === "awaiting" ? "" : mine.response}
             onValueChange={(v) => onRespond(v as ScheduleResponse)}
             segments={[

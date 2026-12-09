@@ -42,9 +42,11 @@ interface TimelineStationProps {
   schedule: ReturnType<typeof useSchedule>;
   now: Stamp | null;
   format: ScheduleFormat;
+  /** Fills its container's height, unframed, as an app screen's main area rather than a card on the bench. */
+  fill?: boolean;
 }
 
-export function TimelineStation({ schedule, now, format }: TimelineStationProps) {
+export function TimelineStation({ schedule, now, format, fill = false }: TimelineStationProps) {
   const { toast } = useToast();
   const [zoom, setZoom] = useState<Zoom>("day");
   const [anchor, setAnchor] = useState(TODAY);
@@ -165,7 +167,7 @@ export function TimelineStation({ schedule, now, format }: TimelineStationProps)
   const personName = (id: string) => PEOPLE.find((p) => p.id === id)?.name ?? id;
 
   return (
-    <section ref={stationRef} className={styles.station}>
+    <section ref={stationRef} className={styles.station} data-fill={fill || undefined}>
       <ScheduleToolbar
         scope={stationRef}
         title={`People, ${title}`}
@@ -176,7 +178,7 @@ export function TimelineStation({ schedule, now, format }: TimelineStationProps)
       >
         <SegmentedControl
           size="compact"
-          ariaLabel="Meeting length"
+          aria-label="Meeting length"
           value={String(minutes)}
           onValueChange={(v) => setMinutes(Number(v))}
           segments={[
@@ -186,7 +188,7 @@ export function TimelineStation({ schedule, now, format }: TimelineStationProps)
         />
         <SegmentedControl
           size="compact"
-          ariaLabel="Zoom"
+          aria-label="Zoom"
           value={zoom}
           onValueChange={(v) => setZoom(v as Zoom)}
           segments={[
@@ -198,6 +200,7 @@ export function TimelineStation({ schedule, now, format }: TimelineStationProps)
       </ScheduleToolbar>
 
       <EventMenu
+        className={styles.timelineMain}
         colorOf={(id) => (id === DRAFT_ID ? null : (schedule.resolved.find((e) => e.event.id === id)?.color ?? null))}
         onOpen={({ key }) => {
           setEditKey(null);

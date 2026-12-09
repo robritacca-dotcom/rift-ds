@@ -15,15 +15,14 @@
 import { Avatar } from "rift-ds/components/Avatar/Avatar";
 import { Badge } from "rift-ds/components/Badge/Badge";
 import { ToastProvider } from "rift-ds/components/Toast/Toast";
-import React, { useMemo, useRef, useState } from "react";
+import React from "react";
 import { CalendarStation } from "./CalendarStation";
 import { TimelineStation } from "./TimelineStation";
-import { useSchedule } from "./useSchedule";
-import { CALENDARS, EVENTS, LOCALE, NOW, PEOPLE, TODAY } from "./data";
+import { useLabSchedule } from "./useLabSchedule";
+import { CALENDARS, LOCALE, PEOPLE, TODAY } from "./data";
 import { busyFor, commonFree, workingFor } from "./engine/availability";
-import { useNow } from "./engine/clock";
 import { scheduleFormat } from "./engine/format";
-import { ACCENT_TOKEN, eventsFor, type ResolvedEvent, type ScheduleCalendar, type ScheduleColor } from "./engine/model";
+import { ACCENT_TOKEN, eventsFor, type ResolvedEvent } from "./engine/model";
 import {
   DAY_MINUTES,
   clockMinutes,
@@ -133,29 +132,8 @@ export function SchedulingBench() {
   );
 }
 
-/** The accents a feed's calendar takes, in turn. */
-const FEED_COLORS: ScheduleColor[] = ["mint", "violet", "coral", "gold", "amber", "cobalt"];
-
 function Bench() {
-  const now = useNow(NOW);
-  // Calendars added from a feed (FeedSubscribe): kept for the visit only.
-  const [feeds, setFeeds] = useState<ScheduleCalendar[]>([]);
-  const feedCount = useRef(0);
-  const calendars = useMemo(() => [...CALENDARS, ...feeds], [feeds]);
-  const schedule = useSchedule(EVENTS, calendars);
-  const feed = {
-    calendars: feeds,
-    nextId: () => `feed-${++feedCount.current}`,
-    onLoad: (id: string, name: string, events: Parameters<typeof schedule.replaceCalendar>[1]) => {
-      const color = FEED_COLORS[feeds.length % FEED_COLORS.length];
-      setFeeds((current) => [...current, { id, label: name, color }]);
-      schedule.replaceCalendar(id, events);
-    },
-    onRemove: (id: string) => {
-      setFeeds((current) => current.filter((c) => c.id !== id));
-      schedule.replaceCalendar(id, []);
-    },
-  };
+  const { now, calendars, schedule, feed } = useLabSchedule();
   const resolved = schedule.resolved;
 
   return (

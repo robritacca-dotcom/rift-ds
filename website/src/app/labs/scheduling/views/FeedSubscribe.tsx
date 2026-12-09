@@ -128,10 +128,10 @@ export function FeedSubscribe({ nextId, displayZone, window, onLoad }: FeedSubsc
           }
         />
         <div className={styles.feedActions}>
-          <Button type="button" variant="tertiary" tone="neutral" size="compact" icon="upload_file" onClick={() => fileRef.current?.click()}>
+          <Button type="button" variant="tertiary" tone="neutral" size="compact" iconLeft="upload_file" onClick={() => fileRef.current?.click()}>
             Choose file
           </Button>
-          <Button type="button" variant="tertiary" tone="neutral" size="compact" icon="event_note" onClick={() => read(SAMPLE_FEED, "Sample feed")}>
+          <Button type="button" variant="tertiary" tone="neutral" size="compact" iconLeft="event_note" onClick={() => read(SAMPLE_FEED, "Sample feed")}>
             Try a sample
           </Button>
         </div>

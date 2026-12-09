@@ -561,7 +561,7 @@ export function PeopleTimeline({
                       <div className={styles.name} data-no-drag="">
                         <Checkbox
                           size="compact"
-                          ariaLabel={`Find a time with ${person.name}`}
+                          aria-label={`Find a time with ${person.name}`}
                           checked={isChosen}
                           onCheckedChange={(checked) =>
                             onChosenChange(checked ? [...chosen, person.id] : chosen.filter((id) => id !== person.id))

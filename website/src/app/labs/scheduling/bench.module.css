@@ -414,3 +414,58 @@
     padding: var(--padding-300);
   }
 }
+
+/* ------------------------------------------------------------ app screen */
+
+/* A station filling an app screen's main area (the fill prop): unframed,
+   as tall as the area, the toolbar fixed at its top and the view taking
+   the rest. A time grid or timeline scrolls inside itself at that height;
+   month, year and the schedule scroll in the view's own column. The
+   bench's notes are for the bench. */
+.station[data-fill] {
+  --sched-view-block: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.station[data-fill] > .note {
+  display: none;
+}
+
+.station[data-fill] .calendarBody {
+  flex: 1;
+  min-block-size: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.station[data-fill] .calendarBody > * {
+  min-block-size: 0;
+  overflow-y: auto;
+}
+
+.station[data-fill] .calendarMain {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  /* A grid column takes its content's width unless held: the views size
+     their tracks from their own width, so an unheld column grows forever. */
+  grid-template-columns: minmax(0, 1fr);
+  overflow-y: auto;
+}
+
+.timelineMain {
+  min-inline-size: 0;
+}
+
+.station[data-fill] .timelineMain {
+  flex: 1;
+  min-block-size: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  /* A grid column takes its content's width unless held: the views size
+     their tracks from their own width, so an unheld column grows forever. */
+  grid-template-columns: minmax(0, 1fr);
+}

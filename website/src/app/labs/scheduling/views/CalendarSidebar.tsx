@@ -76,7 +76,7 @@ export function CalendarSidebar({
 }: CalendarSidebarProps) {
   return (
     <aside className={styles.sidebar} aria-label={label}>
-      <Button variant="primary" size="compact" icon="add" className={styles.create} onClick={onCreate}>
+      <Button variant="primary" size="compact" iconLeft="add" className={styles.create} onClick={onCreate}>
         {createLabel}
       </Button>
 

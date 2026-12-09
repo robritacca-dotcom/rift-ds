@@ -106,6 +106,8 @@ interface CalendarStationProps {
     onLoad: (id: string, name: string, events: ScheduleEvent[]) => void;
     onRemove: (id: string) => void;
   };
+  /** Fills its container's height, unframed, as an app screen's main area rather than a card on the bench. */
+  fill?: boolean;
 }
 
 /** A feed's recurring events are expanded over six months back and a year ahead of today. */
@@ -127,7 +129,7 @@ function SheetBody({
   return <>{render(r, barSlot)}</>;
 }
 
-export function CalendarStation({ schedule, now, format, calendars, feed }: CalendarStationProps) {
+export function CalendarStation({ schedule, now, format, calendars, feed, fill = false }: CalendarStationProps) {
   const { toast } = useToast();
   const stationRef = useRef<HTMLElement>(null);
   // A phone opens on 3 days, as the phone calendars do, until the reader picks a view.
@@ -424,7 +426,7 @@ export function CalendarStation({ schedule, now, format, calendars, feed }: Cale
   const viewLabel = VIEWS.find((v) => v.value === view)!.label;
 
   return (
-    <section ref={stationRef} className={styles.station}>
+    <section ref={stationRef} className={styles.station} data-fill={fill || undefined}>
       <ScheduleToolbar
         scope={stationRef}
         // A phone names the month, as the phone calendars do (with its year only outside this one);
@@ -446,7 +448,7 @@ export function CalendarStation({ schedule, now, format, calendars, feed }: Cale
         <span className={styles.viewWide}>
           <SegmentedControl
             size="compact"
-            ariaLabel="View"
+            aria-label="View"
             value={view}
             onValueChange={(v) => setView(v as View)}
             segments={VIEWS.map(({ value, label }) => ({ value, label }))}
@@ -464,7 +466,7 @@ export function CalendarStation({ schedule, now, format, calendars, feed }: Cale
         <span className={styles.viewNarrow}>
           <Dropdown
             size="compact"
-            ariaLabel="View"
+            aria-label="View"
             value={view}
             onValueChange={(v) => setView(v as View)}
             options={VIEWS.map(({ value, label }) => ({ value, label }))}

@@ -1987,6 +1987,23 @@ export const componentApi: readonly ComponentApiEntry[] = [
         "component": "AppToolbar",
         "props": [
           {
+            "name": "leading",
+            "type": "ReactNode",
+            "required": false,
+            "description": "What leads the bar, before the search: the page's Breadcrumb, usually,\nwhen the bar runs above the page and the page header leaves its trail\nto it. It never folds; it gives up room as the bar narrows, after the\nspacer. Drawn as given while `loading` too, since it is the page's, not\nthe bar's: pass a placeholder of your own if it waits on data."
+          },
+          {
+            "name": "searchPlacement",
+            "type": "\"center\" | \"start\"",
+            "required": false,
+            "description": "Where the search sits. `start` (the default) leads the bar, after any\n`leading` content. `center` holds it at the middle of the bar whatever\nstands either side, a fixed 320px field, while the bar is wide enough\n(960px) to keep it clear of both; narrower, it falls back to the start.",
+            "values": [
+              "center",
+              "start"
+            ],
+            "defaultValue": "'start'"
+          },
+          {
             "name": "onSearch",
             "type": "MouseEventHandler<HTMLButtonElement>",
             "required": false,

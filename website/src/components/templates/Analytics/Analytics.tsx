@@ -422,6 +422,8 @@ async function describeCities({
 export default function Analytics() {
   /* The playground's Product name lever, when staged there. */
   const productName = useStagedProductName("Lumenfold");
+  /* The page's trail: its PageHeader's, and the bar's above the page. */
+  const trail = [{ label: productName, href: "#" }, { label: "All sites", href: "#" }, { label: "Realtime" }];
   /* The templates carousel's Mobile mode: previewed as a phone app. */
   const appFrame = useAppFrame();
   const [chatOpen, setChatOpen] = React.useState(false);
@@ -454,6 +456,7 @@ export default function Analytics() {
       chatOpen={chatOpen}
       frame={{ title: "Realtime", subtitle: `${productName} · All sites` }}
       contentClassName={styles.content}
+      breadcrumb={trail}
       tabBar={
         <AppFrameTabBar
           sections={NAV_SECTIONS}
@@ -509,11 +512,7 @@ export default function Analytics() {
         {!appFrame && (
           <PageHeader
             className={styles.pageName}
-            breadcrumb={[
-              { label: productName, href: "#" },
-              { label: "All sites", href: "#" },
-              { label: "Realtime" },
-            ]}
+            breadcrumb={trail}
             title="Realtime"
             actions={projection}
           />

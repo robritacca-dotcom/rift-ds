@@ -12,6 +12,7 @@ import { Skeleton } from '../Skeleton/Skeleton';
 import type { Shortcut } from '../../behaviors/shortcut-keys';
 import type { LinkComponent } from '../../behaviors/LinkProvider';
 import { useAppShellSize } from '../../behaviors/AppShellSize';
+import '../../behaviors/direction.css';
 import '../../behaviors/visually-hidden.css';
 import './AppToolbar.css';
 
@@ -54,6 +55,22 @@ export interface AppToolbarPrimaryAction {
 
 /** Props owned by AppToolbar itself — everything else falls through to the bar. */
 type AppToolbarOwnProps = {
+  /**
+   * What leads the bar, before the search: the page's Breadcrumb, usually,
+   * when the bar runs above the page and the page header leaves its trail
+   * to it. It never folds; it gives up room as the bar narrows, after the
+   * spacer. Drawn as given while `loading` too, since it is the page's, not
+   * the bar's: pass a placeholder of your own if it waits on data.
+   */
+  leading?: React.ReactNode;
+  /**
+   * Where the search sits. `start` (the default) leads the bar, after any
+   * `leading` content. `center` holds it at the middle of the bar whatever
+   * stands either side, a fixed 320px field, while the bar is wide enough
+   * (960px) to keep it clear of both; narrower, it falls back to the start.
+   * @default 'start'
+   */
+  searchPlacement?: 'start' | 'center';
   /**
    * Opens the app's search, usually a CommandPalette. When given, the bar
    * starts with a search field, never narrower than a usable field, folded
@@ -141,7 +158,8 @@ export interface AppToolbarProps
 
 /**
  * AppToolbar — the bar along the top of an app's page, always in one order:
- * the search at the start, then space, then the borderless icon controls,
+ * any leading content (a page's trail), the search (at the start, or held
+ * at the middle with `searchPlacement="center"`), then space, then the borderless icon controls,
  * the AI button and the primary action at the end. The account lives in the
  * app's rail, so the bar does not repeat it. It measures its own width and
  * folds in steps: the AI button and the primary action to their icons, then
@@ -152,6 +170,8 @@ export interface AppToolbarProps
  * The ref and any unrecognised props reach the bar, a named group.
  */
 export function AppToolbar({
+  leading,
+  searchPlacement = 'start',
   onSearch,
   searchLabel = 'Search or ask anything',
   searchKeys = 'mod+k',
@@ -174,7 +194,11 @@ export function AppToolbar({
 }: AppToolbarProps) {
   const baseClass = 'ds-app-toolbar';
   const size = useAppShellSize(sizeProp);
-  const rootClass = [baseClass, size !== 'default' ? `${baseClass}--${size}` : '', loading ? `${baseClass}--loading` : '', className]
+  const rootClass = [
+    baseClass,
+    size !== 'default' ? `${baseClass}--${size}` : '',
+    searchPlacement === 'center' && onSearch ? `${baseClass}--search-center` : '',
+    loading ? `${baseClass}--loading` : '', className]
     .filter(Boolean)
     .join(' ');
 
@@ -193,6 +217,7 @@ export function AppToolbar({
       <div role="group" aria-label={toolbarLabel} aria-busy="true" {...rest} ref={ref} className={rootClass}>
         <span role="status" className="ds-visually-hidden">{loadingLabel}</span>
         <div className={`${baseClass}__start`}>
+          {leading != null && leading !== false ? <div className={`${baseClass}__leading`}>{leading}</div> : null}
           {onSearch ? (
             <>
               <span className={`${baseClass}__search`}>{shape('field')}</span>
@@ -240,6 +265,7 @@ export function AppToolbar({
   return (
     <div role="group" aria-label={toolbarLabel} {...rest} ref={ref} className={rootClass}>
       <div className={`${baseClass}__start`}>
+          {leading != null && leading !== false ? <div className={`${baseClass}__leading`}>{leading}</div> : null}
         {onSearch ? (
           <>
             {/* Each folding control comes in two forms, one shown at a time

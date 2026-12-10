@@ -19,17 +19,22 @@
  *   takes no backdrop: the blur is a chat's alone.
  * - `floating`: the rail floats as a card on the shell colour and the content column is
  *   centred at the contained width; the page scrolls.
- * - `inset`: the rail runs flush on the app shell colour and the content
- *   sits in a surface inset from the other edges, scrolling
- *   inside it; a docked assistant takes the same inset treatment.
+ * - `inset`: the rail runs flush on the app shell colour and the page is
+ *   a raised surface from one gap under the window's top to one gap over
+ *   its foot, against the rail, held off the far edge by the gap; an open
+ *   side panel sits inside it, at its start. The page scrolls the window.
  *
- * The layout decides where the toolbar sits. Flush draws an app bar: the
- * template's TemplateToolbar leaves the content column for a band above the
- * page, from the rail to a docked assistant, as tall as the rail's brand
- * row, so the rail, the bar, the side panel's title and the assistant's
- * header share one line with one hairline under them. Floating and inset
- * keep the bar in the page, pinned in StickyTopBar, as do a phone and the
- * app frame.
+ * The layout decides where the toolbar sits. Flush and inset draw an app
+ * bar: the template's TemplateToolbar leaves the content column for a band
+ * above the page, from the rail (the side panel, when open) to a docked
+ * assistant, as tall as the rail's brand row, so the rail, the bar, the
+ * side panel's title and the assistant's header share one line with one
+ * hairline under them. In inset the band sits inside the surface's top,
+ * a gap lower, and the brand row drops with it. The page's trail (the
+ * `breadcrumb` prop) leads that bar and the search holds its middle,
+ * while the page header's own trail gives way. Floating keeps the bar in
+ * the page, pinned in StickyTopBar, as do a phone and the app frame, and
+ * the page header keeps its trail there.
  *
  * An `entitySwitcher` puts an EntitySwitcher under the brand row, in the
  * rail's persistent top slot, so its mark holds still as the rail collapses.
@@ -61,13 +66,14 @@ import {
   type TemplateLayout,
   type TemplateWidth,
 } from "@/lib/templateLayout";
+import type { BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
 import { TemplateToolbarSkeleton } from "./TemplateToolbar";
 import { AppFrameScreen, useAppFrame } from "../AppFrame/AppFrame";
 import { EntitySwitcher, type EntitySwitcherProps } from "rift-ds/components/EntitySwitcher/EntitySwitcher";
 import { useAppearanceRailSection } from "./appearance-section";
 import { entitySwitcherEntries } from "./drawer-entries";
 import { useAllTemplatesButton } from "../useAllTemplatesButton";
-import { TemplateAppBarSlotContext, TemplateShellContext } from "./context";
+import { TemplateAppBarSlotContext, TemplateShellContext, TemplateTrailContext } from "./context";
 import { useShellHydrated, useTemplateDensity, useTemplateLayout, useTemplateWidth } from "./useTemplateLayout";
 import { BREAKPOINT_MOBILE_PX, mediaBelow } from "rift-ds/tokens/breakpoints";
 import styles from "./TemplateShell.module.css";
@@ -81,13 +87,16 @@ const subscribePhone = (callback: () => void) => {
 };
 const readPhone = () => window.matchMedia(PHONE_QUERY).matches;
 
+/** The layouts that seat the bar in a band above the page, rather than in it. */
+const BAND_LAYOUTS: readonly TemplateLayout[] = ["flush", "inset"];
+
 /**
  * The stored layout and page width before the screen hydrates. The server
  * draws the defaults, and only the client knows the visitor's pick, so this
  * runs as the shell is parsed, before its first paint: it moves the shell's
  * layout class and recipe mark, the loading rails' layout classes and the
- * width marks to the stored ones, and marks a flush shell for its app bar
- * band (the module's pending rules show the band's placeholder bar there).
+ * width marks to the stored ones, and marks a flush or inset shell for
+ * its app bar band, or unmarks a floating one, (the module's pending rules show the band's placeholder bar there).
  * The hydrated shell renders the same values, so nothing moves. Every
  * element it touches carries suppressHydrationWarning, since hydration
  * finds the stored values where the server wrote the defaults.
@@ -100,7 +109,8 @@ var l=localStorage.getItem(${JSON.stringify(TEMPLATE_LAYOUT_KEY)});
 if(${JSON.stringify(TEMPLATE_LAYOUTS.map((layout) => layout.value))}.indexOf(l)!==-1&&l!==v){
 s.classList.remove(c[v]);s.classList.add(c[l]);s.setAttribute("data-ds-shell",l);
 s.querySelectorAll(".ds-app-sidebar").forEach(function(n){n.classList.remove("ds-app-sidebar--inset","ds-app-sidebar--floating");if(l!=="flush")n.classList.add("ds-app-sidebar--"+l);});
-if(l==="flush"&&!matchMedia(${JSON.stringify(PHONE_QUERY)}).matches)s.classList.add(c.appBarTop);}
+if(${JSON.stringify(BAND_LAYOUTS)}.indexOf(l)===-1)s.classList.remove(c.appBarTop);
+else if(!matchMedia(${JSON.stringify(PHONE_QUERY)}).matches)s.classList.add(c.appBarTop);}
 ${width ? "" : `var w=localStorage.getItem(${JSON.stringify(TEMPLATE_WIDTH_KEY)});
 if(${JSON.stringify(TEMPLATE_WIDTHS.map((option) => option.value))}.indexOf(w)!==-1){s.setAttribute("data-template-width",w);s.setAttribute("data-ds-width",w==="full"?"full":"contained");}`}
 }catch(e){}})();`;
@@ -135,10 +145,9 @@ export interface TemplateShellProps {
   /** The assistant panel, rendered after the main column. */
   assistant?: React.ReactNode;
   /**
-   * `page` (the default) lets a floating screen grow and the page scroll;
-   * `viewport` holds a floating screen to the viewport (an instrument or a
-   * board with panes that scroll themselves) down to the tablet width. The
-   * inset layout always holds the viewport.
+   * `page` (the default) lets the screen grow and the page scroll;
+   * `viewport` holds it to the viewport (an instrument or a board with
+   * panes that scroll themselves) down to the tablet width, in every layout.
    */
   fill?: "page" | "viewport";
   /** Forces a layout, over the visitor's stored choice. */
@@ -147,6 +156,13 @@ export interface TemplateShellProps {
   width?: TemplateWidth;
   /** The template's content column class: its padding, gap and contained width (`--ds-shell-contained-width`), read in every layout. */
   contentClassName?: string;
+  /**
+   * The page's trail, the one its PageHeader shows. Above the phone step in
+   * flush and inset, the bar above the page leads with it and the page
+   * header's own trail is hidden; floating, a phone and the app frame keep
+   * the page header's. Left out, the page header keeps its trail everywhere.
+   */
+  breadcrumb?: BreadcrumbItem[];
   /** The page content, laid out in the content column. */
   children: React.ReactNode;
 }
@@ -162,6 +178,7 @@ export default function TemplateShell({
   layout: layoutProp,
   width: widthProp,
   contentClassName,
+  breadcrumb,
   children,
 }: TemplateShellProps) {
   const storedLayout = useTemplateLayout();
@@ -175,15 +192,14 @@ export default function TemplateShell({
   const layout: TemplateLayout = appFrame ? "floating" : (layoutProp ?? storedLayout);
   const chatDocks = useDockViewport();
   const phone = React.useSyncExternalStore(subscribePhone, readPhone, () => false);
-  const appBar = !appFrame && !phone && layout === "flush";
+  const appBar = !appFrame && !phone && BAND_LAYOUTS.includes(layout);
   /* The seat TemplateToolbar portals into, once it has mounted. */
   const [appBarSlot, setAppBarSlot] = React.useState<HTMLElement | null>(null);
   const mainRef = React.useRef<HTMLElement>(null);
 
   /* The bar spans the whole band whatever the page's width, its search and
      buttons at the gutter from each end, except for the room the main
-     column gives up on its far side (a docked chat, the inset surface's
-     gap): the bar stops there, so a full-height chat never covers its end.
+     column gives up on its far side (a docked chat): the bar stops there, so a full-height chat never covers its end.
      That room is the main column's padding, transitioned and set by
      layout, so it is measured and written to the bar as a custom property,
      straight to the DOM: the chat's open and its widen grip move it
@@ -256,6 +272,7 @@ export default function TemplateShell({
     <AppShellSizeProvider size={density}>
     <TemplateShellContext.Provider value={layout}>
       <TemplateAppBarSlotContext.Provider value={appBar ? appBarSlot : null}>
+      <TemplateTrailContext.Provider value={breadcrumb}>
         {/* The layout's own switch for the ambient background: the family
             sits on the flat page colour, no gradient. */}
         <div data-bg-hidden hidden />
@@ -276,6 +293,7 @@ export default function TemplateShell({
           data-template-width={width}
           style={{ "--template-narrow-width": `${TEMPLATE_NARROW_WIDTH_PX}px` } as React.CSSProperties}
           data-template-density={density}
+          data-trail-in-bar={breadcrumb ? "" : undefined}
           data-shell-pending={hydrated ? undefined : ""}
           suppressHydrationWarning
         >
@@ -337,10 +355,10 @@ export default function TemplateShell({
             /* The app bar's seat: a band beside the rail, after it in the
                tab order, the template's toolbar portalled in. Before the
                screen hydrates it holds the bar's placeholders, shown only
-               when the stored layout is flush (the module's pending rules),
-               and in flush the same band takes the portal after. */
+               when the stored layout is flush or inset (the module's pending
+               rules), and there the same band takes the portal after. */
             <div ref={appBar ? setAppBarSlot : undefined} className={styles.appBar}>
-              {!hydrated && <TemplateToolbarSkeleton />}
+              {!hydrated && <TemplateToolbarSkeleton band trail={breadcrumb} />}
             </div>
           )}
 
@@ -378,19 +396,14 @@ export default function TemplateShell({
                 .filter(Boolean)
                 .join(" ")}
             >
-              {/* The surface clips to its rounded corners and the content
-                  column inside it scrolls, so the scrollbar never squares a
-                  corner. */}
-              {/* Drawn in every layout and a surface only in inset (the
-                  module's rule), so a change of layout never remounts the
-                  page inside it. */}
-              <div className={styles.surface}>{content}</div>
+              {content}
             </main>
           </AppFrameScreen>
 
           {appFrame && tabBar}
           {assistant}
         </div>
+      </TemplateTrailContext.Provider>
       </TemplateAppBarSlotContext.Provider>
     </TemplateShellContext.Provider>
     </AppShellSizeProvider>

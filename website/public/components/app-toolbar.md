@@ -15,6 +15,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 ## Alternatives
 
 - Use [Table toolbar](https://rift-ds.com/components/table-toolbar.md) instead when the bar sits over a table and holds its search, filters and view settings.
+- Use [Schedule toolbar](https://rift-ds.com/components/schedule-toolbar.md) instead when the bar sits over a calendar, stepping through days, weeks and months.
 - Use [Toolbar](https://rift-ds.com/components/toolbar.md) instead when the controls act on a canvas or a view and sit together in one pill.
 
 ## AppToolbar props

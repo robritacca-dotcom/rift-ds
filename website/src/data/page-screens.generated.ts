@@ -467,6 +467,9 @@ export const pageScreens: Record<string, PageScreen> = {
   "/components/scatter-chart": {
     "prose": "use client\nGroup A\nGroup B\nScatter chart\nCorrelation across two axes\nEach dataset plots as a coloured point cloud with its own legend entry. Axis labels and summary stats carry the reading.\nClusters\nHeight vs Weight\nSample population clusters\nCorrelation\nPoints"
   },
+  "/components/schedule-toolbar": {
+    "prose": "Schedule toolbar\nThe bar over a schedule\nSchedule toolbar holds Today, the arrows, the range in view, the view picker and the primary action in one line. It folds by its own width, as the table toolbar does: the views become a dropdown first, then the whole bar becomes a row of icon buttons with the title as a button that opens a month. With focus inside the schedule, T goes to today and J and K step forward and back.\nA week at a time\nFolded in a narrow panel\nuse client\nDay\nWeek\nMonth\nYear\nCreate"
+  },
   "/components/section-title": {
     "prose": "use client\nSection title\nDivide page content into labelled sections\nPairs a heading with a full-width divider line to separate groups of related content. An optional trailing slot can display counts, badges, or other metadata alongside the heading.\nDefault\nNavigation icons\nPrimary, compact\nStates\nWith trailing content\nStatus variants\nWithout divider\nSet divider to false above content that draws its own lines, such as bordered tables or calendars, so the heading separates by whitespace alone instead of doubling up the rules.\nUpcoming events\nTeam members"
   },
@@ -760,6 +763,9 @@ export const pageScreens: Record<string, PageScreen> = {
   },
   "/labs/scheduling/app": {
     "about": "the scheduling bench as an app screen: the same fictional team calendar inside an app shell, a labs page outside the IA"
+  },
+  "/labs/shell-bar": {
+    "about": "the shared top bar bench: the fictional merchant sales screen with one full-width bar in every shell layout, a labs page outside the IA"
   },
   "/labs/site-frame": {
     "about": "the site frame bench: the home page hosted in the library's SiteLayout to test the frame, a labs page outside the IA whose prose restates the real home page"

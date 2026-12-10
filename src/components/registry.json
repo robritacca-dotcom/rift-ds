@@ -235,6 +235,7 @@
       "keys": { "by": "platform", "note": "Tab moves through its controls in order; each control, the More menu among them, keeps its own keys." },
       "alternatives": [
         { "name": "TableToolbar", "when": "the bar sits over a table and holds its search, filters and view settings" },
+        { "name": "ScheduleToolbar", "when": "the bar sits over a calendar, stepping through days, weeks and months" },
         { "name": "Toolbar", "when": "the controls act on a canvas or a view and sit together in one pill" }
       ]
     },
@@ -1743,6 +1744,19 @@
       "keys": { "by": "platform", "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer." }
     },
     {
+      "name": "ScheduleToolbar",
+      "label": "Schedule toolbar",
+      "slug": "schedule-toolbar",
+      "description": "The bar over a schedule: Today, the arrows, the range in view, the view picker and the primary action, folding by its own width.",
+      "category": "data-display",
+      "client": true,
+      "keys": { "by": "component", "note": "T goes to today, and J or K steps forward or back, while focus is inside the schedule the bar drives." },
+      "alternatives": [
+        { "name": "TableToolbar", "when": "the bar sits over a table and holds its search, filters and view settings" },
+        { "name": "AppToolbar", "when": "the bar runs along the top of the whole page, holding the app’s search, icon controls and AI chat" }
+      ]
+    },
+    {
       "name": "SectionTitle",
       "label": "Section title",
       "slug": "section-title",
@@ -2072,6 +2086,7 @@
       "alternatives": [
         { "name": "ActionBar", "when": "the actions finish the work on a long list or form, docked below it rather than over a table" },
         { "name": "AppToolbar", "when": "the bar runs along the top of the whole page, holding the app’s search, icon controls and AI chat" },
+        { "name": "ScheduleToolbar", "when": "the bar sits over a calendar, stepping through days, weeks and months" },
         { "name": "FilterBar", "when": "a row of filter chips is all the collection needs" }
       ]
     },

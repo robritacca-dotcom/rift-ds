@@ -1,7 +1,6 @@
 /**
- * The iCalendar reader's tests, on the fictional sample feed. Run with the
- * engine's tests:
- *   npx vitest run --config website/src/app/labs/scheduling/engine/vitest.config.mjs
+ * The iCalendar reader's tests, on the fictional sample feed, in the `unit`
+ * Vitest project beside the engine's.
  */
 
 import { describe, expect, it } from "vitest";

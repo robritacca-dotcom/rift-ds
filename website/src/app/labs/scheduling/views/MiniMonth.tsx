@@ -15,9 +15,9 @@
  */
 
 import React, { useMemo, useRef, useState } from "react";
-import type { ScheduleFormat } from "../engine/format";
+import type { ScheduleFormat } from "rift-ds/schedule";
 import { IconButton } from "rift-ds/components/IconButton/IconButton";
-import { addDays, monthStart, monthWeeks, sameMonth, toStamp, type DayString } from "../engine/time";
+import { addDays, monthStart, monthWeeks, sameMonth, toStamp, type DayString } from "rift-ds/schedule";
 import styles from "./MiniMonth.module.css";
 
 export interface MiniMonthProps {

@@ -1,12 +1,12 @@
 /**
- * The scheduling lab's data model: the calendars, the people and the events
- * every view in the lab reads. One event shape serves the vertical time grid,
+ * The schedule's data model: the calendars, the people and the events every
+ * Scheduler view reads. One event shape serves the vertical time grid,
  * the horizontal people timeline, the month, the year and the agenda, so a
  * view is only ever a different layout of the same list.
  *
  * The colour vocabulary is the seven core accent roles EventCalendar,
- * ResourceTimeline and GanttChart each declare a copy of today; the lab names
- * it once, and componentising folds those three copies into this one.
+ * ResourceTimeline and GanttChart each declare a copy of; the schedule names
+ * it once, and the Scheduler components read it from here.
  */
 
 import {

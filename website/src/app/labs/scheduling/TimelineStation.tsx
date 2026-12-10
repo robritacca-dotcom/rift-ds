@@ -13,14 +13,14 @@ import { Button } from "rift-ds/components/Button/Button";
 import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
 import { useToast } from "rift-ds/components/Toast/Toast";
 import { CALENDARS, LOCALE, PEOPLE, TODAY, WEEK_STARTS_ON } from "./data";
-import { commonFree } from "./engine/availability";
-import type { ScheduleFormat } from "./engine/format";
-import type { ResolvedEvent, ScheduleGuest } from "./engine/model";
-import { DAY_MINUTES, addDays, formatStamp, toStamp, weekStart, type Interval, type Stamp } from "./engine/time";
+import { commonFree } from "rift-ds/schedule";
+import type { ScheduleFormat } from "rift-ds/schedule";
+import type { ResolvedEvent, ScheduleGuest } from "rift-ds/schedule";
+import { DAY_MINUTES, addDays, formatStamp, toStamp, weekStart, type Interval, type Stamp } from "rift-ds/schedule";
 import { newEventId, type useSchedule } from "./useSchedule";
 import { EventMenu, openEmptyMenu } from "./views/EventMenu";
 import { DraftPanel, EventPanel } from "./views/EventPanel";
-import { ScheduleToolbar } from "./views/ScheduleToolbar";
+import { ScheduleToolbar } from "rift-ds/components/ScheduleToolbar/ScheduleToolbar";
 import { PeopleTimeline, eventKey } from "./views/PeopleTimeline";
 import { DRAFT_ID } from "./views/TimeGrid";
 import styles from "./bench.module.css";
@@ -176,13 +176,15 @@ export function TimelineStation({ schedule, now, format, fill = false }: Timelin
   return (
     <section ref={stationRef} className={styles.station} data-fill={fill || undefined}>
       <ScheduleToolbar
-        scope={stationRef}
+        shortcutScope={stationRef}
+        size="compact"
         title={`People, ${title}`}
         onToday={() => setAnchor(TODAY)}
         onStep={(sign) => setAnchor((a) => addDays(a, sign * 7))}
         previousLabel="Previous week"
         nextLabel="Next week"
-      >
+        actions={
+          <>
         <SegmentedControl
           size="compact"
           aria-label="Meeting length"
@@ -204,7 +206,9 @@ export function TimelineStation({ schedule, now, format, fill = false }: Timelin
             { value: "week", label: "Week" },
           ]}
         />
-      </ScheduleToolbar>
+          </>
+        }
+      />
 
       <EventMenu
         className={styles.timelineMain}

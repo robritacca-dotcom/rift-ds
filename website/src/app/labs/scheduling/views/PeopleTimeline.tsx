@@ -47,11 +47,11 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { Avatar } from "rift-ds/components/Avatar/Avatar";
 import { Checkbox } from "rift-ds/components/Checkbox/Checkbox";
 import { Popover } from "rift-ds/components/Popover/Popover";
-import { workingFor } from "../engine/availability";
-import type { ScheduleFormat } from "../engine/format";
-import { layoutLanes } from "../engine/lanes";
-import { ACCENT_TOKEN, eventsFor, type ResolvedEvent, type ScheduleCalendar, type SchedulePerson } from "../engine/model";
-import { DAY_MINUTES, clip, dayString, gaps, snap, startOfDay, type Interval, type Stamp } from "../engine/time";
+import { workingFor } from "rift-ds/schedule";
+import type { ScheduleFormat } from "rift-ds/schedule";
+import { layoutLanes } from "rift-ds/schedule";
+import { ACCENT_TOKEN, eventsFor, type ResolvedEvent, type ScheduleCalendar, type SchedulePerson } from "rift-ds/schedule";
+import { DAY_MINUTES, clip, dayString, gaps, snap, startOfDay, type Interval, type Stamp } from "rift-ds/schedule";
 import { edgeScroll, useScheduleDrag } from "../engine/useScheduleDrag";
 import { DRAFT_ID } from "./TimeGrid";
 import styles from "./PeopleTimeline.module.css";

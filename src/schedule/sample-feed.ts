@@ -1,0 +1,81 @@
+/**
+ * A fictional iCalendar feed in the shapes Google and Outlook write: the
+ * parser's test fixture (a host's "Try a sample" keeps its own copy). Every name and
+ * event is invented. It carries what makes a real feed hard:
+ *   - a weekly rule in another zone (Los Angeles, shown in New York time),
+ *     with one occurrence moved, one excluded, and the rule spanning no DST
+ *     change in the window but written as if it did;
+ *   - a monthly "last Friday" rule (BYDAY=-1FR);
+ *   - an Outlook-style Windows TZID ("Eastern Standard Time");
+ *   - a UTC time, a multi-day all-day event, a tentative hold, a cancelled
+ *     event, a folded line and escaped text;
+ *   - a daily rule with COUNT and a description written as HTML.
+ */
+
+export const SAMPLE_FEED = [
+  "BEGIN:VCALENDAR",
+  "VERSION:2.0",
+  "PRODID:-//Lab//Sample feed//EN",
+  "X-WR-CALNAME:Sample feed",
+  "X-WR-TIMEZONE:America/New_York",
+  "BEGIN:VEVENT",
+  "UID:weekly-sync",
+  "DTSTART;TZID=America/Los_Angeles:20261103T090000",
+  "DTEND;TZID=America/Los_Angeles:20261103T093000",
+  "RRULE:FREQ=WEEKLY;BYDAY=TU;UNTIL=20270302T170000Z",
+  "EXDATE;TZID=America/Los_Angeles:20261229T090000",
+  "SUMMARY:Weekly sync\\, west coast",
+  "LOCATION:Video call",
+  "END:VEVENT",
+  "BEGIN:VEVENT",
+  "UID:weekly-sync",
+  "RECURRENCE-ID;TZID=America/Los_Angeles:20261215T090000",
+  "DTSTART;TZID=America/Los_Angeles:20261216T110000",
+  "DTEND;TZID=America/Los_Angeles:20261216T113000",
+  "SUMMARY:Weekly sync (moved)",
+  "END:VEVENT",
+  "BEGIN:VEVENT",
+  "UID:retro",
+  "DTSTART;TZID=Eastern Standard Time:20260925T160000",
+  "DTEND;TZID=Eastern Standard Time:20260925T170000",
+  "RRULE:FREQ=MONTHLY;BYDAY=-1FR",
+  "SUMMARY:Monthly retro",
+  "END:VEVENT",
+  "BEGIN:VEVENT",
+  "UID:dentist",
+  "DTSTART:20261209T200000Z",
+  "DTEND:20261209T210000Z",
+  "SUMMARY:Dentist",
+  "LOCATION:12 Harbour St\\, Suite 3",
+  "END:VEVENT",
+  "BEGIN:VEVENT",
+  "UID:offsite",
+  "DTSTART;VALUE=DATE:20261216",
+  "DTEND;VALUE=DATE:20261219",
+  "SUMMARY:Team offsite",
+  "END:VEVENT",
+  "BEGIN:VEVENT",
+  "UID:hold",
+  "DTSTART;TZID=America/New_York:20261210T130000",
+  "DTEND;TZID=America/New_York:20261210T140000",
+  "STATUS:TENTATIVE",
+  "SUMMARY:Hold: vendor demo",
+  "END:VEVENT",
+  "BEGIN:VEVENT",
+  "UID:cancelled",
+  "DTSTART;TZID=America/New_York:20261211T100000",
+  "DTEND;TZID=America/New_York:20261211T110000",
+  "STATUS:CANCELLED",
+  "SUMMARY:Cancelled review",
+  "END:VEVENT",
+  "BEGIN:VEVENT",
+  "UID:focus",
+  "DTSTART;TZID=America/New_York:20261207T080000",
+  "DURATION:PT1H",
+  "RRULE:FREQ=DAILY;COUNT=5",
+  "SUMMARY:Focus block: a long title that the feed folds onto a seco",
+  " nd line",
+  "DESCRIPTION:<p>No meetings.</p><br>Phone on <b>silent</b> &amp; door shut.",
+  "END:VEVENT",
+  "END:VCALENDAR",
+].join("\r\n");

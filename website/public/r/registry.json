@@ -880,6 +880,12 @@
       "description": "Plots point clusters across two axes to show correlation and distribution."
     },
     {
+      "name": "schedule-toolbar",
+      "type": "registry:ui",
+      "title": "Schedule toolbar",
+      "description": "The bar over a schedule: Today, the arrows, the range in view, the view picker and the primary action, folding by its own width."
+    },
+    {
       "name": "section-title",
       "type": "registry:ui",
       "title": "Section title",

@@ -232,6 +232,11 @@
       "schemaUrl": "https://rift-ds.com/schema/components/table-toolbar.json"
     },
     {
+      "name": "ScheduleToolbar",
+      "when": "the bar sits over a calendar, stepping through days, weeks and months",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-toolbar.json"
+    },
+    {
       "name": "Toolbar",
       "when": "the controls act on a canvas or a view and sit together in one pill",
       "schemaUrl": "https://rift-ds.com/schema/components/toolbar.json"

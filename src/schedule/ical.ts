@@ -21,7 +21,8 @@
  * shape the schedule model holds, and only those inside the window are
  * kept, so an endless daily rule costs the window, not forever.
  *
- * Pure: no React, no fetch. The lab's feed route only fetches the text.
+ * Pure: no React, no fetch. A host fetches the text (a feed URL needs a
+ * server route, since calendar hosts send no CORS headers) and hands it here.
  */
 
 import { DAY_MINUTES, dayString, formatStamp, type Stamp } from "./time";

@@ -1,5 +1,5 @@
 /**
- * Wall-clock time for the scheduling lab. Every time is a local wall time,
+ * Wall-clock time for a schedule. Every time is a local wall time,
  * written `YYYY-MM-DDTHH:mm` (a day alone is `YYYY-MM-DD`), and the engine
  * does its arithmetic on a *stamp*: whole minutes since 1970-01-01T00:00 on
  * the wall clock. A stamp is worked out through Date.UTC, so it never sees
@@ -8,7 +8,7 @@
  * night. The view's zone is the host's business; the engine only lays out.
  *
  * No React, no DOM: everything here is a pure function, tested in
- * time.test.ts beside it.
+ * engine.test.ts beside it.
  */
 
 /** Minutes in a wall-clock day. */
@@ -87,7 +87,7 @@ export const minuteOfDay = (stamp: Stamp): number => stamp - startOfDay(stamp);
 /** The weekday of a stamp, 0 (Sunday) to 6. 1970-01-01 was a Thursday. */
 export const weekdayOf = (stamp: Stamp): number => (Math.floor(stamp / DAY_MINUTES) + 4) % 7;
 
-/** A day moved by whole days. Throws on a day that is not one, since a lab fixture with a typo should fail loudly. */
+/** A day moved by whole days. Throws on a day that is not one, since a fixture with a typo should fail loudly. */
 export function addDays(day: DayString, count: number): DayString {
   const stamp = toStamp(day);
   if (stamp === null) throw new Error(`Not a day: ${day}`);

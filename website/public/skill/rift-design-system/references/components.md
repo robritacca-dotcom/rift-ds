@@ -527,7 +527,7 @@ Nested rectangles sized by value for part-to-whole breakdowns.
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/treemap.md
 
-## Data display (38)
+## Data display (39)
 
 Cards, tables, lists, and badges for presenting structured content.
 
@@ -778,6 +778,14 @@ Hours within one day: a row per person or resource and a bar from each start to 
 - Import: `import { ResourceTimeline } from 'rift-ds';`
 - Rendering: server-renderable (no 'use client')
 - Contract: https://rift-ds.com/components/resource-timeline.md
+
+### Schedule toolbar
+
+The bar over a schedule: Today, the arrows, the range in view, the view picker and the primary action, folding by its own width.
+
+- Import: `import { ScheduleToolbar } from 'rift-ds';`
+- Rendering: client component (declares 'use client')
+- Contract: https://rift-ds.com/components/schedule-toolbar.md
 
 ### Selection card
 

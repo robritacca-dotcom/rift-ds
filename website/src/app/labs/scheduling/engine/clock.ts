@@ -14,7 +14,7 @@
  */
 
 import { useSyncExternalStore } from "react";
-import { toStamp, type Stamp } from "./time";
+import { toStamp, type Stamp } from "rift-ds/schedule";
 
 /** How often the clock is read. The library's MOTION_DEADLINE_TICK_MS plays this role; the lab keeps its own until it moves into src. */
 const TICK_MS = 15_000;

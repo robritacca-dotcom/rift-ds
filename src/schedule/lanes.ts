@@ -1,6 +1,6 @@
 /**
  * The overlap layout: where each of a set of intervals sits when some of them
- * share time. The one algorithm behind both directions of the lab: the time
+ * share time. The one algorithm behind both directions of a schedule: the time
  * grid's columns (events side by side in a day) and the people timeline's
  * lanes (bars stacked in a person's row).
  *

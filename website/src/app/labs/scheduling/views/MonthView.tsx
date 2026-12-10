@@ -37,10 +37,10 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Popover } from "rift-ds/components/Popover/Popover";
-import type { ScheduleFormat } from "../engine/format";
-import { layoutLanes } from "../engine/lanes";
-import { ACCENT_TOKEN, type ResolvedEvent } from "../engine/model";
-import { DAY_MINUTES, dayString, minuteOfDay, monthWeeks, sameMonth, startOfDay, toStamp, type DayString, type Stamp } from "../engine/time";
+import type { ScheduleFormat } from "rift-ds/schedule";
+import { layoutLanes } from "rift-ds/schedule";
+import { ACCENT_TOKEN, type ResolvedEvent } from "rift-ds/schedule";
+import { DAY_MINUTES, dayString, minuteOfDay, monthWeeks, sameMonth, startOfDay, toStamp, type DayString, type Stamp } from "rift-ds/schedule";
 import { useScheduleDrag } from "../engine/useScheduleDrag";
 import { DRAFT_ID } from "./TimeGrid";
 import styles from "./MonthView.module.css";

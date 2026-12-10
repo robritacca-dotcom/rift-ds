@@ -5,7 +5,7 @@
  * (a holiday, a birthday) and never block. Outside their working hours a
  * person counts as unavailable, which the timeline shades apart from busy.
  *
- * Pure; tested in availability.test.ts.
+ * Pure; tested in engine.test.ts.
  */
 
 import { eventsFor, type ResolvedEvent, type ScheduleCalendar, type SchedulePerson } from "./model";

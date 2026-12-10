@@ -12,7 +12,7 @@
  */
 
 import { PORTRAITS } from "@/lib/attachment-demo";
-import type { ScheduleCalendar, ScheduleEvent, SchedulePerson } from "./engine/model";
+import type { ScheduleCalendar, ScheduleEvent, SchedulePerson } from "rift-ds/schedule";
 
 export const LOCALE = "en-US";
 export const WEEK_STARTS_ON = 0;

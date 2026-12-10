@@ -18,9 +18,9 @@ import type { BrandMarkData } from "@/data/brand-marks.generated";
 import { Icon } from "rift-ds/components/Icon/Icon";
 import { Button } from "rift-ds/components/Button/Button";
 import { Input } from "rift-ds/components/Input/Input";
-import { feedUrlFrom, parseICalendar } from "../engine/ical";
-import type { ScheduleEvent } from "../engine/model";
-import { SAMPLE_FEED } from "../engine/sample-feed";
+import { feedUrlFrom, parseICalendar } from "rift-ds/schedule";
+import type { ScheduleEvent } from "rift-ds/schedule";
+import { SAMPLE_FEED } from "@/app/labs/scheduling/feed/sample-feed";
 import styles from "./CalendarSidebar.module.css";
 
 export interface LoadedFeed {

@@ -16,17 +16,13 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "rift-ds/components/Button/Button";
 import { Drawer } from "rift-ds/components/Drawer/Drawer";
-import { Dropdown } from "rift-ds/components/Dropdown/Dropdown";
-import { DropdownMenu } from "rift-ds/components/DropdownMenu/DropdownMenu";
-import { IconButton } from "rift-ds/components/IconButton/IconButton";
-import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
 import { useToast } from "rift-ds/components/Toast/Toast";
 import { useShortcut } from "rift-ds/behaviors/shortcuts";
 import { BREAKPOINT_MOBILE_PX, mediaBelow } from "rift-ds/tokens/breakpoints";
 import { CALENDAR_GROUPS, CALENDARS, DISPLAY_ZONE, LOCALE, PEOPLE, TODAY, WEEK_STARTS_ON } from "./data";
 import { FeedSubscribe } from "./views/FeedSubscribe";
-import type { ScheduleFormat } from "./engine/format";
-import type { ResolvedEvent, ScheduleCalendar, ScheduleEvent } from "./engine/model";
+import type { ScheduleFormat } from "rift-ds/schedule";
+import type { ResolvedEvent, ScheduleCalendar, ScheduleEvent } from "rift-ds/schedule";
 import {
   DAY_MINUTES,
   addDays,
@@ -40,7 +36,7 @@ import {
   weekStart,
   type DayString,
   type Stamp,
-} from "./engine/time";
+} from "rift-ds/schedule";
 import { newEventId as newId, type useSchedule } from "./useSchedule";
 import { AgendaView } from "./views/AgendaView";
 import { CalendarSidebar, type CalendarGroup } from "./views/CalendarSidebar";
@@ -49,7 +45,7 @@ import { EventMenu, openEmptyMenu } from "./views/EventMenu";
 import { MiniMonth } from "./views/MiniMonth";
 import { DraftPanel, EventPanel } from "./views/EventPanel";
 import { MonthView } from "./views/MonthView";
-import { ScheduleToolbar } from "./views/ScheduleToolbar";
+import { ScheduleToolbar, type ScheduleToolbarFold } from "rift-ds/components/ScheduleToolbar/ScheduleToolbar";
 import { DRAFT_ID, TimeGrid } from "./views/TimeGrid";
 import { YearView, busyDays } from "./views/YearView";
 import { useScrollCue } from "./views/useScrollCue";
@@ -69,9 +65,6 @@ const VIEWS: { value: View; label: string; key: string; unit: string }[] = [
   { value: "agenda", label: "Schedule", key: "a", unit: "4 weeks" },
 ];
 
-/** The narrowest station, in rem, whose toolbar holds Today, the arrows and a two-year week's title on
-    one row beside the view picker and Create; narrower, it folds to the phone's icon bar rather than wrap. */
-const BAR_FULL_REM = 56;
 /** The narrowest station, in rem, that holds the sidebar beside the calendar. */
 const DOCK_MIN_REM = 64;
 
@@ -166,14 +159,12 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
   // The sidebar sits beside the calendar only where the station has room for both (DOCK_MIN_REM);
   // narrower, it is a drawer, rather than stacking above the calendar and pushing it a screen down.
   const [docked, setDocked] = useState(true);
-  const [barFolds, setBarFolds] = useState(false);
   useEffect(() => {
     const station = stationRef.current;
     if (!station) return;
     const measure = () => {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
       setDocked(station.clientWidth >= DOCK_MIN_REM * rem);
-      setBarFolds(station.clientWidth < BAR_FULL_REM * rem);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -194,8 +185,9 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
      marked with dots and no titles, and the picked day's schedule below. A
      cell is too narrow for an event's name, and a list of the day reads. */
   const stacked = narrow && view === "month";
-  // The toolbar folds to icons on a phone, and on any station too narrow for its full row.
-  const bar = narrow || barFolds;
+  // The toolbar folds itself by its own width (to icons on a phone, and wherever its full row will not fit).
+  const [fold, setFold] = useState<ScheduleToolbarFold>("full");
+  const bar = narrow || fold === "folded";
 
   const go = (day: DayString) => {
     setAnchor(day);
@@ -482,7 +474,6 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
 
   // The open event, when a phone shows it in a sheet.
   const sheetEvent = narrow && openId ? (events.find((e) => e.event.id === openId) ?? null) : null;
-  const viewLabel = VIEWS.find((v) => v.value === view)!.label;
 
   return (
     <section
@@ -494,59 +485,29 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
       }}
     >
       <ScheduleToolbar
-        scope={stationRef}
+        shortcutScope={stationRef}
+        title={title}
         // A phone names the month, as the phone calendars do (with its year only outside this one);
         // the days in view are under it.
-        title={bar && view !== "year" ? (anchor.slice(0, 4) === TODAY.slice(0, 4) ? MONTH_NAME.format(new Date(at * 60_000)) : format.month(at)) : title}
+        foldedTitle={view !== "year" ? (anchor.slice(0, 4) === TODAY.slice(0, 4) ? MONTH_NAME.format(new Date(at * 60_000)) : format.month(at)) : title}
         onToday={() => go(TODAY)}
         onStep={step}
         previousLabel={`Previous ${unit}`}
         nextLabel={`Next ${unit}`}
+        views={VIEWS}
+        view={view}
+        onViewChange={(v) => setView(v as View)}
+        primaryAction={{ label: "Create", onSelect: create }}
         sidebarOpen={docked ? sidebarOpen : drawerOpen}
         onSidebarOpenChange={docked ? setSidebarOpen : setDrawerOpen}
         sidebarLabel="Calendars"
-        compact={bar}
+        // Compact controls on the full row; the phone bar's icons stand at the default height, as TableToolbar's.
+        size={bar ? "default" : "compact"}
+        fold={narrow ? "folded" : undefined}
+        onFoldChange={setFold}
         onTitlePress={view === "year" || stacked ? undefined : () => setMonthOpen((open) => !open)}
         titleExpanded={monthOpen}
-      >
-        {/* Six segments at a wide station, a dropdown at a narrow one: the container chooses, never both. */}
-        {!bar && (
-        <span className={styles.viewWide}>
-          <SegmentedControl
-            size="compact"
-            aria-label="View"
-            value={view}
-            onValueChange={(v) => setView(v as View)}
-            segments={VIEWS.map(({ value, label }) => ({ value, label }))}
-          />
-        </span>
-        )}
-        {bar ? (
-          <DropdownMenu
-            align="end"
-            trigger={<IconButton icon="calendar_view_week" label={`View: ${viewLabel}`} variant="secondary" tone="neutral" />}
-            items={VIEWS.map(({ value, label }) => ({ label, selected: value === view, onClick: () => setView(value) }))}
-          />
-        ) : (
-        <span className={styles.viewNarrow}>
-          <Dropdown
-            size="compact"
-            aria-label="View"
-            value={view}
-            onValueChange={(v) => setView(v as View)}
-            options={VIEWS.map(({ value, label }) => ({ value, label }))}
-          />
-        </span>
-        )}
-        {/* The main action ends the bar, after the views; a phone folds it to its icon, as TableToolbar does. */}
-        {bar ? (
-          <IconButton icon="add" label="Create" variant="primary" onClick={create} />
-        ) : (
-          <Button variant="primary" size="compact" iconLeft="add" onClick={create}>
-            Create
-          </Button>
-        )}
-      </ScheduleToolbar>
+      />
 
       {bar && monthOpen && view !== "year" && !stacked && (
         <div className={styles.monthDrop}>

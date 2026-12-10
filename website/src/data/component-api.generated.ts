@@ -17934,6 +17934,226 @@ export const componentApi: readonly ComponentApiEntry[] = [
   },
   {
     "kind": "component",
+    "name": "ScheduleToolbar",
+    "label": "Schedule toolbar",
+    "slug": "schedule-toolbar",
+    "category": "data-display",
+    "description": "The bar over a schedule: Today, the arrows, the range in view, the view picker and the primary action, folding by its own width.",
+    "client": true,
+    "importPath": "rift-ds/components/ScheduleToolbar/ScheduleToolbar",
+    "barrel": "main",
+    "exports": [
+      {
+        "component": "ScheduleToolbar",
+        "props": [
+          {
+            "name": "title",
+            "type": "ReactNode",
+            "required": true,
+            "description": "The range in view, as the bar's heading: \"Dec 6 – 12, 2026\". Announced politely when it changes. Replaces the native `title` attribute."
+          },
+          {
+            "name": "foldedTitle",
+            "type": "ReactNode",
+            "required": false,
+            "description": "The title the folded bar shows instead, shorter (the month alone: \"December\"). Defaults to `title`."
+          },
+          {
+            "name": "titleAs",
+            "type": "\"h1\" | \"h2\" | \"h3\"",
+            "required": false,
+            "description": "The heading level the title takes.",
+            "values": [
+              "h1",
+              "h2",
+              "h3"
+            ],
+            "defaultValue": "'h2'"
+          },
+          {
+            "name": "onToday",
+            "type": "() => void",
+            "required": true,
+            "description": "Goes to today."
+          },
+          {
+            "name": "onStep",
+            "type": "(direction: 1 | -1) => void",
+            "required": true,
+            "description": "Steps the range back (-1) or forward (1)."
+          },
+          {
+            "name": "todayLabel",
+            "type": "string",
+            "required": false,
+            "description": "Today's label, and the folded icon's name and tooltip.",
+            "defaultValue": "'Today'"
+          },
+          {
+            "name": "previousLabel",
+            "type": "string",
+            "required": false,
+            "description": "The back arrow's name, saying what it steps by (\"Previous week\").",
+            "defaultValue": "'Previous'"
+          },
+          {
+            "name": "nextLabel",
+            "type": "string",
+            "required": false,
+            "description": "The forward arrow's name, saying what it steps by (\"Next week\").",
+            "defaultValue": "'Next'"
+          },
+          {
+            "name": "views",
+            "type": "ScheduleToolbarView[]",
+            "required": false,
+            "description": "The views the picker offers. With none, the bar draws no picker.",
+            "defaultValue": "[]",
+            "typeRefs": [
+              "ScheduleToolbarView"
+            ]
+          },
+          {
+            "name": "view",
+            "type": "string",
+            "required": false,
+            "description": "The view in force (controlled)."
+          },
+          {
+            "name": "defaultView",
+            "type": "string",
+            "required": false,
+            "description": "The view first in force when uncontrolled. Defaults to the first of `views`."
+          },
+          {
+            "name": "onViewChange",
+            "type": "((view: string) => void)",
+            "required": false,
+            "description": "Called with the view's value when the reader picks one."
+          },
+          {
+            "name": "viewLabel",
+            "type": "string",
+            "required": false,
+            "description": "The picker's accessible name.",
+            "defaultValue": "'View'"
+          },
+          {
+            "name": "viewMenuLabel",
+            "type": "((label: string) => string)",
+            "required": false,
+            "description": "The folded picker's name, from the current view's label. Defaults to \"View: Week\".",
+            "defaultValue": "(label) => `View: ${label}`"
+          },
+          {
+            "name": "primaryAction",
+            "type": "ScheduleToolbarAction",
+            "required": false,
+            "description": "The primary action, at the bar's end: labelled at full width, its icon alone when folded.",
+            "typeRefs": [
+              "ScheduleToolbarAction"
+            ]
+          },
+          {
+            "name": "actions",
+            "type": "ReactNode",
+            "required": false,
+            "description": "Any other controls at the bar's end, before the primary action. Give them the bar's size."
+          },
+          {
+            "name": "sidebarOpen",
+            "type": "boolean",
+            "required": false,
+            "description": "Whether the sidebar the toggle shows and hides is showing. With `onSidebarOpenChange`, the bar draws the toggle.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "onSidebarOpenChange",
+            "type": "((open: boolean) => void)",
+            "required": false,
+            "description": "Called when the reader shows or hides the sidebar."
+          },
+          {
+            "name": "sidebarLabel",
+            "type": "string",
+            "required": false,
+            "description": "The sidebar toggle's name and tooltip.",
+            "defaultValue": "'Sidebar'"
+          },
+          {
+            "name": "onTitlePress",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Makes the folded title a button, for a month to pick a day from (the host shows and hides it)."
+          },
+          {
+            "name": "titleExpanded",
+            "type": "boolean",
+            "required": false,
+            "description": "Whether what the title button opens is showing.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "titlePressLabel",
+            "type": "string",
+            "required": false,
+            "description": "What the title button does, after the title in its name (\"December, Pick a day\").",
+            "defaultValue": "'Pick a day'"
+          },
+          {
+            "name": "shortcutScope",
+            "type": "RefObject<HTMLElement | null>",
+            "required": false,
+            "description": "Where the bar's keys listen: T goes to today, J or N steps forward and K or P back, while focus is\ninside this element (the schedule the bar drives). Without it the bar binds no keys."
+          },
+          {
+            "name": "shortcutGroup",
+            "type": "string",
+            "required": false,
+            "description": "The group the keys are listed under in the shortcut help.",
+            "defaultValue": "'Calendar'"
+          },
+          {
+            "name": "size",
+            "type": "\"default\" | \"compact\"",
+            "required": false,
+            "description": "The size of every control in the bar, as TableToolbar's.",
+            "values": [
+              "compact",
+              "default"
+            ],
+            "defaultValue": "'default'"
+          },
+          {
+            "name": "fold",
+            "type": "ScheduleToolbarFold",
+            "required": false,
+            "description": "Holds the bar at one step rather than measuring (a story, a bar whose room is known). Unset, the bar measures its width.",
+            "values": [
+              "folded",
+              "full",
+              "select"
+            ],
+            "defaultValue": "undefined",
+            "typeRefs": [
+              "ScheduleToolbarFold"
+            ]
+          },
+          {
+            "name": "onFoldChange",
+            "type": "((fold: ScheduleToolbarFold) => void)",
+            "required": false,
+            "description": "Called when the bar folds or unfolds a step, so a host can follow it (draw a month picker only when folded).",
+            "typeRefs": [
+              "ScheduleToolbarFold"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "component",
     "name": "SectionTitle",
     "label": "Section title",
     "slug": "section-title",

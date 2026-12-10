@@ -38,9 +38,9 @@
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Popover } from "rift-ds/components/Popover/Popover";
-import type { ScheduleFormat } from "../engine/format";
-import { layoutLanes } from "../engine/lanes";
-import { ACCENT_TOKEN, type ResolvedEvent } from "../engine/model";
+import type { ScheduleFormat } from "rift-ds/schedule";
+import { layoutLanes } from "rift-ds/schedule";
+import { ACCENT_TOKEN, type ResolvedEvent } from "rift-ds/schedule";
 import {
   DAY_MINUTES,
   daysBetween,
@@ -52,7 +52,7 @@ import {
   toStamp,
   type DayString,
   type Stamp,
-} from "../engine/time";
+} from "rift-ds/schedule";
 import { edgeScroll, useScheduleDrag } from "../engine/useScheduleDrag";
 import styles from "./TimeGrid.module.css";
 

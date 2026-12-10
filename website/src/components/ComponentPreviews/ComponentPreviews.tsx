@@ -59,6 +59,7 @@ import { DecisionRow } from "rift-ds/components/DecisionRow/DecisionRow";
 import { Wizard } from "rift-ds/components/Wizard/Wizard";
 import { FormSection } from "rift-ds/components/FormSection/FormSection";
 import { ResourceTimeline } from "rift-ds/components/ResourceTimeline/ResourceTimeline";
+import { ScheduleToolbar } from "rift-ds/components/ScheduleToolbar/ScheduleToolbar";
 import { OrgChart } from "rift-ds/components/OrgChart/OrgChart";
 import { FileRow } from "rift-ds/components/Attachment/FileRow";
 import { Chip } from "rift-ds/components/Chip/Chip";
@@ -1828,6 +1829,20 @@ const previews: Record<string, () => ReactNode> = {
   "form-section": () => (
     <div style={{ width: "220px" }} aria-hidden="true" inert>
       <FormSection title="Profile" description="How you appear to others." />
+    </div>
+  ),
+  "schedule-toolbar": () => (
+    <div style={{ width: "260px" }} aria-hidden="true" inert>
+      <ScheduleToolbar
+        title="Dec 6 – 12"
+        foldedTitle="December"
+        fold="folded"
+        size="compact"
+        views={[{ value: "week", label: "Week" }]}
+        primaryAction={{ label: "Create", onSelect: () => {} }}
+        onToday={() => {}}
+        onStep={() => {}}
+      />
     </div>
   ),
   "resource-timeline": () => (

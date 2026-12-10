@@ -16,6 +16,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 
 - Use [Action bar](https://rift-ds.com/components/action-bar.md) instead when the actions finish the work on a long list or form, docked below it rather than over a table.
 - Use [App toolbar](https://rift-ds.com/components/app-toolbar.md) instead when the bar runs along the top of the whole page, holding the app’s search, icon controls and AI chat.
+- Use [Schedule toolbar](https://rift-ds.com/components/schedule-toolbar.md) instead when the bar sits over a calendar, stepping through days, weeks and months.
 - Use [Filter bar](https://rift-ds.com/components/filter-bar.md) instead when a row of filter chips is all the collection needs.
 
 ## TableToolbar props

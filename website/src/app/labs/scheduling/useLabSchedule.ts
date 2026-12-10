@@ -10,8 +10,8 @@
 import { useMemo, useRef, useState } from "react";
 import { CALENDARS, EVENTS, LOCALE, NOW } from "./data";
 import { useNow } from "./engine/clock";
-import { scheduleFormat } from "./engine/format";
-import type { ScheduleCalendar, ScheduleColor } from "./engine/model";
+import { scheduleFormat } from "rift-ds/schedule";
+import type { ScheduleCalendar, ScheduleColor } from "rift-ds/schedule";
 import { useSchedule } from "./useSchedule";
 
 /** The accents a feed's calendar takes, in turn. */

@@ -132,6 +132,11 @@ const SUBPATHS = [
   // now or in a named zone. No React, so a server or a route handler can
   // import it; the components that format money and deadlines read it too.
   { key: './format', srcJs: './src/format/index.ts', dist: './format/index' },
+  // The scheduling engine the Scheduler components share: wall-clock time
+  // in minute stamps, the event model, the overlap layout, free and busy,
+  // the locale's schedule words and iCalendar feeds. No React, so a server
+  // can lay out or parse a feed as the client views do.
+  { key: './schedule', srcJs: './src/schedule/index.ts', dist: './schedule/index' },
   // Code display helpers: the package-manager tabs a CodeBlock shows (no
   // dependencies), and apart from them the highlighter, which needs the
   // optional shiki peer and so has a subpath of its own, never pulled in by

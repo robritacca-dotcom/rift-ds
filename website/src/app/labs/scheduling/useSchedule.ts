@@ -8,8 +8,8 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { resolveEvents, type ScheduleCalendar, type ScheduleEvent, type ScheduleResponse } from "./engine/model";
-import { DAY_MINUTES, dayString, formatStamp, type Stamp } from "./engine/time";
+import { resolveEvents, type ScheduleCalendar, type ScheduleEvent, type ScheduleResponse } from "rift-ds/schedule";
+import { DAY_MINUTES, dayString, formatStamp, type Stamp } from "rift-ds/schedule";
 
 /** A new event's id, made when it is saved (in a handler, never in render). */
 export const newEventId = () => `e${Date.now().toString(36)}`;

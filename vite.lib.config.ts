@@ -92,6 +92,7 @@ export default defineConfig({
         'chat/upstash': 'src/chat/upstash.ts',
         'chat/demo': 'src/chat/demo.ts',
         'format/index': 'src/format/index.ts',
+        'schedule/index': 'src/schedule/index.ts',
         'code/index': 'src/code/index.ts',
         'code/highlight': 'src/code/highlight.ts',
         'markdown/index': 'src/markdown/index.ts',

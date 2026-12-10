@@ -20,9 +20,9 @@ import { CalendarStation } from "./CalendarStation";
 import { TimelineStation } from "./TimelineStation";
 import { useLabSchedule } from "./useLabSchedule";
 import { CALENDARS, LOCALE, PEOPLE, TODAY } from "./data";
-import { busyFor, commonFree, workingFor } from "./engine/availability";
-import { scheduleFormat } from "./engine/format";
-import { ACCENT_TOKEN, eventsFor, type ResolvedEvent } from "./engine/model";
+import { busyFor, commonFree, workingFor } from "rift-ds/schedule";
+import { scheduleFormat } from "rift-ds/schedule";
+import { ACCENT_TOKEN, eventsFor, type ResolvedEvent } from "rift-ds/schedule";
 import {
   DAY_MINUTES,
   clockMinutes,
@@ -30,7 +30,7 @@ import {
   gaps,
   toStamp,
   type Interval,
-} from "./engine/time";
+} from "rift-ds/schedule";
 import styles from "./bench.module.css";
 
 const fmt = scheduleFormat(LOCALE);

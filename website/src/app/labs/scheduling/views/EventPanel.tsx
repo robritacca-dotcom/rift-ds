@@ -23,7 +23,7 @@ import { Icon } from "rift-ds/components/Icon/Icon";
 import { IconButton } from "rift-ds/components/IconButton/IconButton";
 import { Input } from "rift-ds/components/Input/Input";
 import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
-import type { ScheduleFormat } from "../engine/format";
+import type { ScheduleFormat } from "rift-ds/schedule";
 import {
   ACCENT_TOKEN,
   SCHEDULE_COLORS,
@@ -32,8 +32,8 @@ import {
   type ScheduleCalendar,
   type SchedulePerson,
   type ScheduleResponse,
-} from "../engine/model";
-import { startOfDay } from "../engine/time";
+} from "rift-ds/schedule";
+import { startOfDay } from "rift-ds/schedule";
 import { EventEditor, fieldsOf, type EventFields } from "./EventEditor";
 import { useFocusOnShow } from "./useFocusOnShow";
 import { useScrollCue } from "./useScrollCue";

@@ -2619,6 +2619,30 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       "Record": "typescript"
     }
   },
+  "schedule-toolbar": {
+    "types": {
+      "ScheduleToolbarAction": {
+        "kind": "interface",
+        "definition": "interface ScheduleToolbarAction {\n  /** What the action does: the button's label, and its name and tooltip when the bar folds it to an icon. */\n  label: string;\n  /** Material Symbol name (string) or custom element, beside the label and alone when folded. Defaults to `add`. */\n  icon?: React.ReactNode;\n  /** Runs the action. */\n  onSelect: () => void;\n  /** Whether the action is unavailable. */\n  disabled?: boolean;\n}",
+        "description": "The bar's primary action: TableToolbar's action, less the id and menu a single action does not need."
+      },
+      "ScheduleToolbarFold": {
+        "kind": "type",
+        "definition": "type ScheduleToolbarFold = 'full' | 'select' | 'folded';",
+        "description": "How much room the bar has: the full row, the views as a dropdown, or the folded phone bar."
+      },
+      "ScheduleToolbarView": {
+        "kind": "interface",
+        "definition": "interface ScheduleToolbarView {\n  /** The view's value, handed to `onViewChange`. */\n  value: string;\n  /** Its name in the picker. */\n  label: string;\n}",
+        "description": "One view the bar offers: Day, Week, Month."
+      }
+    },
+    "externalTypes": {
+      "HTMLElement": "typescript",
+      "ReactNode": "react",
+      "RefObject": "react"
+    }
+  },
   "section-title": {
     "types": {},
     "externalTypes": {

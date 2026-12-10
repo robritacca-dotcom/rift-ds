@@ -1,8 +1,7 @@
 /**
- * The scheduling engine's tests. The lab sits outside the Vitest projects
- * (labs ship on the light CI path), so these run by hand until the engine
- * moves into src/, where the `unit` project picks them up as they are:
- *   npx vitest run --config website/src/app/labs/scheduling/engine/vitest.config.mjs
+ * The scheduling engine's tests: time, the overlap layout, the model and
+ * free and busy. They run in the `unit` Vitest project with the rest of
+ * src/, so `npm run test` and CI take them.
  */
 
 import { describe, expect, it } from "vitest";

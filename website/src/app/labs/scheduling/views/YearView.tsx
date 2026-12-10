@@ -8,9 +8,9 @@
  */
 
 import React, { useMemo } from "react";
-import type { ScheduleFormat } from "../engine/format";
-import type { ResolvedEvent } from "../engine/model";
-import { DAY_MINUTES, addMonths, dayString, startOfDay, type DayString, type Stamp } from "../engine/time";
+import type { ScheduleFormat } from "rift-ds/schedule";
+import type { ResolvedEvent } from "rift-ds/schedule";
+import { DAY_MINUTES, addMonths, dayString, startOfDay, type DayString, type Stamp } from "rift-ds/schedule";
 import { MiniMonth } from "./MiniMonth";
 import styles from "./YearView.module.css";
 

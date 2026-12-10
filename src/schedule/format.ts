@@ -9,7 +9,7 @@
 
 import { DAY_MINUTES, type Stamp } from "./time";
 
-const plain = (text: string) => text.replace(/[   ]/g, " ");
+const plain = (text: string) => text.replace(/[\u202F\u2009\u00A0]/g, " ");
 const asDate = (stamp: Stamp) => new Date(stamp * 60_000);
 
 export interface ScheduleFormat {

@@ -40,7 +40,7 @@
  */
 
 import { useCallback, useEffect, useRef } from "react";
-import type { Stamp } from "./time";
+import type { Stamp } from "rift-ds/schedule";
 
 /** What a press grabbed: an event's body, one of its edges, or empty time. */
 export type DragKind = "move" | "start" | "end" | "create";

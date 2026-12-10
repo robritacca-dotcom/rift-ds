@@ -16,9 +16,9 @@ import React from "react";
 import { Button } from "rift-ds/components/Button/Button";
 import { Checkbox } from "rift-ds/components/Checkbox/Checkbox";
 import { IconButton } from "rift-ds/components/IconButton/IconButton";
-import type { ScheduleFormat } from "../engine/format";
-import { ACCENT_TOKEN, type ScheduleCalendar } from "../engine/model";
-import type { DayString } from "../engine/time";
+import type { ScheduleFormat } from "rift-ds/schedule";
+import { ACCENT_TOKEN, type ScheduleCalendar } from "rift-ds/schedule";
+import type { DayString } from "rift-ds/schedule";
 import { MiniMonth } from "./MiniMonth";
 import styles from "./CalendarSidebar.module.css";
 

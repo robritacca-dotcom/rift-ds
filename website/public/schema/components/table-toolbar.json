@@ -558,6 +558,11 @@
       "schemaUrl": "https://rift-ds.com/schema/components/app-toolbar.json"
     },
     {
+      "name": "ScheduleToolbar",
+      "when": "the bar sits over a calendar, stepping through days, weeks and months",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-toolbar.json"
+    },
+    {
       "name": "FilterBar",
       "when": "a row of filter chips is all the collection needs",
       "schemaUrl": "https://rift-ds.com/schema/components/filter-bar.json"

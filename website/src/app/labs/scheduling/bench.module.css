@@ -379,24 +379,6 @@
   min-width: 0;
 }
 
-/* The view switcher: the segments while they fit, a dropdown below that. */
-.viewNarrow {
-  display: none;
-}
-
-/* The six segments need the whole row beside the title and Create (about
-   1100px, more for a title that spans two years); below that the row would
-   wrap, so the view becomes a dropdown first. */
-@container (max-width: 76rem) {
-  .viewWide {
-    display: none;
-  }
-
-  .viewNarrow {
-    display: block;
-    min-inline-size: 9rem;
-  }
-}
 
 /* ------------------------------------------------------- phone station */
 

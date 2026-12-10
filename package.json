@@ -60,6 +60,7 @@
     "./chat/demo": "./src/chat/demo.ts",
     "./chat/chat.css": "./src/chat/ChatWidget.css",
     "./format": "./src/format/index.ts",
+    "./schedule": "./src/schedule/index.ts",
     "./code": "./src/code/index.ts",
     "./code/highlight": "./src/code/highlight.ts",
     "./markdown": "./src/markdown/index.ts",

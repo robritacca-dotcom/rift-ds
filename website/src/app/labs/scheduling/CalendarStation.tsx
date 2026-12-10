@@ -69,6 +69,9 @@ const VIEWS: { value: View; label: string; key: string; unit: string }[] = [
   { value: "agenda", label: "Schedule", key: "a", unit: "4 weeks" },
 ];
 
+/** The narrowest station, in rem, whose toolbar holds Today, the arrows and a two-year week's title on
+    one row beside the view picker and Create; narrower, it folds to the phone's icon bar rather than wrap. */
+const BAR_FULL_REM = 56;
 /** The narrowest station, in rem, that holds the sidebar beside the calendar. */
 const DOCK_MIN_REM = 64;
 
@@ -163,12 +166,14 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
   // The sidebar sits beside the calendar only where the station has room for both (DOCK_MIN_REM);
   // narrower, it is a drawer, rather than stacking above the calendar and pushing it a screen down.
   const [docked, setDocked] = useState(true);
+  const [barFolds, setBarFolds] = useState(false);
   useEffect(() => {
     const station = stationRef.current;
     if (!station) return;
     const measure = () => {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
       setDocked(station.clientWidth >= DOCK_MIN_REM * rem);
+      setBarFolds(station.clientWidth < BAR_FULL_REM * rem);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -189,6 +194,8 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
      marked with dots and no titles, and the picked day's schedule below. A
      cell is too narrow for an event's name, and a list of the day reads. */
   const stacked = narrow && view === "month";
+  // The toolbar folds to icons on a phone, and on any station too narrow for its full row.
+  const bar = narrow || barFolds;
 
   const go = (day: DayString) => {
     setAnchor(day);
@@ -490,7 +497,7 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
         scope={stationRef}
         // A phone names the month, as the phone calendars do (with its year only outside this one);
         // the days in view are under it.
-        title={narrow && view !== "year" ? (anchor.slice(0, 4) === TODAY.slice(0, 4) ? MONTH_NAME.format(new Date(at * 60_000)) : format.month(at)) : title}
+        title={bar && view !== "year" ? (anchor.slice(0, 4) === TODAY.slice(0, 4) ? MONTH_NAME.format(new Date(at * 60_000)) : format.month(at)) : title}
         onToday={() => go(TODAY)}
         onStep={step}
         previousLabel={`Previous ${unit}`}
@@ -498,12 +505,12 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
         sidebarOpen={docked ? sidebarOpen : drawerOpen}
         onSidebarOpenChange={docked ? setSidebarOpen : setDrawerOpen}
         sidebarLabel="Calendars"
-        compact={narrow}
+        compact={bar}
         onTitlePress={view === "year" || stacked ? undefined : () => setMonthOpen((open) => !open)}
         titleExpanded={monthOpen}
       >
         {/* Six segments at a wide station, a dropdown at a narrow one: the container chooses, never both. */}
-        {!narrow && (
+        {!bar && (
         <span className={styles.viewWide}>
           <SegmentedControl
             size="compact"
@@ -514,7 +521,7 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
           />
         </span>
         )}
-        {narrow ? (
+        {bar ? (
           <DropdownMenu
             align="end"
             trigger={<IconButton icon="calendar_view_week" label={`View: ${viewLabel}`} variant="secondary" tone="neutral" />}
@@ -532,7 +539,7 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
         </span>
         )}
         {/* The main action ends the bar, after the views; a phone folds it to its icon, as TableToolbar does. */}
-        {narrow ? (
+        {bar ? (
           <IconButton icon="add" label="Create" variant="primary" onClick={create} />
         ) : (
           <Button variant="primary" size="compact" iconLeft="add" onClick={create}>
@@ -541,7 +548,7 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
         )}
       </ScheduleToolbar>
 
-      {narrow && monthOpen && view !== "year" && !stacked && (
+      {bar && monthOpen && view !== "year" && !stacked && (
         <div className={styles.monthDrop}>
           <MiniMonth
             month={miniMonth ?? anchor}

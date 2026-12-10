@@ -78,8 +78,9 @@ export function ScheduleToolbar({
      bordered icon buttons at the bar's full height, so the two bars match. */
   const menu = onSidebarOpenChange && (
     <IconButton
-      /* The panel glyph the library toggles a side panel with (AppSidebar, ThreadPanel), never the app's own menu. */
-      icon={sidebarOpen ? "left_panel_close" : "left_panel_open"}
+      /* A list of calendars, not a panel toggle: the app shell's own collapse button draws the panel
+         glyph and the app's menu draws the bars, and this sits beside both. */
+      icon="event_list"
       label={sidebarLabel}
       aria-expanded={sidebarOpen}
       variant={compact ? "secondary" : "tertiary"}

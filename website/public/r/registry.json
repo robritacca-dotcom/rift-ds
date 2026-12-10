@@ -886,6 +886,12 @@
       "description": "The bar over a schedule: Today, the arrows, the range in view, the view picker and the primary action, folding by its own width."
     },
     {
+      "name": "schedule-year",
+      "type": "registry:ui",
+      "title": "Schedule year",
+      "description": "A schedule's year view: twelve small months with a dot on every busy day, each day and month a way into the schedule."
+    },
+    {
       "name": "section-title",
       "type": "registry:ui",
       "title": "Section title",

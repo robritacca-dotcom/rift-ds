@@ -527,7 +527,7 @@ Nested rectangles sized by value for part-to-whole breakdowns.
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/treemap.md
 
-## Data display (39)
+## Data display (40)
 
 Cards, tables, lists, and badges for presenting structured content.
 
@@ -786,6 +786,14 @@ The bar over a schedule: Today, the arrows, the range in view, the view picker a
 - Import: `import { ScheduleToolbar } from 'rift-ds';`
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/schedule-toolbar.md
+
+### Schedule year
+
+A schedule's year view: twelve small months with a dot on every busy day, each day and month a way into the schedule.
+
+- Import: `import { ScheduleYear } from 'rift-ds';`
+- Rendering: client component (declares 'use client')
+- Contract: https://rift-ds.com/components/schedule-year.md
 
 ### Selection card
 

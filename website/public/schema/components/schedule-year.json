@@ -1,0 +1,191 @@
+{
+  "$schema": "https://rift-ds.com/schema/component.schema.json",
+  "version": "1.48.0",
+  "kind": "component",
+  "name": "ScheduleYear",
+  "label": "Schedule year",
+  "slug": "schedule-year",
+  "category": "data-display",
+  "description": "A schedule's year view: twelve small months with a dot on every busy day, each day and month a way into the schedule.",
+  "client": true,
+  "importPath": "rift-ds/components/ScheduleYear/ScheduleYear",
+  "barrel": "main",
+  "docsUrl": "https://rift-ds.com/components/schedule-year",
+  "markdownUrl": "https://rift-ds.com/components/schedule-year.md",
+  "exports": [
+    {
+      "component": "ScheduleYear",
+      "props": [
+        {
+          "name": "year",
+          "type": "number",
+          "typeKind": "primitive",
+          "required": true,
+          "description": "The year shown, as a number (2026)."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The day the schedule is on (`YYYY-MM-DD`), chosen in its month."
+        },
+        {
+          "name": "onDateSelect",
+          "type": "((date: string) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called with a day (`YYYY-MM-DD`) when the reader presses it: a schedule opens that day."
+        },
+        {
+          "name": "onMonthPress",
+          "type": "((month: string) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Makes each month's name a button, called with that month (`YYYY-MM`): a schedule opens the month."
+        },
+        {
+          "name": "isDateMarked",
+          "type": "((date: string) => boolean)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Marks a day with a dot under its number, given each day as `YYYY-MM-DD`. `busyDays` from `rift-ds/schedule` builds the set from events."
+        },
+        {
+          "name": "markedLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Added to a marked day's accessible name, after a comma."
+        },
+        {
+          "name": "today",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The date treated as today (`YYYY-MM-DD`), as DatePicker's `today`: unset, the device's date, read in the browser only."
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The BCP 47 locale the months are written in, such as `de-DE`: their\nnames, the weekday headers, the spoken dates and the first day of the\nweek. Defaults to the nearest LocaleProvider's, else `en-US`."
+        },
+        {
+          "name": "weekStartsOn",
+          "type": "Weekday",
+          "typeKind": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "required": false,
+          "description": "The first column of every month, 0 (Sunday) to 6 (Saturday). Defaults to the first day of the week in `locale`.",
+          "defaultExpression": "the first day of the week in `locale`",
+          "typeRefs": [
+            "Weekday"
+          ]
+        },
+        {
+          "name": "bare",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Drops the year's frame (border, fill, radius and padding), for a surface that already draws one.",
+          "default": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Additional CSS classes",
+          "default": ""
+        }
+      ]
+    }
+  ],
+  "types": {
+    "Weekday": {
+      "kind": "type",
+      "definition": "type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;",
+      "description": "A day of the week as `Date.getDay()` numbers it: 0 is Sunday, 6 is Saturday."
+    }
+  },
+  "keyboard": [
+    {
+      "pattern": "calendar",
+      "part": "months",
+      "label": "Date grid",
+      "apg": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/",
+      "rows": [
+        {
+          "keys": [
+            "ArrowRight"
+          ],
+          "text": "Moves to the next day.",
+          "inline": true
+        },
+        {
+          "keys": [
+            "ArrowLeft"
+          ],
+          "text": "Moves to the previous day.",
+          "inline": true
+        },
+        {
+          "keys": [
+            "ArrowDown"
+          ],
+          "text": "Moves to the same weekday in the next week."
+        },
+        {
+          "keys": [
+            "ArrowUp"
+          ],
+          "text": "Moves to the same weekday in the previous week."
+        },
+        {
+          "keys": [
+            "Home"
+          ],
+          "text": "Moves to the first day of the week."
+        },
+        {
+          "keys": [
+            "End"
+          ],
+          "text": "Moves to the last day of the week."
+        },
+        {
+          "keys": [
+            "PageDown"
+          ],
+          "text": "Moves to the same day in the next month."
+        },
+        {
+          "keys": [
+            "PageUp"
+          ],
+          "text": "Moves to the same day in the previous month."
+        }
+      ]
+    }
+  ],
+  "size": {
+    "gzip": 3918
+  },
+  "alternatives": [
+    {
+      "name": "DatePicker",
+      "when": "one month is enough, or the reader is choosing a date for a form",
+      "schemaUrl": "https://rift-ds.com/schema/components/date-picker.json"
+    }
+  ]
+}

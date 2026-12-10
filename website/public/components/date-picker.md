@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 - Import: `import { DatePicker } from 'rift-ds';`
 - Deep import: `import { DatePicker } from 'rift-ds/components/DatePicker/DatePicker';`
 - Rendering: client component (declares 'use client')
-- Size: 3.3 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 3.6 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/date-picker
 - Schema: https://rift-ds.com/schema/components/date-picker.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -17,6 +17,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 - Use [Date input](https://rift-ds.com/components/date-input.md) instead when the date is one field in a form.
 - Use [Date range picker](https://rift-ds.com/components/date-range-picker.md) instead when the reader picks a start and an end day.
 - Use [Event calendar](https://rift-ds.com/components/event-calendar.md) instead when the calendar shows events on their days rather than taking a date.
+- Use [Schedule year](https://rift-ds.com/components/schedule-year.md) instead when a whole year of months shows at once, each day opening a schedule.
 
 ## DatePicker props
 
@@ -39,6 +40,15 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 | weekStartsOn | `Weekday` | no |  | The first column of the grid, 0 (Sunday) to 6 (Saturday). Defaults to the first day of the week in `locale`: Sunday in `en-US`, Monday in `de-DE`. |
 | today | `string` | no |  | The date the calendar treats as today, as `YYYY-MM-DD`: it carries the today ring and picks the month shown first when no `value` is set. Pass it to pin today for a demo, a test, a time zone the device is not in, or a server render. Unset, today is the device's date, read in the browser only: a server render reads no clock and draws no today ring, and the browser adds it. |
 | bare | `boolean` | no | `false` | Drops the picker's own frame (border, fill, radius and padding), for a surface that already draws one: a Popover, a Panel, a Dialog. |
+| month | `string` | no |  | The month in view, as `YYYY-MM`, for a host that turns the page itself (a calendar beside the picker, a year of twelve). Pair it with `onMonthChange`; unset, the picker turns its own page. |
+| defaultMonth | `string` | no |  | The month the picker opens on, as `YYYY-MM`, when it turns its own page. Defaults to the month of `value`, else today's. |
+| onMonthChange | `((month: string, focusDate?: string) => void)` | no |  | Called with the new month (`YYYY-MM`) when the reader turns the page, by the arrows or the keys; a key move also gives the day focus is moving to (`YYYY-MM-DD`), for a host that draws that month elsewhere (a year of twelve). |
+| onMonthPress | `((month: string) => void)` | no |  | Makes the month heading a button, called with the month in view (`YYYY-MM`): a year view opening that month. |
+| hideNavigation | `boolean` | no | `false` | Hides the previous and next arrows, for a host that turns the page itself. |
+| hideOutsideDays | `boolean` | no | `false` | Leaves the days of the neighbouring months out of the grid, their places kept empty. |
+| isDateMarked | `((date: string) => boolean)` | no |  | Marks a day with a dot under its number (a day with events), given each day as `YYYY-MM-DD`. |
+| markedLabel | `string` | no | `'has events'` | Added to a marked day's accessible name, after a comma. |
+| highlightRange | `{ start: string; end: string; }` | no |  | The days a calendar beside the picker shows, first and last inclusive as `YYYY-MM-DD`, washed as one band behind them. It marks, and never chooses: the chosen day is still `value`. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard

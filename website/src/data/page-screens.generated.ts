@@ -470,6 +470,9 @@ export const pageScreens: Record<string, PageScreen> = {
   "/components/schedule-toolbar": {
     "prose": "Schedule toolbar\nThe bar over a schedule\nSchedule toolbar holds Today, the arrows, the range in view, the view picker and the primary action in one line. It folds by its own width, as the table toolbar does: the views become a dropdown first, then the whole bar becomes a row of icon buttons with the title as a button that opens a month. With focus inside the schedule, T goes to today and J and K step forward and back.\nA week at a time\nFolded in a narrow panel\nuse client\nDay\nWeek\nMonth\nYear\nCreate"
   },
+  "/components/schedule-year": {
+    "prose": "Schedule year\nA year of a schedule at a glance\nSchedule year lays out the twelve months as small date pickers, as many to a row as fit, with a dot under every busy day. A day opens that day and a month’s name opens the month. Each month is one tab stop, and the arrow keys carry on from one month into the next.\nA year with busy days\nuse client"
+  },
   "/components/section-title": {
     "prose": "use client\nSection title\nDivide page content into labelled sections\nPairs a heading with a full-width divider line to separate groups of related content. An optional trailing slot can display counts, badges, or other metadata alongside the heading.\nDefault\nNavigation icons\nPrimary, compact\nStates\nWith trailing content\nStatus variants\nWithout divider\nSet divider to false above content that draws its own lines, such as bordered tables or calendars, so the heading separates by whitespace alone instead of doubling up the rules.\nUpcoming events\nTeam members"
   },

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { commonFree, busyFor, workingFor } from "./availability";
 import { scheduleFormat } from "./format";
 import { layoutLanes } from "./lanes";
-import { resolveEvents, type ScheduleCalendar, type SchedulePerson } from "./model";
+import { busyDays, resolveEvents, type ScheduleCalendar, type SchedulePerson } from "./model";
 import {
   DAY_MINUTES,
   addDays,
@@ -231,5 +231,17 @@ describe("months", () => {
     expect(dec[4][6]).toBe("2027-01-02");
     expect(monthWeeks("2026-02-10", 0)).toHaveLength(4);
     expect(monthWeeks("2026-08-10", 0)).toHaveLength(6);
+  });
+});
+
+describe("busyDays", () => {
+  it("marks every day an event touches, and not the day an event ends at midnight", () => {
+    const at = (s: string) => toStamp(s)!;
+    const days = busyDays([
+      { start: at("2026-03-02T09:00"), end: at("2026-03-02T10:00") },
+      { start: at("2026-03-04T22:00"), end: at("2026-03-05T01:00") },
+      { start: at("2026-03-09"), end: at("2026-03-11") },
+    ]);
+    expect([...days].sort()).toEqual(["2026-03-02", "2026-03-04", "2026-03-05", "2026-03-09", "2026-03-10"]);
   });
 });

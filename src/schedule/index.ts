@@ -40,7 +40,7 @@ export {
 } from './time';
 export type { DayString, DaySegment, Interval, Stamp, StampString } from './time';
 
-export { ACCENT_TOKEN, SCHEDULE_COLORS, eventsFor, resolveEvent, resolveEvents } from './model';
+export { ACCENT_TOKEN, SCHEDULE_COLORS, busyDays, eventsFor, resolveEvent, resolveEvents } from './model';
 export type {
   ResolvedEvent,
   ScheduleCalendar,

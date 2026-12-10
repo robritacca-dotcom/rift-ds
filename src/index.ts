@@ -150,6 +150,7 @@ export * from './components/Reasoning/Reasoning';
 export * from './components/ResourceTimeline/ResourceTimeline';
 export * from './components/RichDropdown/RichDropdown';
 export * from './components/ScheduleToolbar/ScheduleToolbar';
+export * from './components/ScheduleYear/ScheduleYear';
 export * from './components/SectionTitle/SectionTitle';
 export * from './components/SegmentedControl/SegmentedControl';
 export * from './components/SelectionCard/SelectionCard';

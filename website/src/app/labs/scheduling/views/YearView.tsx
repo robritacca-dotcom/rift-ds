@@ -1,17 +1,15 @@
 "use client";
 
 /**
- * The year view: the twelve months of a year as mini months, a dot under
- * every day with an event, today in the inverse chip. A day opens that day;
- * a month's name opens that month. Twelve tab stops, the arrows inside each
- * (MiniMonth owns the keys).
+ * The year view: the library's ScheduleYear, bare inside the lab's frame
+ * (which a phone takes off to run the views edge to edge), a dot under
+ * every day with an event. A day opens that day; a month's name opens that
+ * month.
  */
 
 import React, { useMemo } from "react";
-import type { ScheduleFormat } from "rift-ds/schedule";
-import type { ResolvedEvent } from "rift-ds/schedule";
-import { DAY_MINUTES, addMonths, dayString, startOfDay, type DayString, type Stamp } from "rift-ds/schedule";
-import { MiniMonth } from "./MiniMonth";
+import { ScheduleYear } from "rift-ds/components/ScheduleYear/ScheduleYear";
+import { busyDays, dayString, type DayString, type ResolvedEvent, type Stamp } from "rift-ds/schedule";
 import styles from "./YearView.module.css";
 
 export interface YearViewProps {
@@ -20,45 +18,28 @@ export interface YearViewProps {
   weekStartsOn: number;
   events: ResolvedEvent[];
   now: Stamp | null;
-  format: ScheduleFormat;
-  /** The day the calendar is on, ringed. */
+  /** The day the calendar is on, chosen. */
   selected?: DayString | null;
   onDayOpen: (day: DayString) => void;
   onMonthOpen: (day: DayString) => void;
   label: string;
 }
 
-/** Every day any of `events` touches: a timed event its days up to the minute before it ends, a bar each of its days. */
-export function busyDays(events: ResolvedEvent[]): Set<DayString> {
-  const out = new Set<DayString>();
-  for (const r of events) {
-    for (let d = startOfDay(r.start); d < r.end; d += DAY_MINUTES) out.add(dayString(d));
-  }
-  return out;
-}
-
-export function YearView({ year, weekStartsOn, events, now, format, selected, onDayOpen, onMonthOpen, label }: YearViewProps) {
+export function YearView({ year, weekStartsOn, events, now, selected, onDayOpen, onMonthOpen, label }: YearViewProps) {
   const busy = useMemo(() => busyDays(events), [events]);
-  const january = `${year.slice(0, 4)}-01-01`;
-  const today = now === null ? null : dayString(now);
   return (
-    <div className={styles.year} role="group" aria-label={label}>
-      {Array.from({ length: 12 }, (_, m) => {
-        const month = addMonths(january, m);
-        return (
-          <MiniMonth
-            key={month}
-            month={month}
-            weekStartsOn={weekStartsOn}
-            format={format}
-            busy={busy}
-            today={today}
-            selected={selected}
-            onDayOpen={onDayOpen}
-            onMonthOpen={onMonthOpen}
-          />
-        );
-      })}
+    <div className={styles.year}>
+      <ScheduleYear
+        bare
+        aria-label={label}
+        year={Number(year.slice(0, 4))}
+        weekStartsOn={weekStartsOn as 0 | 1 | 2 | 3 | 4 | 5 | 6}
+        today={now === null ? undefined : dayString(now)}
+        value={selected ?? undefined}
+        onDateSelect={onDayOpen}
+        onMonthPress={(month) => onMonthOpen(`${month}-01`)}
+        isDateMarked={(day) => busy.has(day)}
+      />
     </div>
   );
 }

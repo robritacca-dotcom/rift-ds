@@ -8394,6 +8394,63 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "false"
           },
           {
+            "name": "month",
+            "type": "string",
+            "required": false,
+            "description": "The month in view, as `YYYY-MM`, for a host that turns the page itself\n(a calendar beside the picker, a year of twelve). Pair it with\n`onMonthChange`; unset, the picker turns its own page."
+          },
+          {
+            "name": "defaultMonth",
+            "type": "string",
+            "required": false,
+            "description": "The month the picker opens on, as `YYYY-MM`, when it turns its own page. Defaults to the month of `value`, else today's."
+          },
+          {
+            "name": "onMonthChange",
+            "type": "((month: string, focusDate?: string) => void)",
+            "required": false,
+            "description": "Called with the new month (`YYYY-MM`) when the reader turns the page, by the arrows or the keys; a key move also gives the day focus is moving to (`YYYY-MM-DD`), for a host that draws that month elsewhere (a year of twelve)."
+          },
+          {
+            "name": "onMonthPress",
+            "type": "((month: string) => void)",
+            "required": false,
+            "description": "Makes the month heading a button, called with the month in view (`YYYY-MM`): a year view opening that month."
+          },
+          {
+            "name": "hideNavigation",
+            "type": "boolean",
+            "required": false,
+            "description": "Hides the previous and next arrows, for a host that turns the page itself.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "hideOutsideDays",
+            "type": "boolean",
+            "required": false,
+            "description": "Leaves the days of the neighbouring months out of the grid, their places kept empty.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "isDateMarked",
+            "type": "((date: string) => boolean)",
+            "required": false,
+            "description": "Marks a day with a dot under its number (a day with events), given each day as `YYYY-MM-DD`."
+          },
+          {
+            "name": "markedLabel",
+            "type": "string",
+            "required": false,
+            "description": "Added to a marked day's accessible name, after a comma.",
+            "defaultValue": "'has events'"
+          },
+          {
+            "name": "highlightRange",
+            "type": "{ start: string; end: string; }",
+            "required": false,
+            "description": "The days a calendar beside the picker shows, first and last inclusive\nas `YYYY-MM-DD`, washed as one band behind them. It marks, and never\nchooses: the chosen day is still `value`."
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -18147,6 +18204,105 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "typeRefs": [
               "ScheduleToolbarFold"
             ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "component",
+    "name": "ScheduleYear",
+    "label": "Schedule year",
+    "slug": "schedule-year",
+    "category": "data-display",
+    "description": "A schedule's year view: twelve small months with a dot on every busy day, each day and month a way into the schedule.",
+    "client": true,
+    "importPath": "rift-ds/components/ScheduleYear/ScheduleYear",
+    "barrel": "main",
+    "exports": [
+      {
+        "component": "ScheduleYear",
+        "props": [
+          {
+            "name": "year",
+            "type": "number",
+            "required": true,
+            "description": "The year shown, as a number (2026)."
+          },
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "description": "The day the schedule is on (`YYYY-MM-DD`), chosen in its month."
+          },
+          {
+            "name": "onDateSelect",
+            "type": "((date: string) => void)",
+            "required": false,
+            "description": "Called with a day (`YYYY-MM-DD`) when the reader presses it: a schedule opens that day."
+          },
+          {
+            "name": "onMonthPress",
+            "type": "((month: string) => void)",
+            "required": false,
+            "description": "Makes each month's name a button, called with that month (`YYYY-MM`): a schedule opens the month."
+          },
+          {
+            "name": "isDateMarked",
+            "type": "((date: string) => boolean)",
+            "required": false,
+            "description": "Marks a day with a dot under its number, given each day as `YYYY-MM-DD`. `busyDays` from `rift-ds/schedule` builds the set from events."
+          },
+          {
+            "name": "markedLabel",
+            "type": "string",
+            "required": false,
+            "description": "Added to a marked day's accessible name, after a comma."
+          },
+          {
+            "name": "today",
+            "type": "string",
+            "required": false,
+            "description": "The date treated as today (`YYYY-MM-DD`), as DatePicker's `today`: unset, the device's date, read in the browser only."
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "description": "The BCP 47 locale the months are written in, such as `de-DE`: their\nnames, the weekday headers, the spoken dates and the first day of the\nweek. Defaults to the nearest LocaleProvider's, else `en-US`."
+          },
+          {
+            "name": "weekStartsOn",
+            "type": "Weekday",
+            "required": false,
+            "description": "The first column of every month, 0 (Sunday) to 6 (Saturday). Defaults to the first day of the week in `locale`.",
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "defaultValue": "the first day of the week in `locale`",
+            "typeRefs": [
+              "Weekday"
+            ]
+          },
+          {
+            "name": "bare",
+            "type": "boolean",
+            "required": false,
+            "description": "Drops the year's frame (border, fill, radius and padding), for a surface that already draws one.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "description": "Additional CSS classes",
+            "defaultValue": "''"
           }
         ]
       }

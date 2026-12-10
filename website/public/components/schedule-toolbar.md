@@ -8,6 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 - Import: `import { ScheduleToolbar } from 'rift-ds';`
 - Deep import: `import { ScheduleToolbar } from 'rift-ds/components/ScheduleToolbar/ScheduleToolbar';`
 - Rendering: client component (declares 'use client')
+- Size: 16.7 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/schedule-toolbar
 - Schema: https://rift-ds.com/schema/components/schedule-toolbar.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

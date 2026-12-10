@@ -93,7 +93,6 @@ function App() {
       chatOpen={chatOpen}
       frame={{ title: screen === "calendar" ? "Calendar" : "People" }}
       fill="viewport"
-      width="full"
       contentClassName={styles.content}
       tabBar={
         <AppFrameTabBar sections={sections} activeKey={screen} productName="Tally" onAsk={() => setChatOpen(true)} />

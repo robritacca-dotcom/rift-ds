@@ -60,6 +60,7 @@ import { Wizard } from "rift-ds/components/Wizard/Wizard";
 import { FormSection } from "rift-ds/components/FormSection/FormSection";
 import { ResourceTimeline } from "rift-ds/components/ResourceTimeline/ResourceTimeline";
 import { ScheduleToolbar } from "rift-ds/components/ScheduleToolbar/ScheduleToolbar";
+import { ScheduleYear } from "rift-ds/components/ScheduleYear/ScheduleYear";
 import { OrgChart } from "rift-ds/components/OrgChart/OrgChart";
 import { FileRow } from "rift-ds/components/Attachment/FileRow";
 import { Chip } from "rift-ds/components/Chip/Chip";
@@ -1842,6 +1843,18 @@ const previews: Record<string, () => ReactNode> = {
         primaryAction={{ label: "Create", onSelect: () => {} }}
         onToday={() => {}}
         onStep={() => {}}
+      />
+    </div>
+  ),
+  "schedule-year": () => (
+    // The year's first month, its busy days dotted; the rest of the year runs on below the fold.
+    <div style={{ width: "240px", height: "220px", overflow: "hidden" }} aria-hidden="true" inert>
+      <ScheduleYear
+        bare
+        year={2026}
+        today="2026-01-14"
+        value="2026-01-14"
+        isDateMarked={(date) => ["2026-01-06", "2026-01-13", "2026-01-21", "2026-01-28"].includes(date)}
       />
     </div>
   ),

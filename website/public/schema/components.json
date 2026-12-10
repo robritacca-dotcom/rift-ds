@@ -2,7 +2,7 @@
   "$schema": "https://rift-ds.com/schema/components-index.schema.json",
   "version": "1.48.0",
   "package": "rift-ds",
-  "count": 200,
+  "count": 201,
   "components": [
     {
       "name": "Accordion",
@@ -1463,6 +1463,16 @@
       "schemaUrl": "https://rift-ds.com/schema/components/schedule-toolbar.json",
       "docsUrl": "https://rift-ds.com/components/schedule-toolbar",
       "markdownUrl": "https://rift-ds.com/components/schedule-toolbar.md"
+    },
+    {
+      "name": "ScheduleYear",
+      "label": "Schedule year",
+      "slug": "schedule-year",
+      "category": "data-display",
+      "kind": "component",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-year.json",
+      "docsUrl": "https://rift-ds.com/components/schedule-year",
+      "markdownUrl": "https://rift-ds.com/components/schedule-year.md"
     },
     {
       "name": "SectionTitle",

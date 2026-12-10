@@ -2,6 +2,9 @@
    height the shell gives it; the station inside fills it. */
 
 .content {
+  /* The page width follows the visitor's pick (Narrow, Default or Full);
+     Default is the shell's wide step, since a calendar is a wide tool. */
+  --ds-shell-contained-width: 1680px;
   inline-size: 100%;
   min-inline-size: 0;
   min-block-size: 0;

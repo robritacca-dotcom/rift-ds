@@ -8,6 +8,8 @@
 @layer rift.components {
 
 .ds-date-picker {
+  /* The size of one day, which the band and a marked day measure from. */
+  --ds-date-picker-day: 36px;
   display: inline-flex;
   flex-direction: column;
   gap: var(--gap-200); /* 8px */
@@ -24,7 +26,8 @@
 
 /* Bare: a Popover, Panel or Dialog around it already draws the surface,
    so the picker gives up its own frame and sits flush in theirs. */
-.ds-date-picker--bare {
+/* Bare outranks the compact size's padding and the phone step's, so a bare picker is flush at every size. */
+.ds-date-picker.ds-date-picker--bare {
   padding: 0;
   border: none;
   border-radius: 0;
@@ -201,10 +204,108 @@
 }
 
 /* ============================================
+   MARKS AND THE BAND
+   ============================================ */
+
+/* A marked day (one with events): a dot under its number, in the day's own
+   text colour, so it reads on the selected fill and in every theme. In a
+   picker that marks days, every day stacks its number over a dot (unseen
+   on an unmarked day) and centres the pair, so the space above the number
+   equals the space under the dot and a row's numbers stay level. */
+.ds-date-picker__cell {
+  position: relative;
+}
+
+/* The day grows by the dot and its gap rather than squeezing them in: a
+   capsule, the number and the dot centred in it with even space above and
+   below. Its width stays the day's, so the band's ends still meet it. */
+.ds-date-picker--marks .ds-date-picker__cell {
+  flex-direction: column;
+  gap: var(--gap-050);
+  aspect-ratio: auto;
+  inline-size: var(--ds-date-picker-day);
+  max-inline-size: 100%;
+  block-size: calc(var(--ds-date-picker-day) + var(--padding-150));
+}
+
+.ds-date-picker--marks .ds-date-picker__cell::after {
+  content: "";
+  flex: none;
+  inline-size: calc(2 * var(--border-050));
+  block-size: calc(2 * var(--border-050));
+  border-radius: var(--radius-pill);
+  background-color: currentColor;
+  opacity: 0;
+}
+
+.ds-date-picker--marks .ds-date-picker__cell--marked::after {
+  opacity: 0.6;
+}
+
+/* The highlighted range: the days touch, so the band reads as one run. */
+.ds-date-picker--banded .ds-date-picker__grid,
+.ds-date-picker--banded .ds-date-picker__row {
+  column-gap: 0;
+}
+
+.ds-date-picker__gridcell--band {
+  position: relative;
+}
+
+.ds-date-picker__gridcell--band::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 0;
+  background-color: var(--color-bg-container-secondary);
+}
+
+.ds-date-picker__gridcell--band-start::before {
+  inset-inline-start: max(0px, calc((100% - var(--ds-date-picker-day)) / 2));
+  border-start-start-radius: var(--radius-pill);
+  border-end-start-radius: var(--radius-pill);
+}
+
+.ds-date-picker__gridcell--band-end::before {
+  inset-inline-end: max(0px, calc((100% - var(--ds-date-picker-day)) / 2));
+  border-start-end-radius: var(--radius-pill);
+  border-end-end-radius: var(--radius-pill);
+}
+
+/* The day paints over the band. */
+.ds-date-picker__gridcell--band > .ds-date-picker__cell {
+  z-index: 1;
+}
+
+/* The month heading as a button (onMonthPress): the heading's type, a quiet hover. */
+.ds-date-picker__month-button {
+  flex: 0 1 auto;
+  margin: 0;
+  margin-inline-end: auto;
+  padding: 0 var(--padding-100);
+  border: none;
+  border-radius: var(--radius-200);
+  background-color: transparent;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--motion-duration-base) var(--motion-ease-standard);
+}
+
+.ds-date-picker__month-button:hover:not(:disabled) {
+  background-color: var(--color-action-passive-bg-hover);
+}
+
+.ds-date-picker__month-button:focus-visible {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: 2px;
+}
+
+/* ============================================
    SIZE — COMPACT
    ============================================ */
 
 .ds-date-picker--compact {
+  --ds-date-picker-day: 28px;
   padding: var(--padding-200); /* 8px */
   gap: var(--gap-050); /* 2px */
 }

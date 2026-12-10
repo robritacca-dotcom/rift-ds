@@ -2643,6 +2643,16 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       "RefObject": "react"
     }
   },
+  "schedule-year": {
+    "types": {
+      "Weekday": {
+        "kind": "type",
+        "definition": "type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;",
+        "description": "A day of the week as `Date.getDay()` numbers it: 0 is Sunday, 6 is Saturday."
+      }
+    },
+    "externalTypes": {}
+  },
   "section-title": {
     "types": {},
     "externalTypes": {

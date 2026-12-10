@@ -755,7 +755,8 @@
       "alternatives": [
         { "name": "DateInput", "when": "the date is one field in a form" },
         { "name": "DateRangePicker", "when": "the reader picks a start and an end day" },
-        { "name": "EventCalendar", "when": "the calendar shows events on their days rather than taking a date" }
+        { "name": "EventCalendar", "when": "the calendar shows events on their days rather than taking a date" },
+        { "name": "ScheduleYear", "when": "a whole year of months shows at once, each day opening a schedule" }
       ]
     },
     {
@@ -1754,6 +1755,18 @@
       "alternatives": [
         { "name": "TableToolbar", "when": "the bar sits over a table and holds its search, filters and view settings" },
         { "name": "AppToolbar", "when": "the bar runs along the top of the whole page, holding the app’s search, icon controls and AI chat" }
+      ]
+    },
+    {
+      "name": "ScheduleYear",
+      "label": "Schedule year",
+      "slug": "schedule-year",
+      "description": "A schedule's year view: twelve small months with a dot on every busy day, each day and month a way into the schedule.",
+      "category": "data-display",
+      "client": true,
+      "partPatterns": [{ "pattern": "calendar", "part": "months" }],
+      "alternatives": [
+        { "name": "DatePicker", "when": "one month is enough, or the reader is choosing a date for a form" }
       ]
     },
     {

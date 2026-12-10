@@ -11,6 +11,8 @@
 
 import {
   DAY_MINUTES,
+  dayString,
+  startOfDay,
   toStamp,
   type DayString,
   type Interval,
@@ -133,4 +135,13 @@ export function eventsFor(
       owned.has(r.event.calendarId) ||
       r.event.guests?.some((g) => g.personId === personId && g.response !== "no"),
   );
+}
+
+/** Every day any of `events` touches, as `YYYY-MM-DD`: a timed event its days up to the minute before it ends, an all-day event each of its days. */
+export function busyDays(events: readonly Interval[]): Set<DayString> {
+  const out = new Set<DayString>();
+  for (const r of events) {
+    for (let d = startOfDay(r.start); d < r.end; d += DAY_MINUTES) out.add(dayString(d));
+  }
+  return out;
 }

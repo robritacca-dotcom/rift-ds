@@ -20,6 +20,15 @@ import {
   type MonthCell,
 } from './calendar';
 
+/** A `YYYY-MM` (or `YYYY-MM-DD`) string as a month and year, else null. */
+function monthOf(str?: string): { month: number; year: number } | null {
+  const parts = str ? /^(\d{4})-(\d{2})/.exec(str) : null;
+  return parts ? { month: Number(parts[2]) - 1, year: Number(parts[1]) } : null;
+}
+
+/** A month and year as `YYYY-MM`. */
+const monthKey = (year: number, month: number) => `${year}-${String(month + 1).padStart(2, '0')}`;
+
 /** Props owned by DatePicker itself — everything else falls through to the wrapper. */
 type DatePickerOwnProps = {
   /** Currently selected date (YYYY-MM-DD) */
@@ -90,6 +99,32 @@ type DatePickerOwnProps = {
    * surface that already draws one: a Popover, a Panel, a Dialog.
    */
   bare?: boolean;
+  /**
+   * The month in view, as `YYYY-MM`, for a host that turns the page itself
+   * (a calendar beside the picker, a year of twelve). Pair it with
+   * `onMonthChange`; unset, the picker turns its own page.
+   */
+  month?: string;
+  /** The month the picker opens on, as `YYYY-MM`, when it turns its own page. Defaults to the month of `value`, else today's. */
+  defaultMonth?: string;
+  /** Called with the new month (`YYYY-MM`) when the reader turns the page, by the arrows or the keys; a key move also gives the day focus is moving to (`YYYY-MM-DD`), for a host that draws that month elsewhere (a year of twelve). */
+  onMonthChange?: (month: string, focusDate?: string) => void;
+  /** Makes the month heading a button, called with the month in view (`YYYY-MM`): a year view opening that month. */
+  onMonthPress?: (month: string) => void;
+  /** Hides the previous and next arrows, for a host that turns the page itself. */
+  hideNavigation?: boolean;
+  /** Leaves the days of the neighbouring months out of the grid, their places kept empty. */
+  hideOutsideDays?: boolean;
+  /** Marks a day with a dot under its number (a day with events), given each day as `YYYY-MM-DD`. */
+  isDateMarked?: (date: string) => boolean;
+  /** Added to a marked day's accessible name, after a comma. */
+  markedLabel?: string;
+  /**
+   * The days a calendar beside the picker shows, first and last inclusive
+   * as `YYYY-MM-DD`, washed as one band behind them. It marks, and never
+   * chooses: the chosen day is still `value`.
+   */
+  highlightRange?: { start: string; end: string };
   /** Additional CSS classes */
   className?: string;
 };
@@ -131,12 +166,23 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       weekStartsOn,
       today: todayProp,
       bare = false,
+      month: monthProp,
+      defaultMonth,
+      onMonthChange,
+      onMonthPress,
+      hideNavigation = false,
+      hideOutsideDays = false,
+      isDateMarked,
+      markedLabel = 'has events',
+      highlightRange,
       className = '',
       ...rest
     },
     ref,
   ) => {
     const selectedDate = parseDate(value);
+    const bandStart = parseDate(highlightRange?.start);
+    const bandEnd = parseDate(highlightRange?.end);
     const minDate = parseDate(min);
     const maxDate = parseDate(max);
     const locale = useLocale(localeProp);
@@ -164,12 +210,20 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // page; until then it follows the selected day, else today. With neither
     // (no `value`, no `today`, not yet mounted) the calendar holds its place
     // with a hidden month, so nothing wrong is ever shown.
-    const [turned, setTurned] = useState<{ month: number; year: number } | null>(null);
+    // A host's `month` wins over the picker's own page.
+    const [turned, setTurned] = useState<{ month: number; year: number } | null>(() => monthOf(defaultMonth));
+    // The month the reader last turned to, so only a turn they made, once it shows, is announced.
+    const [announce, setAnnounce] = useState<string | null>(null);
+    const shown = monthOf(monthProp) ?? turned;
     const anchor = selectedDate ?? today;
-    const pending = turned === null && anchor === null;
-    const viewMonth = turned?.month ?? anchor?.getMonth() ?? PLACEHOLDER_MONTH.getMonth();
-    const viewYear = turned?.year ?? anchor?.getFullYear() ?? PLACEHOLDER_MONTH.getFullYear();
-    const setView = (month: number, year: number) => setTurned({ month, year });
+    const pending = shown === null && anchor === null;
+    const viewMonth = shown?.month ?? anchor?.getMonth() ?? PLACEHOLDER_MONTH.getMonth();
+    const viewYear = shown?.year ?? anchor?.getFullYear() ?? PLACEHOLDER_MONTH.getFullYear();
+    const setView = (month: number, year: number, focusDate?: string) => {
+      if (monthProp === undefined) setTurned({ month, year });
+      setAnnounce(monthKey(year, month));
+      onMonthChange?.(monthKey(year, month), focusDate);
+    };
     // The day that last held focus in the grid: the roving tab stop returns
     // to it while its month is in view.
     const [focusedDate, setFocusedDate] = useState<Date | null>(null);
@@ -196,6 +250,8 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       disabled ? `${baseClass}--disabled` : '',
       bare ? `${baseClass}--bare` : '',
       pending ? `${baseClass}--pending` : '',
+      bandStart && bandEnd ? `${baseClass}--banded` : '',
+      isDateMarked ? `${baseClass}--marks` : '',
       className,
     ]
       .filter(Boolean)
@@ -226,7 +282,7 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
 
     /** Moves focus to a day, turning the page first when it lies outside the month in view. */
     const moveFocusTo = (date: Date) => {
-      if (!isInView(date)) setView(date.getMonth(), date.getFullYear());
+      if (!isInView(date)) setView(date.getMonth(), date.getFullYear(), formatDate(date));
       setFocusedDate(date);
       pendingFocus.current = true;
     };
@@ -275,25 +331,40 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       <div {...rest} ref={ref} className={classes}>
         {/* Header */}
         <div className={`${baseClass}__header`}>
-          <button
-            type="button"
-            className={`${baseClass}__nav-btn material-symbols-rounded ds-mirror-rtl`}
-            onClick={goToPrevMonth}
-            disabled={disabled}
-            aria-label={previousLabel}
-          >
-            chevron_left
-          </button>
-          <span className={`${baseClass}__month-year`}>{monthTitle}</span>
-          <button
-            type="button"
-            className={`${baseClass}__nav-btn material-symbols-rounded ds-mirror-rtl`}
-            onClick={goToNextMonth}
-            disabled={disabled}
-            aria-label={nextLabel}
-          >
-            chevron_right
-          </button>
+          {!hideNavigation && (
+            <button
+              type="button"
+              className={`${baseClass}__nav-btn material-symbols-rounded ds-mirror-rtl`}
+              onClick={goToPrevMonth}
+              disabled={disabled}
+              aria-label={previousLabel}
+            >
+              chevron_left
+            </button>
+          )}
+          {onMonthPress ? (
+            <button
+              type="button"
+              className={`${baseClass}__month-year ${baseClass}__month-button`}
+              onClick={() => onMonthPress(monthKey(viewYear, viewMonth))}
+              disabled={disabled}
+            >
+              {monthTitle}
+            </button>
+          ) : (
+            <span className={`${baseClass}__month-year`}>{monthTitle}</span>
+          )}
+          {!hideNavigation && (
+            <button
+              type="button"
+              className={`${baseClass}__nav-btn material-symbols-rounded ds-mirror-rtl`}
+              onClick={goToNextMonth}
+              disabled={disabled}
+              aria-label={nextLabel}
+            >
+              chevron_right
+            </button>
+          )}
         </div>
 
         {/*
@@ -306,7 +377,7 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           one resolved after mount must not be announced as a change.
         */}
         <span aria-live="polite" style={visuallyHidden}>
-          {turned ? monthTitle : ''}
+          {announce === monthKey(viewYear, viewMonth) ? monthTitle : ''}
         </span>
 
         <MonthGrid
@@ -320,22 +391,39 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           label={monthTitle}
           dayNumber={dayNumber}
           today={today}
+          hideOutside={hideOutsideDays}
           dayState={(cell) => {
             const isSelected = Boolean(selectedDate && isSameDay(cell.date, selectedDate));
             const isToday = today !== null && isSameDay(cell.date, today);
+            const isMarked = Boolean(isDateMarked?.(formatDate(cell.date)));
+            // The band runs across each week it touches, its ends rounded on
+            // the range's first and last days and at the edges of a week.
+            const inBand = Boolean(bandStart && bandEnd && cell.date >= bandStart && cell.date <= bandEnd);
+            const column = (cell.date.getDay() - weekStart + 7) % 7;
+            const name = dayLabel(cell.date, isSelected);
             return {
               className: [
                 !cell.inMonth ? `${baseClass}__cell--outside` : '',
                 isSelected ? `${baseClass}__cell--selected` : '',
                 isToday && !isSelected ? `${baseClass}__cell--today` : '',
                 isDateDisabled(cell.date) ? `${baseClass}__cell--disabled` : '',
+                isMarked ? `${baseClass}__cell--marked` : '',
               ]
                 .filter(Boolean)
                 .join(' '),
+              gridcellClassName: inBand
+                ? [
+                    `${baseClass}__gridcell--band`,
+                    column === 0 || isSameDay(cell.date, bandStart!) ? `${baseClass}__gridcell--band-start` : '',
+                    column === 6 || isSameDay(cell.date, bandEnd!) ? `${baseClass}__gridcell--band-end` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')
+                : undefined,
               disabled: isDateDisabled(cell.date),
               // Selection is spoken as part of the name rather than via
               // aria-selected, which is not permitted on role="button".
-              label: dayLabel(cell.date, isSelected),
+              label: isMarked ? `${name}, ${markedLabel}` : name,
               tabStop: tabStop !== null && isSameDay(cell.date, tabStop),
             };
           }}

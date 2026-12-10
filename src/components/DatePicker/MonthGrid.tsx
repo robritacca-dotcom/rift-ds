@@ -16,6 +16,8 @@ export type DayState = {
   tabStop: boolean;
   /** `aria-selected` for the gridcell, when the host marks selection there. */
   selected?: boolean;
+  /** Extra classes on the gridcell around the button: a band drawn behind the day. */
+  gridcellClassName?: string;
 };
 
 /** Props for MonthGrid. */
@@ -100,7 +102,7 @@ export function MonthGrid({
             return (
               <div
                 key={formatDate(cell.date)}
-                className={`${baseClass}__gridcell`}
+                className={[`${baseClass}__gridcell`, state.gridcellClassName].filter(Boolean).join(' ')}
                 role="gridcell"
                 aria-selected={state.selected}
               >

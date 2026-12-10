@@ -16,7 +16,6 @@ import React from "react";
 import { Button } from "rift-ds/components/Button/Button";
 import { Checkbox } from "rift-ds/components/Checkbox/Checkbox";
 import { IconButton } from "rift-ds/components/IconButton/IconButton";
-import type { ScheduleFormat } from "rift-ds/schedule";
 import { ACCENT_TOKEN, type ScheduleCalendar } from "rift-ds/schedule";
 import type { DayString } from "rift-ds/schedule";
 import { MiniMonth } from "./MiniMonth";
@@ -38,7 +37,6 @@ export interface CalendarSidebarProps {
   month: DayString;
   onMonthChange: (sign: -1 | 1) => void;
   weekStartsOn: number;
-  format: ScheduleFormat;
   busy: Set<DayString>;
   today: DayString | null;
   /** The day the calendar is on. */
@@ -63,7 +61,6 @@ export function CalendarSidebar({
   month,
   onMonthChange,
   weekStartsOn,
-  format,
   busy,
   today,
   selected,
@@ -87,7 +84,6 @@ export function CalendarSidebar({
       <MiniMonth
         month={month}
         weekStartsOn={weekStartsOn}
-        format={format}
         busy={busy}
         today={today}
         selected={selected}

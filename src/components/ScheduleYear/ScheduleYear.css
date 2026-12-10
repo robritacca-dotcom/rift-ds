@@ -1,0 +1,37 @@
+/* ============================================
+   SCHEDULE YEAR
+   Twelve small months, as many columns as fit
+   ============================================ */
+
+@layer rift.tokens, rift.preset, rift.components;
+
+@layer rift.components {
+
+.ds-schedule-year {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  /* One space everywhere: between the months across and down, and between
+     them and the frame. The space between two days is far smaller, so each
+     month still reads as one block. */
+  gap: var(--gap-500);
+  padding: var(--padding-500);
+  border: var(--border-025) solid var(--color-divider);
+  border-radius: var(--radius-400);
+  background-color: var(--color-bg-container-primary);
+  box-sizing: border-box;
+}
+
+.ds-schedule-year--bare {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+}
+
+/* Each month fills its column; the picker's own inline width would leave it narrow. */
+.ds-schedule-year .ds-schedule-year__month {
+  display: flex;
+  min-inline-size: 0;
+}
+
+} /* @layer rift.components */

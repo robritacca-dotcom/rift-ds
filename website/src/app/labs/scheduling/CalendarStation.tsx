@@ -23,6 +23,7 @@ import { CALENDAR_GROUPS, CALENDARS, DISPLAY_ZONE, LOCALE, PEOPLE, TODAY, WEEK_S
 import { FeedSubscribe } from "./views/FeedSubscribe";
 import type { ScheduleFormat } from "rift-ds/schedule";
 import type { ResolvedEvent, ScheduleCalendar, ScheduleEvent } from "rift-ds/schedule";
+import { busyDays } from "rift-ds/schedule";
 import {
   DAY_MINUTES,
   addDays,
@@ -47,7 +48,7 @@ import { DraftPanel, EventPanel } from "./views/EventPanel";
 import { MonthView } from "./views/MonthView";
 import { ScheduleToolbar, type ScheduleToolbarFold } from "rift-ds/components/ScheduleToolbar/ScheduleToolbar";
 import { DRAFT_ID, TimeGrid } from "./views/TimeGrid";
-import { YearView, busyDays } from "./views/YearView";
+import { YearView } from "./views/YearView";
 import { useScrollCue } from "./views/useScrollCue";
 import styles from "./bench.module.css";
 
@@ -432,7 +433,6 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
           month={miniMonth ?? anchor}
           onMonthChange={(sign) => setMiniMonth(addMonths(miniMonth ?? anchor, sign))}
           weekStartsOn={WEEK_STARTS_ON}
-          format={format}
           busy={busy}
           today={now === null ? null : dayString(now)}
           selected={anchor}
@@ -514,7 +514,6 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
           <MiniMonth
             month={miniMonth ?? anchor}
             weekStartsOn={WEEK_STARTS_ON}
-            format={format}
             busy={busy}
             today={now === null ? null : dayString(now)}
             selected={anchor}
@@ -585,7 +584,6 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
                 <MiniMonth
                   month={anchor}
                   weekStartsOn={WEEK_STARTS_ON}
-                  format={format}
                   busy={busy}
                   today={now === null ? null : dayString(now)}
                   selected={anchor}
@@ -643,7 +641,6 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
               weekStartsOn={WEEK_STARTS_ON}
               events={visible}
               now={now}
-              format={format}
               selected={anchor}
               onDayOpen={openDay}
               onMonthOpen={(day) => {

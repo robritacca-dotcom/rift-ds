@@ -246,3 +246,64 @@ export const BareInPopover: Story = {
     await expect(getComputedStyle(picker as Element).borderTopWidth).toBe('0px');
   },
 };
+
+const BUSY = new Set(['2026-03-03', '2026-03-09', '2026-03-10', '2026-03-12', '2026-03-17', '2026-03-24', '2026-03-26']);
+
+/** Days with events carry a dot, and their name says so; the band washes the week a calendar beside it shows. */
+export const MarksAndRange: Story = {
+  args: {
+    size: 'compact',
+    today: '2026-03-11',
+    value: '2026-03-11',
+    isDateMarked: (date) => BUSY.has(date),
+    highlightRange: { start: '2026-03-08', end: '2026-03-14' },
+  },
+  play: async ({ canvasElement }) => {
+    const marked = canvasElement.querySelector<HTMLButtonElement>('[data-date="2026-03-10"]');
+    await expect(marked?.getAttribute('aria-label')).toBe(`${dayName(2026, 3, 10)}, has events`);
+    await expect(canvasElement.querySelectorAll('.ds-date-picker__gridcell--band')).toHaveLength(7);
+  },
+};
+
+/** A month a host steps (`month` with `onMonthChange`): the arrows ask, and the host turns the page. */
+export const ControlledMonth: Story = {
+  args: { today: '2026-03-11', value: '2026-03-11', onMonthChange: fn() },
+  render: function Render(args) {
+    const [month, setMonth] = useState('2026-03');
+    return (
+      <DatePicker
+        {...args}
+        month={month}
+        onMonthChange={(next) => {
+          args.onMonthChange?.(next);
+          setMonth(next);
+        }}
+      />
+    );
+  },
+  play: async ({ canvasElement, args }) => {
+    canvasElement.querySelectorAll<HTMLButtonElement>('.ds-date-picker__nav-btn')[1]?.click();
+    await waitFor(() => expect(args.onMonthChange).toHaveBeenCalledWith('2026-04'));
+    await waitFor(() => expect(canvasElement.querySelector('[data-date="2026-04-15"]')).not.toBeNull());
+  },
+};
+
+/** Twelve of these make a year: no arrows, the neighbouring months' days left out, the month name a button. */
+export const YearTile: Story = {
+  args: {
+    size: 'compact',
+    bare: true,
+    today: '2026-03-11',
+    month: '2026-03',
+    hideNavigation: true,
+    hideOutsideDays: true,
+    onMonthPress: fn(),
+    isDateMarked: (date) => BUSY.has(date),
+  },
+  play: async ({ canvasElement, args }) => {
+    await expect(canvasElement.querySelector('.ds-date-picker__nav-btn')).toBeNull();
+    const heading = canvasElement.querySelector<HTMLButtonElement>('.ds-date-picker__month-button');
+    heading?.click();
+    await waitFor(() => expect(args.onMonthPress).toHaveBeenCalledWith('2026-03'));
+  },
+};

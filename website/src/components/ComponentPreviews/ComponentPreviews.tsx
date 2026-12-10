@@ -60,6 +60,9 @@ import { Wizard } from "rift-ds/components/Wizard/Wizard";
 import { FormSection } from "rift-ds/components/FormSection/FormSection";
 import { ResourceTimeline } from "rift-ds/components/ResourceTimeline/ResourceTimeline";
 import { ScheduleToolbar } from "rift-ds/components/ScheduleToolbar/ScheduleToolbar";
+import { resolveEvents } from "rift-ds/schedule";
+import { ScheduleAgenda } from "rift-ds/components/ScheduleAgenda/ScheduleAgenda";
+import { ScheduleMonth } from "rift-ds/components/ScheduleMonth/ScheduleMonth";
 import { ScheduleYear } from "rift-ds/components/ScheduleYear/ScheduleYear";
 import { OrgChart } from "rift-ds/components/OrgChart/OrgChart";
 import { FileRow } from "rift-ds/components/Attachment/FileRow";
@@ -1843,6 +1846,50 @@ const previews: Record<string, () => ReactNode> = {
         primaryAction={{ label: "Create", onSelect: () => {} }}
         onToday={() => {}}
         onStep={() => {}}
+      />
+    </div>
+  ),
+  "schedule-agenda": () => (
+    // Two days of a fictional team's list at a phone's width, as cards in their colours.
+    <div style={{ width: "240px", height: "220px", overflow: "hidden" }} aria-hidden="true" inert>
+      <ScheduleAgenda
+        bare
+        from="2026-03-09"
+        days={2}
+        now="2026-03-09T08:00"
+        events={resolveEvents(
+          [
+            { id: "a", title: "Stand-up", start: "2026-03-09T09:30", end: "2026-03-09T09:45", calendarId: "t" },
+            { id: "b", title: "Sprint planning", start: "2026-03-09T10:00", end: "2026-03-09T11:30", calendarId: "l" },
+            { id: "c", title: "Launch review", start: "2026-03-10T14:00", end: "2026-03-10T15:00", calendarId: "l" },
+          ],
+          [
+            { id: "t", label: "Team", color: "cobalt" },
+            { id: "l", label: "Launch", color: "coral" },
+          ],
+        )}
+      />
+    </div>
+  ),
+  "schedule-month": () => (
+    // The second week of a fictional month: a bar across days beside timed pills.
+    <div style={{ width: "240px", height: "220px", overflow: "hidden" }} aria-hidden="true" inert>
+      <ScheduleMonth
+        bare
+        month="2026-03"
+        now="2026-03-11T08:00"
+        maxLanes={2}
+        events={resolveEvents(
+          [
+            { id: "a", title: "Stand-up", start: "2026-03-02T09:30", end: "2026-03-02T09:45", calendarId: "t" },
+            { id: "b", title: "Offsite", start: "2026-03-03", end: "2026-03-05", allDay: true, calendarId: "l" },
+            { id: "c", title: "Review", start: "2026-03-10T14:00", end: "2026-03-10T15:00", calendarId: "l" },
+          ],
+          [
+            { id: "t", label: "Team", color: "cobalt" },
+            { id: "l", label: "Launch", color: "coral" },
+          ],
+        )}
       />
     </div>
   ),

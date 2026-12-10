@@ -109,5 +109,8 @@ export const MOTION_SELECTION_SETTLE_MS = 400;
 /** How long a revealed sensitive value (a tax ID, a card number in MaskedInput) stays readable before it is hidden again, when its `autoHideAfter` is `true`. A schedule timing, so the reduced-motion guard leaves it alone. */
 export const MOTION_SENSITIVE_HIDE_MS = 30000;
 
-/** How often a live countdown (Deadline) rewrites its distance from now. Coarse on purpose: the words change by the minute at the finest, and a hidden tab pauses it. A schedule timing. */
+/** How often a live countdown (Deadline) rewrites its distance from now, and the schedule views read the clock (their now line and today). Coarse on purpose: the words change by the minute at the finest, and a hidden tab pauses it. A schedule timing. */
 export const MOTION_DEADLINE_TICK_MS = 30000;
+
+/** How long a finger rests on a schedule's event or empty time before it lifts to drag, past a tap and short of the platform's own long-press menu. A schedule timing. */
+export const MOTION_HOLD_DELAY_MS = 450;

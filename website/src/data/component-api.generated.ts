@@ -17991,6 +17991,409 @@ export const componentApi: readonly ComponentApiEntry[] = [
   },
   {
     "kind": "component",
+    "name": "ScheduleAgenda",
+    "label": "Schedule agenda",
+    "slug": "schedule-agenda",
+    "category": "data-display",
+    "description": "A schedule as a list: the days that have events, each event a row that opens its details, with week headings and an empty today.",
+    "client": true,
+    "importPath": "rift-ds/components/ScheduleAgenda/ScheduleAgenda",
+    "barrel": "main",
+    "exports": [
+      {
+        "component": "ScheduleAgenda",
+        "props": [
+          {
+            "name": "from",
+            "type": "string",
+            "required": true,
+            "description": "The first day listed, as `YYYY-MM-DD`."
+          },
+          {
+            "name": "days",
+            "type": "number",
+            "required": false,
+            "description": "How many days the stretch runs from `from`.",
+            "defaultValue": "14"
+          },
+          {
+            "name": "events",
+            "type": "ResolvedEvent[]",
+            "required": true,
+            "description": "The events, resolved against their calendars (`resolveEvents` from `rift-ds/schedule`).",
+            "typeRefs": [
+              "ResolvedEvent"
+            ]
+          },
+          {
+            "name": "now",
+            "type": "string",
+            "required": false,
+            "description": "Now, as `YYYY-MM-DDTHH:mm` (or a day), which marks today and keeps its\nrow when it is empty. Unset, the device's clock, read in the browser\nonly: a server render marks no today, and the browser adds it."
+          },
+          {
+            "name": "openEventId",
+            "type": "string | null",
+            "required": false,
+            "description": "The event whose details are open, by id, for a host that owns it. Pair it with `onOpenEventIdChange`."
+          },
+          {
+            "name": "defaultOpenEventId",
+            "type": "string | null",
+            "required": false,
+            "description": "The event open first, when the agenda owns which one is open.",
+            "defaultValue": "null"
+          },
+          {
+            "name": "onOpenEventIdChange",
+            "type": "((id: string | null) => void)",
+            "required": false,
+            "description": "Called with an event's id when the reader opens it, and null when it closes."
+          },
+          {
+            "name": "renderEventPanel",
+            "type": "((event: ResolvedEvent) => ReactNode)",
+            "required": false,
+            "description": "Draws an open event's details in a Popover under its row. Left out, no\npopover opens: the host shows the open event where it likes (a sheet on\na phone, a side panel) from `onOpenEventIdChange`.",
+            "typeRefs": [
+              "ResolvedEvent"
+            ]
+          },
+          {
+            "name": "onEventChange",
+            "type": "((id: string, start: number, end: number) => void)",
+            "required": false,
+            "description": "Called with an event's new start and end (stamps) when the reader moves it a day with Alt+Up or Alt+Down.",
+            "typeRefs": [
+              "Stamp"
+            ]
+          },
+          {
+            "name": "onEventDelete",
+            "type": "((id: string) => void)",
+            "required": false,
+            "description": "Called with an event's id when the reader presses Delete or Backspace on its row."
+          },
+          {
+            "name": "onDayPress",
+            "type": "((day: string) => void)",
+            "required": false,
+            "description": "Makes each day's date a button, called with the day (`YYYY-MM-DD`): a schedule opens that day."
+          },
+          {
+            "name": "onCreateDay",
+            "type": "((day: string) => void)",
+            "required": false,
+            "description": "Keeps today's row when it has nothing in it, a button that calls this with today (`YYYY-MM-DD`) to create an event."
+          },
+          {
+            "name": "readOnly",
+            "type": "boolean",
+            "required": false,
+            "description": "Shows the schedule without letting it change: no key moves or deletes, no create on an empty today. Opening an event still works.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "bare",
+            "type": "boolean",
+            "required": false,
+            "description": "Drops the frame (border, fill, radius), for a surface that already draws one.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "description": "The BCP 47 locale the agenda writes its dates and times in, such as\n`de-DE`. Defaults to the nearest LocaleProvider's, else `en-US`."
+          },
+          {
+            "name": "weekStartsOn",
+            "type": "Weekday",
+            "required": false,
+            "description": "The day a week starts on, 0 (Sunday) to 6 (Saturday): where the week headings fall.",
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "defaultValue": "the first day of the week in `locale`",
+            "typeRefs": [
+              "Weekday"
+            ]
+          },
+          {
+            "name": "allDayLabel",
+            "type": "string",
+            "required": false,
+            "description": "The time column of an all-day event.",
+            "defaultValue": "'All day'"
+          },
+          {
+            "name": "emptyLabel",
+            "type": "string",
+            "required": false,
+            "description": "What a stretch with no events says.",
+            "defaultValue": "'Nothing scheduled.'"
+          },
+          {
+            "name": "dayOfLabel",
+            "type": "((day: number, of: number) => string)",
+            "required": false,
+            "description": "The note on a multi-day event's later days, given the day and the count.",
+            "defaultValue": "(day, of) => `Day ${day} of ${of}`"
+          },
+          {
+            "name": "tentativeLabel",
+            "type": "string",
+            "required": false,
+            "description": "The word beside a tentative event's title.",
+            "defaultValue": "'Tentative'"
+          },
+          {
+            "name": "emptyTodayLabel",
+            "type": "string",
+            "required": false,
+            "description": "What an empty today says.",
+            "defaultValue": "'Nothing planned. Press to create.'"
+          },
+          {
+            "name": "emptyTodayActionLabel",
+            "type": "string",
+            "required": false,
+            "description": "The empty today's accessible name: what pressing it does.",
+            "defaultValue": "'Nothing planned today. Create an event'"
+          },
+          {
+            "name": "dayPressLabel",
+            "type": "((day: string) => string)",
+            "required": false,
+            "description": "A day button's accessible name, given the day written in full.",
+            "defaultValue": "(day) => `Open ${day}`"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "description": "Additional CSS classes",
+            "defaultValue": "''"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "component",
+    "name": "ScheduleMonth",
+    "label": "Schedule month",
+    "slug": "schedule-month",
+    "category": "data-display",
+    "description": "A schedule's month: weeks of days with events as pills and bars, dragged between days, and “+N more” past what a day holds.",
+    "client": true,
+    "importPath": "rift-ds/components/ScheduleMonth/ScheduleMonth",
+    "barrel": "main",
+    "exports": [
+      {
+        "component": "ScheduleMonth",
+        "props": [
+          {
+            "name": "month",
+            "type": "string",
+            "required": true,
+            "description": "The month shown, as `YYYY-MM`."
+          },
+          {
+            "name": "events",
+            "type": "ResolvedEvent[]",
+            "required": true,
+            "description": "The events, resolved against their calendars (`resolveEvents` from `rift-ds/schedule`).",
+            "typeRefs": [
+              "ResolvedEvent"
+            ]
+          },
+          {
+            "name": "now",
+            "type": "string",
+            "required": false,
+            "description": "Now, as `YYYY-MM-DDTHH:mm` (or a day), which marks today. Unset, the\ndevice's clock, read in the browser only: a server render marks no\ntoday, and the browser adds it."
+          },
+          {
+            "name": "maxLanes",
+            "type": "number",
+            "required": false,
+            "description": "The most event lanes a day shows before \"+N more\"; with `fit`, the fewest.",
+            "defaultValue": "3"
+          },
+          {
+            "name": "fit",
+            "type": "boolean",
+            "required": false,
+            "description": "Fills the height its container gives it, the weeks sharing it and each day showing as many lanes as fit.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "openEventId",
+            "type": "string | null",
+            "required": false,
+            "description": "The event whose details are open, by id, for a host that owns it. Pair it with `onOpenEventIdChange`."
+          },
+          {
+            "name": "defaultOpenEventId",
+            "type": "string | null",
+            "required": false,
+            "description": "The event open first, when the month owns which one is open.",
+            "defaultValue": "null"
+          },
+          {
+            "name": "onOpenEventIdChange",
+            "type": "((id: string | null) => void)",
+            "required": false,
+            "description": "Called with an event's id when the reader opens it, and null when it closes."
+          },
+          {
+            "name": "renderEventPanel",
+            "type": "((event: ResolvedEvent) => ReactNode)",
+            "required": false,
+            "description": "Draws an open event's details in a Popover beside it. Left out, no\npopover opens: the host shows the open event where it likes (a sheet on\na phone, a side panel) from `onOpenEventIdChange`.",
+            "typeRefs": [
+              "ResolvedEvent"
+            ]
+          },
+          {
+            "name": "onEventChange",
+            "type": "((id: string, start: number, end: number) => void)",
+            "required": false,
+            "description": "Called with an event's new start and end (stamps) when the reader drags it to other days, drags a bar's end, or moves it with Alt and an arrow.",
+            "typeRefs": [
+              "Stamp"
+            ]
+          },
+          {
+            "name": "onEventCreate",
+            "type": "((start: number, end: number) => void)",
+            "required": false,
+            "description": "Called with a new all-day event's start and end (the midnight after its last day) when the reader drags across empty days, or presses one when `onEmptyPress` is unset.",
+            "typeRefs": [
+              "Stamp"
+            ]
+          },
+          {
+            "name": "onEmptyPress",
+            "type": "((start: number, end: number, x: number, y: number) => void)",
+            "required": false,
+            "description": "Takes a plain press on an empty day instead of `onEventCreate` (a drag still creates): the day's span, and where the pointer went down, for a quick-create panel.",
+            "typeRefs": [
+              "Stamp"
+            ]
+          },
+          {
+            "name": "onEventDelete",
+            "type": "((id: string) => void)",
+            "required": false,
+            "description": "Called with an event's id when the reader presses Delete or Backspace on it."
+          },
+          {
+            "name": "onDayPress",
+            "type": "((day: string) => void)",
+            "required": false,
+            "description": "Called with a day (`YYYY-MM-DD`) when its number or its \"+N more\" is pressed: a schedule opens that day."
+          },
+          {
+            "name": "draftEventId",
+            "type": "string",
+            "required": false,
+            "description": "An event being created (a quick-create draft): drawn dashed, and no key or drag moves it."
+          },
+          {
+            "name": "readOnly",
+            "type": "boolean",
+            "required": false,
+            "description": "Shows the schedule without letting it change: no drags, keys or creating. Opening an event and a day still works.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "bare",
+            "type": "boolean",
+            "required": false,
+            "description": "Drops the frame (border, fill, radius), for a surface that already draws one.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "description": "The BCP 47 locale the month writes its dates and times in, such as\n`de-DE`. Defaults to the nearest LocaleProvider's, else `en-US`."
+          },
+          {
+            "name": "weekStartsOn",
+            "type": "Weekday",
+            "required": false,
+            "description": "The day a week starts on, 0 (Sunday) to 6 (Saturday).",
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "defaultValue": "the first day of the week in `locale`",
+            "typeRefs": [
+              "Weekday"
+            ]
+          },
+          {
+            "name": "moreLabel",
+            "type": "((count: number) => string)",
+            "required": false,
+            "description": "The words for a day with more than fits: \"+2 more\".",
+            "defaultValue": "(count) => `+${count} more`"
+          },
+          {
+            "name": "moreShortLabel",
+            "type": "((count: number) => string)",
+            "required": false,
+            "description": "The same in a day too narrow for the words (a month on a phone): \"+2\".",
+            "defaultValue": "(count) => `+${count}`"
+          },
+          {
+            "name": "moreActionLabel",
+            "type": "((count: number, day: string) => string)",
+            "required": false,
+            "description": "The \"+N more\" button's accessible name, given the count and the day written in full.",
+            "defaultValue": "(count, day) => `${count} more on ${day}`"
+          },
+          {
+            "name": "untitledLabel",
+            "type": "string",
+            "required": false,
+            "description": "What an event with no title shows.",
+            "defaultValue": "'(No title)'"
+          },
+          {
+            "name": "tentativeLabel",
+            "type": "string",
+            "required": false,
+            "description": "The word added to a tentative event's accessible name.",
+            "defaultValue": "'tentative'"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "description": "Additional CSS classes",
+            "defaultValue": "''"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "component",
     "name": "ScheduleToolbar",
     "label": "Schedule toolbar",
     "slug": "schedule-toolbar",

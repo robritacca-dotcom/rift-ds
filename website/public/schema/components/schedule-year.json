@@ -186,6 +186,11 @@
       "name": "DatePicker",
       "when": "one month is enough, or the reader is choosing a date for a form",
       "schemaUrl": "https://rift-ds.com/schema/components/date-picker.json"
+    },
+    {
+      "name": "ScheduleMonth",
+      "when": "one month shows its events themselves, not just a dot for each busy day",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-month.json"
     }
   ]
 }

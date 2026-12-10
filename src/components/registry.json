@@ -956,7 +956,9 @@
       "client": true,
       "partPatterns": [{ "pattern": "button", "part": "navigation buttons" }],
       "alternatives": [
-        { "name": "DatePicker", "when": "the reader picks a date" }
+        { "name": "DatePicker", "when": "the reader picks a date" },
+        { "name": "ScheduleAgenda", "when": "a list of the days ahead and their events reads better than a grid" },
+        { "name": "ScheduleMonth", "when": "the reader moves and creates events on a month by dragging" }
       ]
     },
     {
@@ -1745,6 +1747,31 @@
       "keys": { "by": "platform", "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer." }
     },
     {
+      "name": "ScheduleAgenda",
+      "label": "Schedule agenda",
+      "slug": "schedule-agenda",
+      "description": "A schedule as a list: the days that have events, each event a row that opens its details, with week headings and an empty today.",
+      "category": "data-display",
+      "client": true,
+      "keys": { "by": "component", "note": "On a focused event, Alt+Up or Alt+Down moves it a day and Delete removes it, unless the agenda is read-only." },
+      "alternatives": [
+        { "name": "EventCalendar", "when": "events belong on a month, week or day grid rather than in a list" }
+      ]
+    },
+    {
+      "name": "ScheduleMonth",
+      "label": "Schedule month",
+      "slug": "schedule-month",
+      "description": "A schedule's month: weeks of days with events as pills and bars, dragged between days, and \u201c+N more\u201d past what a day holds.",
+      "category": "data-display",
+      "client": true,
+      "keys": { "by": "component", "note": "On a focused event, Alt+Left or Alt+Right moves it a day, Alt+Up or Alt+Down a week, and Delete removes it, unless the month is read-only." },
+      "alternatives": [
+        { "name": "EventCalendar", "when": "a month, a week and a day share one read-only calendar with its own toolbar and legend" },
+        { "name": "ScheduleYear", "when": "the whole year shows at once, a dot on each busy day" }
+      ]
+    },
+    {
       "name": "ScheduleToolbar",
       "label": "Schedule toolbar",
       "slug": "schedule-toolbar",
@@ -1766,7 +1793,8 @@
       "client": true,
       "partPatterns": [{ "pattern": "calendar", "part": "months" }],
       "alternatives": [
-        { "name": "DatePicker", "when": "one month is enough, or the reader is choosing a date for a form" }
+        { "name": "DatePicker", "when": "one month is enough, or the reader is choosing a date for a form" },
+        { "name": "ScheduleMonth", "when": "one month shows its events themselves, not just a dot for each busy day" }
       ]
     },
     {

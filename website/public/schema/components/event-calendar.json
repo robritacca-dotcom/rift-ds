@@ -409,6 +409,16 @@
       "name": "DatePicker",
       "when": "the reader picks a date",
       "schemaUrl": "https://rift-ds.com/schema/components/date-picker.json"
+    },
+    {
+      "name": "ScheduleAgenda",
+      "when": "a list of the days ahead and their events reads better than a grid",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-agenda.json"
+    },
+    {
+      "name": "ScheduleMonth",
+      "when": "the reader moves and creates events on a month by dragging",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-month.json"
     }
   ]
 }

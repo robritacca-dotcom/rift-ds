@@ -15,6 +15,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 ## Alternatives
 
 - Use [Date picker](https://rift-ds.com/components/date-picker.md) instead when one month is enough, or the reader is choosing a date for a form.
+- Use [Schedule month](https://rift-ds.com/components/schedule-month.md) instead when one month shows its events themselves, not just a dot for each busy day.
 
 ## ScheduleYear props
 

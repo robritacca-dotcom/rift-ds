@@ -37,6 +37,18 @@
     flex: none;
   }
 
+  /* Nothing in a row shrinks: a control squeezed under its own label (the
+     primary action cut short) is never the answer, folding a step is. */
+  .ds-schedule-toolbar__lead > *,
+  .ds-schedule-toolbar__trail > * {
+    flex-shrink: 0;
+  }
+
+  /* Folded, the title is the one thing that gives way. */
+  .ds-schedule-toolbar--folded .ds-schedule-toolbar__lead > :is(.ds-schedule-toolbar__title, .ds-schedule-toolbar__title-button) {
+    flex-shrink: 1;
+  }
+
   .ds-schedule-toolbar__arrows {
     display: flex;
     align-items: center;
@@ -55,9 +67,11 @@
     letter-spacing: var(--font-heading-3-letter-spacing);
   }
 
-  /* The Dropdown holds its widest view name, so picking one never moves the row. */
+  /* A definite width, wide enough for the widest view name, so picking one
+     never moves the row. The dropdown's own intrinsic width runs far past
+     what it shows, which would fold the bar early. */
   .ds-schedule-toolbar__select {
-    min-inline-size: 9rem;
+    inline-size: 10rem;
   }
 
   /* Folded: bordered icon buttons, spaced as TableToolbar's end cluster;

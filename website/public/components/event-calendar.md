@@ -15,6 +15,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 ## Alternatives
 
 - Use [Date picker](https://rift-ds.com/components/date-picker.md) instead when the reader picks a date.
+- Use [Schedule agenda](https://rift-ds.com/components/schedule-agenda.md) instead when a list of the days ahead and their events reads better than a grid.
+- Use [Schedule month](https://rift-ds.com/components/schedule-month.md) instead when the reader moves and creates events on a month by dragging.
 
 ## EventCalendar props
 

@@ -241,6 +241,25 @@
       "axis": "both"
     },
     {
+      "label": "schedule month page: move an event",
+      "route": "/components/schedule-month",
+      "grip": ".ds-schedule-month [data-event-id=\"review\"]",
+      "axis": "both"
+    },
+    {
+      "label": "schedule month page: stretch an all-day event",
+      "route": "/components/schedule-month",
+      "grip": ".ds-schedule-month [data-drag-root]:has([data-event-id=\"freeze\"]) [data-grip=\"end\"]",
+      "axis": "x"
+    },
+    {
+      "label": "schedule month page: drag across empty days",
+      "route": "/components/schedule-month",
+      "grip": ".ds-schedule-month [data-day-index=\"30\"]",
+      "at": [0.5, 0.85],
+      "axis": "x"
+    },
+    {
       "label": "scheduling bench: move an event",
       "route": "/labs/scheduling",
       "grip": "[data-event-id=\"demo\"]",

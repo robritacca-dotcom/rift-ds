@@ -880,6 +880,18 @@
       "description": "Plots point clusters across two axes to show correlation and distribution."
     },
     {
+      "name": "schedule-agenda",
+      "type": "registry:ui",
+      "title": "Schedule agenda",
+      "description": "A schedule as a list: the days that have events, each event a row that opens its details, with week headings and an empty today."
+    },
+    {
+      "name": "schedule-month",
+      "type": "registry:ui",
+      "title": "Schedule month",
+      "description": "A schedule's month: weeks of days with events as pills and bars, dragged between days, and “+N more” past what a day holds."
+    },
+    {
       "name": "schedule-toolbar",
       "type": "registry:ui",
       "title": "Schedule toolbar",

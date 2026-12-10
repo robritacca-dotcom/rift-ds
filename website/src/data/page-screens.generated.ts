@@ -467,6 +467,12 @@ export const pageScreens: Record<string, PageScreen> = {
   "/components/scatter-chart": {
     "prose": "use client\nGroup A\nGroup B\nScatter chart\nCorrelation across two axes\nEach dataset plots as a coloured point cloud with its own legend entry. Axis labels and summary stats carry the reading.\nClusters\nHeight vs Weight\nSample population clusters\nCorrelation\nPoints"
   },
+  "/components/schedule-agenda": {
+    "prose": "Schedule agenda\nThe days ahead as a list\nSchedule agenda lists the days that have events, each event a row in the order it starts, with all-day events first and a heading at each new week. A row opens its event, and on a focused row Alt with an arrow moves it a day. Narrower than a phone, the rows become cards in each event’s colour.\nA fortnight of events\nuse client\nTeam\nLaunch\nPeople\nStand-up\nSprint planning\nRoom 4\nDesign offsite\nLaunch review\nHold: usability test\nDemo day\nRetro\nvar(--padding-400)"
+  },
+  "/components/schedule-month": {
+    "prose": "Schedule month\nA month of events you can move\nSchedule month draws the weeks of a month with timed events as pills and all-day events as bars across their days. Drag an event to another day, drag the end of a bar to stretch it, or drag across empty days to add an event; Alt with an arrow does the same from the keyboard. A day with more than fits shows how many more, and on a phone every event becomes a coloured chip.\nDrag to move, stretch and create\nuse client\nTeam\nLaunch\nPeople\nStand-up\nSprint planning\nRoom 4\nInterviews\nPartner sync\nDesign offsite\nLaunch review\nHold: usability test\nCode freeze\nDemo day\nRetro\nNew event\nvar(--padding-400)"
+  },
   "/components/schedule-toolbar": {
     "prose": "Schedule toolbar\nThe bar over a schedule\nSchedule toolbar holds Today, the arrows, the range in view, the view picker and the primary action in one line. It folds by its own width, as the table toolbar does: the views become a dropdown first, then the whole bar becomes a row of icon buttons with the title as a button that opens a month. With focus inside the schedule, T goes to today and J and K step forward and back.\nA week at a time\nFolded in a narrow panel\nuse client\nDay\nWeek\nMonth\nYear\nCreate"
   },

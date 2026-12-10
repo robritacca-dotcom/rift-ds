@@ -527,7 +527,7 @@ Nested rectangles sized by value for part-to-whole breakdowns.
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/treemap.md
 
-## Data display (40)
+## Data display (42)
 
 Cards, tables, lists, and badges for presenting structured content.
 
@@ -778,6 +778,22 @@ Hours within one day: a row per person or resource and a bar from each start to 
 - Import: `import { ResourceTimeline } from 'rift-ds';`
 - Rendering: server-renderable (no 'use client')
 - Contract: https://rift-ds.com/components/resource-timeline.md
+
+### Schedule agenda
+
+A schedule as a list: the days that have events, each event a row that opens its details, with week headings and an empty today.
+
+- Import: `import { ScheduleAgenda } from 'rift-ds';`
+- Rendering: client component (declares 'use client')
+- Contract: https://rift-ds.com/components/schedule-agenda.md
+
+### Schedule month
+
+A schedule's month: weeks of days with events as pills and bars, dragged between days, and “+N more” past what a day holds.
+
+- Import: `import { ScheduleMonth } from 'rift-ds';`
+- Rendering: client component (declares 'use client')
+- Contract: https://rift-ds.com/components/schedule-month.md
 
 ### Schedule toolbar
 

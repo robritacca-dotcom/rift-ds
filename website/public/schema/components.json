@@ -2,7 +2,7 @@
   "$schema": "https://rift-ds.com/schema/components-index.schema.json",
   "version": "1.48.0",
   "package": "rift-ds",
-  "count": 201,
+  "count": 203,
   "components": [
     {
       "name": "Accordion",
@@ -1453,6 +1453,26 @@
       "schemaUrl": "https://rift-ds.com/schema/components/scatter-chart.json",
       "docsUrl": "https://rift-ds.com/components/scatter-chart",
       "markdownUrl": "https://rift-ds.com/components/scatter-chart.md"
+    },
+    {
+      "name": "ScheduleAgenda",
+      "label": "Schedule agenda",
+      "slug": "schedule-agenda",
+      "category": "data-display",
+      "kind": "component",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-agenda.json",
+      "docsUrl": "https://rift-ds.com/components/schedule-agenda",
+      "markdownUrl": "https://rift-ds.com/components/schedule-agenda.md"
+    },
+    {
+      "name": "ScheduleMonth",
+      "label": "Schedule month",
+      "slug": "schedule-month",
+      "category": "data-display",
+      "kind": "component",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-month.json",
+      "docsUrl": "https://rift-ds.com/components/schedule-month",
+      "markdownUrl": "https://rift-ds.com/components/schedule-month.md"
     },
     {
       "name": "ScheduleToolbar",

@@ -1,0 +1,349 @@
+/* ============================================
+   SCHEDULE AGENDA
+   A schedule as a list of days and their events
+   ============================================ */
+
+@layer rift.tokens, rift.preset, rift.components;
+
+@layer rift.components {
+
+/* A day is a date column and its rows; a row is one line of time, dot,
+   title and its detail, so every row is the same height with or without a
+   detail line (the title and detail share the line and the detail gives
+   way first). Narrower than a phone, by its own width, the date sits beside
+   full-width cards. */
+.ds-schedule-agenda {
+  --ds-schedule-agenda-line: var(--font-paragraph-sm-line-height);
+  --ds-schedule-agenda-row: calc(var(--ds-schedule-agenda-line) + 2 * var(--padding-200));
+  --ds-schedule-accent: var(--color-status-neutral-border);
+
+  container: ds-schedule-agenda / inline-size;
+  display: flex;
+  flex-direction: column;
+  border: var(--border-025) solid var(--color-divider);
+  border-radius: var(--radius-400);
+  background-color: var(--color-bg-container-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+}
+
+.ds-schedule-agenda--bare {
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+}
+
+/* The accent each event wears, by its colour role. */
+.ds-schedule-agenda [data-color='coral'] { --ds-schedule-accent: var(--color-core-accent-coral); }
+.ds-schedule-agenda [data-color='violet'] { --ds-schedule-accent: var(--color-core-accent-violet); }
+.ds-schedule-agenda [data-color='cobalt'] { --ds-schedule-accent: var(--color-core-accent-cobalt); }
+.ds-schedule-agenda [data-color='amber'] { --ds-schedule-accent: var(--color-core-accent-amber); }
+.ds-schedule-agenda [data-color='gold'] { --ds-schedule-accent: var(--color-core-accent-gold); }
+.ds-schedule-agenda [data-color='mint'] { --ds-schedule-accent: var(--color-core-accent-mint); }
+
+.ds-schedule-agenda__empty {
+  margin: 0;
+  padding: var(--padding-500);
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--ds-schedule-agenda-line);
+  color: var(--color-text-secondary);
+}
+
+.ds-schedule-agenda__day {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--gap-300);
+  padding: var(--padding-200) var(--padding-300);
+}
+
+.ds-schedule-agenda__day + .ds-schedule-agenda__day {
+  border-block-start: var(--border-025) solid var(--color-divider);
+}
+
+.ds-schedule-agenda--bare .ds-schedule-agenda__day {
+  padding-inline: 0;
+}
+
+/* A week's range, before each week after the first: a caption over the
+   rule that would otherwise sit between two days. */
+.ds-schedule-agenda__week {
+  margin: 0;
+  padding: var(--padding-300) var(--padding-300) 0;
+  border-block-start: var(--border-025) solid var(--color-divider);
+  color: var(--color-text-secondary);
+  font-family: var(--font-caption-family);
+  font-size: var(--font-caption-size);
+  line-height: var(--font-caption-line-height);
+  letter-spacing: var(--font-caption-letter-spacing);
+  font-weight: var(--font-caption-weight);
+  text-transform: uppercase;
+}
+
+.ds-schedule-agenda--bare .ds-schedule-agenda__week {
+  padding-inline: 0;
+}
+
+/* Today with nothing in it: one row's height, its text over a line, the
+   whole row a button that creates an event on today. */
+.ds-schedule-agenda__empty-today {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: var(--ds-schedule-agenda-row);
+  margin: 0;
+  padding: var(--padding-200);
+  border: none;
+  border-block-end: var(--border-025) solid var(--color-divider);
+  border-start-start-radius: var(--radius-200);
+  border-start-end-radius: var(--radius-200);
+  background-color: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--ds-schedule-agenda-line);
+  text-align: start;
+  cursor: pointer;
+}
+
+.ds-schedule-agenda__empty-today:hover {
+  background-color: var(--color-calendar-event-bg-hover);
+}
+
+.ds-schedule-agenda__date {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-200);
+  min-inline-size: 0;
+  min-block-size: var(--ds-schedule-agenda-row);
+  margin: 0;
+  padding: 0 var(--padding-100);
+  border: none;
+  border-radius: var(--radius-200);
+  background-color: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-caption-size);
+  line-height: var(--font-caption-line-height);
+  letter-spacing: var(--font-caption-letter-spacing);
+  text-transform: uppercase;
+  text-align: start;
+}
+
+button.ds-schedule-agenda__date {
+  cursor: pointer;
+}
+
+button.ds-schedule-agenda__date:hover {
+  background-color: var(--color-calendar-event-bg-hover);
+}
+
+.ds-schedule-agenda__day-number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-inline-size: var(--control-height-compact);
+  block-size: var(--control-height-compact);
+  padding-inline: var(--padding-100);
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-primary);
+  font-size: var(--font-paragraph-sm-size);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+}
+
+.ds-schedule-agenda__date[aria-current='date'] .ds-schedule-agenda__day-number {
+  background-color: var(--color-bg-page-inverse);
+  color: var(--color-text-on-inverse);
+}
+
+.ds-schedule-agenda__date-text {
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-schedule-agenda__rows {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Two classes: Popover's own inline-flex root would otherwise win and
+   shrink a row to its text. */
+.ds-schedule-agenda .ds-schedule-agenda__popover,
+.ds-schedule-agenda .ds-schedule-agenda__popover > :first-child {
+  display: block;
+}
+
+.ds-schedule-agenda__row {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 10rem auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--gap-300);
+  inline-size: 100%;
+  min-block-size: var(--ds-schedule-agenda-row);
+  margin: 0;
+  padding: var(--padding-200);
+  border: var(--border-025) solid transparent;
+  border-radius: var(--radius-200);
+  background-color: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--ds-schedule-agenda-line);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.ds-schedule-agenda__row:hover,
+.ds-schedule-agenda__row[aria-expanded='true'] {
+  background-color: var(--color-calendar-event-bg-hover);
+}
+
+.ds-schedule-agenda__row:focus-visible,
+.ds-schedule-agenda__date:focus-visible,
+.ds-schedule-agenda__empty-today:focus-visible {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: 1px;
+}
+
+.ds-schedule-agenda__when {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-schedule-agenda__dot {
+  inline-size: var(--padding-200);
+  block-size: var(--padding-200);
+  border-radius: var(--radius-pill);
+  background-color: var(--ds-schedule-accent);
+}
+
+/* A tentative row reads like the others; its dot is a ring, not a fill,
+   and the word beside the title says the rest. */
+.ds-schedule-agenda__row--tentative .ds-schedule-agenda__dot {
+  box-sizing: border-box;
+  border: var(--border-050) solid var(--ds-schedule-accent);
+  background-color: transparent;
+}
+
+.ds-schedule-agenda__what {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gap-200);
+  min-inline-size: 0;
+}
+
+.ds-schedule-agenda__title,
+.ds-schedule-agenda__meta {
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-schedule-agenda__title {
+  flex: 0 1 auto;
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+}
+
+.ds-schedule-agenda__meta {
+  flex: 0 10 auto;
+  color: var(--color-text-secondary);
+}
+
+/* Narrower than a phone: a narrow date column (the weekday over the day's
+   number, the month left out) beside the day's events as full-width cards
+   in their colour, the title first and allowed two lines, the time and the
+   detail under it. */
+@container ds-schedule-agenda (max-width: 600px) {
+  .ds-schedule-agenda__day {
+    grid-template-columns: var(--control-height-default) minmax(0, 1fr);
+    gap: var(--gap-200);
+    padding: var(--padding-300) var(--padding-200);
+  }
+
+  .ds-schedule-agenda__date {
+    flex-direction: column-reverse;
+    justify-content: start;
+    gap: var(--gap-050);
+    padding: 0;
+  }
+
+  .ds-schedule-agenda__date-month {
+    display: none;
+  }
+
+  .ds-schedule-agenda__date-text {
+    overflow: visible;
+  }
+
+  .ds-schedule-agenda__rows {
+    gap: var(--gap-200);
+  }
+
+  .ds-schedule-agenda__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: var(--padding-200) var(--padding-300);
+    border-color: var(--color-calendar-event-border);
+    border-inline-start: calc(2 * var(--border-050)) solid var(--ds-schedule-accent);
+    /* An opaque floor under the event's tint, as every event fill. */
+    background: linear-gradient(var(--color-calendar-event-bg) 0 0) var(--color-bg-container-secondary);
+  }
+
+  .ds-schedule-agenda__row:hover,
+  .ds-schedule-agenda__row[aria-expanded='true'] {
+    background: linear-gradient(var(--color-calendar-event-bg-hover) 0 0) var(--color-bg-container-secondary);
+  }
+
+  .ds-schedule-agenda__row--tentative {
+    border-style: dashed;
+  }
+
+  .ds-schedule-agenda__dot {
+    display: none;
+  }
+
+  /* Title, then the time, then the detail: the title's wrapper steps aside
+     so the three order as one column. */
+  .ds-schedule-agenda__what {
+    display: contents;
+  }
+
+  .ds-schedule-agenda__title {
+    order: 1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
+
+  .ds-schedule-agenda__when {
+    order: 2;
+    white-space: normal;
+    overflow: visible;
+  }
+
+  .ds-schedule-agenda__meta {
+    order: 3;
+    white-space: normal;
+    overflow: visible;
+  }
+}
+
+} /* @layer rift.components */

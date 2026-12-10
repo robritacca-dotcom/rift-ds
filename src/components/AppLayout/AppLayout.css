@@ -75,6 +75,16 @@
   --ds-app-layout-panel: 200px;
 }
 
+/* A panel collapsed to its glyph strip (AppSidebar's panelCollapse="icons")
+   takes the icon rail's width, at either density. */
+.ds-app-layout:has(.ds-app-sidebar__panel--collapsed) {
+  --ds-app-layout-panel: 64px;
+}
+
+.ds-app-layout--compact:has(.ds-app-sidebar__panel--collapsed) {
+  --ds-app-layout-panel: calc(var(--control-height-compact) + var(--padding-300) * 2);
+}
+
 .ds-app-layout--compact:not(.ds-app-layout--expanded):has(.ds-app-sidebar--panel-mode) {
   /* Compact has no labelled rail: panel mode collapses to the icon rail. */
   --ds-app-layout-rail: calc(var(--control-height-compact) + var(--padding-300) * 2);

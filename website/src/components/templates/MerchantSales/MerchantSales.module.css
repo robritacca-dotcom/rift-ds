@@ -244,3 +244,35 @@
 .sentFocus :global(.ds-document-chip) {
   max-width: 100%;
 }
+
+/* The Agent page (the chat-home lab's agentPage): the chat is the page, so
+   the column gives up its padding and the widget fills it, seating its own
+   history rail beside the app rail and drawing its own shell mode. */
+.agentContent {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+/* Home's chat runs edge to edge under the bar: the full-width rule gives
+   the column the shell's gutter (TemplateShell publishes it as
+   --template-content-gutter, and outranks the content class on purpose),
+   so the page bleeds back over that one value. */
+.agentPage {
+  margin-inline: calc(var(--template-content-gutter, 0px) * -1);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.agentPage > :global(.ds-chat-widget) {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+}

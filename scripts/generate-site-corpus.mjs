@@ -1290,6 +1290,8 @@ const EXCLUDED_ROUTES = new Map([
     'the site frame bench\'s sub page: the Button page hosted in SiteLayout, a labs page outside the IA whose prose restates the real Button page'],
   ['/labs/bento',
     'a noindex test page for feature banners that open into an overlay — a surface experiment whose prose restates facts the covered pages already carry'],
+  ['/labs/chat-home',
+    'the agent page lab: the merchant sales screen with the chat as a page of its nav, a labs page outside the IA whose prose is fictional demo data'],
   ['/labs/raceway-chat',
     'the raceway chat lab: a chat-first construction platform over a generated MEP model drawn with xeokit, a noindex surface experiment whose prose is fictional demo data'],
   ['/templates/analytics',

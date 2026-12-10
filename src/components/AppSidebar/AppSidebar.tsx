@@ -78,7 +78,7 @@ export interface AppSidebarItem {
   pixelAvatar?: boolean | string;
   /** Display label (shown when expanded) */
   label: string;
-  /** Click handler — also fires on a link item, so a consumer can route client-side */
+  /** Click handler — also fires on a link item, so a consumer can route client-side, and on a row whose children feed the side panel, after the panel opens */
   onClick?: () => void;
   /** Renders the item as a real link to this URL instead of a button. Ignored when the item has children, whose row is the accordion toggle */
   href?: string;
@@ -241,6 +241,14 @@ type AppSidebarOwnProps = {
   panelOpen?: boolean;
   /** Called when the side panel opens or collapses */
   onPanelOpenChange?: (open: boolean) => void;
+  /**
+   * What the side panel's collapse does: `hide` takes it away, and its
+   * source row brings it back; `icons` keeps it beside the rail as a strip
+   * of its rows that have an icon, at the rail's collapsed width, never labels (SubNavPanel's
+   * `collapsed`), whose expand button, or its source row, opens it again.
+   * @default 'hide'
+   */
+  panelCollapse?: 'hide' | 'icons';
   /** Whether sidebar starts expanded */
   defaultExpanded?: boolean;
   /** Controlled expanded state */
@@ -610,6 +618,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
   defaultPanelOpen = true,
   panelOpen: controlledPanelOpen,
   onPanelOpenChange,
+  panelCollapse = 'hide',
   defaultExpanded = false,
   expanded: controlledExpanded,
   onExpandedChange,
@@ -958,6 +967,11 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
   );
   const panelVisible = Boolean(panelSource) && isPanelOpen;
   const panelId = useId();
+  /* With `panelCollapse="icons"` the panel's collapse narrows it to its
+     glyph strip and it stays open; a new source always opens in full. */
+  const iconPanel = panelCollapse === 'icons';
+  const [panelCollapsed, setPanelCollapsed] = useState(false);
+  const panelNarrow = iconPanel && panelCollapsed && panelVisible;
 
   /* In a narrow host the expanded rail and the side panel together would
      leave the column beside them too little room, so opening the panel
@@ -982,13 +996,15 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
   const selectPanelSource = useCallback(
     (key: string) => {
       if (key === panelSourceKey && isPanelOpen) {
-        setPanelOpen(false);
+        if (iconPanel) setPanelCollapsed((collapsed) => !collapsed);
+        else setPanelOpen(false);
       } else {
         setPanelSourceKey(key);
         setPanelOpen(true);
+        setPanelCollapsed(false);
       }
     },
-    [panelSourceKey, isPanelOpen, setPanelOpen],
+    [panelSourceKey, isPanelOpen, setPanelOpen, iconPanel],
   );
 
   /* Collapsed, the whole rail is an expand target (ThreadPanel's rule): a
@@ -1540,6 +1556,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                       onClick={() => {
                         if (feedsPanel) {
                           selectPanelSource(item.key);
+                          item.onClick?.();
                         } else if (hasChildren) {
                           /* On the collapsed rail the accordion has nowhere
                              to open, so the row expands the rail first. */
@@ -1797,6 +1814,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
           className={[
             `${baseClass}__panel`,
             panelVisible ? `${baseClass}__panel--visible` : '',
+            panelNarrow ? `${baseClass}__panel--collapsed` : '',
             isExpanded ? `${baseClass}__panel--beside-expanded` : '',
             isPanelMode ? `${baseClass}__panel--panel-mode` : '',
             floating ? `${baseClass}__panel--floating` : '',
@@ -1810,7 +1828,9 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
           items={panelSource.items}
           title={panelSource.label}
           activeKey={activeTertiaryKey ?? activeSubKey}
-          onCollapse={() => setPanelOpen(false)}
+          onCollapse={iconPanel ? () => setPanelCollapsed(true) : () => setPanelOpen(false)}
+          collapsed={panelNarrow}
+          onExpand={() => setPanelCollapsed(false)}
           inert={!panelVisible}
           data-ds-shell-size={size === 'compact' ? 'compact' : undefined}
         />

@@ -62,6 +62,15 @@
   --shell-panel: 200px;
 }
 
+/* The side panel collapsed to its glyph strip takes the icon rail's width. */
+.shell:has(:global(.ds-app-sidebar__panel--collapsed)) {
+  --shell-panel: 64px;
+}
+
+.shell[data-template-density="compact"]:has(:global(.ds-app-sidebar__panel--collapsed)) {
+  --shell-panel: calc(var(--control-height-compact) + var(--padding-300) * 2);
+}
+
 /* Before the screen hydrates it cannot know the stored density, so the
    rail and the bar are drawn as placeholders at both sizes and the root
    layout's pre-paint mark (TEMPLATE_COMPACT_ATTR in lib/templateLayout)

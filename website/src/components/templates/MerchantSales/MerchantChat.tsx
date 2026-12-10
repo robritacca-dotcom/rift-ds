@@ -28,6 +28,7 @@ import {
   useTakeoverViewport,
   type ChatTransport,
   type Starter,
+  type ThreadsOptions,
 } from "rift-ds/chat";
 import { ActionCard } from "rift-ds/components/ActionCard/ActionCard";
 import { ActionReadout as ActionReadoutCard } from "rift-ds/components/ActionReadout/ActionReadout";
@@ -264,7 +265,7 @@ const RENDERERS = {
   "action-readout": (data: unknown) => <ReadoutBlock readout={data as ActionReadout} />,
 };
 
-function ChatWithToasts({ bridge, children }: { bridge: BridgeRef; children: React.ReactNode }) {
+function ChatWithToasts({ bridge, threads, children }: { bridge: BridgeRef; threads?: ThreadsOptions; children: React.ReactNode }) {
   const { getFocus } = useChatFocus();
   const { getEdits, getLog, takeConfirmation, takeUndo } = useOrderEdits();
   const { toast, dismiss } = useToast();
@@ -372,25 +373,46 @@ function ChatWithToasts({ bridge, children }: { bridge: BridgeRef; children: Rea
 
   return (
     <ChangesContext.Provider value={changes}>
-      <ChatProvider transport={transport} renderers={RENDERERS} followups={false} feedback={false}>
+      <ChatProvider transport={transport} renderers={RENDERERS} followups={false} feedback={false} threads={threads}>
         {children}
       </ChatProvider>
     </ChangesContext.Provider>
   );
 }
 
-export function MerchantChatProvider({ bridge, children }: { bridge: BridgeRef; children: React.ReactNode }) {
+/** `threads` turns on the chat's history, which only the Agent page's seat shows (see MerchantSales' `agentPage`). */
+export function MerchantChatProvider({ bridge, threads, children }: { bridge: BridgeRef; threads?: ThreadsOptions; children: React.ReactNode }) {
   return (
     <ChatFocusProvider bridge={bridge}>
       <ToastProvider position="bottom-right">
-        <ChatWithToasts bridge={bridge}>{children}</ChatWithToasts>
+        <ChatWithToasts bridge={bridge} threads={threads}>{children}</ChatWithToasts>
       </ToastProvider>
     </ChatFocusProvider>
   );
 }
 
-/** The widget, set as the launcher sets it, for TemplateAssistant to seat. */
-export function MerchantChatWidget({ starters }: { starters: Starter[] }) {
+/**
+ * The widget, set as the launcher sets it, for TemplateAssistant to seat.
+ * `seat="page"` sets it as the Agent page instead: the chat is the page's
+ * content, seated flush with no header (the app bar names the page), no
+ * close, no expand and no new chat of its own. Its
+ * history is not drawn here: the app rail's side panel lists it, as the
+ * Agent row's secondary nav (MerchantSales' `agentPage`).
+ */
+export function MerchantChatWidget({
+  starters,
+  seat = "panel",
+  shaded = false,
+  board,
+}: {
+  starters: Starter[];
+  seat?: "panel" | "page";
+  /** The page seat stands on a shader: the flush shell frosts rather than paints, and the composer wears glass. */
+  shaded?: boolean;
+  /** A dashboard for the welcome, in place of the starters list: the board scrolls as the page under the composer, running past the composer's width. */
+  board?: React.ReactNode;
+}) {
+  const page = seat === "page";
   const { view, starterSeed, open, turns } = useChatWidget();
   const { focus, setFocus, pageView } = useChatFocus();
   const takeover = useTakeoverViewport();
@@ -424,10 +446,20 @@ export function MerchantChatWidget({ starters }: { starters: Starter[] }) {
       }}
       contextClearLabel="Back to the whole page"
       disclaimer="Answers may be wrong. Fictional orders only."
-      fullscreenEnabled={!takeover}
+      fullscreenEnabled={!takeover && !page}
+      closeEnabled={!page}
+      newChatEnabled={!page}
+      headerEnabled={!page}
       placementEnabled={false}
-      compact={takeover || view !== "full"}
+      compact={takeover || (!page && view !== "full")}
       phone={takeover}
+      layout={page ? "flush" : undefined}
+      backdrop={page ? (shaded ? "blur" : "solid") : undefined}
+      composerGlass={page && shaded}
+      showStarters={!board}
+      widgets={board}
+      widgetsLayout={board ? "scroll" : undefined}
+      widgetsWidth={board ? "wide" : undefined}
     />
   );
 }

@@ -438,3 +438,84 @@
 }
 
 } /* @layer rift.components */
+
+/* ============================================
+   COLLAPSED — a strip of icons, never labels
+   (`collapsed`). Only rows with an icon show, each
+   one centred square control the rows' height wide,
+   named by its label and wearing it as a tooltip; a
+   group's heading becomes a hairline above it. The width is the
+   host's (AppSidebar sets the rail's collapsed
+   width), falling back to the glyph's own box.
+   ============================================ */
+.ds-sub-nav-panel--collapsed {
+  width: var(--ds-sub-nav-panel-collapsed-width, calc(var(--control-height-default) + var(--padding-300) * 2));
+  align-items: center;
+}
+
+.ds-sub-nav-panel--collapsed .ds-sub-nav-panel__header {
+  justify-content: center;
+  padding: 0;
+}
+
+.ds-sub-nav-panel--collapsed .ds-sub-nav-panel__header .ds-sub-nav-panel__collapse {
+  margin-inline-end: 0;
+}
+
+.ds-sub-nav-panel--collapsed .ds-sub-nav-panel__body {
+  width: 100%;
+  align-items: center;
+  gap: var(--gap-300);
+}
+
+.ds-sub-nav-panel--collapsed .ds-sub-nav-panel__group {
+  align-items: center;
+  width: 100%;
+}
+
+.ds-sub-nav-panel--collapsed .ds-sub-nav-panel__group + .ds-sub-nav-panel__group {
+  padding-block-start: var(--padding-300);
+  border-block-start: var(--border-025) solid var(--color-bg-container-border);
+}
+
+.ds-sub-nav-panel__glyph {
+  display: grid;
+  place-items: center;
+  width: var(--control-height-default);
+  height: var(--control-height-default);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-icon-primary);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.ds-sub-nav-panel__glyph:hover,
+.ds-sub-nav-panel__glyph--active {
+  background-color: var(--color-action-passive-bg-active);
+}
+
+.ds-sub-nav-panel__glyph:focus-visible {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: -2px;
+}
+
+.ds-sub-nav-panel__glyph .material-symbols-rounded {
+  --icon-size: var(--icon-size-500);
+  color: inherit;
+}
+
+.ds-sub-nav-panel__glyph-mark {
+  display: grid;
+  place-items: center;
+  width: var(--icon-size-500);
+  height: var(--icon-size-500);
+}
+
+.ds-sub-nav-panel--compact .ds-sub-nav-panel__glyph {
+  width: var(--control-height-compact);
+  height: var(--control-height-compact);
+}

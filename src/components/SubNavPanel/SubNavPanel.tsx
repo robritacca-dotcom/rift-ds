@@ -7,6 +7,7 @@ import { useAppShellSize, type AppShellSize } from '../../behaviors/AppShellSize
 import './SubNavPanel.css';
 import { ChosenMark } from '../Dropdown/Dropdown';
 import { mirrorClass } from '../../behaviors/direction';
+import { Tooltip } from '../Tooltip/Tooltip';
 import '../../fonts/material-symbols.css';
 
 /* ============================================
@@ -52,6 +53,19 @@ type SubNavPanelOwnProps = {
   onCollapse?: () => void;
   /** Accessible name of the collapse button. Defaults to "Collapse <title>", or "Collapse panel" when there is no title */
   collapseLabel?: string;
+  /**
+   * Draws the panel as a strip of icons, never labels: only the rows that
+   * have an icon show, each named by its label and wearing it as a tooltip,
+   * with a hairline between groups; a row with no icon, and a group left
+   * with none, is left out. Its width
+   * is the rail's collapsed width beside an AppSidebar (`panelCollapse`
+   * there). Fully controlled: pair it with `onExpand`.
+   */
+  collapsed?: boolean;
+  /** Renders an expand button at the top of the collapsed strip and calls this when it is pressed */
+  onExpand?: () => void;
+  /** Accessible name of the expand button. Defaults to "Expand <title>", or "Expand panel" when there is no title */
+  expandLabel?: string;
   /** Renders a back row above the heading and calls this when it is pressed, for a host that drills into the panel as a screen of its own */
   onBack?: () => void;
   /** Label of the back row */
@@ -114,6 +128,9 @@ export const SubNavPanel = React.forwardRef<HTMLElement, SubNavPanelProps>(
       defaultOpenKeys,
       onCollapse,
       collapseLabel,
+      collapsed = false,
+      onExpand,
+      expandLabel,
       onBack,
       backLabel = 'Back',
       className = '',
@@ -228,6 +245,62 @@ export const SubNavPanel = React.forwardRef<HTMLElement, SubNavPanelProps>(
       );
     };
 
+    /* The collapsed strip: one glyph per row, its label only as a tooltip
+       and its accessible name. A row with children expands the panel and
+       opens them, since its children cannot be listed as glyphs. */
+    const renderGlyph = (item: SubNavPanelItem) => {
+      const children = item.children ?? [];
+      const isActive = item.key === activeKey || children.some((child) => child.key === activeKey);
+      const classes = [`${baseClass}__glyph`, isActive ? `${baseClass}__glyph--active` : '']
+        .filter(Boolean)
+        .join(' ');
+      const mark =
+        typeof item.icon === 'string' ? (
+          <span className={`material-symbols-rounded ${mirrorClass(item.icon)}`} aria-hidden="true">
+            {item.icon}
+          </span>
+        ) : (
+          <span className={`${baseClass}__glyph-mark`} aria-hidden="true">{item.icon}</span>
+        );
+      const press = () => {
+        if (children.length > 0) {
+          setOpenKeys((prev) => new Set(prev).add(item.key));
+          onExpand?.();
+        }
+        item.onClick?.();
+      };
+      const control =
+        item.href && children.length === 0 ? (
+          <Link
+            className={classes}
+            href={item.href}
+            onClick={() => item.onClick?.()}
+            aria-label={item.label}
+            aria-current={isActive ? 'page' : undefined}
+          >
+            {mark}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            className={classes}
+            onClick={press}
+            aria-label={item.label}
+            aria-current={isActive && children.length === 0 ? 'page' : undefined}
+            aria-pressed={item.selected}
+          >
+            {mark}
+          </button>
+        );
+      return (
+        <li key={item.key}>
+          <Tooltip content={item.label} position="end">
+            {control}
+          </Tooltip>
+        </li>
+      );
+    };
+
     const renderItem = (item: SubNavPanelItem) => {
       const children = item.children ?? [];
       if (children.length === 0) {
@@ -295,7 +368,14 @@ export const SubNavPanel = React.forwardRef<HTMLElement, SubNavPanelProps>(
       <nav
         {...rest}
         ref={ref}
-        className={[baseClass, size !== 'default' ? `${baseClass}--${size}` : '', className].filter(Boolean).join(' ')}
+        className={[
+          baseClass,
+          size !== 'default' ? `${baseClass}--${size}` : '',
+          collapsed ? `${baseClass}--collapsed` : '',
+          className,
+        ]
+          .filter(Boolean)
+          .join(' ')}
         aria-label={rest['aria-label'] ?? title ?? 'Section navigation'}
       >
         {onBack && (
@@ -307,7 +387,24 @@ export const SubNavPanel = React.forwardRef<HTMLElement, SubNavPanelProps>(
           </button>
         )}
 
-        {(title || onCollapse) && (
+        {collapsed ? (
+          onExpand && (
+            <div className={`${baseClass}__header`}>
+              <Tooltip content={expandLabel ?? (title ? `Expand ${title}` : 'Expand panel')} position="end">
+                <button
+                  type="button"
+                  className={`${baseClass}__collapse`}
+                  onClick={onExpand}
+                  aria-label={expandLabel ?? (title ? `Expand ${title}` : 'Expand panel')}
+                >
+                  <span className="material-symbols-rounded ds-mirror-rtl" aria-hidden="true">
+                    left_panel_open
+                  </span>
+                </button>
+              </Tooltip>
+            </div>
+          )
+        ) : (title || onCollapse) && (
           <div className={`${baseClass}__header`}>
             {title && <h2 className={`${baseClass}__title`}>{title}</h2>}
             {onCollapse && (
@@ -326,10 +423,10 @@ export const SubNavPanel = React.forwardRef<HTMLElement, SubNavPanelProps>(
         )}
 
         <div ref={bodyRef} className={`${baseClass}__body`}>
-          {groupRuns(items).map((run, i) => (
+          {groupRuns(collapsed ? items.filter((item) => item.icon != null) : items).map((run, i) => (
             <div key={`${run.group ?? ''}-${i}`} className={`${baseClass}__group`}>
-              {run.group && <div className={`${baseClass}__group-label`}>{run.group}</div>}
-              <ul className={`${baseClass}__list`}>{run.items.map(renderItem)}</ul>
+              {run.group && !collapsed && <div className={`${baseClass}__group-label`}>{run.group}</div>}
+              <ul className={`${baseClass}__list`}>{run.items.map(collapsed ? renderGlyph : renderItem)}</ul>
             </div>
           ))}
         </div>

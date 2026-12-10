@@ -45,6 +45,11 @@ import { MOTION_ACTION_DISMISS_MS } from "rift-ds/tokens/motion";
 import { AppFrameTabBar, useAppFrame } from "../AppFrame/AppFrame";
 import TemplateShell from "../TemplateShell/TemplateShell";
 import TemplateToolbar from "../TemplateShell/TemplateToolbar";
+import type { ThreadsOptions } from "rift-ds/chat";
+import { PixelAvatar } from "rift-ds/components/PixelAvatar/PixelAvatar";
+import { SHADER_SCENES, ShaderScene } from "rift-ds/components/ShaderScene/ShaderScene";
+import { SITE_BACKGROUNDS } from "@/lib/shaders/background-storage";
+import shadedStyles from "@/components/StagedShader/ShadedChat.module.css";
 import { ProductMark } from "../ProductMark/ProductMark";
 import { useSampleEntities } from "../sampleEntities";
 import {
@@ -62,6 +67,7 @@ import {
 import { nextView } from "@/lib/order-ledger-view";
 import { COLUMN_KEYS, ledgerRows } from "@/data/order-ledger";
 import OrdersTable from "./OrdersTable";
+import MerchantBoard from "./MerchantBoard";
 
 /* ---------------------------------------------------------------- data */
 
@@ -86,9 +92,9 @@ const NAV_TABS: { key: MerchantTab; label: string; icon: string; home: string; s
             icon: "inventory_2",
             label: "Products",
             children: [
-              { key: "products-catalogue", label: "Catalogue" },
-              { key: "products-inventory", label: "Inventory" },
-              { key: "products-pricing", label: "Pricing" },
+              { key: "products-catalogue", icon: "menu_book", label: "Catalogue" },
+              { key: "products-inventory", icon: "warehouse", label: "Inventory" },
+              { key: "products-pricing", icon: "sell", label: "Pricing" },
             ],
           },
           { key: "customers", icon: "group", label: "Customers" },
@@ -266,19 +272,37 @@ const tableOf = (bridge: React.RefObject<TableBridge | null>) => bridge.current;
 
 /* ---------------------------------------------------------------- page */
 
-export default function MerchantSales() {
+/**
+ * `agentPage` (the chat-home lab's, off on the template) gives Store a
+ * Home page ahead of Sales, and Home is the agent: the chat seated as the page, its history rail
+ * the page's secondary nav beside the app rail, over the `threads` given.
+ * Off the Agent page the same conversation docks as it always does.
+ */
+export type MerchantAgentPage = { threads?: ThreadsOptions };
+
+export default function MerchantSales({ agentPage }: { agentPage?: MerchantAgentPage } = {}) {
   const bridge = useRef<TableBridge | null>(null);
   return (
     <OrderEditsProvider>
-      <MerchantChatProvider bridge={bridge}>
-        <MerchantSalesScreen bridge={bridge} />
+      <MerchantChatProvider bridge={bridge} threads={agentPage?.threads}>
+        <MerchantSalesScreen bridge={bridge} agentPage={Boolean(agentPage)} />
       </MerchantChatProvider>
     </OrderEditsProvider>
   );
 }
 
-function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge | null> }) {
-  const { open, setOpen, toggleOpen, view, panelPhase, returnFocusRef } = useChatWidget();
+function MerchantSalesScreen({ bridge, agentPage = false }: { bridge: React.RefObject<TableBridge | null>; agentPage?: boolean }) {
+  const { open, setOpen, toggleOpen, view, panelPhase, returnFocusRef, turns, live, threads, send } = useChatWidget();
+  /* The Home page's choice of Store page. */
+  const [storePage, setStorePage] = useState<"agent" | "sales">(agentPage ? "agent" : "sales");
+  /* The scene Home's chat stands on, picked from the rail's Appearance
+     section (its Shader row); "none" is the plain floor. */
+  const [shader, setShader] = useState<string>("horizon");
+  const shaderScene = SHADER_SCENES.find((scene) => scene.id === shader);
+  /* The rows are the site's own background menu (its icons, names and
+     descriptions), less the field, which is not a scene. */
+  const shaderRows = SITE_BACKGROUNDS.filter((entry) => entry.scene || entry.off);
+  const shaderNow = shaderRows.find((entry) => (entry.scene ?? "none") === shader);
   const agentState = useChatAgentState();
   useToastsClearOfPanel();
   const onRowSelection = usePageFocus(bridge);
@@ -385,8 +409,81 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
   const [turn, setTurn] = useState<{ n: number; direction: "forward" | "back" } | null>(null);
   const tabDef = NAV_TABS.find((t) => t.key === tab) ?? NAV_TABS[0];
   const tabPage = tab === "store" ? null : TAB_PAGES[tab];
+  const onAgent = agentPage && tab === "store" && storePage === "agent";
+  const hasThread = turns.length > 0 || Boolean(live);
+  /* On the Agent page the chat is the page, so it is open while it shows;
+     leaving it, the dock carries a live thread and stays shut otherwise. */
+  useEffect(() => {
+    if (!agentPage) return;
+    setOpen(onAgent || hasThread);
+    // On a change of page only: after that the dock is the visitor's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onAgent]);
+  /* The Agent row's secondary nav, in the rail's side panel like Products'
+     children: New chat, the projects, then the history's groups. Picking any
+     of them lands on the Agent page. */
+  const agentChildren = useMemo(() => {
+    if (!agentPage) return [];
+    const toAgent = () => setStorePage("agent");
+    return [
+      {
+        key: "chat:new",
+        label: threads.newThreadLabel,
+        icon: "edit_square",
+        onClick: () => {
+          threads.startNew();
+          toAgent();
+        },
+      },
+      ...threads.projects.map((project) => ({
+        key: `project:${project.id}`,
+        label: project.label,
+        icon: project.icon ?? <PixelAvatar name={project.pixelAvatar ?? project.label} size="sm" variant="plain" />,
+        group: "Projects",
+        onClick: () => {
+          threads.selectProject(project.id);
+          toAgent();
+        },
+      })),
+      ...threads.groups.flatMap((group) =>
+        group.threads.map((thread) => ({
+          key: thread.id,
+          label: thread.title,
+          description: thread.description,
+          group: group.label,
+          onClick: () => {
+            threads.select(thread.id);
+            toAgent();
+          },
+        })),
+      ),
+    ];
+  }, [agentPage, threads]);
+  /* Store's nav with the Agent row first and both rows wired. */
+  const navTabs = useMemo(
+    () =>
+      agentPage
+        ? NAV_TABS.map((t) =>
+            t.key !== "store"
+              ? t
+              : {
+                  ...t,
+                  sections: t.sections.map((section) => ({
+                    ...section,
+                    items: [
+                      { key: "agent", icon: "home", label: "Home", onClick: () => setStorePage("agent"), children: agentChildren },
+                      ...section.items.map((item) =>
+                        item.key === "sales" ? { ...item, onClick: () => setStorePage("sales") } : item,
+                      ),
+                    ],
+                  })),
+                },
+          )
+        : NAV_TABS,
+    [agentPage, agentChildren],
+  );
   /* The shown page's trail: its PageHeader's, and the bar's above the page. */
-  const trail = [{ label: "Larkspur", href: "#" }, { label: tabPage ? tabPage.title : "Sales" }];
+  const trail = [{ label: "Larkspur", href: "#" }, { label: tabPage ? tabPage.title : onAgent ? "Home" : "Sales" }];
   const pageTitle = tabPage?.title ?? "Sales";
   const pageMotion = turn
     ? `${turn.n % 2 ? styles.pageInA : styles.pageInB} ${turn.direction === "back" ? styles.pageBack : ""}`
@@ -418,7 +515,7 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
   return (
     <TemplateShell
       sidebar={{
-        tabs: NAV_TABS,
+        tabs: navTabs,
         tab,
         onTabChange: (key, { direction }) => {
           setTab(key as MerchantTab);
@@ -426,14 +523,39 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
         },
         sections: SHARED_SECTIONS,
         profile: { name: "Priya Raman", email: "priya@larkspur.example" },
-        activeKey: tabDef.home,
+        activeKey: tab === "store" && agentPage ? storePage : tabDef.home,
+        activeSubKey: onAgent ? threads.activeThreadId : undefined,
+        panelCollapse: agentPage ? "icons" : undefined,
         logo: <ProductMark />,
         logoText: "Larkspur",
       }}
       entitySwitcher={stores && { ...stores, switcherLabel: "Switch store" }}
-      chatOpen={open && view !== "full"}
+      chatOpen={!onAgent && open && view !== "full"}
+      layout={onAgent ? "flush" : undefined}
+      fill={onAgent ? "viewport" : undefined}
+      width={onAgent ? "full" : undefined}
       frame={{ title: pageTitle, subtitle: "Larkspur · Merchant" }}
-      contentClassName={styles.content}
+      contentClassName={onAgent ? styles.agentContent : styles.content}
+      appearanceItems={
+        agentPage
+          ? [
+              {
+                key: "appearance-shader",
+                label: "Shader",
+                icon: shaderNow?.icon ?? "block",
+                value: shaderNow?.label ?? "None",
+                children: shaderRows.map((entry) => ({
+                  key: `shader-${entry.id}`,
+                  label: entry.label,
+                  description: entry.description,
+                  icon: entry.icon,
+                  selected: (entry.scene ?? "none") === shader,
+                  onClick: () => setShader(entry.scene ?? "none"),
+                })),
+              },
+            ]
+          : undefined
+      }
       breadcrumb={trail}
       tabBar={
         <AppFrameTabBar
@@ -444,7 +566,7 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
         />
       }
       assistant={
-        <TemplateAssistant
+        onAgent ? undefined : <TemplateAssistant
           open={open}
           onClose={() => setOpen(false)}
           title="Larkspur AI"
@@ -454,14 +576,43 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
         />
       }
     >
+          {onAgent && (
+            /* Home stands on the picked scene through the shaded-chat
+               recipe the chat home template uses: the scene on its plate
+               and the frost over it, under the widget, frosting over once a
+               conversation starts. */
+            <div
+              className={`${styles.agentPage} ${shaderScene ? shadedStyles.shaded : ""}`}
+              data-conversing={shaderScene && (turns.length > 0 || live) ? "" : undefined}
+            >
+              {shaderScene && (
+                <div className={shadedStyles.shader} aria-hidden="true">
+                  <div className={shadedStyles.plate}>
+                    <div className={shadedStyles.fill}>
+                      <ShaderScene scene={shaderScene} />
+                    </div>
+                  </div>
+                  <div className={shadedStyles.frost} />
+                </div>
+              )}
+              <MerchantChatWidget starters={CHAT_STARTERS} seat="page" shaded={Boolean(shaderScene)} board={<MerchantBoard kpis={kpis} charts={charts} onAsk={send} />} />
+            </div>
+          )}
+
+          {/* On Home the page is the chat, so the bar keeps its trail and
+              search but drops the AI button; it returns on every other page. */}
           {!appFrame && (
           <TemplateToolbar
             chatState={agentState}
             chatExpanded={open}
-            onChat={(event) => {
-              returnFocusRef.current = event.currentTarget;
-              toggleOpen();
-            }}
+            onChat={
+              onAgent
+                ? undefined
+                : (event) => {
+                    returnFocusRef.current = event.currentTarget;
+                    toggleOpen();
+                  }
+            }
           />
           )}
 
@@ -483,7 +634,7 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
 
           {/* Sales stays mounted under another tab, hidden, so the table, its
               selection and the chat's focus are as they were on the way back. */}
-          <div className={`${styles.page} ${tabPage ? "" : pageMotion}`} hidden={Boolean(tabPage)}>
+          <div className={`${styles.page} ${tabPage ? "" : pageMotion}`} hidden={Boolean(tabPage) || onAgent}>
           {/* --------------------------------------------- page head */}
           {/* In the app frame the frame names the page, so only the actions stay. */}
           {appFrame ? (

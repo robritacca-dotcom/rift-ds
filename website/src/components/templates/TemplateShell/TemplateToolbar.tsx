@@ -75,8 +75,8 @@ export default function TemplateToolbar({
   chatExpanded,
   searchGlass,
 }: {
-  /** Opens the template's chat. */
-  onChat: MouseEventHandler<HTMLButtonElement>;
+  /** Opens the template's chat. Left out, the bar has no AI button, for a page that is the chat itself. */
+  onChat?: MouseEventHandler<HTMLButtonElement>;
   /** What the template's agent is doing, shown on the AI button. */
   chatState?: AgentStatusState;
   /** Whether the template's chat is open. */

@@ -1304,6 +1304,13 @@
   inset-inline-start: var(--ds-app-sidebar-expanded-width);
 }
 
+/* Collapsed to its glyph strip (panelCollapse="icons"): the icon rail's
+   width, and the contained row hands the rest back. */
+.ds-app-sidebar__panel--collapsed {
+  --ds-sub-nav-panel-collapsed-width: var(--ds-app-sidebar-rail-width);
+  --ds-sub-nav-panel-width: var(--ds-app-sidebar-rail-width);
+}
+
 /* Floating: a second card beside the first, one gap along. */
 .ds-app-sidebar__panel--floating {
   top: var(--ds-sidebar-float-inset, 20px);

@@ -140,6 +140,10 @@ export interface ChatWidgetProps {
       itself rather than as a panel over one has nothing to close back to,
       so it turns this off. */
   closeEnabled?: boolean;
+  /** Show the header's new-chat button. A host that offers a new chat of its own, such as a row in its app rail, turns this off. */
+  newChatEnabled?: boolean;
+  /** Show the header row: the chat's name and its controls. A host where the chat is the page and its own frame names it, such as a breadcrumb in an app bar, turns it off; the header's controls leave with it. */
+  headerEnabled?: boolean;
   /** Show the header's Chat position menu (dock right, dock left, floating). Off by default: a host turns it on only when it implements the seats the menu offers, as ChatLauncher does. */
   placementEnabled?: boolean;
   /** Narrow insets for phone-width hosts. */
@@ -412,6 +416,8 @@ export function ChatWidget({
   layout,
   backdrop = 'blur',
   closeEnabled = true,
+  newChatEnabled = true,
+  headerEnabled = true,
   placementEnabled = false,
   compact = false,
   size: sizeProp,
@@ -1023,7 +1029,7 @@ export function ChatWidget({
      New chat. Keyed on the rail having room, not on whether an open artifact
      has borrowed it: the cluster should not gain a button because a panel
      opened. */
-  const showNewChat = !(renderThreads && threadsWide);
+  const showNewChat = newChatEnabled && !(renderThreads && threadsWide);
   const actionCount =
     Number(showNewChat) +
     Number(Boolean(renderAside)) +
@@ -1227,6 +1233,7 @@ export function ChatWidget({
       }}
     >
       <div className="ds-chat-widget__top">
+        {headerEnabled && (
         <ChatHeader
           title={
             <span className="ds-chat-widget__brand">
@@ -1264,6 +1271,7 @@ export function ChatWidget({
             )
           }
         />
+        )}
 
         {tabsNode && <div className="ds-chat-widget__tabs-row">{tabsNode}</div>}
 

@@ -53,7 +53,7 @@
  */
 
 import React from "react";
-import { AppSidebar, type AppSidebarProps } from "rift-ds/components/AppSidebar/AppSidebar";
+import { AppSidebar, type AppSidebarProps, type AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
 import { useDockViewport } from "rift-ds/chat";
 import { AppShellSizeProvider } from "rift-ds/behaviors/AppShellSize";
 import {
@@ -163,6 +163,8 @@ export interface TemplateShellProps {
    * the page header's. Left out, the page header keeps its trail everywhere.
    */
   breadcrumb?: BreadcrumbItem[];
+  /** Rows added at the end of the rail's Appearance section, for a lever only this screen has (the chat-home lab's Shader). */
+  appearanceItems?: AppSidebarSection["items"];
   /** The page content, laid out in the content column. */
   children: React.ReactNode;
 }
@@ -179,6 +181,7 @@ export default function TemplateShell({
   width: widthProp,
   contentClassName,
   breadcrumb,
+  appearanceItems,
   children,
 }: TemplateShellProps) {
   const storedLayout = useTemplateLayout();
@@ -244,7 +247,10 @@ export default function TemplateShell({
     setEntity(id);
     entitySwitcher?.onValueChange?.(id, item);
   };
-  const appearance = useAppearanceRailSection();
+  const baseAppearance = useAppearanceRailSection();
+  const appearance = appearanceItems?.length
+    ? { ...baseAppearance, items: [...baseAppearance.items, ...appearanceItems] }
+    : baseAppearance;
   // The way back to every template: none when the playground stages the
   // screen, which is a preview, not a visit.
   const allTemplates = useAllTemplatesButton();

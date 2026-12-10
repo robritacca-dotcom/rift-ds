@@ -67,7 +67,7 @@
 .toolbar[data-compact] .lead {
   flex: 1 1 auto;
   flex-wrap: nowrap;
-  gap: var(--gap-100);
+  gap: var(--gap-200);
 }
 
 .toolbar[data-compact] .title {
@@ -80,10 +80,11 @@
   letter-spacing: var(--font-title-body-letter-spacing);
 }
 
+/* Bordered icon buttons, spaced as TableToolbar's end cluster. */
 .toolbar[data-compact] .trail {
   flex: none;
   flex-wrap: nowrap;
-  gap: var(--gap-050);
+  gap: var(--gap-200);
 }
 
 /* The month's name as a button: the title's own type, and it truncates

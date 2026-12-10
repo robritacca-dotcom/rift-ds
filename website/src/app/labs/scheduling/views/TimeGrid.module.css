@@ -28,10 +28,11 @@
   /* A host that fills a screen hands the grid its height (--sched-view-block). */
   block-size: var(--sched-view-block, min(80vh, 48rem));
   min-block-size: 24rem;
-  border: var(--border-025) solid var(--color-divider);
-  border-radius: var(--radius-400);
+  /* The frame, which a host can take off (--sched-frame-*: a phone runs the views edge to edge). */
+  border: var(--sched-frame-border, var(--border-025) solid var(--color-divider));
+  border-radius: var(--sched-frame-radius, var(--radius-400));
   overflow: hidden;
-  background: var(--color-bg-container-primary);
+  background: var(--sched-frame-bg, var(--color-bg-container-primary));
   color: var(--color-text-primary);
   font-family: var(--font-family-body);
   user-select: none;
@@ -221,8 +222,9 @@
   display: grid;
   grid-template-columns: repeat(var(--tg-days), minmax(0, 1fr));
   block-size: calc(24 * var(--tg-hour));
-  /* An hour line at the top of every hour, drawn once for all the columns. */
-  background-image: linear-gradient(to bottom, var(--color-divider) var(--border-025), transparent var(--border-025));
+  /* An hour line at the end of every hour, drawn once for all the columns:
+     midnight's line is the header's own rule above, never a second one under it. */
+  background-image: linear-gradient(to top, var(--color-divider) var(--border-025), transparent var(--border-025));
   background-size: 100% var(--tg-hour);
 }
 

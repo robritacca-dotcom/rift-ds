@@ -384,7 +384,10 @@
   display: none;
 }
 
-@container (max-width: 40rem) {
+/* The six segments need the whole row beside the title and Create (about
+   1100px, more for a title that spans two years); below that the row would
+   wrap, so the view becomes a dropdown first. */
+@container (max-width: 76rem) {
   .viewWide {
     display: none;
   }
@@ -404,22 +407,6 @@
   border: var(--border-025) solid var(--color-divider);
   border-radius: var(--radius-400);
   background: var(--color-bg-container-secondary);
-}
-
-/* Create, floating: stuck to the screen's bottom edge while the calendar is
-   in view, laid over the calendar's last row rather than taking a row of
-   its own (the negative margin is its height and the station's gap). */
-.fab {
-  position: sticky;
-  inset-block-end: var(--padding-500);
-  z-index: 3;
-  align-self: flex-end;
-  margin-block-start: calc(-1 * (var(--control-height-default) + var(--gap-500) + var(--padding-300)));
-  margin-inline-end: var(--padding-300);
-}
-
-.fab button {
-  box-shadow: var(--shadow-floating);
 }
 
 /* The sheet's header row: the open event's Edit, Duplicate and Delete,
@@ -598,4 +585,34 @@
      without showing as a box: the station's fill on the bench, the app
      shell's surface when the station fills a screen. */
   background: var(--sched-surface, var(--color-bg-container-primary));
+}
+
+/* ------------------------------------------------------- edge to edge */
+
+/* When the view has the screen to itself (a phone, or an app screen whose
+   calendars sidebar is closed or a drawer), it loses its frame (border,
+   corners, fill) and, in an app that says how far (--sched-bleed, its
+   content inset), runs out to the shell's edges. The text-led views (Year,
+   the stacked month) take that inset back so their words line up with the
+   toolbar; the rest draw their own inset (a day's padding, the hour column). */
+.station[data-fill] .calendarBody:is([data-sidebar="closed"], [data-sidebar="none"]),
+.station[data-fill] .timelineMain {
+  --sched-frame-border: none;
+  --sched-frame-radius: 0;
+  --sched-frame-bg: transparent;
+  --sched-text-inset: var(--sched-bleed, 0px);
+  margin-inline: calc(-1 * var(--sched-bleed, 0px));
+}
+
+.station[data-fill] .stackedMonth {
+  padding-inline: var(--sched-text-inset, 0px);
+}
+
+/* A phone drops the frame on the bench too. */
+@media (max-width: 600px) {
+  .station {
+    --sched-frame-border: none;
+    --sched-frame-radius: 0;
+    --sched-frame-bg: transparent;
+  }
 }

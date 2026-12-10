@@ -8,7 +8,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--gap-400);
-  padding: var(--padding-500) var(--padding-1000);
+  /* How far the station may run its views out past the content's inset,
+     to the shell's edges: the inline padding below. */
+  --sched-bleed: var(--padding-1000);
+  padding: var(--padding-500) var(--sched-bleed);
 }
 
 .main {
@@ -20,6 +23,7 @@
 
 @media (max-width: 600px) {
   .content {
+    --sched-bleed: var(--padding-300);
     padding: var(--padding-300);
   }
 }

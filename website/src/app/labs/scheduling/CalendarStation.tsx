@@ -516,9 +516,8 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
         )}
         {narrow ? (
           <DropdownMenu
-            size="compact"
             align="end"
-            trigger={<IconButton icon="calendar_view_week" label={`View: ${viewLabel}`} variant="tertiary" tone="neutral" size="compact" />}
+            trigger={<IconButton icon="calendar_view_week" label={`View: ${viewLabel}`} variant="secondary" tone="neutral" />}
             items={VIEWS.map(({ value, label }) => ({ label, selected: value === view, onClick: () => setView(value) }))}
           />
         ) : (
@@ -532,8 +531,10 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
           />
         </span>
         )}
-        {/* The main action ends the bar, after the views; a phone has the floating button instead. */}
-        {!narrow && (
+        {/* The main action ends the bar, after the views; a phone folds it to its icon, as TableToolbar does. */}
+        {narrow ? (
+          <IconButton icon="add" label="Create" variant="primary" onClick={create} />
+        ) : (
           <Button variant="primary" size="compact" iconLeft="add" onClick={create}>
             Create
           </Button>
@@ -720,10 +721,6 @@ export function CalendarStation({ schedule, now, format, calendars, feed, fill =
 
       {narrow && (
         <>
-          {/* Create, floating at the screen's bottom edge while the calendar is in view. */}
-          <div className={styles.fab}>
-            <IconButton icon="add" label="Create" variant="primary" onClick={create} />
-          </div>
           <Drawer
             open={sheetEvent !== null}
             onOpenChange={(open) => {

@@ -6,7 +6,10 @@
   /* Months sit a clear step further apart than their days, so each reads as one block. */
   gap: var(--gap-500) var(--gap-1000);
   padding: var(--padding-500);
-  border: var(--border-025) solid var(--color-divider);
-  border-radius: var(--radius-400);
-  background: var(--color-bg-container-primary);
+  /* The frame, which a host can take off (--sched-frame-*: a phone runs the views edge to edge). */
+  border: var(--sched-frame-border, var(--border-025) solid var(--color-divider));
+  border-radius: var(--sched-frame-radius, var(--radius-400));
+  background: var(--sched-frame-bg, var(--color-bg-container-primary));
+  /* Text-led: back inside the screen's edge when the host runs the views to it. */
+  padding-inline: var(--sched-text-inset, 0px);
 }

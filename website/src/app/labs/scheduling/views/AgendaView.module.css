@@ -10,9 +10,10 @@
 
   display: flex;
   flex-direction: column;
-  border: var(--border-025) solid var(--color-divider);
-  border-radius: var(--radius-400);
-  background: var(--color-bg-container-primary);
+  /* The frame, which a host can take off (--sched-frame-*: a phone runs the views edge to edge). */
+  border: var(--sched-frame-border, var(--border-025) solid var(--color-divider));
+  border-radius: var(--sched-frame-radius, var(--radius-400));
+  background: var(--sched-frame-bg, var(--color-bg-container-primary));
   color: var(--color-text-primary);
   font-family: var(--font-family-body);
 }

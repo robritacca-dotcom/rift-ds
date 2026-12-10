@@ -24,10 +24,11 @@
   display: flex;
   flex-direction: column;
   max-block-size: var(--sched-view-block, min(80vh, 44rem));
-  border: var(--border-025) solid var(--color-divider);
-  border-radius: var(--radius-400);
+  /* The frame, which a host can take off (--sched-frame-*: a phone runs the views edge to edge). */
+  border: var(--sched-frame-border, var(--border-025) solid var(--color-divider));
+  border-radius: var(--sched-frame-radius, var(--radius-400));
   overflow: hidden;
-  background: var(--color-bg-container-primary);
+  background: var(--sched-frame-bg, var(--color-bg-container-primary));
   color: var(--color-text-primary);
   font-family: var(--font-family-body);
   user-select: none;

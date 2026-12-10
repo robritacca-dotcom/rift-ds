@@ -74,14 +74,17 @@ export function ScheduleToolbar({
   useShortcut(["j", "n"], () => onStep(1), { scope, description: nextLabel, group: "Calendar" });
   useShortcut(["k", "p"], () => onStep(-1), { scope, description: previousLabel, group: "Calendar" });
 
+  /* Compact (a phone) draws its controls as TableToolbar folds its own:
+     bordered icon buttons at the bar's full height, so the two bars match. */
   const menu = onSidebarOpenChange && (
     <IconButton
-      icon="menu"
+      /* The panel glyph the library toggles a side panel with (AppSidebar, ThreadPanel), never the app's own menu. */
+      icon={sidebarOpen ? "left_panel_close" : "left_panel_open"}
       label={sidebarLabel}
       aria-expanded={sidebarOpen}
-      variant="tertiary"
+      variant={compact ? "secondary" : "tertiary"}
       tone="neutral"
-      size="compact"
+      size={compact ? "default" : "compact"}
       onClick={() => onSidebarOpenChange(!sidebarOpen)}
     />
   );
@@ -96,7 +99,6 @@ export function ScheduleToolbar({
               <Button
                 variant="tertiary"
                 tone="neutral"
-                size="compact"
                 iconRight={titleExpanded ? "arrow_drop_up" : "arrow_drop_down"}
                 aria-expanded={titleExpanded}
                 aria-label={`${title}, ${titlePressLabel}`}
@@ -111,7 +113,7 @@ export function ScheduleToolbar({
           </h2>
         </div>
         <div className={styles.trail}>
-          <IconButton icon="today" label={todayLabel} variant="tertiary" tone="neutral" size="compact" onClick={onToday} />
+          <IconButton icon="today" label={todayLabel} variant="secondary" tone="neutral" onClick={onToday} />
           {children}
         </div>
       </div>

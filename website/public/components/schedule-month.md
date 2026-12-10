@@ -16,6 +16,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 
 - Use [Event calendar](https://rift-ds.com/components/event-calendar.md) instead when a month, a week and a day share one read-only calendar with its own toolbar and legend.
 - Use [Schedule year](https://rift-ds.com/components/schedule-year.md) instead when the whole year shows at once, a dot on each busy day.
+- Use [Schedule time grid](https://rift-ds.com/components/schedule-time-grid.md) instead when the hours of a day or a week matter, with events placed at their times.
 
 ## ScheduleMonth props
 

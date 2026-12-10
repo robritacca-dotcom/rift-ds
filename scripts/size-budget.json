@@ -19,7 +19,7 @@
     "WorldMap": 117000
   },
   "subpaths": {
-    ".": 387500,
+    ".": 393000,
     "./behaviors/LinkProvider": 600,
     "./behaviors/deferComponent": 800,
     "./behaviors/LocaleProvider": 700,

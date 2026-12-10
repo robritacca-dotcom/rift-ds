@@ -296,7 +296,7 @@
     "note": "On a focused event, Alt+Up or Alt+Down moves it a day and Delete removes it, unless the agenda is read-only."
   },
   "size": {
-    "gzip": 6364
+    "gzip": 6366
   },
   "alternatives": [
     {

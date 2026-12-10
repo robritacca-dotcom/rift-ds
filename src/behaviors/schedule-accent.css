@@ -1,0 +1,25 @@
+/* ============================================
+   THE SCHEDULE ACCENT
+   The one home of how an event's colour role
+   becomes its accent in every schedule view: an
+   element carrying data-schedule-color sets
+   --ds-schedule-accent for itself and what it
+   holds, and the view's dot, edge or ring reads
+   that. The roles are SCHEDULE_COLORS in
+   src/schedule/model.ts; ACCENT_TOKEN there names
+   the same tokens for a host that draws its own.
+   ============================================ */
+
+@layer rift.tokens, rift.preset, rift.components;
+
+@layer rift.components {
+
+:where([data-schedule-color]) { --ds-schedule-accent: var(--color-status-neutral-border); }
+:where([data-schedule-color='coral']) { --ds-schedule-accent: var(--color-core-accent-coral); }
+:where([data-schedule-color='violet']) { --ds-schedule-accent: var(--color-core-accent-violet); }
+:where([data-schedule-color='cobalt']) { --ds-schedule-accent: var(--color-core-accent-cobalt); }
+:where([data-schedule-color='amber']) { --ds-schedule-accent: var(--color-core-accent-amber); }
+:where([data-schedule-color='gold']) { --ds-schedule-accent: var(--color-core-accent-gold); }
+:where([data-schedule-color='mint']) { --ds-schedule-accent: var(--color-core-accent-mint); }
+
+} /* @layer rift.components */

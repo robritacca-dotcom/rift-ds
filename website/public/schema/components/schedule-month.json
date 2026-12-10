@@ -308,7 +308,7 @@
     "note": "On a focused event, Alt+Left or Alt+Right moves it a day, Alt+Up or Alt+Down a week, and Delete removes it, unless the month is read-only."
   },
   "size": {
-    "gzip": 9326
+    "gzip": 9329
   },
   "alternatives": [
     {
@@ -320,6 +320,11 @@
       "name": "ScheduleYear",
       "when": "the whole year shows at once, a dot on each busy day",
       "schemaUrl": "https://rift-ds.com/schema/components/schedule-year.json"
+    },
+    {
+      "name": "ScheduleTimeGrid",
+      "when": "the hours of a day or a week matter, with events placed at their times",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-time-grid.json"
     }
   ]
 }

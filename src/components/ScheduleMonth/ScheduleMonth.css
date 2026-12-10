@@ -17,7 +17,6 @@
   --ds-schedule-month-lane: calc(var(--ds-schedule-month-line) + 2 * var(--padding-050) + 2 * var(--border-025));
   --ds-schedule-month-head: var(--control-height-compact);
   --ds-schedule-month-lanes-top: calc(var(--padding-100) + var(--ds-schedule-month-head) + var(--gap-050));
-  --ds-schedule-accent: var(--color-status-neutral-border);
 
   display: flex;
   flex-direction: column;
@@ -38,14 +37,6 @@
   border-radius: 0;
   background-color: transparent;
 }
-
-/* The accent each event wears, by its colour role. */
-.ds-schedule-month [data-color='coral'] { --ds-schedule-accent: var(--color-core-accent-coral); }
-.ds-schedule-month [data-color='violet'] { --ds-schedule-accent: var(--color-core-accent-violet); }
-.ds-schedule-month [data-color='cobalt'] { --ds-schedule-accent: var(--color-core-accent-cobalt); }
-.ds-schedule-month [data-color='amber'] { --ds-schedule-accent: var(--color-core-accent-amber); }
-.ds-schedule-month [data-color='gold'] { --ds-schedule-accent: var(--color-core-accent-gold); }
-.ds-schedule-month [data-color='mint'] { --ds-schedule-accent: var(--color-core-accent-mint); }
 
 .ds-schedule-month__head {
   display: grid;

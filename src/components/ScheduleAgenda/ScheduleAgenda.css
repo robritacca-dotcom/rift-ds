@@ -15,7 +15,6 @@
 .ds-schedule-agenda {
   --ds-schedule-agenda-line: var(--font-paragraph-sm-line-height);
   --ds-schedule-agenda-row: calc(var(--ds-schedule-agenda-line) + 2 * var(--padding-200));
-  --ds-schedule-accent: var(--color-status-neutral-border);
 
   container: ds-schedule-agenda / inline-size;
   display: flex;
@@ -32,14 +31,6 @@
   border-radius: 0;
   background-color: transparent;
 }
-
-/* The accent each event wears, by its colour role. */
-.ds-schedule-agenda [data-color='coral'] { --ds-schedule-accent: var(--color-core-accent-coral); }
-.ds-schedule-agenda [data-color='violet'] { --ds-schedule-accent: var(--color-core-accent-violet); }
-.ds-schedule-agenda [data-color='cobalt'] { --ds-schedule-accent: var(--color-core-accent-cobalt); }
-.ds-schedule-agenda [data-color='amber'] { --ds-schedule-accent: var(--color-core-accent-amber); }
-.ds-schedule-agenda [data-color='gold'] { --ds-schedule-accent: var(--color-core-accent-gold); }
-.ds-schedule-agenda [data-color='mint'] { --ds-schedule-accent: var(--color-core-accent-mint); }
 
 .ds-schedule-agenda__empty {
   margin: 0;

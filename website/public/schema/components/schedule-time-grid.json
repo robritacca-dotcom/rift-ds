@@ -1,0 +1,314 @@
+{
+  "$schema": "https://rift-ds.com/schema/component.schema.json",
+  "version": "1.48.0",
+  "kind": "component",
+  "name": "ScheduleTimeGrid",
+  "label": "Schedule time grid",
+  "slug": "schedule-time-grid",
+  "category": "data-display",
+  "description": "The hours of a day or a week: events side by side where they overlap, an all-day lane, a now line, and drags that move, resize and create.",
+  "client": true,
+  "importPath": "rift-ds/components/ScheduleTimeGrid/ScheduleTimeGrid",
+  "barrel": "main",
+  "docsUrl": "https://rift-ds.com/components/schedule-time-grid",
+  "markdownUrl": "https://rift-ds.com/components/schedule-time-grid.md",
+  "exports": [
+    {
+      "component": "ScheduleTimeGrid",
+      "props": [
+        {
+          "name": "from",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": true,
+          "description": "The first day shown, as `YYYY-MM-DD`."
+        },
+        {
+          "name": "days",
+          "type": "number",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "How many days the grid shows from `from`, one column each: 1 for a day, 7 for a week.",
+          "default": 7
+        },
+        {
+          "name": "events",
+          "type": "ResolvedEvent[]",
+          "typeKind": "array",
+          "required": true,
+          "description": "The events, resolved against their calendars (`resolveEvents` from `rift-ds/schedule`).",
+          "typeRefs": [
+            "ResolvedEvent"
+          ]
+        },
+        {
+          "name": "now",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Now, as `YYYY-MM-DDTHH:mm`, which marks today and draws the now line.\nUnset, the device's clock, read in the browser only: a server render\ndraws neither, and the browser adds them."
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The minutes a drag, a press or a key snaps an event to.",
+          "default": 15
+        },
+        {
+          "name": "defaultMinutes",
+          "type": "number",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "How long an event a plain press on empty time makes, in minutes.",
+          "default": 30
+        },
+        {
+          "name": "scrollToHour",
+          "type": "number",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The hour the hours open scrolled to.",
+          "default": 8
+        },
+        {
+          "name": "fit",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Fills the height its container gives it; otherwise the grid is as tall as the smaller of `48rem` and most of the screen.",
+          "default": false
+        },
+        {
+          "name": "openEventId",
+          "type": "string | null",
+          "typeKind": "other",
+          "required": false,
+          "description": "The event whose details are open, by id, for a host that owns it. Pair it with `onOpenEventIdChange`."
+        },
+        {
+          "name": "defaultOpenEventId",
+          "type": "string | null",
+          "typeKind": "other",
+          "required": false,
+          "description": "The event open first, when the grid owns which one is open.",
+          "default": null
+        },
+        {
+          "name": "onOpenEventIdChange",
+          "type": "((id: string | null) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called with an event's id when the reader opens it, and null when it closes."
+        },
+        {
+          "name": "renderEventPanel",
+          "type": "((event: ResolvedEvent) => ReactNode)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Draws an open event's details in a Popover beside it. Left out, no\npopover opens: the host shows the open event where it likes (a sheet on\na phone, a side panel) from `onOpenEventIdChange`.",
+          "typeRefs": [
+            "ResolvedEvent"
+          ]
+        },
+        {
+          "name": "onEventChange",
+          "type": "((id: string, start: number, end: number, becomes?: ScheduleEventKind) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called with an event's new start and end (stamps) when the reader drags\nit, drags an edge, or moves it with Alt and an arrow; `becomes` is set\nwhen it was dropped across the all-day lane's edge.",
+          "typeRefs": [
+            "ScheduleEventKind",
+            "Stamp"
+          ]
+        },
+        {
+          "name": "onEventCreate",
+          "type": "((start: number, end: number) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called with a new event's start and end when the reader draws it on empty time, or presses there when `onEmptyPress` is unset.",
+          "typeRefs": [
+            "Stamp"
+          ]
+        },
+        {
+          "name": "onEmptyPress",
+          "type": "((start: number, end: number, x: number, y: number) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Takes a plain press on empty time instead of `onEventCreate` (a drag still creates): the slot it would make, and where the pointer went down, for a quick-create panel.",
+          "typeRefs": [
+            "Stamp"
+          ]
+        },
+        {
+          "name": "onEventDelete",
+          "type": "((id: string) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called with an event's id when the reader presses Delete or Backspace on it."
+        },
+        {
+          "name": "onDayPress",
+          "type": "((day: string) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Makes each day's heading a button, called with the day (`YYYY-MM-DD`): a week opens that day."
+        },
+        {
+          "name": "draftEventId",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "An event being created (a quick-create draft): drawn dashed, and no key or drag moves it."
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Shows the schedule without letting it change: no drags, keys or creating. Opening an event still works.",
+          "default": false
+        },
+        {
+          "name": "bare",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Drops the frame (border, fill, radius), for a surface that already draws one.",
+          "default": false
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The BCP 47 locale the grid writes its dates and times in, such as\n`de-DE`. Defaults to the nearest LocaleProvider's, else `en-US`."
+        },
+        {
+          "name": "zoneLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "A short name for the time zone the hours are in (\"ET\"), over the hour gutter.",
+          "default": ""
+        },
+        {
+          "name": "untitledLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "What an event with no title shows.",
+          "default": "(No title)"
+        },
+        {
+          "name": "tentativeLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The word added to a tentative event's accessible name.",
+          "default": "tentative"
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Additional CSS classes",
+          "default": ""
+        }
+      ]
+    }
+  ],
+  "types": {
+    "DayString": {
+      "kind": "type",
+      "definition": "type DayString = string;",
+      "description": "A wall-clock day, `YYYY-MM-DD`."
+    },
+    "Interval": {
+      "kind": "interface",
+      "definition": "interface Interval {\n  start: Stamp;\n  end: Stamp;\n}",
+      "description": "A stretch of time, end exclusive.",
+      "refs": [
+        "Stamp"
+      ]
+    },
+    "ResolvedEvent": {
+      "kind": "interface",
+      "definition": "interface ResolvedEvent extends Interval {\n  event: ScheduleEvent;\n  color: ScheduleColor;\n  /** Runs over a whole day or more: drawn in the all-day lane, not on the hour grid. */\n  spansDays: boolean;\n}",
+      "description": "An event with its interval worked out once, the shape every layout reads.",
+      "refs": [
+        "Interval",
+        "ScheduleColor",
+        "ScheduleEvent"
+      ]
+    },
+    "ScheduleColor": {
+      "kind": "type",
+      "definition": "type ScheduleColor = (typeof SCHEDULE_COLORS)[number];"
+    },
+    "ScheduleEvent": {
+      "kind": "interface",
+      "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n}",
+      "description": "One event. Times are wall-clock strings; `allDay` events give days only.",
+      "refs": [
+        "DayString",
+        "ScheduleColor",
+        "ScheduleGuest",
+        "StampString"
+      ]
+    },
+    "ScheduleEventKind": {
+      "kind": "type",
+      "definition": "type ScheduleEventKind = 'allday' | 'timed';",
+      "description": "What an event dropped across the all-day lane's edge becomes."
+    },
+    "ScheduleGuest": {
+      "kind": "interface",
+      "definition": "interface ScheduleGuest {\n  personId: string;\n  response: ScheduleResponse;\n  /** The person who sent the invitation. */\n  organizer?: boolean;\n}",
+      "refs": [
+        "ScheduleResponse"
+      ]
+    },
+    "ScheduleResponse": {
+      "kind": "type",
+      "definition": "type ScheduleResponse = \"yes\" | \"no\" | \"maybe\" | \"awaiting\";",
+      "description": "A guest's answer to an invitation."
+    },
+    "Stamp": {
+      "kind": "type",
+      "definition": "type Stamp = number;",
+      "description": "Minutes since 1970-01-01T00:00 on the wall clock."
+    },
+    "StampString": {
+      "kind": "type",
+      "definition": "type StampString = string;",
+      "description": "A wall-clock moment, `YYYY-MM-DDTHH:mm`."
+    }
+  },
+  "externalTypes": {
+    "ReactNode": "react"
+  },
+  "keys": {
+    "by": "component",
+    "note": "On a focused event, Alt+Up or Alt+Down moves it a step, Alt+Shift with them changes its end, Alt+Left or Alt+Right moves it a day, and Delete removes it, unless the grid is read-only."
+  },
+  "size": {
+    "gzip": 10021
+  },
+  "alternatives": [
+    {
+      "name": "ScheduleMonth",
+      "when": "the reader needs a whole month at once rather than the hours of a few days",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-month.json"
+    },
+    {
+      "name": "ResourceTimeline",
+      "when": "the rows are people or rooms and time runs across",
+      "schemaUrl": "https://rift-ds.com/schema/components/resource-timeline.json"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import '../../behaviors/schedule-accent.css';
 import './ScheduleMonth.css';
 import { logicalArrowKey } from '../../behaviors/direction';
 import { useLocale } from '../../behaviors/LocaleProvider';
@@ -407,7 +408,7 @@ export function ScheduleMonth({
       <div
         key={id}
         data-drag-root=""
-        data-color={r.color}
+        data-schedule-color={r.color}
         className="ds-schedule-month__slot"
         style={{ gridColumn: `${piece.from + 1} / ${piece.to + 1}`, gridRow: piece.lane + 1 }}
       >

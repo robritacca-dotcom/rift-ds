@@ -18394,6 +18394,202 @@ export const componentApi: readonly ComponentApiEntry[] = [
   },
   {
     "kind": "component",
+    "name": "ScheduleTimeGrid",
+    "label": "Schedule time grid",
+    "slug": "schedule-time-grid",
+    "category": "data-display",
+    "description": "The hours of a day or a week: events side by side where they overlap, an all-day lane, a now line, and drags that move, resize and create.",
+    "client": true,
+    "importPath": "rift-ds/components/ScheduleTimeGrid/ScheduleTimeGrid",
+    "barrel": "main",
+    "exports": [
+      {
+        "component": "ScheduleTimeGrid",
+        "props": [
+          {
+            "name": "from",
+            "type": "string",
+            "required": true,
+            "description": "The first day shown, as `YYYY-MM-DD`."
+          },
+          {
+            "name": "days",
+            "type": "number",
+            "required": false,
+            "description": "How many days the grid shows from `from`, one column each: 1 for a day, 7 for a week.",
+            "defaultValue": "7"
+          },
+          {
+            "name": "events",
+            "type": "ResolvedEvent[]",
+            "required": true,
+            "description": "The events, resolved against their calendars (`resolveEvents` from `rift-ds/schedule`).",
+            "typeRefs": [
+              "ResolvedEvent"
+            ]
+          },
+          {
+            "name": "now",
+            "type": "string",
+            "required": false,
+            "description": "Now, as `YYYY-MM-DDTHH:mm`, which marks today and draws the now line.\nUnset, the device's clock, read in the browser only: a server render\ndraws neither, and the browser adds them."
+          },
+          {
+            "name": "step",
+            "type": "number",
+            "required": false,
+            "description": "The minutes a drag, a press or a key snaps an event to.",
+            "defaultValue": "15"
+          },
+          {
+            "name": "defaultMinutes",
+            "type": "number",
+            "required": false,
+            "description": "How long an event a plain press on empty time makes, in minutes.",
+            "defaultValue": "30"
+          },
+          {
+            "name": "scrollToHour",
+            "type": "number",
+            "required": false,
+            "description": "The hour the hours open scrolled to.",
+            "defaultValue": "8"
+          },
+          {
+            "name": "fit",
+            "type": "boolean",
+            "required": false,
+            "description": "Fills the height its container gives it; otherwise the grid is as tall as the smaller of `48rem` and most of the screen.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "openEventId",
+            "type": "string | null",
+            "required": false,
+            "description": "The event whose details are open, by id, for a host that owns it. Pair it with `onOpenEventIdChange`."
+          },
+          {
+            "name": "defaultOpenEventId",
+            "type": "string | null",
+            "required": false,
+            "description": "The event open first, when the grid owns which one is open.",
+            "defaultValue": "null"
+          },
+          {
+            "name": "onOpenEventIdChange",
+            "type": "((id: string | null) => void)",
+            "required": false,
+            "description": "Called with an event's id when the reader opens it, and null when it closes."
+          },
+          {
+            "name": "renderEventPanel",
+            "type": "((event: ResolvedEvent) => ReactNode)",
+            "required": false,
+            "description": "Draws an open event's details in a Popover beside it. Left out, no\npopover opens: the host shows the open event where it likes (a sheet on\na phone, a side panel) from `onOpenEventIdChange`.",
+            "typeRefs": [
+              "ResolvedEvent"
+            ]
+          },
+          {
+            "name": "onEventChange",
+            "type": "((id: string, start: number, end: number, becomes?: ScheduleEventKind) => void)",
+            "required": false,
+            "description": "Called with an event's new start and end (stamps) when the reader drags\nit, drags an edge, or moves it with Alt and an arrow; `becomes` is set\nwhen it was dropped across the all-day lane's edge.",
+            "typeRefs": [
+              "ScheduleEventKind",
+              "Stamp"
+            ]
+          },
+          {
+            "name": "onEventCreate",
+            "type": "((start: number, end: number) => void)",
+            "required": false,
+            "description": "Called with a new event's start and end when the reader draws it on empty time, or presses there when `onEmptyPress` is unset.",
+            "typeRefs": [
+              "Stamp"
+            ]
+          },
+          {
+            "name": "onEmptyPress",
+            "type": "((start: number, end: number, x: number, y: number) => void)",
+            "required": false,
+            "description": "Takes a plain press on empty time instead of `onEventCreate` (a drag still creates): the slot it would make, and where the pointer went down, for a quick-create panel.",
+            "typeRefs": [
+              "Stamp"
+            ]
+          },
+          {
+            "name": "onEventDelete",
+            "type": "((id: string) => void)",
+            "required": false,
+            "description": "Called with an event's id when the reader presses Delete or Backspace on it."
+          },
+          {
+            "name": "onDayPress",
+            "type": "((day: string) => void)",
+            "required": false,
+            "description": "Makes each day's heading a button, called with the day (`YYYY-MM-DD`): a week opens that day."
+          },
+          {
+            "name": "draftEventId",
+            "type": "string",
+            "required": false,
+            "description": "An event being created (a quick-create draft): drawn dashed, and no key or drag moves it."
+          },
+          {
+            "name": "readOnly",
+            "type": "boolean",
+            "required": false,
+            "description": "Shows the schedule without letting it change: no drags, keys or creating. Opening an event still works.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "bare",
+            "type": "boolean",
+            "required": false,
+            "description": "Drops the frame (border, fill, radius), for a surface that already draws one.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "description": "The BCP 47 locale the grid writes its dates and times in, such as\n`de-DE`. Defaults to the nearest LocaleProvider's, else `en-US`."
+          },
+          {
+            "name": "zoneLabel",
+            "type": "string",
+            "required": false,
+            "description": "A short name for the time zone the hours are in (\"ET\"), over the hour gutter.",
+            "defaultValue": "''"
+          },
+          {
+            "name": "untitledLabel",
+            "type": "string",
+            "required": false,
+            "description": "What an event with no title shows.",
+            "defaultValue": "'(No title)'"
+          },
+          {
+            "name": "tentativeLabel",
+            "type": "string",
+            "required": false,
+            "description": "The word added to a tentative event's accessible name.",
+            "defaultValue": "'tentative'"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "description": "Additional CSS classes",
+            "defaultValue": "''"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "component",
     "name": "ScheduleToolbar",
     "label": "Schedule toolbar",
     "slug": "schedule-toolbar",

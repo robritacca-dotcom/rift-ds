@@ -892,6 +892,12 @@
       "description": "A schedule's month: weeks of days with events as pills and bars, dragged between days, and “+N more” past what a day holds."
     },
     {
+      "name": "schedule-time-grid",
+      "type": "registry:ui",
+      "title": "Schedule time grid",
+      "description": "The hours of a day or a week: events side by side where they overlap, an all-day lane, a now line, and drags that move, resize and create."
+    },
+    {
       "name": "schedule-toolbar",
       "type": "registry:ui",
       "title": "Schedule toolbar",

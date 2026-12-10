@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import '../../behaviors/schedule-accent.css';
 import './ScheduleAgenda.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { weekStartOf, type Weekday } from '../../behaviors/locale';
@@ -257,7 +258,7 @@ export function ScheduleAgenda({
                         className={['ds-schedule-agenda__row', r.event.tentative ? 'ds-schedule-agenda__row--tentative' : '']
                           .filter(Boolean)
                           .join(' ')}
-                        data-color={r.color}
+                        data-schedule-color={r.color}
                         data-event-id={r.event.id}
                         aria-expanded={renderEventPanel ? undefined : isOpen}
                         aria-keyshortcuts={keys}

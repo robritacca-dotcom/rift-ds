@@ -241,6 +241,31 @@
       "axis": "both"
     },
     {
+      "label": "schedule time grid page: move an event",
+      "route": "/components/schedule-time-grid",
+      "grip": ".ds-schedule-time-grid [data-event-id=\"review\"]",
+      "axis": "both"
+    },
+    {
+      "label": "schedule time grid page: resize an event's end",
+      "route": "/components/schedule-time-grid",
+      "grip": ".ds-schedule-time-grid [data-drag-root]:has([data-event-id=\"review\"]) [data-grip=\"end\"]",
+      "axis": "y"
+    },
+    {
+      "label": "schedule time grid page: draw a new event",
+      "route": "/components/schedule-time-grid",
+      "grip": ".ds-schedule-time-grid [data-day-index=\"3\"]",
+      "at": [0.5, 0.6],
+      "axis": "y"
+    },
+    {
+      "label": "schedule time grid page: move an all-day event",
+      "route": "/components/schedule-time-grid",
+      "grip": ".ds-schedule-time-grid [data-event-id=\"offsite\"]",
+      "axis": "x"
+    },
+    {
       "label": "schedule month page: move an event",
       "route": "/components/schedule-month",
       "grip": ".ds-schedule-month [data-event-id=\"review\"]",

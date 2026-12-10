@@ -63,6 +63,7 @@ import { ScheduleToolbar } from "rift-ds/components/ScheduleToolbar/ScheduleTool
 import { resolveEvents } from "rift-ds/schedule";
 import { ScheduleAgenda } from "rift-ds/components/ScheduleAgenda/ScheduleAgenda";
 import { ScheduleMonth } from "rift-ds/components/ScheduleMonth/ScheduleMonth";
+import { ScheduleTimeGrid } from "rift-ds/components/ScheduleTimeGrid/ScheduleTimeGrid";
 import { ScheduleYear } from "rift-ds/components/ScheduleYear/ScheduleYear";
 import { OrgChart } from "rift-ds/components/OrgChart/OrgChart";
 import { FileRow } from "rift-ds/components/Attachment/FileRow";
@@ -1884,6 +1885,30 @@ const previews: Record<string, () => ReactNode> = {
             { id: "a", title: "Stand-up", start: "2026-03-02T09:30", end: "2026-03-02T09:45", calendarId: "t" },
             { id: "b", title: "Offsite", start: "2026-03-03", end: "2026-03-05", allDay: true, calendarId: "l" },
             { id: "c", title: "Review", start: "2026-03-10T14:00", end: "2026-03-10T15:00", calendarId: "l" },
+          ],
+          [
+            { id: "t", label: "Team", color: "cobalt" },
+            { id: "l", label: "Launch", color: "coral" },
+          ],
+        )}
+      />
+    </div>
+  ),
+  "schedule-time-grid": () => (
+    // Three days of a fictional morning, two events side by side where they overlap.
+    <div style={{ width: "240px", height: "220px", overflow: "hidden" }} aria-hidden="true" inert>
+      <ScheduleTimeGrid
+        bare
+        fit
+        from="2026-03-09"
+        days={3}
+        now="2026-03-10T10:20"
+        scrollToHour={9}
+        events={resolveEvents(
+          [
+            { id: "a", title: "Planning", start: "2026-03-09T10:00", end: "2026-03-09T11:30", calendarId: "t" },
+            { id: "b", title: "Pairing", start: "2026-03-09T10:30", end: "2026-03-09T12:00", calendarId: "l" },
+            { id: "c", title: "Review", start: "2026-03-10T09:30", end: "2026-03-10T10:30", calendarId: "l" },
           ],
           [
             { id: "t", label: "Team", color: "cobalt" },

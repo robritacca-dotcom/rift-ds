@@ -1,0 +1,587 @@
+/* ============================================
+   SCHEDULE TIME GRID
+   The hours of a day, a few days or a week
+   ============================================ */
+
+@layer rift.tokens, rift.preset, rift.components;
+
+@layer rift.components {
+
+/* Sizing rules every box follows, so nothing is ever cut through a glyph:
+   - An hour is --ds-schedule-time-grid-hour tall. Every timed event is at
+     least one caption line plus its padding tall, however short the event,
+     so a 15-minute stand-up still reads; it overhangs the slot below.
+   - A box shows whole lines only. A box too short for two lines lays its
+     title and time on one row (a size container query); every line ends in
+     an ellipsis where it runs out of width, never at a box edge.
+   - Neighbours never touch: every box is inset --gap-050 on its end sides,
+     and each column keeps a reserve free at its end, so there is always
+     empty time to press beside a full stack. */
+.ds-schedule-time-grid {
+  --ds-schedule-time-grid-hour: 3rem;
+  --ds-schedule-time-grid-gutter: 4rem;
+  --ds-schedule-time-grid-reserve: var(--padding-300);
+  --ds-schedule-time-grid-line: var(--font-caption-line-height);
+  /* One line, its padding and its border: the least any box is. */
+  --ds-schedule-time-grid-line-box: calc(var(--ds-schedule-time-grid-line) + 2 * var(--padding-050) + 2 * var(--border-025));
+
+  display: flex;
+  flex-direction: column;
+  block-size: min(80vh, 48rem);
+  min-block-size: 24rem;
+  border: var(--border-025) solid var(--color-divider);
+  border-radius: var(--radius-400);
+  overflow: hidden;
+  background-color: var(--color-bg-container-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  user-select: none;
+  -webkit-user-select: none;
+  /* A finger pans the grid; a held finger lifts an event. No double-tap zoom. */
+  touch-action: manipulation;
+}
+
+.ds-schedule-time-grid--fit {
+  block-size: 100%;
+}
+
+.ds-schedule-time-grid--bare {
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+}
+
+/* Header, all-day lane and body share one column template and reserve the
+   same scrollbar gutter, so the days line up through all three. */
+.ds-schedule-time-grid__head,
+.ds-schedule-time-grid__allday-row,
+.ds-schedule-time-grid__body {
+  display: grid;
+  grid-template-columns: var(--ds-schedule-time-grid-gutter) minmax(0, 1fr);
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+
+.ds-schedule-time-grid__head {
+  grid-template-columns: var(--ds-schedule-time-grid-gutter) repeat(var(--ds-schedule-time-grid-days), minmax(0, 1fr));
+  padding-block: var(--padding-200);
+  overflow-y: hidden;
+}
+
+.ds-schedule-time-grid__zone {
+  align-self: end;
+  padding-inline-end: var(--padding-200);
+  text-align: end;
+  font-size: var(--font-caption-size);
+  line-height: var(--ds-schedule-time-grid-line);
+  color: var(--color-text-tertiary);
+}
+
+/* Each day's head is its own container: a column too narrow for "WED" (a
+   week on a phone) gets the one-letter weekday and a compact chip. */
+.ds-schedule-time-grid__day-head {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-050);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-200);
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+button.ds-schedule-time-grid__day-head {
+  cursor: pointer;
+}
+
+button.ds-schedule-time-grid__day-head:hover .ds-schedule-time-grid__day-number {
+  background-color: var(--color-calendar-event-bg-hover);
+}
+
+button.ds-schedule-time-grid__day-head:focus-visible {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: 1px;
+}
+
+.ds-schedule-time-grid__weekday,
+.ds-schedule-time-grid__weekday-narrow {
+  font-family: var(--font-caption-family);
+  font-size: var(--font-caption-size);
+  line-height: var(--ds-schedule-time-grid-line);
+  letter-spacing: var(--font-caption-letter-spacing);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+}
+
+.ds-schedule-time-grid__weekday-narrow {
+  display: none;
+}
+
+.ds-schedule-time-grid__day-number {
+  display: grid;
+  place-items: center;
+  inline-size: var(--control-height-default);
+  block-size: var(--control-height-default);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-heading-3-family);
+  font-size: var(--font-heading-3-size);
+  font-weight: var(--font-heading-3-weight);
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+@container (max-width: 3rem) {
+  .ds-schedule-time-grid__weekday {
+    display: none;
+  }
+
+  .ds-schedule-time-grid__weekday-narrow {
+    display: block;
+  }
+
+  .ds-schedule-time-grid__day-number {
+    inline-size: var(--control-height-compact);
+    block-size: var(--control-height-compact);
+    font-family: var(--font-family-body);
+    font-size: var(--font-paragraph-sm-size);
+    font-weight: var(--font-paragraph-sm-emphasis-weight);
+  }
+}
+
+/* Narrower than the compact chip: the number takes the column's width at
+   caption size rather than running into its neighbour ("101112"). */
+@container (max-width: 2rem) {
+  .ds-schedule-time-grid__day-number {
+    inline-size: 100%;
+    font-size: var(--font-caption-size);
+    letter-spacing: var(--font-caption-letter-spacing);
+  }
+}
+
+/* Today: the inverse chip, never the action colour. */
+.ds-schedule-time-grid__day-head[aria-current='date'] .ds-schedule-time-grid__day-number,
+button.ds-schedule-time-grid__day-head[aria-current='date']:hover .ds-schedule-time-grid__day-number {
+  background-color: var(--color-bg-page-inverse);
+  color: var(--color-text-on-inverse);
+}
+
+.ds-schedule-time-grid__day-head[aria-current='date'] .ds-schedule-time-grid__weekday {
+  color: var(--color-text-primary);
+}
+
+/* ------------------------------------------------------------ All-day */
+
+.ds-schedule-time-grid__allday-row {
+  overflow-y: hidden;
+  border-block-end: var(--border-025) solid var(--color-divider);
+}
+
+.ds-schedule-time-grid__gutter-label {
+  min-block-size: calc(var(--ds-schedule-time-grid-line-box) + 2 * var(--gap-050));
+}
+
+.ds-schedule-time-grid__allday {
+  display: grid;
+  grid-template-columns: repeat(var(--ds-schedule-time-grid-days), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--ds-schedule-time-grid-lanes), var(--ds-schedule-time-grid-line-box));
+  row-gap: var(--gap-050);
+  padding-block: var(--gap-050);
+  min-inline-size: 0;
+}
+
+.ds-schedule-time-grid__allday-slot {
+  min-inline-size: 0;
+  padding-inline-end: var(--gap-050);
+}
+
+/* Where a timed event dragged up onto the lane would land: one day, the lane's full height. */
+.ds-schedule-time-grid__allday-ghost {
+  grid-row: 1 / -1;
+  z-index: 1;
+  box-sizing: border-box;
+  margin-inline-end: var(--gap-050);
+  border: var(--border-050) solid var(--color-text-secondary);
+  border-radius: var(--radius-200);
+  background-color: var(--color-bg-container-secondary);
+  box-shadow: var(--shadow-floating);
+  pointer-events: none;
+}
+
+.ds-schedule-time-grid__allday-ghost[hidden] {
+  display: none;
+}
+
+/* --------------------------------------------------------------- Body */
+
+.ds-schedule-time-grid__body {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* ds-allow(focus): the body takes focus only from script, so Escape reaches a drawing drag; it is never a tab stop. */
+  outline: none;
+}
+
+.ds-schedule-time-grid__gutter {
+  position: relative;
+  block-size: calc(24 * var(--ds-schedule-time-grid-hour));
+}
+
+.ds-schedule-time-grid__hour {
+  position: absolute;
+  inset-inline-end: var(--padding-200);
+  translate: 0 -50%;
+  font-size: var(--font-caption-size);
+  line-height: var(--ds-schedule-time-grid-line);
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* An hour line at the end of every hour, drawn once for all the columns:
+   midnight's is the header's own rule above, never a second one under it. */
+.ds-schedule-time-grid__columns {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--ds-schedule-time-grid-days), minmax(0, 1fr));
+  block-size: calc(24 * var(--ds-schedule-time-grid-hour));
+  background-image: linear-gradient(to top, var(--color-divider) var(--border-025), transparent var(--border-025));
+  background-size: 100% var(--ds-schedule-time-grid-hour);
+}
+
+.ds-schedule-time-grid__column {
+  position: relative;
+  border-inline-start: var(--border-025) solid var(--color-divider);
+}
+
+.ds-schedule-time-grid[data-creates] .ds-schedule-time-grid__column {
+  cursor: cell;
+}
+
+/* The area events are laid out in: the column less its reserve of empty time. */
+.ds-schedule-time-grid__events {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 0 var(--ds-schedule-time-grid-reserve);
+  pointer-events: none;
+}
+
+.ds-schedule-time-grid__slot {
+  position: absolute;
+  box-sizing: border-box;
+  min-block-size: calc(var(--ds-schedule-time-grid-line-box) + var(--gap-050));
+  padding-inline-end: var(--gap-050);
+  padding-block-end: var(--gap-050);
+  pointer-events: auto;
+}
+
+.ds-schedule-time-grid__slot:hover,
+.ds-schedule-time-grid__slot:focus-within {
+  z-index: 1;
+}
+
+/* Two classes: Popover's own inline-flex root would otherwise win and
+   shrink the event to its text. */
+.ds-schedule-time-grid .ds-schedule-time-grid__popover {
+  position: static;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.ds-schedule-time-grid .ds-schedule-time-grid__popover > :first-child {
+  display: block;
+  block-size: 100%;
+}
+
+/* --------------------------------------------------------- Event boxes */
+
+/* An opaque floor under the event's tint: a translucent theme fill would
+   show overlapping events through each other. */
+.ds-schedule-time-grid__event,
+.ds-schedule-time-grid__bar {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: var(--ds-schedule-time-grid-line-box);
+  margin: 0;
+  padding: var(--padding-050) var(--padding-100);
+  overflow: hidden;
+  border: var(--border-025) solid var(--color-calendar-event-border);
+  border-inline-start: calc(2 * var(--border-050)) solid var(--ds-schedule-accent);
+  border-radius: var(--radius-200);
+  background: linear-gradient(var(--color-calendar-event-bg) 0 0) var(--color-bg-container-secondary);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-caption-size);
+  line-height: var(--ds-schedule-time-grid-line);
+  text-align: start;
+  cursor: grab;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.ds-schedule-time-grid__bar {
+  justify-content: center;
+}
+
+.ds-schedule-time-grid--read-only .ds-schedule-time-grid__event,
+.ds-schedule-time-grid--read-only .ds-schedule-time-grid__bar {
+  cursor: pointer;
+}
+
+/* A size container, so the box chooses its layout from its own height. */
+.ds-schedule-time-grid__event {
+  container-type: size;
+}
+
+.ds-schedule-time-grid__event:hover,
+.ds-schedule-time-grid__bar:hover {
+  background: linear-gradient(var(--color-calendar-event-bg-hover) 0 0) var(--color-bg-container-secondary);
+}
+
+.ds-schedule-time-grid__event:focus-visible,
+.ds-schedule-time-grid__bar:focus-visible {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: 1px;
+}
+
+.ds-schedule-time-grid__event[aria-expanded='true'],
+.ds-schedule-time-grid__bar[aria-expanded='true'] {
+  border-color: var(--color-text-secondary);
+  border-inline-start-color: var(--ds-schedule-accent);
+  background: linear-gradient(var(--color-calendar-event-bg-hover) 0 0) var(--color-bg-container-secondary);
+}
+
+.ds-schedule-time-grid__title,
+.ds-schedule-time-grid__time {
+  display: block;
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-schedule-time-grid__title {
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+}
+
+.ds-schedule-time-grid__time {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The box's lines. A container cannot restyle itself, so the layout the
+   queries pick is this wrapper's. */
+.ds-schedule-time-grid__content {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  max-block-size: 100%;
+}
+
+/* Too narrow for its time: the time goes whole ("10 – …" says nothing);
+   6rem holds the longest range at caption size. */
+@container (max-width: 6rem) {
+  .ds-schedule-time-grid__time {
+    display: none;
+  }
+}
+
+/* Too short for two lines: title and time share one row, the time whole
+   or wrapped out of sight, never cut. 2.5rem is two caption lines and the padding. */
+@container (max-height: 2.5rem) {
+  .ds-schedule-time-grid__content {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--gap-100);
+    max-block-size: var(--ds-schedule-time-grid-line);
+    overflow: hidden;
+  }
+
+  .ds-schedule-time-grid__title {
+    flex: 0 1 auto;
+  }
+
+  .ds-schedule-time-grid__time {
+    flex: none;
+  }
+}
+
+/* Tall enough for more: the title may take two lines before its ellipsis. */
+@container (min-height: 4.5rem) {
+  .ds-schedule-time-grid__content .ds-schedule-time-grid__title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
+}
+
+/* Too narrow for a word (a busy hour in a week on a phone): the box is its
+   colour and edge alone, rather than a letter cut in half. */
+@container (max-width: 2rem) {
+  .ds-schedule-time-grid__content {
+    visibility: hidden;
+  }
+}
+
+.ds-schedule-time-grid__event--tentative {
+  border-style: dashed;
+  border-inline-start-style: dashed;
+}
+
+.ds-schedule-time-grid__event--draft {
+  border-style: dashed;
+  border-color: var(--color-text-secondary);
+}
+
+/* -------------------------------------------------------------- Grips */
+
+.ds-schedule-time-grid__grip {
+  position: absolute;
+  inset-inline: var(--padding-100) calc(var(--gap-050) + var(--padding-100));
+  /* Never more than a third of a short box, so its middle still moves it. */
+  max-block-size: 33%;
+  block-size: var(--padding-200);
+  cursor: ns-resize;
+  z-index: 1;
+}
+
+.ds-schedule-time-grid__grip--start {
+  inset-block-start: 0;
+}
+
+.ds-schedule-time-grid__grip--end {
+  inset-block-end: var(--gap-050);
+}
+
+/* The handle shows on hover: a short bar at the edge's middle. */
+.ds-schedule-time-grid__grip::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 50%;
+  inline-size: var(--padding-500);
+  block-size: var(--border-050);
+  translate: calc(-50% * var(--ds-inline-sign, 1)) -50%;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-text-secondary);
+  opacity: 0;
+  transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.ds-schedule-time-grid__slot:hover .ds-schedule-time-grid__grip::after {
+  opacity: 1;
+}
+
+/* --------------------------------------------- Now, hover, drag preview */
+
+.ds-schedule-time-grid__now {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 2;
+  border-block-start: var(--border-050) solid var(--color-bg-page-inverse);
+  pointer-events: none;
+}
+
+.ds-schedule-time-grid__now::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+  inline-size: var(--padding-200);
+  block-size: var(--padding-200);
+  translate: calc(-50% * var(--ds-inline-sign, 1)) -50%;
+  margin-block-start: calc(var(--border-050) / -2);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-bg-page-inverse);
+}
+
+/* Placed per frame from the column under the pointer: its start and width. */
+.ds-schedule-time-grid__hover,
+.ds-schedule-time-grid__ghost {
+  position: absolute;
+  inset-inline-start: var(--ds-schedule-time-grid-x);
+  inline-size: calc(var(--ds-schedule-time-grid-w) - var(--ds-schedule-time-grid-reserve));
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  min-block-size: var(--ds-schedule-time-grid-line-box);
+  padding: var(--padding-050) var(--padding-100);
+  border-radius: var(--radius-200);
+  font-size: var(--font-caption-size);
+  line-height: var(--ds-schedule-time-grid-line);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.ds-schedule-time-grid__hover {
+  border: var(--border-025) dashed var(--color-divider);
+  color: var(--color-text-tertiary);
+}
+
+.ds-schedule-time-grid__ghost {
+  z-index: 3;
+  border: var(--border-050) solid var(--color-text-secondary);
+  background-color: var(--color-bg-container-secondary);
+  color: var(--color-text-primary);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--shadow-floating);
+}
+
+.ds-schedule-time-grid__hover[hidden],
+.ds-schedule-time-grid__ghost[hidden] {
+  display: none;
+}
+
+/* While a drag runs: the source fades, the cursor stays the drag's. */
+.ds-schedule-time-grid [data-drag-source] {
+  opacity: 0.4;
+}
+
+.ds-schedule-time-grid__allday-slot[data-drag-source] {
+  opacity: 0.75;
+  z-index: 1;
+}
+
+.ds-schedule-time-grid[data-dragging='move'],
+.ds-schedule-time-grid[data-dragging='move'] * {
+  cursor: grabbing;
+}
+
+.ds-schedule-time-grid[data-dragging='start'],
+.ds-schedule-time-grid[data-dragging='start'] *,
+.ds-schedule-time-grid[data-dragging='end'],
+.ds-schedule-time-grid[data-dragging='end'] *,
+.ds-schedule-time-grid[data-dragging='create'],
+.ds-schedule-time-grid[data-dragging='create'] * {
+  cursor: ns-resize;
+}
+
+/* A touch press held until it lifts, before it moves: the event rises to
+   say it will follow the finger. Once it moves, the drag's fade takes over. */
+.ds-schedule-time-grid[data-lifted]:not([data-dragging]) [data-drag-source] {
+  opacity: 1;
+}
+
+.ds-schedule-time-grid[data-lifted]:not([data-dragging]) [data-drag-source] [data-event-id] {
+  border-color: var(--color-text-secondary);
+  border-inline-start-color: var(--ds-schedule-accent);
+  background: linear-gradient(var(--color-calendar-event-bg-hover) 0 0) var(--color-bg-container-secondary);
+  box-shadow: var(--shadow-floating);
+}
+
+} /* @layer rift.components */

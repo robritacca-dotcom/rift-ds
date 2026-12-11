@@ -150,6 +150,9 @@
     },
     "/labs/scheduling/app": {
       "css": 156500
+    },
+    "/templates/workspace": {
+      "css": 168000
     }
   },
   "images": {

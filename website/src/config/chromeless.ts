@@ -40,6 +40,7 @@ export const CHROMELESS_ROUTES = new Set([
   "/templates/chat-home",
   "/templates/mobile-dashboard",
   "/templates/team-calendar",
+  "/templates/workspace",
   "/templates/household-accounts",
   "/templates/roadmap-planner",
   "/templates/merchant-sales",

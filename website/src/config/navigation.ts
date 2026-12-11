@@ -477,6 +477,11 @@ export const docsSidebarLinks: NavLink[] = [
 export const templatesSidebarLinks: NavLink[] = [
   { href: "/templates", label: "Contents" },
   {
+    href: "/templates/workspace",
+    label: "Workspace",
+    description: "A team's calendar in every view, with the people timeline and the calendars to show beside it",
+  },
+  {
     href: "/templates/merchant-sales",
     label: "Merchant sales",
     description: "A merchant's year, month and orders, with a live assistant that follows what you pick and proposes changes you confirm",

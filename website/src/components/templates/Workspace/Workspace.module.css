@@ -1,0 +1,130 @@
+/* Templates: the Tally workspace. Every colour, space, radius and type style
+   is a semantic token; the only raw values are structural sizes (the
+   calendar pane's width, the content width), which pages own everywhere
+   else on the site. The shell is TemplateShell's; the page is two panes,
+   the calendar pane beside the Scheduler's stage. */
+
+.content {
+  /* A calendar is a wide tool, so its contained width is the shell's wide
+     step rather than the default 1440px. */
+  --ds-shell-contained-width: 1680px;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-400);
+  padding: var(--padding-500);
+}
+
+/* The pane keeps a reading width; the stage takes the rest. Both stretch to
+   the shell's height, so the screen reads as one instrument. Closed, the
+   pane's column folds away and the stage takes the whole row. */
+.board {
+  flex: 1;
+  min-block-size: 0;
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: var(--gap-400);
+}
+
+.board[data-pane="closed"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.board[data-pane="closed"] .pane {
+  display: none;
+}
+
+.pane {
+  min-block-size: 0;
+  overflow-y: auto;
+}
+
+.stage {
+  min-inline-size: 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ------------------------------------------------------ calendar pane */
+
+/* The small month over the calendars in groups: --gap-500 between the
+   parts, --gap-100 between a group's rows, each row a compact control tall. */
+.calendars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+  min-inline-size: 0;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-100);
+  min-inline-size: 0;
+}
+
+.groupTitle {
+  margin: 0;
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--font-paragraph-sm-line-height);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  color: var(--color-text-primary);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-100);
+}
+
+/* The calendar's colour sits beside its checkbox rather than on it: a
+   checked control wears the action colour, and the calendar's accent is a
+   mark, not a state. */
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--gap-200);
+  min-block-size: var(--control-height-compact);
+}
+
+.check {
+  min-inline-size: 0;
+}
+
+/* The checkbox's label truncates; the library's label class is the one it names. */
+.check :global(.ds-checkbox__label) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.swatch {
+  inline-size: var(--padding-300);
+  block-size: var(--padding-300);
+  border-radius: var(--radius-100);
+  background: var(--workspace-accent);
+}
+
+/* ---------------------------------------------------------- responsive */
+
+/* Below the template's compact step the pane is a drawer (Workspace.tsx),
+   so the board is the stage alone. */
+@media (max-width: 1080px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .content {
+    padding: var(--padding-300);
+  }
+}

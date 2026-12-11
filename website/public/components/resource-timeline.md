@@ -1,6 +1,8 @@
 # Resource timeline
 
-Hours within one day: a row per person or resource and a bar from each start to its end, on an axis of hours.
+**Deprecated.** Use `ScheduleTimeline` instead, or `Scheduler` with its `timeline` view: rows of people over several days, with working hours, drags and a find-a-time row.
+
+A legacy one-day row of bars per person or resource, superseded by the schedule timeline and kept working for existing consumers.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 

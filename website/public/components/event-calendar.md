@@ -1,6 +1,8 @@
 # Event calendar
 
-A month, a week or a day of events: pills on their days, overflow counts in the month, a legend that can filter, and a panel for the chosen day.
+**Deprecated.** Use `Scheduler` instead: `readOnly`, `views` and `legend` give it a read-only month, week or day, and ScheduleMonth is its month on its own.
+
+A legacy month, week or day of event pills, superseded by the Scheduler and kept working for existing consumers.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 

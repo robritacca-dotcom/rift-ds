@@ -89,6 +89,8 @@ const minutesOf = (time: string): number | null => {
  * bookings, a team's meetings, a machine's runs. Each bar is named with its row and its times,
  * and its label sits on the calendar's event fill, so it reads in every
  * theme whatever the accent. Server-renderable.
+ *
+ * @deprecated Use `ScheduleTimeline` instead, or `Scheduler` with its `timeline` view: rows of people over several days, with working hours, drags and a find-a-time row.
  */
 export function ResourceTimeline({
   rows,

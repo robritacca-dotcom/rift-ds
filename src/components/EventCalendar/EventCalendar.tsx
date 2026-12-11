@@ -342,6 +342,8 @@ export interface EventCalendarProps
  * The calendar owns no event data semantics — it places what it is given.
  * Filtering, fetching, and what clicking an event means stay with the
  * consumer.
+ *
+ * @deprecated Use `Scheduler` instead: `readOnly`, `views` and `legend` give it a read-only month, week or day, and ScheduleMonth is its month on its own.
  */
 export const EventCalendar = React.forwardRef<HTMLDivElement, EventCalendarProps>(
   (

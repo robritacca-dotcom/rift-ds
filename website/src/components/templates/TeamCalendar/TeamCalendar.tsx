@@ -4,9 +4,10 @@
  * The team calendar template: the planning screen for Cadence, a fictional
  * team planner, built from the design system alone. The shell is the
  * family's (TemplateShell's switchable rail and surface, slim top bar, docked mock
- * assistant); the page is a two-pane spread. The EventCalendar holds the
- * stage, and a rail beside it carries the sprint's to-dos and the selected
- * day's schedule — clicking a day or an event pill on the grid moves the
+ * assistant); the page is a two-pane spread. The Scheduler holds the stage
+ * (a month, a week or the agenda, with events that move, open and edit),
+ * and a rail beside it carries the sprint's to-dos and the chosen day's
+ * schedule: pressing a day or opening an event on the calendar moves the
  * rail's day view, so the two panes stay one screen rather than two widgets.
  * Every colour, radius, space, and type style is a semantic token; every
  * control is a library component.
@@ -20,15 +21,18 @@
 
 import React from "react";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
-import { Button } from "rift-ds/components/Button/Button";
 import { Checklist } from "rift-ds/components/Checklist/Checklist";
 import { Divider } from "rift-ds/components/Divider/Divider";
-import {
-  EventCalendar,
-  type EventCalendarColor,
-  type EventCalendarEvent,
-} from "rift-ds/components/EventCalendar/EventCalendar";
 import { Panel } from "rift-ds/components/Panel/Panel";
+import { Scheduler } from "rift-ds/components/Scheduler/Scheduler";
+import {
+  formatStamp,
+  resolveEvents,
+  type ScheduleCalendar,
+  type ScheduleColor,
+  type ScheduleEvent,
+  type Stamp,
+} from "rift-ds/schedule";
 import TemplateAssistant from "../TemplateAssistant/TemplateAssistant";
 import styles from "./TeamCalendar.module.css";
 import { AppFrameTabBar, useAppFrame } from "../AppFrame/AppFrame";
@@ -76,32 +80,58 @@ const NAV_SECTIONS: AppSidebarSection[] = [
   },
 ];
 
-/* The month is pinned so the grid, the canned answers, and the prerendered
-   HTML all describe the same September. */
-const MONTH = "2026-09";
+/* Now is pinned, mid-September, so the grid, the canned answers, and the
+   prerendered HTML all describe the same month. */
+const NOW = "2026-09-15T10:00";
+const FIRST_DAY = "2026-09-15";
 
-const EVENTS: EventCalendarEvent[] = [
-  { id: "e1", date: "2026-09-01", title: "Sprint planning", start: "10:00", color: "cobalt" },
-  { id: "e2", date: "2026-09-03", title: "Design review", start: "14:00", color: "violet" },
-  { id: "e3", date: "2026-09-04", title: "Team lunch", start: "12:30", color: "amber" },
-  { id: "e4", date: "2026-09-07", title: "Release 1.4", color: "gold" },
-  { id: "e5", date: "2026-09-08", title: "Stand-up", start: "09:30", color: "cobalt" },
-  { id: "e6", date: "2026-09-09", title: "User interviews", start: "11:00", color: "violet" },
-  { id: "e7", date: "2026-09-10", title: "1:1 with Sam", start: "15:30", color: "cobalt" },
-  { id: "e8", date: "2026-09-11", title: "Yoga", start: "07:30", color: "mint" },
-  { id: "e9", date: "2026-09-14", title: "Sprint planning", start: "10:00", color: "cobalt" },
-  { id: "e10", date: "2026-09-15", title: "Roadmap review", start: "13:00", color: "violet" },
-  { id: "e11", date: "2026-09-15", title: "Portfolio crit", start: "15:00", color: "violet" },
-  { id: "e12", date: "2026-09-17", title: "Copy review", start: "11:00", color: "coral" },
-  { id: "e13", date: "2026-09-18", title: "Demo day", start: "16:00", color: "amber" },
-  { id: "e14", date: "2026-09-21", title: "Offsite", color: "gold" },
-  { id: "e15", date: "2026-09-22", title: "Offsite", color: "gold" },
-  { id: "e16", date: "2026-09-23", title: "Stand-up", start: "09:30", color: "cobalt" },
-  { id: "e17", date: "2026-09-24", title: "Retro", start: "15:00", color: "cobalt" },
-  { id: "e18", date: "2026-09-25", title: "Game night", start: "19:00", color: "amber" },
-  { id: "e19", date: "2026-09-28", title: "Sprint planning", start: "10:00", color: "cobalt" },
-  { id: "e20", date: "2026-09-29", title: "Beta cut-off", color: "coral" },
-  { id: "e21", date: "2026-09-30", title: "Monthly report due", start: "17:00", color: "coral" },
+/* One calendar per kind of event, which gives each its colour. */
+const CALENDARS: ScheduleCalendar[] = [
+  { id: "rituals", label: "Sprint rituals", color: "cobalt" },
+  { id: "design", label: "Design", color: "violet" },
+  { id: "social", label: "Social", color: "amber" },
+  { id: "milestones", label: "Milestones", color: "gold" },
+  { id: "deadlines", label: "Deadlines", color: "coral" },
+  { id: "wellbeing", label: "Wellbeing", color: "mint" },
+];
+
+const timed = (id: string, day: string, title: string, from: string, to: string, calendarId: string): ScheduleEvent => ({
+  id,
+  title,
+  start: `${day}T${from}`,
+  end: `${day}T${to}`,
+  calendarId,
+});
+const allDay = (id: string, from: string, to: string, title: string, calendarId: string): ScheduleEvent => ({
+  id,
+  title,
+  start: from,
+  end: to,
+  allDay: true,
+  calendarId,
+});
+
+const EVENTS: ScheduleEvent[] = [
+  timed("e1", "2026-09-01", "Sprint planning", "10:00", "11:00", "rituals"),
+  timed("e2", "2026-09-03", "Design review", "14:00", "15:00", "design"),
+  timed("e3", "2026-09-04", "Team lunch", "12:30", "13:30", "social"),
+  allDay("e4", "2026-09-07", "2026-09-07", "Release 1.4", "milestones"),
+  timed("e5", "2026-09-08", "Stand-up", "09:30", "09:45", "rituals"),
+  timed("e6", "2026-09-09", "User interviews", "11:00", "12:30", "design"),
+  timed("e7", "2026-09-10", "1:1 with Sam", "15:30", "16:00", "rituals"),
+  timed("e8", "2026-09-11", "Yoga", "07:30", "08:30", "wellbeing"),
+  timed("e9", "2026-09-14", "Sprint planning", "10:00", "11:00", "rituals"),
+  timed("e10", "2026-09-15", "Roadmap review", "13:00", "14:30", "design"),
+  timed("e11", "2026-09-15", "Portfolio crit", "15:00", "16:00", "design"),
+  timed("e12", "2026-09-17", "Copy review", "11:00", "12:00", "deadlines"),
+  timed("e13", "2026-09-18", "Demo day", "16:00", "17:30", "social"),
+  allDay("e14", "2026-09-21", "2026-09-22", "Offsite", "milestones"),
+  timed("e16", "2026-09-23", "Stand-up", "09:30", "09:45", "rituals"),
+  timed("e17", "2026-09-24", "Retro", "15:00", "16:00", "rituals"),
+  timed("e18", "2026-09-25", "Game night", "19:00", "21:00", "social"),
+  timed("e19", "2026-09-28", "Sprint planning", "10:00", "11:00", "rituals"),
+  allDay("e20", "2026-09-29", "2026-09-29", "Beta cut-off", "deadlines"),
+  timed("e21", "2026-09-30", "Monthly report due", "17:00", "17:30", "deadlines"),
 ];
 
 type Todo = { id: string; label: string };
@@ -132,7 +162,7 @@ const INITIAL_DONE: Record<string, boolean> = { t2: true, t7: true };
 
 /* The rail's schedule dots reuse the calendar pills' accent roles, mapped to
    module classes so the colour stays a token. */
-const DOT_CLASS: Record<EventCalendarColor, string> = {
+const DOT_CLASS: Record<ScheduleColor, string> = {
   neutral: styles.dotNeutral,
   coral: styles.dotCoral,
   violet: styles.dotViolet,
@@ -150,7 +180,7 @@ const CHAT_SUGGESTIONS = [
 
 const CHAT_REPLIES: Record<string, string> = {
   week: "The week of the 14th holds sprint planning on Monday at 10:00, the roadmap review and portfolio crit back to back on Tuesday, a copy review on Thursday, and demo day on Friday at 16:00. Wednesday is clear. Five of the seven to-dos are still open; the offsite agenda is the oldest.",
-  offsite: "The offsite takes the 21st and 22nd, both held as all-day blocks with nothing booked around them. The agenda still needs sending: it sits at the top of this week's to-dos.",
+  offsite: "The offsite takes the 21st and 22nd, held as one all-day block with nothing booked around it. The agenda still needs sending: it sits at the top of this week's to-dos.",
   month: `September carries ${EVENTS.length} events. The sprint rituals anchor it: planning on the 1st, 14th and 28th, the retro on the 24th, and a stand-up either side of the offsite, which takes the 21st and 22nd. The month closes hard: beta cut-off on the 29th, and the monthly report due on the 30th.`,
 };
 
@@ -198,14 +228,11 @@ function dayParts(date: string): {
   };
 }
 
-/** The day's events in the calendar's own order: untimed first, then by time. */
-function eventsOn(date: string): EventCalendarEvent[] {
-  return EVENTS.filter((e) => e.date === date).sort((a, b) => {
-    if (!a.start && !b.start) return 0;
-    if (!a.start) return -1;
-    if (!b.start) return 1;
-    return a.start < b.start ? -1 : a.start > b.start ? 1 : 0;
-  });
+/** The events on a day, all-day ones first, then by time. */
+function eventsOn(events: ScheduleEvent[], date: string) {
+  return resolveEvents(events, CALENDARS)
+    .filter((r) => r.event.start.slice(0, 10) <= date && (r.event.allDay ? r.event.end : r.event.end.slice(0, 10)) >= date)
+    .sort((a, b) => Number(b.spansDays) - Number(a.spansDays) || a.start - b.start);
 }
 
 /** "13:00" → "1:00 PM", formatted by hand like the day parts above. */
@@ -221,10 +248,22 @@ export default function TeamCalendar() {
   /* The templates carousel's Mobile mode: previewed as a phone app. */
   const appFrame = useAppFrame();
   const [done, setDone] = React.useState<Record<string, boolean>>(INITIAL_DONE);
-  const [selectedDay, setSelectedDay] = React.useState("2026-09-15");
+  const [events, setEvents] = React.useState(EVENTS);
+  const [selectedDay, setSelectedDay] = React.useState(FIRST_DAY);
+  const nextId = React.useRef(EVENTS.length);
 
   const doneCount = Object.values(done).filter(Boolean).length;
-  const dayEvents = eventsOn(selectedDay);
+  const dayEvents = eventsOn(events, selectedDay);
+  const retime = (id: string, start: Stamp, end: Stamp, becomes?: "allday" | "timed") =>
+    setEvents((all) =>
+      all.map((e) => {
+        if (e.id !== id) return e;
+        const whole = becomes ? becomes === "allday" : e.allDay;
+        return whole
+          ? { ...e, allDay: true, start: formatStamp(start).slice(0, 10), end: formatStamp(end - 1).slice(0, 10) }
+          : { ...e, allDay: undefined, start: formatStamp(start), end: formatStamp(end) };
+      }),
+    );
   const day = dayParts(selectedDay);
 
   return (
@@ -316,19 +355,17 @@ export default function TeamCalendar() {
                 </h2>
                 {dayEvents.length > 0 ? (
                   <ul className={styles.schedule}>
-                    {dayEvents.map((event) => (
+                    {dayEvents.map(({ event, color, spansDays }) => (
                       <li key={event.id} className={styles.scheduleRow}>
                         <span
-                          className={`${styles.scheduleDot} ${
-                            DOT_CLASS[event.color ?? "neutral"]
-                          }`}
+                          className={`${styles.scheduleDot} ${DOT_CLASS[color]}`}
                           aria-hidden="true"
                         />
                         <span className={styles.scheduleTitle}>
                           {event.title}
                         </span>
                         <span className={styles.scheduleTime}>
-                          {event.start ? clockTime(event.start) : "All day"}
+                          {spansDays ? "All day" : clockTime(event.start.slice(11, 16))}
                         </span>
                       </li>
                     ))}
@@ -342,23 +379,33 @@ export default function TeamCalendar() {
             </Panel>
 
             {/* --------------------------------------------- the calendar */}
-            <section className={styles.calendar} aria-label="Month calendar">
-              <EventCalendar
-                events={EVENTS}
-                defaultMonth={MONTH}
-                selectedDate={selectedDay}
-                onDateClick={setSelectedDay}
-                onEventClick={(event) => setSelectedDay(event.date)}
-                actions={
-                  <Button
-                    variant="primary"
-                    size="compact"
-                    label="New event"
-                    iconLeft="add"
-                  />
+            <Panel className={styles.calendar} aria-label="Calendar">
+              <Scheduler
+                fit
+                bare
+                titleAs="h2"
+                events={events}
+                calendars={CALENDARS}
+                now={NOW}
+                views={["month", "week", "agenda"]}
+                defaultView="month"
+                date={selectedDay}
+                onDateChange={setSelectedDay}
+                onOpenEventIdChange={(id) => {
+                  const opened = id ? events.find((e) => e.id === id) : undefined;
+                  if (opened) setSelectedDay(opened.start.slice(0, 10));
+                }}
+                createLabel="New event"
+                onEventChange={retime}
+                onEventCreate={(fields) =>
+                  setEvents((all) => [...all, { id: `new-${++nextId.current}`, ...fields }])
                 }
+                onEventUpdate={(id, changes) =>
+                  setEvents((all) => all.map((e) => (e.id === id ? { ...e, ...changes } : e)))
+                }
+                onEventDelete={(id) => setEvents((all) => all.filter((e) => e.id !== id))}
               />
-            </section>
+            </Panel>
           </div>
     </TemplateShell>
   );

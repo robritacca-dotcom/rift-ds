@@ -6,15 +6,17 @@
   "label": "Resource timeline",
   "slug": "resource-timeline",
   "category": "data-display",
-  "description": "Hours within one day: a row per person or resource and a bar from each start to its end, on an axis of hours.",
+  "description": "A legacy one-day row of bars per person or resource, superseded by the schedule timeline and kept working for existing consumers.",
   "client": false,
   "importPath": "rift-ds/components/ResourceTimeline/ResourceTimeline",
   "barrel": "main",
   "docsUrl": "https://rift-ds.com/components/resource-timeline",
   "markdownUrl": "https://rift-ds.com/components/resource-timeline.md",
+  "deprecated": "Use `ScheduleTimeline` instead, or `Scheduler` with its `timeline` view: rows of people over several days, with working hours, drags and a find-a-time row.",
   "exports": [
     {
       "component": "ResourceTimeline",
+      "deprecated": "Use `ScheduleTimeline` instead, or `Scheduler` with its `timeline` view: rows of people over several days, with working hours, drags and a find-a-time row.",
       "props": [
         {
           "name": "rows",

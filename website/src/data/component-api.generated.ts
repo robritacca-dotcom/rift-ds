@@ -10491,10 +10491,11 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "Event calendar",
     "slug": "event-calendar",
     "category": "data-display",
-    "description": "A month, a week or a day of events: pills on their days, overflow counts in the month, a legend that can filter, and a panel for the chosen day.",
+    "description": "A legacy month, week or day of event pills, superseded by the Scheduler and kept working for existing consumers.",
     "client": true,
     "importPath": "rift-ds/components/EventCalendar/EventCalendar",
     "barrel": "main",
+    "deprecated": "Use `Scheduler` instead: `readOnly`, `views` and `legend` give it a read-only month, week or day, and ScheduleMonth is its month on its own.",
     "exports": [
       {
         "component": "EventCalendar",
@@ -10790,7 +10791,8 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "Additional CSS classes",
             "defaultValue": "''"
           }
-        ]
+        ],
+        "deprecated": "Use `Scheduler` instead: `readOnly`, `views` and `legend` give it a read-only month, week or day, and ScheduleMonth is its month on its own."
       }
     ]
   },
@@ -17643,10 +17645,11 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "Resource timeline",
     "slug": "resource-timeline",
     "category": "data-display",
-    "description": "Hours within one day: a row per person or resource and a bar from each start to its end, on an axis of hours.",
+    "description": "A legacy one-day row of bars per person or resource, superseded by the schedule timeline and kept working for existing consumers.",
     "client": false,
     "importPath": "rift-ds/components/ResourceTimeline/ResourceTimeline",
     "barrel": "main",
+    "deprecated": "Use `ScheduleTimeline` instead, or `Scheduler` with its `timeline` view: rows of people over several days, with working hours, drags and a find-a-time row.",
     "exports": [
       {
         "component": "ResourceTimeline",
@@ -17731,7 +17734,8 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "Additional CSS classes",
             "defaultValue": "''"
           }
-        ]
+        ],
+        "deprecated": "Use `ScheduleTimeline` instead, or `Scheduler` with its `timeline` view: rows of people over several days, with working hours, drags and a find-a-time row."
       }
     ]
   },

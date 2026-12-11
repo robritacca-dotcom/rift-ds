@@ -6,15 +6,17 @@
   "label": "Event calendar",
   "slug": "event-calendar",
   "category": "data-display",
-  "description": "A month, a week or a day of events: pills on their days, overflow counts in the month, a legend that can filter, and a panel for the chosen day.",
+  "description": "A legacy month, week or day of event pills, superseded by the Scheduler and kept working for existing consumers.",
   "client": true,
   "importPath": "rift-ds/components/EventCalendar/EventCalendar",
   "barrel": "main",
   "docsUrl": "https://rift-ds.com/components/event-calendar",
   "markdownUrl": "https://rift-ds.com/components/event-calendar.md",
+  "deprecated": "Use `Scheduler` instead: `readOnly`, `views` and `legend` give it a read-only month, week or day, and ScheduleMonth is its month on its own.",
   "exports": [
     {
       "component": "EventCalendar",
+      "deprecated": "Use `Scheduler` instead: `readOnly`, `views` and `legend` give it a read-only month, week or day, and ScheduleMonth is its month on its own.",
       "props": [
         {
           "name": "events",

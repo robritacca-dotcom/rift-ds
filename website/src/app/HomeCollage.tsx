@@ -36,7 +36,8 @@ import { DateInput } from "rift-ds/components/DateInput/DateInput";
 import { DatePicker } from "rift-ds/components/DatePicker/DatePicker";
 import { Dropdown } from "rift-ds/components/Dropdown/Dropdown";
 import { EmptyState } from "rift-ds/components/EmptyState/EmptyState";
-import { EventCalendar, type EventCalendarEvent } from "rift-ds/components/EventCalendar/EventCalendar";
+import { ScheduleMonth } from "rift-ds/components/ScheduleMonth/ScheduleMonth";
+import { resolveEvents, type ScheduleCalendar, type ScheduleEvent } from "rift-ds/schedule";
 import { GanttChart, type GanttChartItem, type GanttChartMilestone } from "rift-ds/components/GanttChart/GanttChart";
 import { Input } from "rift-ds/components/Input/Input";
 import { Kbd } from "rift-ds/components/Kbd/Kbd";
@@ -177,23 +178,45 @@ const SCHEDULE_OPTIONS = [
   { value: "monthly", label: "Monthly", description: "On the 15th of each month" },
 ];
 
-/* July on the money calendar — payroll runs, invoice due dates, and the
-   filings. The month is pinned so the grid never depends on the clock. */
+/* July on the money calendar: payroll runs, invoice due dates, and the
+   filings, each kind a calendar of its own colour. The month is pinned, and
+   so is now, so the grid never depends on the clock. */
 const CALENDAR_MONTH = "2026-07";
+const CALENDAR_NOW = "2026-07-16T09:00";
 
-/* The card renders these as dot-only pills (see calendarFit), so the titles
-   serve as the pills' accessible names rather than visible text. */
-const CALENDAR_EVENTS: EventCalendarEvent[] = [
-  { id: "inv-3461-paid", date: "2026-07-02", title: "Invoice #3461 paid", color: "mint" },
-  { id: "payroll-1", date: "2026-07-03", title: "Payroll run", color: "cobalt" },
-  { id: "gst", date: "2026-07-08", title: "GST filing", color: "coral" },
-  { id: "inv-3462-due", date: "2026-07-14", title: "Invoice #3462 due", color: "amber" },
-  { id: "board-review", date: "2026-07-16", title: "Board review", color: "violet" },
-  { id: "payroll-2", date: "2026-07-17", title: "Payroll run", color: "cobalt" },
-  { id: "inv-3458-due", date: "2026-07-21", title: "Invoice #3458 due", color: "amber" },
-  { id: "payout", date: "2026-07-24", title: "Payout to the bank", color: "mint" },
-  { id: "payroll-3", date: "2026-07-31", title: "Payroll run", color: "cobalt" },
+const MONEY_CALENDARS: ScheduleCalendar[] = [
+  { id: "paid", label: "Money in", color: "mint" },
+  { id: "payroll", label: "Payroll", color: "cobalt" },
+  { id: "filings", label: "Filings", color: "coral" },
+  { id: "due", label: "Due dates", color: "amber" },
+  { id: "board", label: "Board", color: "violet" },
 ];
+
+const day = (id: string, date: string, title: string, calendarId: string): ScheduleEvent => ({
+  id,
+  title,
+  start: date,
+  end: date,
+  allDay: true,
+  calendarId,
+});
+
+/* A cell in a one-third column is narrow, so the month cuts each title to
+   its first letters; the titles stay the events' accessible names. */
+const CALENDAR_EVENTS = resolveEvents(
+  [
+    day("inv-3461-paid", "2026-07-02", "Invoice #3461 paid", "paid"),
+    day("payroll-1", "2026-07-03", "Payroll run", "payroll"),
+    day("gst", "2026-07-08", "GST filing", "filings"),
+    day("inv-3462-due", "2026-07-14", "Invoice #3462 due", "due"),
+    day("board-review", "2026-07-16", "Board review", "board"),
+    day("payroll-2", "2026-07-17", "Payroll run", "payroll"),
+    day("inv-3458-due", "2026-07-21", "Invoice #3458 due", "due"),
+    day("payout", "2026-07-24", "Payout to the bank", "paid"),
+    day("payroll-3", "2026-07-31", "Payroll run", "payroll"),
+  ],
+  MONEY_CALENDARS,
+);
 
 /* The quarter close as a schedule — books to filing, with the today rule
    pinned mid-audit so server and client always draw it in the same place. */
@@ -458,7 +481,6 @@ export default function HomeCollage() {
   const [draft, setDraft] = useState("");
   const [model, setModel] = useState("fable-5");
   const [transferChoice, setTransferChoice] = useState<string | undefined>(undefined);
-  const [calendarDay, setCalendarDay] = useState("2026-07-16");
   const [closeTask, setCloseTask] = useState<string | undefined>(undefined);
 
   const chartData = range === "6m" ? REVENUE_DATA.slice(1) : REVENUE_DATA;
@@ -486,21 +508,16 @@ export default function HomeCollage() {
     <DemoCard
       heading="The money month"
       sub="Payroll runs, due dates, and filings in one view."
-      links={[{ label: "Event calendar", href: "/components/event-calendar" }]}
+      links={[{ label: "Schedule month", href: "/components/schedule-month" }]}
     >
-      {/* calendarFit reduces pills to their dots — a day cell in a
-          one-third column has no room for words. The events stay
-          buttons so their titles survive as accessible names. */}
-      <div className={styles.calendarFit}>
-        <EventCalendar
-          defaultMonth={CALENDAR_MONTH}
-          events={CALENDAR_EVENTS}
-          maxEventsPerDay={2}
-          selectedDate={calendarDay}
-          onDateClick={setCalendarDay}
-          onEventClick={(event) => setCalendarDay(event.date)}
-        />
-      </div>
+      <ScheduleMonth
+        readOnly
+        aria-label="July 2026"
+        month={CALENDAR_MONTH}
+        now={CALENDAR_NOW}
+        events={CALENDAR_EVENTS}
+        maxLanes={2}
+      />
     </DemoCard>
 
     <DemoCard

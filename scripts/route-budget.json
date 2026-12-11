@@ -21,7 +21,7 @@
     },
     "/components": {
       "js": 647000,
-      "css": 230000,
+      "css": 236500,
       "html": 184000
     },
     "/components/ai-chat": {
@@ -30,7 +30,7 @@
       "html": 82000
     },
     "/components/app-sidebar": {
-      "html": 42900
+      "html": 43500
     },
     "/components/composer": {
       "html": 39000
@@ -106,7 +106,7 @@
     },
     "/labs/site-frame/components": {
       "js": 648000,
-      "css": 231000,
+      "css": 237000,
       "html": 185000
     },
     "/labs/tables": {
@@ -141,6 +141,12 @@
     "/templates/merchant-sales": {
       "js": 688000,
       "css": 198000
+    },
+    "/components/scheduler": {
+      "html": 33700
+    },
+    "/templates/team-calendar": {
+      "css": 168000
     }
   },
   "images": {

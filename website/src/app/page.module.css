@@ -1257,13 +1257,6 @@
   --ds-gantt-track-min: 240px;
 }
 
-/* At a seventh of a one-third column a day cell is too narrow for words, so
-   the pills reduce to their colour dots — the calendar's own mini-preview
-   look. The full titles stay in each pill's accessible name. */
-.calendarFit :global(.ds-event-calendar__event-title) {
-  display: none;
-}
-
 /* Payment-success pattern: centred check, amount, and stacked actions */
 
 .successPanel {

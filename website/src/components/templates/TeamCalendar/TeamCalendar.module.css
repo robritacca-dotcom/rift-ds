@@ -211,32 +211,14 @@
 
 /* ------------------------------------------------------------ calendar */
 
-/* EventCalendar draws its own panel (container surface, border, radius), so
-   the section adds nothing but the grid slot. The calendar fills the pane's
-   height, its week rows sharing the room evenly; a viewport too short for
-   the month scrolls inside the pane instead of pushing the shell. */
+/* The calendar is a Panel, the rail's surface, holding a bare Scheduler
+   that fills it: the toolbar on top, the view taking the rest and scrolling
+   inside the pane rather than pushing the shell. */
 .calendar {
   min-width: 0;
   min-height: 0;
   display: flex;
-  overflow-y: auto;
-}
-
-/* The calendar's own chrome is the widget default (radius-md, hairline
-   border, padding-md); beside the rail's Panel that reads as two different
-   surfaces. Restyled here to the template family's panel: radius-xl,
-   borderless, padding-lg, the convention the marketing dashboard's
-   panels set. */
-.calendar :global(.ds-event-calendar) {
-  min-height: 100%;
-  border: none;
-  border-radius: var(--radius-600);
-  padding: var(--padding-500);
-}
-
-.calendar :global(.ds-event-calendar__grid) {
-  flex: 1;
-  min-height: 0;
+  flex-direction: column;
 }
 
 /* ---------------------------------------------------------- responsive */
@@ -260,6 +242,8 @@
 
   .calendar {
     order: -1;
+    /* Stacked, the pane has no height of its own to fill: give the month one. */
+    min-height: 36rem;
   }
 }
 

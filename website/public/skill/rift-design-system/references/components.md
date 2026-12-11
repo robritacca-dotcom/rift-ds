@@ -683,10 +683,11 @@ Compact display-only card with a centred icon or image and a label, used in the 
 - Rendering: server-renderable (no 'use client')
 - Contract: https://rift-ds.com/components/entity-card.md
 
-### Event calendar
+### Event calendar (deprecated)
 
-A month, a week or a day of events: pills on their days, overflow counts in the month, a legend that can filter, and a panel for the chosen day.
+A legacy month, week or day of event pills, superseded by the Scheduler and kept working for existing consumers.
 
+- Deprecated: not for new code. Use `Scheduler` instead: `readOnly`, `views` and `legend` give it a read-only month, week or day, and ScheduleMonth is its month on its own.
 - Import: `import { EventCalendar } from 'rift-ds';`
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/event-calendar.md
@@ -771,10 +772,11 @@ Blockquotes and pull-quotes with attribution.
 - Rendering: server-renderable (no 'use client')
 - Contract: https://rift-ds.com/components/quote.md
 
-### Resource timeline
+### Resource timeline (deprecated)
 
-Hours within one day: a row per person or resource and a bar from each start to its end, on an axis of hours.
+A legacy one-day row of bars per person or resource, superseded by the schedule timeline and kept working for existing consumers.
 
+- Deprecated: not for new code. Use `ScheduleTimeline` instead, or `Scheduler` with its `timeline` view: rows of people over several days, with working hours, drags and a find-a-time row.
 - Import: `import { ResourceTimeline } from 'rift-ds';`
 - Rendering: server-renderable (no 'use client')
 - Contract: https://rift-ds.com/components/resource-timeline.md

@@ -617,6 +617,15 @@
   }
 }
 
+/* Inset holds flush's band, so it holds flush's hairline too. The recipe
+   paints the line in the rail's divider colour, which inset clears (its
+   rail has no edge), so the band's line takes the divider flush draws:
+   on the shell and on a docked chat, which declares the recipe again. */
+.inset.appBarTop,
+.inset.appBarTop [data-ds-shell] {
+  --ds-shell-bar-line: linear-gradient(var(--color-bg-container-border), var(--color-bg-container-border));
+}
+
 /* The hairline runs on across the rail under its brand row, and under the
    side panel's title row, which sit on the same line (the rail keeps its
    divider on its inner edge). */

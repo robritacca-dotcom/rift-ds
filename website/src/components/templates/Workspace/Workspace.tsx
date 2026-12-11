@@ -224,6 +224,11 @@ function WorkspaceApp() {
     ),
   }));
 
+  /* The page's trail, which the shell draws at the start of the app bar:
+     the product, the area, the page. */
+  const pageTitle = screen === "calendar" ? "Calendar" : "People";
+  const trail = [{ label: "Tally", href: "#" }, { label: "Schedule", href: "#" }, { label: pageTitle }];
+
   const calendarPane = (
     <div className={styles.calendars}>
       <DatePicker
@@ -284,7 +289,8 @@ function WorkspaceApp() {
         logoText: "Tally",
       }}
       chatOpen={chatOpen}
-      frame={{ title: screen === "calendar" ? "Calendar" : "People", subtitle: "Tally · Schedule" }}
+      frame={{ title: pageTitle, subtitle: "Tally · Schedule" }}
+      breadcrumb={trail}
       fill="viewport"
       contentClassName={styles.content}
       tabBar={
@@ -312,7 +318,7 @@ function WorkspaceApp() {
           </Panel>
         )}
 
-        <Panel className={styles.stage} aria-label={screen === "calendar" ? "Calendar" : "People"}>
+        <Panel className={styles.stage} aria-label={pageTitle}>
           <Scheduler
             fit
             bare

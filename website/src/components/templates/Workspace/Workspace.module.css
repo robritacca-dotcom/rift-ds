@@ -19,26 +19,55 @@
 
 /* The pane keeps a reading width; the stage takes the rest. Both stretch to
    the shell's height, so the screen reads as one instrument. Closed, the
-   pane's column folds away and the stage takes the whole row. */
+   pane's column glides shut and the stage grows into the row, on the
+   shell's own motion (the rail's side panel slides on the same pair), so
+   the two read as one gesture. The reduced-motion guard zeroes the
+   duration, so a visitor who asks for less motion gets the step alone. */
 .board {
+  --workspace-pane: 17rem;
   flex: 1;
   min-block-size: 0;
   display: grid;
-  grid-template-columns: 17rem minmax(0, 1fr);
+  grid-template-columns: var(--workspace-pane) minmax(0, 1fr);
   gap: var(--gap-400);
+  transition:
+    grid-template-columns var(--motion-duration-slow) var(--motion-ease-emphasized),
+    column-gap var(--motion-duration-slow) var(--motion-ease-emphasized);
 }
 
 .board[data-pane="closed"] {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: 0px minmax(0, 1fr);
+  column-gap: 0;
+}
+
+/* The pane fades as its column narrows, and its padding folds with it so
+   the box can reach nothing. Hidden once the glide ends, so nothing of it
+   paints at rest (inert already keeps its controls out of reach). */
+.pane {
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  transition:
+    opacity var(--motion-duration-slow) var(--motion-ease-emphasized),
+    padding-inline var(--motion-duration-slow) var(--motion-ease-emphasized),
+    visibility 0s linear;
 }
 
 .board[data-pane="closed"] .pane {
-  display: none;
+  opacity: 0;
+  padding-inline: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--motion-duration-slow) var(--motion-ease-emphasized),
+    padding-inline var(--motion-duration-slow) var(--motion-ease-emphasized),
+    visibility 0s linear var(--motion-duration-slow);
 }
 
-.pane {
-  min-block-size: 0;
-  overflow-y: auto;
+/* The pane's content holds its open width while the column moves, so the
+   month and the list slide under the edge rather than squeezing. */
+.pane > * {
+  inline-size: calc(var(--workspace-pane) - var(--padding-500) * 2);
 }
 
 .stage {

@@ -63,7 +63,6 @@
     --color-ambient-4: #5C5C5C;
     --color-ambient-5: #707070;
     --color-ambient-6: #A7A7A7;
-    --color-bg-app-shell-border: var(--color-bg-app-shell);
     --color-bg-page-primary: var(--primitive-neutral-00);
     --color-chart-series-1: var(--primitive-blue-07);
     --color-chart-series-2: var(--primitive-green-07);
@@ -243,7 +242,6 @@
     --color-ambient-4: #5C5C5C;
     --color-ambient-5: #F6F6F6;
     --color-ambient-6: #F9F9F9;
-    --color-bg-app-shell-border: var(--color-bg-app-shell);
     --color-bg-page-primary: var(--primitive-neutral-10);
     --color-chart-series-1: var(--primitive-blue-07);
     --color-chart-series-2: var(--primitive-green-07);

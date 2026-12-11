@@ -2135,7 +2135,7 @@
     },
     "bg-app-shell-border": {
       "$type": "color",
-      "$value": "{color.bg-app-shell}",
+      "$value": "{color.bg-container-border}",
       "$description": "The hairline on an app shell’s raised edge: the floating rail card, the inset content surface and a chat panel seated in the shell."
     },
     "bg-app-surface": {

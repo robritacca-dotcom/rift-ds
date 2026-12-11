@@ -327,10 +327,6 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-divider": "var(--primitive-neutral-03)",
       "--color-table-header-bg": "var(--primitive-neutral-01-a60)",
       "--color-table-divider": "var(--primitive-neutral-02-a80)",
-      // Smoke is flat, so with no shadow the floating rail reads as a
-      // plain grey panel on the white page: its edge takes the shell
-      // colour and the hairline goes.
-      "--color-bg-app-shell-border": "var(--color-bg-app-shell)",
       "--color-table-border": "var(--primitive-neutral-02-a80)",
       "--color-status-positive-text": "var(--primitive-green-08)",
       "--color-status-warning-text": "var(--primitive-orange-08)",

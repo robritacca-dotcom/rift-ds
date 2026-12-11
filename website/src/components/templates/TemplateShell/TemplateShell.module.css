@@ -389,6 +389,7 @@
     bottom: calc(var(--inset-gap) + var(--border-025));
     height: auto;
     padding-top: calc(var(--ds-shell-bar-inset) - var(--border-025));
+    border-inline-start-color: transparent;
     border-inline-end-color: var(--color-bg-container-border);
     --ds-shell-bar-line-position: 0 calc(var(--ds-shell-bar-row) - var(--inset-gap) - var(--border-025) * 2);
   }
@@ -590,8 +591,10 @@
 
 /* The surface's edge and shadow, on a layer above the strips over the
    gaps, so the shadow runs whole round the corners instead of being cut
-   by them. Transparent: it only adds the edge. The rail's side has none,
-   since the surface meets the rail there. */
+   by them. Transparent: it only adds the edge, all the way round, so the
+   corners on the rail's side round with the rest. An open side panel's
+   own leading edge would run straight past those corners, so it stands
+   down (below) and this edge serves for both. */
 .inset > .appBar::after {
   content: "";
   position: fixed;
@@ -600,7 +603,6 @@
   inset-inline-start: var(--inset-surface-start);
   inset-inline-end: var(--inset-surface-end);
   border: var(--border-025) solid var(--ds-shell-surface-border);
-  border-inline-start-width: 0;
   border-radius: var(--ds-shell-surface-radius);
   box-shadow: var(--ds-shell-surface-shadow);
   pointer-events: none;

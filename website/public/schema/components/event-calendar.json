@@ -406,6 +406,11 @@
   },
   "alternatives": [
     {
+      "name": "Scheduler",
+      "when": "events need moving, making or editing, or more views than the month",
+      "schemaUrl": "https://rift-ds.com/schema/components/scheduler.json"
+    },
+    {
       "name": "DatePicker",
       "when": "the reader picks a date",
       "schemaUrl": "https://rift-ds.com/schema/components/date-picker.json"

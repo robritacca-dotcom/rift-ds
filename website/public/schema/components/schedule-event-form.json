@@ -1,0 +1,330 @@
+{
+  "$schema": "https://rift-ds.com/schema/component.schema.json",
+  "version": "1.48.0",
+  "kind": "component",
+  "name": "ScheduleEventForm",
+  "label": "Schedule event form",
+  "slug": "schedule-event-form",
+  "category": "forms",
+  "description": "The form an event is made and edited with: title, all day, date and times, place, calendar and notes, or a quick title-only form for a drawn draft.",
+  "client": true,
+  "importPath": "rift-ds/components/ScheduleEventForm/ScheduleEventForm",
+  "barrel": "main",
+  "docsUrl": "https://rift-ds.com/components/schedule-event-form",
+  "markdownUrl": "https://rift-ds.com/components/schedule-event-form.md",
+  "exports": [
+    {
+      "component": "ScheduleEventForm",
+      "props": [
+        {
+          "name": "defaultValue",
+          "type": "ScheduleEventFields",
+          "typeKind": "reference",
+          "required": true,
+          "description": "Where the form starts: a new event's drawn interval, or `eventFields(event)` for an edit. Read once, on mount.",
+          "typeRefs": [
+            "ScheduleEventFields"
+          ]
+        },
+        {
+          "name": "calendars",
+          "type": "ScheduleCalendar[]",
+          "typeKind": "array",
+          "required": true,
+          "description": "The calendars an event can sit on, for the Calendar field.",
+          "typeRefs": [
+            "ScheduleCalendar"
+          ]
+        },
+        {
+          "name": "onSave",
+          "type": "(fields: ScheduleEventFields) => void",
+          "typeKind": "function",
+          "required": true,
+          "description": "Called with the fields on Save. An empty title is saved as `untitledLabel`.",
+          "typeRefs": [
+            "ScheduleEventFields"
+          ]
+        },
+        {
+          "name": "onCancel",
+          "type": "() => void",
+          "typeKind": "function",
+          "required": true,
+          "description": "Called by Cancel."
+        },
+        {
+          "name": "quick",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Opens on the quick form (a title, the time, More options, Cancel and Save) rather than every field. More options opens the rest.",
+          "default": false
+        },
+        {
+          "name": "autoFocus",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Moves focus to the title once the form can take it, for a form opened by a press elsewhere.",
+          "default": true
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Minutes between the times the pickers offer.",
+          "default": 15
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "BCP 47 locale for the times. Defaults to the nearest LocaleProvider, then `en-US`."
+        },
+        {
+          "name": "newHeadingLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The full form's heading for a new event (an empty `defaultValue.title`).",
+          "default": "New event"
+        },
+        {
+          "name": "editHeadingLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The full form's heading for an existing event.",
+          "default": "Edit event"
+        },
+        {
+          "name": "titleLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The title field's label.",
+          "default": "Title"
+        },
+        {
+          "name": "titlePlaceholder",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The title field's placeholder.",
+          "default": "Add a title"
+        },
+        {
+          "name": "untitledLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The title an event is saved with when none is typed.",
+          "default": "(No title)"
+        },
+        {
+          "name": "allDayLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The all-day checkbox's label.",
+          "default": "All day"
+        },
+        {
+          "name": "dateLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The date field's label, for a timed event.",
+          "default": "Date"
+        },
+        {
+          "name": "fromLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The start time's label.",
+          "default": "From"
+        },
+        {
+          "name": "toLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The end time's label.",
+          "default": "To"
+        },
+        {
+          "name": "nextDayLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Written under the end time when it is at or before the start, so the event ends the next day.",
+          "default": "The next day"
+        },
+        {
+          "name": "startsLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The first day's label, for an all-day event.",
+          "default": "Starts"
+        },
+        {
+          "name": "endsLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The last day's label, for an all-day event.",
+          "default": "Ends"
+        },
+        {
+          "name": "endsBeforeLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The error under the last day when it comes before the first.",
+          "default": "Ends before it starts"
+        },
+        {
+          "name": "locationLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The place field's label.",
+          "default": "Location"
+        },
+        {
+          "name": "locationPlaceholder",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The place field's placeholder.",
+          "default": "Add a place"
+        },
+        {
+          "name": "calendarLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The calendar field's label.",
+          "default": "Calendar"
+        },
+        {
+          "name": "notesLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The notes field's label.",
+          "default": "Notes"
+        },
+        {
+          "name": "moreOptionsLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The quick form's button that opens every field.",
+          "default": "More options"
+        },
+        {
+          "name": "cancelLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The cancel button's text.",
+          "default": "Cancel"
+        },
+        {
+          "name": "saveLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The save button's text.",
+          "default": "Save"
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Additional CSS class names.",
+          "default": ""
+        }
+      ]
+    }
+  ],
+  "types": {
+    "DayString": {
+      "kind": "type",
+      "definition": "type DayString = string;",
+      "description": "A wall-clock day, `YYYY-MM-DD`."
+    },
+    "ScheduleCalendar": {
+      "kind": "interface",
+      "definition": "interface ScheduleCalendar {\n  id: string;\n  label: string;\n  color: ScheduleColor;\n  /** Whose calendar it is, when it is one person's. */\n  ownerId?: string;\n}",
+      "description": "A calendar an event belongs to: a person's own, a team's, a holiday list.",
+      "refs": [
+        "ScheduleColor"
+      ]
+    },
+    "ScheduleColor": {
+      "kind": "type",
+      "definition": "type ScheduleColor = (typeof SCHEDULE_COLORS)[number];"
+    },
+    "ScheduleEvent": {
+      "kind": "interface",
+      "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n}",
+      "description": "One event. Times are wall-clock strings; `allDay` events give days only.",
+      "refs": [
+        "DayString",
+        "ScheduleColor",
+        "ScheduleGuest",
+        "StampString"
+      ]
+    },
+    "ScheduleEventFields": {
+      "kind": "type",
+      "definition": "type ScheduleEventFields = Pick<\n  ScheduleEvent,\n  \"title\" | \"start\" | \"end\" | \"allDay\" | \"calendarId\" | \"location\" | \"description\" | \"guests\"\n>;",
+      "description": "What an event form edits: the event less its id and colour. Times are the\nstored wall-clock strings, an all-day event's `end` its last day. Guests\nride along unedited, so a form opened on a booked slot keeps who it was for.",
+      "refs": [
+        "ScheduleEvent"
+      ]
+    },
+    "ScheduleGuest": {
+      "kind": "interface",
+      "definition": "interface ScheduleGuest {\n  personId: string;\n  response: ScheduleResponse;\n  /** The person who sent the invitation. */\n  organizer?: boolean;\n}",
+      "refs": [
+        "ScheduleResponse"
+      ]
+    },
+    "ScheduleResponse": {
+      "kind": "type",
+      "definition": "type ScheduleResponse = \"yes\" | \"no\" | \"maybe\" | \"awaiting\";",
+      "description": "A guest's answer to an invitation."
+    },
+    "StampString": {
+      "kind": "type",
+      "definition": "type StampString = string;",
+      "description": "A wall-clock moment, `YYYY-MM-DDTHH:mm`."
+    }
+  },
+  "externalTypes": {
+    "Pick": "typescript"
+  },
+  "keys": {
+    "by": "platform",
+    "note": "Its fields and buttons take the keys their own controls take; Enter in a text field saves."
+  },
+  "size": {
+    "gzip": 14065
+  },
+  "alternatives": [
+    {
+      "name": "ScheduleEventPanel",
+      "when": "the event is to be read, with its actions, rather than made or changed",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-event-panel.json"
+    }
+  ]
+}

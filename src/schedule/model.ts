@@ -12,6 +12,7 @@
 import {
   DAY_MINUTES,
   dayString,
+  formatStamp,
   startOfDay,
   toStamp,
   type DayString,
@@ -144,4 +145,29 @@ export function busyDays(events: readonly Interval[]): Set<DayString> {
     for (let d = startOfDay(r.start); d < r.end; d += DAY_MINUTES) out.add(dayString(d));
   }
   return out;
+}
+
+/**
+ * What an event form edits: the event less its id and colour. Times are the
+ * stored wall-clock strings, an all-day event's `end` its last day. Guests
+ * ride along unedited, so a form opened on a booked slot keeps who it was for.
+ */
+export type ScheduleEventFields = Pick<
+  ScheduleEvent,
+  "title" | "start" | "end" | "allDay" | "calendarId" | "location" | "description" | "guests"
+>;
+
+/** A form's starting point from a resolved event: its interval as stored strings, an all-day one by its days. */
+export function eventFields(r: ResolvedEvent): ScheduleEventFields {
+  const { event, start, end, spansDays } = r;
+  return {
+    title: event.title,
+    calendarId: event.calendarId,
+    location: event.location,
+    description: event.description,
+    guests: event.guests,
+    allDay: spansDays || undefined,
+    start: spansDays ? dayString(start) : formatStamp(start),
+    end: spansDays ? dayString(end - DAY_MINUTES) : formatStamp(end),
+  };
 }

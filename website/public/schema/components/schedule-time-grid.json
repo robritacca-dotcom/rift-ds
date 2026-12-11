@@ -301,6 +301,11 @@
   },
   "alternatives": [
     {
+      "name": "Scheduler",
+      "when": "the toolbar, several views and the event panels should come composed",
+      "schemaUrl": "https://rift-ds.com/schema/components/scheduler.json"
+    },
+    {
       "name": "ScheduleMonth",
       "when": "the reader needs a whole month at once rather than the hours of a few days",
       "schemaUrl": "https://rift-ds.com/schema/components/schedule-month.json"

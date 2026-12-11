@@ -1,0 +1,99 @@
+/* ============================================
+   SCHEDULE EVENT FORM
+   The form an event is made and edited with,
+   inside a schedule view's Popover. Its heading
+   and its buttons stay put; only the fields
+   scroll. Two fields side by side stack when the
+   panel is narrow.
+   ============================================ */
+
+@layer rift.tokens, rift.preset, rift.components;
+
+@layer rift.components {
+
+/* Base */
+
+.ds-schedule-event-form {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+  inline-size: min(24rem, calc(100vw - 2 * var(--padding-500)));
+  max-block-size: min(36rem, 75vh);
+  min-block-size: 0;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--font-paragraph-sm-line-height);
+}
+
+.ds-schedule-event-form__heading {
+  margin: 0;
+  font-family: var(--font-title-body-family);
+  font-size: var(--font-title-body-size);
+  font-weight: var(--font-title-body-weight);
+  line-height: var(--font-title-body-line-height);
+  letter-spacing: var(--font-title-body-letter-spacing);
+}
+
+.ds-schedule-event-form__body,
+.ds-schedule-event-form__quick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+  min-block-size: 0;
+}
+
+.ds-schedule-event-form__body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  /* Room for a field's focus ring, which the scroller would otherwise clip;
+     taken back so nothing moves. */
+  margin: calc(-1 * var(--padding-100));
+  padding: var(--padding-100);
+}
+
+.ds-schedule-event-form__quick {
+  gap: var(--gap-100);
+}
+
+.ds-schedule-event-form__when {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.ds-schedule-event-form__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--gap-300);
+  align-items: start;
+}
+
+.ds-schedule-event-form__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--gap-200);
+  min-block-size: var(--control-height-default);
+  padding-block-start: var(--gap-300);
+  border-block-start: var(--border-025) solid var(--color-divider);
+}
+
+/* The quick form's More options sits apart from Cancel and Save, at the start. */
+.ds-schedule-event-form__more {
+  margin-inline-end: auto;
+}
+
+/* A calendar's mark in the Calendar field, inline so it sits on the line in the closed field as well as in the list. */
+.ds-schedule-event-form__swatch {
+  display: inline-block;
+  vertical-align: middle;
+  inline-size: var(--padding-300);
+  block-size: var(--padding-300);
+  border-radius: var(--radius-100);
+  background: var(--ds-schedule-accent);
+}
+
+} /* @layer rift.components */

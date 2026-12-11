@@ -527,7 +527,7 @@ Nested rectangles sized by value for part-to-whole breakdowns.
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/treemap.md
 
-## Data display (44)
+## Data display (46)
 
 Cards, tables, lists, and badges for presenting structured content.
 
@@ -787,6 +787,14 @@ A schedule as a list: the days that have events, each event a row that opens its
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/schedule-agenda.md
 
+### Schedule event panel
+
+One event’s details for a schedule popover: time, place, guests and replies, notes, calendar, the reader’s reply and the actions the host allows.
+
+- Import: `import { ScheduleEventPanel } from 'rift-ds';`
+- Rendering: client component (declares 'use client')
+- Contract: https://rift-ds.com/components/schedule-event-panel.md
+
 ### Schedule month
 
 A schedule's month: weeks of days with events as pills and bars, dragged between days, and “+N more” past what a day holds.
@@ -826,6 +834,14 @@ A schedule's year view: twelve small months with a dot on every busy day, each d
 - Import: `import { ScheduleYear } from 'rift-ds';`
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/schedule-year.md
+
+### Scheduler
+
+A calendar, composed: the schedule toolbar over a day, week, month, year, agenda or people view, with event panels, creating, a legend and a read-only mode.
+
+- Import: `import { Scheduler } from 'rift-ds';`
+- Rendering: client component (declares 'use client')
+- Contract: https://rift-ds.com/components/scheduler.md
 
 ### Selection card
 
@@ -1011,7 +1027,7 @@ Temporary notification with status variants, auto-dismiss, and stacking via Toas
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/toast.md
 
-## Forms (26)
+## Forms (27)
 
 Inputs, pickers, and selection controls for collecting and editing values.
 
@@ -1166,6 +1182,14 @@ Dropdown's rich sibling: options preview their own heading face, body face, and 
 - Import: `import { RichDropdown } from 'rift-ds';`
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/rich-dropdown.md
+
+### Schedule event form
+
+The form an event is made and edited with: title, all day, date and times, place, calendar and notes, or a quick title-only form for a drawn draft.
+
+- Import: `import { ScheduleEventForm } from 'rift-ds';`
+- Rendering: client component (declares 'use client')
+- Contract: https://rift-ds.com/components/schedule-event-form.md
 
 ### Signature pad
 

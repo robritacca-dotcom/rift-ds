@@ -14,6 +14,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 
 ## Alternatives
 
+- Use [Scheduler](https://rift-ds.com/components/scheduler.md) instead when the toolbar, several views and the event panels should come composed.
 - Use [Schedule month](https://rift-ds.com/components/schedule-month.md) instead when the reader needs a whole month at once rather than the hours of a few days.
 - Use [Resource timeline](https://rift-ds.com/components/resource-timeline.md) instead when the rows are people or rooms and time runs across.
 - Use [Schedule timeline](https://rift-ds.com/components/schedule-timeline.md) instead when the rows are people and time runs across, to find when they are all free.

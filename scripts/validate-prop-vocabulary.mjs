@@ -559,6 +559,7 @@ const SANCTIONED_CONTROLLED_ONLY = {
   AgentRail: 'fully controlled and hook-free by design, so a rail with static panes renders from a Server Component (design.md)',
   ChatArtifactPane: "the widget owns the seat's size and passes expanded straight to ArtifactPanel (design.md)",
   ScheduleToolbar: 'the sidebar it toggles is the host\'s, and its fold is measured, so fold only pins a step and onFoldChange reports one (design.md)',
+  Scheduler: "the sidebar its toolbar toggles is the host's, so sidebarOpen only passes through (design.md)",
 };
 const capital = (name) => name[0].toUpperCase() + name.slice(1);
 const NATIVE_FORM_ELEMENT = /ComponentPropsWithoutRef<'(input|textarea|select)'>/;

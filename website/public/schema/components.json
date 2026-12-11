@@ -2,7 +2,7 @@
   "$schema": "https://rift-ds.com/schema/components-index.schema.json",
   "version": "1.48.0",
   "package": "rift-ds",
-  "count": 205,
+  "count": 208,
   "components": [
     {
       "name": "Accordion",
@@ -1465,6 +1465,26 @@
       "markdownUrl": "https://rift-ds.com/components/schedule-agenda.md"
     },
     {
+      "name": "ScheduleEventForm",
+      "label": "Schedule event form",
+      "slug": "schedule-event-form",
+      "category": "forms",
+      "kind": "component",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-event-form.json",
+      "docsUrl": "https://rift-ds.com/components/schedule-event-form",
+      "markdownUrl": "https://rift-ds.com/components/schedule-event-form.md"
+    },
+    {
+      "name": "ScheduleEventPanel",
+      "label": "Schedule event panel",
+      "slug": "schedule-event-panel",
+      "category": "data-display",
+      "kind": "component",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-event-panel.json",
+      "docsUrl": "https://rift-ds.com/components/schedule-event-panel",
+      "markdownUrl": "https://rift-ds.com/components/schedule-event-panel.md"
+    },
+    {
       "name": "ScheduleMonth",
       "label": "Schedule month",
       "slug": "schedule-month",
@@ -1513,6 +1533,16 @@
       "schemaUrl": "https://rift-ds.com/schema/components/schedule-year.json",
       "docsUrl": "https://rift-ds.com/components/schedule-year",
       "markdownUrl": "https://rift-ds.com/components/schedule-year.md"
+    },
+    {
+      "name": "Scheduler",
+      "label": "Scheduler",
+      "slug": "scheduler",
+      "category": "data-display",
+      "kind": "component",
+      "schemaUrl": "https://rift-ds.com/schema/components/scheduler.json",
+      "docsUrl": "https://rift-ds.com/components/scheduler",
+      "markdownUrl": "https://rift-ds.com/components/scheduler.md"
     },
     {
       "name": "SectionTitle",

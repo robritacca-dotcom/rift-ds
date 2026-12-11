@@ -1,0 +1,167 @@
+/* ============================================
+   SCHEDULE EVENT PANEL
+   One event's details inside a schedule view's
+   Popover. One spacing scale: --gap-300 between
+   rows, --gap-200 within one, --gap-100 between
+   words and marks. Every row starts with a fixed
+   icon column so text lines up down the panel;
+   text wraps, and only a guest's name truncates.
+   ============================================ */
+
+@layer rift.tokens, rift.preset, rift.components;
+
+@layer rift.components {
+
+/* Base */
+
+.ds-schedule-event-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+  inline-size: min(24rem, calc(100vw - 2 * var(--padding-500)));
+  max-block-size: min(32rem, 70vh);
+  min-block-size: 0;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--font-paragraph-sm-line-height);
+}
+
+/* The actions sit in a row above the heading, at the end. */
+.ds-schedule-event-panel__bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--gap-100);
+  margin-block-end: calc(-1 * var(--gap-200));
+}
+
+/* What sits between the heading and the reply, and the only part that scrolls. */
+.ds-schedule-event-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.ds-schedule-event-panel__body:empty {
+  display: none;
+}
+
+.ds-schedule-event-panel__heading,
+.ds-schedule-event-panel__row {
+  display: grid;
+  grid-template-columns: var(--icon-size-500) minmax(0, 1fr);
+  column-gap: var(--gap-300);
+  align-items: start;
+}
+
+.ds-schedule-event-panel__swatch {
+  inline-size: var(--padding-300);
+  block-size: var(--padding-300);
+  /* Centred on the title's first line. */
+  margin-block-start: calc((var(--font-title-body-line-height) - var(--padding-300)) / 2);
+  justify-self: center;
+  border-radius: var(--radius-100);
+  background: var(--ds-schedule-accent);
+}
+
+.ds-schedule-event-panel__heading-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-100);
+  min-inline-size: 0;
+}
+
+.ds-schedule-event-panel__title {
+  margin: 0;
+  font-family: var(--font-title-body-family);
+  font-size: var(--font-title-body-size);
+  font-weight: var(--font-title-body-weight);
+  line-height: var(--font-title-body-line-height);
+  letter-spacing: var(--font-title-body-letter-spacing);
+  overflow-wrap: anywhere;
+}
+
+.ds-schedule-event-panel__when,
+.ds-schedule-event-panel__meta,
+.ds-schedule-event-panel__strong,
+.ds-schedule-event-panel__text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ds-schedule-event-panel__when,
+.ds-schedule-event-panel__meta,
+.ds-schedule-event-panel__response {
+  color: var(--color-text-secondary);
+}
+
+.ds-schedule-event-panel__strong {
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+}
+
+/* Centred on the row's first line, and clipped to its box: the icon font's
+   descent overhangs the glyph's square. */
+.ds-schedule-event-panel__icon {
+  overflow: clip;
+  justify-self: center;
+  block-size: var(--font-paragraph-sm-line-height);
+  display: inline-flex;
+  align-items: center;
+}
+
+.ds-schedule-event-panel__guests {
+  margin: var(--gap-200) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-100);
+}
+
+.ds-schedule-event-panel__guest {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--gap-200);
+  min-block-size: var(--control-height-compact);
+}
+
+.ds-schedule-event-panel__guest-name {
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-schedule-event-panel__response {
+  white-space: nowrap;
+}
+
+.ds-schedule-event-panel__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--gap-200);
+  min-block-size: var(--control-height-default);
+  padding-block-start: var(--gap-300);
+  border-block-start: var(--border-025) solid var(--color-divider);
+}
+
+/* A colour's mark in the Colour menu. */
+.ds-schedule-event-panel__option-swatch {
+  display: inline-block;
+  vertical-align: middle;
+  inline-size: var(--padding-300);
+  block-size: var(--padding-300);
+  border-radius: var(--radius-100);
+  background: var(--ds-schedule-accent);
+}
+
+} /* @layer rift.components */

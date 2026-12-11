@@ -66,6 +66,9 @@ import { ScheduleMonth } from "rift-ds/components/ScheduleMonth/ScheduleMonth";
 import { ScheduleTimeGrid } from "rift-ds/components/ScheduleTimeGrid/ScheduleTimeGrid";
 import { ScheduleTimeline } from "rift-ds/components/ScheduleTimeline/ScheduleTimeline";
 import { ScheduleYear } from "rift-ds/components/ScheduleYear/ScheduleYear";
+import { Scheduler } from "rift-ds/components/Scheduler/Scheduler";
+import { ScheduleEventPanel } from "rift-ds/components/ScheduleEventPanel/ScheduleEventPanel";
+import { ScheduleEventForm } from "rift-ds/components/ScheduleEventForm/ScheduleEventForm";
 import { OrgChart } from "rift-ds/components/OrgChart/OrgChart";
 import { FileRow } from "rift-ds/components/Attachment/FileRow";
 import { Chip } from "rift-ds/components/Chip/Chip";
@@ -1949,6 +1952,72 @@ const previews: Record<string, () => ReactNode> = {
             { id: "cb", label: "Daniel", color: "cobalt", ownerId: "b" },
           ],
         )}
+      />
+    </div>
+  ),
+  "scheduler": () => (
+    // A fictional week under its toolbar, folded to the phone bar at this width.
+    <div style={{ width: "240px", height: "220px", overflow: "hidden" }} aria-hidden="true" inert>
+      <Scheduler
+        bare
+        fit
+        views={["3day", "month"]}
+        defaultView="3day"
+        defaultDate="2026-03-09"
+        now="2026-03-10T10:20"
+        events={[
+          { id: "a", title: "Planning", start: "2026-03-09T10:00", end: "2026-03-09T11:30", calendarId: "t" },
+          { id: "b", title: "Pairing", start: "2026-03-10T09:30", end: "2026-03-10T11:00", calendarId: "l" },
+        ]}
+        calendars={[
+          { id: "t", label: "Team", color: "cobalt" },
+          { id: "l", label: "Launch", color: "coral" },
+        ]}
+      />
+    </div>
+  ),
+  "schedule-event-panel": () => (
+    // A fictional meeting's details, as an event opens to them.
+    <div style={{ width: "240px", height: "200px", overflow: "hidden" }} aria-hidden="true" inert>
+      <ScheduleEventPanel
+        style={{ inlineSize: "240px" }}
+        people={[
+          { id: "a", name: "Maya Lin", avatar: PORTRAITS.woman },
+          { id: "b", name: "Daniel Park", avatar: PORTRAITS.man },
+        ]}
+        event={
+          resolveEvents(
+            [
+              {
+                id: "x",
+                title: "Design crit",
+                start: "2026-03-09T10:00",
+                end: "2026-03-09T11:00",
+                calendarId: "c",
+                location: "Room 4",
+                guests: [
+                  { personId: "a", response: "yes", organizer: true },
+                  { personId: "b", response: "maybe" },
+                ],
+              },
+            ],
+            [{ id: "c", label: "Design", color: "violet" }],
+          )[0]
+        }
+      />
+    </div>
+  ),
+  "schedule-event-form": () => (
+    // The quick form a drawn event opens with.
+    <div style={{ width: "240px", overflow: "hidden" }} aria-hidden="true" inert>
+      <ScheduleEventForm
+        style={{ inlineSize: "240px" }}
+        quick
+        autoFocus={false}
+        calendars={[]}
+        defaultValue={{ title: "", start: "2026-03-09T14:00", end: "2026-03-09T15:00", calendarId: "c" }}
+        onSave={() => {}}
+        onCancel={() => {}}
       />
     </div>
   ),

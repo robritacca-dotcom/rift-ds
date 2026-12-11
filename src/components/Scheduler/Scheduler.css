@@ -1,0 +1,58 @@
+/* ============================================
+   SCHEDULER
+   The composed calendar: the toolbar, an
+   optional legend of calendars, and the view.
+   The Scheduler draws no surface of its own; the
+   view draws its frame (or none, with bare).
+   With fit it fills its container's height and
+   the view scrolls inside it.
+   ============================================ */
+
+@layer rift.tokens, rift.preset, rift.components;
+
+@layer rift.components {
+
+/* Base */
+
+.ds-scheduler {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+  min-inline-size: 0;
+}
+
+.ds-scheduler__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-200);
+}
+
+/* A calendar's dot on its legend chip. */
+.ds-scheduler__dot {
+  display: inline-block;
+  flex: none;
+  inline-size: var(--padding-200);
+  block-size: var(--padding-200);
+  border-radius: var(--radius-pill);
+  background: var(--ds-schedule-accent);
+}
+
+.ds-scheduler__view {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+/* Fit: the view takes the height the toolbar and legend leave. */
+
+.ds-scheduler--fit {
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.ds-scheduler--fit .ds-scheduler__view {
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
+
+} /* @layer rift.components */

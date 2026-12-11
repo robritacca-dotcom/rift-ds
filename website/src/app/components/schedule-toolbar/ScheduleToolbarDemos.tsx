@@ -37,6 +37,7 @@ export function ScheduleToolbarDemo({ narrow = false }: { narrow?: boolean }) {
     <div ref={scope} className={`${styles.demoSurface} ${narrow ? styles.narrow : ""}`}>
       <ScheduleToolbar
         {...week}
+        titleAs="h3"
         views={VIEWS}
         defaultView="week"
         previousLabel="Previous week"

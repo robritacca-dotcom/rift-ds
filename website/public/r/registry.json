@@ -886,6 +886,18 @@
       "description": "A schedule as a list: the days that have events, each event a row that opens its details, with week headings and an empty today."
     },
     {
+      "name": "schedule-event-form",
+      "type": "registry:ui",
+      "title": "Schedule event form",
+      "description": "The form an event is made and edited with: title, all day, date and times, place, calendar and notes, or a quick title-only form for a drawn draft."
+    },
+    {
+      "name": "schedule-event-panel",
+      "type": "registry:ui",
+      "title": "Schedule event panel",
+      "description": "One event’s details for a schedule popover: time, place, guests and replies, notes, calendar, the reader’s reply and the actions the host allows."
+    },
+    {
       "name": "schedule-month",
       "type": "registry:ui",
       "title": "Schedule month",
@@ -914,6 +926,12 @@
       "type": "registry:ui",
       "title": "Schedule year",
       "description": "A schedule's year view: twelve small months with a dot on every busy day, each day and month a way into the schedule."
+    },
+    {
+      "name": "scheduler",
+      "type": "registry:ui",
+      "title": "Scheduler",
+      "description": "A calendar, composed: the schedule toolbar over a day, week, month, year, agenda or people view, with event panels, creating, a legend and a read-only mode."
     },
     {
       "name": "section-title",

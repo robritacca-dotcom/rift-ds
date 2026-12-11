@@ -470,6 +470,12 @@ export const pageScreens: Record<string, PageScreen> = {
   "/components/schedule-agenda": {
     "prose": "Schedule agenda\nThe days ahead as a list\nSchedule agenda lists the days that have events, each event a row in the order it starts, with all-day events first and a heading at each new week. A row opens its event, and on a focused row Alt with an arrow moves it a day. Narrower than a phone, the rows become cards in each event’s colour.\nA fortnight of events\nuse client\nTeam\nLaunch\nPeople\nStand-up\nSprint planning\nRoom 4\nDesign offsite\nLaunch review\nHold: usability test\nDemo day\nRetro\nvar(--padding-400)"
   },
+  "/components/schedule-event-form": {
+    "prose": "Schedule event form\nMake an event, or change one\nSchedule event form holds every field an event has: its title, whether it runs all day, its date and times, its place, its calendar and its notes. An end time before the start runs into the next day, and the form says so. Opened on an event drawn on the calendar, it starts as a quick title with More options for the rest.\nEditing an event\nThe quick form\nuse client\nMaya Lin\nDesign team\nDesign crit\nRoom 4\nCancelled"
+  },
+  "/components/schedule-event-panel": {
+    "prose": "Schedule event panel\nEverything about one event\nSchedule event panel is what an event opens to in a schedule view: its time and place, who is invited and how they replied, its notes and calendar. When the reader is a guest it asks for their reply. Edit, Duplicate, Colour, Delete and Close show only when you handle them, so with none it is a card to read.\nA meeting the reader is invited to\nuse client\nMaya Lin\nSam Ortiz\nDaniel Park\nDesign team\nDesign crit\nRoom 4, second floor\nBring the onboarding flows; we will pick one to take forward."
+  },
   "/components/schedule-month": {
     "prose": "Schedule month\nA month of events you can move\nSchedule month draws the weeks of a month with timed events as pills and all-day events as bars across their days. Drag an event to another day, drag the end of a bar to stretch it, or drag across empty days to add an event; Alt with an arrow does the same from the keyboard. A day with more than fits shows how many more, and on a phone every event becomes a coloured chip.\nDrag to move, stretch and create\nuse client\nTeam\nLaunch\nPeople\nStand-up\nSprint planning\nRoom 4\nInterviews\nPartner sync\nDesign offsite\nLaunch review\nHold: usability test\nCode freeze\nDemo day\nRetro\nNew event\nvar(--padding-400)"
   },
@@ -484,6 +490,9 @@ export const pageScreens: Record<string, PageScreen> = {
   },
   "/components/schedule-year": {
     "prose": "Schedule year\nA year of a schedule at a glance\nSchedule year lays out the twelve months as small date pickers, as many to a row as fit, with a dot under every busy day. A day opens that day and a month’s name opens the month. Each month is one tab stop, and the arrow keys carry on from one month into the next.\nA year with busy days\nuse client"
+  },
+  "/components/scheduler": {
+    "prose": "Scheduler\nA whole calendar in one component\nScheduler puts the schedule toolbar over a day, week, month, year, agenda or people view, opens each event in a panel, and makes new events from Create or a drag on empty time. It keeps the day in view, the view and the open event; your app keeps the events and hears every change. Leave out a handler and its action goes, or set it read-only to show a calendar nobody can change.\nA team’s week\nRead-only, with a legend\nuse client\nMaya Lin\nDesign lead\nDesign\nSam Ortiz\nDesigner\nDaniel Park\nEngineer\nEngineering\nAna Ruiz\nMaya\nSam\nDaniel\nAna\nTeam\nStand-up\nDesign crit\nRoom 4\nFocus time\nLaunch review\nPlanning\nOn call\nTeam offsite\n3day"
   },
   "/components/section-title": {
     "prose": "use client\nSection title\nDivide page content into labelled sections\nPairs a heading with a full-width divider line to separate groups of related content. An optional trailing slot can display counts, badges, or other metadata alongside the heading.\nDefault\nNavigation icons\nPrimary, compact\nStates\nWith trailing content\nStatus variants\nWithout divider\nSet divider to false above content that draws its own lines, such as bordered tables or calendars, so the heading separates by whitespace alone instead of doubling up the rules.\nUpcoming events\nTeam members"

@@ -1,0 +1,554 @@
+{
+  "$schema": "https://rift-ds.com/schema/component.schema.json",
+  "version": "1.48.0",
+  "kind": "component",
+  "name": "Scheduler",
+  "label": "Scheduler",
+  "slug": "scheduler",
+  "category": "data-display",
+  "description": "A calendar, composed: the schedule toolbar over a day, week, month, year, agenda or people view, with event panels, creating, a legend and a read-only mode.",
+  "client": true,
+  "importPath": "rift-ds/components/Scheduler/Scheduler",
+  "barrel": "main",
+  "docsUrl": "https://rift-ds.com/components/scheduler",
+  "markdownUrl": "https://rift-ds.com/components/scheduler.md",
+  "exports": [
+    {
+      "component": "Scheduler",
+      "props": [
+        {
+          "name": "events",
+          "type": "ScheduleEvent[]",
+          "typeKind": "array",
+          "required": true,
+          "description": "Every event, on any calendar; the hidden calendars' events are left out of every view.",
+          "typeRefs": [
+            "ScheduleEvent"
+          ]
+        },
+        {
+          "name": "calendars",
+          "type": "ScheduleCalendar[]",
+          "typeKind": "array",
+          "required": true,
+          "description": "The calendars the events sit on, which give them their colour and the legend its entries.",
+          "typeRefs": [
+            "ScheduleCalendar"
+          ]
+        },
+        {
+          "name": "people",
+          "type": "SchedulePerson[]",
+          "typeKind": "array",
+          "required": false,
+          "description": "The people the timeline's rows show and the event panel's guests are named from.",
+          "defaultExpression": "[]",
+          "typeRefs": [
+            "SchedulePerson"
+          ]
+        },
+        {
+          "name": "viewerId",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The person reading: the event panel asks for their reply, and a new event lands on their calendar."
+        },
+        {
+          "name": "views",
+          "type": "SchedulerView[]",
+          "typeKind": "array",
+          "required": false,
+          "description": "The views the picker offers, in its order. One view hides the picker. Defaults to every view but `timeline`.",
+          "defaultExpression": "['day', '3day', 'week', 'month', 'year', 'agenda']",
+          "typeRefs": [
+            "SchedulerView"
+          ]
+        },
+        {
+          "name": "view",
+          "type": "SchedulerView",
+          "typeKind": "enum",
+          "values": [
+            "3day",
+            "agenda",
+            "day",
+            "month",
+            "timeline",
+            "week",
+            "year"
+          ],
+          "required": false,
+          "description": "The view in force (controlled).",
+          "defaultExpression": "the uncontrolled view",
+          "typeRefs": [
+            "SchedulerView"
+          ]
+        },
+        {
+          "name": "defaultView",
+          "type": "SchedulerView",
+          "typeKind": "enum",
+          "values": [
+            "3day",
+            "agenda",
+            "day",
+            "month",
+            "timeline",
+            "week",
+            "year"
+          ],
+          "required": false,
+          "description": "The view first in force when uncontrolled.",
+          "defaultExpression": "`week` when offered, else the first of `views`",
+          "typeRefs": [
+            "SchedulerView"
+          ]
+        },
+        {
+          "name": "onViewChange",
+          "type": "((view: SchedulerView) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called with the view the reader picks, or the day view a pressed day opens.",
+          "typeRefs": [
+            "SchedulerView"
+          ]
+        },
+        {
+          "name": "date",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The day in view, as `YYYY-MM-DD` (controlled): the first day of the grid and agenda, a day of the week, month or year shown."
+        },
+        {
+          "name": "defaultDate",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The day first in view when uncontrolled. Defaults to today."
+        },
+        {
+          "name": "onDateChange",
+          "type": "((date: string) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called with the day in view after Today, previous, next or a pressed day moves it."
+        },
+        {
+          "name": "hiddenCalendarIds",
+          "type": "string[]",
+          "typeKind": "array",
+          "required": false,
+          "description": "The ids of the calendars whose events are hidden (controlled)."
+        },
+        {
+          "name": "defaultHiddenCalendarIds",
+          "type": "string[]",
+          "typeKind": "array",
+          "required": false,
+          "description": "The calendars first hidden when uncontrolled.",
+          "defaultExpression": "[]"
+        },
+        {
+          "name": "onHiddenCalendarIdsChange",
+          "type": "((ids: string[]) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called with the hidden calendars after a legend entry is switched."
+        },
+        {
+          "name": "legend",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Shows a row of the calendars under the toolbar, each a chip that shows and hides its events. A host with its own list of calendars (a sidebar) leaves this off and passes `hiddenCalendarIds`.",
+          "default": false
+        },
+        {
+          "name": "openEventId",
+          "type": "string | null",
+          "typeKind": "other",
+          "required": false,
+          "description": "The open event's id (controlled)."
+        },
+        {
+          "name": "defaultOpenEventId",
+          "type": "string | null",
+          "typeKind": "other",
+          "required": false,
+          "description": "The event first open when uncontrolled.",
+          "default": null
+        },
+        {
+          "name": "onOpenEventIdChange",
+          "type": "((id: string | null) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called with an event's id when its panel opens, and null when it closes."
+        },
+        {
+          "name": "renderEventPanel",
+          "type": "((event: ResolvedEvent) => ReactNode)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Draws an open event's panel in place of the Scheduler's own (ScheduleEventPanel, and ScheduleEventForm for Edit and a new event).",
+          "typeRefs": [
+            "ResolvedEvent"
+          ]
+        },
+        {
+          "name": "now",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Now, as `YYYY-MM-DDTHH:mm`. Defaults to the device's clock; pin it for a demo or a test."
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Nothing can be changed: no drags, no Create and no actions in the panel. Events still open to be read.",
+          "default": false
+        },
+        {
+          "name": "onEventChange",
+          "type": "((id: string, start: number, end: number, becomes?: \"allday\" | \"timed\") => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called when an event is dragged or keyed to a new time. `becomes` says when it moved into or out of the all-day lane.",
+          "typeRefs": [
+            "Stamp"
+          ]
+        },
+        {
+          "name": "onEventCreate",
+          "type": "((fields: ScheduleEventFields) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called with a new event's fields on Save. Left out, nothing can be created.",
+          "typeRefs": [
+            "ScheduleEventFields"
+          ]
+        },
+        {
+          "name": "onEventUpdate",
+          "type": "((id: string, changes: Partial<ScheduleEvent>) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called with the changes to an event: the panel's Edit form on Save, or its Colour menu. Left out, the panel has neither.",
+          "typeRefs": [
+            "ScheduleEvent"
+          ]
+        },
+        {
+          "name": "onEventDelete",
+          "type": "((id: string) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called by the panel's Delete and an event's Delete key. Left out, events cannot be deleted."
+        },
+        {
+          "name": "onEventDuplicate",
+          "type": "((id: string) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called by the panel's Duplicate. Left out, the panel has no Duplicate."
+        },
+        {
+          "name": "onEventRespond",
+          "type": "((id: string, response: ScheduleResponse) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called with the viewer's reply to an event they are a guest of.",
+          "typeRefs": [
+            "ScheduleResponse"
+          ]
+        },
+        {
+          "name": "onEventReassign",
+          "type": "((id: string, personId: string, start: number, end: number) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called when the timeline hands an event to another person's row.",
+          "typeRefs": [
+            "Stamp"
+          ]
+        },
+        {
+          "name": "defaultCalendarId",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The calendar a new event starts on. Defaults to the viewer's own calendar, then the first one shown."
+        },
+        {
+          "name": "weekStartsOn",
+          "type": "Weekday",
+          "typeKind": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "required": false,
+          "description": "The weekday a week starts on, 0 (Sunday) to 6.",
+          "defaultExpression": "the first day of the week in `locale`",
+          "typeRefs": [
+            "Weekday"
+          ]
+        },
+        {
+          "name": "agendaDays",
+          "type": "number",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "How many days the agenda lists, and steps by.",
+          "default": 28
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "BCP 47 locale for every date and time. Defaults to the nearest LocaleProvider, then `en-US`."
+        },
+        {
+          "name": "fit",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Fills its container's height, the views scrolling inside it, for an app screen's main area.",
+          "default": false
+        },
+        {
+          "name": "bare",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Drops the views' own border and fill, for a host that supplies the surface.",
+          "default": false
+        },
+        {
+          "name": "toolbarActions",
+          "type": "ReactNode",
+          "typeKind": "reference",
+          "required": false,
+          "description": "Other controls at the toolbar's end, before Create."
+        },
+        {
+          "name": "sidebarOpen",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Whether the host's sidebar is showing. With `onSidebarOpenChange`, the toolbar draws its toggle."
+        },
+        {
+          "name": "onSidebarOpenChange",
+          "type": "((open: boolean) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called when the reader shows or hides the host's sidebar."
+        },
+        {
+          "name": "sidebarLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The sidebar toggle's name and tooltip.",
+          "default": "Calendars"
+        },
+        {
+          "name": "titleAs",
+          "type": "\"h1\" | \"h2\" | \"h3\"",
+          "typeKind": "enum",
+          "values": [
+            "h1",
+            "h2",
+            "h3"
+          ],
+          "required": false,
+          "description": "The heading level of the toolbar's title.",
+          "default": "h2"
+        },
+        {
+          "name": "viewLabel",
+          "type": "((view: SchedulerView) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "A view's name in the picker.",
+          "defaultExpression": "(view) => VIEW_LABEL[view]",
+          "typeRefs": [
+            "SchedulerView"
+          ]
+        },
+        {
+          "name": "stepLabel",
+          "type": "((direction: 1 | -1, view: SchedulerView) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "The previous and next buttons' names, from the direction and the view.",
+          "defaultExpression": "(direction, view) => `${direction < 0 ? 'Previous' : 'Next'} ${UNIT_LABEL[view]}`",
+          "typeRefs": [
+            "SchedulerView"
+          ]
+        },
+        {
+          "name": "createLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The Create button's text.",
+          "default": "Create"
+        },
+        {
+          "name": "todayLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The Today button's text.",
+          "default": "Today"
+        },
+        {
+          "name": "legendLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The legend's accessible name.",
+          "default": "Show calendars"
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Additional CSS class names.",
+          "default": ""
+        }
+      ]
+    }
+  ],
+  "types": {
+    "DayString": {
+      "kind": "type",
+      "definition": "type DayString = string;",
+      "description": "A wall-clock day, `YYYY-MM-DD`."
+    },
+    "Interval": {
+      "kind": "interface",
+      "definition": "interface Interval {\n  start: Stamp;\n  end: Stamp;\n}",
+      "description": "A stretch of time, end exclusive.",
+      "refs": [
+        "Stamp"
+      ]
+    },
+    "ResolvedEvent": {
+      "kind": "interface",
+      "definition": "interface ResolvedEvent extends Interval {\n  event: ScheduleEvent;\n  color: ScheduleColor;\n  /** Runs over a whole day or more: drawn in the all-day lane, not on the hour grid. */\n  spansDays: boolean;\n}",
+      "description": "An event with its interval worked out once, the shape every layout reads.",
+      "refs": [
+        "Interval",
+        "ScheduleColor",
+        "ScheduleEvent"
+      ]
+    },
+    "ScheduleCalendar": {
+      "kind": "interface",
+      "definition": "interface ScheduleCalendar {\n  id: string;\n  label: string;\n  color: ScheduleColor;\n  /** Whose calendar it is, when it is one person's. */\n  ownerId?: string;\n}",
+      "description": "A calendar an event belongs to: a person's own, a team's, a holiday list.",
+      "refs": [
+        "ScheduleColor"
+      ]
+    },
+    "ScheduleColor": {
+      "kind": "type",
+      "definition": "type ScheduleColor = (typeof SCHEDULE_COLORS)[number];"
+    },
+    "ScheduleEvent": {
+      "kind": "interface",
+      "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n}",
+      "description": "One event. Times are wall-clock strings; `allDay` events give days only.",
+      "refs": [
+        "DayString",
+        "ScheduleColor",
+        "ScheduleGuest",
+        "StampString"
+      ]
+    },
+    "ScheduleEventFields": {
+      "kind": "type",
+      "definition": "type ScheduleEventFields = Pick<\n  ScheduleEvent,\n  \"title\" | \"start\" | \"end\" | \"allDay\" | \"calendarId\" | \"location\" | \"description\" | \"guests\"\n>;",
+      "description": "What an event form edits: the event less its id and colour. Times are the\nstored wall-clock strings, an all-day event's `end` its last day. Guests\nride along unedited, so a form opened on a booked slot keeps who it was for.",
+      "refs": [
+        "ScheduleEvent"
+      ]
+    },
+    "ScheduleGuest": {
+      "kind": "interface",
+      "definition": "interface ScheduleGuest {\n  personId: string;\n  response: ScheduleResponse;\n  /** The person who sent the invitation. */\n  organizer?: boolean;\n}",
+      "refs": [
+        "ScheduleResponse"
+      ]
+    },
+    "SchedulePerson": {
+      "kind": "interface",
+      "definition": "interface SchedulePerson {\n  id: string;\n  name: string;\n  /** A portrait from the sample set, or nothing for initials. */\n  avatar?: string;\n  /** A short role line (\"Design lead\"). */\n  role?: string;\n  /** The team heading the person sits under in the people timeline. */\n  team?: string;\n  /** Working hours as `HH:mm` on the wall clock; outside them the timeline shades the row. */\n  workingHours?: { start: string; end: string };\n  /** The weekdays they work, 0 (Sunday) to 6. Monday to Friday when not set; the other days are shaded whole. */\n  workingDays?: number[];\n}",
+      "description": "Someone who can be scheduled: a row in the people timeline, a guest on an event."
+    },
+    "ScheduleResponse": {
+      "kind": "type",
+      "definition": "type ScheduleResponse = \"yes\" | \"no\" | \"maybe\" | \"awaiting\";",
+      "description": "A guest's answer to an invitation."
+    },
+    "SchedulerView": {
+      "kind": "type",
+      "definition": "type SchedulerView = 'day' | '3day' | 'week' | 'month' | 'year' | 'agenda' | 'timeline';",
+      "description": "A layout the Scheduler can show: the time grid at one, three or seven days, the month, the year, the agenda, or the people timeline."
+    },
+    "Stamp": {
+      "kind": "type",
+      "definition": "type Stamp = number;",
+      "description": "Minutes since 1970-01-01T00:00 on the wall clock."
+    },
+    "StampString": {
+      "kind": "type",
+      "definition": "type StampString = string;",
+      "description": "A wall-clock moment, `YYYY-MM-DDTHH:mm`."
+    },
+    "Weekday": {
+      "kind": "type",
+      "definition": "type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;",
+      "description": "A day of the week as `Date.getDay()` numbers it: 0 is Sunday, 6 is Saturday."
+    }
+  },
+  "externalTypes": {
+    "Partial": "typescript",
+    "Pick": "typescript",
+    "ReactNode": "react"
+  },
+  "keys": {
+    "by": "component",
+    "note": "With focus inside it, T goes to today, J or N and K or P step forward and back, C creates an event, and D, X, W, M, Y and A switch views; each view’s own event keys apply."
+  },
+  "size": {
+    "gzip": 44486
+  },
+  "alternatives": [
+    {
+      "name": "ScheduleTimeGrid",
+      "when": "only the grid is needed, under a toolbar and panels the host lays out itself",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-time-grid.json"
+    },
+    {
+      "name": "EventCalendar",
+      "when": "a month of events to read is enough, with no drags, panels or other views",
+      "schemaUrl": "https://rift-ds.com/schema/components/event-calendar.json"
+    }
+  ]
+}

@@ -956,6 +956,7 @@
       "client": true,
       "partPatterns": [{ "pattern": "button", "part": "navigation buttons" }],
       "alternatives": [
+        { "name": "Scheduler", "when": "events need moving, making or editing, or more views than the month" },
         { "name": "DatePicker", "when": "the reader picks a date" },
         { "name": "ScheduleAgenda", "when": "a list of the days ahead and their events reads better than a grid" },
         { "name": "ScheduleMonth", "when": "the reader moves and creates events on a month by dragging" }
@@ -1761,6 +1762,30 @@
       ]
     },
     {
+      "name": "ScheduleEventForm",
+      "label": "Schedule event form",
+      "slug": "schedule-event-form",
+      "description": "The form an event is made and edited with: title, all day, date and times, place, calendar and notes, or a quick title-only form for a drawn draft.",
+      "category": "forms",
+      "client": true,
+      "keys": { "by": "platform", "note": "Its fields and buttons take the keys their own controls take; Enter in a text field saves." },
+      "alternatives": [
+        { "name": "ScheduleEventPanel", "when": "the event is to be read, with its actions, rather than made or changed" }
+      ]
+    },
+    {
+      "name": "ScheduleEventPanel",
+      "label": "Schedule event panel",
+      "slug": "schedule-event-panel",
+      "description": "One event’s details for a schedule popover: time, place, guests and replies, notes, calendar, the reader’s reply and the actions the host allows.",
+      "category": "data-display",
+      "client": true,
+      "keys": { "by": "platform", "note": "Its buttons, Colour menu and reply segments take the keys their own controls take." },
+      "alternatives": [
+        { "name": "ScheduleEventForm", "when": "the event is being made or changed rather than read" }
+      ]
+    },
+    {
       "name": "ScheduleMonth",
       "label": "Schedule month",
       "slug": "schedule-month",
@@ -1783,6 +1808,7 @@
       "client": true,
       "keys": { "by": "component", "note": "On a focused event, Alt+Up or Alt+Down moves it a step, Alt+Shift with them changes its end, Alt+Left or Alt+Right moves it a day, and Delete removes it, unless the grid is read-only." },
       "alternatives": [
+        { "name": "Scheduler", "when": "the toolbar, several views and the event panels should come composed" },
         { "name": "ScheduleMonth", "when": "the reader needs a whole month at once rather than the hours of a few days" },
         { "name": "ResourceTimeline", "when": "the rows are people or rooms and time runs across" },
         { "name": "ScheduleTimeline", "when": "the rows are people and time runs across, to find when they are all free" }
@@ -1825,6 +1851,19 @@
       "alternatives": [
         { "name": "DatePicker", "when": "one month is enough, or the reader is choosing a date for a form" },
         { "name": "ScheduleMonth", "when": "one month shows its events themselves, not just a dot for each busy day" }
+      ]
+    },
+    {
+      "name": "Scheduler",
+      "label": "Scheduler",
+      "slug": "scheduler",
+      "description": "A calendar, composed: the schedule toolbar over a day, week, month, year, agenda or people view, with event panels, creating, a legend and a read-only mode.",
+      "category": "data-display",
+      "client": true,
+      "keys": { "by": "component", "note": "With focus inside it, T goes to today, J or N and K or P step forward and back, C creates an event, and D, X, W, M, Y and A switch views; each view’s own event keys apply." },
+      "alternatives": [
+        { "name": "ScheduleTimeGrid", "when": "only the grid is needed, under a toolbar and panels the host lays out itself" },
+        { "name": "EventCalendar", "when": "a month of events to read is enough, with no drags, panels or other views" }
       ]
     },
     {

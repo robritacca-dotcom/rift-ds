@@ -18187,6 +18187,432 @@ export const componentApi: readonly ComponentApiEntry[] = [
   },
   {
     "kind": "component",
+    "name": "ScheduleEventForm",
+    "label": "Schedule event form",
+    "slug": "schedule-event-form",
+    "category": "forms",
+    "description": "The form an event is made and edited with: title, all day, date and times, place, calendar and notes, or a quick title-only form for a drawn draft.",
+    "client": true,
+    "importPath": "rift-ds/components/ScheduleEventForm/ScheduleEventForm",
+    "barrel": "main",
+    "exports": [
+      {
+        "component": "ScheduleEventForm",
+        "props": [
+          {
+            "name": "defaultValue",
+            "type": "ScheduleEventFields",
+            "required": true,
+            "description": "Where the form starts: a new event's drawn interval, or `eventFields(event)` for an edit. Read once, on mount.",
+            "typeRefs": [
+              "ScheduleEventFields"
+            ]
+          },
+          {
+            "name": "calendars",
+            "type": "ScheduleCalendar[]",
+            "required": true,
+            "description": "The calendars an event can sit on, for the Calendar field.",
+            "typeRefs": [
+              "ScheduleCalendar"
+            ]
+          },
+          {
+            "name": "onSave",
+            "type": "(fields: ScheduleEventFields) => void",
+            "required": true,
+            "description": "Called with the fields on Save. An empty title is saved as `untitledLabel`.",
+            "typeRefs": [
+              "ScheduleEventFields"
+            ]
+          },
+          {
+            "name": "onCancel",
+            "type": "() => void",
+            "required": true,
+            "description": "Called by Cancel."
+          },
+          {
+            "name": "quick",
+            "type": "boolean",
+            "required": false,
+            "description": "Opens on the quick form (a title, the time, More options, Cancel and Save) rather than every field. More options opens the rest.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "autoFocus",
+            "type": "boolean",
+            "required": false,
+            "description": "Moves focus to the title once the form can take it, for a form opened by a press elsewhere.",
+            "defaultValue": "true"
+          },
+          {
+            "name": "step",
+            "type": "number",
+            "required": false,
+            "description": "Minutes between the times the pickers offer.",
+            "defaultValue": "15"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "description": "BCP 47 locale for the times. Defaults to the nearest LocaleProvider, then `en-US`."
+          },
+          {
+            "name": "newHeadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "The full form's heading for a new event (an empty `defaultValue.title`).",
+            "defaultValue": "'New event'"
+          },
+          {
+            "name": "editHeadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "The full form's heading for an existing event.",
+            "defaultValue": "'Edit event'"
+          },
+          {
+            "name": "titleLabel",
+            "type": "string",
+            "required": false,
+            "description": "The title field's label.",
+            "defaultValue": "'Title'"
+          },
+          {
+            "name": "titlePlaceholder",
+            "type": "string",
+            "required": false,
+            "description": "The title field's placeholder.",
+            "defaultValue": "'Add a title'"
+          },
+          {
+            "name": "untitledLabel",
+            "type": "string",
+            "required": false,
+            "description": "The title an event is saved with when none is typed.",
+            "defaultValue": "'(No title)'"
+          },
+          {
+            "name": "allDayLabel",
+            "type": "string",
+            "required": false,
+            "description": "The all-day checkbox's label.",
+            "defaultValue": "'All day'"
+          },
+          {
+            "name": "dateLabel",
+            "type": "string",
+            "required": false,
+            "description": "The date field's label, for a timed event.",
+            "defaultValue": "'Date'"
+          },
+          {
+            "name": "fromLabel",
+            "type": "string",
+            "required": false,
+            "description": "The start time's label.",
+            "defaultValue": "'From'"
+          },
+          {
+            "name": "toLabel",
+            "type": "string",
+            "required": false,
+            "description": "The end time's label.",
+            "defaultValue": "'To'"
+          },
+          {
+            "name": "nextDayLabel",
+            "type": "string",
+            "required": false,
+            "description": "Written under the end time when it is at or before the start, so the event ends the next day.",
+            "defaultValue": "'The next day'"
+          },
+          {
+            "name": "startsLabel",
+            "type": "string",
+            "required": false,
+            "description": "The first day's label, for an all-day event.",
+            "defaultValue": "'Starts'"
+          },
+          {
+            "name": "endsLabel",
+            "type": "string",
+            "required": false,
+            "description": "The last day's label, for an all-day event.",
+            "defaultValue": "'Ends'"
+          },
+          {
+            "name": "endsBeforeLabel",
+            "type": "string",
+            "required": false,
+            "description": "The error under the last day when it comes before the first.",
+            "defaultValue": "'Ends before it starts'"
+          },
+          {
+            "name": "locationLabel",
+            "type": "string",
+            "required": false,
+            "description": "The place field's label.",
+            "defaultValue": "'Location'"
+          },
+          {
+            "name": "locationPlaceholder",
+            "type": "string",
+            "required": false,
+            "description": "The place field's placeholder.",
+            "defaultValue": "'Add a place'"
+          },
+          {
+            "name": "calendarLabel",
+            "type": "string",
+            "required": false,
+            "description": "The calendar field's label.",
+            "defaultValue": "'Calendar'"
+          },
+          {
+            "name": "notesLabel",
+            "type": "string",
+            "required": false,
+            "description": "The notes field's label.",
+            "defaultValue": "'Notes'"
+          },
+          {
+            "name": "moreOptionsLabel",
+            "type": "string",
+            "required": false,
+            "description": "The quick form's button that opens every field.",
+            "defaultValue": "'More options'"
+          },
+          {
+            "name": "cancelLabel",
+            "type": "string",
+            "required": false,
+            "description": "The cancel button's text.",
+            "defaultValue": "'Cancel'"
+          },
+          {
+            "name": "saveLabel",
+            "type": "string",
+            "required": false,
+            "description": "The save button's text.",
+            "defaultValue": "'Save'"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "description": "Additional CSS class names.",
+            "defaultValue": "''"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "component",
+    "name": "ScheduleEventPanel",
+    "label": "Schedule event panel",
+    "slug": "schedule-event-panel",
+    "category": "data-display",
+    "description": "One event’s details for a schedule popover: time, place, guests and replies, notes, calendar, the reader’s reply and the actions the host allows.",
+    "client": true,
+    "importPath": "rift-ds/components/ScheduleEventPanel/ScheduleEventPanel",
+    "barrel": "main",
+    "exports": [
+      {
+        "component": "ScheduleEventPanel",
+        "props": [
+          {
+            "name": "event",
+            "type": "ResolvedEvent",
+            "required": true,
+            "description": "The event, as a view hands it to `renderEventPanel`.",
+            "typeRefs": [
+              "ResolvedEvent"
+            ]
+          },
+          {
+            "name": "people",
+            "type": "SchedulePerson[]",
+            "required": false,
+            "description": "Everyone who can be a guest, so a guest row shows a name and portrait rather than an id.",
+            "defaultValue": "[]",
+            "typeRefs": [
+              "SchedulePerson"
+            ]
+          },
+          {
+            "name": "calendars",
+            "type": "ScheduleCalendar[]",
+            "required": false,
+            "description": "The calendars, so the panel can name the one the event sits on.",
+            "defaultValue": "[]",
+            "typeRefs": [
+              "ScheduleCalendar"
+            ]
+          },
+          {
+            "name": "viewerId",
+            "type": "string",
+            "required": false,
+            "description": "The person reading. When they are a guest and not the organizer, the panel asks for their reply."
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "description": "BCP 47 locale for the event's date and time. Defaults to the nearest LocaleProvider, then `en-US`."
+          },
+          {
+            "name": "onEdit",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Called by the Edit button. Left out, the panel draws no Edit."
+          },
+          {
+            "name": "onDuplicate",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Called by the Duplicate button. Left out, the panel draws no Duplicate."
+          },
+          {
+            "name": "onColorChange",
+            "type": "((color: \"neutral\" | \"coral\" | \"violet\" | \"cobalt\" | \"amber\" | \"gold\" | \"mint\") => void)",
+            "required": false,
+            "description": "Called with the colour picked from the Colour menu. Left out, the panel draws no Colour menu.",
+            "typeRefs": [
+              "ScheduleColor"
+            ]
+          },
+          {
+            "name": "onDelete",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Called by the Delete button. Left out, the panel draws no Delete."
+          },
+          {
+            "name": "onClose",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Called by the Close button. Left out, the panel draws no Close (a Popover still closes on Escape and outside presses)."
+          },
+          {
+            "name": "onRespond",
+            "type": "((response: ScheduleResponse) => void)",
+            "required": false,
+            "description": "Called with the viewer's reply. Left out, the reply row shows nothing to press.",
+            "typeRefs": [
+              "ScheduleResponse"
+            ]
+          },
+          {
+            "name": "editLabel",
+            "type": "string",
+            "required": false,
+            "description": "The Edit button's name and tooltip.",
+            "defaultValue": "'Edit event'"
+          },
+          {
+            "name": "duplicateLabel",
+            "type": "string",
+            "required": false,
+            "description": "The Duplicate button's name and tooltip.",
+            "defaultValue": "'Duplicate event'"
+          },
+          {
+            "name": "colorLabel",
+            "type": "string",
+            "required": false,
+            "description": "The Colour menu's name and tooltip.",
+            "defaultValue": "'Colour'"
+          },
+          {
+            "name": "colorNameLabel",
+            "type": "((color: \"neutral\" | \"coral\" | \"violet\" | \"cobalt\" | \"amber\" | \"gold\" | \"mint\") => string)",
+            "required": false,
+            "description": "A colour's name in the Colour menu.",
+            "defaultValue": "(color) => COLOR_NAME[color]",
+            "typeRefs": [
+              "ScheduleColor"
+            ]
+          },
+          {
+            "name": "deleteLabel",
+            "type": "string",
+            "required": false,
+            "description": "The Delete button's name and tooltip.",
+            "defaultValue": "'Delete event'"
+          },
+          {
+            "name": "closeLabel",
+            "type": "string",
+            "required": false,
+            "description": "The Close button's name and tooltip.",
+            "defaultValue": "'Close'"
+          },
+          {
+            "name": "tentativeLabel",
+            "type": "string",
+            "required": false,
+            "description": "The line under a tentative event's time.",
+            "defaultValue": "'Tentative'"
+          },
+          {
+            "name": "guestCountLabel",
+            "type": "((count: number) => string)",
+            "required": false,
+            "description": "The guests' heading, from their count.",
+            "defaultValue": "(count) => (count === 1 ? '1 guest' : `${count} guests`)"
+          },
+          {
+            "name": "responseLabel",
+            "type": "((response: ScheduleResponse) => string)",
+            "required": false,
+            "description": "A guest's reply, as written beside their name and in the tally.",
+            "defaultValue": "(response) => RESPONSE_LABEL[response]",
+            "typeRefs": [
+              "ScheduleResponse"
+            ]
+          },
+          {
+            "name": "organizerLabel",
+            "type": "string",
+            "required": false,
+            "description": "Written after the organizer's name.",
+            "defaultValue": "'Organizer'"
+          },
+          {
+            "name": "replyLabel",
+            "type": "string",
+            "required": false,
+            "description": "The reply row's prompt.",
+            "defaultValue": "'Going?'"
+          },
+          {
+            "name": "replyOptionLabel",
+            "type": "((response: \"yes\" | \"no\" | \"maybe\") => string)",
+            "required": false,
+            "description": "A reply's word on its segment.",
+            "defaultValue": "(response) => ({ yes: 'Yes', no: 'No', maybe: 'Maybe' })[response]",
+            "typeRefs": [
+              "ScheduleResponse"
+            ]
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "description": "Additional CSS class names.",
+            "defaultValue": "''"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "component",
     "name": "ScheduleMonth",
     "label": "Schedule month",
     "slug": "schedule-month",
@@ -19194,6 +19620,394 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "string",
             "required": false,
             "description": "Additional CSS classes",
+            "defaultValue": "''"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "component",
+    "name": "Scheduler",
+    "label": "Scheduler",
+    "slug": "scheduler",
+    "category": "data-display",
+    "description": "A calendar, composed: the schedule toolbar over a day, week, month, year, agenda or people view, with event panels, creating, a legend and a read-only mode.",
+    "client": true,
+    "importPath": "rift-ds/components/Scheduler/Scheduler",
+    "barrel": "main",
+    "exports": [
+      {
+        "component": "Scheduler",
+        "props": [
+          {
+            "name": "events",
+            "type": "ScheduleEvent[]",
+            "required": true,
+            "description": "Every event, on any calendar; the hidden calendars' events are left out of every view.",
+            "typeRefs": [
+              "ScheduleEvent"
+            ]
+          },
+          {
+            "name": "calendars",
+            "type": "ScheduleCalendar[]",
+            "required": true,
+            "description": "The calendars the events sit on, which give them their colour and the legend its entries.",
+            "typeRefs": [
+              "ScheduleCalendar"
+            ]
+          },
+          {
+            "name": "people",
+            "type": "SchedulePerson[]",
+            "required": false,
+            "description": "The people the timeline's rows show and the event panel's guests are named from.",
+            "defaultValue": "[]",
+            "typeRefs": [
+              "SchedulePerson"
+            ]
+          },
+          {
+            "name": "viewerId",
+            "type": "string",
+            "required": false,
+            "description": "The person reading: the event panel asks for their reply, and a new event lands on their calendar."
+          },
+          {
+            "name": "views",
+            "type": "SchedulerView[]",
+            "required": false,
+            "description": "The views the picker offers, in its order. One view hides the picker. Defaults to every view but `timeline`.",
+            "defaultValue": "['day', '3day', 'week', 'month', 'year', 'agenda']",
+            "typeRefs": [
+              "SchedulerView"
+            ]
+          },
+          {
+            "name": "view",
+            "type": "SchedulerView",
+            "required": false,
+            "description": "The view in force (controlled).",
+            "values": [
+              "3day",
+              "agenda",
+              "day",
+              "month",
+              "timeline",
+              "week",
+              "year"
+            ],
+            "defaultValue": "the uncontrolled view",
+            "typeRefs": [
+              "SchedulerView"
+            ]
+          },
+          {
+            "name": "defaultView",
+            "type": "SchedulerView",
+            "required": false,
+            "description": "The view first in force when uncontrolled.",
+            "values": [
+              "3day",
+              "agenda",
+              "day",
+              "month",
+              "timeline",
+              "week",
+              "year"
+            ],
+            "defaultValue": "`week` when offered, else the first of `views`",
+            "typeRefs": [
+              "SchedulerView"
+            ]
+          },
+          {
+            "name": "onViewChange",
+            "type": "((view: SchedulerView) => void)",
+            "required": false,
+            "description": "Called with the view the reader picks, or the day view a pressed day opens.",
+            "typeRefs": [
+              "SchedulerView"
+            ]
+          },
+          {
+            "name": "date",
+            "type": "string",
+            "required": false,
+            "description": "The day in view, as `YYYY-MM-DD` (controlled): the first day of the grid and agenda, a day of the week, month or year shown."
+          },
+          {
+            "name": "defaultDate",
+            "type": "string",
+            "required": false,
+            "description": "The day first in view when uncontrolled. Defaults to today."
+          },
+          {
+            "name": "onDateChange",
+            "type": "((date: string) => void)",
+            "required": false,
+            "description": "Called with the day in view after Today, previous, next or a pressed day moves it."
+          },
+          {
+            "name": "hiddenCalendarIds",
+            "type": "string[]",
+            "required": false,
+            "description": "The ids of the calendars whose events are hidden (controlled)."
+          },
+          {
+            "name": "defaultHiddenCalendarIds",
+            "type": "string[]",
+            "required": false,
+            "description": "The calendars first hidden when uncontrolled.",
+            "defaultValue": "[]"
+          },
+          {
+            "name": "onHiddenCalendarIdsChange",
+            "type": "((ids: string[]) => void)",
+            "required": false,
+            "description": "Called with the hidden calendars after a legend entry is switched."
+          },
+          {
+            "name": "legend",
+            "type": "boolean",
+            "required": false,
+            "description": "Shows a row of the calendars under the toolbar, each a chip that shows and hides its events. A host with its own list of calendars (a sidebar) leaves this off and passes `hiddenCalendarIds`.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "openEventId",
+            "type": "string | null",
+            "required": false,
+            "description": "The open event's id (controlled)."
+          },
+          {
+            "name": "defaultOpenEventId",
+            "type": "string | null",
+            "required": false,
+            "description": "The event first open when uncontrolled.",
+            "defaultValue": "null"
+          },
+          {
+            "name": "onOpenEventIdChange",
+            "type": "((id: string | null) => void)",
+            "required": false,
+            "description": "Called with an event's id when its panel opens, and null when it closes."
+          },
+          {
+            "name": "renderEventPanel",
+            "type": "((event: ResolvedEvent) => ReactNode)",
+            "required": false,
+            "description": "Draws an open event's panel in place of the Scheduler's own (ScheduleEventPanel, and ScheduleEventForm for Edit and a new event).",
+            "typeRefs": [
+              "ResolvedEvent"
+            ]
+          },
+          {
+            "name": "now",
+            "type": "string",
+            "required": false,
+            "description": "Now, as `YYYY-MM-DDTHH:mm`. Defaults to the device's clock; pin it for a demo or a test."
+          },
+          {
+            "name": "readOnly",
+            "type": "boolean",
+            "required": false,
+            "description": "Nothing can be changed: no drags, no Create and no actions in the panel. Events still open to be read.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "onEventChange",
+            "type": "((id: string, start: number, end: number, becomes?: \"allday\" | \"timed\") => void)",
+            "required": false,
+            "description": "Called when an event is dragged or keyed to a new time. `becomes` says when it moved into or out of the all-day lane.",
+            "typeRefs": [
+              "Stamp"
+            ]
+          },
+          {
+            "name": "onEventCreate",
+            "type": "((fields: ScheduleEventFields) => void)",
+            "required": false,
+            "description": "Called with a new event's fields on Save. Left out, nothing can be created.",
+            "typeRefs": [
+              "ScheduleEventFields"
+            ]
+          },
+          {
+            "name": "onEventUpdate",
+            "type": "((id: string, changes: Partial<ScheduleEvent>) => void)",
+            "required": false,
+            "description": "Called with the changes to an event: the panel's Edit form on Save, or its Colour menu. Left out, the panel has neither.",
+            "typeRefs": [
+              "ScheduleEvent"
+            ]
+          },
+          {
+            "name": "onEventDelete",
+            "type": "((id: string) => void)",
+            "required": false,
+            "description": "Called by the panel's Delete and an event's Delete key. Left out, events cannot be deleted."
+          },
+          {
+            "name": "onEventDuplicate",
+            "type": "((id: string) => void)",
+            "required": false,
+            "description": "Called by the panel's Duplicate. Left out, the panel has no Duplicate."
+          },
+          {
+            "name": "onEventRespond",
+            "type": "((id: string, response: ScheduleResponse) => void)",
+            "required": false,
+            "description": "Called with the viewer's reply to an event they are a guest of.",
+            "typeRefs": [
+              "ScheduleResponse"
+            ]
+          },
+          {
+            "name": "onEventReassign",
+            "type": "((id: string, personId: string, start: number, end: number) => void)",
+            "required": false,
+            "description": "Called when the timeline hands an event to another person's row.",
+            "typeRefs": [
+              "Stamp"
+            ]
+          },
+          {
+            "name": "defaultCalendarId",
+            "type": "string",
+            "required": false,
+            "description": "The calendar a new event starts on. Defaults to the viewer's own calendar, then the first one shown."
+          },
+          {
+            "name": "weekStartsOn",
+            "type": "Weekday",
+            "required": false,
+            "description": "The weekday a week starts on, 0 (Sunday) to 6.",
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "defaultValue": "the first day of the week in `locale`",
+            "typeRefs": [
+              "Weekday"
+            ]
+          },
+          {
+            "name": "agendaDays",
+            "type": "number",
+            "required": false,
+            "description": "How many days the agenda lists, and steps by.",
+            "defaultValue": "28"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "description": "BCP 47 locale for every date and time. Defaults to the nearest LocaleProvider, then `en-US`."
+          },
+          {
+            "name": "fit",
+            "type": "boolean",
+            "required": false,
+            "description": "Fills its container's height, the views scrolling inside it, for an app screen's main area.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "bare",
+            "type": "boolean",
+            "required": false,
+            "description": "Drops the views' own border and fill, for a host that supplies the surface.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "toolbarActions",
+            "type": "ReactNode",
+            "required": false,
+            "description": "Other controls at the toolbar's end, before Create."
+          },
+          {
+            "name": "sidebarOpen",
+            "type": "boolean",
+            "required": false,
+            "description": "Whether the host's sidebar is showing. With `onSidebarOpenChange`, the toolbar draws its toggle."
+          },
+          {
+            "name": "onSidebarOpenChange",
+            "type": "((open: boolean) => void)",
+            "required": false,
+            "description": "Called when the reader shows or hides the host's sidebar."
+          },
+          {
+            "name": "sidebarLabel",
+            "type": "string",
+            "required": false,
+            "description": "The sidebar toggle's name and tooltip.",
+            "defaultValue": "'Calendars'"
+          },
+          {
+            "name": "titleAs",
+            "type": "\"h1\" | \"h2\" | \"h3\"",
+            "required": false,
+            "description": "The heading level of the toolbar's title.",
+            "values": [
+              "h1",
+              "h2",
+              "h3"
+            ],
+            "defaultValue": "'h2'"
+          },
+          {
+            "name": "viewLabel",
+            "type": "((view: SchedulerView) => string)",
+            "required": false,
+            "description": "A view's name in the picker.",
+            "defaultValue": "(view) => VIEW_LABEL[view]",
+            "typeRefs": [
+              "SchedulerView"
+            ]
+          },
+          {
+            "name": "stepLabel",
+            "type": "((direction: 1 | -1, view: SchedulerView) => string)",
+            "required": false,
+            "description": "The previous and next buttons' names, from the direction and the view.",
+            "defaultValue": "(direction, view) => `${direction < 0 ? 'Previous' : 'Next'} ${UNIT_LABEL[view]}`",
+            "typeRefs": [
+              "SchedulerView"
+            ]
+          },
+          {
+            "name": "createLabel",
+            "type": "string",
+            "required": false,
+            "description": "The Create button's text.",
+            "defaultValue": "'Create'"
+          },
+          {
+            "name": "todayLabel",
+            "type": "string",
+            "required": false,
+            "description": "The Today button's text.",
+            "defaultValue": "'Today'"
+          },
+          {
+            "name": "legendLabel",
+            "type": "string",
+            "required": false,
+            "description": "The legend's accessible name.",
+            "defaultValue": "'Show calendars'"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "description": "Additional CSS class names.",
             "defaultValue": "''"
           }
         ]

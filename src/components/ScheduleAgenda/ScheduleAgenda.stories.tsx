@@ -68,10 +68,10 @@ export const WithDetails: Story = {
 
 /** Today with nothing in it keeps its row, a button that creates an event. */
 export const EmptyToday: Story = {
-  args: { now: '2026-03-13T08:00', onCreateDay: fn() },
+  args: { now: '2026-03-13T08:00', onEmptyTodayPress: fn() },
   play: async ({ canvasElement, args }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Nothing planned today. Create an event' }));
-    await expect(args.onCreateDay).toHaveBeenCalledWith('2026-03-13');
+    await expect(args.onEmptyTodayPress).toHaveBeenCalledWith('2026-03-13');
   },
 };
 
@@ -107,7 +107,7 @@ export const KeysMoveAndDelete: Story = {
 
 /** Read-only: rows still open, but no key moves or deletes and an empty today is left out. */
 export const ReadOnly: Story = {
-  args: { readOnly: true, onEventChange: fn(), onEventDelete: fn(), onCreateDay: fn(), now: '2026-03-13T08:00' },
+  args: { readOnly: true, onEventChange: fn(), onEventDelete: fn(), onEmptyTodayPress: fn(), now: '2026-03-13T08:00' },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     canvas.getByRole('button', { name: /Retro/ }).focus();

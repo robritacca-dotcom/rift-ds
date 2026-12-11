@@ -51,7 +51,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 
 ## Keyboard
 
-T goes to today, and J or K steps forward or back, while focus is inside the schedule the bar drives. The component's own stories test these keys.
+T goes to today, and J or N steps forward and K or P back, while focus is inside the schedule the bar drives. The component's own stories test these keys.
 
 ## Types
 

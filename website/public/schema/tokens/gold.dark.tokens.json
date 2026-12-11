@@ -2186,7 +2186,7 @@
     "bg-page-inverse": {
       "$type": "color",
       "$value": "{primitive.neutral-01}",
-      "$description": "The far end of the neutral ramp from the page: the strong edge that marks today in DatePicker, EventCalendar and GanttChart."
+      "$description": "The far end of the neutral ramp from the page: the strong edge that marks today in DatePicker, GanttChart and the schedule views."
     },
     "bg-page-primary": {
       "$type": "color",

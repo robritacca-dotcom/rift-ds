@@ -14,7 +14,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 
 ## Alternatives
 
-- Use [Resource timeline](https://rift-ds.com/components/resource-timeline.md) instead when the bars run over hours within one day.
+- Use [Schedule timeline](https://rift-ds.com/components/schedule-timeline.md) instead when the rows are people and the bars are their events over the hours of a few days.
 
 ## GanttChart props
 

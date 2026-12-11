@@ -244,9 +244,9 @@
   },
   "alternatives": [
     {
-      "name": "ResourceTimeline",
-      "when": "the bars run over hours within one day",
-      "schemaUrl": "https://rift-ds.com/schema/components/resource-timeline.json"
+      "name": "ScheduleTimeline",
+      "when": "the rows are people and the bars are their events over the hours of a few days",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-timeline.json"
     }
   ]
 }

@@ -46,6 +46,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+  scrollbar-color: var(--color-bg-container-border) transparent;
 }
 
 .ds-schedule-event-panel__body:empty {

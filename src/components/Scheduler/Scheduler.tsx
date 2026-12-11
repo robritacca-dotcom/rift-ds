@@ -2,14 +2,14 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import { Chip } from '../Chip/Chip';
-import { ScheduleAgenda } from '../ScheduleAgenda/ScheduleAgenda';
-import { ScheduleEventForm } from '../ScheduleEventForm/ScheduleEventForm';
-import { ScheduleEventPanel } from '../ScheduleEventPanel/ScheduleEventPanel';
-import { ScheduleMonth } from '../ScheduleMonth/ScheduleMonth';
-import { ScheduleTimeGrid } from '../ScheduleTimeGrid/ScheduleTimeGrid';
-import { ScheduleTimeline } from '../ScheduleTimeline/ScheduleTimeline';
-import { ScheduleToolbar, type ScheduleToolbarFold } from '../ScheduleToolbar/ScheduleToolbar';
-import { ScheduleYear } from '../ScheduleYear/ScheduleYear';
+import { ScheduleAgenda, type ScheduleAgendaProps } from '../ScheduleAgenda/ScheduleAgenda';
+import { ScheduleEventForm, type ScheduleEventFormProps } from '../ScheduleEventForm/ScheduleEventForm';
+import { ScheduleEventPanel, type ScheduleEventPanelProps } from '../ScheduleEventPanel/ScheduleEventPanel';
+import { ScheduleMonth, type ScheduleMonthProps } from '../ScheduleMonth/ScheduleMonth';
+import { ScheduleTimeGrid, type ScheduleTimeGridProps } from '../ScheduleTimeGrid/ScheduleTimeGrid';
+import { ScheduleTimeline, type ScheduleTimelineProps } from '../ScheduleTimeline/ScheduleTimeline';
+import { ScheduleToolbar, type ScheduleToolbarFold, type ScheduleToolbarProps } from '../ScheduleToolbar/ScheduleToolbar';
+import { ScheduleYear, type ScheduleYearProps } from '../ScheduleYear/ScheduleYear';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { weekStartOf, type Weekday } from '../../behaviors/locale';
 import { useScheduleNow } from '../../behaviors/useScheduleNow';
@@ -23,6 +23,7 @@ import {
   type ScheduleCalendar,
   type ScheduleEvent,
   type ScheduleEventFields,
+  type ScheduleEventKind,
   type SchedulePerson,
   type ScheduleResponse,
 } from '../../schedule/model';
@@ -67,6 +68,96 @@ const UNIT_LABEL: Record<SchedulerView, string> = {
   agenda: 'period',
   timeline: 'week',
 };
+
+/** The props of a view the Scheduler wires itself: its range, its events, the open event, the draft and every change. */
+type SchedulerViewOwned =
+  | 'from'
+  | 'days'
+  | 'events'
+  | 'now'
+  | 'locale'
+  | 'bare'
+  | 'fit'
+  | 'readOnly'
+  | 'openEventId'
+  | 'defaultOpenEventId'
+  | 'onOpenEventIdChange'
+  | 'renderEventPanel'
+  | 'draftEventId'
+  | 'onEventChange'
+  | 'onEventCreate'
+  | 'onEmptyPress'
+  | 'onEventDelete'
+  | 'onDayPress'
+  | 'ref';
+
+/** The ScheduleToolbar options a Scheduler passes through untouched (`toolbarProps`): its labels and title press, not what the Scheduler drives. */
+export type SchedulerToolbarProps = Partial<
+  Omit<
+    ScheduleToolbarProps,
+    | 'title'
+    | 'titleAs'
+    | 'onToday'
+    | 'onStep'
+    | 'todayLabel'
+    | 'previousLabel'
+    | 'nextLabel'
+    | 'views'
+    | 'view'
+    | 'defaultView'
+    | 'onViewChange'
+    | 'primaryAction'
+    | 'actions'
+    | 'sidebarOpen'
+    | 'onSidebarOpenChange'
+    | 'sidebarLabel'
+    | 'shortcutScope'
+    | 'shortcutGroup'
+    | 'size'
+    | 'fold'
+    | 'onFoldChange'
+    | 'ref'
+  >
+>;
+/** The ScheduleEventPanel options a Scheduler passes through untouched (`eventPanelProps`): its labels, not the event or its actions. */
+export type SchedulerEventPanelProps = Partial<
+  Omit<
+    ScheduleEventPanelProps,
+    | 'event'
+    | 'people'
+    | 'calendars'
+    | 'viewerId'
+    | 'locale'
+    | 'onEdit'
+    | 'onDuplicate'
+    | 'onColorChange'
+    | 'onDelete'
+    | 'onClose'
+    | 'onRespond'
+    | 'ref'
+  >
+>;
+/** The ScheduleEventForm options a Scheduler passes through untouched (`eventFormProps`): its labels and step, not the fields or Save. */
+export type SchedulerEventFormProps = Partial<
+  Omit<ScheduleEventFormProps, 'defaultValue' | 'calendars' | 'onSave' | 'onCancel' | 'quick' | 'locale' | 'ref'>
+>;
+/** The ScheduleTimeGrid options a Scheduler passes through untouched (`timeGridProps`): its step, opening hour, zone and labels. */
+export type SchedulerTimeGridProps = Partial<Omit<ScheduleTimeGridProps, SchedulerViewOwned>>;
+/** The ScheduleMonth options a Scheduler passes through untouched (`monthProps`). */
+export type SchedulerMonthProps = Partial<Omit<ScheduleMonthProps, SchedulerViewOwned | 'month' | 'weekStartsOn'>>;
+/** The ScheduleAgenda options a Scheduler passes through untouched (`agendaProps`). */
+export type SchedulerAgendaProps = Partial<Omit<ScheduleAgendaProps, SchedulerViewOwned | 'weekStartsOn' | 'onEmptyTodayPress'>>;
+/** The ScheduleTimeline options a Scheduler passes through untouched (`timelineProps`). */
+export type SchedulerTimelineProps = Partial<
+  Omit<ScheduleTimelineProps, SchedulerViewOwned | 'people' | 'calendars' | 'onEventReassign' | 'onFreePress'>
+>;
+/** The ScheduleYear options a Scheduler passes through untouched (`yearProps`). */
+export type SchedulerYearProps = Partial<
+  Omit<
+    ScheduleYearProps,
+    'year' | 'value' | 'today' | 'locale' | 'weekStartsOn' | 'bare' | 'isDateMarked' | 'onDateSelect' | 'onMonthPress' | 'ref'
+  >
+>;
 
 /** The id the Scheduler gives an event being drawn, before it is saved. */
 const DRAFT_ID = 'ds-scheduler-draft';
@@ -127,7 +218,7 @@ type SchedulerOwnProps = {
   /** Nothing can be changed: no drags, no Create and no actions in the panel. Events still open to be read. */
   readOnly?: boolean;
   /** Called when an event is dragged or keyed to a new time. `becomes` says when it moved into or out of the all-day lane. */
-  onEventChange?: (id: string, start: Stamp, end: Stamp, becomes?: 'allday' | 'timed') => void;
+  onEventChange?: (id: string, start: Stamp, end: Stamp, becomes?: ScheduleEventKind) => void;
   /** Called with a new event's fields on Save. Left out, nothing can be created. */
   onEventCreate?: (fields: ScheduleEventFields) => void;
   /** Called with the changes to an event: the panel's Edit form on Save, or its Colour menu. Left out, the panel has neither. */
@@ -139,7 +230,7 @@ type SchedulerOwnProps = {
   /** Called with the viewer's reply to an event they are a guest of. */
   onEventRespond?: (id: string, response: ScheduleResponse) => void;
   /** Called when the timeline hands an event to another person's row. */
-  onEventReassign?: (id: string, personId: string, start: Stamp, end: Stamp) => void;
+  onEventReassign?: (id: string, start: Stamp, end: Stamp, personId: string) => void;
   /** The calendar a new event starts on. Defaults to the viewer's own calendar, then the first one shown. */
   defaultCalendarId?: string;
   /**
@@ -147,7 +238,7 @@ type SchedulerOwnProps = {
    * @default the first day of the week in `locale`
    */
   weekStartsOn?: Weekday;
-  /** How many days the agenda lists, and steps by. */
+  /** How many days the agenda lists, and steps by. Defaults to 28 (four weeks; the agenda on its own lists 14). */
   agendaDays?: number;
   /** BCP 47 locale for every date and time. Defaults to the nearest LocaleProvider, then `en-US`. */
   locale?: string;
@@ -163,10 +254,33 @@ type SchedulerOwnProps = {
   onSidebarOpenChange?: (open: boolean) => void;
   /** The sidebar toggle's name and tooltip. */
   sidebarLabel?: string;
-  /** The heading level of the toolbar's title. */
+  /**
+   * The heading level of the toolbar's title.
+   * @default 'h2'
+   */
   titleAs?: 'h1' | 'h2' | 'h3';
   /** A view's name in the picker. */
-  viewLabel?: (view: SchedulerView) => string;
+  viewNameLabel?: (view: SchedulerView) => string;
+  /** What the keys that switch the view are called in a shortcut list. */
+  viewKeysLabel?: string;
+  /** The group the Scheduler's keys are listed under in a shortcut list. */
+  shortcutGroup?: string;
+  /** Passed to the toolbar: its picker's and menu's names, a press on the title. */
+  toolbarProps?: SchedulerToolbarProps;
+  /** Passed to every event panel: its labels, for another language. */
+  eventPanelProps?: SchedulerEventPanelProps;
+  /** Passed to the Edit and Create forms: their labels and step. */
+  eventFormProps?: SchedulerEventFormProps;
+  /** Passed to the day, three-day and week views: their step, opening hour, zone and labels. */
+  timeGridProps?: SchedulerTimeGridProps;
+  /** Passed to the month view: its lanes and labels. */
+  monthProps?: SchedulerMonthProps;
+  /** Passed to the agenda: its labels. */
+  agendaProps?: SchedulerAgendaProps;
+  /** Passed to the people timeline: its zoom, step, opening hour and labels. */
+  timelineProps?: SchedulerTimelineProps;
+  /** Passed to the year view: its marked-day label. */
+  yearProps?: SchedulerYearProps;
   /** The previous and next buttons' names, from the direction and the view. */
   stepLabel?: (direction: -1 | 1, view: SchedulerView) => string;
   /** The Create button's text. */
@@ -231,7 +345,17 @@ export function Scheduler({
   onSidebarOpenChange,
   sidebarLabel = 'Calendars',
   titleAs = 'h2',
-  viewLabel = (view) => VIEW_LABEL[view],
+  viewNameLabel = (view) => VIEW_LABEL[view],
+  viewKeysLabel = 'Change the view',
+  shortcutGroup = 'Calendar',
+  toolbarProps,
+  eventPanelProps,
+  eventFormProps,
+  timeGridProps,
+  monthProps,
+  agendaProps,
+  timelineProps,
+  yearProps,
   stepLabel = (direction, view) => `${direction < 0 ? 'Previous' : 'Next'} ${UNIT_LABEL[view]}`,
   createLabel = 'Create',
   todayLabel = 'Today',
@@ -393,7 +517,7 @@ export function Scheduler({
     if (views.includes('day')) pickView('day');
   };
 
-  useShortcut('c', create, { scope: rootRef, enabled: canCreate, description: createLabel, group: 'Calendar' });
+  useShortcut('c', create, { scope: rootRef, enabled: canCreate, description: createLabel, group: shortcutGroup });
   const viewKeys = views.flatMap((v) => (VIEW_KEYS[v] ? [VIEW_KEYS[v]!] : []));
   useShortcut(
     viewKeys,
@@ -401,13 +525,14 @@ export function Scheduler({
       const next = views.find((v) => VIEW_KEYS[v] === event.key.toLowerCase());
       if (next) pickView(next);
     },
-    { scope: rootRef, enabled: views.length > 1 && viewKeys.length > 0, description: 'Change the view', group: 'Calendar' },
+    { scope: rootRef, enabled: views.length > 1 && viewKeys.length > 0, description: viewKeysLabel, group: shortcutGroup },
   );
 
   const renderPanel = (r: ResolvedEvent) => {
     if (r.event.id === DRAFT_ID && draft) {
       return (
         <ScheduleEventForm
+          {...eventFormProps}
           key={draft.expanded ? 'full' : 'quick'}
           defaultValue={draft.fields}
           calendars={calendars}
@@ -426,6 +551,7 @@ export function Scheduler({
     if (editId === id && onEventUpdate) {
       return (
         <ScheduleEventForm
+          {...eventFormProps}
           defaultValue={eventFields(r)}
           calendars={calendars}
           locale={locale}
@@ -440,6 +566,7 @@ export function Scheduler({
     const can = !readOnly;
     return (
       <ScheduleEventPanel
+        {...eventPanelProps}
         event={r}
         people={people}
         calendars={calendars}
@@ -474,7 +601,7 @@ export function Scheduler({
     draftEventId: draft ? DRAFT_ID : undefined,
     onEventDelete: readOnly ? undefined : onEventDelete,
   };
-  const onCreateDay = canCreate
+  const onEmptyTodayPress = canCreate
     ? (day: string) => {
         const start = startOn(day);
         startDraft(start, start + 60, { expanded: true });
@@ -487,6 +614,7 @@ export function Scheduler({
   return (
     <section {...rest} ref={setRef} className={classes}>
       <ScheduleToolbar
+        {...toolbarProps}
         title={title}
         titleAs={titleAs}
         onToday={() => today && go(today)}
@@ -494,7 +622,7 @@ export function Scheduler({
         todayLabel={todayLabel}
         previousLabel={stepLabel(-1, view)}
         nextLabel={stepLabel(1, view)}
-        views={views.length > 1 ? views.map((v) => ({ value: v, label: viewLabel(v) })) : undefined}
+        views={views.length > 1 ? views.map((v) => ({ value: v, label: viewNameLabel(v) })) : undefined}
         view={view}
         onViewChange={(v) => pickView(v as SchedulerView)}
         primaryAction={canCreate ? { label: createLabel, onSelect: create } : undefined}
@@ -503,6 +631,7 @@ export function Scheduler({
         onSidebarOpenChange={onSidebarOpenChange}
         sidebarLabel={sidebarLabel}
         shortcutScope={rootRef}
+        shortcutGroup={shortcutGroup}
         size={bar ? 'default' : 'compact'}
         onFoldChange={setFold}
       />
@@ -527,6 +656,7 @@ export function Scheduler({
         <div className="ds-scheduler__view">
           {gridDays !== undefined && (
             <ScheduleTimeGrid
+              {...timeGridProps}
               {...shared}
               aria-label={title}
               from={days[0]}
@@ -539,6 +669,7 @@ export function Scheduler({
           )}
           {view === 'month' && (
             <ScheduleMonth
+              {...monthProps}
               {...shared}
               aria-label={title}
               month={anchor}
@@ -551,6 +682,7 @@ export function Scheduler({
           )}
           {view === 'agenda' && (
             <ScheduleAgenda
+              {...agendaProps}
               {...shared}
               aria-label={title}
               from={anchor}
@@ -558,11 +690,12 @@ export function Scheduler({
               weekStartsOn={weekFirst}
               onEventChange={readOnly ? undefined : (id, start, end) => onEventChange?.(id, start, end)}
               onDayPress={views.includes('day') ? openDay : undefined}
-              onCreateDay={onCreateDay}
+              onEmptyTodayPress={onEmptyTodayPress}
             />
           )}
           {view === 'year' && (
             <ScheduleYear
+              {...yearProps}
               aria-label={title}
               year={Number(anchor.slice(0, 4))}
               value={anchor}
@@ -584,6 +717,7 @@ export function Scheduler({
           )}
           {view === 'timeline' && (
             <ScheduleTimeline
+              {...timelineProps}
               {...shared}
               people={people}
               calendars={calendars}
@@ -593,7 +727,7 @@ export function Scheduler({
               onEventChange={readOnly ? undefined : (id, start, end) => onEventChange?.(id, start, end)}
               onEventReassign={readOnly ? undefined : onEventReassign}
               onEventCreate={
-                canCreate ? (personId, start, end) => startDraft(start, end, { calendarId: ownCalendar(personId)?.id }) : undefined
+                canCreate ? (start, end, personId) => startDraft(start, end, { calendarId: ownCalendar(personId)?.id }) : undefined
               }
               onFreePress={
                 canCreate

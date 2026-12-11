@@ -47,6 +47,7 @@ export type {
   ScheduleColor,
   ScheduleEvent,
   ScheduleEventFields,
+  ScheduleEventKind,
   ScheduleGuest,
   SchedulePerson,
   ScheduleResponse,

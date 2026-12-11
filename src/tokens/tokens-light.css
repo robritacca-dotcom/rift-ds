@@ -68,7 +68,7 @@
   /* Background - Page */
   /** The floor of every screen: the page background everything else sits on. */
   --color-bg-page-primary: var(--primitive-neutral-01);
-  /** The far end of the neutral ramp from the page: the strong edge that marks today in DatePicker, EventCalendar and GanttChart. */
+  /** The far end of the neutral ramp from the page: the strong edge that marks today in DatePicker, GanttChart and the schedule views. */
   --color-bg-page-inverse: var(--primitive-neutral-10);
 
   /* Background - App shell: the inset layout's two planes. The shell is
@@ -163,7 +163,7 @@
   /** The fill every chat card sits on, and QuestionCard’s rows: the crisp end of the neutral ramp. */
   --color-chat-card-bg: var(--primitive-neutral-00);
 
-  /* Calendar surfaces — EventCalendar's day cells and event pills. Their own
+  /* Calendar surfaces — the schedule views' (and EventCalendar's) day cells and event fills. Their own
      roles (the chat-surfaces pattern) because the container ramp's dark steps
      are too far apart for calendar density: cells rest one quiet step off the
      calendar container and step one gentle notch away from the pill fill on

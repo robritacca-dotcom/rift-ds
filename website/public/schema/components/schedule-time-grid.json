@@ -69,7 +69,7 @@
           "type": "number",
           "typeKind": "primitive",
           "required": false,
-          "description": "The hour the hours open scrolled to.",
+          "description": "The hour the grid opens at, with half an hour showing above it so the hour's label reads whole.",
           "default": 8
         },
         {
@@ -263,8 +263,8 @@
     },
     "ScheduleEventKind": {
       "kind": "type",
-      "definition": "type ScheduleEventKind = 'allday' | 'timed';",
-      "description": "What an event dropped across the all-day lane's edge becomes."
+      "definition": "type ScheduleEventKind = \"allday\" | \"timed\";",
+      "description": "What an event is in a time grid: in the all-day lane, or at a time of day. A drag across the lane's edge turns one into the other."
     },
     "ScheduleGuest": {
       "kind": "interface",
@@ -309,11 +309,6 @@
       "name": "ScheduleMonth",
       "when": "the reader needs a whole month at once rather than the hours of a few days",
       "schemaUrl": "https://rift-ds.com/schema/components/schedule-month.json"
-    },
-    {
-      "name": "ResourceTimeline",
-      "when": "the rows are people or rooms and time runs across",
-      "schemaUrl": "https://rift-ds.com/schema/components/resource-timeline.json"
     },
     {
       "name": "ScheduleTimeline",

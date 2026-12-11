@@ -52,7 +52,9 @@
 }
 
 /* Header, all-day lane and body share one column template and reserve the
-   same scrollbar gutter, so the days line up through all three. */
+   same scrollbar gutter, so the days line up through all three. The bar is
+   the family's thin one, a border-coloured thumb on no track, and all three
+   ask for it so their gutters stay the same width. */
 .ds-schedule-time-grid__head,
 .ds-schedule-time-grid__allday-row,
 .ds-schedule-time-grid__body {
@@ -60,6 +62,8 @@
   grid-template-columns: var(--ds-schedule-time-grid-gutter) minmax(0, 1fr);
   overflow-x: hidden;
   scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-bg-container-border) transparent;
 }
 
 .ds-schedule-time-grid__head {

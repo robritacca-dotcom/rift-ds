@@ -23,7 +23,9 @@
  * A component a reader could mistake for another carries `alternatives`:
  * each names a registered component and `when` to pick it instead (a
  * clause completing "Use <label> instead when …"), and every pair is named
- * from both sides.
+ * from both sides. A deprecated component (@deprecated on its export's doc
+ * comment) is the exception: it names its replacements one way, and no live
+ * component may name it, so no page recommends what is on its way out.
  *
  * Beyond folder parity, this script checks: well-formed metadata
  * (kebab-case unique slugs that never collide with a category id, unique
@@ -43,6 +45,28 @@ import { repoRoot } from './lib/fs.mjs';
 import { failStep } from './lib/report.mjs';
 
 const componentsDir = join(repoRoot, 'src', 'components');
+
+/**
+ * Whether a registered component is deprecated as a whole: the doc comment
+ * directly above its exported const or function carries @deprecated (a
+ * deprecated prop inside it does not count). Read from source, so it needs
+ * no registry field to keep in step.
+ */
+const deprecationCache = new Map();
+function isDeprecatedComponent(entry) {
+  if (deprecationCache.has(entry.name)) return deprecationCache.get(entry.name);
+  const file = join(componentsDir, entry.folder ?? entry.name, `${entry.name}.tsx`);
+  let deprecated = false;
+  if (existsSync(file)) {
+    const source = readFileSync(file, 'utf8');
+    const match = source.match(
+      new RegExp(`/\\*\\*((?:(?!/\\*\\*)(?!\\*/)[\\s\\S])*)\\*/\\s*export\\s+(?:const|function)\\s+${entry.name}\\b`)
+    );
+    deprecated = Boolean(match && match[1].includes('@deprecated'));
+  }
+  deprecationCache.set(entry.name, deprecated);
+  return deprecated;
+}
 
 /**
  * macOS (Finder copy-paste, iCloud sync conflicts) creates duplicates
@@ -288,8 +312,12 @@ for (const c of registry.components) {
   }
   // Alternatives: the look-alikes a component names, each with the condition
   // that picks it. A pair is named from both sides, so a reader landing on
-  // either page finds the other.
+  // either page finds the other, with one exception: a deprecated component
+  // (its export's doc comment carries @deprecated) points forward to its
+  // replacements, and nothing live points back at it, since a page that
+  // recommends a component on its way out sends readers the wrong way.
   if (c.alternatives !== undefined) {
+    const cDeprecated = isDeprecatedComponent(c);
     if (!Array.isArray(c.alternatives) || c.alternatives.length === 0) {
       metaErrors.push(`${where}.alternatives must be a non-empty list, or absent`);
     }
@@ -303,7 +331,12 @@ for (const c of registry.components) {
       if (other.name === c.name) metaErrors.push(`${where}.alternatives names the component itself`);
       if (seenAlternatives.has(other.name)) metaErrors.push(`${where}.alternatives names ${other.name} twice`);
       seenAlternatives.add(other.name);
-      if (!(other.alternatives ?? []).some((back) => back?.name === c.name)) {
+      const otherDeprecated = isDeprecatedComponent(other);
+      if (otherDeprecated && !cDeprecated) {
+        metaErrors.push(
+          `${where}.alternatives names ${other.name}, which is deprecated: name what replaced it instead`
+        );
+      } else if (!cDeprecated && !(other.alternatives ?? []).some((back) => back?.name === c.name)) {
         metaErrors.push(
           `${where}.alternatives names ${other.name}, but ${other.name} does not name ${c.name} back: say on both sides when to pick which`
         );

@@ -18111,7 +18111,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "Makes each day's date a button, called with the day (`YYYY-MM-DD`): a schedule opens that day."
           },
           {
-            "name": "onCreateDay",
+            "name": "onEmptyTodayPress",
             "type": "((day: string) => void)",
             "required": false,
             "description": "Keeps today's row when it has nothing in it, a button that calls this with today (`YYYY-MM-DD`) to create an event."
@@ -18908,7 +18908,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "scrollToHour",
             "type": "number",
             "required": false,
-            "description": "The hour the hours open scrolled to.",
+            "description": "The hour the grid opens at, with half an hour showing above it so the hour's label reads whole.",
             "defaultValue": "8"
           },
           {
@@ -19102,7 +19102,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "zoomHours",
             "type": "number",
             "required": false,
-            "description": "How many hours the visible track holds: the zoom. The axis is always every day; the rest pans.",
+            "description": "How many hours the visible track holds: the zoom. The axis is always every day; the rest pans. Defaults to 12.",
             "defaultValue": "12"
           },
           {
@@ -19115,21 +19115,21 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "step",
             "type": "number",
             "required": false,
-            "description": "The minutes a drag, a press or a key snaps an event to.",
+            "description": "The minutes a drag, a press or a key snaps an event to. Defaults to 15.",
             "defaultValue": "15"
           },
           {
             "name": "defaultMinutes",
             "type": "number",
             "required": false,
-            "description": "How long an event a plain press on empty time makes, in minutes.",
+            "description": "How long an event a plain press on empty time makes, in minutes. Defaults to 30.",
             "defaultValue": "30"
           },
           {
             "name": "scrollToHour",
             "type": "number",
             "required": false,
-            "description": "The hour of today (or of the first day, when today is not on the axis) the view opens at.",
+            "description": "The hour of today (or of the first day, when today is not on the axis) the view opens at. Defaults to 8.",
             "defaultValue": "8"
           },
           {
@@ -19178,7 +19178,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "onEventReassign",
-            "type": "((id: string, personId: string, start: number, end: number) => void)",
+            "type": "((id: string, start: number, end: number, personId: string) => void)",
             "required": false,
             "description": "An event on its owner's row dragged (or keyed with Alt+Up or Alt+Down) onto another person's row: hand it to them. An event on someone else's calendar stays on its row.",
             "typeRefs": [
@@ -19187,7 +19187,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "onEventCreate",
-            "type": "((personId: string, start: number, end: number) => void)",
+            "type": "((start: number, end: number, personId: string) => void)",
             "required": false,
             "description": "A new event drawn on a person's empty time, or made by a plain press when `onEmptyPress` is unset.",
             "typeRefs": [
@@ -19196,7 +19196,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "onEmptyPress",
-            "type": "((personId: string, start: number, end: number, x: number, y: number) => void)",
+            "type": "((start: number, end: number, personId: string, x: number, y: number) => void)",
             "required": false,
             "description": "Takes a plain press on empty time instead of `onEventCreate` (a drag still creates): the slot it would make, and where the pointer went down.",
             "typeRefs": [
@@ -19238,7 +19238,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "minFreeMinutes",
             "type": "number",
             "required": false,
-            "description": "The shortest stretch of shared free time find-a-time offers, in minutes.",
+            "description": "The shortest stretch of shared free time find-a-time offers, in minutes. Defaults to 30.",
             "defaultValue": "30"
           },
           {
@@ -19268,7 +19268,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "locale",
             "type": "string",
             "required": false,
-            "description": "The locale times and dates are written in. Defaults to the nearest LocaleProvider, else the system default."
+            "description": "The locale times and dates are written in. Defaults to the nearest LocaleProvider's, else `en-US`."
           },
           {
             "name": "peopleCountLabel",
@@ -19848,10 +19848,11 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "onEventChange",
-            "type": "((id: string, start: number, end: number, becomes?: \"allday\" | \"timed\") => void)",
+            "type": "((id: string, start: number, end: number, becomes?: ScheduleEventKind) => void)",
             "required": false,
             "description": "Called when an event is dragged or keyed to a new time. `becomes` says when it moved into or out of the all-day lane.",
             "typeRefs": [
+              "ScheduleEventKind",
               "Stamp"
             ]
           },
@@ -19896,7 +19897,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "onEventReassign",
-            "type": "((id: string, personId: string, start: number, end: number) => void)",
+            "type": "((id: string, start: number, end: number, personId: string) => void)",
             "required": false,
             "description": "Called when the timeline hands an event to another person's row.",
             "typeRefs": [
@@ -19932,7 +19933,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "agendaDays",
             "type": "number",
             "required": false,
-            "description": "How many days the agenda lists, and steps by.",
+            "description": "How many days the agenda lists, and steps by. Defaults to 28 (four weeks; the agenda on its own lists 14).",
             "defaultValue": "28"
           },
           {
@@ -19993,13 +19994,99 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'h2'"
           },
           {
-            "name": "viewLabel",
+            "name": "viewNameLabel",
             "type": "((view: SchedulerView) => string)",
             "required": false,
             "description": "A view's name in the picker.",
             "defaultValue": "(view) => VIEW_LABEL[view]",
             "typeRefs": [
               "SchedulerView"
+            ]
+          },
+          {
+            "name": "viewKeysLabel",
+            "type": "string",
+            "required": false,
+            "description": "What the keys that switch the view are called in a shortcut list.",
+            "defaultValue": "'Change the view'"
+          },
+          {
+            "name": "shortcutGroup",
+            "type": "string",
+            "required": false,
+            "description": "The group the Scheduler's keys are listed under in a shortcut list.",
+            "defaultValue": "'Calendar'"
+          },
+          {
+            "name": "toolbarProps",
+            "type": "Partial<Omit<ScheduleToolbarProps, \"ref\" | \"title\" | \"view\" | \"actions\" | \"size\" | \"primaryAction\" | \"defaultView\" | \"onViewChange\" | \"previousLabel\" | \"nextLabel\" | ... 11 more ... | \"onFoldChange\">>",
+            "required": false,
+            "description": "Passed to the toolbar: its picker's and menu's names, a press on the title.",
+            "typeRefs": [
+              "SchedulerToolbarProps"
+            ]
+          },
+          {
+            "name": "eventPanelProps",
+            "type": "Partial<Omit<ScheduleEventPanelProps, \"ref\" | \"locale\" | \"onClose\" | \"calendars\" | \"event\" | \"people\" | \"viewerId\" | \"onEdit\" | \"onDuplicate\" | \"onColorChange\" | \"onDelete\" | \"onRespond\">>",
+            "required": false,
+            "description": "Passed to every event panel: its labels, for another language.",
+            "typeRefs": [
+              "SchedulerEventPanelProps"
+            ]
+          },
+          {
+            "name": "eventFormProps",
+            "type": "Partial<Omit<ScheduleEventFormProps, \"ref\" | \"defaultValue\" | \"onCancel\" | \"locale\" | \"calendars\" | \"onSave\" | \"quick\">>",
+            "required": false,
+            "description": "Passed to the Edit and Create forms: their labels and step.",
+            "typeRefs": [
+              "SchedulerEventFormProps"
+            ]
+          },
+          {
+            "name": "timeGridProps",
+            "type": "Partial<Omit<ScheduleTimeGridProps, SchedulerViewOwned>>",
+            "required": false,
+            "description": "Passed to the day, three-day and week views: their step, opening hour, zone and labels.",
+            "typeRefs": [
+              "SchedulerTimeGridProps"
+            ]
+          },
+          {
+            "name": "monthProps",
+            "type": "Partial<Omit<ScheduleMonthProps, \"weekStartsOn\" | \"month\" | SchedulerViewOwned>>",
+            "required": false,
+            "description": "Passed to the month view: its lanes and labels.",
+            "typeRefs": [
+              "SchedulerMonthProps"
+            ]
+          },
+          {
+            "name": "agendaProps",
+            "type": "Partial<Omit<ScheduleAgendaProps, \"weekStartsOn\" | \"onEmptyTodayPress\" | SchedulerViewOwned>>",
+            "required": false,
+            "description": "Passed to the agenda: its labels.",
+            "typeRefs": [
+              "SchedulerAgendaProps"
+            ]
+          },
+          {
+            "name": "timelineProps",
+            "type": "Partial<Omit<ScheduleTimelineProps, \"calendars\" | \"people\" | \"onEventReassign\" | \"onFreePress\" | SchedulerViewOwned>>",
+            "required": false,
+            "description": "Passed to the people timeline: its zoom, step, opening hour and labels.",
+            "typeRefs": [
+              "SchedulerTimelineProps"
+            ]
+          },
+          {
+            "name": "yearProps",
+            "type": "Partial<Omit<ScheduleYearProps, \"ref\" | \"value\" | \"locale\" | \"bare\" | \"weekStartsOn\" | \"onDateSelect\" | \"today\" | \"onMonthPress\" | \"isDateMarked\" | \"year\">>",
+            "required": false,
+            "description": "Passed to the year view: its marked-day label.",
+            "typeRefs": [
+              "SchedulerYearProps"
             ]
           },
           {

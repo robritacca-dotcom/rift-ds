@@ -1,7 +1,7 @@
 {
   "$comment": "The icons in the website's cut of the icon font, and the fingerprints of what it was cut from. Written by scripts/generate-site-icons.mjs; never edited by hand.",
-  "from": "65017e59c5938ca763fab5cdfc3239e26b11ad15c8008f771892abfec25eec79",
-  "font": "bba64d67c4956772247aafcb4a5153ab72ed2ca1635bb21df6de9816f2669637",
+  "from": "b844240a89af52df1ec28c1256358053f7ac1bb7f4041b074fe090dd5f98ed21",
+  "font": "02fe12f5b9995dd40fb8159204c59883064658a696a2f27946113734f054fbcd",
   "icons": [
     "ac_unit",
     "access_time",
@@ -265,7 +265,6 @@
     "event_available",
     "event_busy",
     "event_list",
-    "event_note",
     "expand",
     "expand_content",
     "expand_less",
@@ -462,7 +461,6 @@
     "masks",
     "medical_services",
     "medication",
-    "meeting_room",
     "memory",
     "menu",
     "menu_book",

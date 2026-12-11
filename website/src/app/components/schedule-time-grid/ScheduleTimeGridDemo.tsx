@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ScheduleTimeGrid, type ScheduleEventKind } from "rift-ds/components/ScheduleTimeGrid/ScheduleTimeGrid";
-import { formatStamp, resolveEvents, type ScheduleCalendar, type ScheduleEvent, type Stamp } from "rift-ds/schedule";
+import { ScheduleTimeGrid } from "rift-ds/components/ScheduleTimeGrid/ScheduleTimeGrid";
+import { formatStamp, resolveEvents, type ScheduleCalendar, type ScheduleEvent, type ScheduleEventKind, type Stamp } from "rift-ds/schedule";
 
 /** A fictional team's calendars and a week of their events. */
 const CALENDARS: ScheduleCalendar[] = [

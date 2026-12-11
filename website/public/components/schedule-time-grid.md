@@ -16,7 +16,6 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 
 - Use [Scheduler](https://rift-ds.com/components/scheduler.md) instead when the toolbar, several views and the event panels should come composed.
 - Use [Schedule month](https://rift-ds.com/components/schedule-month.md) instead when the reader needs a whole month at once rather than the hours of a few days.
-- Use [Resource timeline](https://rift-ds.com/components/resource-timeline.md) instead when the rows are people or rooms and time runs across.
 - Use [Schedule timeline](https://rift-ds.com/components/schedule-timeline.md) instead when the rows are people and time runs across, to find when they are all free.
 
 ## ScheduleTimeGrid props
@@ -29,7 +28,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 | now | `string` | no |  | Now, as `YYYY-MM-DDTHH:mm`, which marks today and draws the now line. Unset, the device's clock, read in the browser only: a server render draws neither, and the browser adds them. |
 | step | `number` | no | `15` | The minutes a drag, a press or a key snaps an event to. |
 | defaultMinutes | `number` | no | `30` | How long an event a plain press on empty time makes, in minutes. |
-| scrollToHour | `number` | no | `8` | The hour the hours open scrolled to. |
+| scrollToHour | `number` | no | `8` | The hour the grid opens at, with half an hour showing above it so the hour's label reads whole. |
 | fit | `boolean` | no | `false` | Fills the height its container gives it; otherwise the grid is as tall as the smaller of `48rem` and most of the screen. |
 | openEventId | `string \| null` | no |  | The event whose details are open, by id, for a host that owns it. Pair it with `onOpenEventIdChange`. |
 | defaultOpenEventId | `string \| null` | no | `null` | The event open first, when the grid owns which one is open. |
@@ -119,10 +118,10 @@ interface ScheduleEvent {
 
 ### ScheduleEventKind
 
-What an event dropped across the all-day lane's edge becomes.
+What an event is in a time grid: in the all-day lane, or at a time of day. A drag across the lane's edge turns one into the other.
 
 ```ts
-type ScheduleEventKind = 'allday' | 'timed';
+type ScheduleEventKind = "allday" | "timed";
 ```
 
 ### ScheduleGuest

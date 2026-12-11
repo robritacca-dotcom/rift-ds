@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { formatStamp, type ScheduleCalendar, type ScheduleEvent, type SchedulePerson, type Stamp } from '../../schedule';
+import { formatStamp, type ScheduleCalendar, type ScheduleEvent, type ScheduleEventKind, type SchedulePerson, type Stamp } from '../../schedule';
 import { PORTRAITS } from '../../stories/attachment-fixtures';
 import { Scheduler, type SchedulerProps } from './Scheduler';
 
@@ -44,7 +44,7 @@ const EVENTS: ScheduleEvent[] = [
 /** A host that keeps the events and applies every change the Scheduler reports. */
 function Host(props: Partial<SchedulerProps>) {
   const [events, setEvents] = useState(EVENTS);
-  const retime = (id: string, start: Stamp, end: Stamp, becomes?: 'allday' | 'timed') =>
+  const retime = (id: string, start: Stamp, end: Stamp, becomes?: ScheduleEventKind) =>
     setEvents((all) =>
       all.map((e) => {
         if (e.id !== id) return e;
@@ -79,7 +79,7 @@ function Host(props: Partial<SchedulerProps>) {
           ),
         )
       }
-      onEventReassign={(id, personId, start, end) => {
+      onEventReassign={(id, start, end, personId) => {
         retime(id, start, end);
         setEvents((all) => all.map((e) => (e.id === id ? { ...e, calendarId: `cal-${personId}` } : e)));
       }}
@@ -146,6 +146,25 @@ export const EditAnEvent: Story = {
     await userEvent.type(title, 'Deep work');
     await userEvent.click(body.getByRole('button', { name: 'Save' }));
     await expect(await canvas.findByRole('button', { name: /Deep work/ })).toBeVisible();
+  },
+};
+
+/** Every part's words reach it through the Scheduler: the picker, the panel and the form, here in German. */
+export const Relabelled: Story = {
+  args: {
+    viewNameLabel: (view) => ({ day: 'Tag', '3day': '3 Tage', week: 'Woche', month: 'Monat', year: 'Jahr', agenda: 'Terminübersicht', timeline: 'Personen' })[view],
+    toolbarProps: { viewLabel: 'Ansicht' },
+    eventPanelProps: { editLabel: 'Termin bearbeiten', closeLabel: 'Schließen' },
+    eventFormProps: { titleLabel: 'Titel', saveLabel: 'Speichern', cancelLabel: 'Abbrechen' },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    await expect((await canvas.findAllByLabelText('Ansicht')).length).toBeGreaterThan(0);
+    await userEvent.click(await canvas.findByRole('button', { name: /Focus time/ }));
+    await userEvent.click(await body.findByRole('button', { name: 'Termin bearbeiten' }));
+    await expect(await body.findByRole('textbox', { name: 'Titel' })).toBeVisible();
+    await userEvent.click(body.getByRole('button', { name: 'Abbrechen' }));
   },
 };
 

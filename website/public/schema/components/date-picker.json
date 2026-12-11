@@ -317,9 +317,9 @@
       "schemaUrl": "https://rift-ds.com/schema/components/date-range-picker.json"
     },
     {
-      "name": "EventCalendar",
+      "name": "ScheduleMonth",
       "when": "the calendar shows events on their days rather than taking a date",
-      "schemaUrl": "https://rift-ds.com/schema/components/event-calendar.json"
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-month.json"
     },
     {
       "name": "ScheduleYear",

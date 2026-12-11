@@ -312,9 +312,9 @@
   },
   "alternatives": [
     {
-      "name": "EventCalendar",
-      "when": "a month, a week and a day share one read-only calendar with its own toolbar and legend",
-      "schemaUrl": "https://rift-ds.com/schema/components/event-calendar.json"
+      "name": "Scheduler",
+      "when": "a month, a week and a day share one calendar with its own toolbar, views and event panels",
+      "schemaUrl": "https://rift-ds.com/schema/components/scheduler.json"
     },
     {
       "name": "ScheduleYear",
@@ -325,6 +325,11 @@
       "name": "ScheduleTimeGrid",
       "when": "the hours of a day or a week matter, with events placed at their times",
       "schemaUrl": "https://rift-ds.com/schema/components/schedule-time-grid.json"
+    },
+    {
+      "name": "DatePicker",
+      "when": "the reader picks a date rather than reading the events on it",
+      "schemaUrl": "https://rift-ds.com/schema/components/date-picker.json"
     }
   ]
 }

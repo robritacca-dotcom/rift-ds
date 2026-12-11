@@ -19,7 +19,7 @@ export default defineConfig({
   },
   test: {
     projects: [{
-      // Plain unit tests for the pure modules (src/format), in Node: no
+      // Plain unit tests for the pure modules (src/format, src/schedule), in Node: no
       // browser, no stories. Anything with a DOM is a story with a play.
       test: {
         name: 'unit',

@@ -62,18 +62,18 @@ type ScheduleTimelineOwnProps = {
   from: string;
   /** How many days the axis covers from `from`. */
   days?: number;
-  /** How many hours the visible track holds: the zoom. The axis is always every day; the rest pans. */
+  /** How many hours the visible track holds: the zoom. The axis is always every day; the rest pans. Defaults to 12. */
   zoomHours?: number;
   /**
    * Now, as `YYYY-MM-DDTHH:mm`, which marks today and draws the now line.
    * Unset, the device's clock, read in the browser only.
    */
   now?: string;
-  /** The minutes a drag, a press or a key snaps an event to. */
+  /** The minutes a drag, a press or a key snaps an event to. Defaults to 15. */
   step?: number;
-  /** How long an event a plain press on empty time makes, in minutes. */
+  /** How long an event a plain press on empty time makes, in minutes. Defaults to 30. */
   defaultMinutes?: number;
-  /** The hour of today (or of the first day, when today is not on the axis) the view opens at. */
+  /** The hour of today (or of the first day, when today is not on the axis) the view opens at. Defaults to 8. */
   scrollToHour?: number;
   /** Fills the height its container gives it; otherwise the timeline is at most the smaller of `44rem` and most of the screen. */
   fit?: boolean;
@@ -88,11 +88,11 @@ type ScheduleTimelineOwnProps = {
   /** An event moved or resized in time, by a drag or a key, heard once on release. Unset, events do not move. */
   onEventChange?: (id: string, start: Stamp, end: Stamp) => void;
   /** An event on its owner's row dragged (or keyed with Alt+Up or Alt+Down) onto another person's row: hand it to them. An event on someone else's calendar stays on its row. */
-  onEventReassign?: (id: string, personId: string, start: Stamp, end: Stamp) => void;
+  onEventReassign?: (id: string, start: Stamp, end: Stamp, personId: string) => void;
   /** A new event drawn on a person's empty time, or made by a plain press when `onEmptyPress` is unset. */
-  onEventCreate?: (personId: string, start: Stamp, end: Stamp) => void;
+  onEventCreate?: (start: Stamp, end: Stamp, personId: string) => void;
   /** Takes a plain press on empty time instead of `onEventCreate` (a drag still creates): the slot it would make, and where the pointer went down. */
-  onEmptyPress?: (personId: string, start: Stamp, end: Stamp, x: number, y: number) => void;
+  onEmptyPress?: (start: Stamp, end: Stamp, personId: string, x: number, y: number) => void;
   /** The focused event's Delete key. Unset, Delete does nothing. */
   onEventDelete?: (id: string) => void;
   /** An event being made that is not saved yet: drawn dashed, and never dragged or keyed. */
@@ -103,7 +103,7 @@ type ScheduleTimelineOwnProps = {
   defaultChosenIds?: string[];
   /** Called when a person's checkbox changes the chosen people. */
   onChosenIdsChange?: (ids: string[]) => void;
-  /** The shortest stretch of shared free time find-a-time offers, in minutes. */
+  /** The shortest stretch of shared free time find-a-time offers, in minutes. Defaults to 30. */
   minFreeMinutes?: number;
   /** A free band pressed: book it. Set, every row gets its find-a-time checkbox and the find-a-time row shows. */
   onFreePress?: (start: Stamp, end: Stamp, personIds: string[]) => void;
@@ -111,7 +111,7 @@ type ScheduleTimelineOwnProps = {
   readOnly?: boolean;
   /** Drops the frame (border, corner and fill), for a host that supplies its own surface. */
   bare?: boolean;
-  /** The locale times and dates are written in. Defaults to the nearest LocaleProvider, else the system default. */
+  /** The locale times and dates are written in. Defaults to the nearest LocaleProvider's, else `en-US`. */
   locale?: string;
   /** The corner's count of people. */
   peopleCountLabel?: (count: number) => string;
@@ -405,19 +405,19 @@ export function ScheduleTimeline({
     autoScroll: (x, y) => (scrollerRef.current ? edgeScroll(scrollerRef.current, x, y, 'both') : false),
     onCommit: (press, result) => {
       if (press.kind === 'create') {
-        onEventCreate?.(people[press.origin.row].id, result.start, result.end);
+        onEventCreate?.(result.start, result.end, people[press.origin.row].id);
         return;
       }
       if (!press.id) return;
-      if (result.lane !== press.origin.row) onEventReassign?.(press.id, people[result.lane].id, result.start, result.end);
+      if (result.lane !== press.origin.row) onEventReassign?.(press.id, result.start, result.end, people[result.lane].id);
       else if (result.start !== press.start || result.end !== press.end) onEventChange?.(press.id, result.start, result.end);
     },
     onPress: (press, x, y) => {
       if (press.kind !== 'create') return;
       const start = snap(press.origin.stamp, step, 'floor');
       const personId = people[press.origin.row].id;
-      if (onEmptyPress) onEmptyPress(personId, start, start + defaultMinutes, x, y);
-      else onEventCreate?.(personId, start, start + defaultMinutes);
+      if (onEmptyPress) onEmptyPress(start, start + defaultMinutes, personId, x, y);
+      else onEventCreate?.(start, start + defaultMinutes, personId);
     },
   });
 
@@ -515,7 +515,7 @@ export function ScheduleTimeline({
       if (to < 0 || to >= people.length) return;
       event.preventDefault();
       refocus.current = eventKey(to, r.event.id);
-      onEventReassign(r.event.id, people[to].id, r.start, r.end);
+      onEventReassign(r.event.id, r.start, r.end, people[to].id);
     }
   };
 

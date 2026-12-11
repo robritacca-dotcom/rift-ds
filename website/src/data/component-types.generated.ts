@@ -2950,8 +2950,8 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "ScheduleEventKind": {
         "kind": "type",
-        "definition": "type ScheduleEventKind = 'allday' | 'timed';",
-        "description": "What an event dropped across the all-day lane's edge becomes."
+        "definition": "type ScheduleEventKind = \"allday\" | \"timed\";",
+        "description": "What an event is in a time grid: in the all-day lane, or at a time of day. A drag across the lane's edge turns one into the other."
       },
       "ScheduleGuest": {
         "kind": "interface",
@@ -3119,6 +3119,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
           "ScheduleEvent"
         ]
       },
+      "ScheduleAgendaProps": {
+        "kind": "component-props",
+        "component": "ScheduleAgenda",
+        "see": "get_component(\"ScheduleAgenda\")"
+      },
       "ScheduleCalendar": {
         "kind": "interface",
         "definition": "interface ScheduleCalendar {\n  id: string;\n  label: string;\n  color: ScheduleColor;\n  /** Whose calendar it is, when it is one person's. */\n  ownerId?: string;\n}",
@@ -3150,6 +3155,21 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
           "ScheduleEvent"
         ]
       },
+      "ScheduleEventFormProps": {
+        "kind": "component-props",
+        "component": "ScheduleEventForm",
+        "see": "get_component(\"ScheduleEventForm\")"
+      },
+      "ScheduleEventKind": {
+        "kind": "type",
+        "definition": "type ScheduleEventKind = \"allday\" | \"timed\";",
+        "description": "What an event is in a time grid: in the all-day lane, or at a time of day. A drag across the lane's edge turns one into the other."
+      },
+      "ScheduleEventPanelProps": {
+        "kind": "component-props",
+        "component": "ScheduleEventPanel",
+        "see": "get_component(\"ScheduleEventPanel\")"
+      },
       "ScheduleGuest": {
         "kind": "interface",
         "definition": "interface ScheduleGuest {\n  personId: string;\n  response: ScheduleResponse;\n  /** The person who sent the invitation. */\n  organizer?: boolean;\n}",
@@ -3157,20 +3177,118 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
           "ScheduleResponse"
         ]
       },
+      "ScheduleMonthProps": {
+        "kind": "component-props",
+        "component": "ScheduleMonth",
+        "see": "get_component(\"ScheduleMonth\")"
+      },
       "SchedulePerson": {
         "kind": "interface",
         "definition": "interface SchedulePerson {\n  id: string;\n  name: string;\n  /** A portrait from the sample set, or nothing for initials. */\n  avatar?: string;\n  /** A short role line (\"Design lead\"). */\n  role?: string;\n  /** The team heading the person sits under in the people timeline. */\n  team?: string;\n  /** Working hours as `HH:mm` on the wall clock; outside them the timeline shades the row. */\n  workingHours?: { start: string; end: string };\n  /** The weekdays they work, 0 (Sunday) to 6. Monday to Friday when not set; the other days are shaded whole. */\n  workingDays?: number[];\n}",
         "description": "Someone who can be scheduled: a row in the people timeline, a guest on an event."
+      },
+      "SchedulerAgendaProps": {
+        "kind": "type",
+        "definition": "type SchedulerAgendaProps = Partial<Omit<ScheduleAgendaProps, SchedulerViewOwned | 'weekStartsOn' | 'onEmptyTodayPress'>>;",
+        "description": "The ScheduleAgenda options a Scheduler passes through untouched (`agendaProps`).",
+        "refs": [
+          "ScheduleAgendaProps",
+          "SchedulerViewOwned"
+        ]
       },
       "ScheduleResponse": {
         "kind": "type",
         "definition": "type ScheduleResponse = \"yes\" | \"no\" | \"maybe\" | \"awaiting\";",
         "description": "A guest's answer to an invitation."
       },
+      "SchedulerEventFormProps": {
+        "kind": "type",
+        "definition": "type SchedulerEventFormProps = Partial<\n  Omit<ScheduleEventFormProps, 'defaultValue' | 'calendars' | 'onSave' | 'onCancel' | 'quick' | 'locale' | 'ref'>\n>;",
+        "description": "The ScheduleEventForm options a Scheduler passes through untouched (`eventFormProps`): its labels and step, not the fields or Save.",
+        "refs": [
+          "ScheduleEventFormProps"
+        ]
+      },
+      "SchedulerEventPanelProps": {
+        "kind": "type",
+        "definition": "type SchedulerEventPanelProps = Partial<\n  Omit<\n    ScheduleEventPanelProps,\n    | 'event'\n    | 'people'\n    | 'calendars'\n    | 'viewerId'\n    | 'locale'\n    | 'onEdit'\n    | 'onDuplicate'\n    | 'onColorChange'\n    | 'onDelete'\n    | 'onClose'\n    | 'onRespond'\n    | 'ref'\n  >\n>;",
+        "description": "The ScheduleEventPanel options a Scheduler passes through untouched (`eventPanelProps`): its labels, not the event or its actions.",
+        "refs": [
+          "ScheduleEventPanelProps"
+        ]
+      },
+      "SchedulerMonthProps": {
+        "kind": "type",
+        "definition": "type SchedulerMonthProps = Partial<Omit<ScheduleMonthProps, SchedulerViewOwned | 'month' | 'weekStartsOn'>>;",
+        "description": "The ScheduleMonth options a Scheduler passes through untouched (`monthProps`).",
+        "refs": [
+          "ScheduleMonthProps",
+          "SchedulerViewOwned"
+        ]
+      },
+      "SchedulerTimeGridProps": {
+        "kind": "type",
+        "definition": "type SchedulerTimeGridProps = Partial<Omit<ScheduleTimeGridProps, SchedulerViewOwned>>;",
+        "description": "The ScheduleTimeGrid options a Scheduler passes through untouched (`timeGridProps`): its step, opening hour, zone and labels.",
+        "refs": [
+          "ScheduleTimeGridProps",
+          "SchedulerViewOwned"
+        ]
+      },
+      "SchedulerTimelineProps": {
+        "kind": "type",
+        "definition": "type SchedulerTimelineProps = Partial<\n  Omit<ScheduleTimelineProps, SchedulerViewOwned | 'people' | 'calendars' | 'onEventReassign' | 'onFreePress'>\n>;",
+        "description": "The ScheduleTimeline options a Scheduler passes through untouched (`timelineProps`).",
+        "refs": [
+          "ScheduleTimelineProps",
+          "SchedulerViewOwned"
+        ]
+      },
+      "SchedulerToolbarProps": {
+        "kind": "type",
+        "definition": "type SchedulerToolbarProps = Partial<\n  Omit<\n    ScheduleToolbarProps,\n    | 'title'\n    | 'titleAs'\n    | 'onToday'\n    | 'onStep'\n    | 'todayLabel'\n    | 'previousLabel'\n    | 'nextLabel'\n    | 'views'\n    | 'view'\n    | 'defaultView'\n    | 'onViewChange'\n    | 'primaryAction'\n    | 'actions'\n    | 'sidebarOpen'\n    | 'onSidebarOpenChange'\n    | 'sidebarLabel'\n    | 'shortcutScope'\n    | 'shortcutGroup'\n    | 'size'\n    | 'fold'\n    | 'onFoldChange'\n    | 'ref'\n  >\n>;",
+        "description": "The ScheduleToolbar options a Scheduler passes through untouched (`toolbarProps`): its labels and title press, not what the Scheduler drives.",
+        "refs": [
+          "ScheduleToolbarProps"
+        ]
+      },
       "SchedulerView": {
         "kind": "type",
         "definition": "type SchedulerView = 'day' | '3day' | 'week' | 'month' | 'year' | 'agenda' | 'timeline';",
         "description": "A layout the Scheduler can show: the time grid at one, three or seven days, the month, the year, the agenda, or the people timeline."
+      },
+      "SchedulerViewOwned": {
+        "kind": "type",
+        "definition": "type SchedulerViewOwned =\n  | 'from'\n  | 'days'\n  | 'events'\n  | 'now'\n  | 'locale'\n  | 'bare'\n  | 'fit'\n  | 'readOnly'\n  | 'openEventId'\n  | 'defaultOpenEventId'\n  | 'onOpenEventIdChange'\n  | 'renderEventPanel'\n  | 'draftEventId'\n  | 'onEventChange'\n  | 'onEventCreate'\n  | 'onEmptyPress'\n  | 'onEventDelete'\n  | 'onDayPress'\n  | 'ref';",
+        "description": "The props of a view the Scheduler wires itself: its range, its events, the open event, the draft and every change."
+      },
+      "SchedulerYearProps": {
+        "kind": "type",
+        "definition": "type SchedulerYearProps = Partial<\n  Omit<\n    ScheduleYearProps,\n    'year' | 'value' | 'today' | 'locale' | 'weekStartsOn' | 'bare' | 'isDateMarked' | 'onDateSelect' | 'onMonthPress' | 'ref'\n  >\n>;",
+        "description": "The ScheduleYear options a Scheduler passes through untouched (`yearProps`).",
+        "refs": [
+          "ScheduleYearProps"
+        ]
+      },
+      "ScheduleTimeGridProps": {
+        "kind": "component-props",
+        "component": "ScheduleTimeGrid",
+        "see": "get_component(\"ScheduleTimeGrid\")"
+      },
+      "ScheduleTimelineProps": {
+        "kind": "component-props",
+        "component": "ScheduleTimeline",
+        "see": "get_component(\"ScheduleTimeline\")"
+      },
+      "ScheduleToolbarProps": {
+        "kind": "component-props",
+        "component": "ScheduleToolbar",
+        "see": "get_component(\"ScheduleToolbar\")"
+      },
+      "ScheduleYearProps": {
+        "kind": "component-props",
+        "component": "ScheduleYear",
+        "see": "get_component(\"ScheduleYear\")"
       },
       "Stamp": {
         "kind": "type",
@@ -3189,6 +3307,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       }
     },
     "externalTypes": {
+      "Omit": "typescript",
       "Partial": "typescript",
       "Pick": "typescript",
       "ReactNode": "react"

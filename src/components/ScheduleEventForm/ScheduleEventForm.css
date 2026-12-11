@@ -49,6 +49,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+  scrollbar-color: var(--color-bg-container-border) transparent;
   /* Room for a field's focus ring, which the scroller would otherwise clip;
      taken back so nothing moves. */
   margin: calc(-1 * var(--padding-100));

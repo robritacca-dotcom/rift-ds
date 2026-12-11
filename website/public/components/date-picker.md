@@ -16,7 +16,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 
 - Use [Date input](https://rift-ds.com/components/date-input.md) instead when the date is one field in a form.
 - Use [Date range picker](https://rift-ds.com/components/date-range-picker.md) instead when the reader picks a start and an end day.
-- Use [Event calendar](https://rift-ds.com/components/event-calendar.md) instead when the calendar shows events on their days rather than taking a date.
+- Use [Schedule month](https://rift-ds.com/components/schedule-month.md) instead when the calendar shows events on their days rather than taking a date.
 - Use [Schedule year](https://rift-ds.com/components/schedule-year.md) instead when a whole year of months shows at once, each day opening a schedule.
 
 ## DatePicker props

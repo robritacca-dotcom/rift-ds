@@ -1,6 +1,6 @@
 /**
  * A fictional iCalendar feed in the shapes Google and Outlook write: the
- * parser's test fixture (a host's "Try a sample" keeps its own copy). Every name and
+ * parser's test fixture. Every name and
  * event is invented. It carries what makes a real feed hard:
  *   - a weekly rule in another zone (Los Angeles, shown in New York time),
  *     with one occurrence moved, one excluded, and the rule spanning no DST
@@ -15,7 +15,7 @@
 export const SAMPLE_FEED = [
   "BEGIN:VCALENDAR",
   "VERSION:2.0",
-  "PRODID:-//Lab//Sample feed//EN",
+  "PRODID:-//Rift DS//Sample feed//EN",
   "X-WR-CALNAME:Sample feed",
   "X-WR-TIMEZONE:America/New_York",
   "BEGIN:VEVENT",

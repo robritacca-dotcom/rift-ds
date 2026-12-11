@@ -15,7 +15,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 ## Alternatives
 
 - Use [Schedule time grid](https://rift-ds.com/components/schedule-time-grid.md) instead when one calendar's day or week matters, with time running down.
-- Use [Resource timeline](https://rift-ds.com/components/resource-timeline.md) instead when one day of rooms or people is enough and nothing needs moving between rows.
+- Use [Gantt chart](https://rift-ds.com/components/gantt-chart.md) instead when the bars are a project’s phases and tasks over weeks and months rather than people’s events.
 
 ## ScheduleTimeline props
 
@@ -26,30 +26,30 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 | events | `ResolvedEvent[]` | yes |  | Every event, resolved (`resolveEvents` from `rift-ds/schedule`); each row shows the ones its person owns or is a guest of. |
 | from | `string` | yes |  | The first day on the axis, as `YYYY-MM-DD`. |
 | days | `number` | no | `7` | How many days the axis covers from `from`. |
-| zoomHours | `number` | no | `12` | How many hours the visible track holds: the zoom. The axis is always every day; the rest pans. |
+| zoomHours | `number` | no | `12` | How many hours the visible track holds: the zoom. The axis is always every day; the rest pans. Defaults to 12. |
 | now | `string` | no |  | Now, as `YYYY-MM-DDTHH:mm`, which marks today and draws the now line. Unset, the device's clock, read in the browser only. |
-| step | `number` | no | `15` | The minutes a drag, a press or a key snaps an event to. |
-| defaultMinutes | `number` | no | `30` | How long an event a plain press on empty time makes, in minutes. |
-| scrollToHour | `number` | no | `8` | The hour of today (or of the first day, when today is not on the axis) the view opens at. |
+| step | `number` | no | `15` | The minutes a drag, a press or a key snaps an event to. Defaults to 15. |
+| defaultMinutes | `number` | no | `30` | How long an event a plain press on empty time makes, in minutes. Defaults to 30. |
+| scrollToHour | `number` | no | `8` | The hour of today (or of the first day, when today is not on the axis) the view opens at. Defaults to 8. |
 | fit | `boolean` | no | `false` | Fills the height its container gives it; otherwise the timeline is at most the smaller of `44rem` and most of the screen. |
 | openEventId | `string \| null` | no |  | The event whose panel is open, or null. Controlled with `onOpenEventIdChange`. A shared event opens in the row it was pressed in. |
 | defaultOpenEventId | `string \| null` | no | `null` | The event open at first, when uncontrolled. |
 | onOpenEventIdChange | `((id: string \| null) => void)` | no |  | Called when an event is pressed open or its panel closes. |
 | renderEventPanel | `((event: ResolvedEvent) => ReactNode)` | no |  | What a pressed event's Popover shows. Unset, a press only sets the open event, for a host that shows it elsewhere (a sheet). |
 | onEventChange | `((id: string, start: number, end: number) => void)` | no |  | An event moved or resized in time, by a drag or a key, heard once on release. Unset, events do not move. |
-| onEventReassign | `((id: string, personId: string, start: number, end: number) => void)` | no |  | An event on its owner's row dragged (or keyed with Alt+Up or Alt+Down) onto another person's row: hand it to them. An event on someone else's calendar stays on its row. |
-| onEventCreate | `((personId: string, start: number, end: number) => void)` | no |  | A new event drawn on a person's empty time, or made by a plain press when `onEmptyPress` is unset. |
-| onEmptyPress | `((personId: string, start: number, end: number, x: number, y: number) => void)` | no |  | Takes a plain press on empty time instead of `onEventCreate` (a drag still creates): the slot it would make, and where the pointer went down. |
+| onEventReassign | `((id: string, start: number, end: number, personId: string) => void)` | no |  | An event on its owner's row dragged (or keyed with Alt+Up or Alt+Down) onto another person's row: hand it to them. An event on someone else's calendar stays on its row. |
+| onEventCreate | `((start: number, end: number, personId: string) => void)` | no |  | A new event drawn on a person's empty time, or made by a plain press when `onEmptyPress` is unset. |
+| onEmptyPress | `((start: number, end: number, personId: string, x: number, y: number) => void)` | no |  | Takes a plain press on empty time instead of `onEventCreate` (a drag still creates): the slot it would make, and where the pointer went down. |
 | onEventDelete | `((id: string) => void)` | no |  | The focused event's Delete key. Unset, Delete does nothing. |
 | draftEventId | `string` | no |  | An event being made that is not saved yet: drawn dashed, and never dragged or keyed. |
 | chosenIds | `string[]` | no |  | The people find-a-time looks across. Controlled with `onChosenIdsChange`. |
 | defaultChosenIds | `string[]` | no | `[]` | The people chosen at first, when uncontrolled. |
 | onChosenIdsChange | `((ids: string[]) => void)` | no |  | Called when a person's checkbox changes the chosen people. |
-| minFreeMinutes | `number` | no | `30` | The shortest stretch of shared free time find-a-time offers, in minutes. |
+| minFreeMinutes | `number` | no | `30` | The shortest stretch of shared free time find-a-time offers, in minutes. Defaults to 30. |
 | onFreePress | `((start: number, end: number, personIds: string[]) => void)` | no |  | A free band pressed: book it. Set, every row gets its find-a-time checkbox and the find-a-time row shows. |
 | readOnly | `boolean` | no | `false` | Turns drags, keys, grips and creating off; events still open. |
 | bare | `boolean` | no | `false` | Drops the frame (border, corner and fill), for a host that supplies its own surface. |
-| locale | `string` | no |  | The locale times and dates are written in. Defaults to the nearest LocaleProvider, else the system default. |
+| locale | `string` | no |  | The locale times and dates are written in. Defaults to the nearest LocaleProvider's, else `en-US`. |
 | peopleCountLabel | `((count: number) => string)` | no | `` (count) => `${count} people` `` | The corner's count of people. |
 | chooseLabel | `((name: string) => string)` | no | `` (name) => `Find a time with ${name}` `` | A person's find-a-time checkbox's accessible name. |
 | findTimeLabel | `string` | no | `'Find a time'` | The find-a-time row's name. |

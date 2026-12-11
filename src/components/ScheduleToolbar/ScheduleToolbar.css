@@ -106,7 +106,11 @@
     letter-spacing: inherit;
   }
 
+  /* Button holds its label at full width (flex-shrink: 0), which would
+     overflow a narrow title button from both ends and cut its first
+     letters; here the label is the part that gives way, from its end. */
   .ds-schedule-toolbar__title-button > :not([aria-hidden='true']) {
+    flex-shrink: 1;
     min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;

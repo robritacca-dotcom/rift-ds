@@ -42,7 +42,7 @@ function useHostEvents() {
             : { ...e, start: formatStamp(start), end: formatStamp(end) },
       ),
     );
-  const reassign = (id: string, personId: string, start: Stamp, end: Stamp) => {
+  const reassign = (id: string, start: Stamp, end: Stamp, personId: string) => {
     change(id, start, end);
     setEvents((all) => all.map((e) => (e.id === id ? { ...e, calendarId: `cal-${personId}` } : e)));
   };
@@ -142,7 +142,7 @@ export const DrawToCreate: Story = {
     await expect(args.onEventCreate).not.toHaveBeenCalled();
     fireEvent.pointerUp(track, at(17));
     await waitFor(() => expect(args.onEventCreate).toHaveBeenCalledTimes(1));
-    const [personId, start, end] = (args.onEventCreate as unknown as { mock: { calls: [string, number, number][] } }).mock.calls[0];
+    const [start, end, personId] = (args.onEventCreate as unknown as { mock: { calls: [number, number, string][] } }).mock.calls[0];
     await expect(personId).toBe('daniel');
     await expect(formatStamp(start)).toBe('2026-03-09T16:00');
     await expect(formatStamp(end)).toBe('2026-03-09T17:00');

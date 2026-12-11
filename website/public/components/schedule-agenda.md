@@ -14,7 +14,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 
 ## Alternatives
 
-- Use [Event calendar](https://rift-ds.com/components/event-calendar.md) instead when events belong on a month, week or day grid rather than in a list.
+- Use [Scheduler](https://rift-ds.com/components/scheduler.md) instead when events belong on a month, week or day grid as well as in a list, with the list one of its views.
 
 ## ScheduleAgenda props
 
@@ -31,7 +31,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 | onEventChange | `((id: string, start: number, end: number) => void)` | no |  | Called with an event's new start and end (stamps) when the reader moves it a day with Alt+Up or Alt+Down. |
 | onEventDelete | `((id: string) => void)` | no |  | Called with an event's id when the reader presses Delete or Backspace on its row. |
 | onDayPress | `((day: string) => void)` | no |  | Makes each day's date a button, called with the day (`YYYY-MM-DD`): a schedule opens that day. |
-| onCreateDay | `((day: string) => void)` | no |  | Keeps today's row when it has nothing in it, a button that calls this with today (`YYYY-MM-DD`) to create an event. |
+| onEmptyTodayPress | `((day: string) => void)` | no |  | Keeps today's row when it has nothing in it, a button that calls this with today (`YYYY-MM-DD`) to create an event. |
 | readOnly | `boolean` | no | `false` | Shows the schedule without letting it change: no key moves or deletes, no create on an empty today. Opening an event still works. |
 | bare | `boolean` | no | `false` | Drops the frame (border, fill, radius), for a surface that already draws one. |
 | locale | `string` | no |  | The BCP 47 locale the agenda writes its dates and times in, such as `de-DE`. Defaults to the nearest LocaleProvider's, else `en-US`. |

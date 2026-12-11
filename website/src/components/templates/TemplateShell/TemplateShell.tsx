@@ -147,9 +147,12 @@ export interface TemplateShellProps {
   /**
    * `page` (the default) lets the screen grow and the page scroll;
    * `viewport` holds it to the viewport (an instrument or a board with
-   * panes that scroll themselves) down to the tablet width, in every layout.
+   * panes that scroll themselves) down to the tablet width, in every layout;
+   * `screen` holds it at every width, for a screen whose panes never stack
+   * (a calendar, whose side pane becomes a drawer), so its stage keeps
+   * scrolling itself on a phone rather than turning into one long page.
    */
-  fill?: "page" | "viewport";
+  fill?: "page" | "viewport" | "screen";
   /** Forces a layout, over the visitor's stored choice. */
   layout?: TemplateLayout;
   /** Forces the page width, over the visitor's stored choice: narrow, contained or full, in any layout. */
@@ -280,7 +283,8 @@ export default function TemplateShell({
           className={[
             styles.shell,
             styles[layout],
-            fill === "viewport" ? styles.fillViewport : "",
+            fill !== "page" ? styles.fillViewport : "",
+            fill === "screen" ? styles.fillScreen : "",
             appBar ? styles.appBarTop : "",
           ]
             .filter(Boolean)

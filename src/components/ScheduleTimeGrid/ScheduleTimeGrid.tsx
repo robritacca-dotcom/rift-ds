@@ -9,12 +9,9 @@ import { edgeScroll, useScheduleDrag } from '../../behaviors/useScheduleDrag';
 import { useScheduleNow } from '../../behaviors/useScheduleNow';
 import { scheduleFormat } from '../../schedule/format';
 import { layoutLanes } from '../../schedule/lanes';
-import type { ResolvedEvent } from '../../schedule/model';
+import type { ResolvedEvent, ScheduleEventKind } from '../../schedule/model';
 import { DAY_MINUTES, addDays, dayString, minuteOfDay, segmentsByDay, snap, startOfDay, toStamp, type Stamp } from '../../schedule/time';
 import { Popover } from '../Popover/Popover';
-
-/** What an event dropped across the all-day lane's edge becomes. */
-export type ScheduleEventKind = 'allday' | 'timed';
 
 /** Props owned by ScheduleTimeGrid itself — everything else falls through to the wrapper. */
 type ScheduleTimeGridOwnProps = {
@@ -34,7 +31,7 @@ type ScheduleTimeGridOwnProps = {
   step?: number;
   /** How long an event a plain press on empty time makes, in minutes. */
   defaultMinutes?: number;
-  /** The hour the hours open scrolled to. */
+  /** The hour the grid opens at, with half an hour showing above it so the hour's label reads whole. */
   scrollToHour?: number;
   /** Fills the height its container gives it; otherwise the grid is as tall as the smaller of `48rem` and most of the screen. */
   fit?: boolean;
@@ -219,7 +216,10 @@ export function ScheduleTimeGrid({
     const body = bodyRef.current;
     const columns = columnsRef.current;
     if (!body || !columns) return;
-    body.scrollTop = (columns.offsetHeight / 24) * scrollToHour;
+    // Half an hour early: the hour's label sits centred on its line, so
+    // landing on the line itself would cut the label under the header.
+    const hour = columns.offsetHeight / 24;
+    body.scrollTop = Math.max(0, hour * scrollToHour - hour / 2);
     // Only on mount: stepping between weeks keeps the reader's scroll.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

@@ -48,6 +48,9 @@
   min-block-size: 0;
   overflow-x: hidden;
   overflow-y: auto;
+  /* The schedule family's thin bar, so the pane scrolls as the grid does. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-bg-container-border) transparent;
   transition:
     opacity var(--motion-duration-slow) var(--motion-ease-emphasized),
     padding-inline var(--motion-duration-slow) var(--motion-ease-emphasized),
@@ -145,10 +148,14 @@
 /* ---------------------------------------------------------- responsive */
 
 /* Below the template's compact step the pane is a drawer (Workspace.tsx),
-   so the board is the stage alone. */
+   so the board is the stage alone. The board is marked closed there too,
+   so this names that state as well, or the closed rule's empty first
+   column outranks it and the stage lands in a column of no width. */
 @media (max-width: 1080px) {
-  .board {
+  .board,
+  .board[data-pane="closed"] {
     grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
   }
 }
 

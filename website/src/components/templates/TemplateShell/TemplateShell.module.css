@@ -398,11 +398,12 @@
 /* ------------------------------------------------------------ responsive */
 
 /* A viewport-held floating screen trades the hold for page flow once its
-   panes stack. */
+   panes stack; a screen held at every width (fill="screen") has no panes to
+   stack, so it keeps the hold. */
 @media (max-width: 1080px) {
-  .flush.fillViewport,
-  .floating.fillViewport,
-  .inset.fillViewport {
+  .flush.fillViewport:not(.fillScreen),
+  .floating.fillViewport:not(.fillScreen),
+  .inset.fillViewport:not(.fillScreen) {
     height: auto;
     min-height: 100vh;
   }

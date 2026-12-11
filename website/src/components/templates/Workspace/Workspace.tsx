@@ -291,7 +291,7 @@ function WorkspaceApp() {
       chatOpen={chatOpen}
       frame={{ title: pageTitle, subtitle: "Tally · Schedule" }}
       breadcrumb={trail}
-      fill="viewport"
+      fill="screen"
       contentClassName={styles.content}
       tabBar={
         <AppFrameTabBar sections={sections} activeKey={screen} productName="Tally" onAsk={() => setChatOpen(true)} />
@@ -375,7 +375,7 @@ function WorkspaceApp() {
                 ),
               )
             }
-            onEventReassign={(id, personId, start, end) =>
+            onEventReassign={(id, start, end, personId) =>
               change(`${titled(events.find((e) => e.id === id))} handed over`, (all) =>
                 all.map((e) => (e.id === id ? { ...retimed(e, start, end), calendarId: personId } : e)),
               )

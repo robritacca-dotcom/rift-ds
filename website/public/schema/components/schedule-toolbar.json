@@ -272,7 +272,7 @@
   },
   "keys": {
     "by": "component",
-    "note": "T goes to today, and J or K steps forward or back, while focus is inside the schedule the bar drives."
+    "note": "T goes to today, and J or N steps forward and K or P back, while focus is inside the schedule the bar drives."
   },
   "size": {
     "gzip": 16710

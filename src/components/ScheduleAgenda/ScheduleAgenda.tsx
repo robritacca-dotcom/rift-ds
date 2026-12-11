@@ -44,7 +44,7 @@ type ScheduleAgendaOwnProps = {
   /** Makes each day's date a button, called with the day (`YYYY-MM-DD`): a schedule opens that day. */
   onDayPress?: (day: string) => void;
   /** Keeps today's row when it has nothing in it, a button that calls this with today (`YYYY-MM-DD`) to create an event. */
-  onCreateDay?: (day: string) => void;
+  onEmptyTodayPress?: (day: string) => void;
   /** Shows the schedule without letting it change: no key moves or deletes, no create on an empty today. Opening an event still works. */
   readOnly?: boolean;
   /** Drops the frame (border, fill, radius), for a surface that already draws one. */
@@ -85,7 +85,7 @@ export interface ScheduleAgendaProps
  * A schedule as a list (a desk calendar's "Schedule" view): the days of a
  * stretch that have events, each day's events in the order they start,
  * all-day events first. Days with nothing are left out, but for today when
- * `onCreateDay` is set; a stretch with nothing at all says so. Each week
+ * `onEmptyTodayPress` is set; a stretch with nothing at all says so. Each week
  * after the first opens with its range as a heading, so a long list keeps
  * its place. An event over several days is listed on each, its later days
  * marked "Day 2 of 3".
@@ -108,7 +108,7 @@ export function ScheduleAgenda({
   onEventChange,
   onEventDelete,
   onDayPress,
-  onCreateDay,
+  onEmptyTodayPress,
   readOnly = false,
   bare = false,
   locale: localeProp,
@@ -147,7 +147,7 @@ export function ScheduleAgenda({
 
   const start = toStamp(from) ?? 0;
   const end = start + days * DAY_MINUTES;
-  const creates = !readOnly && onCreateDay !== undefined;
+  const creates = !readOnly && onEmptyTodayPress !== undefined;
 
   const groups = useMemo(() => {
     const out: { day: Stamp; week: string | null; rows: { r: ResolvedEvent; nth: number; of: number }[] }[] = [];
@@ -197,7 +197,7 @@ export function ScheduleAgenda({
   const classes = ['ds-schedule-agenda', bare ? 'ds-schedule-agenda--bare' : '', className].filter(Boolean).join(' ');
 
   return (
-    <div aria-label="Schedule" {...rest} ref={setRef} role="group" className={classes}>
+    <div aria-label={format.span(start, end)} {...rest} ref={setRef} role="group" className={classes}>
       {groups.length === 0 && <p className="ds-schedule-agenda__empty">{emptyLabel}</p>}
       {groups.map(({ day, week, rows }) => {
         const isToday = dayString(day) === today;
@@ -238,7 +238,7 @@ export function ScheduleAgenda({
                   type="button"
                   className="ds-schedule-agenda__empty-today"
                   aria-label={emptyTodayActionLabel}
-                  onClick={() => onCreateDay!(dayString(day))}
+                  onClick={() => onEmptyTodayPress!(dayString(day))}
                 >
                   {emptyTodayLabel}
                 </button>

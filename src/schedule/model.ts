@@ -24,7 +24,7 @@ import {
 export const SCHEDULE_COLORS = ["neutral", "coral", "violet", "cobalt", "amber", "gold", "mint"] as const;
 export type ScheduleColor = (typeof SCHEDULE_COLORS)[number];
 
-/** The token behind each accent: what a lab stylesheet sets `--lab-accent` to. */
+/** The token behind each accent: the value the views' `--ds-schedule-accent` takes, for a host that draws an event of its own. */
 export const ACCENT_TOKEN: Record<ScheduleColor, string> = {
   neutral: "var(--color-status-neutral-border)",
   coral: "var(--color-core-accent-coral)",
@@ -62,6 +62,9 @@ export interface SchedulePerson {
 
 /** A guest's answer to an invitation. */
 export type ScheduleResponse = "yes" | "no" | "maybe" | "awaiting";
+
+/** What an event is in a time grid: in the all-day lane, or at a time of day. A drag across the lane's edge turns one into the other. */
+export type ScheduleEventKind = "allday" | "timed";
 
 export interface ScheduleGuest {
   personId: string;

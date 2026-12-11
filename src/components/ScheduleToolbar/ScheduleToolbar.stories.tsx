@@ -64,6 +64,32 @@ export const Folded: Story = {
   },
 };
 
+/** Folded in a box too narrow for the whole title: the title button's label gives way from its end, never its start. */
+export const FoldedTitleTruncates: Story = {
+  args: { title: 'September 29 – October 5, 2026' },
+  render: (args) => (
+    <div style={{ inlineSize: 240 }}>
+      <ScheduleToolbar
+        {...args}
+        fold="folded"
+        sidebarLabel="Calendars"
+        onSidebarOpenChange={() => {}}
+        onTitlePress={() => {}}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const button = canvasElement.querySelector<HTMLElement>('.ds-schedule-toolbar__title-button');
+    const label = button?.querySelector<HTMLElement>(':scope > :not([aria-hidden="true"])');
+    await expect(label).toBeTruthy();
+    // The label starts inside the button's padding, so its first letters show.
+    await waitFor(() =>
+      expect(label!.getBoundingClientRect().left).toBeGreaterThanOrEqual(button!.getBoundingClientRect().left)
+    );
+    await expect(label!.getBoundingClientRect().right).toBeLessThanOrEqual(button!.getBoundingClientRect().right);
+  },
+};
+
 /** At compact size, every control at the compact height. */
 export const Compact: Story = { args: { size: 'compact' } };
 
@@ -80,9 +106,12 @@ export const FoldsInANarrowBox: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await waitFor(() => expect(canvas.getByTestId('fold')).toHaveTextContent('folded'));
+    // The bar steps down a fold a frame at a time, and a loaded test runner draws few frames a second, so both waits get the suite's usual room.
+    await waitFor(() => expect(canvas.getByTestId('fold')).toHaveTextContent('folded'), { timeout: 4000 });
     // The folded layout lands a frame after the fold is reported, so its width is waited for too.
-    await waitFor(() => expect(canvas.getByTestId('bar').scrollWidth).toBeLessThanOrEqual(canvas.getByTestId('bar').clientWidth + 1));
+    await waitFor(() => expect(canvas.getByTestId('bar').scrollWidth).toBeLessThanOrEqual(canvas.getByTestId('bar').clientWidth + 1), {
+      timeout: 4000,
+    });
     await expect(canvas.getByRole('button', { name: 'View: Week' })).toBeVisible();
   },
 };

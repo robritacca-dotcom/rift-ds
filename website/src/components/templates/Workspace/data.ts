@@ -2,7 +2,7 @@
  * The workspace template's schedule: Tally, a fictional product team of six
  * over two weeks of December 2026. Every name, event and place is invented,
  * and the portraits come from the sample set (two adults; the rest show
- * initials). It began as the scheduling lab's fixtures.
+ * initials).
  *
  * "Now" is pinned, so the prerendered page and the browser agree and every
  * view lands on the same moment. The week is staged to show what the

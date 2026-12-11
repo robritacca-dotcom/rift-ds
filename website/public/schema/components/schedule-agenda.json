@@ -105,7 +105,7 @@
           "description": "Makes each day's date a button, called with the day (`YYYY-MM-DD`): a schedule opens that day."
         },
         {
-          "name": "onCreateDay",
+          "name": "onEmptyTodayPress",
           "type": "((day: string) => void)",
           "typeKind": "function",
           "required": false,
@@ -300,9 +300,9 @@
   },
   "alternatives": [
     {
-      "name": "EventCalendar",
-      "when": "events belong on a month, week or day grid rather than in a list",
-      "schemaUrl": "https://rift-ds.com/schema/components/event-calendar.json"
+      "name": "Scheduler",
+      "when": "events belong on a month, week or day grid as well as in a list, with the list one of its views",
+      "schemaUrl": "https://rift-ds.com/schema/components/scheduler.json"
     }
   ]
 }

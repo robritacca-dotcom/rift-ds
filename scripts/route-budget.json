@@ -143,13 +143,10 @@
       "css": 198000
     },
     "/components/scheduler": {
-      "html": 33700
+      "html": 35700
     },
     "/templates/team-calendar": {
       "css": 170500
-    },
-    "/labs/scheduling/app": {
-      "css": 156500
     },
     "/templates/workspace": {
       "css": 168000

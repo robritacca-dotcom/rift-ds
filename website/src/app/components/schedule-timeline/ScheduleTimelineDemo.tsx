@@ -49,10 +49,10 @@ export function ScheduleTimelineDemo() {
       now="2026-03-09T11:20"
       defaultChosenIds={["maya", "daniel"]}
       onEventChange={(id, start, end) => setEvents((all) => all.map((e) => (e.id === id ? { ...e, ...times(start, end) } : e)))}
-      onEventReassign={(id, personId, start, end) =>
+      onEventReassign={(id, start, end, personId) =>
         setEvents((all) => all.map((e) => (e.id === id ? { ...e, ...times(start, end), calendarId: `cal-${personId}` } : e)))
       }
-      onEventCreate={(personId, start, end) => add(`cal-${personId}`, start, end)}
+      onEventCreate={(start, end, personId) => add(`cal-${personId}`, start, end)}
       onEventDelete={(id) => setEvents((all) => all.filter((e) => e.id !== id))}
       onFreePress={(start, end, [owner, ...guests]) => add(`cal-${owner}`, start, end, guests)}
       renderEventPanel={(r) => (

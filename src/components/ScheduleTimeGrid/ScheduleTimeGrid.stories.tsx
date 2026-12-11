@@ -2,7 +2,8 @@ import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 import { formatStamp, resolveEvents, type ScheduleCalendar, type ScheduleEvent, type Stamp } from '../../schedule';
-import { ScheduleTimeGrid, type ScheduleEventKind } from './ScheduleTimeGrid';
+import { ScheduleTimeGrid } from './ScheduleTimeGrid';
+import type { ScheduleEventKind } from '../../schedule/model';
 
 /** A fictional team's calendars and a week of their events. */
 const CALENDARS: ScheduleCalendar[] = [

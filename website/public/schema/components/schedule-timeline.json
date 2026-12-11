@@ -66,7 +66,7 @@
           "type": "number",
           "typeKind": "primitive",
           "required": false,
-          "description": "How many hours the visible track holds: the zoom. The axis is always every day; the rest pans.",
+          "description": "How many hours the visible track holds: the zoom. The axis is always every day; the rest pans. Defaults to 12.",
           "default": 12
         },
         {
@@ -81,7 +81,7 @@
           "type": "number",
           "typeKind": "primitive",
           "required": false,
-          "description": "The minutes a drag, a press or a key snaps an event to.",
+          "description": "The minutes a drag, a press or a key snaps an event to. Defaults to 15.",
           "default": 15
         },
         {
@@ -89,7 +89,7 @@
           "type": "number",
           "typeKind": "primitive",
           "required": false,
-          "description": "How long an event a plain press on empty time makes, in minutes.",
+          "description": "How long an event a plain press on empty time makes, in minutes. Defaults to 30.",
           "default": 30
         },
         {
@@ -97,7 +97,7 @@
           "type": "number",
           "typeKind": "primitive",
           "required": false,
-          "description": "The hour of today (or of the first day, when today is not on the axis) the view opens at.",
+          "description": "The hour of today (or of the first day, when today is not on the axis) the view opens at. Defaults to 8.",
           "default": 8
         },
         {
@@ -152,7 +152,7 @@
         },
         {
           "name": "onEventReassign",
-          "type": "((id: string, personId: string, start: number, end: number) => void)",
+          "type": "((id: string, start: number, end: number, personId: string) => void)",
           "typeKind": "function",
           "required": false,
           "description": "An event on its owner's row dragged (or keyed with Alt+Up or Alt+Down) onto another person's row: hand it to them. An event on someone else's calendar stays on its row.",
@@ -162,7 +162,7 @@
         },
         {
           "name": "onEventCreate",
-          "type": "((personId: string, start: number, end: number) => void)",
+          "type": "((start: number, end: number, personId: string) => void)",
           "typeKind": "function",
           "required": false,
           "description": "A new event drawn on a person's empty time, or made by a plain press when `onEmptyPress` is unset.",
@@ -172,7 +172,7 @@
         },
         {
           "name": "onEmptyPress",
-          "type": "((personId: string, start: number, end: number, x: number, y: number) => void)",
+          "type": "((start: number, end: number, personId: string, x: number, y: number) => void)",
           "typeKind": "function",
           "required": false,
           "description": "Takes a plain press on empty time instead of `onEventCreate` (a drag still creates): the slot it would make, and where the pointer went down.",
@@ -221,7 +221,7 @@
           "type": "number",
           "typeKind": "primitive",
           "required": false,
-          "description": "The shortest stretch of shared free time find-a-time offers, in minutes.",
+          "description": "The shortest stretch of shared free time find-a-time offers, in minutes. Defaults to 30.",
           "default": 30
         },
         {
@@ -255,7 +255,7 @@
           "type": "string",
           "typeKind": "primitive",
           "required": false,
-          "description": "The locale times and dates are written in. Defaults to the nearest LocaleProvider, else the system default."
+          "description": "The locale times and dates are written in. Defaults to the nearest LocaleProvider's, else `en-US`."
         },
         {
           "name": "peopleCountLabel",
@@ -424,9 +424,9 @@
       "schemaUrl": "https://rift-ds.com/schema/components/schedule-time-grid.json"
     },
     {
-      "name": "ResourceTimeline",
-      "when": "one day of rooms or people is enough and nothing needs moving between rows",
-      "schemaUrl": "https://rift-ds.com/schema/components/resource-timeline.json"
+      "name": "GanttChart",
+      "when": "the bars are a project’s phases and tasks over weeks and months rather than people’s events",
+      "schemaUrl": "https://rift-ds.com/schema/components/gantt-chart.json"
     }
   ]
 }

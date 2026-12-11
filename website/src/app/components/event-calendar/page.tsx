@@ -6,6 +6,7 @@ import {
   EventCalendar,
   type EventCalendarEvent,
 } from "rift-ds/components/EventCalendar/EventCalendar";
+import { Alert } from "rift-ds/components/Alert/Alert";
 import { Button } from "rift-ds/components/Button/Button";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import PageLinks from "../../../components/PageLinks/PageLinks";
@@ -86,6 +87,12 @@ export default function EventCalendarPage() {
           what a click means stay with you.
         </p>
       </div>
+
+      <Alert
+        variant="warning"
+        title="Superseded by the scheduler"
+        description="Event calendar keeps working for existing consumers. New work uses the scheduler, whose read-only mode, views and legend cover a calendar that only shows, with the schedule month for a month on its own."
+      />
 
       <section className={styles.section}>
         <SectionTitle title="A month with plans" />

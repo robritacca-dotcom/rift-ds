@@ -755,7 +755,7 @@
       "alternatives": [
         { "name": "DateInput", "when": "the date is one field in a form" },
         { "name": "DateRangePicker", "when": "the reader picks a start and an end day" },
-        { "name": "EventCalendar", "when": "the calendar shows events on their days rather than taking a date" },
+        { "name": "ScheduleMonth", "when": "the calendar shows events on their days rather than taking a date" },
         { "name": "ScheduleYear", "when": "a whole year of months shows at once, each day opening a schedule" }
       ]
     },
@@ -1046,7 +1046,7 @@
       "client": false,
       "keys": { "by": "none" },
       "alternatives": [
-        { "name": "ResourceTimeline", "when": "the bars run over hours within one day" }
+        { "name": "ScheduleTimeline", "when": "the rows are people and the bars are their events over the hours of a few days" }
       ]
     },
     {
@@ -1758,7 +1758,7 @@
       "client": true,
       "keys": { "by": "component", "note": "On a focused event, Alt+Up or Alt+Down moves it a day and Delete removes it, unless the agenda is read-only." },
       "alternatives": [
-        { "name": "EventCalendar", "when": "events belong on a month, week or day grid rather than in a list" }
+        { "name": "Scheduler", "when": "events belong on a month, week or day grid as well as in a list, with the list one of its views" }
       ]
     },
     {
@@ -1794,9 +1794,10 @@
       "client": true,
       "keys": { "by": "component", "note": "On a focused event, Alt+Left or Alt+Right moves it a day, Alt+Up or Alt+Down a week, and Delete removes it, unless the month is read-only." },
       "alternatives": [
-        { "name": "EventCalendar", "when": "a month, a week and a day share one read-only calendar with its own toolbar and legend" },
+        { "name": "Scheduler", "when": "a month, a week and a day share one calendar with its own toolbar, views and event panels" },
         { "name": "ScheduleYear", "when": "the whole year shows at once, a dot on each busy day" },
-        { "name": "ScheduleTimeGrid", "when": "the hours of a day or a week matter, with events placed at their times" }
+        { "name": "ScheduleTimeGrid", "when": "the hours of a day or a week matter, with events placed at their times" },
+        { "name": "DatePicker", "when": "the reader picks a date rather than reading the events on it" }
       ]
     },
     {
@@ -1810,7 +1811,6 @@
       "alternatives": [
         { "name": "Scheduler", "when": "the toolbar, several views and the event panels should come composed" },
         { "name": "ScheduleMonth", "when": "the reader needs a whole month at once rather than the hours of a few days" },
-        { "name": "ResourceTimeline", "when": "the rows are people or rooms and time runs across" },
         { "name": "ScheduleTimeline", "when": "the rows are people and time runs across, to find when they are all free" }
       ]
     },
@@ -1824,7 +1824,7 @@
       "keys": { "by": "component", "note": "On a focused event, Alt+Left or Alt+Right moves it a step, Alt+Shift with them changes its end, Alt+Up or Alt+Down hands it to the person above or below, and Delete removes it, unless the timeline is read-only." },
       "alternatives": [
         { "name": "ScheduleTimeGrid", "when": "one calendar's day or week matters, with time running down" },
-        { "name": "ResourceTimeline", "when": "one day of rooms or people is enough and nothing needs moving between rows" }
+        { "name": "GanttChart", "when": "the bars are a project’s phases and tasks over weeks and months rather than people’s events" }
       ]
     },
     {
@@ -1834,7 +1834,7 @@
       "description": "The bar over a schedule: Today, the arrows, the range in view, the view picker and the primary action, folding by its own width.",
       "category": "data-display",
       "client": true,
-      "keys": { "by": "component", "note": "T goes to today, and J or K steps forward or back, while focus is inside the schedule the bar drives." },
+      "keys": { "by": "component", "note": "T goes to today, and J or N steps forward and K or P back, while focus is inside the schedule the bar drives." },
       "alternatives": [
         { "name": "TableToolbar", "when": "the bar sits over a table and holds its search, filters and view settings" },
         { "name": "AppToolbar", "when": "the bar runs along the top of the whole page, holding the app’s search, icon controls and AI chat" }
@@ -1863,7 +1863,8 @@
       "keys": { "by": "component", "note": "With focus inside it, T goes to today, J or N and K or P step forward and back, C creates an event, and D, X, W, M, Y and A switch views; each view’s own event keys apply." },
       "alternatives": [
         { "name": "ScheduleTimeGrid", "when": "only the grid is needed, under a toolbar and panels the host lays out itself" },
-        { "name": "EventCalendar", "when": "a month of events to read is enough, with no drags, panels or other views" }
+        { "name": "ScheduleMonth", "when": "only the month is needed, with its drags, under a toolbar the host lays out itself" },
+        { "name": "ScheduleAgenda", "when": "only a list of the days ahead and their events is needed, with no grid" }
       ]
     },
     {

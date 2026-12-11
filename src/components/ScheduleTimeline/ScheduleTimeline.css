@@ -59,6 +59,9 @@
   min-block-size: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  /* The family's thin bar: a border-coloured thumb on no track. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-bg-container-border) transparent;
   /* ds-allow(focus): the scroller takes focus only from script, so Escape reaches a drawing drag; it is never a tab stop. */
   outline: none;
 }

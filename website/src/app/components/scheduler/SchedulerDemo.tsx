@@ -85,7 +85,7 @@ export function SchedulerDemo({ readOnly = false }: { readOnly?: boolean }) {
           all.map((e) => (e.id === id ? { ...e, guests: e.guests?.map((g) => (g.personId === "sam" ? { ...g, response } : g)) } : e)),
         )
       }
-      onEventReassign={(id, personId, start, end) => {
+      onEventReassign={(id, start, end, personId) => {
         retime(id, start, end);
         setEvents((all) => all.map((e) => (e.id === id ? { ...e, calendarId: `cal-${personId}` } : e)));
       }}

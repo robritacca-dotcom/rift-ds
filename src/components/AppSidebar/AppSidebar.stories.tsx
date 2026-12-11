@@ -357,6 +357,39 @@ export const CollapsedFooterControl: Story = {
   },
 };
 
+/** The optional bottom button: full width with its icon and label below the
+    profile on the expanded rail. */
+export const FooterButton: Story = {
+  args: {
+    defaultExpanded: true,
+    footerButton: { label: 'All projects', icon: 'arrow_back', onClick: fn() },
+  },
+  play: async ({ canvasElement, args }) => {
+    // Both forms are in the DOM; the collapsed one is inert while expanded.
+    const full = within(canvasElement.querySelector<HTMLElement>('.ds-app-sidebar__footer-button-full')!);
+    await userEvent.click(full.getByRole('button', { name: 'All projects' }));
+    await expect(args.footerButton?.onClick).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** The same button on the collapsed rail keeps its place as an icon-only
+    button on the rail's axis, named by its tooltip, and pressing it runs
+    its action without expanding the rail. */
+export const FooterButtonCollapsed: Story = {
+  args: {
+    defaultExpanded: false,
+    footerButton: { label: 'All projects', icon: 'arrow_back', onClick: fn() },
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const nav = canvas.getByRole('navigation', { name: 'App navigation' });
+    const icon = within(canvasElement.querySelector<HTMLElement>('.ds-app-sidebar__footer-button-icon')!);
+    await userEvent.click(icon.getByRole('button', { name: 'All projects' }));
+    await expect(args.footerButton?.onClick).toHaveBeenCalledTimes(1);
+    await expect(nav).not.toHaveClass('ds-app-sidebar--expanded');
+  },
+};
+
 /** A child is the current page: only it carries `aria-current`, and while it
     shows below its parent the parent gives up its fill, so one row reads as
     current. Collapse the rail and the parent takes the fill back. */

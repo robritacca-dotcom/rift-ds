@@ -46,6 +46,36 @@
   gap: var(--gap-300);
 }
 
+/* What leads the bar (`leading`, a page's trail): never folded, it gives
+   up room after the spacer does, and keeps the bar's step from the search. */
+.ds-app-toolbar__leading {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  margin-inline-end: var(--gap-200);
+}
+
+/* `searchPlacement="center"`: the search held at the bar's middle whatever
+   stands either side, a fixed field, while the bar has the room to keep it
+   clear of both; narrower, it falls back into the row after the leading
+   content. The bar is positioned so it is the field's containing block
+   (a size container is not one), and the middle is the bar's own, whatever
+   holds it. Mirrored by the reading direction's sign, since a translate is
+   physical. */
+.ds-app-toolbar--search-center {
+  position: relative;
+}
+
+@container ds-app-toolbar (min-width: 960px) {
+  .ds-app-toolbar--search-center .ds-app-toolbar__search {
+    position: absolute;
+    inset-inline-start: 50%;
+    translate: calc(-50% * var(--ds-inline-sign, 1)) 0;
+    inline-size: 320px;
+  }
+}
+
 /* Search: a field never narrower than a usable one, growing with the room
    up to the prompt and its keycaps with a little air, until the bar folds
    it to its icon. */

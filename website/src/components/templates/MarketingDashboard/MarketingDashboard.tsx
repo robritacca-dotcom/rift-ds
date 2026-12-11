@@ -314,6 +314,8 @@ function seriesSwatch(series: number): string {
 export default function MarketingDashboard() {
   /* The playground's Product name lever, when staged there. */
   const productName = useStagedProductName("Boardline");
+  /* The page's trail: its PageHeader's, and the bar's above the page. */
+  const trail = [{ label: productName, href: "#" }, { label: "Team space", href: "#" }, { label: "Marketing" }];
   /* The templates carousel's Mobile mode: previewed as a phone app. */
   const appFrame = useAppFrame();
   const [channelTab, setChannelTab] = React.useState("channels");
@@ -434,6 +436,7 @@ export default function MarketingDashboard() {
       chatOpen={chatOpen}
       frame={{ title: "Marketing", subtitle: `${productName} · Team space` }}
       contentClassName={styles.content}
+      breadcrumb={trail}
       tabBar={
         <AppFrameTabBar
           sections={NAV_SECTIONS}
@@ -467,11 +470,7 @@ export default function MarketingDashboard() {
           </header>
         ) : (
           <PageHeader
-            breadcrumb={[
-              { label: productName, href: "#" },
-              { label: "Team space", href: "#" },
-              { label: "Marketing" },
-            ]}
+            breadcrumb={trail}
             title="Marketing"
             actions={headActions}
           />

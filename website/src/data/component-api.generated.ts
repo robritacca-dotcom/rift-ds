@@ -1848,6 +1848,15 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "One primary action at the rail's foot, below the profile and full width,\nas the site header's drawer pins its call to action: in the expanded\nrail and the phone drawer alike, where it stays in view while the\nlevels above it scroll. The collapsed rail has no room for it, so it\nfades out with the labels and is inert."
           },
           {
+            "name": "footerButton",
+            "type": "AppSidebarFooterButton",
+            "required": false,
+            "description": "An optional button at the rail's foot, below the profile: a full-width\nprimary button with its icon and label on the expanded rail and in the\nphone drawer, and the same action as an icon-only primary button,\nnamed by a tooltip, on the collapsed rail. The two forms share one\ncell and crossfade with the rail, and the hidden one is inert. Prefer\nit to `footerAction` for a single button, which the collapsed rail\ncannot keep.",
+            "typeRefs": [
+              "AppSidebarFooterButton"
+            ]
+          },
+          {
             "name": "collapsedFooterSlot",
             "type": "ReactNode",
             "required": false,
@@ -1977,6 +1986,23 @@ export const componentApi: readonly ComponentApiEntry[] = [
       {
         "component": "AppToolbar",
         "props": [
+          {
+            "name": "leading",
+            "type": "ReactNode",
+            "required": false,
+            "description": "What leads the bar, before the search: the page's Breadcrumb, usually,\nwhen the bar runs above the page and the page header leaves its trail\nto it. It never folds; it gives up room as the bar narrows, after the\nspacer. Drawn as given while `loading` too, since it is the page's, not\nthe bar's: pass a placeholder of your own if it waits on data."
+          },
+          {
+            "name": "searchPlacement",
+            "type": "\"center\" | \"start\"",
+            "required": false,
+            "description": "Where the search sits. `start` (the default) leads the bar, after any\n`leading` content. `center` holds it at the middle of the bar whatever\nstands either side, a fixed 320px field, while the bar is wide enough\n(960px) to keep it clear of both; narrower, it falls back to the start.",
+            "values": [
+              "center",
+              "start"
+            ],
+            "defaultValue": "'start'"
+          },
           {
             "name": "onSearch",
             "type": "MouseEventHandler<HTMLButtonElement>",
@@ -27519,6 +27545,15 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "ReactNode",
             "required": false,
             "description": "Rendered below the profile row, such as a full-width Button back to an index. It fades out while the rail is collapsed."
+          },
+          {
+            "name": "footerButton",
+            "type": "AppSidebarFooterButton",
+            "required": false,
+            "description": "A button at the rail's foot, below the profile: full width when expanded, icon-only with a tooltip when collapsed (AppSidebar's `footerButton`).",
+            "typeRefs": [
+              "AppSidebarFooterButton"
+            ]
           },
           {
             "name": "collapsedFooterSlot",

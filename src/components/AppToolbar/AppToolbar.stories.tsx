@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { AppToolbar } from './AppToolbar';
+import { Breadcrumb } from '../Breadcrumb/Breadcrumb';
 import { NotificationCenter, NotificationItem } from '../NotificationCenter/NotificationCenter';
 
 const meta = {
@@ -43,6 +44,26 @@ export const WithPrimaryAction: Story = {
     await expect(primary.getBoundingClientRect().height).toBe(ai.getBoundingClientRect().height);
     // The primary action comes last.
     await expect(ai.compareDocumentPosition(primary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  },
+};
+
+/** Led by the page's trail, with the search held at the bar's middle: the form a bar takes above the page, where the page header leaves its trail to it. */
+export const WithBreadcrumb: Story = {
+  args: {
+    leading: <Breadcrumb items={[{ label: 'Larkspur', href: '#' }, { label: 'Sales' }]} />,
+    searchPlacement: 'center',
+  },
+  decorators: [(Story) => <div style={{ inlineSize: 1120 }}><Story /></div>],
+  play: async ({ canvas, canvasElement }) => {
+    const bar = canvasElement.querySelector<HTMLElement>('.ds-app-toolbar')!;
+    const search = canvas.getByRole('button', { name: 'Search or ask anything' });
+    const barBox = bar.getBoundingClientRect();
+    const searchBox = search.getBoundingClientRect();
+    // The search's middle is the bar's, within a pixel.
+    await expect(Math.abs(searchBox.left + searchBox.width / 2 - (barBox.left + barBox.width / 2))).toBeLessThan(1.5);
+    // The trail leads the bar.
+    const trail = canvas.getByRole('navigation');
+    await expect(trail.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   },
 };
 

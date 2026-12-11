@@ -23,9 +23,8 @@
   --shell-panel: 0px;
   /* What the sticky top bar's fill paints: the colour under the content. */
   --sticky-fill: var(--color-bg-page-primary);
-  /* How far the bar's fill and blur reach past it to each side: the
-     scroller's own side padding, so they run to its edges (the inset
-     surface's rule below), or a step into the open page when floating. */
+  /* How far the bar's fill and blur reach past it to each side: a step
+     into the open page. */
   --sticky-bleed: var(--padding-400);
 }
 
@@ -74,6 +73,11 @@
   --ds-shell-bar-inset: var(--padding-400);
   --ds-shell-bar-row: calc(var(--ds-shell-bar-inset) * 2 + 24px);
   --ds-shell-bar-line-position: 0 calc(var(--ds-shell-bar-row) - var(--border-025));
+}
+
+/* Inset's band is a gap taller (its own section below), at the compact size too. */
+:global(html[data-template-compact]) .shell.inset[data-shell-pending] {
+  --ds-shell-bar-row: calc(var(--ds-shell-bar-inset) * 2 + 24px + var(--inset-gap));
 }
 
 .pendingCompact {
@@ -140,11 +144,8 @@
    has left the top (the --tinted flag follows .topBarSentinel). */
 .stickyTopBar {
   position: sticky;
-  /* The inset surface's scroller has the content padding itself, and a
-     sticky offset counts from inside it, so the bar holds at its resting
-     place with no offset of its own. The floating layout scrolls the page,
-     which has no padding, so the bar keeps a padding step off the top
-     there (the .floating rule below). */
+  /* Every layout scrolls the page, which has no padding, so each keeps
+     the bar a padding step off the top (the layouts' rules below). */
   top: 0;
   /* The strip a stuck bar holds off the top of the page: a padding step,
      the phone gutter's on a phone (below), so the bar's row lines up with
@@ -245,7 +246,8 @@
   background-color: var(--ds-shell-surface);
 }
 
-.flush .stickyTopBar {
+.flush .stickyTopBar,
+.inset .stickyTopBar {
   top: var(--sticky-gap);
 }
 
@@ -289,21 +291,50 @@
 
 /* ----------------------------------------------------------------- inset */
 
-/* The rail runs flush on the shell colour and the content sits in a
-   surface inset from the other three edges. The rail's own item inset is
-   the gap on its side, so the selected item sits evenly between the rail's
-   edge and the surface. The shell holds the viewport; the surface scrolls. */
+/* The rail runs flush on the shell colour (AppSidebar's inset rail is
+   clear, so the plane shows through) and the page is a raised surface from
+   one gap under the window's top to one gap over its foot, against the
+   rail, held off the far edge by the gap, or by a docked assistant and a
+   gap more. It holds flush's structure: the app bar band runs above the
+   page (the flush app bar section below), inside the surface's top, and
+   the hairline at the band's foot runs straight across the rail and the
+   surface, so the brand and the bar share one line. An open side panel
+   sits inside the surface, at its start. The page scrolls the window, so
+   the surface is drawn as fixed layers: its fill behind the page (main's
+   ::before), its edge and shadow above it (the bar's ::after), and strips
+   of the plane over the top and foot gaps (the bar's ::before, main's
+   ::after), so the scrolling page never shows in them. */
 .inset {
-  height: calc(var(--layout-viewport-height, 100vh));
-  /* The plane and the surface from the shell recipe, which this root's
-     data-ds-shell marker sets. */
   background-color: var(--ds-shell-plane);
   --sticky-fill: var(--ds-shell-surface);
+  --inset-gap: var(--layout-shell-inset);
+  /* The surface's start: the rail's edge, an open side panel inside it. */
+  --inset-surface-start: var(--shell-rail);
+  /* The surface's far edge, off the window's. */
+  --inset-surface-end: var(--inset-gap);
+}
+
+/* A docked assistant: the surface ends a gap short of it, as before. */
+@media (min-width: 1440px) {
+  .inset:has(.mainChatOpen) {
+    --inset-surface-end: calc(var(--layout-chat-width) + var(--inset-gap) * 2);
+  }
+}
+
+/* The band grows by the gap the surface starts under, so the bar keeps a
+   whole row inside the surface and the line moves down with it. The rail
+   and its side panel redeclare the band on themselves at the compact size
+   (the recipe's data-ds-shell-size rule), so they take it here too. */
+.inset,
+.inset :global(.ds-app-sidebar),
+.inset :global(.ds-app-sidebar__panel) {
+  --ds-shell-bar-row: calc(var(--ds-shell-bar-inset) * 2 + 24px + var(--inset-gap));
 }
 
 .inset .main {
-  padding: var(--layout-shell-inset);
   padding-left: calc(var(--shell-rail) + var(--shell-panel));
+  /* The page ends over the foot gap's strip. */
+  padding-bottom: var(--inset-gap);
 }
 
 @media (min-width: 1440px) {
@@ -312,104 +343,54 @@
   }
 }
 
-.inset .surface {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  overflow: hidden;
+/* The surface's fill, behind the page. */
+.inset .main::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  top: var(--inset-gap);
+  bottom: var(--inset-gap);
+  inset-inline-start: var(--inset-surface-start);
+  inset-inline-end: var(--inset-surface-end);
   background-color: var(--ds-shell-surface);
-  /* The floating rail's edge, turned around: the shell recipe's raised
-     surface, the same hairline and shadow, with the rail flush. */
-  border: var(--border-025) solid var(--ds-shell-surface-border);
   border-radius: var(--ds-shell-surface-radius);
-  box-shadow: var(--ds-shell-surface-shadow);
+  pointer-events: none;
+  transition: inset-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized),
+    inset-inline-end var(--motion-duration-slow) var(--motion-ease-emphasized);
 }
 
-/* The surface is drawn in every layout and is only a surface in inset:
-   elsewhere it gives way to its content, so a change of layout (or the
-   stored layout arriving after the server's default) never remounts the
-   page under it. */
-.shell:not(.inset) .surface {
-  display: contents;
+/* The plane over the foot gap. */
+.inset .main::after {
+  content: "";
+  position: fixed;
+  z-index: 1;
+  bottom: 0;
+  inset-inline: var(--inset-surface-start) 0;
+  height: var(--inset-gap);
+  background-color: var(--ds-shell-plane);
+  pointer-events: none;
 }
 
-/* The surface's scroller, its side padding at least its top padding
-   (the templates' 20px, stepping to 16px with theirs below 1080px), and
-    the scroller, its thin scrollbar always showing. The doubled class
-   outranks a template's own max width whatever order the stylesheets load
-   in. */
-.inset .surface .content.content {
-  max-width: none;
-  /* The content is the surface's scroller, so it keeps the surface's full
-     width (the scrollbar stays at the surface's edge) and centres the page
-     with its padding instead of a maximum: the larger of the gutter and
-     half the room past the column the Content width pick asks for (the
-     rules below; the contained width by default), plus the templates' own
-     side padding (--padding-1000), which the column's maximum counts in
-     Flush and Floating, so a capped page is as wide in every layout. The
-     always-showing scrollbar (its width below) comes out of the room too,
-     half from each side. */
-  --inset-column: var(--ds-shell-contained-width);
-  --inset-side: max(var(--padding-500), calc((100% - var(--inset-column) - var(--padding-300)) / 2 + var(--padding-1000)));
-  padding-left: var(--inset-side); /* ds-allow(physical): equal on both sides, so the reading direction changes nothing */
-  padding-right: var(--inset-side); /* ds-allow(physical): equal on both sides, so the reading direction changes nothing */
-  /* The bar's fill and blur run to the surface's edges, and the surface's
-     clip masks them to its rounded corners. */
-  --sticky-bleed: var(--padding-500);
-  overflow-y: auto;
-  /* The scrollbar's room is kept whether or not the page scrolls, so the
-     column's width above holds on a short page too. */
-  scrollbar-gutter: stable;
-  /* The chat thread's bottom fade: a mask on the scroller, so the content
-     dissolves into the surface as it scrolls out through the floor.
-     ds-allow(color): mask alpha keywords (black/transparent), not palette colours */
-  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--gap-1000)), transparent);
-  mask-image: linear-gradient(to bottom, black calc(100% - var(--gap-1000)), transparent);
-}
+/* Above the phone step: a phone's rail is its drawer, and the page runs
+   edge to edge (the responsive rules). */
+@media (min-width: 769px) {
+  /* The brand row drops by the same gap, level with the bar's controls. */
+  .inset :global(.ds-app-sidebar) {
+    padding-top: calc(var(--ds-shell-bar-inset) + var(--inset-gap));
+  }
 
-/* The Content width pick, in inset: Narrow centres the slim column, Full
-   width leaves only the gutter (the surface is its own frame, so the page
-   needs no more than that). */
-.shell[data-template-width="narrow"].inset .surface .content.content {
-  --inset-column: var(--template-narrow-width);
-}
-
-.shell[data-template-width="full"].inset .surface .content.content {
-  --inset-side: var(--padding-500);
-}
-
-/* The scrollbar always shows. macOS overlay scrollbars hide until a scroll
-   whatever scrollbar-color says, so WebKit and Blink draw a styled one of
-   their own, which also stays put; Blink ignores these pseudo-elements once
-   the standard properties are set, so those are Firefox's alone. */
-.inset .surface .content.content::-webkit-scrollbar {
-  width: var(--padding-300);
-}
-
-/* The track stops short of the surface's rounded corners. */
-.inset .surface .content.content::-webkit-scrollbar-track {
-  background: transparent;
-  margin-block: var(--padding-300);
-}
-
-/* A transparent border clipped out of the fill holds the thumb off the
-   surface's edge, so it floats inside the gutter as a scrollbar rather
-   than reading as a second border. */
-.inset .surface .content.content::-webkit-scrollbar-thumb {
-  background-color: var(--color-bg-container-border);
-  background-clip: padding-box;
-  border: solid transparent;
-  border-block-width: var(--padding-050);
-  border-inline-start-width: var(--padding-050);
-  border-inline-end-width: var(--padding-100);
-  border-radius: var(--radius-pill);
-}
-
-@supports not selector(::-webkit-scrollbar) {
-  .inset .surface .content.content {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-bg-container-border) transparent;
+  /* The side panel sits inside the surface, at its start: held to the
+     surface's top and foot, clear so it reads as part of the page, its
+     divider between it and the page's content. Its title stays on the
+     band's row and its hairline on the band's line, measured from its own
+     top, a gap and the edge down. */
+  .inset :global(.ds-app-sidebar__panel) {
+    top: calc(var(--inset-gap) + var(--border-025));
+    bottom: calc(var(--inset-gap) + var(--border-025));
+    height: auto;
+    padding-top: calc(var(--ds-shell-bar-inset) - var(--border-025));
+    border-inline-end-color: var(--color-bg-container-border);
+    --ds-shell-bar-line-position: 0 calc(var(--ds-shell-bar-row) - var(--inset-gap) - var(--border-025) * 2);
   }
 }
 
@@ -419,15 +400,10 @@
    panes stack. */
 @media (max-width: 1080px) {
   .flush.fillViewport,
-  .floating.fillViewport {
+  .floating.fillViewport,
+  .inset.fillViewport {
     height: auto;
     min-height: 100vh;
-  }
-
-  .inset .surface .content.content {
-    padding-left: var(--padding-400);
-    padding-right: var(--padding-400);
-    --sticky-bleed: var(--padding-400);
   }
 }
 
@@ -452,7 +428,7 @@
 /* Phones: AppSidebar owns mobile itself (below its 768px breakpoint the
    rail leaves the layout and its fixed hamburger opens the drawer), so the
    main column takes the whole width, and the inset surface runs edge to
-   edge in page flow. Same breakpoint as the rail's, so no band pads for a
+   edge: the page is the surface, with no layers drawn round it. Same breakpoint as the rail's, so no band pads for a
    rail that is gone. */
 @media (max-width: 768px) {
   .sidebar {
@@ -468,21 +444,12 @@
   }
 
   .inset {
-    height: auto;
-    min-height: 100vh;
+    background-color: var(--ds-shell-surface);
   }
 
-  .inset .surface {
-    overflow: visible;
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
-  }
-
-  .inset .surface .content.content {
-    overflow-y: visible;
-    -webkit-mask-image: none;
-    mask-image: none;
+  .inset .main::before,
+  .inset .main::after {
+    display: none;
   }
 
   /* The page scrolls now, not the surface, so the bar keeps a step off the
@@ -493,15 +460,6 @@
     --sticky-gap: var(--padding-400);
   }
 
-  .inset .stickyTopBar {
-    top: var(--sticky-gap);
-  }
-}
-
-/* A full-width page in the inset surface: the gutter alone. */
-.inset[data-ds-width='full'] .surface .content.content {
-  padding-left: var(--padding-500); /* ds-allow(physical): equal on both sides */
-  padding-right: var(--padding-500); /* ds-allow(physical): equal on both sides */
 }
 
 /* An entity's initials tile in a phone drawer row, at the row's icon size. */
@@ -531,8 +489,8 @@
    under all of them. Fixed, so it holds still as the page scrolls.
    The band's height, the line's paint and the side panel's offset are the
    shell recipe's (THE FLUSH APP BAR in rift-ds's src/behaviors/shell.css),
-   shared with AppLayout's app bar. Floating and inset keep the bar in the
-   page. */
+   shared with AppLayout's app bar. Inset draws the same band inside its
+   surface's top (below). Floating keeps the bar in the page. */
 .appBar {
   position: fixed;
   top: 0;
@@ -545,7 +503,7 @@
   /* The whole band, whatever the page's width: the gutter at each end,
      plus the room a docked assistant takes at the far end, measured by
      TemplateShell, so the bar stops short of the full-height panel. */
-  padding-inline: var(--padding-500) calc(var(--padding-500) + var(--app-bar-far-room, 0px));
+  padding-inline: var(--ds-shell-gutter) calc(var(--ds-shell-gutter) + var(--app-bar-far-room, 0px));
   box-sizing: border-box;
   background-color: var(--ds-shell-surface);
   /* The recipe's painted hairline, as on the rail and the side panel. */
@@ -568,6 +526,95 @@
    which adds that step to the row itself. */
 .appBarTop .main {
   padding-top: var(--ds-shell-bar-row);
+}
+
+/* A full-width page under the band lines up with it: the content column's
+   sides are the bar's, the shell recipe's gutter, so the page starts under
+   the search field and ends under the bar's last action, in place of the
+   templates' own wider side padding. Published as --template-content-gutter
+   on the column, so a template that needs its side padding (to bleed a
+   row to the edges) reads the one value. Contained pages centre their
+   column and keep their padding; floating and inset hold the bar inside the
+   column, so it lines up there already. Above the phone step only: a phone
+   keeps the bar in the page and the templates' phone padding. Doubled to
+   outrank the template's content class. */
+@media (min-width: 769px) {
+  .appBarTop[data-template-width="full"] .content.content {
+    --template-content-gutter: var(--ds-shell-gutter);
+    padding-inline: var(--template-content-gutter);
+  }
+}
+
+/* Above the phone step the bar leads with the page's trail
+   (TemplateToolbar) when the template hands the shell one, so the page
+   header's own trail gives way and the title leads the page. A phone keeps
+   the bar in the page and the page header its trail, as floating does. */
+@media (min-width: 769px) {
+  .appBarTop[data-trail-in-bar] .main :global(.ds-page-header__breadcrumb) {
+    display: none;
+  }
+}
+
+/* Inset's band sits inside the surface: it starts a gap and the surface's
+   edge down and ends at the band's line, a whole row, its controls centred
+   in it; it runs from the side panel (or the rail) to the surface's far
+   edge, so its own fill never covers the gap. */
+.inset > .appBar {
+  top: calc(var(--inset-gap) + var(--border-025));
+  inset-inline-end: calc(var(--inset-surface-end) + var(--border-025));
+  height: calc(var(--ds-shell-bar-row) - var(--inset-gap) - var(--border-025));
+  padding-inline-end: var(--ds-shell-gutter);
+  border-start-end-radius: var(--ds-shell-surface-radius);
+  background-position: 0 100%;
+  transition: inset-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized),
+    inset-inline-end var(--motion-duration-slow) var(--motion-ease-emphasized);
+}
+
+/* With the side panel closed the bar meets the surface's start, so it
+   rounds that corner too. */
+.inset:not(:has(:global(.ds-app-sidebar__panel--visible))) > .appBar {
+  border-start-start-radius: var(--ds-shell-surface-radius);
+}
+
+/* The plane over the top gap. */
+.inset > .appBar::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  top: 0;
+  inset-inline: var(--inset-surface-start) 0;
+  height: var(--inset-gap);
+  background-color: var(--ds-shell-plane);
+  pointer-events: none;
+}
+
+/* The surface's edge and shadow, on a layer above the strips over the
+   gaps, so the shadow runs whole round the corners instead of being cut
+   by them. Transparent: it only adds the edge. The rail's side has none,
+   since the surface meets the rail there. */
+.inset > .appBar::after {
+  content: "";
+  position: fixed;
+  top: var(--inset-gap);
+  bottom: var(--inset-gap);
+  inset-inline-start: var(--inset-surface-start);
+  inset-inline-end: var(--inset-surface-end);
+  border: var(--border-025) solid var(--ds-shell-surface-border);
+  border-inline-start-width: 0;
+  border-radius: var(--ds-shell-surface-radius);
+  box-shadow: var(--ds-shell-surface-shadow);
+  pointer-events: none;
+  transition: inset-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized),
+    inset-inline-end var(--motion-duration-slow) var(--motion-ease-emphasized);
+}
+
+/* Flush's side panel sits on the page's surface rather than the rail's
+   shell colour, between the rail's divider and its own, so the rail alone
+   reads as the app's frame, as inset's sits inside its surface. */
+@media (min-width: 769px) {
+  .flush :global(.ds-app-sidebar__panel) {
+    background-color: var(--ds-shell-surface);
+  }
 }
 
 /* The hairline runs on across the rail under its brand row, and under the
@@ -640,4 +687,12 @@
 
 .shell[data-shell-pending].appBarTop .main .stickyTopBar {
   display: none;
+}
+
+/* Inset's docked assistant is a card a gap off the window's top, like the
+   surface, so its header row is the band less that gap and the card's edge,
+   and its line lands on the band's. */
+.inset.appBarTop [data-template-dock] :global(.ds-chat-header) {
+  min-height: calc(var(--ds-shell-bar-row) - var(--inset-gap) - var(--border-025));
+  --ds-shell-bar-line-position: 0 calc(var(--ds-shell-bar-row) - var(--inset-gap) - var(--border-025) * 2);
 }

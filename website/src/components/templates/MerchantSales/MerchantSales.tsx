@@ -385,6 +385,8 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
   const [turn, setTurn] = useState<{ n: number; direction: "forward" | "back" } | null>(null);
   const tabDef = NAV_TABS.find((t) => t.key === tab) ?? NAV_TABS[0];
   const tabPage = tab === "store" ? null : TAB_PAGES[tab];
+  /* The shown page's trail: its PageHeader's, and the bar's above the page. */
+  const trail = [{ label: "Larkspur", href: "#" }, { label: tabPage ? tabPage.title : "Sales" }];
   const pageTitle = tabPage?.title ?? "Sales";
   const pageMotion = turn
     ? `${turn.n % 2 ? styles.pageInA : styles.pageInB} ${turn.direction === "back" ? styles.pageBack : ""}`
@@ -432,6 +434,7 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
       chatOpen={open && view !== "full"}
       frame={{ title: pageTitle, subtitle: "Larkspur · Merchant" }}
       contentClassName={styles.content}
+      breadcrumb={trail}
       tabBar={
         <AppFrameTabBar
           sections={[...tabDef.sections, ...SHARED_SECTIONS]}
@@ -466,7 +469,7 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
           {tabPage && (
             <div className={`${styles.page} ${pageMotion}`}>
               {appFrame ? null : (
-                <PageHeader breadcrumb={[{ label: "Larkspur", href: "#" }, { label: tabPage.title }]} title={tabPage.title} />
+                <PageHeader breadcrumb={trail} title={tabPage.title} />
               )}
               <EmptyState
                 variant="bordered"
@@ -489,10 +492,7 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
             </header>
           ) : (
             <PageHeader
-              breadcrumb={[
-                { label: "Larkspur", href: "#" },
-                { label: "Sales" },
-              ]}
+              breadcrumb={trail}
               title="Sales"
               actions={headActions}
             />

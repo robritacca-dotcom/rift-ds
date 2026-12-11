@@ -81,7 +81,8 @@ export const FoldsInANarrowBox: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.getByTestId('fold')).toHaveTextContent('folded'));
-    await expect(canvas.getByTestId('bar').scrollWidth).toBeLessThanOrEqual(canvas.getByTestId('bar').clientWidth + 1);
+    // The folded layout lands a frame after the fold is reported, so its width is waited for too.
+    await waitFor(() => expect(canvas.getByTestId('bar').scrollWidth).toBeLessThanOrEqual(canvas.getByTestId('bar').clientWidth + 1));
     await expect(canvas.getByRole('button', { name: 'View: Week' })).toBeVisible();
   },
 };

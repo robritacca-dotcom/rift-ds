@@ -1230,6 +1230,16 @@
           "description": "Rendered below the profile row, such as a full-width Button back to an index. It fades out while the rail is collapsed."
         },
         {
+          "name": "footerButton",
+          "type": "AppSidebarFooterButton",
+          "typeKind": "reference",
+          "required": false,
+          "description": "A button at the rail's foot, below the profile: full width when expanded, icon-only with a tooltip when collapsed (AppSidebar's `footerButton`).",
+          "typeRefs": [
+            "AppSidebarFooterButton"
+          ]
+        },
+        {
           "name": "collapsedFooterSlot",
           "type": "ReactNode",
           "typeKind": "reference",
@@ -1631,6 +1641,11 @@
       "kind": "type",
       "definition": "type AppShellSize = 'default' | 'compact';",
       "description": "The row-control scale an app shell's chrome is drawn at: `default` is 40px, `compact` 32px."
+    },
+    "AppSidebarFooterButton": {
+      "kind": "interface",
+      "definition": "interface AppSidebarFooterButton {\n  /** Its text on the expanded rail and in the drawer, and its accessible name and tooltip on the collapsed rail. */\n  label: string;\n  /** A Material Symbol name, beside the label when expanded and the whole button when collapsed. */\n  icon: string;\n  /** Where it goes: renders a link through the rail's link component. */\n  href?: string;\n  /** What pressing it does. */\n  onClick?: () => void;\n}",
+      "description": "The rail's optional bottom button (`footerButton`), such as a way back out of the app."
     },
     "AppSidebarItem": {
       "kind": "component-props",

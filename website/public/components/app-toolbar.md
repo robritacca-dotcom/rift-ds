@@ -22,6 +22,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
+| leading | `ReactNode` | no |  | What leads the bar, before the search: the page's Breadcrumb, usually, when the bar runs above the page and the page header leaves its trail to it. It never folds; it gives up room as the bar narrows, after the spacer. Drawn as given while `loading` too, since it is the page's, not the bar's: pass a placeholder of your own if it waits on data. |
+| searchPlacement | `"center" \| "start"` | no | `'start'` | Where the search sits. `start` (the default) leads the bar, after any `leading` content. `center` holds it at the middle of the bar whatever stands either side, a fixed 320px field, while the bar is wide enough (960px) to keep it clear of both; narrower, it falls back to the start. |
 | onSearch | `MouseEventHandler<HTMLButtonElement>` | no |  | Opens the app's search, usually a CommandPalette. When given, the bar starts with a search field, never narrower than a usable field, folded to its icon when the bar is narrow. The field is a CommandPaletteTrigger the bar draws itself: pass this handler rather than seating a trigger of your own beside the bar, which the bar cannot fold. |
 | searchLabel | `string` | no | `'Search or ask anything'` | The search field's prompt and accessible name. Default "Search or ask anything". |
 | searchKeys | `string` | no | `'mod+k'` | The shortcut the search field shows, in the shortcut grammar. The palette owns the key itself; this only draws it. |

@@ -279,6 +279,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "definition": "type AppShellSize = 'default' | 'compact';",
         "description": "The row-control scale an app shell's chrome is drawn at: `default` is 40px, `compact` 32px."
       },
+      "AppSidebarFooterButton": {
+        "kind": "interface",
+        "definition": "interface AppSidebarFooterButton {\n  /** Its text on the expanded rail and in the drawer, and its accessible name and tooltip on the collapsed rail. */\n  label: string;\n  /** A Material Symbol name, beside the label when expanded and the whole button when collapsed. */\n  icon: string;\n  /** Where it goes: renders a link through the rail's link component. */\n  href?: string;\n  /** What pressing it does. */\n  onClick?: () => void;\n}",
+        "description": "The rail's optional bottom button (`footerButton`), such as a way back out of the app."
+      },
       "AppSidebarItem": {
         "kind": "interface",
         "definition": "interface AppSidebarItem {\n  /** Unique key for this item */\n  key: string;\n  /** Item icon — Material Symbol name (string) or custom element (ReactNode). Optional only when `pixelAvatar` draws the mark instead */\n  icon?: string | React.ReactNode;\n  /**\n   * Draws a generated PixelAvatar in the icon seat instead of `icon`, for\n   * rows that name a thing rather than a place — projects, workspaces,\n   * accounts. `true` seeds the character from `label`; a string seeds it\n   * from that value, so a renamed item can keep its character by passing a\n   * stable id. The sidebar spreads the inks across all of its avatar rows,\n   * so neighbours differ in colour as well as shape. The character is\n   * decorative: the label beside it is the name\n   */\n  pixelAvatar?: boolean | string;\n  /** Display label (shown when expanded) */\n  label: string;\n  /** Click handler — also fires on a link item, so a consumer can route client-side */\n  onClick?: () => void;\n  /** Renders the item as a real link to this URL instead of a button. Ignored when the item has children, whose row is the accordion toggle */\n  href?: string;\n  /** Trailing pill, e.g. unread items. A count takes the count badge colours and, while the rail is collapsed, rides the icon's corner; a word stays a quiet pill, hidden while collapsed */\n  badge?: string | number;\n  /** The setting's current value at the row's trailing end while expanded, such as \"Dark\" on a row whose sub-items are a setting's choices */\n  value?: string;\n  /** Sub-items: an accordion under the row, or the side panel's contents when `subNav=\"panel\"` */\n  children?: AppSidebarSubItem[];\n  /** A keyboard hint at the row's end while expanded, in the shortcut grammar (`mod+shift+o`), drawn in the reader's platform legends. Decorative: bind the action with `useShortcut` */\n  keys?: Shortcut;\n}",
@@ -4224,6 +4229,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "kind": "type",
         "definition": "type AppShellSize = 'default' | 'compact';",
         "description": "The row-control scale an app shell's chrome is drawn at: `default` is 40px, `compact` 32px."
+      },
+      "AppSidebarFooterButton": {
+        "kind": "interface",
+        "definition": "interface AppSidebarFooterButton {\n  /** Its text on the expanded rail and in the drawer, and its accessible name and tooltip on the collapsed rail. */\n  label: string;\n  /** A Material Symbol name, beside the label when expanded and the whole button when collapsed. */\n  icon: string;\n  /** Where it goes: renders a link through the rail's link component. */\n  href?: string;\n  /** What pressing it does. */\n  onClick?: () => void;\n}",
+        "description": "The rail's optional bottom button (`footerButton`), such as a way back out of the app."
       },
       "AppSidebarItem": {
         "kind": "component-props",

@@ -27,9 +27,9 @@ export type TemplateLayout = AppSidebarLayout;
 export type TemplateLayoutScope = "templates" | "chat";
 
 export const TEMPLATE_LAYOUTS: readonly { value: TemplateLayout; label: string; icon: string; description: string }[] = [
-  { value: "flush", label: "Flush", icon: "vertical_split", description: "Edge to edge behind a hairline" },
-  { value: "floating", label: "Floating", icon: "view_sidebar", description: "The rail as a card beside the page" },
-  { value: "inset", label: "Inset", icon: "space_dashboard", description: "The page in a raised surface" },
+  { value: "flush", label: "Flush", icon: "vertical_split", description: "Edge to edge" },
+  { value: "inset", label: "Inset", icon: "space_dashboard", description: "A raised page" },
+  { value: "floating", label: "Floating", icon: "view_sidebar", description: "A floating rail" },
 ];
 
 /**
@@ -68,8 +68,8 @@ export const DEFAULT_TEMPLATE_WIDTH: TemplateWidth = "contained";
 export type TemplateDensity = "default" | "compact";
 
 export const TEMPLATE_DENSITIES: readonly { value: TemplateDensity; label: string; icon: string; description: string }[] = [
-  { value: "compact", label: "Compact", icon: "density_small", description: "Rows and controls at 32px, a narrower rail" },
-  { value: "default", label: "Default", icon: "density_medium", description: "Rows and controls at 40px" },
+  { value: "compact", label: "Compact", icon: "density_small", description: "32px rows" },
+  { value: "default", label: "Default", icon: "density_medium", description: "40px rows" },
 ];
 
 export const DEFAULT_TEMPLATE_DENSITY: TemplateDensity = "default";

@@ -133,7 +133,7 @@
     },
     "/templates/chat-home": {
       "js": 631000,
-      "css": 155900
+      "css": 161500
     },
     "/templates/household-accounts": {
       "css": 176000
@@ -146,7 +146,10 @@
       "html": 33700
     },
     "/templates/team-calendar": {
-      "css": 168000
+      "css": 170500
+    },
+    "/labs/scheduling/app": {
+      "css": 156500
     }
   },
   "images": {

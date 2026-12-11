@@ -208,7 +208,7 @@ for (const sheet of SHELL_STYLESHEETS) {
   });
 }
 
-// 5: every TemplateShell screen renders the bar the flush app bar seats.
+// 5: every TemplateShell screen renders the bar the app bar seats (flush and inset).
 const TEMPLATE_SHELL = 'website/src/components/templates/TemplateShell/';
 let shellScreens = 0;
 for (const file of scripts) {
@@ -230,5 +230,5 @@ if (shellScreens === 0) errors.push('no screen renders <TemplateShell>; check 5 
 finish(
   '✗ Shell recipe validation failed:',
   errors,
-  `✓ Shell recipe holds — ${hosts} hosts mark data-ds-shell and read the recipe, ${reads} --ds-shell-* reads all declared, ${SHELL_STYLESHEETS.length} host stylesheets restate none of its tokens, ${shellScreens} template screens carry the bar the flush app bar seats, and the hosts read the app bar's geometry from the recipe ${barReads} times, restating none.`
+  `✓ Shell recipe holds — ${hosts} hosts mark data-ds-shell and read the recipe, ${reads} --ds-shell-* reads all declared, ${SHELL_STYLESHEETS.length} host stylesheets restate none of its tokens, ${shellScreens} template screens carry the bar the app bar seats, and the hosts read the app bar's geometry from the recipe ${barReads} times, restating none.`
 );

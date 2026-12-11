@@ -149,6 +149,11 @@
       "name": "ScheduleTimeGrid",
       "when": "the columns are days and time runs down, as a calendar's week",
       "schemaUrl": "https://rift-ds.com/schema/components/schedule-time-grid.json"
+    },
+    {
+      "name": "ScheduleTimeline",
+      "when": "several days of people matter, with their working hours, moves between people and a find-a-time row",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-timeline.json"
     }
   ]
 }

@@ -1,0 +1,432 @@
+{
+  "$schema": "https://rift-ds.com/schema/component.schema.json",
+  "version": "1.48.0",
+  "kind": "component",
+  "name": "ScheduleTimeline",
+  "label": "Schedule timeline",
+  "slug": "schedule-timeline",
+  "category": "data-display",
+  "description": "People as rows and time running across: who is busy when, their off hours, drags that move, hand over and create, and a row of times everyone chosen is free.",
+  "client": true,
+  "importPath": "rift-ds/components/ScheduleTimeline/ScheduleTimeline",
+  "barrel": "main",
+  "docsUrl": "https://rift-ds.com/components/schedule-timeline",
+  "markdownUrl": "https://rift-ds.com/components/schedule-timeline.md",
+  "exports": [
+    {
+      "component": "ScheduleTimeline",
+      "props": [
+        {
+          "name": "people",
+          "type": "SchedulePerson[]",
+          "typeKind": "array",
+          "required": true,
+          "description": "The people, one row each, in order; consecutive people with the same `team` sit under one heading.",
+          "typeRefs": [
+            "SchedulePerson"
+          ]
+        },
+        {
+          "name": "calendars",
+          "type": "ScheduleCalendar[]",
+          "typeKind": "array",
+          "required": true,
+          "description": "The calendars, which say whose calendar an event is on (`ownerId`).",
+          "typeRefs": [
+            "ScheduleCalendar"
+          ]
+        },
+        {
+          "name": "events",
+          "type": "ResolvedEvent[]",
+          "typeKind": "array",
+          "required": true,
+          "description": "Every event, resolved (`resolveEvents` from `rift-ds/schedule`); each row shows the ones its person owns or is a guest of.",
+          "typeRefs": [
+            "ResolvedEvent"
+          ]
+        },
+        {
+          "name": "from",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": true,
+          "description": "The first day on the axis, as `YYYY-MM-DD`."
+        },
+        {
+          "name": "days",
+          "type": "number",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "How many days the axis covers from `from`.",
+          "default": 7
+        },
+        {
+          "name": "zoomHours",
+          "type": "number",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "How many hours the visible track holds: the zoom. The axis is always every day; the rest pans.",
+          "default": 12
+        },
+        {
+          "name": "now",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Now, as `YYYY-MM-DDTHH:mm`, which marks today and draws the now line.\nUnset, the device's clock, read in the browser only."
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The minutes a drag, a press or a key snaps an event to.",
+          "default": 15
+        },
+        {
+          "name": "defaultMinutes",
+          "type": "number",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "How long an event a plain press on empty time makes, in minutes.",
+          "default": 30
+        },
+        {
+          "name": "scrollToHour",
+          "type": "number",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The hour of today (or of the first day, when today is not on the axis) the view opens at.",
+          "default": 8
+        },
+        {
+          "name": "fit",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Fills the height its container gives it; otherwise the timeline is at most the smaller of `44rem` and most of the screen.",
+          "default": false
+        },
+        {
+          "name": "openEventId",
+          "type": "string | null",
+          "typeKind": "other",
+          "required": false,
+          "description": "The event whose panel is open, or null. Controlled with `onOpenEventIdChange`. A shared event opens in the row it was pressed in."
+        },
+        {
+          "name": "defaultOpenEventId",
+          "type": "string | null",
+          "typeKind": "other",
+          "required": false,
+          "description": "The event open at first, when uncontrolled.",
+          "default": null
+        },
+        {
+          "name": "onOpenEventIdChange",
+          "type": "((id: string | null) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called when an event is pressed open or its panel closes."
+        },
+        {
+          "name": "renderEventPanel",
+          "type": "((event: ResolvedEvent) => ReactNode)",
+          "typeKind": "function",
+          "required": false,
+          "description": "What a pressed event's Popover shows. Unset, a press only sets the open event, for a host that shows it elsewhere (a sheet).",
+          "typeRefs": [
+            "ResolvedEvent"
+          ]
+        },
+        {
+          "name": "onEventChange",
+          "type": "((id: string, start: number, end: number) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "An event moved or resized in time, by a drag or a key, heard once on release. Unset, events do not move.",
+          "typeRefs": [
+            "Stamp"
+          ]
+        },
+        {
+          "name": "onEventReassign",
+          "type": "((id: string, personId: string, start: number, end: number) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "An event on its owner's row dragged (or keyed with Alt+Up or Alt+Down) onto another person's row: hand it to them. An event on someone else's calendar stays on its row.",
+          "typeRefs": [
+            "Stamp"
+          ]
+        },
+        {
+          "name": "onEventCreate",
+          "type": "((personId: string, start: number, end: number) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "A new event drawn on a person's empty time, or made by a plain press when `onEmptyPress` is unset.",
+          "typeRefs": [
+            "Stamp"
+          ]
+        },
+        {
+          "name": "onEmptyPress",
+          "type": "((personId: string, start: number, end: number, x: number, y: number) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Takes a plain press on empty time instead of `onEventCreate` (a drag still creates): the slot it would make, and where the pointer went down.",
+          "typeRefs": [
+            "Stamp"
+          ]
+        },
+        {
+          "name": "onEventDelete",
+          "type": "((id: string) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "The focused event's Delete key. Unset, Delete does nothing."
+        },
+        {
+          "name": "draftEventId",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "An event being made that is not saved yet: drawn dashed, and never dragged or keyed."
+        },
+        {
+          "name": "chosenIds",
+          "type": "string[]",
+          "typeKind": "array",
+          "required": false,
+          "description": "The people find-a-time looks across. Controlled with `onChosenIdsChange`."
+        },
+        {
+          "name": "defaultChosenIds",
+          "type": "string[]",
+          "typeKind": "array",
+          "required": false,
+          "description": "The people chosen at first, when uncontrolled.",
+          "defaultExpression": "[]"
+        },
+        {
+          "name": "onChosenIdsChange",
+          "type": "((ids: string[]) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called when a person's checkbox changes the chosen people."
+        },
+        {
+          "name": "minFreeMinutes",
+          "type": "number",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The shortest stretch of shared free time find-a-time offers, in minutes.",
+          "default": 30
+        },
+        {
+          "name": "onFreePress",
+          "type": "((start: number, end: number, personIds: string[]) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "A free band pressed: book it. Set, every row gets its find-a-time checkbox and the find-a-time row shows.",
+          "typeRefs": [
+            "Stamp"
+          ]
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Turns drags, keys, grips and creating off; events still open.",
+          "default": false
+        },
+        {
+          "name": "bare",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Drops the frame (border, corner and fill), for a host that supplies its own surface.",
+          "default": false
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The locale times and dates are written in. Defaults to the nearest LocaleProvider, else the system default."
+        },
+        {
+          "name": "peopleCountLabel",
+          "type": "((count: number) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "The corner's count of people.",
+          "defaultExpression": "(count) => `${count} people`"
+        },
+        {
+          "name": "chooseLabel",
+          "type": "((name: string) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "A person's find-a-time checkbox's accessible name.",
+          "defaultExpression": "(name) => `Find a time with ${name}`"
+        },
+        {
+          "name": "findTimeLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The find-a-time row's name.",
+          "default": "Find a time"
+        },
+        {
+          "name": "findTimeHintLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The find-a-time row's line while fewer than two people are chosen.",
+          "default": "Choose two or more people"
+        },
+        {
+          "name": "freeCountLabel",
+          "type": "((free: number, chosen: number) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "The find-a-time row's line once two or more are chosen: how many free bands, for how many people.",
+          "defaultExpression": "(free, chosen) => `${free} free for all ${chosen}`"
+        },
+        {
+          "name": "bookLabel",
+          "type": "((when: string) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "A free band's accessible name, given its day and times.",
+          "defaultExpression": "(when) => `Book ${when}`"
+        },
+        {
+          "name": "untitledLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The title an event with none is shown with.",
+          "default": "(No title)"
+        },
+        {
+          "name": "tentativeLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Added to a tentative event's accessible name.",
+          "default": "tentative"
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Extra classes on the root.",
+          "default": ""
+        }
+      ]
+    }
+  ],
+  "types": {
+    "DayString": {
+      "kind": "type",
+      "definition": "type DayString = string;",
+      "description": "A wall-clock day, `YYYY-MM-DD`."
+    },
+    "Interval": {
+      "kind": "interface",
+      "definition": "interface Interval {\n  start: Stamp;\n  end: Stamp;\n}",
+      "description": "A stretch of time, end exclusive.",
+      "refs": [
+        "Stamp"
+      ]
+    },
+    "ResolvedEvent": {
+      "kind": "interface",
+      "definition": "interface ResolvedEvent extends Interval {\n  event: ScheduleEvent;\n  color: ScheduleColor;\n  /** Runs over a whole day or more: drawn in the all-day lane, not on the hour grid. */\n  spansDays: boolean;\n}",
+      "description": "An event with its interval worked out once, the shape every layout reads.",
+      "refs": [
+        "Interval",
+        "ScheduleColor",
+        "ScheduleEvent"
+      ]
+    },
+    "ScheduleCalendar": {
+      "kind": "interface",
+      "definition": "interface ScheduleCalendar {\n  id: string;\n  label: string;\n  color: ScheduleColor;\n  /** Whose calendar it is, when it is one person's. */\n  ownerId?: string;\n}",
+      "description": "A calendar an event belongs to: a person's own, a team's, a holiday list.",
+      "refs": [
+        "ScheduleColor"
+      ]
+    },
+    "ScheduleColor": {
+      "kind": "type",
+      "definition": "type ScheduleColor = (typeof SCHEDULE_COLORS)[number];"
+    },
+    "ScheduleEvent": {
+      "kind": "interface",
+      "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n}",
+      "description": "One event. Times are wall-clock strings; `allDay` events give days only.",
+      "refs": [
+        "DayString",
+        "ScheduleColor",
+        "ScheduleGuest",
+        "StampString"
+      ]
+    },
+    "ScheduleGuest": {
+      "kind": "interface",
+      "definition": "interface ScheduleGuest {\n  personId: string;\n  response: ScheduleResponse;\n  /** The person who sent the invitation. */\n  organizer?: boolean;\n}",
+      "refs": [
+        "ScheduleResponse"
+      ]
+    },
+    "SchedulePerson": {
+      "kind": "interface",
+      "definition": "interface SchedulePerson {\n  id: string;\n  name: string;\n  /** A portrait from the sample set, or nothing for initials. */\n  avatar?: string;\n  /** A short role line (\"Design lead\"). */\n  role?: string;\n  /** The team heading the person sits under in the people timeline. */\n  team?: string;\n  /** Working hours as `HH:mm` on the wall clock; outside them the timeline shades the row. */\n  workingHours?: { start: string; end: string };\n  /** The weekdays they work, 0 (Sunday) to 6. Monday to Friday when not set; the other days are shaded whole. */\n  workingDays?: number[];\n}",
+      "description": "Someone who can be scheduled: a row in the people timeline, a guest on an event."
+    },
+    "ScheduleResponse": {
+      "kind": "type",
+      "definition": "type ScheduleResponse = \"yes\" | \"no\" | \"maybe\" | \"awaiting\";",
+      "description": "A guest's answer to an invitation."
+    },
+    "Stamp": {
+      "kind": "type",
+      "definition": "type Stamp = number;",
+      "description": "Minutes since 1970-01-01T00:00 on the wall clock."
+    },
+    "StampString": {
+      "kind": "type",
+      "definition": "type StampString = string;",
+      "description": "A wall-clock moment, `YYYY-MM-DDTHH:mm`."
+    }
+  },
+  "externalTypes": {
+    "ReactNode": "react"
+  },
+  "keys": {
+    "by": "component",
+    "note": "On a focused event, Alt+Left or Alt+Right moves it a step, Alt+Shift with them changes its end, Alt+Up or Alt+Down hands it to the person above or below, and Delete removes it, unless the timeline is read-only."
+  },
+  "size": {
+    "gzip": 13292
+  },
+  "alternatives": [
+    {
+      "name": "ScheduleTimeGrid",
+      "when": "one calendar's day or week matters, with time running down",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-time-grid.json"
+    },
+    {
+      "name": "ResourceTimeline",
+      "when": "one day of rooms or people is enough and nothing needs moving between rows",
+      "schemaUrl": "https://rift-ds.com/schema/components/resource-timeline.json"
+    }
+  ]
+}

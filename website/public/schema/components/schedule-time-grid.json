@@ -297,7 +297,7 @@
     "note": "On a focused event, Alt+Up or Alt+Down moves it a step, Alt+Shift with them changes its end, Alt+Left or Alt+Right moves it a day, and Delete removes it, unless the grid is read-only."
   },
   "size": {
-    "gzip": 10021
+    "gzip": 10067
   },
   "alternatives": [
     {
@@ -309,6 +309,11 @@
       "name": "ResourceTimeline",
       "when": "the rows are people or rooms and time runs across",
       "schemaUrl": "https://rift-ds.com/schema/components/resource-timeline.json"
+    },
+    {
+      "name": "ScheduleTimeline",
+      "when": "the rows are people and time runs across, to find when they are all free",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-timeline.json"
     }
   ]
 }

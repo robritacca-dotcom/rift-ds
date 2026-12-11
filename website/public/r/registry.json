@@ -898,6 +898,12 @@
       "description": "The hours of a day or a week: events side by side where they overlap, an all-day lane, a now line, and drags that move, resize and create."
     },
     {
+      "name": "schedule-timeline",
+      "type": "registry:ui",
+      "title": "Schedule timeline",
+      "description": "People as rows and time running across: who is busy when, their off hours, drags that move, hand over and create, and a row of times everyone chosen is free."
+    },
+    {
       "name": "schedule-toolbar",
       "type": "registry:ui",
       "title": "Schedule toolbar",

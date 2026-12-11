@@ -527,7 +527,7 @@ Nested rectangles sized by value for part-to-whole breakdowns.
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/treemap.md
 
-## Data display (43)
+## Data display (44)
 
 Cards, tables, lists, and badges for presenting structured content.
 
@@ -802,6 +802,14 @@ The hours of a day or a week: events side by side where they overlap, an all-day
 - Import: `import { ScheduleTimeGrid } from 'rift-ds';`
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/schedule-time-grid.md
+
+### Schedule timeline
+
+People as rows and time running across: who is busy when, their off hours, drags that move, hand over and create, and a row of times everyone chosen is free.
+
+- Import: `import { ScheduleTimeline } from 'rift-ds';`
+- Rendering: client component (declares 'use client')
+- Contract: https://rift-ds.com/components/schedule-timeline.md
 
 ### Schedule toolbar
 

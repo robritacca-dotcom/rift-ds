@@ -1720,7 +1720,8 @@
       "keys": { "by": "none" },
       "alternatives": [
         { "name": "GanttChart", "when": "the bars run over days and months rather than hours within one day" },
-        { "name": "ScheduleTimeGrid", "when": "the columns are days and time runs down, as a calendar's week" }
+        { "name": "ScheduleTimeGrid", "when": "the columns are days and time runs down, as a calendar's week" },
+        { "name": "ScheduleTimeline", "when": "several days of people matter, with their working hours, moves between people and a find-a-time row" }
       ]
     },
     {
@@ -1783,7 +1784,21 @@
       "keys": { "by": "component", "note": "On a focused event, Alt+Up or Alt+Down moves it a step, Alt+Shift with them changes its end, Alt+Left or Alt+Right moves it a day, and Delete removes it, unless the grid is read-only." },
       "alternatives": [
         { "name": "ScheduleMonth", "when": "the reader needs a whole month at once rather than the hours of a few days" },
-        { "name": "ResourceTimeline", "when": "the rows are people or rooms and time runs across" }
+        { "name": "ResourceTimeline", "when": "the rows are people or rooms and time runs across" },
+        { "name": "ScheduleTimeline", "when": "the rows are people and time runs across, to find when they are all free" }
+      ]
+    },
+    {
+      "name": "ScheduleTimeline",
+      "label": "Schedule timeline",
+      "slug": "schedule-timeline",
+      "description": "People as rows and time running across: who is busy when, their off hours, drags that move, hand over and create, and a row of times everyone chosen is free.",
+      "category": "data-display",
+      "client": true,
+      "keys": { "by": "component", "note": "On a focused event, Alt+Left or Alt+Right moves it a step, Alt+Shift with them changes its end, Alt+Up or Alt+Down hands it to the person above or below, and Delete removes it, unless the timeline is read-only." },
+      "alternatives": [
+        { "name": "ScheduleTimeGrid", "when": "one calendar's day or week matters, with time running down" },
+        { "name": "ResourceTimeline", "when": "one day of rooms or people is enough and nothing needs moving between rows" }
       ]
     },
     {

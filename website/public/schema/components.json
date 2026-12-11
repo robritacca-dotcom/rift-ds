@@ -2,7 +2,7 @@
   "$schema": "https://rift-ds.com/schema/components-index.schema.json",
   "version": "1.48.0",
   "package": "rift-ds",
-  "count": 204,
+  "count": 205,
   "components": [
     {
       "name": "Accordion",
@@ -1483,6 +1483,16 @@
       "schemaUrl": "https://rift-ds.com/schema/components/schedule-time-grid.json",
       "docsUrl": "https://rift-ds.com/components/schedule-time-grid",
       "markdownUrl": "https://rift-ds.com/components/schedule-time-grid.md"
+    },
+    {
+      "name": "ScheduleTimeline",
+      "label": "Schedule timeline",
+      "slug": "schedule-timeline",
+      "category": "data-display",
+      "kind": "component",
+      "schemaUrl": "https://rift-ds.com/schema/components/schedule-timeline.json",
+      "docsUrl": "https://rift-ds.com/components/schedule-timeline",
+      "markdownUrl": "https://rift-ds.com/components/schedule-timeline.md"
     },
     {
       "name": "ScheduleToolbar",

@@ -308,7 +308,7 @@
     "note": "On a focused event, Alt+Left or Alt+Right moves it a day, Alt+Up or Alt+Down a week, and Delete removes it, unless the month is read-only."
   },
   "size": {
-    "gzip": 9329
+    "gzip": 9328
   },
   "alternatives": [
     {

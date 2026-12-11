@@ -64,6 +64,7 @@ import { resolveEvents } from "rift-ds/schedule";
 import { ScheduleAgenda } from "rift-ds/components/ScheduleAgenda/ScheduleAgenda";
 import { ScheduleMonth } from "rift-ds/components/ScheduleMonth/ScheduleMonth";
 import { ScheduleTimeGrid } from "rift-ds/components/ScheduleTimeGrid/ScheduleTimeGrid";
+import { ScheduleTimeline } from "rift-ds/components/ScheduleTimeline/ScheduleTimeline";
 import { ScheduleYear } from "rift-ds/components/ScheduleYear/ScheduleYear";
 import { OrgChart } from "rift-ds/components/OrgChart/OrgChart";
 import { FileRow } from "rift-ds/components/Attachment/FileRow";
@@ -81,7 +82,7 @@ import { ContributionGraph, type ContributionDay } from "rift-ds/components/Cont
 import { Divider } from "rift-ds/components/Divider/Divider";
 import { AttachmentGroup } from "rift-ds/components/Attachment/AttachmentGroup";
 import { AttachmentTile } from "rift-ds/components/Attachment/AttachmentTile";
-import { PHOTO_LANDSCAPE, PHOTO_LANDSCAPE_MONO, PHOTOS } from "@/lib/attachment-demo";
+import { PHOTO_LANDSCAPE, PHOTO_LANDSCAPE_MONO, PHOTOS, PORTRAITS } from "@/lib/attachment-demo";
 import { DocumentChip } from "rift-ds/components/DocumentChip/DocumentChip";
 import { NumberInput } from "rift-ds/components/NumberInput/NumberInput";
 import { Pagination } from "rift-ds/components/Pagination/Pagination";
@@ -1913,6 +1914,39 @@ const previews: Record<string, () => ReactNode> = {
           [
             { id: "t", label: "Team", color: "cobalt" },
             { id: "l", label: "Launch", color: "coral" },
+          ],
+        )}
+      />
+    </div>
+  ),
+  "schedule-timeline": () => (
+    // Three fictional people over a morning, one of them busy twice.
+    <div style={{ width: "240px", height: "200px", overflow: "hidden" }} aria-hidden="true" inert>
+      <ScheduleTimeline
+        bare
+        fit
+        from="2026-03-09"
+        days={1}
+        zoomHours={4}
+        now="2026-03-09T10:20"
+        scrollToHour={9}
+        people={[
+          { id: "a", name: "Maya Lin", avatar: PORTRAITS.woman },
+          { id: "b", name: "Daniel Park", avatar: PORTRAITS.man },
+          { id: "c", name: "Sam Ortiz" },
+        ]}
+        calendars={[
+          { id: "ca", label: "Maya", color: "violet", ownerId: "a" },
+          { id: "cb", label: "Daniel", color: "cobalt", ownerId: "b" },
+        ]}
+        events={resolveEvents(
+          [
+            { id: "x", title: "Crit", start: "2026-03-09T09:30", end: "2026-03-09T10:30", calendarId: "ca" },
+            { id: "y", title: "Review", start: "2026-03-09T10:00", end: "2026-03-09T11:00", calendarId: "cb" },
+          ],
+          [
+            { id: "ca", label: "Maya", color: "violet", ownerId: "a" },
+            { id: "cb", label: "Daniel", color: "cobalt", ownerId: "b" },
           ],
         )}
       />

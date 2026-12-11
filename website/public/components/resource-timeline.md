@@ -16,6 +16,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 
 - Use [Gantt chart](https://rift-ds.com/components/gantt-chart.md) instead when the bars run over days and months rather than hours within one day.
 - Use [Schedule time grid](https://rift-ds.com/components/schedule-time-grid.md) instead when the columns are days and time runs down, as a calendar's week.
+- Use [Schedule timeline](https://rift-ds.com/components/schedule-timeline.md) instead when several days of people matter, with their working hours, moves between people and a find-a-time row.
 
 ## ResourceTimeline props
 

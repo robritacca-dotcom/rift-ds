@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 - Import: `import { ScheduleTimeGrid } from 'rift-ds';`
 - Deep import: `import { ScheduleTimeGrid } from 'rift-ds/components/ScheduleTimeGrid/ScheduleTimeGrid';`
 - Rendering: client component (declares 'use client')
-- Size: 10.0 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 10.1 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/schedule-time-grid
 - Schema: https://rift-ds.com/schema/components/schedule-time-grid.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -16,6 +16,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same dat
 
 - Use [Schedule month](https://rift-ds.com/components/schedule-month.md) instead when the reader needs a whole month at once rather than the hours of a few days.
 - Use [Resource timeline](https://rift-ds.com/components/resource-timeline.md) instead when the rows are people or rooms and time runs across.
+- Use [Schedule timeline](https://rift-ds.com/components/schedule-timeline.md) instead when the rows are people and time runs across, to find when they are all free.
 
 ## ScheduleTimeGrid props
 

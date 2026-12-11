@@ -152,6 +152,7 @@ export * from './components/RichDropdown/RichDropdown';
 export * from './components/ScheduleAgenda/ScheduleAgenda';
 export * from './components/ScheduleMonth/ScheduleMonth';
 export * from './components/ScheduleTimeGrid/ScheduleTimeGrid';
+export * from './components/ScheduleTimeline/ScheduleTimeline';
 export * from './components/ScheduleToolbar/ScheduleToolbar';
 export * from './components/ScheduleYear/ScheduleYear';
 export * from './components/SectionTitle/SectionTitle';

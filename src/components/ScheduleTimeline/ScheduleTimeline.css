@@ -1,0 +1,670 @@
+/* ============================================
+   SCHEDULE TIMELINE
+   People as rows, time running across
+   ============================================
+
+   Sizing rules (the time grid's, turned on their side):
+   - A lane is --ds-schedule-timeline-lane tall: two caption lines, their
+     padding and border, so a box shows its title and time whole. A row is as
+     many lanes as its busiest moment needs, plus a reserve of empty time.
+   - A box is never narrower than --ds-schedule-timeline-min-box, and the lane
+     layout counts that width, so a short event drawn wider than its time
+     never covers its neighbour.
+   - A box shows whole lines only: as it narrows, its time goes first, then
+     its text altogether; every line ends in an ellipsis, never at an edge.
+   --ds-schedule-timeline-track, -hour and -tick are set inline from the zoom. */
+
+@layer rift.tokens, rift.preset, rift.components;
+
+@layer rift.components {
+
+.ds-schedule-timeline {
+  container: ds-schedule-timeline / inline-size;
+  --ds-schedule-timeline-name: 15rem;
+  /* A component-local frost length, chosen by eye: the sticky name column and
+     header blur what scrolls under them rather than showing it through. */
+  --ds-schedule-timeline-frost: 24px;
+  --ds-schedule-timeline-line: var(--font-caption-line-height);
+  --ds-schedule-timeline-lane: calc(2 * var(--ds-schedule-timeline-line) + 2 * var(--padding-050) + 2 * var(--border-025));
+  --ds-schedule-timeline-reserve: var(--padding-200);
+
+  display: flex;
+  flex-direction: column;
+  max-block-size: min(80vh, 44rem);
+  border: var(--border-025) solid var(--color-divider);
+  border-radius: var(--radius-400);
+  overflow: hidden;
+  background-color: var(--color-bg-container-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  user-select: none;
+  -webkit-user-select: none;
+  /* A finger pans the view; a held finger lifts an event (useScheduleDrag). No double-tap zoom. */
+  touch-action: manipulation;
+}
+
+.ds-schedule-timeline--fit {
+  block-size: 100%;
+  max-block-size: none;
+}
+
+.ds-schedule-timeline--bare {
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+}
+
+.ds-schedule-timeline__scroller {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* ds-allow(focus): the scroller takes focus only from script, so Escape reaches a drawing drag; it is never a tab stop. */
+  outline: none;
+}
+
+.ds-schedule-timeline__canvas {
+  inline-size: calc(var(--ds-schedule-timeline-name) + var(--ds-schedule-timeline-track));
+}
+
+/* ------------------------------------------------------------- header */
+
+.ds-schedule-timeline__head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: var(--ds-schedule-timeline-name) var(--ds-schedule-timeline-track);
+  /* Glass: what scrolls under the sticky edge blurs through it, rather than
+     showing through a translucent fill or stopping at an opaque one. */
+  background: var(--color-bg-glass);
+  backdrop-filter: blur(var(--ds-schedule-timeline-frost));
+  border-block-end: var(--border-025) solid var(--color-divider);
+}
+
+.ds-schedule-timeline__corner {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  display: flex;
+  align-items: end;
+  padding: var(--padding-200) var(--padding-300);
+  /* Glass: what scrolls under the sticky edge blurs through it, rather than
+     showing through a translucent fill or stopping at an opaque one. */
+  background: var(--color-bg-glass);
+  backdrop-filter: blur(var(--ds-schedule-timeline-frost));
+  border-inline-end: var(--border-025) solid var(--color-divider);
+}
+
+.ds-schedule-timeline__corner-label {
+  font-size: var(--font-caption-size);
+  line-height: var(--ds-schedule-timeline-line);
+  color: var(--color-text-tertiary);
+}
+
+.ds-schedule-timeline__axis {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.ds-schedule-timeline__day-row {
+  display: flex;
+}
+
+.ds-schedule-timeline__day {
+  flex: none;
+  inline-size: calc(24 * var(--ds-schedule-timeline-hour));
+  padding-block: var(--padding-200) var(--padding-100);
+  border-inline-start: var(--border-050) solid var(--color-divider);
+}
+
+/* A day's label rides along the start of the view while its day is in it. */
+.ds-schedule-timeline__day-label {
+  position: sticky;
+  inset-inline-start: var(--ds-schedule-timeline-name);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-100);
+  padding-inline: var(--padding-200);
+}
+
+.ds-schedule-timeline__weekday {
+  font-size: var(--font-caption-size);
+  line-height: var(--ds-schedule-timeline-line);
+  letter-spacing: var(--font-caption-letter-spacing);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+}
+
+.ds-schedule-timeline__day-number {
+  display: grid;
+  place-items: center;
+  min-inline-size: var(--control-height-compact);
+  block-size: var(--control-height-compact);
+  padding-inline: var(--padding-100);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-paragraph-sm-size);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Today: the inverse chip, as in the time grid, never the action colour. */
+.ds-schedule-timeline__day[data-today] .ds-schedule-timeline__day-number {
+  background: var(--color-bg-page-inverse);
+  color: var(--color-text-on-inverse);
+}
+
+.ds-schedule-timeline__day[data-today] .ds-schedule-timeline__weekday {
+  color: var(--color-text-primary);
+}
+
+.ds-schedule-timeline__tick-row {
+  position: relative;
+  block-size: calc(var(--ds-schedule-timeline-line) + var(--padding-100));
+}
+
+.ds-schedule-timeline__tick {
+  position: absolute;
+  inset-block-start: 0;
+  translate: calc(-50% * var(--ds-inline-sign, 1)) 0;
+  font-size: var(--font-caption-size);
+  line-height: var(--ds-schedule-timeline-line);
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------- rows */
+
+.ds-schedule-timeline__rows {
+  position: relative;
+}
+
+.ds-schedule-timeline__team {
+  display: block;
+  padding-block: var(--padding-200) var(--padding-100);
+  border-block-end: var(--border-025) solid var(--color-divider);
+  background: var(--color-bg-container-secondary);
+}
+
+.ds-schedule-timeline__team-name {
+  position: sticky;
+  inset-inline-start: 0;
+  display: inline-block;
+  padding-inline: var(--padding-300);
+  font-size: var(--font-caption-size);
+  line-height: var(--ds-schedule-timeline-line);
+  letter-spacing: var(--font-caption-letter-spacing);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+}
+
+.ds-schedule-timeline__row,
+.ds-schedule-timeline__find {
+  display: grid;
+  grid-template-columns: var(--ds-schedule-timeline-name) var(--ds-schedule-timeline-track);
+  border-block-end: var(--border-025) solid var(--color-divider);
+}
+
+.ds-schedule-timeline__name {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--gap-200);
+  min-inline-size: 0;
+  padding: var(--padding-200) var(--padding-300);
+  /* Glass: what scrolls under the sticky edge blurs through it, rather than
+     showing through a translucent fill or stopping at an opaque one. */
+  background: var(--color-bg-glass);
+  backdrop-filter: blur(var(--ds-schedule-timeline-frost));
+  border-inline-end: var(--border-025) solid var(--color-divider);
+}
+
+.ds-schedule-timeline__who {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.ds-schedule-timeline__person,
+.ds-schedule-timeline__role {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-schedule-timeline__person {
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--font-paragraph-sm-line-height);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+}
+
+.ds-schedule-timeline__role {
+  font-size: var(--font-caption-size);
+  line-height: var(--ds-schedule-timeline-line);
+  color: var(--color-text-secondary);
+}
+
+/* A row's time: day lines and tick lines drawn once as a background. The
+   track is a whole number of days wide, so lines tiled from either edge
+   land on the same boundaries. */
+.ds-schedule-timeline__track {
+  position: relative;
+  min-inline-size: 0;
+  padding-block: var(--padding-100) var(--ds-schedule-timeline-reserve);
+  /* ds-allow(physical): a background tiles from the box's left edge; the track is whole days wide, so it lands the same in either direction. */
+  background-image:
+    linear-gradient(to right, var(--color-divider) var(--border-050), transparent var(--border-050)),
+    linear-gradient(to right, var(--color-divider) var(--border-025), transparent var(--border-025));
+  background-size:
+    calc(24 * var(--ds-schedule-timeline-hour)) 100%,
+    calc(var(--ds-schedule-timeline-tick) * var(--ds-schedule-timeline-hour)) 100%;
+}
+
+.ds-schedule-timeline[data-creates] .ds-schedule-timeline__row .ds-schedule-timeline__track {
+  cursor: cell;
+}
+
+.ds-schedule-timeline__lanes {
+  position: relative;
+  block-size: calc(var(--ds-schedule-timeline-lanes) * var(--ds-schedule-timeline-lane) + (var(--ds-schedule-timeline-lanes) - 1) * var(--gap-050));
+  pointer-events: none;
+}
+
+.ds-schedule-timeline__off,
+.ds-schedule-timeline__free {
+  position: absolute;
+  inset-block: 0;
+  pointer-events: none;
+}
+
+.ds-schedule-timeline__off {
+  /* Off hours: a hatch, never a colour, so it reads apart from busy and free. */
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-text-tertiary) 0 var(--border-025),
+    transparent var(--border-025) var(--padding-150)
+  );
+  /* Anchored to the viewport, not to each stretch, so every row's stripes
+     run on as one hatch across rows, gaps and team headers. */
+  background-attachment: fixed;
+  /* Quiet: a texture under the row, never louder than the events over it. */
+  opacity: 0.2;
+}
+
+/* A band, not a block: quieter than the events over it in either mode. */
+.ds-schedule-timeline__free {
+  background: var(--color-status-positive-bg);
+  border-inline: var(--border-025) solid var(--color-status-positive-border);
+  opacity: 0.5;
+}
+
+/* ---------------------------------------------------------- event boxes */
+
+.ds-schedule-timeline__slot {
+  position: absolute;
+  box-sizing: border-box;
+  min-inline-size: var(--ds-schedule-timeline-min-box);
+  padding-inline-end: var(--gap-050);
+  pointer-events: auto;
+}
+
+.ds-schedule-timeline__slot:hover,
+.ds-schedule-timeline__slot:focus-within {
+  z-index: 1;
+}
+
+.ds-schedule-timeline .ds-schedule-timeline__popover {
+  position: static;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.ds-schedule-timeline .ds-schedule-timeline__popover > :first-child {
+  display: block;
+  block-size: 100%;
+}
+
+.ds-schedule-timeline__event {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  padding: var(--padding-050) var(--padding-100);
+  overflow: hidden;
+  border: var(--border-025) solid var(--color-calendar-event-border);
+  border-inline-start: calc(2 * var(--border-050)) solid var(--ds-schedule-accent);
+  border-radius: var(--radius-200);
+  background: linear-gradient(var(--color-calendar-event-bg) 0 0) var(--color-bg-container-secondary); /* an opaque floor: a translucent theme fill would show overlapping events through each other */
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-caption-size);
+  line-height: var(--ds-schedule-timeline-line);
+  text-align: start;
+  cursor: grab;
+  container-type: size;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.ds-schedule-timeline--read-only .ds-schedule-timeline__event {
+  cursor: pointer;
+}
+
+.ds-schedule-timeline__event:hover,
+.ds-schedule-timeline__event[aria-expanded="true"] {
+  background: linear-gradient(var(--color-calendar-event-bg-hover) 0 0) var(--color-bg-container-secondary); /* an opaque floor: a translucent theme fill would show overlapping events through each other */
+}
+
+.ds-schedule-timeline__event[aria-expanded="true"] {
+  border-color: var(--color-text-secondary);
+  border-inline-start-color: var(--ds-schedule-accent);
+}
+
+.ds-schedule-timeline__event:focus-visible {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: 1px;
+}
+
+.ds-schedule-timeline__content {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.ds-schedule-timeline__title,
+.ds-schedule-timeline__time {
+  display: block;
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-schedule-timeline__title {
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+}
+
+.ds-schedule-timeline__time {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Narrow: the time gives way first, then the text altogether, so a sliver
+   never shows half a glyph. The accent and the label still name it. */
+@container (max-width: 4.5rem) {
+  .ds-schedule-timeline__time {
+    display: none;
+  }
+}
+
+/* Below a letter and its ellipsis: nothing, rather than half a glyph. */
+@container (max-width: 1.25rem) {
+  .ds-schedule-timeline__content {
+    visibility: hidden;
+  }
+}
+
+.ds-schedule-timeline__event--tentative {
+  border-style: dashed;
+  border-inline-start-style: dashed;
+}
+
+.ds-schedule-timeline__event--draft {
+  border-style: dashed;
+  border-color: var(--color-text-secondary);
+}
+
+/* -------------------------------------------------------------- grips */
+
+.ds-schedule-timeline__grip {
+  position: absolute;
+  inset-block: var(--padding-050);
+  inline-size: var(--padding-200);
+  max-inline-size: 33%;
+  cursor: ew-resize;
+  z-index: 1;
+}
+
+.ds-schedule-timeline__grip--start {
+  inset-inline-start: 0;
+}
+
+.ds-schedule-timeline__grip--end {
+  inset-inline-end: var(--gap-050);
+}
+
+.ds-schedule-timeline__grip::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: var(--border-050);
+  block-size: var(--padding-400);
+  max-block-size: 60%;
+  translate: calc(-50% * var(--ds-inline-sign, 1)) -50%;
+  border-radius: var(--radius-pill);
+  background: var(--color-text-secondary);
+  opacity: 0;
+  transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.ds-schedule-timeline__slot:hover .ds-schedule-timeline__grip::after {
+  opacity: 1;
+}
+
+/* -------------------------------------------------------- find a time */
+
+.ds-schedule-timeline__find .ds-schedule-timeline__track {
+  min-block-size: calc(var(--control-height-compact) + var(--padding-100) + var(--ds-schedule-timeline-reserve));
+}
+
+.ds-schedule-timeline__find .ds-schedule-timeline__name {
+  background: var(--color-bg-container-primary);
+}
+
+.ds-schedule-timeline__book {
+  position: absolute;
+  inset-block: var(--padding-100) var(--ds-schedule-timeline-reserve);
+  box-sizing: border-box;
+  min-inline-size: var(--ds-schedule-timeline-min-box);
+  margin: 0;
+  padding: 0 var(--padding-100);
+  border: var(--border-025) solid var(--color-status-positive-border);
+  border-radius: var(--radius-200);
+  background: var(--color-status-positive-bg);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-caption-size);
+  line-height: var(--ds-schedule-timeline-line);
+  cursor: pointer;
+  container-type: inline-size;
+  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.ds-schedule-timeline__book:hover {
+  border-color: var(--color-action-primary-bg);
+}
+
+.ds-schedule-timeline__book:focus-visible {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: 1px;
+}
+
+.ds-schedule-timeline__book-text {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 3rem) {
+  .ds-schedule-timeline__book-text {
+    visibility: hidden;
+  }
+}
+
+/* --------------------------------------------- now, hover, drag preview */
+
+.ds-schedule-timeline__field {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--ds-schedule-timeline-name);
+  inline-size: var(--ds-schedule-timeline-track);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.ds-schedule-timeline__now {
+  position: absolute;
+  inset-block: 0;
+  border-inline-start: var(--border-050) solid var(--color-bg-page-inverse);
+}
+
+.ds-schedule-timeline__hover {
+  position: absolute;
+  border-inline-start: var(--border-025) dashed var(--color-text-tertiary);
+}
+
+.ds-schedule-timeline__hover-text,
+.ds-schedule-timeline__ghost-text {
+  position: absolute;
+  inset-block-start: var(--padding-100);
+  inset-inline-start: var(--padding-100);
+  padding: 0 var(--padding-100);
+  border-radius: var(--radius-200);
+  font-size: var(--font-caption-size);
+  line-height: var(--ds-schedule-timeline-line);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-schedule-timeline__hover-text {
+  border: var(--border-025) solid var(--color-divider);
+  background: var(--color-bg-container-primary);
+  color: var(--color-text-secondary);
+}
+
+.ds-schedule-timeline__ghost {
+  position: absolute;
+  z-index: 3;
+}
+
+.ds-schedule-timeline__ghost::before {
+  content: "";
+  position: absolute;
+  inset-block: var(--padding-100) var(--ds-schedule-timeline-reserve);
+  inset-inline: 0;
+  min-inline-size: var(--ds-schedule-timeline-min-box);
+  border: var(--border-050) solid var(--color-text-secondary);
+  border-radius: var(--radius-200);
+  background: var(--color-bg-container-secondary);
+  box-shadow: var(--shadow-floating);
+}
+
+.ds-schedule-timeline__ghost-text {
+  color: var(--color-text-primary);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+}
+
+.ds-schedule-timeline__hover[hidden],
+.ds-schedule-timeline__ghost[hidden] {
+  display: none;
+}
+
+.ds-schedule-timeline [data-drag-source] {
+  opacity: 0.4;
+}
+
+.ds-schedule-timeline[data-dragging="move"],
+.ds-schedule-timeline[data-dragging="move"] * {
+  cursor: grabbing;
+}
+
+.ds-schedule-timeline[data-dragging="start"],
+.ds-schedule-timeline[data-dragging="start"] *,
+.ds-schedule-timeline[data-dragging="end"],
+.ds-schedule-timeline[data-dragging="end"] *,
+.ds-schedule-timeline[data-dragging="create"],
+.ds-schedule-timeline[data-dragging="create"] * {
+  cursor: ew-resize;
+}
+
+/* A narrow timeline (a phone): the avatar rail. A name column wide enough to
+   read leaves the time a sliver, so the sticky column keeps only what picks a
+   person (the checkbox over the avatar) and the name moves onto a caption
+   line at the top of the person's own track, riding the sticky column. */
+@container ds-schedule-timeline (max-width: 600px) {
+  .ds-schedule-timeline__canvas {
+    --ds-schedule-timeline-name: calc(var(--padding-200) * 2 + var(--control-height-compact));
+    --ds-schedule-timeline-label: calc(var(--ds-schedule-timeline-line) + var(--gap-050));
+  }
+
+  .ds-schedule-timeline__corner-label {
+    display: none;
+  }
+
+  .ds-schedule-timeline__name {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--gap-100);
+    padding: var(--padding-200) 0;
+  }
+
+  .ds-schedule-timeline__who {
+    position: absolute;
+    inset-block-start: var(--padding-100);
+    inset-inline-start: calc(100% + var(--padding-200));
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--gap-100);
+    pointer-events: none;
+  }
+
+  .ds-schedule-timeline__person {
+    font-size: var(--font-caption-size);
+    line-height: var(--ds-schedule-timeline-line);
+  }
+
+  .ds-schedule-timeline__row .ds-schedule-timeline__role {
+    display: none;
+  }
+
+  .ds-schedule-timeline__track {
+    padding-block-start: calc(var(--padding-100) + var(--ds-schedule-timeline-label));
+  }
+
+  .ds-schedule-timeline__book {
+    inset-block-start: calc(var(--padding-100) + var(--ds-schedule-timeline-label));
+  }
+
+  .ds-schedule-timeline__find .ds-schedule-timeline__track {
+    min-block-size: calc(var(--control-height-compact) + var(--padding-100) + var(--ds-schedule-timeline-label) + var(--ds-schedule-timeline-reserve));
+  }
+}
+
+/* A touch press held until it lifts, before it moves: the event rises to
+   say it will follow the finger. Full colour, the hover fill and a strong
+   edge in every theme, and the floating shadow where the theme draws one
+   (a theme may set it to none). Once it moves, the drag's own fade takes over. */
+.ds-schedule-timeline[data-lifted]:not([data-dragging]) [data-drag-source] {
+  opacity: 1;
+}
+
+.ds-schedule-timeline[data-lifted]:not([data-dragging]) [data-drag-source] [data-event-id],
+.ds-schedule-timeline[data-lifted]:not([data-dragging]) [data-event-id][data-drag-source] {
+  background: linear-gradient(var(--color-calendar-event-bg-hover) 0 0) var(--color-bg-container-secondary);
+  border-color: var(--color-text-secondary);
+  border-inline-start-color: var(--ds-schedule-accent);
+  box-shadow: var(--shadow-floating);
+}
+
+} /* @layer rift.components */

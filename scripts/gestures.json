@@ -241,6 +241,25 @@
       "axis": "both"
     },
     {
+      "label": "schedule timeline page: move an event",
+      "route": "/components/schedule-timeline",
+      "grip": ".ds-schedule-timeline [data-event-id=\"review\"]",
+      "axis": "both"
+    },
+    {
+      "label": "schedule timeline page: resize an event's end",
+      "route": "/components/schedule-timeline",
+      "grip": ".ds-schedule-timeline [data-drag-root]:has([data-event-id=\"review\"]) [data-grip=\"end\"]",
+      "axis": "x"
+    },
+    {
+      "label": "schedule timeline page: draw a new event",
+      "route": "/components/schedule-timeline",
+      "grip": ".ds-schedule-timeline [data-row-index=\"1\"] [data-track]",
+      "at": [0.3, 0.5],
+      "axis": "x"
+    },
+    {
       "label": "schedule time grid page: move an event",
       "route": "/components/schedule-time-grid",
       "grip": ".ds-schedule-time-grid [data-event-id=\"review\"]",

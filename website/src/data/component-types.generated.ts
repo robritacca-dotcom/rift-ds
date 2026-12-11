@@ -2835,6 +2835,86 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       "ReactNode": "react"
     }
   },
+  "schedule-timeline": {
+    "types": {
+      "DayString": {
+        "kind": "type",
+        "definition": "type DayString = string;",
+        "description": "A wall-clock day, `YYYY-MM-DD`."
+      },
+      "Interval": {
+        "kind": "interface",
+        "definition": "interface Interval {\n  start: Stamp;\n  end: Stamp;\n}",
+        "description": "A stretch of time, end exclusive.",
+        "refs": [
+          "Stamp"
+        ]
+      },
+      "ResolvedEvent": {
+        "kind": "interface",
+        "definition": "interface ResolvedEvent extends Interval {\n  event: ScheduleEvent;\n  color: ScheduleColor;\n  /** Runs over a whole day or more: drawn in the all-day lane, not on the hour grid. */\n  spansDays: boolean;\n}",
+        "description": "An event with its interval worked out once, the shape every layout reads.",
+        "refs": [
+          "Interval",
+          "ScheduleColor",
+          "ScheduleEvent"
+        ]
+      },
+      "ScheduleCalendar": {
+        "kind": "interface",
+        "definition": "interface ScheduleCalendar {\n  id: string;\n  label: string;\n  color: ScheduleColor;\n  /** Whose calendar it is, when it is one person's. */\n  ownerId?: string;\n}",
+        "description": "A calendar an event belongs to: a person's own, a team's, a holiday list.",
+        "refs": [
+          "ScheduleColor"
+        ]
+      },
+      "ScheduleColor": {
+        "kind": "type",
+        "definition": "type ScheduleColor = (typeof SCHEDULE_COLORS)[number];"
+      },
+      "ScheduleEvent": {
+        "kind": "interface",
+        "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n}",
+        "description": "One event. Times are wall-clock strings; `allDay` events give days only.",
+        "refs": [
+          "DayString",
+          "ScheduleColor",
+          "ScheduleGuest",
+          "StampString"
+        ]
+      },
+      "ScheduleGuest": {
+        "kind": "interface",
+        "definition": "interface ScheduleGuest {\n  personId: string;\n  response: ScheduleResponse;\n  /** The person who sent the invitation. */\n  organizer?: boolean;\n}",
+        "refs": [
+          "ScheduleResponse"
+        ]
+      },
+      "SchedulePerson": {
+        "kind": "interface",
+        "definition": "interface SchedulePerson {\n  id: string;\n  name: string;\n  /** A portrait from the sample set, or nothing for initials. */\n  avatar?: string;\n  /** A short role line (\"Design lead\"). */\n  role?: string;\n  /** The team heading the person sits under in the people timeline. */\n  team?: string;\n  /** Working hours as `HH:mm` on the wall clock; outside them the timeline shades the row. */\n  workingHours?: { start: string; end: string };\n  /** The weekdays they work, 0 (Sunday) to 6. Monday to Friday when not set; the other days are shaded whole. */\n  workingDays?: number[];\n}",
+        "description": "Someone who can be scheduled: a row in the people timeline, a guest on an event."
+      },
+      "ScheduleResponse": {
+        "kind": "type",
+        "definition": "type ScheduleResponse = \"yes\" | \"no\" | \"maybe\" | \"awaiting\";",
+        "description": "A guest's answer to an invitation."
+      },
+      "Stamp": {
+        "kind": "type",
+        "definition": "type Stamp = number;",
+        "description": "Minutes since 1970-01-01T00:00 on the wall clock."
+      },
+      "StampString": {
+        "kind": "type",
+        "definition": "type StampString = string;",
+        "description": "A wall-clock moment, `YYYY-MM-DDTHH:mm`."
+      }
+    },
+    "externalTypes": {
+      "ReactNode": "react"
+    }
+  },
   "schedule-toolbar": {
     "types": {
       "ScheduleToolbarAction": {

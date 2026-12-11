@@ -10,6 +10,7 @@
     "BentoTile": 14000,
     "DataTable": 77000,
     "NotificationCenter": 16000,
+    "ScheduleTimeline": 13800,
     "ScheduleToolbar": 17500,
     "ShaderScene": 33000,
     "SiteHeader": 14000,
@@ -19,7 +20,7 @@
     "WorldMap": 117000
   },
   "subpaths": {
-    ".": 393000,
+    ".": 401000,
     "./behaviors/LinkProvider": 600,
     "./behaviors/deferComponent": 800,
     "./behaviors/LocaleProvider": 700,
@@ -40,7 +41,7 @@
     "./components/Mention/mentions": 1200,
     "./components/ShaderField/useShaderField": 6400,
     "./components/StreamingText/useStreamReveal": 1100,
-    "./components/registry": 22800,
+    "./components/registry": 23300,
     "./format": 3000,
     "./schedule": 7500,
     "./code": 500,

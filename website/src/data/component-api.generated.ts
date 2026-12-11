@@ -18590,6 +18590,299 @@ export const componentApi: readonly ComponentApiEntry[] = [
   },
   {
     "kind": "component",
+    "name": "ScheduleTimeline",
+    "label": "Schedule timeline",
+    "slug": "schedule-timeline",
+    "category": "data-display",
+    "description": "People as rows and time running across: who is busy when, their off hours, drags that move, hand over and create, and a row of times everyone chosen is free.",
+    "client": true,
+    "importPath": "rift-ds/components/ScheduleTimeline/ScheduleTimeline",
+    "barrel": "main",
+    "exports": [
+      {
+        "component": "ScheduleTimeline",
+        "props": [
+          {
+            "name": "people",
+            "type": "SchedulePerson[]",
+            "required": true,
+            "description": "The people, one row each, in order; consecutive people with the same `team` sit under one heading.",
+            "typeRefs": [
+              "SchedulePerson"
+            ]
+          },
+          {
+            "name": "calendars",
+            "type": "ScheduleCalendar[]",
+            "required": true,
+            "description": "The calendars, which say whose calendar an event is on (`ownerId`).",
+            "typeRefs": [
+              "ScheduleCalendar"
+            ]
+          },
+          {
+            "name": "events",
+            "type": "ResolvedEvent[]",
+            "required": true,
+            "description": "Every event, resolved (`resolveEvents` from `rift-ds/schedule`); each row shows the ones its person owns or is a guest of.",
+            "typeRefs": [
+              "ResolvedEvent"
+            ]
+          },
+          {
+            "name": "from",
+            "type": "string",
+            "required": true,
+            "description": "The first day on the axis, as `YYYY-MM-DD`."
+          },
+          {
+            "name": "days",
+            "type": "number",
+            "required": false,
+            "description": "How many days the axis covers from `from`.",
+            "defaultValue": "7"
+          },
+          {
+            "name": "zoomHours",
+            "type": "number",
+            "required": false,
+            "description": "How many hours the visible track holds: the zoom. The axis is always every day; the rest pans.",
+            "defaultValue": "12"
+          },
+          {
+            "name": "now",
+            "type": "string",
+            "required": false,
+            "description": "Now, as `YYYY-MM-DDTHH:mm`, which marks today and draws the now line.\nUnset, the device's clock, read in the browser only."
+          },
+          {
+            "name": "step",
+            "type": "number",
+            "required": false,
+            "description": "The minutes a drag, a press or a key snaps an event to.",
+            "defaultValue": "15"
+          },
+          {
+            "name": "defaultMinutes",
+            "type": "number",
+            "required": false,
+            "description": "How long an event a plain press on empty time makes, in minutes.",
+            "defaultValue": "30"
+          },
+          {
+            "name": "scrollToHour",
+            "type": "number",
+            "required": false,
+            "description": "The hour of today (or of the first day, when today is not on the axis) the view opens at.",
+            "defaultValue": "8"
+          },
+          {
+            "name": "fit",
+            "type": "boolean",
+            "required": false,
+            "description": "Fills the height its container gives it; otherwise the timeline is at most the smaller of `44rem` and most of the screen.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "openEventId",
+            "type": "string | null",
+            "required": false,
+            "description": "The event whose panel is open, or null. Controlled with `onOpenEventIdChange`. A shared event opens in the row it was pressed in."
+          },
+          {
+            "name": "defaultOpenEventId",
+            "type": "string | null",
+            "required": false,
+            "description": "The event open at first, when uncontrolled.",
+            "defaultValue": "null"
+          },
+          {
+            "name": "onOpenEventIdChange",
+            "type": "((id: string | null) => void)",
+            "required": false,
+            "description": "Called when an event is pressed open or its panel closes."
+          },
+          {
+            "name": "renderEventPanel",
+            "type": "((event: ResolvedEvent) => ReactNode)",
+            "required": false,
+            "description": "What a pressed event's Popover shows. Unset, a press only sets the open event, for a host that shows it elsewhere (a sheet).",
+            "typeRefs": [
+              "ResolvedEvent"
+            ]
+          },
+          {
+            "name": "onEventChange",
+            "type": "((id: string, start: number, end: number) => void)",
+            "required": false,
+            "description": "An event moved or resized in time, by a drag or a key, heard once on release. Unset, events do not move.",
+            "typeRefs": [
+              "Stamp"
+            ]
+          },
+          {
+            "name": "onEventReassign",
+            "type": "((id: string, personId: string, start: number, end: number) => void)",
+            "required": false,
+            "description": "An event on its owner's row dragged (or keyed with Alt+Up or Alt+Down) onto another person's row: hand it to them. An event on someone else's calendar stays on its row.",
+            "typeRefs": [
+              "Stamp"
+            ]
+          },
+          {
+            "name": "onEventCreate",
+            "type": "((personId: string, start: number, end: number) => void)",
+            "required": false,
+            "description": "A new event drawn on a person's empty time, or made by a plain press when `onEmptyPress` is unset.",
+            "typeRefs": [
+              "Stamp"
+            ]
+          },
+          {
+            "name": "onEmptyPress",
+            "type": "((personId: string, start: number, end: number, x: number, y: number) => void)",
+            "required": false,
+            "description": "Takes a plain press on empty time instead of `onEventCreate` (a drag still creates): the slot it would make, and where the pointer went down.",
+            "typeRefs": [
+              "Stamp"
+            ]
+          },
+          {
+            "name": "onEventDelete",
+            "type": "((id: string) => void)",
+            "required": false,
+            "description": "The focused event's Delete key. Unset, Delete does nothing."
+          },
+          {
+            "name": "draftEventId",
+            "type": "string",
+            "required": false,
+            "description": "An event being made that is not saved yet: drawn dashed, and never dragged or keyed."
+          },
+          {
+            "name": "chosenIds",
+            "type": "string[]",
+            "required": false,
+            "description": "The people find-a-time looks across. Controlled with `onChosenIdsChange`."
+          },
+          {
+            "name": "defaultChosenIds",
+            "type": "string[]",
+            "required": false,
+            "description": "The people chosen at first, when uncontrolled.",
+            "defaultValue": "[]"
+          },
+          {
+            "name": "onChosenIdsChange",
+            "type": "((ids: string[]) => void)",
+            "required": false,
+            "description": "Called when a person's checkbox changes the chosen people."
+          },
+          {
+            "name": "minFreeMinutes",
+            "type": "number",
+            "required": false,
+            "description": "The shortest stretch of shared free time find-a-time offers, in minutes.",
+            "defaultValue": "30"
+          },
+          {
+            "name": "onFreePress",
+            "type": "((start: number, end: number, personIds: string[]) => void)",
+            "required": false,
+            "description": "A free band pressed: book it. Set, every row gets its find-a-time checkbox and the find-a-time row shows.",
+            "typeRefs": [
+              "Stamp"
+            ]
+          },
+          {
+            "name": "readOnly",
+            "type": "boolean",
+            "required": false,
+            "description": "Turns drags, keys, grips and creating off; events still open.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "bare",
+            "type": "boolean",
+            "required": false,
+            "description": "Drops the frame (border, corner and fill), for a host that supplies its own surface.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "description": "The locale times and dates are written in. Defaults to the nearest LocaleProvider, else the system default."
+          },
+          {
+            "name": "peopleCountLabel",
+            "type": "((count: number) => string)",
+            "required": false,
+            "description": "The corner's count of people.",
+            "defaultValue": "(count) => `${count} people`"
+          },
+          {
+            "name": "chooseLabel",
+            "type": "((name: string) => string)",
+            "required": false,
+            "description": "A person's find-a-time checkbox's accessible name.",
+            "defaultValue": "(name) => `Find a time with ${name}`"
+          },
+          {
+            "name": "findTimeLabel",
+            "type": "string",
+            "required": false,
+            "description": "The find-a-time row's name.",
+            "defaultValue": "'Find a time'"
+          },
+          {
+            "name": "findTimeHintLabel",
+            "type": "string",
+            "required": false,
+            "description": "The find-a-time row's line while fewer than two people are chosen.",
+            "defaultValue": "'Choose two or more people'"
+          },
+          {
+            "name": "freeCountLabel",
+            "type": "((free: number, chosen: number) => string)",
+            "required": false,
+            "description": "The find-a-time row's line once two or more are chosen: how many free bands, for how many people.",
+            "defaultValue": "(free, chosen) => `${free} free for all ${chosen}`"
+          },
+          {
+            "name": "bookLabel",
+            "type": "((when: string) => string)",
+            "required": false,
+            "description": "A free band's accessible name, given its day and times.",
+            "defaultValue": "(when) => `Book ${when}`"
+          },
+          {
+            "name": "untitledLabel",
+            "type": "string",
+            "required": false,
+            "description": "The title an event with none is shown with.",
+            "defaultValue": "'(No title)'"
+          },
+          {
+            "name": "tentativeLabel",
+            "type": "string",
+            "required": false,
+            "description": "Added to a tentative event's accessible name.",
+            "defaultValue": "'tentative'"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "description": "Extra classes on the root.",
+            "defaultValue": "''"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "component",
     "name": "ScheduleToolbar",
     "label": "Schedule toolbar",
     "slug": "schedule-toolbar",

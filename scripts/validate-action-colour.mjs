@@ -60,6 +60,7 @@ export const SANCTIONED = {
   RadioButton: 'checked state of a form control',
   SegmentedControl: 'selected item (the active segment; a segment with a `status` wears its status colour instead, the departure design.md records)',
   SiteHeader: 'selected item (the current section\'s pill)',
+  ScheduleTimeline: 'hover signal of a surface that is itself a control (a free band you press to book)',
   Slider: 'on state of a form control (the filled track and thumb)',
   Stepper: 'selected item (the active step)',
   Tabs: 'selected item (the active tab)',

@@ -76,6 +76,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.49.0. The same dat
 | profileMoreLabel | `string` | no | `'Profile options'` | Accessible name of the profile block's more button |
 | menuLabel | `string` | no | `'Menu'` | The phone drawer's menu: the accessible name of its navigation, and what the back row says on every second level |
 | drawerBackLabel | `((title: string) => string)` | no | `` (title) => `Back to ${title}` `` | The phone drawer's back row's accessible name, given the title of the level it returns to, for a site in another language. The drill menu's own default. |
+| panelCloseLabel | `((title: string) => string)` | no | `` (title) => `Close ${title}` `` | The accessible name of the X that closes a setting laid over a locked side panel (`panelLocked`), given the setting's title, for a site in another language. "Close <title>" by default. |
 | drawerOverviewLabel | `((label: string) => string)` | no | `` (label) => `${label} overview` `` | The text of the overview row a drilled level opens with when its row has a page of its own, given that row's label, for a site in another language. The drill menu's own default. |
 | loading | `boolean` | no | `false` | Draws the rail as placeholders while the app's navigation loads: each row a dot where its icon sits and a bar where its label sits, each heading and the profile likewise, at the rail's own size and state, so nothing moves when the rows arrive. The rows follow `sections` when it is given, else a generic set. The logo, the toggle and the slots stay as they are, and the side panel waits for the rows. |
 | loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. Default "Loading". |
@@ -251,7 +252,7 @@ interface AppSidebarSubItem {
   label: string;
   /** Click handler — also fires on a link sub-item, so a consumer can route client-side */
   onClick?: () => void;
-  /** Renders the sub-item as a real link to this URL instead of a button. Ignored when the sub-item has children, whose row opens them */
+  /** Renders the sub-item as a real link to this URL instead of a button. Ignored when the sub-item has children, whose row opens them: only a top-level item with children (`AppSidebarItem.href`) is a link that also opens them */
   href?: string;
   /** Trailing pill, e.g. unread items. A count takes the count badge colours; a word stays a quiet pill */
   badge?: string | number;

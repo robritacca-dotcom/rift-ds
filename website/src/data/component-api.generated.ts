@@ -1955,6 +1955,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "(title) => `Back to ${title}`"
           },
           {
+            "name": "panelCloseLabel",
+            "type": "((title: string) => string)",
+            "required": false,
+            "description": "The accessible name of the X that closes a setting laid over a locked side\npanel (`panelLocked`), given the setting's title, for a site in another\nlanguage. \"Close <title>\" by default.",
+            "defaultValue": "(title) => `Close ${title}`"
+          },
+          {
             "name": "drawerOverviewLabel",
             "type": "((label: string) => string)",
             "required": false,
@@ -2000,15 +2007,15 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "What leads the bar, before the search: the page's Breadcrumb, usually,\nwhen the bar runs above the page and the page header leaves its trail\nto it. It never folds; it gives up room as the bar narrows, after the\nspacer. Drawn as given while `loading` too, since it is the page's, not\nthe bar's: pass a placeholder of your own if it waits on data."
           },
           {
-            "name": "phoneLeading",
-            "type": "\"page\" | \"bar\"",
+            "name": "leadingOverflow",
+            "type": "\"page\" | \"clip\"",
             "required": false,
-            "description": "Where `leading` goes on a phone (600px and under), where a bar of icons\nleaves a trail too little room to read. `bar` keeps it in the bar,\nclipped from its start when it must be; `page` takes it out of the bar,\nfor a page whose PageHeader shows the same trail there\n(`breadcrumbOn=\"phone\"`).",
+            "description": "What `leading` does when the bar is too narrow to show it whole beside\nits controls (and always on a phone, 600px and under). `clip` keeps it in\nthe bar, clipped from its start so the page it ends on stays in view;\n`page` hands it to the page, whose PageHeader shows the same trail\n(`breadcrumbFromBar`), and takes it back when there is room again.",
             "values": [
-              "bar",
+              "clip",
               "page"
             ],
-            "defaultValue": "'bar'"
+            "defaultValue": "'clip'"
           },
           {
             "name": "searchPlacement",
@@ -2073,6 +2080,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "The AI chat button's label. Default \"Ask AI\".",
             "defaultValue": "'Ask AI'"
+          },
+          {
+            "name": "chatIcon",
+            "type": "string | ReactNode",
+            "required": false,
+            "description": "The AI chat button's icon: a Material Symbol name or a node, such as the product's own mark. Default `auto_awesome`."
           },
           {
             "name": "chatState",
@@ -15630,15 +15643,11 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
-            "name": "breadcrumbOn",
-            "type": "\"all\" | \"phone\"",
+            "name": "breadcrumbFromBar",
+            "type": "boolean",
             "required": false,
-            "description": "Where the breadcrumb shows: `all` widths, or only on a `phone` (600px and\nunder), for a page whose app bar carries the trail everywhere wider (an\nAppToolbar with `phoneLeading=\"page\"`).",
-            "values": [
-              "all",
-              "phone"
-            ],
-            "defaultValue": "'all'"
+            "description": "Shows the breadcrumb only while the app bar has handed it the trail: an\nAppToolbar with `leadingOverflow=\"page\"` in the same AppLayout, too narrow\nto show it whole (and always on a phone, 600px and under). Wider, the bar\ncarries the trail and the header starts at its title.",
+            "defaultValue": "false"
           },
           {
             "name": "actions",
@@ -27585,7 +27594,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "widget",
-            "type": "Omit<ChatWidgetProps, \"compact\" | \"phone\" | \"fullscreenEnabled\" | \"placementEnabled\">",
+            "type": "Omit<ChatWidgetProps, \"compact\" | \"fullscreenEnabled\" | \"placementEnabled\" | \"phone\">",
             "required": false,
             "description": "Everything the widget takes. The launcher sets the responsive ones itself.",
             "typeRefs": [

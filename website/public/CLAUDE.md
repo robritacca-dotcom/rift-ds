@@ -126,6 +126,7 @@ npm run eval:starters   # the generated starter chips held neutral and broad, ag
 npm run eval:merchant   # the merchant assistant's focus and write tools, against a running dev server (real API calls, never in CI)
 npm run registry-downloads # print the shadcn registry's download tally (read-only; needs KV credentials)
 npm run feedback        # print the /feedback page's submissions (read-only; needs KV credentials)
+npm run demos           # the Rift demo's stores: status, pause, resume, drop a store (needs KV credentials)
 npm run graph           # regenerate the /graph data; `-- tree <name>` / `-- who-uses <name>` trace dependencies
 ```
 

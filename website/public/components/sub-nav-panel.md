@@ -82,7 +82,7 @@ interface SubNavPanelItem {
   key: string;
   /** Display label */
   label: string;
-  /** Renders the item as a real link to this URL instead of a button. Ignored when the item has children, whose row is the accordion toggle */
+  /** Renders the item as a real link to this URL instead of a button. Ignored when the item has children, whose row is the accordion toggle: only an AppSidebar top-level item with children is a link that also opens them */
   href?: string;
   /** Click handler — also fires on a link item, so a consumer can route client-side */
   onClick?: () => void;

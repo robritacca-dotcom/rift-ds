@@ -24,16 +24,16 @@
           "description": "What leads the bar, before the search: the page's Breadcrumb, usually,\nwhen the bar runs above the page and the page header leaves its trail\nto it. It never folds; it gives up room as the bar narrows, after the\nspacer. Drawn as given while `loading` too, since it is the page's, not\nthe bar's: pass a placeholder of your own if it waits on data."
         },
         {
-          "name": "phoneLeading",
-          "type": "\"page\" | \"bar\"",
+          "name": "leadingOverflow",
+          "type": "\"page\" | \"clip\"",
           "typeKind": "enum",
           "values": [
-            "bar",
+            "clip",
             "page"
           ],
           "required": false,
-          "description": "Where `leading` goes on a phone (600px and under), where a bar of icons\nleaves a trail too little room to read. `bar` keeps it in the bar,\nclipped from its start when it must be; `page` takes it out of the bar,\nfor a page whose PageHeader shows the same trail there\n(`breadcrumbOn=\"phone\"`).",
-          "default": "bar"
+          "description": "What `leading` does when the bar is too narrow to show it whole beside\nits controls (and always on a phone, 600px and under). `clip` keeps it in\nthe bar, clipped from its start so the page it ends on stays in view;\n`page` hands it to the page, whose PageHeader shows the same trail\n(`breadcrumbFromBar`), and takes it back when there is room again.",
+          "default": "clip"
         },
         {
           "name": "searchPlacement",
@@ -106,6 +106,13 @@
           "required": false,
           "description": "The AI chat button's label. Default \"Ask AI\".",
           "default": "Ask AI"
+        },
+        {
+          "name": "chatIcon",
+          "type": "string | ReactNode",
+          "typeKind": "other",
+          "required": false,
+          "description": "The AI chat button's icon: a Material Symbol name or a node, such as the product's own mark. Default `auto_awesome`."
         },
         {
           "name": "chatState",

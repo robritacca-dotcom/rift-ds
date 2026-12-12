@@ -41,16 +41,12 @@
           ]
         },
         {
-          "name": "breadcrumbOn",
-          "type": "\"all\" | \"phone\"",
-          "typeKind": "enum",
-          "values": [
-            "all",
-            "phone"
-          ],
+          "name": "breadcrumbFromBar",
+          "type": "boolean",
+          "typeKind": "primitive",
           "required": false,
-          "description": "Where the breadcrumb shows: `all` widths, or only on a `phone` (600px and\nunder), for a page whose app bar carries the trail everywhere wider (an\nAppToolbar with `phoneLeading=\"page\"`).",
-          "default": "all"
+          "description": "Shows the breadcrumb only while the app bar has handed it the trail: an\nAppToolbar with `leadingOverflow=\"page\"` in the same AppLayout, too narrow\nto show it whole (and always on a phone, 600px and under). Wider, the bar\ncarries the trail and the header starts at its title.",
+          "default": false
         },
         {
           "name": "actions",

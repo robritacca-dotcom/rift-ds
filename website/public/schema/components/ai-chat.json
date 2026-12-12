@@ -1115,7 +1115,7 @@
         },
         {
           "name": "widget",
-          "type": "Omit<ChatWidgetProps, \"compact\" | \"phone\" | \"fullscreenEnabled\" | \"placementEnabled\">",
+          "type": "Omit<ChatWidgetProps, \"compact\" | \"fullscreenEnabled\" | \"placementEnabled\" | \"phone\">",
           "typeKind": "reference",
           "required": false,
           "description": "Everything the widget takes. The launcher sets the responsive ones itself.",

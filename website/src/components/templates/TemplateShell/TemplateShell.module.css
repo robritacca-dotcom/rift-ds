@@ -324,10 +324,13 @@
 /* The band grows by the gap the surface starts under, so the bar keeps a
    whole row inside the surface and the line moves down with it. The rail
    and its side panel redeclare the band on themselves at the compact size
-   (the recipe's data-ds-shell-size rule), so they take it here too. */
+   (the recipe's data-ds-shell-size rule), and so does a docked chat, so
+   they take it here too, or the chat's header line lands a gap above the
+   bar's. */
 .inset,
 .inset :global(.ds-app-sidebar),
-.inset :global(.ds-app-sidebar__panel) {
+.inset :global(.ds-app-sidebar__panel),
+.inset [data-template-dock] :global(.ds-chat-widget) {
   --ds-shell-bar-row: calc(var(--ds-shell-bar-inset) * 2 + 24px + var(--inset-gap));
 }
 

@@ -785,6 +785,49 @@ export const PanelLocked: Story = {
   },
 };
 
+/** A locked panel on a page with no panel of its own (a top-level page): a setting's row still lays its choices out in the panel, closed with its X. */
+export const PanelLockedOnLeafPage: Story = {
+  args: {
+    ...PanelLocked.args,
+    activeKey: 'dashboard',
+    activeSubKey: undefined,
+    /* A list of choices with one link among them (a theme list's "Make your own") is still choices. */
+    sections: [
+      ...threeLevelSections,
+      {
+        category: 'Appearance',
+        items: [
+          {
+            key: 'mode',
+            icon: 'contrast',
+            label: 'Mode',
+            value: 'System',
+            children: [
+              { key: 'mode-system', label: 'System', selected: true },
+              { key: 'mode-light', label: 'Light' },
+              { key: 'mode-dark', label: 'Dark' },
+              { key: 'mode-more', label: 'More settings', href: '#settings' },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  parameters: PanelLocked.parameters,
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvasElement.querySelector('.ds-app-sidebar__panel--visible')).toBeNull();
+    await userEvent.click(canvas.getByRole('button', { name: /Mode/ }));
+    const panel = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('.ds-app-sidebar__panel--visible');
+      if (!found) throw new Error('no panel');
+      return found;
+    });
+    await expect(within(panel).getByText('Light')).toBeVisible();
+    await userEvent.click(within(panel).getByRole('button', { name: 'Close Mode' }));
+    await waitFor(() => expect(canvasElement.querySelector('.ds-app-sidebar__panel--visible')).toBeNull());
+  },
+};
+
 /** `panelCloseLabel` names the X on a setting laid over a locked panel, for a site in another language. */
 export const PanelLockedCloseLabel: Story = {
   args: { ...PanelLocked.args, panelCloseLabel: (title: string) => `Fermer ${title}` },

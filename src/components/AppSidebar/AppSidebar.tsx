@@ -256,9 +256,9 @@ type AppSidebarOwnProps = {
    * that holds the active page (`activeKey`, `activeSubKey`), stays open while
    * there is one and closes when there is none, and has no collapse control.
    * Moving between two pages that both have a panel swaps its contents in place.
-   * A row whose children are pages (they carry `href`) is navigation: the host
+   * A row whose children are pages (every one carries an `href`) is navigation: the host
    * routes from its `onClick` and the panel follows the page there. A row whose
-   * children are choices (a setting's) is laid over the page's panel, with a
+   * children are choices (a setting's, even with a link among them) is laid over the page's panel, with a
    * close control (an X); closing it, pressing the row again or moving to
    * another page gives the page's panel back. Overrides `panelOpen` and
    * `defaultPanelOpen`
@@ -1618,7 +1618,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                       className={itemClasses}
                       onClick={() => {
                         if (feedsPanel) {
-                          selectPanelSource(item.key, Boolean(item.children?.some((child) => child.href)));
+                          selectPanelSource(item.key, Boolean(item.children?.length && item.children.every((child) => child.href)));
                         } else if (hasChildren) {
                           /* On the collapsed rail the accordion has nowhere
                              to open, so the row expands the rail first. */
@@ -1692,7 +1692,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                                 type="button"
                                 className={subClasses}
                                 onClick={() => {
-                                  selectPanelSource(sub.key, Boolean(sub.children?.some((child) => child.href)));
+                                  selectPanelSource(sub.key, Boolean(sub.children?.length && sub.children.every((child) => child.href)));
                                   sub.onClick?.();
                                 }}
                                 aria-expanded={mobileOpen ? undefined : subIsSource && panelVisible}

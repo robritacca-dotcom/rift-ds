@@ -1454,6 +1454,17 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'contained'"
           },
           {
+            "name": "fill",
+            "type": "\"page\" | \"viewport\"",
+            "required": false,
+            "description": "How tall the page runs. `page` lets the content grow and the page (or,\ninset, the surface) scroll. `viewport` holds the shell to the window's\nheight at every width, for a screen whose panes scroll themselves (a\nboard, a calendar, a mail client): the content column takes the height\nthe mode leaves under the bar, and its last child grows to fill it.",
+            "values": [
+              "page",
+              "viewport"
+            ],
+            "defaultValue": "'page'"
+          },
+          {
             "name": "size",
             "type": "AppShellSize",
             "required": false,

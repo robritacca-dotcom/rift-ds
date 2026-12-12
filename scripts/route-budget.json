@@ -145,9 +145,6 @@
     "/components/scheduler": {
       "html": 35700
     },
-    "/templates/team-calendar": {
-      "css": 170500
-    },
     "/templates/workspace": {
       "css": 168000
     }

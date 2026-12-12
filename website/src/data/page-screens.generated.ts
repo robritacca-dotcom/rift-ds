@@ -845,9 +845,6 @@ export const pageScreens: Record<string, PageScreen> = {
   "/templates/sign-in": {
     "about": "the sign-in template rendered full viewport — its prose is a fictional product's front door; its name and summary reach the corpus through the site map's Templates list, drawn from templatesSidebarLinks"
   },
-  "/templates/team-calendar": {
-    "about": "the team calendar template rendered full viewport — its prose is fictional schedule data; its name and summary reach the corpus through the site map's Templates list, drawn from templatesSidebarLinks"
-  },
   "/templates/workspace": {
     "about": "the workspace template rendered full viewport, a fictional team's calendar and people timeline — its prose is fictional schedule data; its name and summary reach the corpus through the site map's Templates list, drawn from templatesSidebarLinks"
   }

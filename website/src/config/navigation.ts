@@ -505,11 +505,6 @@ export const templatesSidebarLinks: NavLink[] = [
     hideFromShowcase: true,
   },
   {
-    href: "/templates/team-calendar",
-    label: "Team calendar",
-    description: "A month view with the sprint's to-dos on a rail beside it",
-  },
-  {
     href: "/templates/household-accounts",
     label: "Household accounts",
     description: "Every account a family holds, who owns it and what it holds today",

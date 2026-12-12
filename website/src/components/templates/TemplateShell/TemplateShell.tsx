@@ -2,7 +2,7 @@
 
 /**
  * The app-shell template family's one shell: merchant sales, the analytics
- * screen, the roadmap planner and the team calendar all
+ * screen, the roadmap planner and the workspace all
  * lay out through it (and the marketing dashboard, now a lab at
  * /labs/marketing). It owns the AppSidebar (with its Appearance
  * section and the All templates action), the main column, the room a docked

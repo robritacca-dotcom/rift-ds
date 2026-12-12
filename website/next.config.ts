@@ -109,6 +109,9 @@ const nextConfig: NextConfig = {
       // The relay console was folded into analytics, which took its globe and
       // its Globe/Map switch for the same visitor cities.
       { source: "/templates/relay-console", destination: "/templates/analytics", permanent: true },
+      // The team calendar was folded into the workspace, a full calendar app
+      // over the same Scheduler.
+      { source: "/templates/team-calendar", destination: "/templates/workspace", permanent: true },
       // The per-skill walkthrough pages and the loops page were folded into
       // /skills in November 2026: a walkthrough lands on its skill's card,
       // and the loops page on the recurring skills.

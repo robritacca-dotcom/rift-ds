@@ -57,13 +57,17 @@ const corpusPath = join(repoRoot, 'website', 'src', 'data', 'site-corpus.generat
  * in summary or condensed form, because carrying them whole costs more context
  * than the answers are worth.
  */
+/* The Rift demo's How it works pages: one reason for all three. */
+const DEMO_GUIDE_REASON =
+  "the Rift demo's How it works pages: the corpus carries each page's own prose; the rest of what the page " +
+  "shows is the demo's data drawn from its registries (the pages' one-line descriptions, the action catalogue's " +
+  "descriptions, the Claude apps' setup steps, the starter prompts) and the activity panel in the demo's shell, " +
+  "which an agent reads whole from the MCP's demo_list and demo_overview";
+
 const CONDENSED_ROUTES = new Map([
-  ['/demo/how-it-works',
-    'the Rift demo's How it works pages: the corpus carries each page's own prose; the rest of what the page shows is the demo's data drawn from its registries (the pages' one-line descriptions, the action catalogue's descriptions, the Claude apps' setup steps, the starter prompts) and the activity panel in the demo's shell, which an agent reads whole from the MCP's demo_list and demo_overview'],
-  ['/demo/how-it-works/connect',
-    'the Rift demo's How it works pages: the corpus carries each page's own prose; the rest of what the page shows is the demo's data drawn from its registries (the pages' one-line descriptions, the action catalogue's descriptions, the Claude apps' setup steps, the starter prompts) and the activity panel in the demo's shell, which an agent reads whole from the MCP's demo_list and demo_overview'],
-  ['/demo/how-it-works/behind-the-scenes',
-    'the Rift demo's How it works pages: the corpus carries each page's own prose; the rest of what the page shows is the demo's data drawn from its registries (the pages' one-line descriptions, the action catalogue's descriptions, the Claude apps' setup steps, the starter prompts) and the activity panel in the demo's shell, which an agent reads whole from the MCP's demo_list and demo_overview'],
+  ['/demo/how-it-works', DEMO_GUIDE_REASON],
+  ['/demo/how-it-works/connect', DEMO_GUIDE_REASON],
+  ['/demo/how-it-works/behind-the-scenes', DEMO_GUIDE_REASON],
   ['/releases',
     'the corpus carries the full notes of the RECENT_RELEASES newest entries ' +
     'and only the version, date and title of older ones (sectionReleases in ' +

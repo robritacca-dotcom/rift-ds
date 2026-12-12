@@ -443,7 +443,7 @@ html:has(.ds-app-layout--inset-bar) .ds-chat-launcher__panel--inset .ds-chat-hea
     var(--ds-shell-edge-border, var(--color-bg-app-shell-border)),
     var(--ds-shell-edge-border, var(--color-bg-app-shell-border))
   );
-  background-size: 100% var(--border-025);
+  background-size: var(--ds-shell-bar-line-size);
   background-position: 0 100%;
   background-repeat: no-repeat;
 }

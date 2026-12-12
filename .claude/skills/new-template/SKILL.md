@@ -1,6 +1,6 @@
 ---
 name: new-template
-description: Build a new template screen — a complete product screen composed from the design system alone — and wire it into every surface that tracks templates. Use when asked to add, create, or build a template screen.
+description: Build a new template screen — a complete product screen composed from the design system alone — and wire it into every surface that tracks templates. Use when asked to add, create, or build a template screen, and before building any lab page that mocks an app screen inside TemplateShell, so the shell reads as a real product.
 icon: space_dashboard
 displayDescription: "Builds a full-viewport template screen from the library alone, then registers it everywhere templates are tracked: the nav entry the index carousel and sitemap derive from, the chromeless list, and the chat-corpus exclusion. Owns the checklist so a screen never ships half-wired."
 invoke: ["add a [X] template","build a template screen for [X]","new template"]
@@ -16,6 +16,8 @@ Build a new template screen — a complete product screen composed from the desi
 ## When invoked
 
 Use this skill when asked to add, create, or build a template screen — phrases like "add a [X] template", "build a template screen for [X]", "the templates need a [X]".
+
+**A lab that mocks an app screen uses it too.** A page under `website/src/app/labs/` (local or tracked) that lays out through `TemplateShell` follows steps 1 to 3 in full: the shell is what makes a screen read as a real product, and a lab that skips the app bar, the product mark, the rail's sub-items, the assistant or the phone frame reads as a page in a frame. Skip steps 4 and 5 (a lab is registered as a lab, not a template) and step 6's carousel checks. Copy the shell wiring from a shipped template, never from another lab, which may predate these rules. A lab may show real products when the owner asks for them (a marketplace of real apps, say); that is a lab's freedom only, and a screen promoted to a template goes back to invented ones.
 
 A template is a **website surface, not a library component**: it lives in `website/src`, imports the published package, and gets no `design.md` component spec, no Storybook story, and no registry entry in `src/components/registry.json`. If the work is really a new *component* the screen needs, do that first with the `new-component` skill.
 

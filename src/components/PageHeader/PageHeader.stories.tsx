@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
+import { BREAKPOINT_PHONE_PX, mediaBelow } from '../../tokens/breakpoints';
 import { PageHeader } from './PageHeader';
 import { Button } from '../Button/Button';
 import { IconButton } from '../IconButton/IconButton';
@@ -97,7 +98,7 @@ export const BreadcrumbOnPhone: Story = {
     const header = canvasElement.querySelector('.ds-page-header')!;
     await expect(header).toHaveClass('ds-page-header--breadcrumb-phone');
     const trail = canvasElement.querySelector<HTMLElement>('.ds-page-header__breadcrumb')!;
-    const phone = window.matchMedia('(max-width: 600px)').matches;
+    const phone = window.matchMedia(mediaBelow(BREAKPOINT_PHONE_PX)).matches;
     await expect(getComputedStyle(trail).display === 'none').toBe(!phone);
   },
 };

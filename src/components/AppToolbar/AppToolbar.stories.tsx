@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
+import { BREAKPOINT_PHONE_PX, mediaBelow } from '../../tokens/breakpoints';
 import { AppToolbar } from './AppToolbar';
 import { Breadcrumb } from '../Breadcrumb/Breadcrumb';
 import { NotificationCenter, NotificationItem } from '../NotificationCenter/NotificationCenter';
@@ -77,7 +78,7 @@ export const TrailToPageOnPhone: Story = {
     const bar = canvasElement.querySelector('.ds-app-toolbar')!;
     await expect(bar).toHaveClass('ds-app-toolbar--leading-in-page');
     const leading = canvasElement.querySelector<HTMLElement>('.ds-app-toolbar__leading')!;
-    const phone = window.matchMedia('(max-width: 600px)').matches;
+    const phone = window.matchMedia(mediaBelow(BREAKPOINT_PHONE_PX)).matches;
     await expect(getComputedStyle(leading).display === 'none').toBe(phone);
   },
 };

@@ -29,6 +29,25 @@
   transform: scale(0.72);
 }
 
+/* The schedule family draws at a desktop size and is shrunk whole into
+   the tile, so its grid lines, type and event cards shrink together
+   instead of a true-size corner of the view filling the tile. The frame
+   takes the shrunk size; the stage keeps the true size and is centred
+   on it, so the clip is the same in either reading direction. */
+.schedulePreview {
+  flex-shrink: 0;
+  display: grid;
+  justify-content: center;
+  align-content: start;
+  overflow: hidden;
+}
+
+.schedulePreviewStage {
+  overflow: hidden;
+  transform: scale(var(--schedule-preview-scale));
+  transform-origin: top;
+}
+
 /* ============================================
    CARD PREVIEW (mini card inside circle)
    ============================================ */

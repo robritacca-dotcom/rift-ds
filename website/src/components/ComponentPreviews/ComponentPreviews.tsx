@@ -158,6 +158,38 @@ const contributionPreviewDays: ContributionDay[] = Array.from({ length: 10 * 7 }
    nested in a link. */
 const PreviewRow: LinkComponent = ({ className, children }) => <span className={className}>{children}</span>;
 
+/* A schedule view drawn at a desktop size and shrunk whole into its tile
+   (see .schedulePreview): the lines, type and event cards keep their
+   proportions instead of a true-size corner of the view filling the tile. */
+const SCHEDULE_PREVIEW_SCALE = 0.62;
+function SchedulePreview({
+  width = 290,
+  height = 190,
+  scale = SCHEDULE_PREVIEW_SCALE,
+  children,
+}: {
+  width?: number;
+  height?: number;
+  scale?: number;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={styles.schedulePreview}
+      style={{ width: `${width * scale}px`, height: `${height * scale}px` }}
+      aria-hidden="true"
+      inert
+    >
+      <div
+        className={styles.schedulePreviewStage}
+        style={{ width: `${width}px`, height: `${height}px`, ["--schedule-preview-scale" as string]: scale }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 const previews: Record<string, () => ReactNode> = {
   /* Mockups: a signature in strokes, and a document frame in miniature. */
   "signature-pad": () => (
@@ -1841,26 +1873,25 @@ const previews: Record<string, () => ReactNode> = {
     </div>
   ),
   "schedule-toolbar": () => (
-    <div style={{ width: "260px" }} aria-hidden="true" inert>
+    <SchedulePreview height={40}>
       <ScheduleToolbar
         title="Dec 6 – 12"
         foldedTitle="December"
-        fold="folded"
         size="compact"
         views={[{ value: "week", label: "Week" }]}
         primaryAction={{ label: "Create", onSelect: () => {} }}
         onToday={() => {}}
         onStep={() => {}}
       />
-    </div>
+    </SchedulePreview>
   ),
   "schedule-agenda": () => (
-    // Two days of a fictional team's list at a phone's width, as cards in their colours.
-    <div style={{ width: "240px", height: "220px", overflow: "hidden" }} aria-hidden="true" inert>
+    // One day of a fictional team's list at a phone's width, as cards in their colours.
+    <SchedulePreview height={150}>
       <ScheduleAgenda
         bare
         from="2026-03-09"
-        days={2}
+        days={1}
         now="2026-03-09T08:00"
         events={resolveEvents(
           [
@@ -1874,11 +1905,11 @@ const previews: Record<string, () => ReactNode> = {
           ],
         )}
       />
-    </div>
+    </SchedulePreview>
   ),
   "schedule-month": () => (
-    // The second week of a fictional month: a bar across days beside timed pills.
-    <div style={{ width: "240px", height: "220px", overflow: "hidden" }} aria-hidden="true" inert>
+    // The first two weeks of a fictional month: a bar across days beside timed pills.
+    <SchedulePreview width={370} height={248} scale={0.48}>
       <ScheduleMonth
         bare
         month="2026-03"
@@ -1896,16 +1927,16 @@ const previews: Record<string, () => ReactNode> = {
           ],
         )}
       />
-    </div>
+    </SchedulePreview>
   ),
   "schedule-time-grid": () => (
-    // Three days of a fictional morning, two events side by side where they overlap.
-    <div style={{ width: "240px", height: "220px", overflow: "hidden" }} aria-hidden="true" inert>
+    // Two days of a fictional morning, two events side by side where they overlap.
+    <SchedulePreview width={340} height={240} scale={0.5}>
       <ScheduleTimeGrid
         bare
         fit
         from="2026-03-09"
-        days={3}
+        days={2}
         now="2026-03-10T10:20"
         scrollToHour={9}
         events={resolveEvents(
@@ -1920,23 +1951,22 @@ const previews: Record<string, () => ReactNode> = {
           ],
         )}
       />
-    </div>
+    </SchedulePreview>
   ),
   "schedule-timeline": () => (
-    // Three fictional people over a morning, one of them busy twice.
-    <div style={{ width: "240px", height: "200px", overflow: "hidden" }} aria-hidden="true" inert>
+    // Two fictional people over a morning, one of them busy twice.
+    <SchedulePreview>
       <ScheduleTimeline
         bare
         fit
         from="2026-03-09"
         days={1}
-        zoomHours={4}
+        zoomHours={3}
         now="2026-03-09T10:20"
         scrollToHour={9}
         people={[
           { id: "a", name: "Maya Lin", avatar: PORTRAITS.woman },
           { id: "b", name: "Daniel Park", avatar: PORTRAITS.man },
-          { id: "c", name: "Sam Ortiz" },
         ]}
         calendars={[
           { id: "ca", label: "Maya", color: "violet", ownerId: "a" },
@@ -1953,34 +1983,35 @@ const previews: Record<string, () => ReactNode> = {
           ],
         )}
       />
-    </div>
+    </SchedulePreview>
   ),
   "scheduler": () => (
-    // A fictional week under its toolbar, folded to the phone bar at this width.
-    <div style={{ width: "240px", height: "220px", overflow: "hidden" }} aria-hidden="true" inert>
+    // A fictional day under its toolbar.
+    <SchedulePreview width={340} height={240} scale={0.5}>
       <Scheduler
         bare
         fit
-        views={["3day", "month"]}
-        defaultView="3day"
+        views={["day"]}
+        defaultView="day"
+        timeGridProps={{ scrollToHour: 10 }}
         defaultDate="2026-03-09"
-        now="2026-03-10T10:20"
+        now="2026-03-09T10:20"
         events={[
           { id: "a", title: "Planning", start: "2026-03-09T10:00", end: "2026-03-09T11:30", calendarId: "t" },
-          { id: "b", title: "Pairing", start: "2026-03-10T09:30", end: "2026-03-10T11:00", calendarId: "l" },
+          { id: "b", title: "Pairing", start: "2026-03-09T10:30", end: "2026-03-09T12:00", calendarId: "l" },
         ]}
         calendars={[
           { id: "t", label: "Team", color: "cobalt" },
           { id: "l", label: "Launch", color: "coral" },
         ]}
       />
-    </div>
+    </SchedulePreview>
   ),
   "schedule-event-panel": () => (
     // A fictional meeting's details, as an event opens to them.
-    <div style={{ width: "240px", height: "200px", overflow: "hidden" }} aria-hidden="true" inert>
+    <SchedulePreview height={190}>
       <ScheduleEventPanel
-        style={{ inlineSize: "240px" }}
+        style={{ inlineSize: "290px" }}
         people={[
           { id: "a", name: "Maya Lin", avatar: PORTRAITS.woman },
           { id: "b", name: "Daniel Park", avatar: PORTRAITS.man },
@@ -1994,7 +2025,6 @@ const previews: Record<string, () => ReactNode> = {
                 start: "2026-03-09T10:00",
                 end: "2026-03-09T11:00",
                 calendarId: "c",
-                location: "Room 4",
                 guests: [
                   { personId: "a", response: "yes", organizer: true },
                   { personId: "b", response: "maybe" },
@@ -2005,13 +2035,13 @@ const previews: Record<string, () => ReactNode> = {
           )[0]
         }
       />
-    </div>
+    </SchedulePreview>
   ),
   "schedule-event-form": () => (
     // The quick form a drawn event opens with.
-    <div style={{ width: "240px", overflow: "hidden" }} aria-hidden="true" inert>
+    <SchedulePreview height={160}>
       <ScheduleEventForm
-        style={{ inlineSize: "240px" }}
+        style={{ inlineSize: "290px" }}
         quick
         autoFocus={false}
         calendars={[]}
@@ -2019,11 +2049,11 @@ const previews: Record<string, () => ReactNode> = {
         onSave={() => {}}
         onCancel={() => {}}
       />
-    </div>
+    </SchedulePreview>
   ),
   "schedule-year": () => (
     // The year's first month, its busy days dotted; the rest of the year runs on below the fold.
-    <div style={{ width: "240px", height: "220px", overflow: "hidden" }} aria-hidden="true" inert>
+    <SchedulePreview height={196}>
       <ScheduleYear
         bare
         year={2026}
@@ -2031,20 +2061,20 @@ const previews: Record<string, () => ReactNode> = {
         value="2026-01-14"
         isDateMarked={(date) => ["2026-01-06", "2026-01-13", "2026-01-21", "2026-01-28"].includes(date)}
       />
-    </div>
+    </SchedulePreview>
   ),
   "resource-timeline": () => (
-    <div style={{ width: "240px" }} aria-hidden="true" inert>
+    <SchedulePreview width={320} height={112} scale={0.56}>
       <ResourceTimeline
         label="Bookings"
         startHour={8}
-        endHour={12}
+        endHour={11}
         rows={[
           { id: "a", label: "Room A", bars: [{ id: "1", start: "08:30", end: "11:00", label: "Booked", color: "violet" }] },
           { id: "b", label: "Room B", bars: [{ id: "2", start: "09:00", end: "10:00", label: "Stand-up", color: "cobalt" }] },
         ]}
       />
-    </div>
+    </SchedulePreview>
   ),
   "org-chart": () => (
     <div style={{ width: "240px", transform: "scale(0.8)", transformOrigin: "center" }} aria-hidden="true" inert>

@@ -1347,11 +1347,13 @@
    divider between the two levels, and the inset content surface starts
    beyond both (AppLayout reserves the panel's width while it shows). The
    trailing edge needs no border: the surface's own edge ends the panel. */
-/* Flush: the panel continues the rail on its shell colour, and the rail's
-   own divider is the seam between them, so the panel's leading hairline
-   would double it. */
+/* Flush: the panel sits on the page's surface rather than the rail's shell
+   colour, between the rail's divider and its own, so the rail alone reads
+   as the app's frame, as inset's panel sits beside its surface. The rail's
+   divider is the seam on the panel's leading side, so the panel's own
+   leading hairline would double it. */
 .ds-app-sidebar__panel:not(.ds-app-sidebar__panel--floating, .ds-app-sidebar__panel--inset) {
-  background-color: var(--ds-shell-rail-bg, var(--color-bg-app-shell));
+  background-color: var(--ds-shell-surface, var(--color-bg-app-surface));
   border-inline-start-color: transparent;
 }
 

@@ -614,15 +614,6 @@
     inset-inline-end var(--motion-duration-slow) var(--motion-ease-emphasized);
 }
 
-/* Flush's side panel sits on the page's surface rather than the rail's
-   shell colour, between the rail's divider and its own, so the rail alone
-   reads as the app's frame, as inset's sits inside its surface. */
-@media (min-width: 769px) {
-  .flush :global(.ds-app-sidebar__panel) {
-    background-color: var(--ds-shell-surface);
-  }
-}
-
 /* Inset holds flush's band, so it holds flush's hairline too. The recipe
    paints the line in the rail's divider colour, which inset clears (its
    rail has no edge), so the band's line takes the divider flush draws:

@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.49.0. The same dat
 - Import: `import { AppToolbar } from 'rift-ds';`
 - Deep import: `import { AppToolbar } from 'rift-ds/components/AppToolbar/AppToolbar';`
 - Rendering: client component (declares 'use client')
-- Size: 20.3 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 20.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/app-toolbar
 - Schema: https://rift-ds.com/schema/components/app-toolbar.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

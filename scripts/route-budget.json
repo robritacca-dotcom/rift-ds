@@ -57,35 +57,35 @@
       "html": 355000
     },
     "/demo": {
-      "js": 666000,
+      "js": 632000,
       "css": 192000
     },
     "/demo/how-it-works": {
-      "js": 666000,
+      "js": 632000,
       "css": 192000
     },
     "/demo/how-it-works/ai-layer": {
-      "js": 666000,
+      "js": 632000,
       "css": 192000
     },
     "/demo/how-it-works/behind-the-scenes": {
-      "js": 666000,
+      "js": 632000,
       "css": 192000
     },
     "/demo/how-it-works/connect": {
-      "js": 666000,
+      "js": 634000,
       "css": 192000
     },
     "/demo/how-it-works/design-system": {
-      "js": 666000,
+      "js": 632000,
       "css": 192000
     },
     "/demo/sales": {
-      "js": 666000,
+      "js": 632000,
       "css": 192000
     },
     "/demo/sales/orders": {
-      "js": 666000,
+      "js": 632000,
       "css": 192000
     },
     "/docs/blocks/app-shell": {
@@ -174,11 +174,11 @@
       "css": 176000
     },
     "/templates/merchant-sales": {
-      "js": 688000,
-      "css": 198000
+      "js": 628000,
+      "css": 185000
     },
     "/templates/workspace": {
-      "css": 168000
+      "css": 160000
     }
   },
   "images": {

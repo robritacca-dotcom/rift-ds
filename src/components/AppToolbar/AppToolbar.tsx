@@ -64,14 +64,14 @@ type AppToolbarOwnProps = {
    */
   leading?: React.ReactNode;
   /**
-   * Where `leading` goes on a phone (600px and under), where a bar of icons
-   * leaves a trail too little room to read. `bar` keeps it in the bar,
-   * clipped from its start when it must be; `page` takes it out of the bar,
-   * for a page whose PageHeader shows the same trail there
-   * (`breadcrumbOn="phone"`).
-   * @default 'bar'
+   * What `leading` does when the bar is too narrow to show it whole beside
+   * its controls (and always on a phone, 600px and under). `clip` keeps it in
+   * the bar, clipped from its start so the page it ends on stays in view;
+   * `page` hands it to the page, whose PageHeader shows the same trail
+   * (`breadcrumbFromBar`), and takes it back when there is room again.
+   * @default 'clip'
    */
-  phoneLeading?: 'bar' | 'page';
+  leadingOverflow?: 'clip' | 'page';
   /**
    * Where the search sits. `start` (the default) leads the bar, after any
    * `leading` content. `center` holds it at the middle of the bar whatever
@@ -171,6 +171,8 @@ const SEARCH_CENTER_WIDTH = 320;
 const SEARCH_TRAIL_BAR = 1080;
 /* The clear room kept between the trail and the field, drawn as the trail's end margin while the field shows (--gap-1000): closer than this, the two read as one crowded run, so the search folds instead. */
 const SEARCH_CLEARANCE = 40;
+/* The trail's own end margin beside a folded search (--gap-200). */
+const LEADING_MARGIN = 8;
 
 /**
  * Whether the search keeps its field beside the bar's leading content (a page's
@@ -181,9 +183,16 @@ const SEARCH_CLEARANCE = 40;
  * by its inner box, as the bar and the trail resize; with no trail or no search,
  * the width rules decide alone.
  */
-function useSearchFit(ref: React.Ref<HTMLDivElement> | undefined, measure: boolean, placement: 'start' | 'center') {
+function useSearchFit(
+  ref: React.Ref<HTMLDivElement> | undefined,
+  measure: boolean,
+  placement: 'start' | 'center',
+  hasSearch: boolean,
+  overflowToPage: boolean,
+) {
   const node = React.useRef<HTMLDivElement | null>(null);
   const [searchFit, setSearchFit] = React.useState<'icon' | undefined>(undefined);
+  const [leadingToPage, setLeadingToPage] = React.useState(false);
   /* The bar is measured here and still reaches the consumer's ref. */
   React.useImperativeHandle(ref, () => node.current as HTMLDivElement);
   const barRef = node;
@@ -191,6 +200,7 @@ function useSearchFit(ref: React.Ref<HTMLDivElement> | undefined, measure: boole
     const bar = node.current;
     if (!measure || !bar) {
       setSearchFit(undefined);
+      setLeadingToPage(false);
       return;
     }
     const inner = bar.querySelector<HTMLElement>('.ds-app-toolbar__leading-inner');
@@ -212,8 +222,14 @@ function useSearchFit(ref: React.Ref<HTMLDivElement> | undefined, measure: boole
          its icon. A centred field also keeps the trail clear of the bar's
          middle. */
       const roomy = width >= SEARCH_TRAIL_BAR;
-      const next =
-        placement === 'center'
+      /* The trail goes to the page once it would not show whole beside the
+         bar's controls (measured from its natural width, so it is still
+         measured while it is away). */
+      const away = overflowToPage && trail + LEADING_MARGIN + gap + end.offsetWidth > bar.clientWidth;
+      setLeadingToPage((current) => (current === away ? current : away));
+      const next = !hasSearch
+        ? undefined
+        : placement === 'center'
           ? roomy && trail + gap + SEARCH_CLEARANCE <= width / 2 - SEARCH_CENTER_WIDTH / 2
             ? undefined
             : 'icon'
@@ -230,8 +246,8 @@ function useSearchFit(ref: React.Ref<HTMLDivElement> | undefined, measure: boole
     observer.observe(inner);
     if (column) observer.observe(column);
     return () => observer.disconnect();
-  }, [measure, placement]);
-  return { barRef, searchFit };
+  }, [measure, placement, hasSearch, overflowToPage]);
+  return { barRef, searchFit, leadingToPage };
 }
 
 /**
@@ -252,7 +268,7 @@ function useSearchFit(ref: React.Ref<HTMLDivElement> | undefined, measure: boole
 export function AppToolbar({
   leading,
   searchPlacement = 'start',
-  phoneLeading = 'bar',
+  leadingOverflow = 'clip',
   onSearch,
   searchLabel = 'Search or ask anything',
   searchKeys = 'mod+k',
@@ -275,12 +291,19 @@ export function AppToolbar({
 }: AppToolbarProps) {
   const baseClass = 'ds-app-toolbar';
   const size = useAppShellSize(sizeProp);
-  const { barRef, searchFit } = useSearchFit(ref, Boolean(onSearch) && leading != null && leading !== false, searchPlacement);
+  const hasLeading = leading != null && leading !== false;
+  const { barRef, searchFit, leadingToPage } = useSearchFit(
+    ref,
+    hasLeading,
+    searchPlacement,
+    Boolean(onSearch),
+    leadingOverflow === 'page',
+  );
   const rootClass = [
     baseClass,
     size !== 'default' ? `${baseClass}--${size}` : '',
     searchPlacement === 'center' && onSearch ? `${baseClass}--search-center` : '',
-    phoneLeading === 'page' && leading != null && leading !== false ? `${baseClass}--leading-in-page` : '',
+    leadingOverflow === 'page' && hasLeading ? `${baseClass}--leading-in-page` : '',
     loading ? `${baseClass}--loading` : '', className]
     .filter(Boolean)
     .join(' ');
@@ -297,7 +320,7 @@ export function AppToolbar({
       />
     );
     return (
-      <div role="group" aria-label={toolbarLabel} aria-busy="true" {...rest} ref={barRef} className={rootClass} data-search-fit={searchFit}>
+      <div role="group" aria-label={toolbarLabel} aria-busy="true" {...rest} ref={barRef} className={rootClass} data-search-fit={searchFit} data-leading={leadingToPage ? 'page' : undefined}>
         <span role="status" className="ds-visually-hidden">{loadingLabel}</span>
         <div className={`${baseClass}__start`}>
           {leading != null && leading !== false ? <div className={`${baseClass}__leading`}><span className={`${baseClass}__leading-inner`}>{leading}</span></div> : null}
@@ -342,7 +365,7 @@ export function AppToolbar({
   }));
 
   return (
-    <div role="group" aria-label={toolbarLabel} {...rest} ref={barRef} className={rootClass} data-search-fit={searchFit}>
+    <div role="group" aria-label={toolbarLabel} {...rest} ref={barRef} className={rootClass} data-search-fit={searchFit} data-leading={leadingToPage ? 'page' : undefined}>
       <div className={`${baseClass}__start`}>
           {leading != null && leading !== false ? <div className={`${baseClass}__leading`}><span className={`${baseClass}__leading-inner`}>{leading}</span></div> : null}
         {/* Each folding control comes in two forms, one shown at a time; the

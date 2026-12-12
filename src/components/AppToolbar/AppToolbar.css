@@ -77,11 +77,21 @@
   mask-image: linear-gradient(to left, transparent, black var(--gap-500)); /* ds-allow(physical): the right-to-left mirror of the start fade */
 }
 
-/* On a phone the trail can go to the page (phoneLeading="page"), whose
-   header shows it under the bar, where it has the page's width. */
+/* leadingOverflow="page": once the trail would not show whole (measured:
+   data-leading="page") and always on a phone, it goes to the page, whose
+   header shows it with the page's width. It stays laid out, unseen and out of
+   the reading order, so the bar can still measure it and take it back. */
+.ds-app-toolbar--leading-in-page[data-leading="page"] .ds-app-toolbar__leading {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 @media (max-width: 600px) {
   .ds-app-toolbar--leading-in-page .ds-app-toolbar__leading {
-    display: none;
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
   }
 }
 

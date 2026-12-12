@@ -22,10 +22,11 @@
   min-width: 0;
 }
 
-/* A trail for phones only (breadcrumbOn="phone"): wider, the app bar
-   carries it. */
+/* A trail the app bar hands over (breadcrumbFromBar): shown on a phone, and
+   wider only while the bar has given it up (AppLayout's HANDED-OVER TRAIL
+   rule); otherwise the bar carries it. */
 @media not (max-width: 600px) {
-  .ds-page-header--breadcrumb-phone .ds-page-header__breadcrumb {
+  .ds-page-header--breadcrumb-from-bar .ds-page-header__breadcrumb {
     display: none;
   }
 }

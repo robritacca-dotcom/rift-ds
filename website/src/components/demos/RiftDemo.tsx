@@ -92,13 +92,13 @@ function placeOf(pathname: string) {
 }
 
 /**
- * A demo page's header: PageHeader with the page's trail, shown in the page only on
- * a phone, where the app bar gives it up (its `phoneLeading="page"`), so the trail
- * is always readable in exactly one place: the bar, in every layout, or the page.
+ * A demo page's header: PageHeader with the page's trail, shown in the page only while
+ * the app bar has given it up (its `leadingOverflow="page"`: too tight to show it whole,
+ * and always on a phone), so the trail is always whole in exactly one place.
  */
-export function DemoPageHeader(props: Omit<PageHeaderProps, "breadcrumb" | "breadcrumbOn" | "linkComponent">) {
+export function DemoPageHeader(props: Omit<PageHeaderProps, "breadcrumb" | "breadcrumbFromBar" | "linkComponent">) {
   const { trail } = placeOf(usePathname());
-  return <PageHeader {...props} breadcrumb={trail} breadcrumbOn="phone" linkComponent={Link} />;
+  return <PageHeader {...props} breadcrumb={trail} breadcrumbFromBar linkComponent={Link} />;
 }
 
 /**
@@ -343,7 +343,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
         toolbar={
           <AppToolbar
             leading={<Breadcrumb items={trail} linkComponent={Link} />}
-            phoneLeading="page"
+            leadingOverflow="page"
             searchPlacement={layout === "floating" ? "start" : "center"}
             onSearch={() => setSearching(true)}
             actions={[

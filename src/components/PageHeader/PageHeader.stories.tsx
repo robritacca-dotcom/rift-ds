@@ -91,12 +91,12 @@ export const SecondLevel: Story = {
   args: { headingLevel: 2, breadcrumb: undefined, title: 'Members', description: 'People with access to this project.' },
 };
 
-/** `breadcrumbOn="phone"`: the trail shows only at a phone's width, for a page whose app bar carries it everywhere wider (an AppToolbar with `phoneLeading="page"`). Wider than a phone, as here, the header starts at its title. */
-export const BreadcrumbOnPhone: Story = {
-  args: { breadcrumbOn: 'phone' },
+/** `breadcrumbFromBar`: the trail shows only while an app bar has handed it over (an AppToolbar with `leadingOverflow="page"` in the same AppLayout, too narrow to show it whole) and always on a phone. Alone and wider than a phone, as here, the header starts at its title. */
+export const BreadcrumbFromBar: Story = {
+  args: { breadcrumbFromBar: true },
   play: async ({ canvasElement }) => {
     const header = canvasElement.querySelector('.ds-page-header')!;
-    await expect(header).toHaveClass('ds-page-header--breadcrumb-phone');
+    await expect(header).toHaveClass('ds-page-header--breadcrumb-from-bar');
     const trail = canvasElement.querySelector<HTMLElement>('.ds-page-header__breadcrumb')!;
     const phone = window.matchMedia(mediaBelow(BREAKPOINT_PHONE_PX)).matches;
     await expect(getComputedStyle(trail).display === 'none').toBe(!phone);

@@ -386,6 +386,19 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
 }
 
 /* ============================================
+   HANDED-OVER TRAIL — an AppToolbar with
+   leadingOverflow="page" gives its trail up
+   when it would not show whole
+   (data-leading="page"), and the page's
+   PageHeader with breadcrumbFromBar shows it
+   instead, so the trail is always whole in
+   exactly one place.
+   ============================================ */
+.ds-app-layout:has(.ds-app-toolbar[data-leading="page"]) .ds-page-header--breadcrumb-from-bar .ds-page-header__breadcrumb {
+  display: block;
+}
+
+/* ============================================
    SHORT VIEWPORTS — the inset shell never draws
    shorter than 720px. Inset holds the viewport
    and scrolls inside its surface, so on a

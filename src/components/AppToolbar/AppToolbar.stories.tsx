@@ -68,18 +68,43 @@ export const WithBreadcrumb: Story = {
   },
 };
 
-/** `phoneLeading="page"`: the trail leads the bar until a phone's width, where it leaves the bar for the page's own header (a PageHeader with `breadcrumbOn="phone"`), which has the room to show it whole. Wider than a phone, as here, the bar keeps it. */
-export const TrailToPageOnPhone: Story = {
+/** `leadingOverflow="page"` with room: the trail leads the bar whole, so it stays in the bar. */
+export const TrailInBar: Story = {
   args: {
     leading: <Breadcrumb items={[{ label: 'Larkspur', href: '#' }, { label: 'Sales', href: '#' }, { label: 'Orders' }]} />,
-    phoneLeading: 'page',
+    leadingOverflow: 'page',
   },
+  decorators: [(Story) => <div style={{ inlineSize: 1120 }}><Story /></div>],
   play: async ({ canvasElement }) => {
-    const bar = canvasElement.querySelector('.ds-app-toolbar')!;
+    const bar = canvasElement.querySelector<HTMLElement>('.ds-app-toolbar')!;
     await expect(bar).toHaveClass('ds-app-toolbar--leading-in-page');
-    const leading = canvasElement.querySelector<HTMLElement>('.ds-app-toolbar__leading')!;
     const phone = window.matchMedia(mediaBelow(BREAKPOINT_PHONE_PX)).matches;
-    await expect(getComputedStyle(leading).display === 'none').toBe(phone);
+    if (!phone) await waitFor(() => expect(bar.dataset.leading).toBeUndefined());
+  },
+};
+
+/** `leadingOverflow="page"` too tight to show the trail whole: the bar gives it up to the page (a PageHeader with `breadcrumbFromBar` shows it there) and keeps it laid out, unseen, so it can take it back when there is room. */
+export const TrailToPageWhenTight: Story = {
+  args: {
+    leading: (
+      <Breadcrumb
+        items={[{ label: 'Larkspur Holdings', href: '#' }, { label: 'Sales and fulfilment', href: '#' }, { label: 'Orders awaiting dispatch' }]}
+      />
+    ),
+    leadingOverflow: 'page',
+    onSearch: () => {},
+    actions: [
+      { id: 'notifications', icon: 'notifications', label: 'Notifications' },
+      { id: 'help', icon: 'help', label: 'Help' },
+    ],
+    onChat: () => {},
+  },
+  decorators: [(Story) => <div style={{ inlineSize: 420 }}><Story /></div>],
+  play: async ({ canvasElement }) => {
+    const bar = canvasElement.querySelector<HTMLElement>('.ds-app-toolbar')!;
+    await waitFor(() => expect(bar.dataset.leading).toBe('page'));
+    const leading = canvasElement.querySelector<HTMLElement>('.ds-app-toolbar__leading')!;
+    await expect(getComputedStyle(leading).visibility).toBe('hidden');
   },
 };
 

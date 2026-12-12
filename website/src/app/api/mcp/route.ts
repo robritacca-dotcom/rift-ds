@@ -16,7 +16,9 @@
  * served is generated from already-published sources (component JSDoc that
  * ships in the npm tarball, the registries, the public site corpus), so the
  * worst case of any request is a stranger reading what was already public.
- * Never add a tool that reads anything else.
+ * Never add a tool that reads anything else. The one exception is the demo
+ * group (the demo_* tools), under its own rule in lib/demos/mcp.ts: they act on
+ * a short-lived store of fictional demo data and run behind the demo guardrails.
  *
  * A browser GET (Accept: text/html) gets a small landing page instead of a
  * JSON-RPC refusal — the URL is published in llms.txt and the README, so
@@ -47,6 +49,9 @@ import { MCP_CLIENTS } from "@/lib/mcp-clients";
 import { MCP_TOOLS } from "@/lib/mcp-tools";
 import { CHECK_CODE_MAX_CHARS, checkCode } from "@/lib/check-code";
 import { listComponents, lookupComponent, lookupTokens, searchSite } from "@/lib/site-tools";
+import { ROW_COUNT } from "@/data/order-ledger";
+import { ORDER_ACTION_IDS } from "@/lib/order-actions";
+import { demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
 
 /** The bare host, for prose that names the site rather than links it. */
 const SITE_HOST = new URL(SITE_URL).host;
@@ -237,6 +242,160 @@ const handler = createMcpHandler(
       async () => text(setupGuide)
     );
 
+    /* ============================================
+       The demo tools
+
+       A separate group under its own rule (lib/demos/mcp.ts owns it): they act
+       on a demo store, a short-lived, fictional copy of the Rift demo's orders
+       that a person watches on the page, and run behind the demo guardrails.
+       Every other tool above reads published data only.
+       ============================================ */
+
+    const filterSchema = z
+      .array(
+        z.object({
+          column: z.string().max(40).describe("A column key, from demo_overview's entity.columns, which also gives each column's operators and choices"),
+          operator: z.string().max(30).describe("One of the column's own operators, as demo_overview lists them per column: a choice column such as status takes isAnyOf or isNoneOf, a date after or before or between"),
+          value: z.unknown().describe("The value: a string, a number, a YYYY-MM-DD date, a list of the column's choices for isAnyOf and isNoneOf, or a [low, high] list for between"),
+        })
+      )
+      .max(20);
+
+    server.registerTool(
+      "demo_list",
+      {
+        title: "List the demos",
+        description:
+          "The live demos on this site that an agent can act on: each one's name, what it is and its pages. " +
+          "A demo is a small app over fictional data that the person watches change as you work.",
+        inputSchema: z.object({}),
+        annotations: { readOnlyHint: true },
+      },
+      async () => demoList()
+    );
+
+    server.registerTool(
+      "demo_start",
+      {
+        title: "Open or join a demo store",
+        description:
+          "Opens a store for a demo and returns its code and the page link to give the person, or joins the store " +
+          "whose code the person gives you (from the Connect panel on the page). Every other demo tool takes the code. " +
+          "A store holds only fictional data and expires a day after its last change.",
+        inputSchema: z.object({
+          demo: z.string().max(40).optional().describe("The demo's id from demo_list; rift when omitted"),
+          code: z.string().max(20).optional().describe("A store code the person gave you, to join their page instead of opening a new store"),
+        }),
+      },
+      async (input) => demoStart(input)
+    );
+
+    server.registerTool(
+      "demo_overview",
+      {
+        title: "Describe a demo store",
+        description:
+          "What a demo store holds and what the person's page shows now: its pages, the orders' columns, the actions you " +
+          "can take with what each does, the orders the person has ticked and how their table is filtered, and the latest changes and who made them.",
+        inputSchema: z.object({ store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel") }),
+        annotations: { readOnlyHint: true },
+      },
+      async (input) => demoOverview(input)
+    );
+
+    server.registerTool(
+      "demo_query",
+      {
+        title: "Query a demo's orders",
+        description:
+          "Reads the store's orders, with every change made so far: a count, sum, average, min or max or margin_rate of a column, " +
+          "optionally grouped by a column; or, with list_orders, the matching orders themselves (at most 25).",
+        inputSchema: z.object({
+          store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
+          filters: filterSchema.optional().describe("Conditions every order must meet; none for all orders"),
+          search: z.string().max(200).optional().describe("Free text matched against every column"),
+          group_by: z.string().max(40).optional().describe("A column key to group the result by"),
+          metric: z.string().max(20).optional().describe("count (default), sum, avg, min, max, p50, p90 or margin_rate"),
+          metric_column: z.string().max(40).optional().describe("The numeric column the metric reads, e.g. netRevenue; not needed for count or margin_rate"),
+          order: z.enum(["asc", "desc"]).optional().describe("Sort direction for groups or listed orders; desc by default"),
+          limit: z.number().int().min(1).max(100).optional().describe("How many groups or orders to return"),
+          list_orders: z.boolean().optional().describe("Return the matching orders themselves instead of a figure"),
+          sort_by: z.string().max(40).optional().describe("With list_orders, the column to sort by; placedOn by default"),
+        }),
+        annotations: { readOnlyHint: true },
+      },
+      async (input) => demoQuery(input as never)
+    );
+
+    server.registerTool(
+      "demo_show",
+      {
+        title: "Change the page's table view",
+        description:
+          "Sets the filters, search, sort or grouping of the orders table on the person's open page, so they see what you are talking about. " +
+          "Changes no data. The page applies it within a few seconds.",
+        inputSchema: z.object({
+          store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
+          filters: filterSchema.optional().describe("The table's complete new filters; omit to keep them, an empty list to clear"),
+          search: z.string().max(200).optional().describe("The table's new search; omit to keep it, empty to clear"),
+          sorts: z.array(z.object({ key: z.string().max(40).describe("A column key"), direction: z.enum(["asc", "desc"]).describe("Sort direction") })).max(5).optional().describe("The new sort, first key first"),
+          grouping: z.array(z.string().max(40)).max(1).optional().describe("One column key to group by, or an empty list to ungroup"),
+          agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page beside your change"),
+        }),
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+      },
+      async (input) => demoShow(input as never)
+    );
+
+    server.registerTool(
+      "demo_preview",
+      {
+        title: "Preview a change to orders",
+        description:
+          "Works out what an action would do, and changes nothing: which orders it applies to, which it leaves alone and why, " +
+          "and a readout of the change. Name the orders by order_ids, by filters and a search, or selected for the ones the person ticked. " +
+          "Show the person the result, then call demo_apply with its plan_id only once they agree.",
+        inputSchema: z.object({
+          store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
+          action: z.string().max(20).describe(`The action's id: ${ORDER_ACTION_IDS.join(", ")} (demo_overview describes each)`),
+          order_ids: z.array(z.string().max(20)).max(ROW_COUNT).optional().describe("Order ids, e.g. ORD-0001234"),
+          filters: filterSchema.optional().describe("Every order meeting these conditions"),
+          search: z.string().max(200).optional().describe("Every order matching this text, with the filters"),
+          selected: z.boolean().optional().describe("True for the orders the person has ticked on the page"),
+        }),
+        annotations: { readOnlyHint: true },
+      },
+      async (input) => demoPreview(input as never)
+    );
+
+    server.registerTool(
+      "demo_apply",
+      {
+        title: "Apply a previewed change",
+        description:
+          "Makes the change a demo_preview planned, by its plan_id, and only if those orders have not changed since. " +
+          "Call it only after the person has seen the preview and agreed. The change shows on their page at once, where they can undo it.",
+        inputSchema: z.object({
+          store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
+          plan_id: z.string().max(64).describe("The plan_id demo_preview returned"),
+          agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page beside your change"),
+        }),
+        annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+      },
+      async (input) => demoApply(input)
+    );
+
+    server.registerTool(
+      "demo_undo",
+      {
+        title: "Undo the latest change",
+        description: "Reverses the store's latest change that still stands, whoever made it (you, the person or the page's chat), and says what it put back.",
+        inputSchema: z.object({ store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"), agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page beside your change") }),
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+      },
+      async (input) => demoUndo(input)
+    );
+
     server.registerResource(
       "agents-md",
       AGENT_STARTER_URL,
@@ -260,7 +419,10 @@ const handler = createMcpHandler(
       `library. Everything it serves is public. Before writing code with the ` +
       `library, call get_setup (the same text as /AGENTS.md). Then use ` +
       `list_components or search_site; get_component returns exact prop contracts ` +
-      `for code generation, and check_code checks each file you write against the rules.`,
+      `for code generation, and check_code checks each file you write against the rules. ` +
+      `The demo_* tools are a separate group: they act on a live demo app over fictional ` +
+      `data that a person watches (demo_list, then demo_start). Preview every change with ` +
+      `demo_preview and apply it with demo_apply only once the person agrees.`,
   }
 );
 
@@ -389,7 +551,10 @@ const handleGet = (request: Request) => {
       headers: { "Content-Type": "text/html; charset=utf-8" },
     });
   }
-  return handler(request);
+  return withMcpRequest(request, () => handler(request));
 };
 
-export { handleGet as GET, handler as POST };
+/* The request rides along with every call, so the demo tools' guardrails can key on the caller. */
+const handlePost = (request: Request) => withMcpRequest(request, () => handler(request));
+
+export { handleGet as GET, handlePost as POST };

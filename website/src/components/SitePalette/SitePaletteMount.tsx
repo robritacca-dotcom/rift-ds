@@ -71,6 +71,8 @@ export function SitePaletteMount() {
   const isDesktop = useSyncExternalStore(subscribeDesktop, readDesktop, () => false);
 
   const trimmedQuery = query.trim();
+  /* On a template screen (chromeless) the site chat is not there to answer, so the palette offers no ask row. */
+  const chromelessHere = isChromeless(pathname);
   const hasQuery = trimmedQuery.length > 0;
 
   // The header's search button lives in a different tree (see palette-bus).
@@ -157,14 +159,18 @@ export function SitePaletteMount() {
           keywords: ["theme", "appearance", "mode", "auto"],
           onSelect: () => setTheme("system"),
         },
-        {
-          id: "open-chat",
-          label: "Ask the site chat",
-          description: "Answers questions about the system",
-          icon: <BrandMark />,
-          keywords: ["ai", "help", "assistant"],
-          onSelect: () => setChatOpen(true),
-        },
+        ...(chromelessHere
+          ? []
+          : [
+              {
+                id: "open-chat",
+                label: "Ask the site chat",
+                description: "Answers questions about the system",
+                icon: <BrandMark />,
+                keywords: ["ai", "help", "assistant"],
+                onSelect: () => setChatOpen(true),
+              },
+            ]),
       ],
     };
 
@@ -240,11 +246,15 @@ export function SitePaletteMount() {
       components,
       foundations,
       actions,
-      askChat,
+      ...(chromelessHere ? [] : [askChat]),
     ];
-  }, [hasQuery, trimmedQuery, isDesktop, router, setChatOpen, sendChat]);
+  }, [hasQuery, trimmedQuery, isDesktop, router, setChatOpen, sendChat, chromelessHere]);
 
-  if (isChromeless(pathname)) return null;
+  /* The template screens are chromeless, but their bar's search opens this palette
+     (TemplateToolbar), so it mounts there too; every other chromeless route, the
+     Rift demo included, brings its own or none. */
+  const onTemplate = pathname.startsWith("/templates/");
+  if (chromelessHere && !onTemplate) return null;
 
   return (
     <CommandPalette

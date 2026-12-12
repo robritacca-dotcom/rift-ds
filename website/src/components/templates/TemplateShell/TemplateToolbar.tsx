@@ -74,6 +74,7 @@ export default function TemplateToolbar({
   chatState,
   chatExpanded,
   searchGlass,
+  onSearch = openSitePalette,
 }: {
   /** Opens the template's chat. */
   onChat: MouseEventHandler<HTMLButtonElement>;
@@ -83,6 +84,8 @@ export default function TemplateToolbar({
   chatExpanded?: boolean;
   /** Frosts the search, for a template whose stage runs under the bar. */
   searchGlass?: boolean;
+  /** Opens the screen's search: the site's command palette by default; the Rift demo opens its own. */
+  onSearch?: () => void;
 }) {
   const notifications = useDemoNotifications({ seeAllHref: "/docs/blocks/notifications" });
   const appBarSlot = useContext(TemplateAppBarSlotContext);
@@ -102,7 +105,7 @@ export default function TemplateToolbar({
       <AppToolbar
         leading={inBand && trail ? <Breadcrumb items={trail} /> : undefined}
         searchPlacement={inBand ? "center" : "start"}
-        onSearch={openSitePalette}
+        onSearch={onSearch}
         searchGlass={searchGlass}
         size={density}
         actions={[

@@ -80,6 +80,8 @@ const NAV_SECTIONS: AppSidebarSection[] = [
   },
   {
     category: "Account",
+    /* Settings, not pages: at the rail's foot, with Appearance. */
+    placement: "end",
     items: [
       { key: "support", icon: "headset_mic", label: "Support" },
       { key: "settings", icon: "settings", label: "Settings" },

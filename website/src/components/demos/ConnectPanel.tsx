@@ -1,0 +1,89 @@
+"use client";
+
+/**
+ * The Rift demo's Connect panel, opened from the page head: how to hand this page to
+ * an agent such as Claude over MCP. On its own, the page offers to open a store for
+ * it, carrying over the changes already made here; once paired, it shows the state,
+ * the prompt to paste into the agent, the code and the MCP address, each copyable,
+ * and the way to stop. Composed from the library alone (Stack, StatusDot, Text,
+ * DescriptionList's copyable rows, Link, Button); every control does something.
+ */
+
+import { useEffect, useState } from "react";
+import NextLink from "next/link";
+import { Button } from "rift-ds/components/Button/Button";
+import { DescriptionList } from "rift-ds/components/DescriptionList/DescriptionList";
+import { Link } from "rift-ds/components/Link/Link";
+import { Stack } from "rift-ds/components/Stack/Stack";
+import { StatusDot } from "rift-ds/components/StatusDot/StatusDot";
+import { Text } from "rift-ds/components/Text/Text";
+import type { DemoConnection } from "@/lib/demos/client";
+
+export interface ConnectPanelProps {
+  connection: DemoConnection;
+  /** Opens a store seeded with the page's changes. */
+  onOpen: () => void;
+  /** Stops following the store. */
+  onLeave: () => void;
+  /** The How it works page that walks through it. */
+  howItWorks: string;
+}
+
+/** The prompt that hands a store to an agent. */
+export const connectPrompt = (code: string) => `Open Rift demo store ${code}`;
+
+export function ConnectPanel({ connection, onOpen, onLeave, howItWorks }: ConnectPanelProps) {
+  /* The address this site answers MCP on: the page's own origin, so a local server names itself. */
+  const [endpoint, setEndpoint] = useState("/api/mcp");
+  useEffect(() => {
+    const task = setTimeout(() => setEndpoint(`${window.location.origin}/api/mcp`));
+    return () => clearTimeout(task);
+  }, []);
+
+  if (connection.status === "paired") {
+    const prompt = connectPrompt(connection.code);
+    return (
+      <Stack gap="400">
+        <StatusDot variant="positive" label="Connected" pulse />
+        <Text tier="paragraph-sm">Paste the prompt into your agent, then ask it to look at or change your orders. Its changes show here as it makes them.</Text>
+        <DescriptionList
+          size="compact"
+          termWidth="narrow"
+          items={[
+            { term: "Prompt", details: prompt, copyable: true },
+            { term: "Code", details: connection.code, copyable: true },
+            { term: "MCP", details: endpoint, copyable: true },
+          ]}
+        />
+        <Stack direction="row" justify="between" align="center" gap="300" wrap>
+          <Link href={howItWorks} variant="standalone" size="compact" linkComponent={NextLink}>
+            Set up an agent, step by step
+          </Link>
+          <Button variant="tertiary" size="compact" label="Disconnect" iconLeft="link_off" onClick={onLeave} />
+        </Stack>
+      </Stack>
+    );
+  }
+
+  return (
+    <Stack gap="400">
+      <Text tier="paragraph-sm">
+        Let an agent such as Claude read and change these orders over MCP while you watch. Every change it makes shows here, and you can undo it.
+      </Text>
+      {connection.status === "refused" && <StatusDot variant="warning" label={connection.notice} />}
+      <Stack direction="row" justify="between" align="center" gap="300" wrap>
+        <Link href={howItWorks} variant="standalone" size="compact" linkComponent={NextLink}>
+          How it works
+        </Link>
+        <Button
+          variant="primary"
+          size="compact"
+          label={connection.status === "opening" ? "Connecting" : "Connect an agent"}
+          iconLeft="link"
+          loading={connection.status === "opening"}
+          onClick={onOpen}
+        />
+      </Stack>
+    </Stack>
+  );
+}

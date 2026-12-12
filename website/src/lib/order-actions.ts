@@ -30,6 +30,7 @@ const NOT_YET_SHIPPED = new Set(["Placed", "Picking"]);
 export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
   fulfil: defineAction<Values, OrderEdit>({
     id: "fulfil",
+    description: "Marks orders that are Placed or Picking as Shipped, with today as the ship date. Skips cancelled orders and ones already shipped.",
     label: "Mark fulfilled",
     done: "marked fulfilled",
     confirm: (these) => `Yes, mark ${these} fulfilled`,
@@ -43,6 +44,7 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
   }) as OrderAction,
   cancel: defineAction<Values, OrderEdit>({
     id: "cancel",
+    description: "Cancels orders that are Placed or Picking. A paid order is also refunded for its full amount. Skips orders already cancelled or shipped.",
     label: "Cancel orders",
     done: "cancelled",
     confirm: (these) => `Yes, cancel ${these}`,
@@ -56,6 +58,7 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
   }) as OrderAction,
   refund: defineAction<Values, OrderEdit>({
     id: "refund",
+    description: "Marks a paid order's payment as Refunded, for the order's full net revenue. Leaves the status as it is. Skips orders not paid or already refunded.",
     label: "Refund",
     done: "refunded",
     confirm: (these) => `Yes, refund ${these}`,
@@ -88,6 +91,82 @@ export function editsFor(plan: ActionPlan, valuesOf: (id: string) => Values | un
     if (values) next[id] = { ...current[id], ...ORDER_ACTIONS[plan.action].apply(values) };
   }
   return next;
+}
+
+/** A change made to the edits: what it wrote to each order it touched, and what each held before (null for an order it was the first to change). */
+export interface AppliedChange {
+  edits: OrderEdits;
+  written: OrderEdits;
+  before: Record<string, OrderEdit | null>;
+}
+
+/**
+ * Makes a planned change to the edits, without touching them: the new edits, and
+ * what the change wrote and found, which is all its undo needs. Pure, so the page
+ * (components/templates/MerchantSales/orderEdits.tsx) and a server-held store
+ * (lib/demos) make a change, and undo it, the same way.
+ */
+export function applyChange(plan: ActionPlan, valuesOf: (id: string) => Values | undefined, current: OrderEdits): AppliedChange {
+  const written = editsFor(plan, (id) => withEdit(valuesOf(id) ?? {}, current[id]), current);
+  const before: Record<string, OrderEdit | null> = {};
+  for (const id of Object.keys(written)) before[id] = current[id] ?? null;
+  return { edits: { ...current, ...written }, written, before };
+}
+
+/**
+ * Undoes a change: puts back the orders it touched that still hold what it wrote.
+ * One a later change has changed again belongs to that change now, so undoing this
+ * one leaves it be, rather than quietly reverting the later change too. Returns the
+ * new edits and the ids it put back.
+ */
+export function revertChange(current: OrderEdits, change: Pick<AppliedChange, "written" | "before">): { edits: OrderEdits; restored: string[] } {
+  const edits = { ...current };
+  const restored: string[] = [];
+  for (const [id, wrote] of Object.entries(change.written)) {
+    if (JSON.stringify(edits[id]) !== JSON.stringify(wrote)) continue;
+    const was = change.before[id];
+    if (was) edits[id] = was;
+    else delete edits[id];
+    restored.push(id);
+  }
+  return { edits, restored };
+}
+
+/** One entry in a held change log: a change (an action over orders) or the undo of one, in the order they were made. */
+export type ChangeEvent =
+  | { kind: "change"; id: string; action: OrderActionId; ids: string[]; source: ChangeLogEntry["source"]; client?: string; at: number }
+  | { kind: "undo"; id: string; change: string; source: ChangeLogEntry["source"]; client?: string; at: number };
+
+/**
+ * The edits a log of changes and undos leaves, made again in order from the seeded
+ * values: each change through `applyChange`, each undo through `revertChange` at the
+ * point it was made, so the result is the one the page saw. A store keeps only the
+ * log (ids, never values), and the page and the server both rebuild from it. Also
+ * returns the log as the chat reads it, and the ids each change still holds, for an
+ * undo's readout.
+ */
+export function replayChanges(events: ChangeEvent[], valuesOf: (id: string) => Values | undefined): { edits: OrderEdits; log: ChangeLogEntry[]; applied: Map<string, AppliedChange> } {
+  let edits: OrderEdits = {};
+  const applied = new Map<string, AppliedChange>();
+  const actions = new Map<string, OrderActionId>();
+  const log: ChangeLogEntry[] = [];
+  for (const event of events) {
+    if (event.kind === "change") {
+      const change = applyChange({ action: event.action, ids: event.ids, skipped: {} }, valuesOf, edits);
+      edits = change.edits;
+      applied.set(event.id, change);
+      actions.set(event.id, event.action);
+      log.push({ id: event.id, action: event.action, count: event.ids.length, source: event.source, ...(event.client ? { client: event.client } : {}) });
+    } else {
+      const change = applied.get(event.change);
+      const action = actions.get(event.change);
+      if (!change || !action) continue;
+      edits = revertChange(edits, change).edits;
+      applied.delete(event.change);
+      log.push({ id: event.change, action, count: Object.keys(change.written).length, source: event.source, ...(event.client ? { client: event.client } : {}), undone: true });
+    }
+  }
+  return { edits, log, applied };
 }
 
 /** "this order" or "these 23 orders", for a confirmation in the reader's words. */
@@ -178,9 +257,13 @@ export function undoReadoutFor(before: Values[], after: Values[]): ActionReadout
 
 /** One entry in the visit's change log, which every chat request carries so the assistant knows what has already been done. */
 export interface ChangeLogEntry {
+  /** The change's id, where it has one: the page gives each change one, and its undo names it. */
+  id?: string;
   action: OrderActionId;
   count: number;
-  /** Where it was made: the selection bar, or a card the chat proposed. */
-  source: "bar" | "chat";
+  /** Where it was made: the selection bar, a card the chat proposed, or an agent over MCP. */
+  source: "bar" | "chat" | "mcp";
+  /** The MCP client that made it, as it named itself ("Claude"), for a change from an agent. */
+  client?: string;
   undone?: boolean;
 }

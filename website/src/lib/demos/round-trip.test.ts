@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+
+import { ledgerRows } from "@/data/order-ledger";
+import { ORDER_ACTION_IDS, ORDER_ACTIONS, type OrderActionId } from "@/lib/order-actions";
+import { demoApply, demoPreview, demoQuery, demoStart, demoUndo } from "./mcp";
+import { pageChange, storeEdits } from "./rift";
+import { readStore } from "./store";
+
+/*
+ * Every action in the demo's catalogue, through the MCP tools' own functions
+ * (lib/demos/mcp.ts), against the in-memory store a server without Redis uses
+ * outside production: preview changes nothing, apply makes exactly the change the
+ * preview described, undo puts it back, a spent or stale plan is refused. A new
+ * action added to ORDER_ACTIONS is covered here the day it lands.
+ */
+
+type Result = { content: { text: string }[]; isError?: boolean };
+const read = (result: Result) => ({ error: Boolean(result.isError), body: JSON.parse(result.content[0].text) });
+
+async function openStore() {
+  const { body } = read(await demoStart({ demo: "rift" }));
+  return body.store as string;
+}
+
+/* Three orders each action applies to, read from the seeded ledger. */
+function targets(action: OrderActionId) {
+  return ledgerRows()
+    .filter((row) => ORDER_ACTIONS[action].skip(row.values) === null)
+    .slice(0, 3)
+    .map((row) => row.id);
+}
+
+describe("demo round trip", () => {
+  for (const action of ORDER_ACTION_IDS) {
+    it(`${action}: preview changes nothing, apply makes it, undo puts it back`, async () => {
+      const store = await openStore();
+      const ids = targets(action);
+      expect(ids).toHaveLength(3);
+
+      const preview = read(await demoPreview({ store, action, order_ids: ids }));
+      expect(preview.error).toBe(false);
+      expect(preview.body.applies_to).toBe(3);
+      expect(storeEdits(await readStore(store)).edits).toEqual({});
+
+      const applied = read(await demoApply({ store, plan_id: preview.body.plan_id, agent_name: "Test agent" }));
+      expect(applied.error).toBe(false);
+      expect(applied.body.did.title).toBe(preview.body.will.title);
+      const after = storeEdits(await readStore(store));
+      for (const id of ids) {
+        const values = { ...ledgerRows().find((row) => row.id === id)!.values, ...after.edits[id] };
+        // Applied once, the action now has nothing left to do to these orders.
+        expect(ORDER_ACTIONS[action].skip(values)).not.toBeNull();
+      }
+      expect(after.log.at(-1)).toMatchObject({ action, count: 3, source: "mcp", client: "Test agent" });
+
+      const again = read(await demoApply({ store, plan_id: preview.body.plan_id }));
+      expect(again.error).toBe(true);
+
+      const undone = read(await demoUndo({ store }));
+      expect(undone.error).toBe(false);
+      expect(storeEdits(await readStore(store)).edits).toEqual({});
+    });
+  }
+
+  it("refuses a plan whose orders changed after the preview", async () => {
+    const store = await openStore();
+    const ids = targets("cancel");
+    const preview = read(await demoPreview({ store, action: "cancel", order_ids: ids }));
+    // The page fulfils one of them before the agent applies its plan.
+    await pageChange(store, { id: "page-change-0001", action: "fulfil", ids: [ids[0]], source: "bar" });
+    const applied = read(await demoApply({ store, plan_id: preview.body.plan_id }));
+    expect(applied.error).toBe(true);
+    expect(applied.body.error).toMatch(/changed since the preview/);
+  });
+
+  it("reads through the store's changes", async () => {
+    const store = await openStore();
+    const ids = targets("fulfil");
+    const filters = [{ column: "orderId", operator: "isAnyOf", value: ids }];
+    const before = read(await demoQuery({ store, filters, group_by: "status" } as never));
+    const preview = read(await demoPreview({ store, action: "fulfil", order_ids: ids }));
+    await demoApply({ store, plan_id: preview.body.plan_id });
+    const after = read(await demoQuery({ store, filters, group_by: "status" } as never));
+    expect(before.body.results.find((group: { group: string }) => group.group === "Shipped")).toBeUndefined();
+    expect(after.body.results.find((group: { group: string }) => group.group === "Shipped")?.orders).toBe(3);
+  });
+});

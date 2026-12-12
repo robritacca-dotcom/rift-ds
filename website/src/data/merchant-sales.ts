@@ -198,3 +198,28 @@ export const MERCHANT_OPENING_FILTER = { id: "placedOn-1", column: "placedOn", o
 
 /** The sort the table opens with. */
 export const MERCHANT_OPENING_SORT = { key: "placedOn", direction: "desc" } as const;
+
+/* The assistant's welcome chips: a few drawn at random from here on each new chat. */
+export const MERCHANT_CHAT_STARTERS = [
+  { id: "best", label: "What sold best in Oct?" },
+  { id: "late", label: "Which carrier runs latest?" },
+  { id: "overdue", label: "How much is overdue?" },
+  { id: "largest", label: "Who placed the largest order?" },
+  { id: "customer", label: "Who orders the most?" },
+  { id: "margin", label: "What is the margin this month?" },
+  { id: "cancelled", label: "How many were cancelled?" },
+  { id: "region", label: "Which region earns the most?" },
+  { id: "channel", label: "Which channel sells the most?" },
+  { id: "rep", label: "Which rep leads on revenue?" },
+  { id: "product-margin", label: "Which product has top margin?" },
+  { id: "september", label: "How does Oct compare to Sep?" },
+  { id: "year", label: "Which channel grew the most?" },
+  { id: "sort", label: "Sort by revenue, largest first" },
+  { id: "show-overdue", label: "Show only overdue orders" },
+  { id: "group", label: "Group the table by carrier" },
+  { id: "large", label: "Show orders over $50,000" },
+  { id: "show-late", label: "Show late orders, worst first" },
+  { id: "delayed", label: "Show the delayed orders" },
+  { id: "meridian", label: "Show Meridian's late orders" },
+  { id: "hide", label: "Hide the margin column" },
+];

@@ -102,6 +102,8 @@ export function useAppearanceRailSection({ scope = "templates" }: { scope?: Temp
 
   return {
     category: "Appearance",
+    /* Controls, not pages: at the rail's foot, apart from the pages. */
+    placement: "end",
     items: [
       {
         key: "appearance-theme",

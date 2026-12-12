@@ -76,67 +76,6 @@
 
 /* --------------------------------------------------------------- KPIs */
 
-.kpiGrid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--gap-500);
-}
-
-.kpi {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--gap-300);
-  min-width: 0;
-  padding: var(--padding-500);
-  background-color: var(--color-bg-container-primary);
-  border: var(--border-025) solid color-mix(in srgb, var(--color-bg-container-border) 60%, transparent);
-  border-radius: var(--radius-600);
-}
-
-/* The band reflows with its column, not the window: a docked chat or an
-   expanded rail narrows the column without the viewport changing, and four
-   cards clipped their values. 1020px is the step where four of the widest
-   card fit. */
-@container template-content (max-width: 1020px) {
-  .content .kpiGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* -------------------------------------------------------------- charts */
-
-/* The two charts take the KPI card's surface, one panel each. */
-.panel {
-  composes: kpi;
-  align-items: stretch;
-  gap: var(--gap-300);
-}
-
-.chartsGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--gap-500);
-}
-
-/* Each series' total under its chart, in equal tiles that wrap to another
-   row before a label would be cut: 120px holds the longest label and its
-   swatch. */
-.legendRow {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
-  gap: var(--gap-200);
-  margin-top: auto;
-}
-
-/* The charts stack once the column is too narrow for two of them side by
-   side, by the column's room rather than the window's, as the band does. */
-@container template-content (max-width: 900px) {
-  .content .chartsGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 /* -------------------------------------------------------- table section */
 
 /* The table sits directly on the page — the DataTable brings its own
@@ -169,15 +108,6 @@
     padding: var(--padding-400) var(--padding-400) var(--padding-1000);
   }
 
-  .kpiGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--gap-300);
-  }
-
-  /* The charts take the band's tighter gap at the same width. */
-  .chartsGrid {
-    gap: var(--gap-300);
-  }
 }
 
 /* A table change in the chat's thread: what it did, and the way back. Drawn

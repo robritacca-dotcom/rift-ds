@@ -1,0 +1,80 @@
+{
+  "demos": [
+    {
+      "id": "rift",
+      "label": "Rift demo",
+      "codePrefix": "RIFT",
+      "pitch": "A small business's sales dashboard over a ledger of fictional orders, which you can change from the page, its own chat, or an agent such as Claude over MCP.",
+      "pages": [
+        {
+          "id": "home",
+          "path": "/demo",
+          "title": "Home",
+          "icon": "home",
+          "description": "Every section's headline figures in one place."
+        },
+        {
+          "id": "sales",
+          "path": "/demo/sales",
+          "title": "Sales",
+          "icon": "monitoring",
+          "description": "The month's sales against the last, and the year by channel.",
+          "children": [
+            {
+              "id": "orders",
+              "path": "/demo/sales/orders",
+              "title": "Orders",
+              "icon": "receipt_long",
+              "description": "Every order, to filter, ask about, fulfil, cancel or refund."
+            }
+          ],
+          "kind": "data"
+        },
+        {
+          "id": "how-it-works",
+          "path": "/demo/how-it-works",
+          "title": "How it works",
+          "icon": "school",
+          "kind": "guide",
+          "description": "How the demo works, and the system it is built with.",
+          "children": [
+            {
+              "id": "connect",
+              "path": "/demo/how-it-works/connect",
+              "title": "Connect an agent",
+              "icon": "add_link",
+              "description": "Set up Claude or another agent, hand it this demo, and what to try."
+            },
+            {
+              "id": "behind-the-scenes",
+              "path": "/demo/how-it-works/behind-the-scenes",
+              "title": "Behind the scenes",
+              "icon": "account_tree",
+              "description": "What happens between an agent's request and the change on the page."
+            },
+            {
+              "id": "design-system",
+              "path": "/demo/how-it-works/design-system",
+              "title": "The design system",
+              "icon": "palette",
+              "description": "The tokens, themes, shell and components every page here is drawn with."
+            },
+            {
+              "id": "ai-layer",
+              "path": "/demo/how-it-works/ai-layer",
+              "title": "The AI layer",
+              "icon": "auto_awesome",
+              "description": "The assistant, the actions it shares with the page, and how agents reach it."
+            }
+          ]
+        }
+      ],
+      "starters": [
+        "Which orders have been Picking the longest? Mark the oldest five fulfilled.",
+        "How much is overdue this month, and who owes the most?",
+        "Show only Meridian's late orders, then refund the paid ones."
+      ],
+      "listed": true
+    }
+  ]
+}

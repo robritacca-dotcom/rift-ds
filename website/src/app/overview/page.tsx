@@ -242,12 +242,15 @@ export default function AboutDsPage() {
                 conversations are kept 30 days, tied to no name.
               </li>
               <li>
-                <code>/api/mcp</code> serves agents six tools with no key, no
-                account, and no model behind them: the component list,
+                <code>/api/mcp</code> serves agents 14 tools in two groups,
+                with no key, no account, and no model behind them. The docs
+                tools give the component list,
                 prop APIs, tokens resolved per theme, the setup guide, a
                 search of the docs, and a check of an agent&apos;s code
                 against the system&apos;s rules. Component and token answers cite the
-                published file, and every search result its page.
+                published file, and every search result its page. The demo tools
+                act on the Rift demo: an agent reads and changes its fictional
+                orders while a person watches the page.
               </li>
             </ul>
             <ArchitectureMap

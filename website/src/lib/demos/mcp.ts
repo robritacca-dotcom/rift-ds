@@ -1,0 +1,180 @@
+/**
+ * The demo tools' implementations, for the `demo_*` registrations in
+ * app/api/mcp/route.ts. That route's docs tools read published data only; these
+ * act on a demo store, under the demo group's own rule: they read only the
+ * seeded, fictional demo data, write only to a store that expires, store ids and
+ * action names but never free text, call no model, and run behind the demo
+ * guardrails (lib/demos/guardrails.ts) rather than unmetered.
+ *
+ * The request is held for the length of a call (`withMcpRequest`), so the
+ * guardrails can key on the caller, and a link to the page is built on the host
+ * the agent connected to.
+ */
+
+import { AsyncLocalStorage } from "node:async_hooks";
+import { DEMOS, DEMO_COUNT, allDemoPages, demoById, demoByPrefix } from "@/data/demos";
+import { LEDGER_TODAY, ROW_COUNT } from "@/data/order-ledger";
+import { ORDER_ACTIONS, ORDER_ACTION_IDS, type OrderActionId } from "@/lib/order-actions";
+import { ledgerColumnsForAgents, matchingRows, queryData, viewProblems, withLedgerEdits, type QueryInput } from "@/lib/order-ledger-tools";
+import type { LedgerViewChange } from "@/lib/order-ledger-view";
+import { MERCHANT_SHOWN_COLUMNS } from "@/data/merchant-sales";
+import { checkDemoCall, type DemoCallKind } from "./guardrails";
+import { applyPlan, describeStore, previewAction, requestView, undoLatest, type Targets } from "./rift";
+import { DemoStoreError, codePrefix, createStore, normaliseCode, readStore } from "./store";
+
+const mcpRequest = new AsyncLocalStorage<Request>();
+
+/** Runs an MCP request with the request in reach of the demo tools. */
+export const withMcpRequest = (request: Request, run: () => Promise<Response>) => mcpRequest.run(request, run);
+
+type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
+const reply = (value: unknown): ToolResult => ({ content: [{ type: "text", text: JSON.stringify(value) }] });
+const refusal = (message: string): ToolResult => ({ content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true });
+
+const MAX_ROWS = 25;
+
+/** The page's address on the host the agent reached. */
+function originOf() {
+  const request = mcpRequest.getStore();
+  if (!request) return "";
+  const url = new URL(request.url);
+  const host = request.headers.get("x-forwarded-host") ?? url.host;
+  const proto = request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
+  return `${proto}://${host}`;
+}
+
+/** An agent's name as it gave it, for the page's toast: letters, digits and a few marks only. */
+const agentName = (value: unknown) => (typeof value === "string" ? value.replace(/[^\w .-]/g, "").trim().slice(0, 40) : "") || undefined;
+
+/** Every demo call: the guardrails first, then the work, with a refusal in words an agent can pass on. */
+async function guarded(kind: DemoCallKind, code: string | undefined, work: () => Promise<unknown>): Promise<ToolResult> {
+  const request = mcpRequest.getStore();
+  if (request) {
+    const gate = await checkDemoCall(request, { kind, code });
+    if (gate) return refusal(gate.notice);
+  }
+  try {
+    return reply(await work());
+  } catch (error) {
+    if (error instanceof DemoStoreError) return refusal(error.message);
+    console.error("[demos] tool failed:", error);
+    return refusal("The demo store could not answer just now. Try again.");
+  }
+}
+
+/** A store code an agent passed, for a demo that exists. */
+function codeOf(value: string) {
+  const code = normaliseCode(value);
+  if (!code || !demoByPrefix(codePrefix(code))) throw new DemoStoreError(`${value} is not a demo store code. Codes look like RIFT-KX7Q2A; demo_start opens one.`);
+  return code;
+}
+
+const pageLink = (path: string, code: string) => `${originOf()}${path}?store=${code}`;
+
+/* ------------------------------------------------------------ the tools */
+
+export const demoList = () =>
+  guarded("poll", undefined, async () => ({
+    demos: DEMOS.filter((demo) => demo.listed).map((demo) => ({ id: demo.id, label: demo.label, pitch: demo.pitch, pages: allDemoPages(demo).map((page) => ({ title: page.title, url: `${originOf()}${page.path}` })) })),
+    count: DEMO_COUNT,
+    next: "demo_start opens a store for a demo (or joins one by its code, which the person sees on the page's Connect panel).",
+  }));
+
+export const demoStart = (input: { demo?: string; code?: string }) =>
+  guarded(input.code ? "poll" : "open", input.code ? normaliseCode(input.code) ?? undefined : undefined, async () => {
+    if (input.code) {
+      const code = codeOf(input.code);
+      const record = await readStore(code);
+      const demo = demoById(record.demo)!;
+      return { store: code, demo: demo.label, joined: true, page: pageLink(demo.pages[0].path, code), next: "Joined. The person's page shows every change you make. demo_overview says what is on it." };
+    }
+    const demo = demoById(input.demo ?? "rift");
+    if (!demo) throw new DemoStoreError(`No demo ${input.demo}. demo_list names them.`);
+    const record = await createStore(demo.id, demo.codePrefix);
+    return {
+      store: record.code,
+      demo: demo.label,
+      page: pageLink(demo.pages[0].path, record.code),
+      next: "Give the person the page link to open: it shows the demo with this store, live. Then demo_overview.",
+    };
+  });
+
+export const demoOverview = (input: { store: string }) =>
+  guarded("agent", input.store, async () => {
+    const code = codeOf(input.store);
+    const { record, log, edits } = await describeStore(code);
+    const demo = demoById(record.demo)!;
+    return {
+      store: code,
+      demo: demo.label,
+      today: LEDGER_TODAY,
+      pages: allDemoPages(demo).map((page) => ({ id: page.id, title: page.title, about: page.description, url: pageLink(page.path, code) })),
+      entity: { name: "orders", count: ROW_COUNT, columns: ledgerColumnsForAgents(), shown_on_page: MERCHANT_SHOWN_COLUMNS, filtering: "Each filter names a column, one of that column's operators, and a value: a choice column (such as status) takes isAnyOf or isNoneOf with a list of its choices; dates are YYYY-MM-DD." },
+      actions: ORDER_ACTION_IDS.map((id) => ({ id, label: ORDER_ACTIONS[id].label, description: ORDER_ACTIONS[id].description, destructive: Boolean(ORDER_ACTIONS[id].destructive) })),
+      page: record.page
+        ? { open_on: record.page.path, selected_orders: record.page.selected, table_filters: record.page.filters, table_search: record.page.search, matching_orders: record.page.matching, reported_seconds_ago: Math.round((Date.now() - record.page.at) / 1000) }
+        : "The page has not reported yet: it may not be open.",
+      orders_changed: Object.keys(edits).length,
+      recent_changes: log.slice(-10).map((entry) => ({ change: `${entry.count} ${entry.count === 1 ? "order" : "orders"} ${ORDER_ACTIONS[entry.action].done}`, by: entry.source === "mcp" ? (entry.client ?? "an agent") : entry.source === "chat" ? "the page's chat" : "the person", undone: Boolean(entry.undone) })),
+      how: "Read with demo_query. Change orders in two steps: demo_preview (changes nothing; show the person what it will do), then demo_apply once they agree. demo_undo reverses the latest change. demo_show changes the page's table view.",
+    };
+  });
+
+type QueryArgs = { store: string; filters?: QueryInput["filters"]; search?: string; group_by?: string; metric?: string; metric_column?: string; order?: "asc" | "desc"; limit?: number; list_orders?: boolean; sort_by?: string };
+
+export const demoQuery = (input: QueryArgs) =>
+  guarded("agent", input.store, async () => {
+    const { edits } = await describeStore(codeOf(input.store));
+    return withLedgerEdits(edits, () => {
+      if (input.list_orders) {
+        const rows = matchingRows(input.filters ?? [], input.search ?? "");
+        const key = input.sort_by ?? "placedOn";
+        const sign = input.order === "asc" ? 1 : -1;
+        const sorted = [...rows].sort((a, b) => {
+          const [x, y] = [a.values[key], b.values[key]];
+          return (typeof x === "number" && typeof y === "number" ? x - y : String(x ?? "").localeCompare(String(y ?? ""))) * sign;
+        });
+        return { matching_orders: rows.length, orders: sorted.slice(0, Math.min(input.limit ?? 10, MAX_ROWS)).map((row) => Object.fromEntries(MERCHANT_SHOWN_COLUMNS.map((column) => [column, row.values[column]]))) };
+      }
+      const result = queryData({
+        filters: input.filters ?? [],
+        search: input.search ?? null,
+        group_by: input.group_by ?? null,
+        metric: input.metric ?? "count",
+        metric_column: input.metric_column ?? null,
+        order: input.order ?? "desc",
+        limit: input.limit ?? 10,
+      });
+      if ("error" in result) throw new DemoStoreError(String(result.error));
+      return result;
+    });
+  });
+
+export const demoShow = (input: { store: string; filters?: LedgerViewChange["filters"]; search?: string; sorts?: LedgerViewChange["sorts"]; grouping?: string[]; agent_name?: string }) =>
+  guarded("agent", input.store, async () => {
+    const code = codeOf(input.store);
+    const view: LedgerViewChange = {
+      search: input.search ?? null,
+      filters: input.filters ?? null,
+      sorts: input.sorts ?? null,
+      visibleColumns: null,
+      pinnedColumns: null,
+      grouping: input.grouping ?? null,
+      density: null,
+    };
+    const problems = viewProblems(view);
+    if (problems.length) throw new DemoStoreError(problems.join(" "));
+    return requestView(code, view, agentName(input.agent_name));
+  });
+
+export const demoPreview = (input: { store: string; action: string } & Targets) =>
+  guarded("agent", input.store, async () => {
+    if (!ORDER_ACTION_IDS.includes(input.action as OrderActionId)) throw new DemoStoreError(`No action ${input.action}. The actions are ${ORDER_ACTION_IDS.join(", ")}.`);
+    return previewAction(codeOf(input.store), input.action as OrderActionId, { order_ids: input.order_ids, filters: input.filters, search: input.search, selected: input.selected });
+  });
+
+export const demoApply = (input: { store: string; plan_id: string; agent_name?: string }) =>
+  guarded("agent", input.store, async () => applyPlan(codeOf(input.store), input.plan_id, agentName(input.agent_name)));
+
+export const demoUndo = (input: { store: string; agent_name?: string }) =>
+  guarded("agent", input.store, async () => undoLatest(codeOf(input.store), agentName(input.agent_name)));

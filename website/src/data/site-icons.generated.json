@@ -1,7 +1,7 @@
 {
   "$comment": "The icons in the website's cut of the icon font, and the fingerprints of what it was cut from. Written by scripts/generate-site-icons.mjs; never edited by hand.",
-  "from": "b844240a89af52df1ec28c1256358053f7ac1bb7f4041b074fe090dd5f98ed21",
-  "font": "02fe12f5b9995dd40fb8159204c59883064658a696a2f27946113734f054fbcd",
+  "from": "8d73f5466c528e44c95451b46f90d37fb9a1ecae3cf1684a2b0bd0bc4f5139a1",
+  "font": "fc5d9ea83ff1aa0a839751aab1d02c19a96a16a0cd189cc1cfdcd2081f46e82d",
   "icons": [
     "ac_unit",
     "access_time",
@@ -559,6 +559,7 @@
     "plumbing",
     "point_of_sale",
     "policy",
+    "poll",
     "pool",
     "preview",
     "price_check",
@@ -606,6 +607,7 @@
     "restart_alt",
     "restaurant",
     "restore_from_trash",
+    "resume",
     "reviews",
     "right_panel_close",
     "right_panel_open",
@@ -774,6 +776,7 @@
     "trending_flat",
     "trending_up",
     "trip",
+    "try",
     "tsv",
     "tune",
     "unarchive",

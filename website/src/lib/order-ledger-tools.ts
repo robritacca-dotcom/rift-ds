@@ -90,6 +90,17 @@ export const VIEW_SCHEMA = {
   },
 };
 
+/** The ledger's columns as data, for an agent over MCP (lib/demos/mcp.ts): the same keys, types, operators and choices the system prompts list below. */
+export const ledgerColumnsForAgents = () =>
+  COLUMNS.map((col) => ({
+    key: col.key,
+    header: col.header,
+    type: col.type ?? "text",
+    operators: operatorsFor(col),
+    ...(col.options ? { choices: col.options.map((option) => option.value) } : {}),
+    ...(col.groupable ? { groupable: true } : {}),
+  }));
+
 /** The ledger's columns as the system prompts list them. */
 export const LEDGER_COLUMNS_TEXT = `Columns (key | header | type | filter operators | choices):
 ${COLUMNS.map((col) =>

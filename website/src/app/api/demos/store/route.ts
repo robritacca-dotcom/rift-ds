@@ -1,0 +1,95 @@
+/**
+ * /api/demos/store: the demo page's half of a demo store (lib/demos/store.ts).
+ *
+ * GET ?code=…&since=N answers the poll: the version alone while it is still N,
+ * and the change log, the page's last report and any view an agent asked for once
+ * it has moved. POST does one thing per call, named by `op`:
+ * - `open`: a new store for the demo, seeded with the changes the page already made
+ * - `change` / `undo`: a change made, or undone, on the page
+ * - `page`: what the page shows now (path, ticked orders, filters)
+ * - `shown`: the page applied an agent's view request
+ * - `reset`: start the store over
+ *
+ * Calls no model and stores no words: ids, action names and numbers only. The
+ * guardrails (lib/demos/guardrails.ts) run before every call, and a paused or
+ * switched-off demo answers 503 with a notice, so the page carries on by itself.
+ */
+
+import { DEMOS, demoById, demoByPrefix } from "@/data/demos";
+import { checkDemoCall } from "@/lib/demos/guardrails";
+import { pageChange, pageReport, pageShown, pageUndo, resetStore, sanitiseEvents, storeEdits } from "@/lib/demos/rift";
+import { DemoStoreError, codePrefix, createStore, normaliseCode, readStore, readVersion } from "@/lib/demos/store";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const MAX_BODY_CHARS = 400_000;
+
+const json = (status: number, body: Record<string, unknown>) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+const failure = (error: unknown) => {
+  if (error instanceof DemoStoreError) return json(error.status, { error: error.message });
+  console.error("[demos] store call failed:", error);
+  return json(500, { error: "Something went wrong with the demo store. The page still works on its own." });
+};
+
+/** A code from the request, for a demo that exists. */
+function codeOf(value: unknown) {
+  const code = normaliseCode(value);
+  if (!code || !demoByPrefix(codePrefix(code))) throw new DemoStoreError("That is not a demo store code.", 404);
+  return code;
+}
+
+export async function GET(request: Request): Promise<Response> {
+  try {
+    const url = new URL(request.url);
+    const code = codeOf(url.searchParams.get("code"));
+    const gate = await checkDemoCall(request, { kind: "poll", code });
+    if (gate) return json(gate.status, { error: gate.notice, paused: gate.paused });
+    const since = Number(url.searchParams.get("since") ?? -1);
+    const version = await readVersion(code);
+    if (version === null) return json(404, { error: `No demo store ${code} is open. It may have expired after a day without changes.` });
+    if (version === since) return json(200, { version });
+    const record = await readStore(code);
+    const { log } = storeEdits(record);
+    return json(200, { version: record.version, events: record.events, log, page: record.page, show: record.show });
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const text = await request.text();
+    if (text.length > MAX_BODY_CHARS) return json(413, { error: "That request is too large." });
+    const body = JSON.parse(text) as Record<string, unknown>;
+    const op = body.op;
+
+    if (op === "open") {
+      const demo = demoById(String(body.demo));
+      if (!demo || !DEMOS.includes(demo)) return json(404, { error: "No such demo." });
+      const gate = await checkDemoCall(request, { kind: "open" });
+      if (gate) return json(gate.status, { error: gate.notice, paused: gate.paused });
+      const record = await createStore(demo.id, demo.codePrefix, sanitiseEvents(body.events));
+      return json(200, { code: record.code, version: record.version });
+    }
+
+    const code = codeOf(body.code);
+    const gate = await checkDemoCall(request, { kind: op === "page" || op === "shown" ? "report" : "write", code });
+    if (gate) return json(gate.status, { error: gate.notice, paused: gate.paused });
+
+    if (op === "change") await pageChange(code, { id: body.id, action: body.action, ids: body.ids, source: body.source });
+    else if (op === "undo") await pageUndo(code, { id: body.id, source: body.source });
+    else if (op === "page") await pageReport(code, (body.page ?? {}) as Record<string, unknown>);
+    else if (op === "shown") await pageShown(code, body.id);
+    else if (op === "reset") await resetStore(code);
+    else return json(400, { error: "Unknown operation." });
+
+    const record = await readStore(code);
+    const { log } = storeEdits(record);
+    return json(200, { version: record.version, events: record.events, log, page: record.page, show: record.show });
+  } catch (error) {
+    if (error instanceof SyntaxError) return json(400, { error: "That request is not JSON." });
+    return failure(error);
+  }
+}

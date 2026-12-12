@@ -10,7 +10,8 @@
  * Register: state what the tool returns, never promote (content-design.md).
  * A prompt is one question the tool can answer on its own; the tools are
  * deterministic reads, so a prompt must never imply the server can install,
- * write, or change anything.
+ * write, or change anything. The demo group is the exception: its tools act on
+ * a demo store of fictional data, so its prompts may ask for a change.
  */
 export interface McpTool {
   /** The name the route registers, exactly. */
@@ -19,6 +20,8 @@ export interface McpTool {
   blurb: string;
   /** One question a visitor can put to their connected agent. */
   prompt: string;
+  /** Which group it belongs to: the docs (published data, read only) or the demos (a live demo store, under lib/demos/mcp.ts's rule). Docs when omitted. */
+  group?: "docs" | "demo";
 }
 
 export const MCP_TOOLS: McpTool[] = [
@@ -51,5 +54,53 @@ export const MCP_TOOLS: McpTool[] = [
     name: "get_setup",
     blurb: "the setup guide, the same text as AGENTS.md: install, theme and the rules for building with the library",
     prompt: "How do I install the library and set up dark mode?",
+  },
+  {
+    name: "demo_list",
+    group: "demo",
+    blurb: "the live demos an agent can act on, each a small app over fictional data that a person watches change",
+    prompt: "What demos can you open on the Rift site?",
+  },
+  {
+    name: "demo_start",
+    group: "demo",
+    blurb: "opens a store for a demo and returns the page link to watch it, or joins the person's page by its code",
+    prompt: "Open Rift demo store RIFT-KX7Q2A",
+  },
+  {
+    name: "demo_overview",
+    group: "demo",
+    blurb: "what a demo store holds and what the page shows now: columns, actions, ticked orders and recent changes",
+    prompt: "What can you change on my demo page?",
+  },
+  {
+    name: "demo_query",
+    group: "demo",
+    blurb: "figures or the orders themselves from a demo store, with every change made so far",
+    prompt: "How much is overdue in the demo, and who owes the most?",
+  },
+  {
+    name: "demo_show",
+    group: "demo",
+    blurb: "changes the open page's table filters, search, sort or grouping, without changing data",
+    prompt: "Show me only the delayed orders on the page",
+  },
+  {
+    name: "demo_preview",
+    group: "demo",
+    blurb: "what an action would do to some orders, with a readout, changing nothing until applied",
+    prompt: "What would marking the ticked orders fulfilled do?",
+  },
+  {
+    name: "demo_apply",
+    group: "demo",
+    blurb: "makes a previewed change once the person agrees; it shows on their page at once",
+    prompt: "Yes, go ahead and mark them fulfilled",
+  },
+  {
+    name: "demo_undo",
+    group: "demo",
+    blurb: "reverses the latest change in a demo store, whoever made it",
+    prompt: "Undo that last change",
   },
 ];

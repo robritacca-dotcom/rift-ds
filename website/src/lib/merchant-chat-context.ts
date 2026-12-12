@@ -138,7 +138,8 @@ function sanitiseChanges(value: unknown) {
   return value.slice(-10).flatMap((entry) => {
     const { action, count, source, undone } = (entry ?? {}) as Record<string, unknown>;
     if (!ORDER_ACTION_IDS.includes(action as OrderActionId) || typeof count !== "number" || count < 0 || count > ROW_COUNT) return [];
-    return [{ action, count: Math.floor(count), source: source === "chat" ? "chat" : "bar", undone: undone === true }];
+    const client = source === "mcp" && typeof (entry as Record<string, unknown>).client === "string" ? String((entry as Record<string, unknown>).client).replace(/[^\w .-]/g, "").slice(0, 40) : undefined;
+    return [{ action, count: Math.floor(count), source: source === "chat" || source === "mcp" ? source : "bar", ...(client ? { client } : {}), undone: undone === true }];
   });
 }
 

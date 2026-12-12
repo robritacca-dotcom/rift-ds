@@ -18,7 +18,8 @@ import { FigmaIcon } from "@/components/BrandIcons/BrandIcons";
 import { OpenChatLink } from "./OpenChatLink";
 import { componentMetadata } from "rift-ds/components/registry";
 import { chatWidget } from "rift-ds/chat";
-import { MCP_CLIENTS } from "@/lib/mcp-clients";
+import { MCP_APP_CLIENTS, MCP_CLIENTS } from "@/lib/mcp-clients";
+import { List, ListItem } from "rift-ds/components/List/List";
 import { MCP_TOOLS } from "@/lib/mcp-tools";
 import { SITE_URL } from "@/lib/structuredData";
 import { SHOW_FIGMA_LINKS } from "@/config/social";
@@ -507,6 +508,16 @@ export default function GetStartedPage() {
                             filename={client.filename ?? client.label}
                             showCopy
                           />
+                        ))}
+                        {MCP_APP_CLIENTS.map((client) => (
+                          <div key={client.id}>
+                            <p className={styles.sectionNote}>In {client.label}:</p>
+                            <List variant="ordered">
+                              {client.steps.map((step) => (
+                                <ListItem key={step}>{step}</ListItem>
+                              ))}
+                            </List>
+                          </div>
                         ))}
                       </div>
                     ),

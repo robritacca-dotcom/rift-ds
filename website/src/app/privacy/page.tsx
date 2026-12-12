@@ -90,6 +90,33 @@ export default function PrivacyPage() {
         </div>
 
         <div className={`${styles.section} animate-in animate-delay-3`}>
+          <h2 className={styles.sectionTitle}>The Rift demo</h2>
+          <p className={styles.body}>
+            The Rift demo&apos;s orders are fictional. Until you connect an
+            agent, the changes you make to them live in your browser tab and
+            nowhere else, and its assistant works as the merchant sales
+            template&apos;s does: your messages go to Anthropic and are not
+            stored.
+          </p>
+          <p className={styles.body}>
+            Connecting an agent opens a store for your page on this site, named
+            by a short code, so the page, its assistant and your agent can
+            change the same orders. The store keeps the list of changes (which
+            orders, which action, when, and whether it came from the page, the
+            assistant or an agent, by the name the agent gives), what your page
+            shows (which page, the orders you have ticked, how the table is
+            filtered and searched), and the previews an agent is waiting to
+            apply. It never keeps anything you type. The code is the only key
+            to it, so anyone you give it to can see and change that store&apos;s
+            fictional orders. A store is deleted a day after its last change.
+            To keep the demo up for everyone, each request is counted against a
+            limit using the same scrambled stand-in for your network address
+            the chat uses, and those counts are kept for a day at most. What
+            you say to your agent stays with your agent and its provider.
+          </p>
+        </div>
+
+        <div className={`${styles.section} animate-in animate-delay-3`}>
           <h2 className={styles.sectionTitle}>Registry downloads</h2>
           <p className={styles.body}>
             When a tool fetches a component from the shadcn registry, the

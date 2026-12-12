@@ -264,7 +264,7 @@ const RENDERERS = {
   "action-readout": (data: unknown) => <ReadoutBlock readout={data as ActionReadout} />,
 };
 
-function ChatWithToasts({ bridge, children }: { bridge: BridgeRef; children: React.ReactNode }) {
+function ChatWithToasts({ bridge, storeCode, children }: { bridge: BridgeRef; storeCode?: () => string | null; children: React.ReactNode }) {
   const { getFocus } = useChatFocus();
   const { getEdits, getLog, takeConfirmation, takeUndo } = useOrderEdits();
   const { toast, dismiss } = useToast();
@@ -289,7 +289,7 @@ function ChatWithToasts({ bridge, children }: { bridge: BridgeRef; children: Rea
     const inner = createFetchTransport("/api/merchant-chat", {
       getContext: () => {
         const view = bridge.current?.view;
-        return view ? JSON.stringify({ ...view, columnWidths: undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo() }) : null;
+        return view ? JSON.stringify({ ...view, columnWidths: undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined }) : null;
       },
     });
     return async function* merchantTransport(messages, signal) {
@@ -339,7 +339,7 @@ function ChatWithToasts({ bridge, children }: { bridge: BridgeRef; children: Rea
         }
       }
     };
-  }, [bridge, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo]);
+  }, [bridge, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode]);
 
   const changes = React.useMemo(
     () => ({
@@ -379,51 +379,70 @@ function ChatWithToasts({ bridge, children }: { bridge: BridgeRef; children: Rea
   );
 }
 
-export function MerchantChatProvider({ bridge, children }: { bridge: BridgeRef; children: React.ReactNode }) {
+/**
+ * `storeCode`, on the Rift demo, reads the code of the demo store the page is
+ * paired with (lib/demos/client.tsx); each request carries it, and the route reads
+ * the orders' changes from that store. The template has none.
+ */
+export function MerchantChatProvider({ bridge, storeCode, children }: { bridge: BridgeRef; storeCode?: () => string | null; children: React.ReactNode }) {
   return (
     <ChatFocusProvider bridge={bridge}>
       <ToastProvider position="bottom-right">
-        <ChatWithToasts bridge={bridge}>{children}</ChatWithToasts>
+        <ChatWithToasts bridge={bridge} storeCode={storeCode}>{children}</ChatWithToasts>
       </ToastProvider>
     </ChatFocusProvider>
   );
 }
 
-/** The widget, set as the launcher sets it, for TemplateAssistant to seat. */
-export function MerchantChatWidget({ starters }: { starters: Starter[] }) {
-  const { view, starterSeed, open, turns } = useChatWidget();
+/**
+ * The widget's props, worked out from the focus: its welcome, the starters (written
+ * for the focus by a model while the welcome screen shows, the page's pool
+ * otherwise) and the composer's context note. The template seats the widget itself
+ * (MerchantChatWidget below); the Rift demo hands these to the library's
+ * ChatLauncher, which sets the responsive props itself.
+ */
+export function useMerchantChatWidgetProps(starters: Starter[]) {
+  const { starterSeed, open, turns } = useChatWidget();
   const { focus, setFocus, pageView } = useChatFocus();
-  const takeover = useTakeoverViewport();
   const { label, note, icon } = focusLabel(focus, pageView);
-  /* Written for the focus by a model while the welcome screen shows; the page's pool otherwise. */
   const generated = useFocusStarters(focus, open && turns.length === 0);
   const shownStarters = generated.starters ?? pickStarters(starters, starterSeed, "merchant-sales");
+  return {
+    title: "Larkspur AI",
+    /* The site chat's welcome (SiteChat/welcome.ts): the mark over a centred
+       column, the greeting as the title, one short line, the starters as a
+       numbered list. The mark is the AI icon the page's Ask AI actions wear. */
+    welcomeAlign: "center" as const,
+    welcomeLogo: <Icon name="auto_awesome" size="1200" tone="inherit" />,
+    showGreeting: false,
+    tagline: (greeting: string) => greeting,
+    welcomeDescription: "What do you want to know about your orders?",
+    startersLayout: "list" as const,
+    startersNumbered: true,
+    placeholder: "Ask anything",
+    starters: shownStarters,
+    startersKey: generated.key ? `merchant-sales-${generated.key}` : `merchant-sales-${starterSeed}`,
+    startersPending: generated.pending,
+    context: {
+      label,
+      note,
+      icon,
+      onClear: focus ? () => setFocus(null) : undefined,
+      sent: focus ? () => <SentFocusChip focus={focus} /> : (false as const),
+    },
+    contextClearLabel: "Back to the whole page",
+    disclaimer: "Answers may be wrong. Fictional orders only.",
+  };
+}
+
+/** The widget, set as the launcher sets it, for TemplateAssistant to seat. */
+export function MerchantChatWidget({ starters }: { starters: Starter[] }) {
+  const { view } = useChatWidget();
+  const takeover = useTakeoverViewport();
+  const props = useMerchantChatWidgetProps(starters);
   return (
     <ChatWidget
-      title="Larkspur AI"
-      /* The site chat's welcome (SiteChat/welcome.ts): the mark over a centred
-         column, the greeting as the title, one short line, the starters as a
-         numbered list. The mark is the AI icon the page's Ask AI actions wear. */
-      welcomeAlign="center"
-      welcomeLogo={<Icon name="auto_awesome" size="1200" tone="inherit" />}
-      showGreeting={false}
-      tagline={(greeting: string) => greeting}
-      welcomeDescription="What do you want to know about your orders?"
-      startersLayout="list"
-      startersNumbered
-      placeholder="Ask anything"
-      starters={shownStarters}
-      startersKey={generated.key ? `merchant-sales-${generated.key}` : `merchant-sales-${starterSeed}`}
-      startersPending={generated.pending}
-      context={{
-        label,
-        note,
-        icon,
-        onClear: focus ? () => setFocus(null) : undefined,
-        sent: focus ? () => <SentFocusChip focus={focus} /> : false,
-      }}
-      contextClearLabel="Back to the whole page"
-      disclaimer="Answers may be wrong. Fictional orders only."
+      {...props}
       fullscreenEnabled={!takeover}
       placementEnabled={false}
       compact={takeover || view !== "full"}

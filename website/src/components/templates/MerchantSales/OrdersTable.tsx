@@ -74,6 +74,7 @@ function OrdersTable({
   onAsk,
   edits,
   onAction,
+  showTemplateBarActions = true,
 }: {
   bridge: RefObject<TableBridge | null>;
   onSelectionChange: (ids: string[]) => void;
@@ -84,6 +85,8 @@ function OrdersTable({
   edits: OrderEdits;
   /** Runs an order action on the selection, from the bar. */
   onAction: (action: OrderActionId, selection: TableToolbarSelection) => void;
+  /** Shows the template's Print labels and Export in the selection bar; the Rift demo, where they would do nothing, leaves them out. */
+  showTemplateBarActions?: boolean;
 }) {
   const [rows, setRows] = useState<ReturnType<typeof ledgerRows> | null>(null);
   useEffect(() => {
@@ -133,8 +136,12 @@ function OrdersTable({
           bulkActions={[
             { id: "ask", label: "Ask AI", icon: "auto_awesome", onSelect: onAsk },
             barAction("fulfil"),
-            { id: "labels", label: "Print labels", icon: "print", onSelect: () => {} },
-            { id: "export", label: "Export", icon: "download", onSelect: () => {} },
+            ...(showTemplateBarActions
+              ? [
+                  { id: "labels", label: "Print labels", icon: "print", onSelect: () => {} },
+                  { id: "export", label: "Export", icon: "download", onSelect: () => {} },
+                ]
+              : []),
             barAction("cancel"),
             barAction("refund"),
           ]}

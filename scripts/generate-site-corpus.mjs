@@ -442,6 +442,8 @@ const INLINE_VALUES = new Map(Object.entries({
     Object.values(jsonOf(join(repoRoot, 'src', 'tokens', 'registry.json')).categories).reduce((sum, names) => sum + names.length, 0),
   TOKEN_CATEGORY_COUNT: () => Object.keys(jsonOf(join(repoRoot, 'src', 'tokens', 'registry.json')).categories).length,
   RELEASE_COUNT: () => releaseLog().releases.length,
+  // The demo's name, from the demo registry the page reads.
+  'demo.label': () => jsonOf(join(repoRoot, 'website', 'src', 'data', 'demos', 'registry.json')).demos.find((d) => d.id === 'rift').label,
   // The clone snippet's folder name, the repository's last path segment.
   'REPOSITORY_URL.split("/").pop()': () => REPOSITORY_URL.split('/').pop(),
   // The chat widget's install lines on /docs/chat, read from its registry.
@@ -1292,6 +1294,12 @@ const EXCLUDED_ROUTES = new Map([
     'a noindex test page for feature banners that open into an overlay — a surface experiment whose prose restates facts the covered pages already carry'],
   ['/labs/raceway-chat',
     'the raceway chat lab: a chat-first construction platform over a generated MEP model drawn with xeokit, a noindex surface experiment whose prose is fictional demo data'],
+  ['/demo',
+    'the Rift demo\'s Home: a dashboard of fictional orders\' figures, the prose is demo data; the demo\'s How it works pages, which explain it, are covered'],
+  ['/demo/sales',
+    'the Rift demo\'s Sales dashboard: fictional figures and charts, demo data; How it works covers the demo'],
+  ['/demo/sales/orders',
+    'the Rift demo\'s Orders page: a table of fictional orders, demo data; How it works covers the demo'],
   ['/templates/analytics',
     'the analytics template rendered full viewport — its prose is fictional demo data; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
   ['/templates/chat-home',

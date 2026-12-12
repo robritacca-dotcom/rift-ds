@@ -27,10 +27,10 @@
  *      var(--ds-shell-…, …) fallback: the recipe is their one source, and a
  *      restated value drifts the first time either side changes. Sanctioned
  *      lines are listed in SANCTIONED with a reason.
- *   5. Every template screen laid out through the site's TemplateShell
- *      renders its TemplateToolbar. The flush layout lifts that bar out of
- *      the content column into the shell's app bar, so a screen without
- *      one would leave flush an empty band across the top of the page
+ *   5. Every screen laid out through the site's TemplateShell (AppLayout
+ *      underneath) hands it a TemplateToolbar as its `toolbar`, so every
+ *      app screen on the site carries the same bar, seated by AppLayout in
+ *      every mode, rather than drawing one of its own or none
  *      (design.md's Template screens rule 9).
  *   6. The flush app bar's geometry lives in the recipe (THE FLUSH APP BAR:
  *      BAR_PROPERTIES), and the shell hosts' stylesheets read it rather
@@ -208,7 +208,7 @@ for (const sheet of SHELL_STYLESHEETS) {
   });
 }
 
-// 5: every TemplateShell screen renders the bar the app bar seats (flush and inset).
+// 5: every TemplateShell screen hands the shell its TemplateToolbar as `toolbar`.
 const TEMPLATE_SHELL = 'website/src/components/templates/TemplateShell/';
 let shellScreens = 0;
 for (const file of scripts) {
@@ -221,8 +221,8 @@ for (const file of scripts) {
     .replace(/(^|[^:])\/\/.*$/gm, '$1');
   if (!/<TemplateShell[\s>]/.test(text)) continue;
   shellScreens += 1;
-  if (!/<TemplateToolbar[\s/>]/.test(text)) {
-    errors.push(`${path} lays out through TemplateShell but renders no TemplateToolbar; flush lifts that bar into the shell's app bar, so without it the band is empty`);
+  if (!/toolbar=\{\s*<TemplateToolbar[\s/>]/.test(text)) {
+    errors.push(`${path} lays out through TemplateShell but hands it no toolbar={<TemplateToolbar … />}; every app screen carries the same bar, which AppLayout seats`);
   }
 }
 if (shellScreens === 0) errors.push('no screen renders <TemplateShell>; check 5 guards nothing, so update this script if the shell moved');
@@ -230,5 +230,5 @@ if (shellScreens === 0) errors.push('no screen renders <TemplateShell>; check 5 
 finish(
   '✗ Shell recipe validation failed:',
   errors,
-  `✓ Shell recipe holds — ${hosts} hosts mark data-ds-shell and read the recipe, ${reads} --ds-shell-* reads all declared, ${SHELL_STYLESHEETS.length} host stylesheets restate none of its tokens, ${shellScreens} template screens carry the bar the app bar seats, and the hosts read the app bar's geometry from the recipe ${barReads} times, restating none.`
+  `✓ Shell recipe holds — ${hosts} hosts mark data-ds-shell and read the recipe, ${reads} --ds-shell-* reads all declared, ${SHELL_STYLESHEETS.length} host stylesheets restate none of its tokens, ${shellScreens} template screens hand the shell its bar, and the hosts read the app bar's geometry from the recipe ${barReads} times, restating none.`
 );

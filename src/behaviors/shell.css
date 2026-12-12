@@ -167,8 +167,12 @@
 
 /* The compact band. A custom property resolves where it is declared, so
    the row and the line's position are declared again beside the inset
-   rather than inherited already resolved at the default size. */
-:where([data-ds-shell-size='compact']) {
+   rather than inherited already resolved at the default size. A docked chat
+   sits beside the shell, not inside it, so it takes the compact band too
+   whenever the page's shell is compact, or its header row and hairline sit
+   a step below the band's. */
+:where([data-ds-shell-size='compact']),
+:where(html:has([data-ds-shell][data-ds-shell-size='compact']) .ds-chat-launcher__panel) {
   --ds-shell-bar-inset: var(--padding-400);
   --ds-shell-bar-row: calc(var(--ds-shell-bar-inset) * 2 + 24px);
   --ds-shell-bar-line-position: 0 calc(var(--ds-shell-bar-row) - var(--border-025));

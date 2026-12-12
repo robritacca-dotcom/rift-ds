@@ -384,6 +384,7 @@ export default function HouseholdAccounts() {
 
   return (
     <TemplateShell
+      toolbar={<TemplateToolbar onChat={() => setChatOpen(true)} />}
       sidebar={{
         sections: NAV_SECTIONS,
         profile: { name: "Maya Marlowe", email: "maya@fernhouse.example", avatarUrl: PORTRAITS.woman },
@@ -415,8 +416,6 @@ export default function HouseholdAccounts() {
         />
       }
     >
-      {!appFrame && <TemplateToolbar onChat={() => setChatOpen(true)} />}
-
       <div className={styles.page}>
         {!appFrame && (
           <PageHeader title="Accounts" />

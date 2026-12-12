@@ -213,6 +213,16 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
 
   return (
     <TemplateShell
+      toolbar={
+        <TemplateToolbar
+          chatState={agentState}
+          chatExpanded={open}
+          onChat={(event) => {
+            returnFocusRef.current = event.currentTarget;
+            toggleOpen();
+          }}
+        />
+      }
       sidebar={{
         tabs: NAV_TABS,
         tab,
@@ -250,22 +260,11 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
         />
       }
     >
-          {!appFrame && (
-          <TemplateToolbar
-            chatState={agentState}
-            chatExpanded={open}
-            onChat={(event) => {
-              returnFocusRef.current = event.currentTarget;
-              toggleOpen();
-            }}
-          />
-          )}
-
           {/* The other tabs' landing pages. */}
           {tabPage && (
             <div className={`${styles.page} ${pageMotion}`}>
               {appFrame ? null : (
-                <PageHeader breadcrumb={trail} title={tabPage.title} />
+                <PageHeader breadcrumb={trail} breadcrumbFromBar title={tabPage.title} />
               )}
               <EmptyState
                 variant="bordered"
@@ -291,7 +290,7 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
                   <div className={styles.headActions}>{headActions}</div>
                 </header>
               ) : (
-                <PageHeader breadcrumb={trail} title="Sales" actions={headActions} />
+                <PageHeader breadcrumb={trail} breadcrumbFromBar title="Sales" actions={headActions} />
               )
             }
           />

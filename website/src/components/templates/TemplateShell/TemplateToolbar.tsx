@@ -1,80 +1,42 @@
 "use client";
 
 /**
- * The app-shell templates' top bar: the library's AppToolbar inside the
- * templates' StickyTopBar, which keeps it pinned with its fill and blur, in
- * the floating and inset layouts (flush seats it in the shell's app bar;
- * see below).
- * One component, so every template's bar is the same bar, in the order
- * AppToolbar sets: the search, space, the icon controls and the AI button.
+ * The templates' top bar: the library's AppToolbar, handed to TemplateShell
+ * as its `toolbar`, so AppLayout seats it as it seats any app's bar (the
+ * flush app bar above the page, across the inset surface, at the top of the
+ * floating column). One component, so every template's bar is the same bar,
+ * in the order AppToolbar sets: the page's trail, the search, space, the
+ * icon controls and the AI button.
  *
  * The search opens the site's command palette; the bell opens a
- * notification panel whose See all goes to the notifications block, and
- * the gear goes to the settings block, so a template shows where those
- * pages land. A template passes how its AI button opens its chat, and
+ * notification panel whose See all goes to the notifications block, and the
+ * gear goes to the settings block, so a template shows where those pages
+ * land. A template passes how its AI button opens its chat, and
  * `searchGlass` when its stage runs under the bar (the analytics map).
  *
- * When the shell draws the bar above the page (the flush and inset
- * layouts' app bar), the shell hands it a seat and the bar portals there,
- * unpinned: the seat itself holds still while the page scrolls under it.
- * There the page's trail (the template's `breadcrumb` on TemplateShell)
- * leads the bar and the search holds the bar's middle; the page header's
- * own trail gives way to it (TemplateShell.module.css).
+ * The trail is the template's `breadcrumb` on TemplateShell. It leads the bar
+ * and moves into the page header when the bar is too tight to show it whole
+ * (`leadingOverflow="page"`; the page header takes `breadcrumbFromBar`).
  */
 
-import { useContext, type MouseEventHandler } from "react";
-import { createPortal } from "react-dom";
-import { AppToolbar } from "rift-ds/components/AppToolbar/AppToolbar";
-import { Breadcrumb, type BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
-import { useShellHydrated, useTemplateDensity } from "./useTemplateLayout";
-import { TEMPLATE_DENSITIES } from "@/lib/templateLayout";
+import { useContext, type MouseEventHandler, type ReactNode } from "react";
+import Link from "next/link";
+import { AppToolbar, type AppToolbarAction } from "rift-ds/components/AppToolbar/AppToolbar";
+import { Breadcrumb } from "rift-ds/components/Breadcrumb/Breadcrumb";
 import type { AgentStatusState } from "rift-ds/components/AgentStatus/AgentStatusPatterns";
 import { openSitePalette } from "@/components/SitePalette/palette-bus";
 import { useDemoNotifications } from "@/components/AppToolbarDemo/useDemoNotifications";
-import StickyTopBar from "./StickyTopBar";
-import { TemplateAppBarSlotContext, TemplateTrailContext } from "./context";
-import styles from "./TemplateShell.module.css";
-
-/**
- * The bar as placeholders at both densities, for the moment before the
- * screen hydrates: the shell shows the one the root layout's pre-paint mark
- * names (TemplateShell.module.css). Its shape is the bar's own: the search,
- * the three icon controls and the AI button, led by the page's trail (drawn
- * as it is, from the first paint) when the bar sits above the page.
- */
-export function TemplateToolbarSkeleton({ band = false, trail }: { band?: boolean; trail?: BreadcrumbItem[] }) {
-  return (
-    <div className={styles.templateToolbar}>
-      {TEMPLATE_DENSITIES.map(({ value }) => (
-        <AppToolbar
-          key={value}
-          loading
-          size={value}
-          className={value === "compact" ? styles.pendingCompact : styles.pendingDefault}
-          leading={band && trail ? <Breadcrumb items={trail} /> : undefined}
-          searchPlacement={band ? "center" : "start"}
-          onSearch={noop}
-          actions={SKELETON_ACTIONS}
-          onChat={noop}
-        />
-      ))}
-    </div>
-  );
-}
-
-const noop = () => {};
-const SKELETON_ACTIONS = [
-  { id: "notifications", icon: "notifications", label: "Notifications" },
-  { id: "help", icon: "help", label: "Help" },
-  { id: "settings", icon: "settings", label: "Settings" },
-];
+import { TemplateShellContext, TemplateTrailContext } from "./context";
 
 export default function TemplateToolbar({
   onChat,
   chatState,
   chatExpanded,
+  chatLabel,
+  chatIcon,
   searchGlass,
   onSearch = openSitePalette,
+  actions,
 }: {
   /** Opens the template's chat. */
   onChat: MouseEventHandler<HTMLButtonElement>;
@@ -82,43 +44,40 @@ export default function TemplateToolbar({
   chatState?: AgentStatusState;
   /** Whether the template's chat is open. */
   chatExpanded?: boolean;
+  /** The AI button's label, when it is not the default. */
+  chatLabel?: string;
+  /** The AI button's glyph or mark, when it is not the default. */
+  chatIcon?: ReactNode;
   /** Frosts the search, for a template whose stage runs under the bar. */
   searchGlass?: boolean;
-  /** Opens the screen's search: the site's command palette by default; the Rift demo opens its own. */
+  /** Opens the screen's search: the site's command palette by default. */
   onSearch?: () => void;
+  /** The icon controls, when the screen has its own: the notifications, help and settings otherwise. */
+  actions?: AppToolbarAction[];
 }) {
   const notifications = useDemoNotifications({ seeAllHref: "/docs/blocks/notifications" });
-  const appBarSlot = useContext(TemplateAppBarSlotContext);
   const trail = useContext(TemplateTrailContext);
-  /* Above the page the bar leads with the trail and centres its search; in
-     the page the page header keeps its trail. */
-  const inBand = Boolean(appBarSlot);
-  const density = useTemplateDensity();
-  const hydrated = useShellHydrated();
-  /* Until the screen hydrates the stored density is unknown, so the bar is
-     placeholders at both, as the rail is (TemplateShell), seated in the
-     page; in a stored flush layout the shell hides this one and shows its
-     own in the app bar band. */
-  if (!hydrated) return <StickyTopBar><TemplateToolbarSkeleton /></StickyTopBar>;
-  const bar = (
-    <div className={styles.templateToolbar}>
-      <AppToolbar
-        leading={inBand && trail ? <Breadcrumb items={trail} /> : undefined}
-        searchPlacement={inBand ? "center" : "start"}
-        onSearch={onSearch}
-        searchGlass={searchGlass}
-        size={density}
-        actions={[
+  const layout = useContext(TemplateShellContext);
+  return (
+    <AppToolbar
+      leading={trail ? <Breadcrumb items={trail} linkComponent={Link} /> : undefined}
+      leadingOverflow={trail ? "page" : undefined}
+      searchPlacement={layout === "floating" ? "start" : "center"}
+      onSearch={onSearch}
+      searchGlass={searchGlass}
+      actions={
+        actions ?? [
           notifications.action,
           { id: "help", icon: "help", label: "Help" },
           { id: "settings", icon: "settings", label: "Settings", href: "/docs/blocks/settings" },
-        ]}
-        onChat={onChat}
-        chatState={chatState}
-        chatExpanded={chatExpanded}
-      />
-    </div>
+        ]
+      }
+      linkComponent={Link}
+      onChat={onChat}
+      chatLabel={chatLabel}
+      chatIcon={chatIcon}
+      chatState={chatState}
+      chatExpanded={chatExpanded}
+    />
   );
-  if (appBarSlot) return createPortal(bar, appBarSlot);
-  return <StickyTopBar>{bar}</StickyTopBar>;
 }

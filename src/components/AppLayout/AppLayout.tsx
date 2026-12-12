@@ -74,6 +74,15 @@ type AppLayoutOwnProps = {
    */
   width?: 'contained' | 'full';
   /**
+   * How tall the page runs. `page` lets the content grow and the page (or,
+   * inset, the surface) scroll. `viewport` holds the shell to the window's
+   * height at every width, for a screen whose panes scroll themselves (a
+   * board, a calendar, a mail client): the content column takes the height
+   * the mode leaves under the bar, and its last child grows to fill it.
+   * @default 'page'
+   */
+  fill?: 'page' | 'viewport';
+  /**
    * The density of the app's chrome, on the row-control scale: `default`
    * draws the rail's rows and the bar's controls at 40px, `compact` at
    * 32px. One setting for both, so they are always in step: the rail takes
@@ -162,6 +171,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       toolbar,
       layout = 'inset',
       width = 'contained',
+      fill = 'page',
       size = 'default',
       theme = 'dark',
       linkComponent,
@@ -264,6 +274,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       layout !== 'flush' ? `${baseClass}--${layout}` : '',
       appBar ? `${baseClass}--app-bar` : '',
       insetBar ? `${baseClass}--inset-bar` : '',
+      fill === 'viewport' ? `${baseClass}--fill-viewport` : '',
       size !== 'default' ? `${baseClass}--${size}` : '',
       className,
     ]

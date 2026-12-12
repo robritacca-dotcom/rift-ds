@@ -5,9 +5,6 @@
    the calendar pane beside the Scheduler's stage. */
 
 .content {
-  /* A calendar is a wide tool, so its contained width is the shell's wide
-     step rather than the default 1440px. */
-  --ds-shell-contained-width: 1680px;
   inline-size: 100%;
   min-inline-size: 0;
   min-block-size: 0;

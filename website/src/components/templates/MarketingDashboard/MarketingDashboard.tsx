@@ -424,6 +424,7 @@ export default function MarketingDashboard() {
 
   return (
     <TemplateShell
+      toolbar={<TemplateToolbar onChat={() => setChatOpen(true)} />}
       sidebar={{
         sections: NAV_SECTIONS,
         profile: {
@@ -460,11 +461,6 @@ export default function MarketingDashboard() {
         />
       }
     >
-        {!appFrame && (
-        <>
-        <TemplateToolbar onChat={() => setChatOpen(true)} />
-        </>
-        )}
         {/* In the app frame the frame names the page, so only the actions stay. */}
         {appFrame ? (
           <header className={styles.pageHead}>
@@ -473,6 +469,7 @@ export default function MarketingDashboard() {
         ) : (
           <PageHeader
             breadcrumb={trail}
+            breadcrumbFromBar
             title="Marketing"
             actions={headActions}
           />

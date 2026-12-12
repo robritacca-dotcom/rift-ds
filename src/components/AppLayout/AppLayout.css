@@ -603,4 +603,38 @@ html:has(.ds-app-layout--inset-bar.ds-app-layout--compact) .ds-chat-launcher__pa
   }
 }
 
+/* ============================================
+   FILL — fill="viewport" holds the shell to the
+   window's height at every width, for a screen
+   whose panes scroll themselves: the page never
+   scrolls, the content column takes the height
+   the mode leaves under the bar, and its last
+   child (the screen) grows into it. Doubled
+   classes, so it outranks the responsive and
+   short-viewport rules that let inset grow.
+   ============================================ */
+.ds-app-layout.ds-app-layout--fill-viewport {
+  height: var(--ds-shell-height);
+  min-height: 0;
+}
+
+.ds-app-layout.ds-app-layout--fill-viewport .ds-app-layout__main {
+  min-height: 0;
+}
+
+.ds-app-layout.ds-app-layout--fill-viewport .ds-app-layout__scroller {
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-app-layout.ds-app-layout--fill-viewport .ds-app-layout__content {
+  flex: 1;
+  min-height: 0;
+}
+
+.ds-app-layout.ds-app-layout--fill-viewport .ds-app-layout__content > :last-child {
+  flex: 1;
+  min-height: 0;
+}
+
 } /* @layer rift.components */

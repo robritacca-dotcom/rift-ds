@@ -5,9 +5,9 @@
  * and an agent over MCP can all change. It is composed, not copied: the Sales
  * page's body is the merchant sales template's (SalesBoard), its chat is the
  * template's (MerchantChatProvider over /api/merchant-chat), its edits the
- * template's provider (OrderEditsProvider), and the shell is the library's own
- * AppLayout, AppToolbar and ChatLauncher, as a consumer builds it, with the site's
- * Appearance rows (Theme, Mode, Layout) driving its props.
+ * template's provider (OrderEditsProvider), and the shell is the site's one app
+ * shell, TemplateShell (the library's AppLayout, the Appearance rows driving its
+ * props), with TemplateToolbar (AppToolbar) and the library's ChatLauncher.
  *
  * What the demo adds is the store (lib/demos): once someone connects an agent
  * (the toolbar's Connect panel, or a link with ?store=), the edits are held on the
@@ -25,9 +25,7 @@ import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { ChatLauncher, useChatAgentState, useChatWidget } from "rift-ds/chat";
 import "rift-ds/chat/chat.css";
-import { AppLayout } from "rift-ds/components/AppLayout/AppLayout";
-import { AppToolbar } from "rift-ds/components/AppToolbar/AppToolbar";
-import { Breadcrumb, type BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
+import type { BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
 import { Button } from "rift-ds/components/Button/Button";
 import { Popover } from "rift-ds/components/Popover/Popover";
@@ -37,17 +35,9 @@ import { PageHeader, type PageHeaderProps } from "rift-ds/components/PageHeader/
 import { useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS } from "rift-ds/tokens/motion";
 import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
-import { useAppearanceRailSection } from "@/components/templates/TemplateShell/appearance-section";
-import { useShellHydrated, useTemplateDensity, useTemplateLayout, useTemplateWidth } from "@/components/templates/TemplateShell/useTemplateLayout";
-import {
-  DEFAULT_LAYOUTS,
-  DEFAULT_TEMPLATE_DENSITY,
-  DEFAULT_TEMPLATE_WIDTH,
-  TEMPLATE_DENSITY_KEY,
-  TEMPLATE_LAYOUT_KEY,
-  TEMPLATE_NARROW_WIDTH_PX,
-  TEMPLATE_WIDTH_KEY,
-} from "@/lib/templateLayout";
+import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
+import TemplateToolbar from "@/components/templates/TemplateShell/TemplateToolbar";
+import { useTemplateLayout } from "@/components/templates/TemplateShell/useTemplateLayout";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import { OrderEditsProvider, useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
 import { SalesBoard, usePageFocus } from "@/components/templates/MerchantSales/SalesBoard";
@@ -125,9 +115,6 @@ const REPORT_EVERY = 1000;
 /** How often a picked order checks whether the Sales table has its rows yet. */
 const SHOW_ORDER_CHECK = 100;
 
-/** Set on <html> while a saved, non-default layout waits for hydration; RiftDemo.module.css hides the shell under it. */
-const PENDING_ATTR = "data-demo-layout-pending";
-const PENDING_LAYOUT_SCRIPT = `(function(){try{var s=localStorage,d=${JSON.stringify({ [TEMPLATE_LAYOUT_KEY]: DEFAULT_LAYOUTS.templates, [TEMPLATE_WIDTH_KEY]: DEFAULT_TEMPLATE_WIDTH, [TEMPLATE_DENSITY_KEY]: DEFAULT_TEMPLATE_DENSITY })};for(var k in d){var v=s.getItem(k);if(v&&v!==d[k]){document.documentElement.setAttribute(${JSON.stringify(PENDING_ATTR)},"");break;}}}catch(e){}})();`;
 
 type Store = ReturnType<typeof useDemoStore>;
 
@@ -262,7 +249,7 @@ export function ConnectButton() {
 }
 
 /**
- * The shell every demo page sits in: the library's AppLayout, with the demo's real
+ * The shell every demo page sits in: TemplateShell (the library's AppLayout), with the demo's real
  * pages in the rail. A group's pages stay open in the side panel while one of them
  * is in front (`panelLocked`), and moving between two groups swaps the panel in place.
  */
@@ -302,62 +289,38 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   const [seenAt, setSeenAt] = React.useState(0);
   const activity = useActivity(seenAt);
   const sections = useMemo(() => sectionsFor(DEMO.pages), []);
-  /* The site's Appearance rows (Theme, Mode, Layout) drive the library shell's own props: the shell is AppLayout, as a consumer's is. */
-  const appearance = useAppearanceRailSection();
+  /* The chat docks in the shell's own mode. */
   const layout = useTemplateLayout();
-  const density = useTemplateDensity();
-  const width = useTemplateWidth();
-  const hydrated = useShellHydrated();
-  /* Hydrated with the visitor's own layout: the pre-paint hold, if any, lets go. */
-  React.useLayoutEffect(() => {
-    if (hydrated) document.documentElement.removeAttribute(PENDING_ATTR);
-  }, [hydrated]);
   /* Closing hands focus back to whatever opened it. */
   useEffect(() => {
     if (!open) returnFocusRef.current?.focus();
   }, [open, returnFocusRef]);
   return (
     <>
-      {/* The demo sits on the flat page colour, as the templates do: no ambient background behind the shell. */}
-      <div data-bg-hidden hidden />
-      {/* Before first paint: a visitor whose saved layout, width or density is not the default sees nothing until the page
-          has hydrated with theirs, rather than the default flashing first (AppLayout's markup follows the layout, so a class
-          swap cannot do it). Visitors on the defaults never wait. */}
-      {!hydrated && <script dangerouslySetInnerHTML={{ __html: PENDING_LAYOUT_SCRIPT }} />}
-      <AppLayout
-        className={styles.shell}
-        theme="inherit"
-        sections={[...sections, appearance]}
-        activeKey={activeKey}
-        activeSubKey={activeSubKey}
-        /* A Rift demo, so Rift's own mark: in the rail, on the Agent button and in the chat. */
-        logo={<BrandMark />}
-        logoText={DEMO.label}
-        layout={layout}
-        width={width === "full" ? "full" : "contained"}
-        data-width={width}
-        /* The layout is the page: the site's body leaves a docked chat's room to the shell (globals.css). */
-        data-page-shell=""
-        style={{ "--demo-narrow-width": `${TEMPLATE_NARROW_WIDTH_PX}px` } as React.CSSProperties}
-        size={density}
-        linkComponent={Link}
-        sidebarProps={{
+      {/* The site's one app shell, AppLayout underneath, as every template's is. */}
+      <TemplateShell
+        sidebar={{
+          sections,
+          activeKey,
+          activeSubKey,
+          /* A Rift demo, so Rift's own mark: in the rail, on the Agent button and in the chat. */
+          logo: <BrandMark />,
+          logoText: DEMO.label,
           panelLocked: true,
           /* The way out of the demo is back into the system it is drawn with. */
           footerButton: { label: "Back to Rift", icon: "arrow_back", href: "/" },
         }}
+        containedWidth={1120}
+        frame={{ title: DEMO.label }}
+        breadcrumb={trail}
         toolbar={
-          <AppToolbar
-            leading={<Breadcrumb items={trail} linkComponent={Link} />}
-            leadingOverflow="page"
-            searchPlacement={layout === "floating" ? "start" : "center"}
+          <TemplateToolbar
             onSearch={() => setSearching(true)}
             actions={[
               /* The bell is the demo's activity: every change, whoever made it, each with its Undo. */
               { id: "activity", icon: "notifications", label: "Activity", badge: activity.unread > 0 ? activity.unread : undefined, panel: <ActivityPanel seenAt={seenAt} onSeen={() => setSeenAt(Date.now())} /> },
               { id: "help", icon: "help", label: "How it works", href: pageOf("how-it-works").path },
             ]}
-            linkComponent={Link}
             chatLabel="Agent"
             chatIcon={<BrandMark />}
             chatState={agentState}
@@ -370,7 +333,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
         }
       >
         <div className={`${salesStyles.content} ${styles.content}`}>{children}</div>
-      </AppLayout>
+      </TemplateShell>
       <DemoChat surface={layout === "flush" ? "flush" : layout === "inset" ? "inset" : "raised"} />
       <DemoSearch open={searching} onOpenChange={setSearching} pages={allDemoPages(DEMO)} edits={edits} onShowOrder={showOrder} actions={searchActions} />
     </>

@@ -50,7 +50,7 @@ import { BREAKPOINT_TEMPLATE_COMPACT_PX } from "@/config/breakpoints";
 import TemplateAssistant from "../TemplateAssistant/TemplateAssistant";
 import TemplateShell from "../TemplateShell/TemplateShell";
 import TemplateToolbar from "../TemplateShell/TemplateToolbar";
-import { AppFrameTabBar, useAppFrame } from "../AppFrame/AppFrame";
+import { AppFrameTabBar } from "../AppFrame/AppFrame";
 import { ProductMark } from "../ProductMark/ProductMark";
 import { CALENDAR_GROUPS, CALENDARS, EVENTS, LOCALE, NOW, PEOPLE, TODAY, VIEWER, WEEK_STARTS_ON } from "./data";
 import styles from "./Workspace.module.css";
@@ -162,7 +162,6 @@ export default function Workspace() {
 function WorkspaceApp() {
   const [screen, setScreen] = useState<Screen>("calendar");
   const [chatOpen, setChatOpen] = useState(false);
-  const appFrame = useAppFrame();
   const { toast } = useToast();
 
   /* The schedule, with every change kept so Undo can step back. */
@@ -281,6 +280,8 @@ function WorkspaceApp() {
 
   return (
     <TemplateShell
+      toolbar={<TemplateToolbar onChat={() => setChatOpen(true)} chatExpanded={chatOpen} />}
+      containedWidth={1680}
       sidebar={{
         sections,
         profile: { name: "Maya Lindqvist", email: "maya@tally.example" },
@@ -309,8 +310,6 @@ function WorkspaceApp() {
         />
       }
     >
-      {!appFrame && <TemplateToolbar onChat={() => setChatOpen(true)} chatExpanded={chatOpen} />}
-
       <div className={styles.board} data-pane={!compact && paneOpen ? "open" : "closed"}>
         {!compact && (
           <Panel className={styles.pane} aria-label="Calendars" inert={!paneOpen}>

@@ -102,13 +102,6 @@ const WIDTH_KEY = TEMPLATE_WIDTH_KEY;
 /** The density key, read before first paint by the root layout's script too. */
 export const TEMPLATE_DENSITY_KEY = "template-density";
 const DENSITY_KEY = TEMPLATE_DENSITY_KEY;
-/**
- * The mark the root layout's pre-paint script sets on <html> when the
- * stored density is compact, so a template paints its loading rail and bar
- * at the stored size before it hydrates (TemplateShell.module.css), rather
- * than at the default and then shrinking. Kept in step on every change.
- */
-export const TEMPLATE_COMPACT_ATTR = "data-template-compact";
 const CHANGE_EVENT = "template-layout-change";
 
 const isLayout = (value: string | null): value is TemplateLayout =>
@@ -147,7 +140,6 @@ export function readTemplateDensity(): TemplateDensity {
 }
 
 export function setTemplateDensity(density: TemplateDensity) {
-  document.documentElement.toggleAttribute(TEMPLATE_COMPACT_ATTR, density === "compact");
   writeStoredChoice(DENSITY_KEY, density, CHANGE_EVENT);
 }
 

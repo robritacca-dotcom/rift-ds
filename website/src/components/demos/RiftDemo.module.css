@@ -1,41 +1,6 @@
-/* The Rift demo's only own styles: how the library's AppLayout meets the site.
-   Everything else on the demo is a library component's. */
-
-/* AppLayout across the whole window, edge to edge: the site's body is a
-   centred column with an inset, so the shell stretches and steps out across
-   the inset (the template shell's pattern). The negative margins mirror the
-   body's inset in globals.css at each of its breakpoints, or the inset
-   surface's gutters come out uneven. Narrow is a contained column held
-   slimmer, as the app-shell block does it. */
-.shell {
-  align-self: stretch;
-  width: calc(100% + var(--primitive-padding-1000) * 2);
-  margin: calc(-1 * var(--primitive-padding-500)) calc(-1 * var(--primitive-padding-1000));
-}
-
-@media (max-width: 959px) {
-  .shell {
-    width: calc(100% + var(--primitive-padding-500) * 2);
-    margin: calc(-1 * var(--primitive-padding-500));
-  }
-}
-
-@media (max-width: 600px) {
-  .shell {
-    width: calc(100% + var(--primitive-padding-400) * 2);
-    margin: calc(-1 * var(--primitive-padding-500)) calc(-1 * var(--primitive-padding-400));
-  }
-}
-
-.shell[data-width="narrow"] {
-  --ds-shell-contained-width: var(--demo-narrow-width);
-}
-
-/* A saved layout other than the default, waiting for hydration (RiftDemo.tsx's
-   pre-paint script): the shell stays unseen rather than flash the default. */
-:global(html[data-demo-layout-pending]) .shell {
-  visibility: hidden;
-}
+/* The Rift demo's only own styles. The shell is TemplateShell's (the
+   library's AppLayout); everything else on the demo is a library
+   component's. */
 
 /* AppLayout pads the page itself, so the board's own padding steps aside. */
 .content {

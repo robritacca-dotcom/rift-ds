@@ -41,7 +41,7 @@ import { Panel } from "rift-ds/components/Panel/Panel";
 import { ProgressBar } from "rift-ds/components/ProgressBar/ProgressBar";
 import TemplateAssistant from "../TemplateAssistant/TemplateAssistant";
 import styles from "./RoadmapPlanner.module.css";
-import { AppFrameTabBar, useAppFrame } from "../AppFrame/AppFrame";
+import { AppFrameTabBar } from "../AppFrame/AppFrame";
 import TemplateShell from "../TemplateShell/TemplateShell";
 import TemplateToolbar from "../TemplateShell/TemplateToolbar";
 import { ProductMark } from "../ProductMark/ProductMark";
@@ -447,7 +447,6 @@ const overlaps = (item: { start: string; end: string }, view: { start: string; e
 export default function RoadmapPlanner() {
   const [chatOpen, setChatOpen] = React.useState(false);
   /* The templates carousel's Mobile mode: previewed as a phone app. */
-  const appFrame = useAppFrame();
   const [view, setView] = React.useState("h2");
   const [teamFilter, setTeamFilter] = React.useState("all");
   const [statusFilter, setStatusFilter] = React.useState("all");
@@ -499,6 +498,7 @@ export default function RoadmapPlanner() {
 
   return (
     <TemplateShell
+      toolbar={<TemplateToolbar onChat={() => setChatOpen(true)} />}
       sidebar={{
         sections: NAV_SECTIONS,
         profile: { name: "Jonas Lindqvist", email: "jonas@waypoint.example" },
@@ -530,10 +530,6 @@ export default function RoadmapPlanner() {
         />
       }
     >
-          {!appFrame && (
-          <TemplateToolbar onChat={() => setChatOpen(true)} />
-          )}
-
           {/* ------------------------------------------- controls row */}
           <div className={styles.controls}>
             <div className={styles.controlsFilters}>

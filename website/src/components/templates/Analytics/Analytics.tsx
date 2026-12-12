@@ -448,6 +448,8 @@ export default function Analytics() {
 
   return (
     <TemplateShell
+      /* The map runs under the bar, so the search frosts it. */
+      toolbar={<TemplateToolbar onChat={() => setChatOpen(true)} searchGlass />}
       sidebar={{
         sections: NAV_SECTIONS,
         profile: { name: "Ines Okafor", email: "ines@lumenfold.example" },
@@ -502,11 +504,6 @@ export default function Analytics() {
         </div>
       )}
 
-      {/* The map runs under the bar, so the search frosts it. */}
-      {!appFrame && (
-        <TemplateToolbar onChat={() => setChatOpen(true)} searchGlass />
-      )}
-
       {/* The stage passes the pointer through its gaps, so the markers
           around the title and the key stay hoverable; the key sits on the open ocean
           at the lower left, where no city's card opens. */}
@@ -515,6 +512,7 @@ export default function Analytics() {
           <PageHeader
             className={styles.pageName}
             breadcrumb={trail}
+            breadcrumbFromBar
             title="Realtime"
             actions={projection}
           />

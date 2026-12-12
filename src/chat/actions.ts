@@ -3,7 +3,8 @@
  *
  * An action says which records it applies to (`skip` gives the reason it
  * leaves one alone, or null), what it writes to each (`apply`), and the words
- * around it: its button and card title (`label`), what a receipt says was
+ * around it: its button and card title (`label`), a sentence on what it does
+ * for an agent choosing it (`description`), what a receipt says was
  * done (`done`), the reader's words when they confirm it in the chat
  * (`confirm`), and how a page's own confirmation asks (`verb`, `effect`). The
  * same definition drives a selection bar's button and the chat's proposal, so

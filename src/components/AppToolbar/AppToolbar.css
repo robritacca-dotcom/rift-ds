@@ -154,9 +154,9 @@
 
 /* A control's panel (a NotificationCenter): the popover keeps the floating
    edge and the shadow, and the panel inside fills it, its own border
-   giving way so the two never draw a card inside a card. */
+   giving way so the two never draw a card inside a card. Its measure is
+   Popover's reading width (width="reading"). */
 .ds-app-toolbar__panel-host .ds-popover__panel {
-  inline-size: min(380px, calc(100vw - var(--padding-400) * 2));
   padding: 0;
   overflow: hidden;
 }

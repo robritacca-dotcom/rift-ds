@@ -361,7 +361,7 @@ export function AppToolbar({
             {onSearch ? (
               /* Folded, the search is the first of the icon controls, drawn and spaced as they are: a borderless tertiary IconButton. */
               <span className={`${baseClass}__search-icon`}>
-                <IconButton icon="search" label={searchLabel} variant="tertiary" size={size} onClick={onSearch} />
+                <IconButton icon="search" label={searchLabel} variant="tertiary" size={size} glass={searchGlass} onClick={onSearch} />
               </span>
             ) : null}
             {actions.map((action, index) => {
@@ -388,6 +388,7 @@ export function AppToolbar({
                       content={action.panel}
                       position="bottom"
                       align="end"
+                      width="reading"
                       aria-label={action.label}
                     >
                       {button}

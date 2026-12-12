@@ -22,6 +22,11 @@
       "description": "Cards, tables, lists, and badges for presenting structured content."
     },
     {
+      "id": "deprecated",
+      "label": "Deprecated",
+      "description": "Superseded components kept working for existing consumers. Each page names what replaces it, so new work starts there."
+    },
+    {
       "id": "effects",
       "label": "Effects",
       "description": "Ambient and decorative surfaces that sit behind or around the interface."
@@ -829,10 +834,10 @@
     },
     {
       "name": "DocumentChip",
-      "label": "Document chip",
+      "label": "Document chip (Deprecated)",
       "slug": "document-chip",
       "description": "A legacy one-row file reference, superseded by the attachment tile and kept for existing consumers.",
-      "category": "ai",
+      "category": "deprecated",
       "client": false,
       "keys": { "by": "none" }
     },
@@ -949,10 +954,10 @@
     },
     {
       "name": "EventCalendar",
-      "label": "Event calendar",
+      "label": "Event calendar (Deprecated)",
       "slug": "event-calendar",
       "description": "A legacy month, week or day of event pills, superseded by the Scheduler and kept working for existing consumers.",
-      "category": "data-display",
+      "category": "deprecated",
       "client": true,
       "partPatterns": [{ "pattern": "button", "part": "navigation buttons" }],
       "alternatives": [
@@ -1713,10 +1718,10 @@
     },
     {
       "name": "ResourceTimeline",
-      "label": "Resource timeline",
+      "label": "Resource timeline (Deprecated)",
       "slug": "resource-timeline",
       "description": "A legacy one-day row of bars per person or resource, superseded by the schedule timeline and kept working for existing consumers.",
-      "category": "data-display",
+      "category": "deprecated",
       "client": false,
       "keys": { "by": "none" },
       "alternatives": [

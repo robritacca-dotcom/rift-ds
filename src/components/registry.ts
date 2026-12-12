@@ -48,7 +48,7 @@ import keyboard from './keyboard-patterns.json';
  *
  * Anywhere a component count is displayed — the Storybook overview, the
  * website mega-nav, case studies — import COMPONENT_COUNT from here. Never
- * hardcode the number.
+ * hardcode the number. The count leaves out the `deprecated` category.
  */
 export interface ComponentMeta {
   /** Folder under src/components, and the exported component name */
@@ -121,8 +121,15 @@ export interface ComponentCategoryMeta {
 /** Full metadata for every public component, alphabetical by name. */
 export const componentMetadata: readonly ComponentMeta[] = registry.components;
 
-/** Full metadata for every component category, alphabetical by id. */
-export const componentCategoryMetadata: readonly ComponentCategoryMeta[] = registry.categories;
+/**
+ * Full metadata for every component category, alphabetical by id, except
+ * that `deprecated` comes last: superseded components sit at the end of the
+ * nav, the sidebar and the components index, after every live category.
+ */
+export const componentCategoryMetadata: readonly ComponentCategoryMeta[] = [
+  ...registry.categories.filter((c) => c.id !== "deprecated"),
+  ...registry.categories.filter((c) => c.id === "deprecated"),
+];
 
 /** The category ids a component may belong to. */
 export const componentCategories: readonly string[] = registry.categories.map((c) => c.id);
@@ -181,5 +188,12 @@ export const alternativesFor = (name: string): ComponentAlternative[] => {
   });
 };
 
-/** The official public component count. */
-export const COMPONENT_COUNT: number = registry.components.length;
+/**
+ * The official public component count: every component in the registry
+ * except the deprecated ones. Deprecated components keep their entries, pages
+ * and exports for existing consumers, but the system does not advertise them,
+ * so every shared stat leaves them out.
+ */
+export const COMPONENT_COUNT: number = registry.components.filter(
+  (c: ComponentMeta) => c.category !== "deprecated",
+).length;

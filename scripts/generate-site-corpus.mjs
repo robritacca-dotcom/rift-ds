@@ -432,7 +432,7 @@ const longDate = (iso) =>
  * fails on an entry no page uses any more, so the table cannot rot.
  */
 const INLINE_VALUES = new Map(Object.entries({
-  COMPONENT_COUNT: () => jsonOf(join(repoRoot, 'src', 'components', 'registry.json')).components.length,
+  COMPONENT_COUNT: () => jsonOf(join(repoRoot, 'src', 'components', 'registry.json')).components.filter((c) => c.category !== 'deprecated').length,
   SKILL_COUNT: () => {
     const skills = jsonOf(join(repoRoot, '.claude', 'skills', 'registry.json'));
     return skills.displayed.length + skills.external.length;
@@ -1514,7 +1514,7 @@ function sectionComponents() {
 
 ${pageProse('components')}
 
-${registry.components.length} components published as ${PACKAGE_NAME}, grouped by category. Each has documentation at the path shown.
+${registry.components.filter((c) => c.category !== 'deprecated').length} components published as ${PACKAGE_NAME}, grouped by category, plus the deprecated ones kept working for existing consumers under Deprecated. Each has documentation at the path shown.
 
 ${groups}`;
 }

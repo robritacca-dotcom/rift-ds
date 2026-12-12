@@ -9,7 +9,7 @@ import { Table } from "rift-ds/components/Table/Table";
 import { Button } from "rift-ds/components/Button/Button";
 import { Dialog } from "rift-ds/components/Dialog/Dialog";
 import { Input } from "rift-ds/components/Input/Input";
-import { COMPONENT_COUNT, componentMetadata, keyboardPatterns } from "rift-ds/components/registry";
+import { componentMetadata, keyboardPatterns } from "rift-ds/components/registry";
 import {
   BEHAVIOUR_MODULE_COUNT,
   STORIED_COMPONENT_COUNT,
@@ -292,7 +292,7 @@ export default function AccessibilityPage() {
         <SectionTitle title="Coverage" divider />
         <div className={styles.statRow}>
           <Stat
-            value={`${Math.floor((STORIED_COMPONENT_COUNT / COMPONENT_COUNT) * 100)}%`}
+            value={`${Math.floor((STORIED_COMPONENT_COUNT / componentMetadata.length) * 100)}%`}
             label="Of components audited against WCAG 2.1 AA"
           />
           <Stat

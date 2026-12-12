@@ -75,10 +75,12 @@ for (const [name, re] of [
 }
 
 // Global: the count appears in the Why section and again in the component
-// section, and both must move together.
+// section, and both must move together. Deprecated components are listed
+// but never counted, the same rule as COMPONENT_COUNT in src/components/registry.ts.
+const advertisedCount = registry.components.filter((c) => c.category !== 'deprecated').length;
 readme = readme.replace(
   new RegExp(countMarker.source, 'g'),
-  `<!-- component-count -->${registry.components.length}<!-- /component-count -->`
+  `<!-- component-count -->${advertisedCount}<!-- /component-count -->`
 );
 readme = readme.replace(
   listMarker,

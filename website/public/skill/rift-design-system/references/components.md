@@ -94,7 +94,7 @@ A set of two-state buttons that can be toggled on or off, supporting text and ic
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/toggle-group.md
 
-## AI (37)
+## AI (36)
 
 Chat, agent, and model surfaces for building AI products, from the composer to the reasoning trace and the diff an agent proposes.
 
@@ -241,15 +241,6 @@ An auto-growing message input with send and stop states, a page-context note, a 
 - Import: `import { Composer } from 'rift-ds';`
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/composer.md
-
-### Document chip (deprecated)
-
-A legacy one-row file reference, superseded by the attachment tile and kept for existing consumers.
-
-- Deprecated: not for new code. Use `AttachmentTile` instead.
-- Import: `import { DocumentChip } from 'rift-ds';`
-- Rendering: server-renderable (no 'use client')
-- Contract: https://rift-ds.com/components/document-chip.md
 
 ### Interrupt card
 
@@ -527,7 +518,7 @@ Nested rectangles sized by value for part-to-whole breakdowns.
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/treemap.md
 
-## Data display (46)
+## Data display (44)
 
 Cards, tables, lists, and badges for presenting structured content.
 
@@ -683,15 +674,6 @@ Compact display-only card with a centred icon or image and a label, used in the 
 - Rendering: server-renderable (no 'use client')
 - Contract: https://rift-ds.com/components/entity-card.md
 
-### Event calendar (deprecated)
-
-A legacy month, week or day of event pills, superseded by the Scheduler and kept working for existing consumers.
-
-- Deprecated: not for new code. Use `Scheduler` instead: `readOnly`, `views` and `legend` give it a read-only month, week or day, and ScheduleMonth is its month on its own.
-- Import: `import { EventCalendar } from 'rift-ds';`
-- Rendering: client component (declares 'use client')
-- Contract: https://rift-ds.com/components/event-calendar.md
-
 ### Figure
 
 Images with captions, in the case-study frame, with a Do or Don't verdict for guidelines; with a press handler, the tile of a gallery that opens a Lightbox.
@@ -771,15 +753,6 @@ Blockquotes and pull-quotes with attribution.
 - Import: `import { Quote } from 'rift-ds';`
 - Rendering: server-renderable (no 'use client')
 - Contract: https://rift-ds.com/components/quote.md
-
-### Resource timeline (deprecated)
-
-A legacy one-day row of bars per person or resource, superseded by the schedule timeline and kept working for existing consumers.
-
-- Deprecated: not for new code. Use `ScheduleTimeline` instead, or `Scheduler` with its `timeline` view: rows of people over several days, with working hours, drags and a find-a-time row.
-- Import: `import { ResourceTimeline } from 'rift-ds';`
-- Rendering: server-renderable (no 'use client')
-- Contract: https://rift-ds.com/components/resource-timeline.md
 
 ### Schedule agenda
 
@@ -900,6 +873,37 @@ A titled section for a dashboard or settings, with rows, groups, a footer, an op
 - Import: `import { Widget } from 'rift-ds';`
 - Rendering: server-renderable (no 'use client')
 - Contract: https://rift-ds.com/components/widget.md
+
+## Deprecated (3)
+
+Superseded components kept working for existing consumers. Each page names what replaces it, so new work starts there.
+
+### Document chip (Deprecated) (deprecated)
+
+A legacy one-row file reference, superseded by the attachment tile and kept for existing consumers.
+
+- Deprecated: not for new code. Use `AttachmentTile` instead.
+- Import: `import { DocumentChip } from 'rift-ds';`
+- Rendering: server-renderable (no 'use client')
+- Contract: https://rift-ds.com/components/document-chip.md
+
+### Event calendar (Deprecated) (deprecated)
+
+A legacy month, week or day of event pills, superseded by the Scheduler and kept working for existing consumers.
+
+- Deprecated: not for new code. Use `Scheduler` instead: `readOnly`, `views` and `legend` give it a read-only month, week or day, and ScheduleMonth is its month on its own.
+- Import: `import { EventCalendar } from 'rift-ds';`
+- Rendering: client component (declares 'use client')
+- Contract: https://rift-ds.com/components/event-calendar.md
+
+### Resource timeline (Deprecated) (deprecated)
+
+A legacy one-day row of bars per person or resource, superseded by the schedule timeline and kept working for existing consumers.
+
+- Deprecated: not for new code. Use `ScheduleTimeline` instead, or `Scheduler` with its `timeline` view: rows of people over several days, with working hours, drags and a find-a-time row.
+- Import: `import { ResourceTimeline } from 'rift-ds';`
+- Rendering: server-renderable (no 'use client')
+- Contract: https://rift-ds.com/components/resource-timeline.md
 
 ## Effects (4)
 

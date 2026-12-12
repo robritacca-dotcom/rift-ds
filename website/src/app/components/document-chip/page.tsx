@@ -65,7 +65,7 @@ export default function DocumentChipPage() {
     <div className={styles.dsContent}>
       <PageBreadcrumb />
       <div className={`${styles.pageHeader} animate-in`}>
-        <h1 className={styles.pageTitle}>Document chip</h1>
+        <h1 className={styles.pageTitle}>Document chip (Deprecated)</h1>
         <PageLinks storybookPath="/?path=/docs/components-documentchip--docs" />
       </div>
 

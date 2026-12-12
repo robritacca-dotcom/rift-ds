@@ -12,7 +12,7 @@ export default function ResourceTimelinePage() {
     <div className={styles.dsContent}>
       <PageBreadcrumb />
       <div className={`${styles.pageHeader} animate-in`}>
-        <h1 className={styles.pageTitle}>Resource timeline</h1>
+        <h1 className={styles.pageTitle}>Resource timeline (Deprecated)</h1>
         <PageLinks storybookPath="/?path=/docs/components-resourcetimeline--docs" />
       </div>
 

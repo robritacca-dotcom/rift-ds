@@ -408,7 +408,7 @@
     {
       "name": "document-chip",
       "type": "registry:ui",
-      "title": "Document chip",
+      "title": "Document chip (Deprecated)",
       "description": "A legacy one-row file reference, superseded by the attachment tile and kept for existing consumers."
     },
     {
@@ -468,7 +468,7 @@
     {
       "name": "event-calendar",
       "type": "registry:ui",
-      "title": "Event calendar",
+      "title": "Event calendar (Deprecated)",
       "description": "A legacy month, week or day of event pills, superseded by the Scheduler and kept working for existing consumers."
     },
     {
@@ -864,7 +864,7 @@
     {
       "name": "resource-timeline",
       "type": "registry:ui",
-      "title": "Resource timeline",
+      "title": "Resource timeline (Deprecated)",
       "description": "A legacy one-day row of bars per person or resource, superseded by the schedule timeline and kept working for existing consumers."
     },
     {

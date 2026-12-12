@@ -126,6 +126,7 @@ const CATEGORY_ICONS: Record<string, string> = {
   ai: "smart_toy",
   charts: "bar_chart",
   "data-display": "table_chart",
+  deprecated: "archive",
   effects: "blur_on",
   feedback: "notifications",
   forms: "edit_note",

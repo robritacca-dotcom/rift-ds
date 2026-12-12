@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "resource-timeline",
   "type": "registry:ui",
-  "title": "Resource timeline",
+  "title": "Resource timeline (Deprecated)",
   "description": "A legacy one-day row of bars per person or resource, superseded by the schedule timeline and kept working for existing consumers.",
   "author": "Robert Ritacca <https://robertritacca.com>",
   "registryDependencies": [

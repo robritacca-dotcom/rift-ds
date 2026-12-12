@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "document-chip",
   "type": "registry:ui",
-  "title": "Document chip",
+  "title": "Document chip (Deprecated)",
   "description": "A legacy one-row file reference, superseded by the attachment tile and kept for existing consumers.",
   "author": "Robert Ritacca <https://robertritacca.com>",
   "registryDependencies": [

@@ -39,7 +39,9 @@ const degMax = Math.max(1, ...degree.values());
 
 const placed = new Map<string, MiniPlaced>();
 const columns = graphColumns.map((c, ci) => {
-  const list = graphNodes.filter((n) => n.col === c.id);
+  // Deprecated components are left out, so the library column's count
+  // matches COMPONENT_COUNT; the live graph at /graph still draws them.
+  const list = graphNodes.filter((n) => n.col === c.id && !(n.col === "library" && n.group === "deprecated"));
   const pref = graphGroupOrder[c.id] ?? [];
   const groups = [...new Set(list.map((n) => n.group))].sort((a, b) => {
     const ia = pref.indexOf(a);

@@ -1,4 +1,4 @@
-# Resource timeline
+# Resource timeline (Deprecated)
 
 **Deprecated.** Use `ScheduleTimeline` instead, or `Scheduler` with its `timeline` view: rows of people over several days, with working hours, drags and a find-a-time row.
 
@@ -6,7 +6,7 @@ A legacy one-day row of bars per person or resource, superseded by the schedule 
 
 Generated from the rift-ds registry and prop JSDoc, version 1.49.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
-- Category: data-display
+- Category: deprecated
 - Import: `import { ResourceTimeline } from 'rift-ds';`
 - Deep import: `import { ResourceTimeline } from 'rift-ds/components/ResourceTimeline/ResourceTimeline';`
 - Rendering: server-renderable (no 'use client')

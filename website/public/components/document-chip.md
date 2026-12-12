@@ -1,4 +1,4 @@
-# Document chip
+# Document chip (Deprecated)
 
 **Deprecated.** Use `AttachmentTile` instead.
 
@@ -6,7 +6,7 @@ A legacy one-row file reference, superseded by the attachment tile and kept for 
 
 Generated from the rift-ds registry and prop JSDoc, version 1.49.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
-- Category: ai
+- Category: deprecated
 - Import: `import { DocumentChip } from 'rift-ds';`
 - Deep import: `import { DocumentChip } from 'rift-ds/components/DocumentChip/DocumentChip';`
 - Rendering: server-renderable (no 'use client')

@@ -40,7 +40,6 @@ const componentsDir = join(repoRoot, 'src', 'components');
 /** ai components that draw a shell but are not cards a reply carries. */
 const NOT_CARDS = {
   AiButton: 'the entry point to the chat, a control rather than a card in the thread',
-  DocumentChip: 'a legacy one-row file reference, a chip rather than a card',
   Mention: 'an inline tag in the text of a message',
   SourceChip: 'a citation pill inside a reply or a SourceTrail row',
   AgentRail: 'the companion rail beside a chat, a panel rather than a card in the thread',

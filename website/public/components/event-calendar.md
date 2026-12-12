@@ -1,4 +1,4 @@
-# Event calendar
+# Event calendar (Deprecated)
 
 **Deprecated.** Use `Scheduler` instead: `readOnly`, `views` and `legend` give it a read-only month, week or day, and ScheduleMonth is its month on its own.
 
@@ -6,7 +6,7 @@ A legacy month, week or day of event pills, superseded by the Scheduler and kept
 
 Generated from the rift-ds registry and prop JSDoc, version 1.49.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
-- Category: data-display
+- Category: deprecated
 - Import: `import { EventCalendar } from 'rift-ds';`
 - Deep import: `import { EventCalendar } from 'rift-ds/components/EventCalendar/EventCalendar';`
 - Rendering: client component (declares 'use client')

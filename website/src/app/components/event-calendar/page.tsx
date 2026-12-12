@@ -69,7 +69,7 @@ export default function EventCalendarPage() {
     <div className={styles.dsContent}>
       <PageBreadcrumb />
       <div className={`${styles.pageHeader} animate-in`}>
-        <h1 className={styles.pageTitle}>Event calendar</h1>
+        <h1 className={styles.pageTitle}>Event calendar (Deprecated)</h1>
         <PageLinks storybookPath="/?path=/docs/components-eventcalendar--docs" />
       </div>
 

@@ -440,21 +440,52 @@
 }
 
 /* And the band's geometry, as AppLayout gives it: the side panel's rows start a
-   step under the line (--ds-shell-bar-panel-start), and the page's bar sits in
-   the band, centred on the brand row's line, with the page a step below it. */
+   step under the line (--ds-shell-bar-panel-start), and the page's own bar is an
+   app bar in the band, the page below the line. */
 .sidebarDemo[data-app-bar] :global(.ds-sub-nav-panel__body) {
   padding-block-start: var(--ds-shell-bar-panel-start);
 }
 
 .sidebarDemo[data-app-bar] .mockContent {
-  padding-block-start: calc((var(--ds-shell-bar-row) - var(--control-height-default)) / 2);
-}
-
-.sidebarDemo[data-app-bar] .mockSurface {
   padding-block-start: 0;
 }
 
-.sidebarDemo[data-app-bar] .mockHeader {
-  margin-block-end: var(--padding-500);
+/* The mock app bar: AppToolbar's search, icon controls and AI button, centred
+   in the band, as tall as the rail's brand row. */
+.mockAppBar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-400);
+  block-size: var(--ds-shell-bar-row);
+}
+
+.mockSearch {
+  inline-size: 40%;
+  block-size: var(--control-height-default);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-bg-container-secondary);
+}
+
+.mockBarEnd {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-100);
+}
+
+.mockIcon {
+  inline-size: var(--control-height-default);
+  block-size: var(--control-height-default);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-bg-container-secondary);
+}
+
+.mockAi {
+  inline-size: calc(var(--control-height-default) * 2.5);
+  block-size: var(--control-height-default);
+  margin-inline-start: var(--gap-300);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-bg-container-secondary);
 }
 

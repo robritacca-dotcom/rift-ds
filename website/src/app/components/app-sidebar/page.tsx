@@ -19,9 +19,20 @@ import ComponentInstallStrip from "@/components/ComponentInstallStrip/ComponentI
     does. A change of `turn` replays the entrance. */
 type MockPage = { tab: string; title: string; turn: number; direction?: "forward" | "back" };
 
-function MockAppContent({ page }: { page?: MockPage } = {}) {
+function MockAppContent({ page, appBar = false }: { page?: MockPage; appBar?: boolean } = {}) {
   return (
     <div className={styles.mockContent} aria-hidden="true">
+      {/* The flush layout's app bar: AppToolbar in the band above the page (its search, icon controls and AI button), on the brand row's line. */}
+      {appBar && (
+        <div className={styles.mockAppBar}>
+          <span className={styles.mockSearch} />
+          <span className={styles.mockBarEnd}>
+            <span className={styles.mockIcon} />
+            <span className={styles.mockIcon} />
+            <span className={styles.mockAi} />
+          </span>
+        </div>
+      )}
       <div className={styles.mockSurface}>
         <div
           key={page?.turn}
@@ -646,7 +657,7 @@ export default function AppSidebarPage() {
           data-app-bar={demoLayout === "flush" ? "" : undefined}
           data-anchor-ignore
         >
-          <MockAppContent />
+          <MockAppContent appBar={demoLayout === "flush"} />
           <AppSidebar
             sections={threeLevelSections}
             profile={demoProfile}
@@ -667,7 +678,7 @@ export default function AppSidebarPage() {
           With panelLocked the side panel follows the current page: it shows the pages of the section you are in, stays open with no collapse control, and swaps in place when you move to another section. A section row with an href is a link to the section&apos;s own page that also opens its pages, in one press. A section with placement end sits at the rail&apos;s foot, so settings stand apart from the pages; its choices open over the page&apos;s panel with a close X, and closing them brings the pages back.
         </p>
         <div className={styles.sidebarDemo} data-app-bar="" data-anchor-ignore>
-          <MockAppContent />
+          <MockAppContent appBar />
           <AppSidebar
             sections={[
               {
@@ -707,6 +718,7 @@ export default function AppSidebarPage() {
             activeKey="reports"
             activeSubKey="standard"
             subNav="panel"
+            layout="flush"
             panelLocked
             showMobileTrigger={false}
           />

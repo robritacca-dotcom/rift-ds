@@ -216,7 +216,7 @@ export function ConnectButton() {
   const paired = demo.connection.status === "paired";
   return (
     <Popover
-      ariaLabel="Connect an agent"
+      aria-label="Connect an agent"
       position="bottom"
       align="end"
       width="reading"

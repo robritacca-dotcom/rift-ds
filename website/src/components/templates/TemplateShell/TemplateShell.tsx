@@ -172,7 +172,7 @@ export default function TemplateShell({
         {/* The shell sits on the flat page colour: no ambient background behind it. */}
         <div data-bg-hidden hidden />
         {appFrame ? (
-          <div className={styles.frame}>
+          <div className={`${styles.shell} ${styles.frame}`}>
             <AppFrameScreen
               enabled
               title={frame.title}

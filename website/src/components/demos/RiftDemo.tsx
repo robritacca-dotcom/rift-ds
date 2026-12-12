@@ -333,6 +333,8 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
         layout={layout}
         width={width === "full" ? "full" : "contained"}
         data-width={width}
+        /* The layout is the page: the site's body leaves a docked chat's room to the shell (globals.css). */
+        data-page-shell=""
         style={{ "--demo-narrow-width": `${TEMPLATE_NARROW_WIDTH_PX}px` } as React.CSSProperties}
         size={density}
         linkComponent={Link}

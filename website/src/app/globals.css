@@ -206,20 +206,21 @@ html:root {
   --ds-shell-chat-room: 0px;
 }
 
-/* A page that is an AppLayout app (the Rift demo) is the shell the recipe
-   pads, and its rail and side panel are fixed to the window, which the
-   body's padding cannot move: there the recipe's own room for the chat
-   comes back (reverted to its layered value, the flush dock's included) and
-   the body keeps its resting inset. */
-html:has(.ds-app-layout) {
+/* A page that is an AppLayout app (the Rift demo, which marks its layout
+   data-page-shell) is the shell the recipe pads, and its rail and side panel
+   are fixed to the window, which the body's padding cannot move: there the
+   recipe's own room for the chat comes back (reverted to its layered value,
+   the flush and inset docks' included) and the body keeps its resting inset.
+   An AppLayout framed inside a page (the component's docs) is not marked. */
+html:has([data-page-shell]) {
   --ds-shell-chat-room: revert-layer;
 }
 
-html[data-chat="docked"] body:has(.ds-app-layout) {
+html[data-chat="docked"] body:has([data-page-shell]) {
   padding-right: var(--primitive-padding-1000);
 }
 
-html[data-chat="docked-left"] body:has(.ds-app-layout) {
+html[data-chat="docked-left"] body:has([data-page-shell]) {
   padding-left: var(--primitive-padding-1000);
 }
 

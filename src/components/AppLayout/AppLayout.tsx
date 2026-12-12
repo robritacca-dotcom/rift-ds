@@ -199,7 +199,9 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
     // A chat docked on the left docks past the app's navigation, between it
     // and the page: publish the rail's and the open side panel's far edge as
     // --ds-chat-dock-start (ChatWidget.css), kept as the rail expands and the
-    // panel opens, and withdrawn when the layout goes.
+    // panel opens, and withdrawn when the layout goes. Only a layout that is
+    // the page does: one framed inside a page (its rail no longer fixed to
+    // the window) leaves the page's own chat where it is.
     useEffect(() => {
       const root = rootRef.current;
       if (!root) return;
@@ -207,6 +209,10 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       const rail = root.querySelector<HTMLElement>('.ds-app-sidebar');
       const main = root.querySelector<HTMLElement>(`.${baseClass}__main`);
       const publish = () => {
+        if (!rail || getComputedStyle(rail).position !== 'fixed') {
+          html.style.removeProperty('--ds-chat-dock-start');
+          return;
+        }
         const panel = root.querySelector<HTMLElement>('.ds-app-sidebar__panel--visible');
         const end = Math.max(rail?.getBoundingClientRect().right ?? 0, panel?.getBoundingClientRect().right ?? 0, 0);
         html.style.setProperty('--ds-chat-dock-start', `${Math.round(end)}px`);

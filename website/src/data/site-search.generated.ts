@@ -67,6 +67,12 @@ export const siteSearchSections: readonly SiteSearchSection[] = [
     "body": "Designed and built by Robert Ritacca (https://robertritacca.com), who writes the specs Claude Code builds from. The site footer credits the same person on every page. The package is MIT licensed; the website and the Rift DS brand are not (website/LICENSE and TRADEMARKS.md in the repository)."
   },
   {
+    "url": "https://rift-ds.com/demo/how-it-works",
+    "title": "/demo/how-it-works",
+    "heading": "/demo/how-it-works",
+    "body": "This demo is a small business's back office over fictional orders. You can change them from the page, from its assistant, or from an agent such as Claude connected over MCP, and every change shows everywhere at once.\nEverything on it is drawn with Rift, the design system this site documents, and the assistant and the agent tools are Rift's too. The pages below cover connecting an agent, what happens behind the scenes, and the system it is built with."
+  },
+  {
     "url": "https://rift-ds.com/demo/how-it-works/ai-layer",
     "title": "/demo/how-it-works/ai-layer",
     "heading": "/demo/how-it-works/ai-layer",

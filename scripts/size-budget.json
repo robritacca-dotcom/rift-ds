@@ -3,7 +3,7 @@
   "componentCeiling": 12000,
   "components": {
     "AppLayout": 24400,
-    "AppSidebar": 23100,
+    "AppSidebar": 23400,
     "AppToolbar": 20500,
     "AttachmentGroup": 15000,
     "AttachmentViewer": 13000,

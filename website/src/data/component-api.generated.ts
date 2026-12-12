@@ -1681,7 +1681,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "panelLocked",
             "type": "boolean",
             "required": false,
-            "description": "Locks the side panel to the current page: it lists the children of the row\nthat holds the active page (`activeKey`, `activeSubKey`), stays open while\nthere is one and closes when there is none, and has no collapse control.\nMoving between two pages that both have a panel swaps its contents in place.\nA row whose children are pages (they carry `href`) is navigation: the host\nroutes from its `onClick` and the panel follows the page there. A row whose\nchildren are choices (a setting's) is laid over the page's panel, with a\nclose control (an X); closing it, pressing the row again or moving to\nanother page gives the page's panel back. Overrides `panelOpen` and\n`defaultPanelOpen`",
+            "description": "Locks the side panel to the current page: it lists the children of the row\nthat holds the active page (`activeKey`, `activeSubKey`), stays open while\nthere is one and closes when there is none, and has no collapse control.\nMoving between two pages that both have a panel swaps its contents in place.\nA row whose children are pages (every one carries an `href`) is navigation: the host\nroutes from its `onClick` and the panel follows the page there. A row whose\nchildren are choices (a setting's, even with a link among them) is laid over the page's panel, with a\nclose control (an X); closing it, pressing the row again or moving to\nanother page gives the page's panel back. Overrides `panelOpen` and\n`defaultPanelOpen`",
             "defaultValue": "false"
           },
           {

@@ -265,7 +265,7 @@ const RENDERERS = {
   "action-readout": (data: unknown) => <ReadoutBlock readout={data as ActionReadout} />,
 };
 
-function ChatWithToasts({ bridge, storeCode, assistant, children }: { bridge: BridgeRef; storeCode?: () => string | null; assistant?: MerchantAssistantName; children: React.ReactNode }) {
+function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, children }: { bridge: BridgeRef; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; children: React.ReactNode }) {
   const { getFocus } = useChatFocus();
   const { getEdits, getLog, takeConfirmation, takeUndo } = useOrderEdits();
   const { toast, dismiss } = useToast();
@@ -289,8 +289,10 @@ function ChatWithToasts({ bridge, storeCode, assistant, children }: { bridge: Br
   const transport = React.useMemo<ChatTransport>(() => {
     const inner = createFetchTransport("/api/merchant-chat", {
       getContext: () => {
+        /* The table's setup when the page has one; the rest (the focus, the edits, the changes, who the
+           assistant is and the page) always, so a page without a table (the Rift demo's Home) still has it. */
         const view = bridge.current?.view;
-        return view ? JSON.stringify({ ...view, columnWidths: undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant }) : null;
+        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, page: pageTitle?.() });
       },
     });
     return async function* merchantTransport(messages, signal) {
@@ -340,7 +342,7 @@ function ChatWithToasts({ bridge, storeCode, assistant, children }: { bridge: Br
         }
       }
     };
-  }, [bridge, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant]);
+  }, [bridge, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, pageTitle]);
 
   const changes = React.useMemo(
     () => ({
@@ -385,11 +387,11 @@ function ChatWithToasts({ bridge, storeCode, assistant, children }: { bridge: Br
  * paired with (lib/demos/client.tsx); each request carries it, and the route reads
  * the orders' changes from that store. The template has none.
  */
-export function MerchantChatProvider({ bridge, storeCode, assistant, children }: { bridge: BridgeRef; storeCode?: () => string | null; assistant?: MerchantAssistantName; children: React.ReactNode }) {
+export function MerchantChatProvider({ bridge, storeCode, assistant, pageTitle, children }: { bridge: BridgeRef; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; children: React.ReactNode }) {
   return (
     <ChatFocusProvider bridge={bridge}>
       <ToastProvider position="bottom-right">
-        <ChatWithToasts bridge={bridge} storeCode={storeCode} assistant={assistant}>{children}</ChatWithToasts>
+        <ChatWithToasts bridge={bridge} storeCode={storeCode} assistant={assistant} pageTitle={pageTitle}>{children}</ChatWithToasts>
       </ToastProvider>
     </ChatFocusProvider>
   );

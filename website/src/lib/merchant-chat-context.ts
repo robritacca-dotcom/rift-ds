@@ -16,6 +16,7 @@ import { COLUMN_KEYS, ROW_COUNT, ledgerRows } from "@/data/order-ledger";
 import { MERCHANT_KPIS, chartFacts, computeCharts, computeKpis } from "@/data/merchant-sales";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, planAction, skippedText, withEdit, type OrderActionId } from "./order-actions";
 import { currentLedgerEdits, currentRows } from "./order-ledger-tools";
+import { allDemoPages, demoById } from "@/data/demos";
 
 /* Sized for the page's edits, which ride the same string: every other field is cut to length on its own below. */
 const MAX_CONTEXT_CHARS = 2_000_000;
@@ -179,6 +180,9 @@ export type MerchantAssistantName = (typeof MERCHANT_ASSISTANT_NAMES)[number];
 const isAssistantName = (value: unknown): value is MerchantAssistantName =>
   typeof value === "string" && (MERCHANT_ASSISTANT_NAMES as readonly string[]).includes(value);
 
+/** The pages a reader can be on when the chat speaks: the Rift demo's, from its registry. A closed list, so a page can only name one of them. */
+const DEMO_PAGE_TITLES = new Set(allDemoPages(demoById("rift")!).map((page) => page.title));
+
 export function sanitiseTableContext(value: unknown): string | null {
   if (typeof value !== "string" || value.length > MAX_CONTEXT_CHARS) return null;
   let view: Record<string, unknown>;
@@ -202,6 +206,7 @@ export function sanitiseTableContext(value: unknown): string | null {
   const hidden = new Set(keys(view.hiddenColumns) ?? []);
   return JSON.stringify({
     assistant: isAssistantName(view.assistant) ? view.assistant : MERCHANT_ASSISTANT_NAMES[0],
+    page: typeof view.page === "string" && DEMO_PAGE_TITLES.has(view.page) ? view.page : null,
     search: shortText(view.search) ?? "",
     filters,
     sorts,

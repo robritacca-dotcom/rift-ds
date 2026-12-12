@@ -153,12 +153,15 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
   const demo = useDemoStore(DEMO.id);
   const code = demo.code;
   const storeCode = useCallback(() => code, [code]);
+  /* The page in front, for the chat's context: read when a message goes, from the path. */
+  const pathname = usePathname();
+  const pageTitle = useCallback(() => placeOf(pathname).page.title, [pathname]);
   const [pendingOrder, setPendingOrder] = React.useState<string | null>(null);
   const value = useMemo(() => ({ demo, bridge, pendingOrder, setPendingOrder }), [demo, pendingOrder]);
   return (
     <DemoContext.Provider value={value}>
       <OrderEditsProvider store={demo.store ?? undefined}>
-        <MerchantChatProvider bridge={bridge} storeCode={storeCode} assistant="Rift AI">
+        <MerchantChatProvider bridge={bridge} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle}>
           <AgentEffects />
           {children}
         </MerchantChatProvider>

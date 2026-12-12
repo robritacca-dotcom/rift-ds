@@ -67,6 +67,21 @@ export const WithBreadcrumb: Story = {
   },
 };
 
+/** `phoneLeading="page"`: the trail leads the bar until a phone's width, where it leaves the bar for the page's own header (a PageHeader with `breadcrumbOn="phone"`), which has the room to show it whole. Wider than a phone, as here, the bar keeps it. */
+export const TrailToPageOnPhone: Story = {
+  args: {
+    leading: <Breadcrumb items={[{ label: 'Larkspur', href: '#' }, { label: 'Sales', href: '#' }, { label: 'Orders' }]} />,
+    phoneLeading: 'page',
+  },
+  play: async ({ canvasElement }) => {
+    const bar = canvasElement.querySelector('.ds-app-toolbar')!;
+    await expect(bar).toHaveClass('ds-app-toolbar--leading-in-page');
+    const leading = canvasElement.querySelector<HTMLElement>('.ds-app-toolbar__leading')!;
+    const phone = window.matchMedia('(max-width: 600px)').matches;
+    await expect(getComputedStyle(leading).display === 'none').toBe(phone);
+  },
+};
+
 /** A deep trail: the bar measures it, and once the trail would reach the search, the search folds to its icon at the start of the icon controls, while the trail stays on one line. */
 export const DeepTrail: Story = {
   args: {

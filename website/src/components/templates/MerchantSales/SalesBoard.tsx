@@ -243,7 +243,8 @@ export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, render
               bordered chrome, so a panel around it would double-box it. Its
               title wears the third heading tier, a step under the page's. */}
           <section className={styles.tableSection} aria-label="Orders">
-            <Heading level={2} tier="heading-3">Orders</Heading>
+            {/* Its own title only under the figures: alone on a page, the page's title already names it. */}
+            {figures && <Heading level={2} tier="heading-3">Orders</Heading>}
             <OrdersTable bridge={bridge} onSelectionChange={onRowSelection} onPageView={setPageView} onAsk={onAsk} edits={edits} onAction={onAction} showTemplateBarActions={templateBarActions} />
           </section>
 
@@ -294,7 +295,7 @@ export function SalesFigures({ kpisOnly = false }: { /** Draws the KPI band alon
   /* One KPI card: a Panel around a Stat. data-chat-source (CHAT_SOURCE_ATTRIBUTE) names the figure a highlight inside it is about; the period rides the card's top row, opposite the icon. */
   const card = (kpi: (typeof kpis)[number]) => (
     <Panel key={kpi.label} bordered data-chat-source={kpi.label}>
-      <Stat icon={kpi.icon} caption={MERCHANT_KPI_PERIOD} value={kpi.value} label={kpi.label} delta={kpi.delta} trend={kpi.trend} deltaPlacement="auto" />
+      <Stat icon={kpi.icon} caption={MERCHANT_KPI_PERIOD} value={kpi.value} label={kpi.label} delta={kpi.delta} trend={kpi.trend} deltaPlacement="stacked" />
     </Panel>
   );
   return (

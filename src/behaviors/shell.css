@@ -130,6 +130,9 @@
    ============================================ */
 :root,
 :where([data-ds-shell]) {
+  /* The shortest the inset shell draws: below it the page scrolls
+     (AppLayout's SHORT VIEWPORTS block, at BREAKPOINT_SHELL_SHORT_HEIGHT_PX). */
+  --ds-shell-min-height: 720px; /* ds-allow(spacing): a viewport height, not a step of the spacing scale */
   --ds-shell-bar-inset: var(--padding-500);
   --ds-shell-bar-row: calc(var(--ds-shell-bar-inset) * 2 + 24px);
   --ds-shell-bar-line: linear-gradient(

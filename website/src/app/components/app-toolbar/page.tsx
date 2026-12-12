@@ -133,7 +133,7 @@ export default function AppToolbarPage() {
       <section className={styles.section}>
         <SectionTitle title="Beside a long trail" />
         <p className={styles.introBody}>
-          When the bar leads with a page&apos;s trail, it measures the trail too. A centred search stays at the middle only while clear room stands between the trail and it; otherwise it folds to its icon, the first of the icon controls, rather than crowding the trail. The trail stays on one line.
+          When the bar leads with a page&apos;s trail, it measures the trail too. The search keeps its field only on a roomy bar, at its full width with clear room between the trail and it; otherwise it folds to its icon, the first of the icon controls, rather than crowding the trail. The trail stays on one line, and on a phone it can move into the page header instead (phoneLeading and Page header&apos;s breadcrumbOn), where it has the room to read in full.
         </p>
         <div className={styles.variantStack} style={{ alignItems: "stretch", maxWidth: "760px" }}>
           <AppToolbar

@@ -24,6 +24,18 @@
           "description": "What leads the bar, before the search: the page's Breadcrumb, usually,\nwhen the bar runs above the page and the page header leaves its trail\nto it. It never folds; it gives up room as the bar narrows, after the\nspacer. Drawn as given while `loading` too, since it is the page's, not\nthe bar's: pass a placeholder of your own if it waits on data."
         },
         {
+          "name": "phoneLeading",
+          "type": "\"page\" | \"bar\"",
+          "typeKind": "enum",
+          "values": [
+            "bar",
+            "page"
+          ],
+          "required": false,
+          "description": "Where `leading` goes on a phone (600px and under), where a bar of icons\nleaves a trail too little room to read. `bar` keeps it in the bar,\nclipped from its start when it must be; `page` takes it out of the bar,\nfor a page whose PageHeader shows the same trail there\n(`breadcrumbOn=\"phone\"`).",
+          "default": "bar"
+        },
+        {
           "name": "searchPlacement",
           "type": "\"center\" | \"start\"",
           "typeKind": "enum",

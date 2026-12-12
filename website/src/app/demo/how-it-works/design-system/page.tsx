@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 import NextLink from "next/link";
 import { Heading } from "rift-ds/components/Heading/Heading";
 import { Link } from "rift-ds/components/Link/Link";
-import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
+import { DemoPageHeader } from "@/components/demos/RiftDemo";
 import { Prose } from "rift-ds/components/Prose/Prose";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { Table } from "rift-ds/components/Table/Table";
@@ -24,7 +24,7 @@ export default function DesignSystemPage() {
   const builtWith = demoBuiltWith();
   return (
     <>
-      <PageHeader
+      <DemoPageHeader
         title="The design system"
         description={allDemoPages(demo).find((page) => page.id === "design-system")!.description}
       />

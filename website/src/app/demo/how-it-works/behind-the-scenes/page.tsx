@@ -6,7 +6,7 @@
 
 import type { Metadata } from "next";
 import { Heading } from "rift-ds/components/Heading/Heading";
-import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
+import { DemoPageHeader } from "@/components/demos/RiftDemo";
 import { Prose } from "rift-ds/components/Prose/Prose";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { Timeline } from "rift-ds/components/Timeline/Timeline";
@@ -23,7 +23,7 @@ const demoTools = MCP_TOOLS.filter((tool) => tool.group === "demo");
 export default function Page() {
   return (
     <>
-      <PageHeader
+      <DemoPageHeader
         title="Behind the scenes"
         description={allDemoPages(demo).find((page) => page.id === "behind-the-scenes")!.description}
       />

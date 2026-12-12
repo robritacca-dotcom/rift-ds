@@ -20,6 +20,14 @@
   min-width: 0;
 }
 
+/* A trail for phones only (breadcrumbOn="phone"): wider, the app bar
+   carries it. */
+@media not (max-width: 600px) {
+  .ds-page-header--breadcrumb-phone .ds-page-header__breadcrumb {
+    display: none;
+  }
+}
+
 /* Title row */
 .ds-page-header__row {
   display: flex;

@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 import NextLink from "next/link";
 import { Heading } from "rift-ds/components/Heading/Heading";
 import { Link } from "rift-ds/components/Link/Link";
-import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
+import { DemoPageHeader } from "@/components/demos/RiftDemo";
 import { Prose } from "rift-ds/components/Prose/Prose";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { allDemoPages, demoById } from "@/data/demos";
@@ -40,7 +40,7 @@ function Part({ id, title, children, links }: { id: string; title: string; child
 export default function AiLayerPage() {
   return (
     <>
-      <PageHeader
+      <DemoPageHeader
         title="The AI layer"
         description={allDemoPages(demo).find((page) => page.id === "ai-layer")!.description}
       />

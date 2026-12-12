@@ -89,3 +89,15 @@ export const NarrowMixedActions: Story = {
 export const SecondLevel: Story = {
   args: { headingLevel: 2, breadcrumb: undefined, title: 'Members', description: 'People with access to this project.' },
 };
+
+/** `breadcrumbOn="phone"`: the trail shows only at a phone's width, for a page whose app bar carries it everywhere wider (an AppToolbar with `phoneLeading="page"`). Wider than a phone, as here, the header starts at its title. */
+export const BreadcrumbOnPhone: Story = {
+  args: { breadcrumbOn: 'phone' },
+  play: async ({ canvasElement }) => {
+    const header = canvasElement.querySelector('.ds-page-header')!;
+    await expect(header).toHaveClass('ds-page-header--breadcrumb-phone');
+    const trail = canvasElement.querySelector<HTMLElement>('.ds-page-header__breadcrumb')!;
+    const phone = window.matchMedia('(max-width: 600px)').matches;
+    await expect(getComputedStyle(trail).display === 'none').toBe(!phone);
+  },
+};

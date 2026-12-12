@@ -271,6 +271,39 @@ export const FlushAppBar: Story = {
   },
 };
 
+/** The toolbar in the inset layout beside an open side panel: the bar keeps
+    its padding inside the raised surface, the rail's brand row and the
+    panel's title come down to centre on its controls, and one hairline runs
+    at the bar's foot across the rail, the panel and the surface. */
+export const InsetBar: Story = {
+  args: {
+    ...WithToolbar.args,
+    layout: 'inset',
+    activeKey: 'components',
+    activeSubKey: 'buttons',
+    sidebarProps: { defaultPanelOpen: true },
+  },
+  play: async ({ canvasElement }) => {
+    const layout = canvasElement.querySelector<HTMLElement>('.ds-app-layout')!;
+    await expect(layout).toHaveClass('ds-app-layout--inset-bar');
+    const middle = (el: Element) => {
+      const box = el.getBoundingClientRect();
+      return box.top + box.height / 2;
+    };
+    const logo = canvasElement.querySelector('.ds-app-sidebar__logo')!;
+    const title = canvasElement.querySelector('.ds-sub-nav-panel__header')!;
+    const control = canvasElement.querySelector('.ds-app-layout__toolbar .ds-app-toolbar')!;
+    // The three rows share one centre line.
+    await waitFor(() => expect(Math.abs(middle(logo) - middle(control))).toBeLessThan(1.5));
+    await expect(Math.abs(middle(title) - middle(control))).toBeLessThan(1.5);
+    // The hairline is painted on the rail and at the bar's foot in the surface.
+    const rail = canvasElement.querySelector<HTMLElement>('.ds-app-sidebar')!;
+    await expect(getComputedStyle(rail).backgroundImage).toContain('gradient');
+    const surface = canvasElement.querySelector<HTMLElement>('.ds-app-layout__surface')!;
+    await expect(getComputedStyle(surface, '::after').backgroundImage).toContain('gradient');
+  },
+};
+
 /** The toolbar in the floating layout, beside the floating rail. */
 export const WithToolbarFloating: Story = {
   args: { ...WithToolbar.args, layout: 'floating' },

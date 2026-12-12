@@ -212,6 +212,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       expanded ? `${baseClass}--expanded` : '',
       layout !== 'flush' ? `${baseClass}--${layout}` : '',
       appBar ? `${baseClass}--app-bar` : '',
+      hasToolbar && layout === 'inset' ? `${baseClass}--inset-bar` : '',
       size !== 'default' ? `${baseClass}--${size}` : '',
       className,
     ]

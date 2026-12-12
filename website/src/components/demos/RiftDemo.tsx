@@ -27,13 +27,13 @@ import { ChatLauncher, useChatAgentState, useChatWidget } from "rift-ds/chat";
 import "rift-ds/chat/chat.css";
 import { AppLayout } from "rift-ds/components/AppLayout/AppLayout";
 import { AppToolbar } from "rift-ds/components/AppToolbar/AppToolbar";
-import { Breadcrumb } from "rift-ds/components/Breadcrumb/Breadcrumb";
+import { Breadcrumb, type BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
 import { Button } from "rift-ds/components/Button/Button";
 import { Popover } from "rift-ds/components/Popover/Popover";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
-import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
+import { PageHeader, type PageHeaderProps } from "rift-ds/components/PageHeader/PageHeader";
 import { useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS } from "rift-ds/tokens/motion";
 import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
@@ -76,6 +76,30 @@ const DEMO = demoById("rift")!;
 const pageOf = (id: string) => allDemoPages(DEMO).find((page) => page.id === id)!;
 /** The section a page sits in, for the rail and the trail. */
 const sectionOf = (id: string) => DEMO.pages.find((page) => page.id === id || page.children?.some((child) => child.id === id));
+
+/** The page a path shows (Home for any other), its section, and the trail to it: one reading for the bar and the page's header. */
+function placeOf(pathname: string) {
+  const active = allDemoPages(DEMO).find((candidate) => candidate.path === pathname)?.id ?? "home";
+  const page = pageOf(active);
+  const section = sectionOf(active);
+  const inSection = Boolean(section?.children?.length);
+  const trail: BreadcrumbItem[] = [
+    { label: DEMO.label, href: pageOf("home").path },
+    ...(inSection && active !== section!.id ? [{ label: section!.title, href: section!.path }] : []),
+    { label: page.title },
+  ];
+  return { active, page, section, inSection, trail };
+}
+
+/**
+ * A demo page's header: PageHeader with the page's trail, shown in the page only on
+ * a phone, where the app bar gives it up (its `phoneLeading="page"`), so the trail
+ * is always readable in one place.
+ */
+export function DemoPageHeader(props: Omit<PageHeaderProps, "breadcrumb" | "breadcrumbOn" | "linkComponent">) {
+  const { trail } = placeOf(usePathname());
+  return <PageHeader {...props} breadcrumb={trail} breadcrumbOn="phone" linkComponent={Link} />;
+}
 
 /**
  * The rail: the demo's pages, from the registry, so nothing there leads nowhere. A
@@ -242,19 +266,10 @@ export function ConnectButton() {
 export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   /* Mounted once, in the demo's layout, so the rail, its panel and the assistant hold still between pages; the page in front is read from the path. */
   const pathname = usePathname();
-  const active = allDemoPages(DEMO).find((candidate) => candidate.path === pathname)?.id ?? "home";
-  const page = pageOf(active);
-  const section = sectionOf(active);
-  const title = page.title;
+  const { active, section, inSection, trail } = placeOf(pathname);
   /* In a section, the rail marks the section and the page in its panel (the dashboard is the section's own page). */
-  const inSection = Boolean(section?.children?.length);
   const activeKey = section?.id ?? active;
   const activeSubKey = inSection ? (active === section!.id ? `${active}-index` : active) : undefined;
-  const trail = [
-    { label: DEMO.label, href: pageOf("home").path },
-    ...(inSection && active !== section!.id ? [{ label: section!.title, href: section!.path }] : []),
-    { label: title },
-  ];
   const { demo, setPendingOrder } = useDemo();
   const { edits, getEvents } = useOrderEdits();
   const router = useRouter();
@@ -328,6 +343,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
         toolbar={
           <AppToolbar
             leading={<Breadcrumb items={trail} linkComponent={Link} />}
+            phoneLeading="page"
             searchPlacement={layout === "floating" ? "start" : "center"}
             onSearch={() => setSearching(true)}
             actions={[
@@ -440,7 +456,7 @@ export function RiftDemoOrders() {
         renderReset={(reset, changed) => <ResetDemoButton reset={reset} changed={changed} />}
         actions={<ConnectButton />}
         renderHead={(actions) => (
-          <PageHeader
+          <DemoPageHeader
             title="Orders"
             description={`${ROW_COUNT.toLocaleString("en-US")} fictional orders. Change them here, ask the assistant, or connect an agent.`}
             actions={actions}
@@ -482,7 +498,7 @@ export function RiftDemoGroup({ id, children }: { id: string; children?: React.R
   usePageFocus(bridge);
   return (
     <>
-      <PageHeader
+      <DemoPageHeader
         title={section.title}
         description={section.description}
         actions={section.kind === "data" ? <DashboardActions /> : undefined}
@@ -508,7 +524,7 @@ export function RiftDemoHome() {
   const home = pageOf("home");
   return (
     <>
-      <PageHeader title={home.title} description={home.description} actions={<DashboardActions />} />
+      <DemoPageHeader title={home.title} description={home.description} actions={<DashboardActions />} />
       {demoSections(DEMO).map((section) => {
         const { summary: Summary } = groupViews(section.id);
         if (!Summary) throw new Error(`The demo section "${section.id}" feeds Home but has no summary in components/demos/sections.tsx.`);

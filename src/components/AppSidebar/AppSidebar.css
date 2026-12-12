@@ -30,7 +30,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: 100vh;
+  height: var(--ds-shell-height, 100vh);
   width: var(--ds-app-sidebar-rail-width);
   /* The shell band's inset (src/behaviors/shell.css), so the logo row sits
      in the band at either size. */
@@ -69,7 +69,7 @@
 .ds-app-sidebar--floating {
   top: var(--ds-sidebar-float-inset, 20px);
   inset-inline-start: var(--ds-sidebar-float-inset, 20px);
-  height: calc(100dvh - var(--ds-sidebar-float-inset, 20px) * 2);
+  height: calc(var(--ds-shell-height, 100dvh) - var(--ds-sidebar-float-inset, 20px) * 2);
   /* The shell recipe's floating card (src/behaviors/shell.css): the shell
      colour, a step off the crisp surface around it, with the recipe's
      values as fallbacks for a rail standing outside a shell host. */
@@ -1285,7 +1285,7 @@
   inset-inline-start: var(--ds-app-sidebar-rail-width);
   /* One step under the rail, so the slide starts from beneath it. */
   z-index: calc(var(--layer-nav-rail) - 1);
-  height: 100vh;
+  height: var(--ds-shell-height, 100vh);
   border-inline-start: var(--border-025) solid var(--color-bg-container-border);
   border-inline-end: var(--border-025) solid var(--color-bg-container-border);
   opacity: 0;
@@ -1325,7 +1325,7 @@
 .ds-app-sidebar__panel--floating {
   top: var(--ds-sidebar-float-inset, 20px);
   inset-inline-start: calc(var(--ds-sidebar-float-inset, 20px) + var(--ds-app-sidebar-rail-width) + var(--gap-300));
-  height: calc(100dvh - var(--ds-sidebar-float-inset, 20px) * 2);
+  height: calc(var(--ds-shell-height, 100dvh) - var(--ds-sidebar-float-inset, 20px) * 2);
   /* The shell recipe's floating card (src/behaviors/shell.css): the shell
      colour, a step off the crisp surface around it, with the recipe's
      values as fallbacks for a rail standing outside a shell host. */

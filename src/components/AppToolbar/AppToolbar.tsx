@@ -64,6 +64,15 @@ type AppToolbarOwnProps = {
    */
   leading?: React.ReactNode;
   /**
+   * Where `leading` goes on a phone (600px and under), where a bar of icons
+   * leaves a trail too little room to read. `bar` keeps it in the bar,
+   * clipped from its start when it must be; `page` takes it out of the bar,
+   * for a page whose PageHeader shows the same trail there
+   * (`breadcrumbOn="phone"`).
+   * @default 'bar'
+   */
+  phoneLeading?: 'bar' | 'page';
+  /**
    * Where the search sits. `start` (the default) leads the bar, after any
    * `leading` content. `center` holds it at the middle of the bar whatever
    * stands either side, a fixed 320px field, while the bar is wide enough
@@ -156,13 +165,12 @@ export interface AppToolbarProps
   extends AppToolbarOwnProps,
     Omit<React.ComponentPropsWithRef<'div'>, keyof AppToolbarOwnProps> {}
 
-/* The search field's sizes, as the stylesheet sets them: its narrowest usable
-   width, its width held at the middle, and the bar width it needs for that. */
-const SEARCH_MIN_WIDTH = 280;
+/* The search field's full width, as the stylesheet sets it (held at the middle when centred; the stylesheet also holds the 960px bar a centred field needs with no trail). */
 const SEARCH_CENTER_WIDTH = 320;
-const SEARCH_CENTER_BAR = 960;
-/* The clear room kept between the trail and the field: closer than this, the two read as one crowded run, so the search folds instead. */
-const SEARCH_CLEARANCE = 48;
+/* Beside a trail the field asks for more: a bar wider than a narrow app column, since a trail, a field and the controls in under that read as crowded however they measure. */
+const SEARCH_TRAIL_BAR = 1080;
+/* The clear room kept between the trail and the field, drawn as the trail's end margin while the field shows (--gap-1000): closer than this, the two read as one crowded run, so the search folds instead. */
+const SEARCH_CLEARANCE = 40;
 
 /**
  * Whether the search keeps its field beside the bar's leading content (a page's
@@ -193,16 +201,19 @@ function useSearchFit(ref: React.Ref<HTMLDivElement> | undefined, measure: boole
     const fit = () => {
       const width = bar.clientWidth;
       const gap = parseFloat(getComputedStyle(start).columnGap) || 0;
-      const trail = inner.offsetWidth + (parseFloat(getComputedStyle(leading).marginInlineEnd) || 0) + gap;
-      /* A centred search stays at the middle while the trail ends well before it,
-         and otherwise folds straight to its icon: squeezed in beside the trail it
-         fits, but crowds it. A search at the start folds once it would. */
+      /* The trail's own width, never its margin, which changes with the answer. */
+      const trail = inner.offsetWidth;
+      /* Beside a trail the field shows only on a roomy bar (SEARCH_TRAIL_BAR),
+         at its full width, with the clearance before it; otherwise it folds to
+         its icon. A centred field also keeps the trail clear of the bar's
+         middle. */
+      const roomy = width >= SEARCH_TRAIL_BAR;
       const next =
         placement === 'center'
-          ? width >= SEARCH_CENTER_BAR && trail + SEARCH_CLEARANCE <= width / 2 - SEARCH_CENTER_WIDTH / 2
+          ? roomy && trail + gap + SEARCH_CLEARANCE <= width / 2 - SEARCH_CENTER_WIDTH / 2
             ? undefined
             : 'icon'
-          : trail + SEARCH_CLEARANCE + SEARCH_MIN_WIDTH + gap + end.offsetWidth <= width
+          : roomy && trail + SEARCH_CLEARANCE + SEARCH_CENTER_WIDTH + gap + end.offsetWidth <= width
             ? undefined
             : 'icon';
       setSearchFit((current) => (current === next ? current : next));
@@ -236,6 +247,7 @@ function useSearchFit(ref: React.Ref<HTMLDivElement> | undefined, measure: boole
 export function AppToolbar({
   leading,
   searchPlacement = 'start',
+  phoneLeading = 'bar',
   onSearch,
   searchLabel = 'Search or ask anything',
   searchKeys = 'mod+k',
@@ -263,6 +275,7 @@ export function AppToolbar({
     baseClass,
     size !== 'default' ? `${baseClass}--${size}` : '',
     searchPlacement === 'center' && onSearch ? `${baseClass}--search-center` : '',
+    phoneLeading === 'page' && leading != null && leading !== false ? `${baseClass}--leading-in-page` : '',
     loading ? `${baseClass}--loading` : '', className]
     .filter(Boolean)
     .join(' ');

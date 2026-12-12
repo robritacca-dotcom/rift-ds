@@ -77,7 +77,10 @@ export default function AppLayoutPage() {
           picks one of the three app shell modes the templates and the chat share: inset
           (the default), the content in a raised surface of its own; flush, the rail on the
           shell colour behind a hairline with the content crisp beside it; or floating, the
-          rail as a card on the shell colour with the content crisp around it. The component
+          rail as a card on the shell colour with the content crisp around it. With a toolbar,
+          inset lines the rail&apos;s brand and the side panel&apos;s title up with the bar and runs one
+          hairline under all three, and on a window shorter than 720px it keeps that height and
+          lets the page scroll, so the rail is never squeezed. The component
           pins itself to the dark theme by default; pass theme=&quot;inherit&quot; to drop the
           pin and let the layout follow the surrounding data-theme like any other component,
           as the demos below do.

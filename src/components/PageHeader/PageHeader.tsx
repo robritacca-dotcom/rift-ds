@@ -15,6 +15,13 @@ type PageHeaderOwnProps = {
   description?: React.ReactNode;
   /** The trail above the title, from the top of the app to this page; the last item is this page and takes no `href`. */
   breadcrumb?: BreadcrumbItem[];
+  /**
+   * Where the breadcrumb shows: `all` widths, or only on a `phone` (600px and
+   * under), for a page whose app bar carries the trail everywhere wider (an
+   * AppToolbar with `phoneLeading="page"`).
+   * @default 'all'
+   */
+  breadcrumbOn?: 'all' | 'phone';
   /** The page's own actions at the end of the title row: one primary Button, a secondary or two. On a narrow page they take the row under the text. */
   actions?: React.ReactNode;
   /** The heading's place in the outline. The page's title is its `h1`; a header inside a tab or a pane can be an `h2`. */
@@ -45,6 +52,7 @@ export function PageHeader({
   title,
   description,
   breadcrumb,
+  breadcrumbOn = 'all',
   actions,
   headingLevel = 1,
   linkComponent,
@@ -54,7 +62,7 @@ export function PageHeader({
 }: PageHeaderProps) {
   const hasDescription = description != null && description !== false && description !== '';
   const hasActions = actions != null && actions !== false;
-  const classes = ['ds-page-header', className].filter(Boolean).join(' ');
+  const classes = ['ds-page-header', breadcrumbOn === 'phone' ? 'ds-page-header--breadcrumb-phone' : '', className].filter(Boolean).join(' ');
   return (
     <header {...rest} ref={ref} className={classes}>
       {breadcrumb && breadcrumb.length > 0 && (

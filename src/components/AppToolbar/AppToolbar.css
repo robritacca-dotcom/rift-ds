@@ -68,6 +68,29 @@
 
 .ds-app-toolbar__leading[data-clipped] {
   justify-content: flex-end;
+  /* The cut edge fades rather than slicing a letter, so the trail reads as
+     going on before what shows. */
+  mask-image: linear-gradient(to right, transparent, black var(--gap-500)); /* ds-allow(physical): the fade sits on the trail's start, mirrored for right-to-left below */
+}
+
+.ds-app-toolbar__leading[data-clipped]:dir(rtl) {
+  mask-image: linear-gradient(to left, transparent, black var(--gap-500)); /* ds-allow(physical): the right-to-left mirror of the start fade */
+}
+
+/* On a phone the trail can go to the page (phoneLeading="page"), whose
+   header shows it under the bar, where it has the page's width. */
+@media (max-width: 600px) {
+  .ds-app-toolbar--leading-in-page .ds-app-toolbar__leading {
+    display: none;
+  }
+}
+
+/* While the field shows beside the trail, the trail keeps its whole width and
+   the clearance before the field (useSearchFit's SEARCH_CLEARANCE), so the
+   two never crowd. */
+.ds-app-toolbar:not([data-search-fit="icon"]) .ds-app-toolbar__leading:has(+ .ds-app-toolbar__search) {
+  flex-shrink: 0;
+  margin-inline-end: var(--gap-1000);
 }
 
 /* The search folded beside a long trail (measured; see useSearchFit). */

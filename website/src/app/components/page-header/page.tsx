@@ -20,7 +20,7 @@ export default function PageHeaderPage() {
       <div className={`${styles.introSection} animate-in animate-delay-1`}>
         <p className={styles.subDisplay}>Where you are, what this is, what you can do</p>
         <p className={styles.introBody}>
-          Page header puts the breadcrumb, the page’s title and a sentence on what it is for at the top of a page, with the page’s own actions at the end of the title row. When the header is narrow the actions take the row under the text and share it, so a phone gets full-width buttons without a media query.
+          Page header puts the breadcrumb, the page’s title and a sentence on what it is for at the top of a page, with the page’s own actions at the end of the title row. When the header is narrow the actions take the row under the text and share it, so a phone gets full-width buttons without a media query. In an app whose bar carries the trail, breadcrumbOn=&quot;phone&quot; shows the breadcrumb here only on a phone, where the bar gives it up.
         </p>
       </div>
 

@@ -2000,6 +2000,17 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "What leads the bar, before the search: the page's Breadcrumb, usually,\nwhen the bar runs above the page and the page header leaves its trail\nto it. It never folds; it gives up room as the bar narrows, after the\nspacer. Drawn as given while `loading` too, since it is the page's, not\nthe bar's: pass a placeholder of your own if it waits on data."
           },
           {
+            "name": "phoneLeading",
+            "type": "\"page\" | \"bar\"",
+            "required": false,
+            "description": "Where `leading` goes on a phone (600px and under), where a bar of icons\nleaves a trail too little room to read. `bar` keeps it in the bar,\nclipped from its start when it must be; `page` takes it out of the bar,\nfor a page whose PageHeader shows the same trail there\n(`breadcrumbOn=\"phone\"`).",
+            "values": [
+              "bar",
+              "page"
+            ],
+            "defaultValue": "'bar'"
+          },
+          {
             "name": "searchPlacement",
             "type": "\"center\" | \"start\"",
             "required": false,
@@ -15619,6 +15630,17 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
+            "name": "breadcrumbOn",
+            "type": "\"all\" | \"phone\"",
+            "required": false,
+            "description": "Where the breadcrumb shows: `all` widths, or only on a `phone` (600px and\nunder), for a page whose app bar carries the trail everywhere wider (an\nAppToolbar with `phoneLeading=\"page\"`).",
+            "values": [
+              "all",
+              "phone"
+            ],
+            "defaultValue": "'all'"
+          },
+          {
             "name": "actions",
             "type": "ReactNode",
             "required": false,
@@ -27563,7 +27585,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "widget",
-            "type": "Omit<ChatWidgetProps, \"compact\" | \"fullscreenEnabled\" | \"placementEnabled\" | \"phone\">",
+            "type": "Omit<ChatWidgetProps, \"compact\" | \"phone\" | \"fullscreenEnabled\" | \"placementEnabled\">",
             "required": false,
             "description": "Everything the widget takes. The launcher sets the responsive ones itself.",
             "typeRefs": [

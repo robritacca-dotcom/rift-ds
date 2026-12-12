@@ -8,13 +8,17 @@
 @layer rift.components {
 
 .ds-app-layout {
+  /* The shell's height, which the rail, its side panel and the inset
+     surface read: the viewport's, down to the shell's minimum (SHORT
+     VIEWPORTS below). */
+  --ds-shell-height: 100dvh;
   /* The contained width, AppLayout's own: an app's working column. */
   --ds-shell-contained-width: 1120px;
   /* The height of the bar's controls, the layout's `size`: the slot is
      sized and centred on it, so the bar and the rail stay in step. */
   --ds-app-layout-control: var(--control-height-default);
   display: flex;
-  min-height: 100vh;
+  min-height: var(--ds-shell-height);
   /* The shell recipe's plane (src/behaviors/shell.css), set per layout by
      the data-ds-shell marker on this root. */
   background-color: var(--ds-shell-plane);
@@ -266,7 +270,7 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
    between the two edges.
    ============================================ */
 .ds-app-layout--inset {
-  height: 100dvh;
+  height: var(--ds-shell-height);
   min-height: 0;
 }
 
@@ -304,6 +308,72 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
   scrollbar-color: var(--color-bg-container-border) transparent;
 }
 
+/* Inset with a bar: the bar keeps its even padding inside the raised
+   surface, and the rail's brand row and the side panel's title row come
+   down to centre on its controls, so the three share one row; the shell
+   recipe's hairline runs at the bar's foot across the rail, the panel and
+   the surface's whole width (painted by the surface, so it stays while the
+   page scrolls under the pinned bar). The rail's rows and the panel's start
+   a padding step under the line, as they do under flush's band. */
+.ds-app-layout--inset-bar {
+  /* The bar's controls' centre and its foot, from the top of the screen:
+     the surface's inset and edge, the bar's padding and its control. */
+  --ds-app-layout-bar-mid: calc(
+    var(--ds-shell-inset) + var(--border-025) + var(--padding-400) + var(--ds-app-layout-control) / 2
+  );
+  --ds-app-layout-bar-foot: calc(
+    var(--ds-shell-inset) + var(--border-025) + var(--padding-400) * 2 + var(--ds-app-layout-control)
+  );
+  /* Inset's rail has no divider, so the line takes the raised surface's
+     edge colour: it is that edge carried across under the bar. */
+  --ds-app-layout-bar-line: linear-gradient(var(--ds-shell-surface-border), var(--ds-shell-surface-border));
+}
+
+/* The rail's 24px logo row and the panel's 24px title row, centred on the
+   bar's controls. */
+.ds-app-layout--inset-bar .ds-app-sidebar,
+.ds-app-layout--inset-bar .ds-sub-nav-panel {
+  padding-block-start: calc(var(--ds-app-layout-bar-mid) - 12px);
+}
+
+.ds-app-layout--inset-bar .ds-app-sidebar,
+.ds-app-layout--inset-bar .ds-app-sidebar__panel {
+  background-image: var(--ds-app-layout-bar-line);
+  background-size: var(--ds-shell-bar-line-size);
+  background-position: 0 calc(var(--ds-app-layout-bar-foot) - var(--border-025));
+  background-repeat: no-repeat;
+}
+
+/* The rail's rows a padding step under the line: the logo row's foot to
+   the line, plus the step, less the rail's own gap after its logo. */
+.ds-app-layout--inset-bar .ds-app-sidebar__logo {
+  margin-block-end: calc(
+    var(--ds-app-layout-bar-foot) - var(--ds-app-layout-bar-mid) - 12px + var(--padding-500) - var(--gap-1000)
+  );
+}
+
+.ds-app-layout--inset-bar .ds-sub-nav-panel__body {
+  padding-block-start: calc(
+    var(--ds-app-layout-bar-foot) - var(--ds-app-layout-bar-mid) - 12px + var(--ds-shell-bar-panel-start) -
+      (var(--ds-shell-bar-row) / 2 - 12px)
+  );
+}
+
+.ds-app-layout--inset-bar .ds-app-layout__surface {
+  position: relative;
+}
+
+.ds-app-layout--inset-bar .ds-app-layout__surface::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--ds-app-layout-bar-foot) - var(--ds-shell-inset) - var(--border-025) * 2);
+  z-index: var(--layer-sticky);
+  block-size: var(--border-025);
+  background-image: var(--ds-app-layout-bar-line);
+  pointer-events: none;
+}
+
 /* A size container, centred in the surface or its full width by the
    width axis like every mode: content inside can
    restack by the room the surface gives it (an open chat panel or an
@@ -311,6 +381,34 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
    @container ds-app-layout-content queries. */
 .ds-app-layout--inset .ds-app-layout__content {
   container: ds-app-layout-content / inline-size;
+}
+
+/* ============================================
+   SHORT VIEWPORTS — the inset shell never draws
+   shorter than 720px. Inset holds the viewport
+   and scrolls inside its surface, so on a
+   viewport below that
+   (BREAKPOINT_SHELL_SHORT_HEIGHT_PX) it keeps
+   its minimum height and the page scrolls: the
+   rail and its side panel sit in the shell
+   instead of on the viewport, so their foot
+   scrolls into view with the rest. Flush and
+   floating scroll the page itself, so their
+   rail stays on the viewport and scrolls its
+   own rows when it is short. A phone's rail is
+   a drawer, so phones keep the viewport's
+   height.
+   ============================================ */
+@media (max-height: 719px) and (min-width: 769px) {
+  .ds-app-layout--inset {
+    --ds-shell-height: var(--ds-shell-min-height);
+    position: relative;
+  }
+
+  .ds-app-layout--inset .ds-app-sidebar,
+  .ds-app-layout--inset .ds-app-sidebar__panel {
+    position: absolute;
+  }
 }
 
 /* ============================================
@@ -396,6 +494,30 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
 
   .ds-app-layout--app-bar .ds-sub-nav-panel__body {
     padding-block-start: 0;
+  }
+
+  /* Inset's shared row goes with the drawer too: the surface runs edge to
+     edge and the rail is a drawer. */
+  .ds-app-layout--inset-bar .ds-app-sidebar,
+  .ds-app-layout--inset-bar .ds-sub-nav-panel {
+    padding-block-start: var(--ds-shell-bar-inset, var(--padding-500));
+  }
+
+  .ds-app-layout--inset-bar .ds-app-sidebar,
+  .ds-app-layout--inset-bar .ds-app-sidebar__panel {
+    background-image: none;
+  }
+
+  .ds-app-layout--inset-bar .ds-app-sidebar__logo {
+    margin-block-end: 0;
+  }
+
+  .ds-app-layout--inset-bar .ds-sub-nav-panel__body {
+    padding-block-start: 0;
+  }
+
+  .ds-app-layout--inset-bar .ds-app-layout__surface::after {
+    content: none;
   }
 }
 

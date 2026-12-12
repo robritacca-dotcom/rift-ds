@@ -47,6 +47,9 @@ export const BREAKPOINT_CHAT_DOCK_PX = 1439;
 /** The chat widget's short-viewport step. A height, not a width. */
 export const BREAKPOINT_CHAT_SHORT_HEIGHT_PX = 619;
 
+/** The inset app shell's short-viewport step: below it the shell keeps its minimum height and the page scrolls. A height, not a width. */
+export const BREAKPOINT_SHELL_SHORT_HEIGHT_PX = 719;
+
 /** One documented step of the breakpoint set. */
 export interface Breakpoint {
   /** The step's name, in sentence case. */
@@ -125,6 +128,13 @@ export const BREAKPOINTS: readonly Breakpoint[] = [
     axis: 'height',
     side: 'below',
     role: 'The chat panel gives up its vertical insets on a short viewport.',
+  },
+  {
+    label: 'Shell short height',
+    px: BREAKPOINT_SHELL_SHORT_HEIGHT_PX,
+    axis: 'height',
+    side: 'below',
+    role: 'The inset app shell stops shrinking with the viewport: it keeps 720px, its rail and side panel scroll with the page, and the page scrolls to reach the rest.',
   },
 ];
 

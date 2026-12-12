@@ -8,7 +8,7 @@
 import type { Metadata } from "next";
 import { CodeBlock } from "rift-ds/components/CodeBlock/CodeBlock";
 import { Heading } from "rift-ds/components/Heading/Heading";
-import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
+import { DemoPageHeader } from "@/components/demos/RiftDemo";
 import { Prose } from "rift-ds/components/Prose/Prose";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { allDemoPages, demoById } from "@/data/demos";
@@ -21,7 +21,7 @@ const demo = demoById("rift")!;
 export default function Page() {
   return (
     <>
-      <PageHeader
+      <DemoPageHeader
         title="Connect an agent"
         description={allDemoPages(demo).find((page) => page.id === "connect")!.description}
       />

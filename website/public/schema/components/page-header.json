@@ -41,6 +41,18 @@
           ]
         },
         {
+          "name": "breadcrumbOn",
+          "type": "\"all\" | \"phone\"",
+          "typeKind": "enum",
+          "values": [
+            "all",
+            "phone"
+          ],
+          "required": false,
+          "description": "Where the breadcrumb shows: `all` widths, or only on a `phone` (600px and\nunder), for a page whose app bar carries the trail everywhere wider (an\nAppToolbar with `phoneLeading=\"page\"`).",
+          "default": "all"
+        },
+        {
           "name": "actions",
           "type": "ReactNode",
           "typeKind": "reference",

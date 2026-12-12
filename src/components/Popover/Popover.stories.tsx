@@ -54,6 +54,30 @@ export const Default: Story = {
   },
 };
 
+/** `width="reading"`: a panel of prose at a reading measure, however long its paragraph, rather than stretching to the screen. */
+export const ReadingWidth: Story = {
+  args: {
+    trigger: 'click',
+    position: 'bottom',
+    width: 'reading',
+    defaultOpen: true,
+    children: <button type="button">Connect an agent</button>,
+    content: (
+      <p style={{ margin: 0 }}>
+        Let an agent such as Claude read and change these orders while you watch. Every change it makes shows here, and you can undo it. This paragraph is long on purpose, so a content-width panel would stretch it across the page.
+      </p>
+    ),
+  },
+  play: async () => {
+    const panel = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('.ds-popover__panel--reading');
+      if (!found) throw new Error('no panel yet');
+      return found;
+    });
+    await expect(Math.round(panel.getBoundingClientRect().width)).toBeLessThanOrEqual(380);
+  },
+};
+
 /**
  * A click popover from the keyboard: Enter on the trigger opens it, Escape
  * closes it, and focus stays on the trigger throughout.

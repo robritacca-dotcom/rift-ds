@@ -1678,6 +1678,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "Called when the side panel opens or collapses"
           },
           {
+            "name": "panelLocked",
+            "type": "boolean",
+            "required": false,
+            "description": "Locks the side panel to the current page: it lists the children of the row\nthat holds the active page (`activeKey`, `activeSubKey`), stays open while\nthere is one and closes when there is none, and has no collapse control.\nMoving between two pages that both have a panel swaps its contents in place.\nA row whose children are pages (they carry `href`) is navigation: the host\nroutes from its `onClick` and the panel follows the page there. A row whose\nchildren are choices (a setting's) is laid over the page's panel, with a\nclose control (an X); closing it, pressing the row again or moving to\nanother page gives the page's panel back. Overrides `panelOpen` and\n`defaultPanelOpen`",
+            "defaultValue": "false"
+          },
+          {
             "name": "defaultExpanded",
             "type": "boolean",
             "required": false,
@@ -16379,6 +16386,17 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'panel'"
           },
           {
+            "name": "width",
+            "type": "\"content\" | \"reading\"",
+            "required": false,
+            "description": "How wide the panel runs. `content` (the default) is as wide as what it\nholds, up to the screen; `reading` holds it at a reading measure\n(380px, or the screen less its margins), for a panel of prose and\ncontrols, such as a connect or share panel, that would otherwise\nstretch its paragraphs across the page.",
+            "values": [
+              "content",
+              "reading"
+            ],
+            "defaultValue": "'content'"
+          },
+          {
             "name": "position",
             "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | \"start\" | \"end\"",
             "required": false,
@@ -22741,6 +22759,18 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "string",
             "required": false,
             "description": "Accessible name of the collapse button. Defaults to \"Collapse <title>\", or \"Collapse panel\" when there is no title"
+          },
+          {
+            "name": "onClose",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Renders a close button (an X) beside the heading and calls this when it is\npressed, for a panel laid over another, such as a setting's choices over a\nlocked page panel: closing dismisses it rather than folding the panel away.\nTakes the place of the collapse button when both are given"
+          },
+          {
+            "name": "closeLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name of the close button. Defaults to \"Close <title>\", or \"Close panel\" when there is no title"
           },
           {
             "name": "onBack",

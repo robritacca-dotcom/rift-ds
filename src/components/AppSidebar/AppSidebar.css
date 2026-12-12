@@ -794,6 +794,7 @@
 }
 
 .ds-app-sidebar__sub-line {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -801,13 +802,19 @@
   height: 100%;
   flex-shrink: 0;
   padding-inline-start: var(--padding-400);
+  /* The expanded rail's icon axis, from its start edge: the open row's start
+     margin and padding and half its icon (8 + 12 + 12 = 32), so the line runs
+     down the middle of the parent row's icon, not a pixel or two beside it.
+     The compact rail sets its own below. */
+  --ds-app-sidebar-icon-axis: calc(var(--padding-200) + var(--padding-300) + var(--icon-size-600) / 2);
 }
 
 .ds-app-sidebar__sub-line::after {
   content: '';
-  display: block;
-  width: 1px;
-  height: 100%;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--ds-app-sidebar-icon-axis) - var(--border-025) / 2);
+  width: var(--border-025);
   background-color: var(--color-bg-container-border);
 }
 
@@ -881,6 +888,9 @@
   --ds-app-sidebar-section-gap: var(--gap-1000);
   display: flex;
   flex-direction: column;
+  /* Fills the rail's scroll area, never shrinking below its rows, so an end
+     section (placement: 'end') can take the room left and sit at the foot. */
+  flex: 1 0 auto;
   gap: var(--ds-app-sidebar-section-gap);
   transition: gap var(--motion-duration-slow) var(--motion-ease-emphasized);
 }
@@ -895,6 +905,13 @@
 
 .ds-app-sidebar__sections > .ds-app-sidebar__nav {
   position: relative;
+}
+
+/* The first end section takes the room left above it, which seats it, and the
+   end sections after it, at the foot of the rail. */
+.ds-app-sidebar__sections > .ds-app-sidebar__nav--end:first-child,
+.ds-app-sidebar__sections > .ds-app-sidebar__nav:not(.ds-app-sidebar__nav--end) + .ds-app-sidebar__nav--end {
+  margin-block-start: auto;
 }
 
 .ds-app-sidebar__sections > .ds-app-sidebar__nav + .ds-app-sidebar__nav::before {
@@ -2066,6 +2083,11 @@
 
 /* Collapsed, the 12px margins leave a 32px row in the 56px rail, so the
    hover pill is a circle with the 20px icon centred. */
+/* The compact open row's icon axis (its start margin and padding and half its 20px icon), for the accordion's guide line. */
+.ds-app-sidebar--compact .ds-app-sidebar__sub-line {
+  --ds-app-sidebar-icon-axis: calc(var(--padding-300) - var(--padding-050) + var(--ds-app-sidebar-icon-inset) + var(--padding-050) + var(--icon-size-500) / 2);
+}
+
 .ds-app-sidebar--compact .ds-app-sidebar__btn {
   height: var(--control-height-compact);
   margin: 0 var(--padding-300);

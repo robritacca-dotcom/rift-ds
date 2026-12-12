@@ -26,6 +26,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.49.0. The same dat
 | defaultOpenKeys | `string[]` | no |  | Keys of the accordion rows open on first render, in addition to the active item's parent |
 | onCollapse | `(() => void)` | no |  | Renders a collapse button beside the heading and calls this when it is pressed |
 | collapseLabel | `string` | no |  | Accessible name of the collapse button. Defaults to "Collapse <title>", or "Collapse panel" when there is no title |
+| onClose | `(() => void)` | no |  | Renders a close button (an X) beside the heading and calls this when it is pressed, for a panel laid over another, such as a setting's choices over a locked page panel: closing dismisses it rather than folding the panel away. Takes the place of the collapse button when both are given |
+| closeLabel | `string` | no |  | Accessible name of the close button. Defaults to "Close <title>", or "Close panel" when there is no title |
 | onBack | `(() => void)` | no |  | Renders a back row above the heading and calls this when it is pressed, for a host that drills into the panel as a screen of its own |
 | backLabel | `string` | no | `'Back'` | Label of the back row |
 | className | `string` | no | `''` | Additional CSS classes |

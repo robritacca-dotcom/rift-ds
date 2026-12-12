@@ -360,6 +360,16 @@ interface AppSidebarSection {
   content?: React.ReactNode | ((context: AppSidebarSectionContext) => React.ReactNode);
   /** A button in the section's heading on the expanded rail, and a row after the section's rows in the drawer, such as a project list's add */
   action?: AppSidebarSectionAction;
+  /**
+   * Where the section sits on the rail: `start` stacks it under the ones before
+   * it, from the top; `end` seats it at the foot of the rail, above the footer,
+   * so controls (an Appearance group, say) stand apart from the pages. List end
+   * sections last: they keep their order and stack upward from the foot. On a
+   * rail too short for both, the gap closes and the rail scrolls as one list,
+   * and the phone drawer lists every section in order.
+   * @default 'start'
+   */
+  placement?: 'start' | 'end';
 }
 ```
 

@@ -67,6 +67,36 @@ export const WithBreadcrumb: Story = {
   },
 };
 
+/** A deep trail: the bar measures it, and once the trail would reach the search, the search folds to its icon at the start of the icon controls, while the trail stays on one line. */
+export const DeepTrail: Story = {
+  args: {
+    leading: (
+      <Breadcrumb
+        items={[
+          { label: 'Larkspur', href: '#' },
+          { label: 'Sales', href: '#' },
+          { label: 'Fulfilment', href: '#' },
+          { label: 'Returns and exchanges' },
+        ]}
+      />
+    ),
+    searchPlacement: 'center',
+  },
+  decorators: [(Story) => <div style={{ inlineSize: 760 }}><Story /></div>],
+  play: async ({ canvas, canvasElement }) => {
+    const bar = canvasElement.querySelector<HTMLElement>('.ds-app-toolbar')!;
+    await waitFor(() => expect(bar).toHaveAttribute('data-search-fit', 'icon'));
+    const search = canvas.getByRole('button', { name: 'Search or ask anything' });
+    await expect(search).toHaveClass('ds-icon-button--tertiary');
+    // Folded, the search sits with the icon controls at the bar's end, after the trail.
+    await expect(search.closest('.ds-app-toolbar__end')).not.toBeNull();
+    // The trail stays on one line: no taller than one of its links.
+    const trail = canvasElement.querySelector<HTMLElement>('.ds-app-toolbar__leading')!;
+    const link = trail.querySelector<HTMLElement>('a')!;
+    await expect(trail.getBoundingClientRect().height).toBeLessThan(link.getBoundingClientRect().height * 1.6);
+  },
+};
+
 /** Under 800px the AI button and the primary action fold to their icons. */
 export const Medium: Story = {
   args: { primaryAction: { label: 'Move money', icon: 'swap_horiz' } },
@@ -77,7 +107,10 @@ export const Medium: Story = {
 export const Narrow: Story = {
   decorators: [(Story) => <div style={{ inlineSize: 480 }}><Story /></div>],
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('button', { name: 'Search or ask anything' })).toHaveClass('ds-command-palette-trigger--icon-only');
+    // Folded, the search is a borderless icon control among the others.
+    const search = canvas.getByRole('button', { name: 'Search or ask anything' });
+    await expect(search).toHaveClass('ds-icon-button--tertiary');
+    await expect(search.closest('.ds-app-toolbar__end')).not.toBeNull();
   },
 };
 

@@ -80,7 +80,7 @@ export interface AppSidebarItem {
   label: string;
   /** Click handler — also fires on a link item, so a consumer can route client-side */
   onClick?: () => void;
-  /** Renders the item as a real link to this URL instead of a button. Ignored when the item has children, whose row is the accordion toggle */
+  /** Renders the item as a real link to this URL instead of a button. On a row with children it is a link to the section's own page that also opens the children (the panel, or the accordion) as it navigates, and never closes them; without it, such a row is a button that toggles them */
   href?: string;
   /** Trailing pill, e.g. unread items. A count takes the count badge colours and, while the rail is collapsed, rides the icon's corner; a word stays a quiet pill, hidden while collapsed */
   badge?: string | number;
@@ -142,6 +142,16 @@ export interface AppSidebarSection {
   content?: React.ReactNode | ((context: AppSidebarSectionContext) => React.ReactNode);
   /** A button in the section's heading on the expanded rail, and a row after the section's rows in the drawer, such as a project list's add */
   action?: AppSidebarSectionAction;
+  /**
+   * Where the section sits on the rail: `start` stacks it under the ones before
+   * it, from the top; `end` seats it at the foot of the rail, above the footer,
+   * so controls (an Appearance group, say) stand apart from the pages. List end
+   * sections last: they keep their order and stack upward from the foot. On a
+   * rail too short for both, the gap closes and the rail scrolls as one list,
+   * and the phone drawer lists every section in order.
+   * @default 'start'
+   */
+  placement?: 'start' | 'end';
 }
 
 /** One of the rail's top tabs (`tabs`): a part of the product with a nav of its own. */
@@ -241,6 +251,20 @@ type AppSidebarOwnProps = {
   panelOpen?: boolean;
   /** Called when the side panel opens or collapses */
   onPanelOpenChange?: (open: boolean) => void;
+  /**
+   * Locks the side panel to the current page: it lists the children of the row
+   * that holds the active page (`activeKey`, `activeSubKey`), stays open while
+   * there is one and closes when there is none, and has no collapse control.
+   * Moving between two pages that both have a panel swaps its contents in place.
+   * A row whose children are pages (they carry `href`) is navigation: the host
+   * routes from its `onClick` and the panel follows the page there. A row whose
+   * children are choices (a setting's) is laid over the page's panel, with a
+   * close control (an X); closing it, pressing the row again or moving to
+   * another page gives the page's panel back. Overrides `panelOpen` and
+   * `defaultPanelOpen`
+   * @default false
+   */
+  panelLocked?: boolean;
   /** Whether sidebar starts expanded */
   defaultExpanded?: boolean;
   /** Controlled expanded state */
@@ -610,6 +634,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
   defaultPanelOpen = true,
   panelOpen: controlledPanelOpen,
   onPanelOpenChange,
+  panelLocked = false,
   defaultExpanded = false,
   expanded: controlledExpanded,
   onExpandedChange,
@@ -899,7 +924,8 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
      holding the current page, and a click on any row with children moves
      it there. */
   const isPanelMode = subNav === 'panel';
-  const [panelSourceKey, setPanelSourceKey] = useState<string | undefined>(() => {
+  /* The row holding the current page, whose children the panel lists. */
+  const sourceForPage = (): string | undefined => {
     for (const section of sections) {
       for (const item of section.items) {
         if (isPanelMode) {
@@ -922,7 +948,16 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
       }
     }
     return undefined;
-  });
+  };
+  const [chosenSourceKey, setPanelSourceKey] = useState<string | undefined>(sourceForPage);
+  /* Locked, the panel follows the page: its source is the row holding it, unless
+     another row (a setting's choices, say) has been laid over it. The overlay
+     belongs to the page it was opened on, so moving to another page drops it. */
+  const pageSourceKey = panelLocked ? sourceForPage() : undefined;
+  const pagePosition = `${activeKey ?? ''}|${activeSubKey ?? ''}|${activeTertiaryKey ?? ''}`;
+  const [lockedOverlay, setLockedOverlay] = useState<{ key: string; page: string } | null>(null);
+  const overlayKey = lockedOverlay && lockedOverlay.page === pagePosition ? lockedOverlay.key : undefined;
+  const panelSourceKey = panelLocked ? (overlayKey ?? pageSourceKey) : chosenSourceKey;
 
   /* Resolve the source to what the panel shows. Accordion mode passes the
      sub-item's children without their own children: three levels is the
@@ -948,7 +983,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
   }
 
   const [internalPanelOpen, setInternalPanelOpen] = useState(defaultPanelOpen);
-  const isPanelOpen = controlledPanelOpen ?? internalPanelOpen;
+  const isPanelOpen = panelLocked ? true : (controlledPanelOpen ?? internalPanelOpen);
   const setPanelOpen = useCallback(
     (next: boolean) => {
       setInternalPanelOpen(next);
@@ -978,9 +1013,15 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
      it only flips the flag. */
   const openMobile = useCallback(() => setMobileOpen(true), [setMobileOpen]);
 
-  /** A row with children that feeds the panel was pressed. */
+  /** A row with children that feeds the panel was pressed; `ofPages` when its children are pages (links), not choices. */
   const selectPanelSource = useCallback(
-    (key: string) => {
+    (key: string, ofPages = false) => {
+      /* Locked, the page's own row never closes its panel; any other row is laid over it, and pressed again, gives the page's back. */
+      if (panelLocked) {
+        /* A row of pages is navigation: the host routes from its onClick and the panel follows the page, so it is never laid over. Only a row of choices (a setting) is. */
+        setLockedOverlay(ofPages || key === pageSourceKey || key === overlayKey ? null : { key, page: pagePosition });
+        return;
+      }
       if (key === panelSourceKey && isPanelOpen) {
         setPanelOpen(false);
       } else {
@@ -988,7 +1029,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
         setPanelOpen(true);
       }
     },
-    [panelSourceKey, isPanelOpen, setPanelOpen],
+    [panelSourceKey, isPanelOpen, setPanelOpen, panelLocked, pageSourceKey, overlayKey, pagePosition, setLockedOverlay, setPanelSourceKey],
   );
 
   /* Collapsed, the whole rail is an expand target (ThreadPanel's rule): a
@@ -1349,7 +1390,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
           /* The fold state's key: the section's id, else its heading. */
           const foldKey = section.id ?? section.category;
           return (
-          <div key={si} className={`${baseClass}__nav${section.content && section.items.length === 0 ? ` ${baseClass}__nav--content-only` : ''}`}>
+          <div key={si} className={`${baseClass}__nav${section.content && section.items.length === 0 ? ` ${baseClass}__nav--content-only` : ''}${section.placement === 'end' ? ` ${baseClass}__nav--end` : ''}`}>
             {(section.category || section.action) && (
             <div className={`${baseClass}__heading`}>
             {section.category && (
@@ -1430,10 +1471,35 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
               const isActive = activeKey === item.key && !childShows;
               const isPanelOpenRow = isSource && panelVisible && !isActive;
 
-              /* A leaf item with an href is a real link; an accordion row
-                 stays a button whatever it declares, because its job is to
-                 toggle, not navigate. */
-              const isLink = Boolean(item.href) && !hasChildren;
+              /* A row with an href is a real link. A leaf only navigates; a
+                 row with children navigates to its own page and opens its
+                 children too (the panel, or the accordion), never closing
+                 them, since a link's job is to go somewhere. A row with
+                 children and no href stays a button that toggles them. */
+              const isLink = Boolean(item.href);
+              const openChildren = () => {
+                if (!hasChildren) return;
+                if (feedsPanel) {
+                  if (panelLocked) {
+                    selectPanelSource(item.key, true);
+                  } else {
+                    setPanelSourceKey(item.key);
+                    setPanelOpen(true);
+                  }
+                } else if (!isExpanded && !mobileOpen) {
+                  toggleExpanded();
+                  setOpenKeys((prev) => new Set(prev).add(item.key));
+                } else {
+                  setOpenKeys((prev) => new Set(prev).add(item.key));
+                }
+              };
+              const expandedState = feedsPanel
+                ? mobileOpen
+                  ? undefined
+                  : isSource && panelVisible
+                : hasChildren
+                  ? isOpen
+                  : undefined;
 
               const itemClasses = [
                 `${baseClass}__btn`,
@@ -1528,8 +1594,14 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                     <Link
                       className={itemClasses}
                       href={item.href}
-                      onClick={() => item.onClick?.()}
-                      aria-current={isActive ? 'page' : undefined}
+                      onClick={() => {
+                        openChildren();
+                        item.onClick?.();
+                      }}
+                      aria-current={activeKey === item.key && !childCurrent ? 'page' : undefined}
+                      aria-expanded={hasChildren ? expandedState : undefined}
+                      aria-controls={hasChildren && feedsPanel && !mobileOpen ? panelId : undefined}
+                      data-panel-source={isSource ? 'true' : undefined}
                     >
                       {itemContent}
                     </Link>
@@ -1539,7 +1611,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                       className={itemClasses}
                       onClick={() => {
                         if (feedsPanel) {
-                          selectPanelSource(item.key);
+                          selectPanelSource(item.key, Boolean(item.children?.some((child) => child.href)));
                         } else if (hasChildren) {
                           /* On the collapsed rail the accordion has nowhere
                              to open, so the row expands the rail first. */
@@ -1552,15 +1624,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                         }
                         item.onClick?.();
                       }}
-                      aria-expanded={
-                        feedsPanel
-                          ? mobileOpen
-                            ? undefined
-                            : isSource && panelVisible
-                          : hasChildren
-                            ? isOpen
-                            : undefined
-                      }
+                      aria-expanded={expandedState}
                       aria-controls={feedsPanel && !mobileOpen ? panelId : undefined}
                       aria-current={activeKey === item.key && !childCurrent ? 'page' : undefined}
                       data-panel-source={isSource ? 'true' : undefined}
@@ -1621,7 +1685,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                                 type="button"
                                 className={subClasses}
                                 onClick={() => {
-                                  selectPanelSource(sub.key);
+                                  selectPanelSource(sub.key, Boolean(sub.children?.some((child) => child.href)));
                                   sub.onClick?.();
                                 }}
                                 aria-expanded={mobileOpen ? undefined : subIsSource && panelVisible}
@@ -1792,7 +1856,8 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
         <SubNavPanel
           linkComponent={Link}
           size={size}
-          key={panelSourceKey}
+          /* Unlocked, each source is a panel of its own; locked, one panel swaps its contents in place, so moving between two groups' pages neither jumps nor replays its entrance. */
+          key={panelLocked ? 'locked' : panelSourceKey}
           id={panelId}
           className={[
             `${baseClass}__panel`,
@@ -1810,7 +1875,9 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
           items={panelSource.items}
           title={panelSource.label}
           activeKey={activeTertiaryKey ?? activeSubKey}
-          onCollapse={() => setPanelOpen(false)}
+          onCollapse={panelLocked ? undefined : () => setPanelOpen(false)}
+          /* An overlay on a locked panel is dismissed, not folded away: an X gives the page's panel back. */
+          onClose={panelLocked && overlayKey ? () => setLockedOverlay(null) : undefined}
           inert={!panelVisible}
           data-ds-shell-size={size === 'compact' ? 'compact' : undefined}
         />

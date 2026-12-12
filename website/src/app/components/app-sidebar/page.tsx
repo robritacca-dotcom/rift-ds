@@ -643,6 +643,7 @@ export default function AppSidebarPage() {
           ]
             .filter(Boolean)
             .join(" ")}
+          data-app-bar={demoLayout === "flush" ? "" : undefined}
           data-anchor-ignore
         >
           <MockAppContent />
@@ -654,6 +655,59 @@ export default function AppSidebarPage() {
             subNav="panel"
             layout={demoLayout}
             defaultExpanded={false}
+            showMobileTrigger={false}
+          />
+        </div>
+      </section>
+
+      {/* A product's rail: locked panel, section links, settings at the foot */}
+      <section className={styles.section}>
+        <SectionTitle title="Locked panel and settings at the foot" />
+        <p className={styles.sectionBody}>
+          With panelLocked the side panel follows the current page: it shows the pages of the section you are in, stays open with no collapse control, and swaps in place when you move to another section. A section row with an href is a link to the section&apos;s own page that also opens its pages, in one press. A section with placement end sits at the rail&apos;s foot, so settings stand apart from the pages; its choices open over the page&apos;s panel with a close X, and closing them brings the pages back.
+        </p>
+        <div className={styles.sidebarDemo} data-app-bar="" data-anchor-ignore>
+          <MockAppContent />
+          <AppSidebar
+            sections={[
+              {
+                items: [
+                  { key: "home", icon: "home", label: "Home", href: "#home" },
+                  {
+                    key: "reports",
+                    icon: "monitoring",
+                    label: "Reports",
+                    href: "#reports",
+                    children: [
+                      { key: "reports-index", label: "Dashboard", href: "#reports" },
+                      { key: "standard", label: "Standard reports", href: "#standard" },
+                      { key: "custom", label: "Custom reports", href: "#custom" },
+                    ],
+                  },
+                ],
+              },
+              {
+                category: "Appearance",
+                placement: "end",
+                items: [
+                  {
+                    key: "mode",
+                    icon: "contrast",
+                    label: "Mode",
+                    value: "System",
+                    children: [
+                      { key: "mode-system", label: "System", selected: true },
+                      { key: "mode-light", label: "Light" },
+                      { key: "mode-dark", label: "Dark" },
+                    ],
+                  },
+                ],
+              },
+            ]}
+            activeKey="reports"
+            activeSubKey="standard"
+            subNav="panel"
+            panelLocked
             showMobileTrigger={false}
           />
         </div>

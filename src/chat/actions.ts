@@ -44,6 +44,8 @@ export interface ChatAction<Values, Edit = Partial<Values>> {
   id: string;
   /** The button's words, and the proposal card's title: "Cancel orders". */
   label: string;
+  /** When to use it, written for a model or an agent choosing among actions: "Marks orders that have not shipped as shipped today." Tool descriptions and catalogues read it; the page never shows it. */
+  description?: string;
   /** What a receipt says was done, after the count: "cancelled". */
   done: string;
   /** The reader's words when they confirm it in the chat, given "this order" or "these 23 orders". */

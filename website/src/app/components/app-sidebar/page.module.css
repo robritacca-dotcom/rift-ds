@@ -425,3 +425,36 @@
   line-height: var(--font-paragraph-sm-line-height);
   color: var(--color-text-primary);
 }
+
+/* A flush example stands for AppLayout's app bar: the shell recipe's one
+   hairline at the foot of the brand row runs on across the rail, the side
+   panel's title row and the page's bar, painted from the recipe's own
+   variables (src/behaviors/shell.css), as AppLayout paints it. */
+.sidebarDemo[data-app-bar] :global(.ds-app-sidebar),
+.sidebarDemo[data-app-bar] :global(.ds-app-sidebar__panel),
+.sidebarDemo[data-app-bar] .mockContent {
+  background-image: var(--ds-shell-bar-line);
+  background-size: var(--ds-shell-bar-line-size);
+  background-position: var(--ds-shell-bar-line-position);
+  background-repeat: no-repeat;
+}
+
+/* And the band's geometry, as AppLayout gives it: the side panel's rows start a
+   step under the line (--ds-shell-bar-panel-start), and the page's bar sits in
+   the band, centred on the brand row's line, with the page a step below it. */
+.sidebarDemo[data-app-bar] :global(.ds-sub-nav-panel__body) {
+  padding-block-start: var(--ds-shell-bar-panel-start);
+}
+
+.sidebarDemo[data-app-bar] .mockContent {
+  padding-block-start: calc((var(--ds-shell-bar-row) - var(--control-height-default)) / 2);
+}
+
+.sidebarDemo[data-app-bar] .mockSurface {
+  padding-block-start: 0;
+}
+
+.sidebarDemo[data-app-bar] .mockHeader {
+  margin-block-end: var(--padding-500);
+}
+

@@ -361,7 +361,7 @@ export const Compact: Story = {
     const bar = canvasElement.querySelector<HTMLElement>('.ds-app-toolbar');
     await expect(canvasElement.querySelector('.ds-app-sidebar')).toHaveClass('ds-app-sidebar--compact');
     await expect(bar).toHaveClass('ds-app-toolbar--compact');
-    const control = bar!.querySelector<HTMLElement>('.ds-icon-button');
+    const control = bar!.querySelector<HTMLElement>('.ds-app-toolbar__control .ds-icon-button');
     await expect(Math.round(control!.getBoundingClientRect().height)).toBe(Math.round(row!.getBoundingClientRect().height));
   },
 };

@@ -62,6 +62,20 @@
           "description": "Accessible name of the collapse button. Defaults to \"Collapse <title>\", or \"Collapse panel\" when there is no title"
         },
         {
+          "name": "onClose",
+          "type": "(() => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Renders a close button (an X) beside the heading and calls this when it is\npressed, for a panel laid over another, such as a setting's choices over a\nlocked page panel: closing dismisses it rather than folding the panel away.\nTakes the place of the collapse button when both are given"
+        },
+        {
+          "name": "closeLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Accessible name of the close button. Defaults to \"Close <title>\", or \"Close panel\" when there is no title"
+        },
+        {
           "name": "onBack",
           "type": "(() => void)",
           "typeKind": "function",

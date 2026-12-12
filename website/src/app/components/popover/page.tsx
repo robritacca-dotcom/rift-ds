@@ -93,6 +93,28 @@ export default function PopoverPage() {
         </div>
       </section>
 
+      {/* Reading width */}
+      <section className={styles.section}>
+        <SectionTitle title="Reading width" />
+        <p className={styles.introBody}>
+          A panel of prose and controls takes <code>width=&quot;reading&quot;</code>, which holds it at a reading measure instead of letting its paragraph stretch the panel across the page.
+        </p>
+        <div className={styles.variantRow}>
+          <Popover
+            trigger="click"
+            position="bottom"
+            width="reading"
+            content={
+              <p style={{ margin: 0 }}>
+                Let an agent read and change these orders while you watch. Every change it makes shows here, and you can undo it from this page or from the agent.
+              </p>
+            }
+          >
+            <Button label="Connect an agent" variant="secondary" size="compact" iconLeft="add_link" />
+          </Popover>
+        </div>
+      </section>
+
       <ComponentInstallStrip slug="popover" />
     </div>
   );

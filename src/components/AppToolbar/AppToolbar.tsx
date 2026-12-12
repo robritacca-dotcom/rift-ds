@@ -156,6 +156,68 @@ export interface AppToolbarProps
   extends AppToolbarOwnProps,
     Omit<React.ComponentPropsWithRef<'div'>, keyof AppToolbarOwnProps> {}
 
+/* The search field's sizes, as the stylesheet sets them: its narrowest usable
+   width, its width held at the middle, and the bar width it needs for that. */
+const SEARCH_MIN_WIDTH = 280;
+const SEARCH_CENTER_WIDTH = 320;
+const SEARCH_CENTER_BAR = 960;
+/* The clear room kept between the trail and the field: closer than this, the two read as one crowded run, so the search folds instead. */
+const SEARCH_CLEARANCE = 48;
+
+/**
+ * Whether the search keeps its field beside the bar's leading content (a page's
+ * trail), which the bar's width rules alone cannot see: the field stays while
+ * there is clear room between the trail and it (`undefined`, the stylesheet's
+ * own rules), and folds to its icon among the icon controls when there is not
+ * (`icon`). A centred field never drops in beside the trail; it folds. Measured from the trail's natural width, kept on one line
+ * by its inner box, as the bar and the trail resize; with no trail or no search,
+ * the width rules decide alone.
+ */
+function useSearchFit(ref: React.Ref<HTMLDivElement> | undefined, measure: boolean, placement: 'start' | 'center') {
+  const node = React.useRef<HTMLDivElement | null>(null);
+  const [searchFit, setSearchFit] = React.useState<'icon' | undefined>(undefined);
+  /* The bar is measured here and still reaches the consumer's ref. */
+  React.useImperativeHandle(ref, () => node.current as HTMLDivElement);
+  const barRef = node;
+  React.useEffect(() => {
+    const bar = node.current;
+    if (!measure || !bar) {
+      setSearchFit(undefined);
+      return;
+    }
+    const inner = bar.querySelector<HTMLElement>('.ds-app-toolbar__leading-inner');
+    const leading = bar.querySelector<HTMLElement>('.ds-app-toolbar__leading');
+    const start = bar.querySelector<HTMLElement>('.ds-app-toolbar__start');
+    const end = bar.querySelector<HTMLElement>('.ds-app-toolbar__end');
+    if (!inner || !leading || !start || !end) return;
+    const fit = () => {
+      const width = bar.clientWidth;
+      const gap = parseFloat(getComputedStyle(start).columnGap) || 0;
+      const trail = inner.offsetWidth + (parseFloat(getComputedStyle(leading).marginInlineEnd) || 0) + gap;
+      /* A centred search stays at the middle while the trail ends well before it,
+         and otherwise folds straight to its icon: squeezed in beside the trail it
+         fits, but crowds it. A search at the start folds once it would. */
+      const next =
+        placement === 'center'
+          ? width >= SEARCH_CENTER_BAR && trail + SEARCH_CLEARANCE <= width / 2 - SEARCH_CENTER_WIDTH / 2
+            ? undefined
+            : 'icon'
+          : trail + SEARCH_CLEARANCE + SEARCH_MIN_WIDTH + gap + end.offsetWidth <= width
+            ? undefined
+            : 'icon';
+      setSearchFit((current) => (current === next ? current : next));
+      /* Narrower still, the trail is clipped from its start, so the page it ends on stays in view. */
+      leading.toggleAttribute('data-clipped', inner.offsetWidth > leading.clientWidth + 1);
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(bar);
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, [measure, placement]);
+  return { barRef, searchFit };
+}
+
 /**
  * AppToolbar — the bar along the top of an app's page, always in one order:
  * any leading content (a page's trail), the search (at the start, or held
@@ -163,7 +225,9 @@ export interface AppToolbarProps
  * the AI button and the primary action at the end. The account lives in the
  * app's rail, so the bar does not repeat it. It measures its own width and
  * folds in steps: the AI button and the primary action to their icons, then
- * the search, then the icon controls after the first into a More menu. Seat
+ * the search (to an icon at the start of the icon controls), then the icon
+ * controls after the first into a More menu. Beside a long `leading` trail it
+ * measures the trail too, and folds the search as soon as the two would meet. Seat
  * it in AppLayout's `toolbar` slot to pin it over the page; it draws no
  * surface of its own.
  *
@@ -194,6 +258,7 @@ export function AppToolbar({
 }: AppToolbarProps) {
   const baseClass = 'ds-app-toolbar';
   const size = useAppShellSize(sizeProp);
+  const { barRef, searchFit } = useSearchFit(ref, Boolean(onSearch) && leading != null && leading !== false, searchPlacement);
   const rootClass = [
     baseClass,
     size !== 'default' ? `${baseClass}--${size}` : '',
@@ -214,20 +279,16 @@ export function AppToolbar({
       />
     );
     return (
-      <div role="group" aria-label={toolbarLabel} aria-busy="true" {...rest} ref={ref} className={rootClass}>
+      <div role="group" aria-label={toolbarLabel} aria-busy="true" {...rest} ref={barRef} className={rootClass} data-search-fit={searchFit}>
         <span role="status" className="ds-visually-hidden">{loadingLabel}</span>
         <div className={`${baseClass}__start`}>
-          {leading != null && leading !== false ? <div className={`${baseClass}__leading`}>{leading}</div> : null}
-          {onSearch ? (
-            <>
-              <span className={`${baseClass}__search`}>{shape('field')}</span>
-              <span className={`${baseClass}__search-icon`}>{shape('icon')}</span>
-            </>
-          ) : null}
+          {leading != null && leading !== false ? <div className={`${baseClass}__leading`}><span className={`${baseClass}__leading-inner`}>{leading}</span></div> : null}
+          {onSearch ? <span className={`${baseClass}__search`}>{shape('field')}</span> : null}
         </div>
         <div className={`${baseClass}__end`}>
-          {actions.length > 0 ? (
+          {actions.length > 0 || onSearch ? (
             <div className={`${baseClass}__controls`}>
+              {onSearch ? <span className={`${baseClass}__search-icon`}>{shape('icon')}</span> : null}
               {actions.map((action) => (
                 <span key={action.id} className={`${baseClass}__control`}>
                   {shape('icon')}
@@ -263,26 +324,28 @@ export function AppToolbar({
   }));
 
   return (
-    <div role="group" aria-label={toolbarLabel} {...rest} ref={ref} className={rootClass}>
+    <div role="group" aria-label={toolbarLabel} {...rest} ref={barRef} className={rootClass} data-search-fit={searchFit}>
       <div className={`${baseClass}__start`}>
-          {leading != null && leading !== false ? <div className={`${baseClass}__leading`}>{leading}</div> : null}
+          {leading != null && leading !== false ? <div className={`${baseClass}__leading`}><span className={`${baseClass}__leading-inner`}>{leading}</span></div> : null}
+        {/* Each folding control comes in two forms, one shown at a time; the
+            hidden one is display: none, so it leaves the tab order and the
+            accessibility tree. The search's field leads the bar; folded, its
+            icon joins the icon controls at the end. */}
         {onSearch ? (
-          <>
-            {/* Each folding control comes in two forms, one shown at a time
-                by the bar's own width; the hidden one is display: none, so
-                it leaves the tab order and the accessibility tree. */}
-            <span className={`${baseClass}__search`}>
-              <CommandPaletteTrigger label={searchLabel} keys={searchKeys} size={size} glass={searchGlass} onClick={onSearch} />
-            </span>
-            <span className={`${baseClass}__search-icon`}>
-              <CommandPaletteTrigger label={searchLabel} keys={searchKeys} size={size} iconOnly glass={searchGlass} onClick={onSearch} />
-            </span>
-          </>
+          <span className={`${baseClass}__search`}>
+            <CommandPaletteTrigger label={searchLabel} keys={searchKeys} size={size} glass={searchGlass} onClick={onSearch} />
+          </span>
         ) : null}
       </div>
       <div className={`${baseClass}__end`}>
-        {actions.length > 0 ? (
+        {actions.length > 0 || onSearch ? (
           <div className={`${baseClass}__controls`}>
+            {onSearch ? (
+              /* Folded, the search is the first of the icon controls, drawn and spaced as they are: a borderless tertiary IconButton. */
+              <span className={`${baseClass}__search-icon`}>
+                <IconButton icon="search" label={searchLabel} variant="tertiary" size={size} onClick={onSearch} />
+              </span>
+            ) : null}
             {actions.map((action, index) => {
               const button = (
                 <IconButton

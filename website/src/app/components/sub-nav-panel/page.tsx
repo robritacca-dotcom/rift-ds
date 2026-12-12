@@ -63,6 +63,30 @@ function CollapseDemo() {
   );
 }
 
+/* A setting's choices laid over a page's panel: the X dismisses them and the page's links come back. */
+function CloseDemo() {
+  const [mode, setMode] = useState("System");
+  const [overlay, setOverlay] = useState(true);
+  const choices: SubNavPanelItem[] = ["System", "Light", "Dark"].map((value) => ({
+    key: `mode-${value}`,
+    label: value,
+    selected: value === mode,
+    onClick: () => setMode(value),
+  }));
+  return (
+    <div className={styles.panelDemo}>
+      {overlay ? (
+        <SubNavPanel items={choices} title="Mode" onClose={() => setOverlay(false)} />
+      ) : (
+        <div className={styles.demoStage}>
+          <SubNavPanel items={reportItems} title="Reports and analytics" activeKey="custom" />
+          <Button variant="secondary" size="compact" iconLeft="contrast" label="Choose a mode" onClick={() => setOverlay(true)} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function DrillInDemo() {
   const [screen, setScreen] = useState<"menu" | "reports">("reports");
   const menuItems: SubNavPanelItem[] = [
@@ -170,6 +194,16 @@ export default function SubNavPanelPage() {
         </p>
         <div data-anchor-ignore>
           <CollapseDemo />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <SectionTitle title="Close control" />
+        <p className={styles.sectionBody}>
+          Passing onClose instead draws a close X, for a panel laid over another, such as a setting&apos;s choices over a page&apos;s links: closing dismisses it rather than folding the panel away. It takes the collapse control&apos;s place on the heading&apos;s row, so the panel is the same height either way.
+        </p>
+        <div data-anchor-ignore>
+          <CloseDemo />
         </div>
       </section>
 

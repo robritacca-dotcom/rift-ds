@@ -54,6 +54,29 @@
   flex: 0 1 auto;
   min-inline-size: 0;
   margin-inline-end: var(--gap-200);
+  overflow: hidden;
+}
+
+/* The trail at its natural width, on one line: the bar measures it to decide
+   where the search fits. When even a folded search leaves too little room, the
+   trail is clipped from its start, so the page it ends on stays in view. */
+.ds-app-toolbar__leading-inner {
+  display: flex;
+  flex: none;
+  inline-size: max-content;
+}
+
+.ds-app-toolbar__leading[data-clipped] {
+  justify-content: flex-end;
+}
+
+/* The search folded beside a long trail (measured; see useSearchFit). */
+.ds-app-toolbar[data-search-fit="icon"] .ds-app-toolbar__search {
+  display: none;
+}
+
+.ds-app-toolbar[data-search-fit="icon"] .ds-app-toolbar__search-icon {
+  display: inline-flex;
 }
 
 /* `searchPlacement="center"`: the search held at the bar's middle whatever
@@ -68,7 +91,7 @@
 }
 
 @container ds-app-toolbar (min-width: 960px) {
-  .ds-app-toolbar--search-center .ds-app-toolbar__search {
+  .ds-app-toolbar--search-center:not([data-search-fit]) .ds-app-toolbar__search {
     position: absolute;
     inset-inline-start: 50%;
     translate: calc(-50% * var(--ds-inline-sign, 1)) 0;

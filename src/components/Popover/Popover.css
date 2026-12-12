@@ -60,6 +60,13 @@
   transition-behavior: allow-discrete;
 }
 
+/* width="reading": a panel of prose and controls at a reading measure, the
+   one AppToolbar's panels take, never wider than the screen less its margins. */
+.ds-popover__panel--reading {
+  box-sizing: border-box;
+  inline-size: min(380px, calc(100vw - 2 * var(--gap-200)));
+}
+
 .ds-popover__panel--open {
   display: block;
   opacity: 1;

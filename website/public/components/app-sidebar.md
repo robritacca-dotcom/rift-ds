@@ -40,6 +40,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.49.0. The same dat
 | defaultPanelOpen | `boolean` | no | `true` | Whether the side panel starts open when there is one to show |
 | panelOpen | `boolean` | no |  | Controlled open state of the side panel |
 | onPanelOpenChange | `((open: boolean) => void)` | no |  | Called when the side panel opens or collapses |
+| panelLocked | `boolean` | no | `false` | Locks the side panel to the current page: it lists the children of the row that holds the active page (`activeKey`, `activeSubKey`), stays open while there is one and closes when there is none, and has no collapse control. Moving between two pages that both have a panel swaps its contents in place. A row whose children are pages (they carry `href`) is navigation: the host routes from its `onClick` and the panel follows the page there. A row whose children are choices (a setting's) is laid over the page's panel, with a close control (an X); closing it, pressing the row again or moving to another page gives the page's panel back. Overrides `panelOpen` and `defaultPanelOpen` |
 | defaultExpanded | `boolean` | no | `false` | Whether sidebar starts expanded |
 | expanded | `boolean` | no |  | Controlled expanded state |
 | onExpandedChange | `((expanded: boolean) => void)` | no |  | Callback when expand/collapse changes |
@@ -132,7 +133,7 @@ interface AppSidebarItem {
   label: string;
   /** Click handler — also fires on a link item, so a consumer can route client-side */
   onClick?: () => void;
-  /** Renders the item as a real link to this URL instead of a button. Ignored when the item has children, whose row is the accordion toggle */
+  /** Renders the item as a real link to this URL instead of a button. On a row with children it is a link to the section's own page that also opens the children (the panel, or the accordion) as it navigates, and never closes them; without it, such a row is a button that toggles them */
   href?: string;
   /** Trailing pill, e.g. unread items. A count takes the count badge colours and, while the rail is collapsed, rides the icon's corner; a word stays a quiet pill, hidden while collapsed */
   badge?: string | number;
@@ -197,6 +198,16 @@ interface AppSidebarSection {
   content?: React.ReactNode | ((context: AppSidebarSectionContext) => React.ReactNode);
   /** A button in the section's heading on the expanded rail, and a row after the section's rows in the drawer, such as a project list's add */
   action?: AppSidebarSectionAction;
+  /**
+   * Where the section sits on the rail: `start` stacks it under the ones before
+   * it, from the top; `end` seats it at the foot of the rail, above the footer,
+   * so controls (an Appearance group, say) stand apart from the pages. List end
+   * sections last: they keep their order and stack upward from the foot. On a
+   * rail too short for both, the gap closes and the rail scrolls as one list,
+   * and the phone drawer lists every section in order.
+   * @default 'start'
+   */
+  placement?: 'start' | 'end';
 }
 ```
 

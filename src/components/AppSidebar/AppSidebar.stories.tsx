@@ -657,6 +657,134 @@ export const PanelModeExpanded: Story = {
   parameters: { contentOffset: 280 + 240 },
 };
 
+/* A link that stays on the page, so a story can press a link row without navigating the test away. */
+const StayLink = ({ onClick, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
+  <a
+    {...props}
+    onClick={(event) => {
+      event.preventDefault();
+      onClick?.(event);
+    }}
+  />
+);
+
+/** A row with children and an `href` is a link to the section's own page that also opens its children: one press goes there and shows its pages. */
+export const SectionRowLink: Story = {
+  args: {
+    linkComponent: StayLink,
+    defaultExpanded: true,
+    subNav: 'panel',
+    sections: [
+      {
+        items: [
+          { key: 'home', icon: 'home', label: 'Home', href: '#home' },
+          {
+            key: 'sales',
+            icon: 'monitoring',
+            label: 'Sales',
+            href: '#sales',
+            children: [
+              { key: 'sales-index', label: 'Dashboard', href: '#sales' },
+              { key: 'orders', label: 'Orders', href: '#orders' },
+            ],
+          },
+        ],
+      },
+    ],
+    activeKey: 'home',
+  },
+  parameters: { contentOffset: 280 + 240 },
+  play: async ({ canvas, canvasElement }) => {
+    const row = canvas.getByRole('link', { name: /Sales/ });
+    await expect(row).toHaveAttribute('href', '#sales');
+    await expect(row).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(row);
+    const panel = canvasElement.querySelector<HTMLElement>('.ds-app-sidebar__panel')!;
+    await waitFor(() => expect(panel).toHaveClass('ds-app-sidebar__panel--visible'));
+    await expect(row).toHaveAttribute('aria-expanded', 'true');
+    // A link opens, and pressing it again does not close what it opened.
+    await userEvent.click(row);
+    await expect(panel).toHaveClass('ds-app-sidebar__panel--visible');
+  },
+};
+
+/** `placement: 'end'` on a section: it sits at the foot of the rail, above the footer, apart from the pages. */
+export const SectionAtEnd: Story = {
+  args: {
+    defaultExpanded: true,
+    subNav: 'panel',
+    sections: [
+      ...threeLevelSections,
+      {
+        category: 'Appearance',
+        placement: 'end',
+        items: [
+          { key: 'theme', icon: 'palette', label: 'Theme', value: 'Smoke' },
+          { key: 'mode', icon: 'contrast', label: 'Mode', value: 'System' },
+        ],
+      },
+    ],
+    activeKey: 'home',
+  },
+  play: async ({ canvasElement }) => {
+    const end = canvasElement.querySelector<HTMLElement>('.ds-app-sidebar__nav--end')!;
+    const before = end.previousElementSibling as HTMLElement;
+    const scroller = end.closest<HTMLElement>('.ds-app-sidebar__top')!;
+    // Seated at the foot of the scroll area, with room left between it and the pages above.
+    await waitFor(() => expect(Math.round(scroller.getBoundingClientRect().bottom - end.getBoundingClientRect().bottom)).toBeLessThan(40));
+    await expect(end.getBoundingClientRect().top - before.getBoundingClientRect().bottom).toBeGreaterThan(100);
+  },
+};
+
+/** `panelLocked`: the panel follows the current page and stays open, with no collapse control. Another row with children (here a setting's choices) is laid over it with a close control (an X), which gives the page's panel back. */
+export const PanelLocked: Story = {
+  args: {
+    defaultExpanded: true,
+    subNav: 'panel',
+    panelLocked: true,
+    sections: [
+      ...threeLevelSections,
+      {
+        category: 'Appearance',
+        items: [
+          {
+            key: 'mode',
+            icon: 'contrast',
+            label: 'Mode',
+            value: 'System',
+            children: [
+              { key: 'mode-system', label: 'System', selected: true },
+              { key: 'mode-light', label: 'Light' },
+              { key: 'mode-dark', label: 'Dark' },
+            ],
+          },
+        ],
+      },
+    ],
+    activeKey: 'reports',
+    activeSubKey: 'standard',
+  },
+  parameters: { contentOffset: 280 + 240 },
+  play: async ({ canvas, canvasElement }) => {
+    const panel = canvasElement.querySelector<HTMLElement>('.ds-app-sidebar__panel')!;
+    const inPanel = within(panel);
+    await expect(panel).toHaveClass('ds-app-sidebar__panel--visible');
+    // The page's panel has no collapse or close control.
+    await expect(inPanel.queryByRole('button', { name: /^(Collapse|Close)/ })).toBeNull();
+    // The page's own row never closes its panel.
+    canvasElement.querySelector<HTMLElement>('[data-panel-source="true"]')!.click();
+    await waitFor(() => expect(panel).toHaveClass('ds-app-sidebar__panel--visible'));
+    // A setting's row lays its choices over the page's panel, closed with an X.
+    await userEvent.click(canvas.getByRole('button', { name: /Mode/ }));
+    const close = await inPanel.findByRole('button', { name: 'Close Mode' });
+    await expect(inPanel.getByText('Light')).toBeVisible();
+    await expect(inPanel.queryByRole('button', { name: /^Collapse/ })).toBeNull();
+    await userEvent.click(close);
+    await waitFor(() => expect(inPanel.queryByText('Light')).toBeNull());
+    await expect(inPanel.queryByRole('button', { name: /^(Collapse|Close)/ })).toBeNull();
+  },
+};
+
 /** `size="compact"`: rows on the 32px step with 20px icons and a smaller
     avatar, AppToolbar's compact size, on a narrower rail: 56px collapsed,
     icons only, and 240px open. */

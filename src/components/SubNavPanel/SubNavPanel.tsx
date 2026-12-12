@@ -6,6 +6,7 @@ import { useLinkComponent, type LinkComponent } from '../../behaviors/LinkProvid
 import { useAppShellSize, type AppShellSize } from '../../behaviors/AppShellSize';
 import './SubNavPanel.css';
 import { ChosenMark } from '../Dropdown/Dropdown';
+import { IconButton } from '../IconButton/IconButton';
 import { mirrorClass } from '../../behaviors/direction';
 import '../../fonts/material-symbols.css';
 
@@ -52,6 +53,15 @@ type SubNavPanelOwnProps = {
   onCollapse?: () => void;
   /** Accessible name of the collapse button. Defaults to "Collapse <title>", or "Collapse panel" when there is no title */
   collapseLabel?: string;
+  /**
+   * Renders a close button (an X) beside the heading and calls this when it is
+   * pressed, for a panel laid over another, such as a setting's choices over a
+   * locked page panel: closing dismisses it rather than folding the panel away.
+   * Takes the place of the collapse button when both are given
+   */
+  onClose?: () => void;
+  /** Accessible name of the close button. Defaults to "Close <title>", or "Close panel" when there is no title */
+  closeLabel?: string;
   /** Renders a back row above the heading and calls this when it is pressed, for a host that drills into the panel as a screen of its own */
   onBack?: () => void;
   /** Label of the back row */
@@ -114,6 +124,8 @@ export const SubNavPanel = React.forwardRef<HTMLElement, SubNavPanelProps>(
       defaultOpenKeys,
       onCollapse,
       collapseLabel,
+      onClose,
+      closeLabel,
       onBack,
       backLabel = 'Back',
       className = '',
@@ -307,10 +319,21 @@ export const SubNavPanel = React.forwardRef<HTMLElement, SubNavPanelProps>(
           </button>
         )}
 
-        {(title || onCollapse) && (
+        {(title || onCollapse || onClose) && (
           <div className={`${baseClass}__header`}>
             {title && <h2 className={`${baseClass}__title`}>{title}</h2>}
-            {onCollapse && (
+            {onClose && (
+              <IconButton
+                className={`${baseClass}__close`}
+                icon="close"
+                variant="tertiary"
+                size="compact"
+                tooltip={false}
+                label={closeLabel ?? (title ? `Close ${title}` : 'Close panel')}
+                onClick={onClose}
+              />
+            )}
+            {onCollapse && !onClose && (
               <button
                 type="button"
                 className={`${baseClass}__collapse`}

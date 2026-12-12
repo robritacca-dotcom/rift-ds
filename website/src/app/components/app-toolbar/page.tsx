@@ -3,6 +3,7 @@
 import React from "react";
 import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
 import { AppToolbar } from "rift-ds/components/AppToolbar/AppToolbar";
+import { Breadcrumb } from "rift-ds/components/Breadcrumb/Breadcrumb";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import PageLinks from "../../../components/PageLinks/PageLinks";
 import styles from "./page.module.css";
@@ -127,6 +128,31 @@ export default function AppToolbarPage() {
             />
           </div>
         ))}
+      </section>
+
+      <section className={styles.section}>
+        <SectionTitle title="Beside a long trail" />
+        <p className={styles.introBody}>
+          When the bar leads with a page&apos;s trail, it measures the trail too. A centred search stays at the middle only while clear room stands between the trail and it; otherwise it folds to its icon, the first of the icon controls, rather than crowding the trail. The trail stays on one line.
+        </p>
+        <div className={styles.variantStack} style={{ alignItems: "stretch", maxWidth: "760px" }}>
+          <AppToolbar
+            leading={
+              <Breadcrumb
+                items={[
+                  { label: "Larkspur", href: "#" },
+                  { label: "Sales", href: "#" },
+                  { label: "Fulfilment", href: "#" },
+                  { label: "Returns and exchanges" },
+                ]}
+              />
+            }
+            searchPlacement="center"
+            onSearch={openSitePalette}
+            actions={actions}
+            onChat={noop}
+          />
+        </div>
       </section>
 
       <ComponentInstallStrip slug="app-toolbar" />

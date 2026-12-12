@@ -117,6 +117,15 @@
   transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
+/* The close X (IconButton, compact) sits on the heading's 24px row the same way
+   the collapse button does, so a panel with it is no taller than one without:
+   swapping a page's panel for a setting's overlay moves no row. */
+.ds-sub-nav-panel__close {
+  flex-shrink: 0;
+  margin-inline-end: calc(var(--padding-100) * -1);
+  margin-block: calc((var(--icon-size-600) - var(--control-height-compact)) / 2);
+}
+
 .ds-sub-nav-panel__collapse:hover {
   background-color: var(--color-action-passive-bg-hover);
 }

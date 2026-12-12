@@ -26,6 +26,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.49.0. The same dat
 | content | `ReactNode` | yes |  | Popover content. Replaces the native `content` attribute, which only means something on a `<meta>` element. |
 | size | `"default" \| "compact"` | no | `'default'` | Component size |
 | surface | `"menu" \| "panel"` | no | `'panel'` | The panel's surface. `panel` (the default) is the content panel: a 16px inset and the container border. `menu` is DropdownMenu's own surface (its 4px inset, input border and corner), for a popover that sits among menus and should read as one of them, such as a table toolbar's sort or column panel. |
+| width | `"content" \| "reading"` | no | `'content'` | How wide the panel runs. `content` (the default) is as wide as what it holds, up to the screen; `reading` holds it at a reading measure (380px, or the screen less its margins), for a panel of prose and controls, such as a connect or share panel, that would otherwise stretch its paragraphs across the page. |
 | position | `"top" \| "bottom" \| "left" \| "right" \| "start" \| "end"` | no | `'bottom'` | Preferred position. `left` and `right` are screen sides; `start` and `end` follow the reading direction, so `end` opens to the right in English and to the left in Arabic. |
 | align | `"start" \| "end"` | no | `'start'` | Which edge of the trigger the panel lines up with, on the top and bottom sides. `start` and `end` follow the reading direction. Defaults to `start`. |
 | trigger | `"hover" \| "click"` | no | `'click'` | Trigger mode |

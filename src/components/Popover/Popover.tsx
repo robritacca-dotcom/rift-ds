@@ -24,6 +24,15 @@ type PopoverOwnProps = {
    * toolbar's sort or column panel.
    */
   surface?: 'panel' | 'menu';
+  /**
+   * How wide the panel runs. `content` (the default) is as wide as what it
+   * holds, up to the screen; `reading` holds it at a reading measure
+   * (380px, or the screen less its margins), for a panel of prose and
+   * controls, such as a connect or share panel, that would otherwise
+   * stretch its paragraphs across the page.
+   * @default 'content'
+   */
+  width?: 'content' | 'reading';
   /** Preferred position. `left` and `right` are screen sides; `start` and `end` follow the reading direction, so `end` opens to the right in English and to the left in Arabic. */
   position?: 'top' | 'bottom' | 'left' | 'right' | 'start' | 'end';
   /** Which edge of the trigger the panel lines up with, on the top and bottom sides. `start` and `end` follow the reading direction. Defaults to `start`. */
@@ -93,6 +102,7 @@ export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
       content,
       size = 'default',
       surface = 'panel',
+      width = 'content',
       position = 'bottom',
       align = 'start',
       trigger = 'click',
@@ -192,7 +202,8 @@ export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
 
     const containerClasses = [baseClass, className].filter(Boolean).join(' ');
     const surfaceClass = surface === 'menu' ? `${baseClass}__panel--menu` : '';
-    const panelClasses = [`${baseClass}__panel`, sizeClass, surfaceClass, positionClass, openClass]
+    const widthClass = width === 'reading' ? `${baseClass}__panel--reading` : '';
+    const panelClasses = [`${baseClass}__panel`, sizeClass, surfaceClass, widthClass, positionClass, openClass]
       .filter(Boolean)
       .join(' ');
 

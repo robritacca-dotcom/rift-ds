@@ -55,6 +55,18 @@
           "default": "panel"
         },
         {
+          "name": "width",
+          "type": "\"content\" | \"reading\"",
+          "typeKind": "enum",
+          "values": [
+            "content",
+            "reading"
+          ],
+          "required": false,
+          "description": "How wide the panel runs. `content` (the default) is as wide as what it\nholds, up to the screen; `reading` holds it at a reading measure\n(380px, or the screen less its margins), for a panel of prose and\ncontrols, such as a connect or share panel, that would otherwise\nstretch its paragraphs across the page.",
+          "default": "content"
+        },
+        {
           "name": "position",
           "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | \"start\" | \"end\"",
           "typeKind": "enum",

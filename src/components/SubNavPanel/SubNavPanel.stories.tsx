@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import { SubNavPanel } from './SubNavPanel';
 
 const reportItems = [
@@ -90,6 +90,19 @@ export const Grouped: Story = {
 export const Collapsible: Story = {
   args: {
     onCollapse: () => {},
+  },
+};
+
+/** `onClose`: an X beside the heading, for a panel laid over another (a setting's choices over a locked page panel), which closing dismisses rather than folds away. */
+export const Closable: Story = {
+  args: {
+    onClose: fn(),
+  },
+  play: async ({ args, canvas }) => {
+    const close = canvas.getByRole('button', { name: /^Close/ });
+    await expect(canvas.queryByRole('button', { name: /^Collapse/ })).toBeNull();
+    await userEvent.click(close);
+    await expect(args.onClose).toHaveBeenCalledOnce();
   },
 };
 

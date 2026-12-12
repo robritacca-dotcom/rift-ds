@@ -40,7 +40,7 @@ export interface AppSidebarSubItem {
   label: string;
   /** Click handler — also fires on a link sub-item, so a consumer can route client-side */
   onClick?: () => void;
-  /** Renders the sub-item as a real link to this URL instead of a button. Ignored when the sub-item has children, whose row opens them */
+  /** Renders the sub-item as a real link to this URL instead of a button. Ignored when the sub-item has children, whose row opens them: only a top-level item with children (`AppSidebarItem.href`) is a link that also opens them */
   href?: string;
   /** Trailing pill, e.g. unread items. A count takes the count badge colours; a word stays a quiet pill */
   badge?: string | number;
@@ -427,6 +427,12 @@ type AppSidebarOwnProps = {
    */
   drawerBackLabel?: (title: string) => string;
   /**
+   * The accessible name of the X that closes a setting laid over a locked side
+   * panel (`panelLocked`), given the setting's title, for a site in another
+   * language. "Close <title>" by default.
+   */
+  panelCloseLabel?: (title: string) => string;
+  /**
    * The text of the overview row a drilled level opens with when its row has
    * a page of its own, given that row's label, for a site in another
    * language. The drill menu's own default.
@@ -669,6 +675,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
   profileMoreLabel = 'Profile options',
   menuLabel = 'Menu',
   drawerBackLabel = (title) => `Back to ${title}`,
+  panelCloseLabel = (title) => `Close ${title}`,
   drawerOverviewLabel = (label) => `${label} overview`,
   loading = false,
   loadingLabel = 'Loading',
@@ -1878,6 +1885,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
           onCollapse={panelLocked ? undefined : () => setPanelOpen(false)}
           /* An overlay on a locked panel is dismissed, not folded away: an X gives the page's panel back. */
           onClose={panelLocked && overlayKey ? () => setLockedOverlay(null) : undefined}
+          closeLabel={panelLocked && overlayKey ? panelCloseLabel(panelSource.label) : undefined}
           inert={!panelVisible}
           data-ds-shell-size={size === 'compact' ? 'compact' : undefined}
         />

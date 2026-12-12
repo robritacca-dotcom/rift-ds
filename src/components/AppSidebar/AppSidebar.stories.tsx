@@ -785,6 +785,17 @@ export const PanelLocked: Story = {
   },
 };
 
+/** `panelCloseLabel` names the X on a setting laid over a locked panel, for a site in another language. */
+export const PanelLockedCloseLabel: Story = {
+  args: { ...PanelLocked.args, panelCloseLabel: (title: string) => `Fermer ${title}` },
+  parameters: PanelLocked.parameters,
+  play: async ({ canvas, canvasElement }) => {
+    const panel = canvasElement.querySelector<HTMLElement>('.ds-app-sidebar__panel')!;
+    await userEvent.click(canvas.getByRole('button', { name: /Mode/ }));
+    await within(panel).findByRole('button', { name: 'Fermer Mode' });
+  },
+};
+
 /** `size="compact"`: rows on the 32px step with 20px icons and a smaller
     avatar, AppToolbar's compact size, on a narrower rail: 56px collapsed,
     icons only, and 240px open. */

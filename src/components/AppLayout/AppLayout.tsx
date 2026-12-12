@@ -199,10 +199,15 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
     // the markup never depends on the width: no first-paint jump, and the
     // toolbar keeps its state across the breakpoint.
     const appBar = hasToolbar && layout === 'flush';
+    // Inset seats the bar across the raised surface, above the content
+    // column, so it spans the surface as flush's band spans the page;
+    // floating keeps it in the content column, at the content's width.
+    const insetBar = hasToolbar && layout === 'inset';
+    const bar = <div className={`${baseClass}__toolbar`}>{toolbar}</div>;
 
     const content = (
       <div className={`${baseClass}__content`}>
-        {hasToolbar && !appBar ? <div className={`${baseClass}__toolbar`}>{toolbar}</div> : null}
+        {hasToolbar && !appBar && !insetBar ? bar : null}
         {children}
       </div>
     );
@@ -212,7 +217,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       expanded ? `${baseClass}--expanded` : '',
       layout !== 'flush' ? `${baseClass}--${layout}` : '',
       appBar ? `${baseClass}--app-bar` : '',
-      hasToolbar && layout === 'inset' ? `${baseClass}--inset-bar` : '',
+      insetBar ? `${baseClass}--inset-bar` : '',
       size !== 'default' ? `${baseClass}--${size}` : '',
       className,
     ]
@@ -269,6 +274,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
             // inside it scrolls, so the scrollbar never squares a corner.
             <div className={`${baseClass}__surface`}>
               <div className={`${baseClass}__scroller`} onScroll={handleSurfaceScroll}>
+                {insetBar ? bar : null}
                 {content}
               </div>
             </div>

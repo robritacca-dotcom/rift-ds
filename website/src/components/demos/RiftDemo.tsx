@@ -92,13 +92,15 @@ function placeOf(pathname: string) {
 }
 
 /**
- * A demo page's header: PageHeader with the page's trail, shown in the page only on
- * a phone, where the app bar gives it up (its `phoneLeading="page"`), so the trail
- * is always readable in one place.
+ * A demo page's header: PageHeader with the page's trail, so the trail is always
+ * readable in exactly one place. Flush's band carries no trail, so the header shows
+ * it at every width; the other layouts lead their bar with it and the header takes
+ * it only on a phone, where the bar gives it up (its `phoneLeading="page"`).
  */
 export function DemoPageHeader(props: Omit<PageHeaderProps, "breadcrumb" | "breadcrumbOn" | "linkComponent">) {
   const { trail } = placeOf(usePathname());
-  return <PageHeader {...props} breadcrumb={trail} breadcrumbOn="phone" linkComponent={Link} />;
+  const layout = useTemplateLayout();
+  return <PageHeader {...props} breadcrumb={trail} breadcrumbOn={layout === "flush" ? "all" : "phone"} linkComponent={Link} />;
 }
 
 /**
@@ -342,7 +344,8 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
         }}
         toolbar={
           <AppToolbar
-            leading={<Breadcrumb items={trail} linkComponent={Link} />}
+            /* Flush's band is the app's, beside every page, so its trail is the page header's; the other layouts lead their bar with it. */
+            leading={layout === "flush" ? undefined : <Breadcrumb items={trail} linkComponent={Link} />}
             phoneLeading="page"
             searchPlacement={layout === "floating" ? "start" : "center"}
             onSearch={() => setSearching(true)}

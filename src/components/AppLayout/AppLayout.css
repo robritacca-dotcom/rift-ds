@@ -355,6 +355,12 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
   );
 }
 
+/* The bar across the surface, outside the content column: the column's gap
+   is not under it, so it keeps its own step to the page. */
+.ds-app-layout--inset-bar .ds-app-layout__scroller > .ds-app-layout__toolbar {
+  margin-block-end: var(--gap-500);
+}
+
 .ds-app-layout--inset-bar .ds-app-layout__surface {
   position: relative;
 }

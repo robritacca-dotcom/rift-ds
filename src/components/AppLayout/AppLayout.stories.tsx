@@ -226,14 +226,15 @@ const longContent = (
   </div>
 );
 
-/** `toolbar` seats a bar at the top of the content column and pins it
-    while the surface scrolls, at the width the content runs. */
+/** `toolbar` seats a bar at the top of the page and pins it while the
+    surface scrolls. Inset, the default, runs it across the whole raised
+    surface, above the content column; floating keeps it in the column. */
 export const WithToolbar: Story = {
   args: { toolbar: sampleToolbar, children: longContent },
   play: async ({ canvasElement }) => {
     const bar = canvasElement.querySelector<HTMLElement>('.ds-app-layout__toolbar');
     await expect(bar).not.toBeNull();
-    await expect(bar!.parentElement).toHaveClass('ds-app-layout__content');
+    await expect(bar!.parentElement).toHaveClass('ds-app-layout__scroller');
     await expect(getComputedStyle(bar!).position).toBe('sticky');
   },
 };
@@ -333,9 +334,14 @@ export const FlushBarOverNarrowPage: Story = {
   },
 };
 
-/** The toolbar in the floating layout, beside the floating rail. */
+/** The toolbar in the floating layout, beside the floating rail: the one
+    layout whose bar runs at the content's width, in the content column. */
 export const WithToolbarFloating: Story = {
   args: { ...WithToolbar.args, layout: 'floating' },
+  play: async ({ canvasElement }) => {
+    const bar = canvasElement.querySelector<HTMLElement>('.ds-app-layout__toolbar');
+    await expect(bar!.parentElement).toHaveClass('ds-app-layout__content');
+  },
 };
 
 /** `size="compact"` draws the rail and the bar at one density: the toolbar

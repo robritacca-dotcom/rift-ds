@@ -14,7 +14,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { DEMOS, DEMO_COUNT, allDemoPages, demoById, demoByPrefix } from "@/data/demos";
 import { LEDGER_TODAY, ROW_COUNT } from "@/data/order-ledger";
-import { ORDER_ACTIONS, ORDER_ACTION_IDS, type OrderActionId } from "@/lib/order-actions";
+import { ORDER_ACTIONS, ORDER_ACTION_IDS, theseOrders, type OrderActionId } from "@/lib/order-actions";
 import { ledgerColumnsForAgents, matchingRows, queryData, viewProblems, withLedgerEdits, type QueryInput } from "@/lib/order-ledger-tools";
 import type { LedgerViewChange } from "@/lib/order-ledger-view";
 import { MERCHANT_SHOWN_COLUMNS } from "@/data/merchant-sales";
@@ -27,7 +27,7 @@ const mcpRequest = new AsyncLocalStorage<Request>();
 /** Runs an MCP request with the request in reach of the demo tools. */
 export const withMcpRequest = (request: Request, run: () => Promise<Response>) => mcpRequest.run(request, run);
 
-type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
+type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean; _meta?: Record<string, unknown> };
 const reply = (value: unknown): ToolResult => ({ content: [{ type: "text", text: JSON.stringify(value) }] });
 const refusal = (message: string): ToolResult => ({ content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true });
 
@@ -167,11 +167,24 @@ export const demoShow = (input: { store: string; filters?: LedgerViewChange["fil
     return requestView(code, view, agentName(input.agent_name));
   });
 
-export const demoPreview = (input: { store: string; action: string } & Targets) =>
-  guarded("agent", input.store, async () => {
+export const demoPreview = async (input: { store: string; action: string } & Targets) => {
+  const result = await guarded("agent", input.store, async () => {
     if (!ORDER_ACTION_IDS.includes(input.action as OrderActionId)) throw new DemoStoreError(`No action ${input.action}. The actions are ${ORDER_ACTION_IDS.join(", ")}.`);
     return previewAction(codeOf(input.store), input.action as OrderActionId, { order_ids: input.order_ids, filters: input.filters, search: input.search, selected: input.selected });
   });
+  /* The card's own words, for the MCP App view only: hosts hand a result's _meta to the view, never to the model. */
+  const definition = ORDER_ACTIONS[input.action as OrderActionId];
+  const applies = (() => {
+    try {
+      return Number((JSON.parse(result.content[0].text) as { applies_to?: number }).applies_to) || 0;
+    } catch {
+      return 0;
+    }
+  })();
+  if (result.isError || !definition || !applies) return result;
+  const these = theseOrders(applies);
+  return { ...result, _meta: { "rift/card": { icon: definition.icon, confirm: definition.confirm(these), dismiss: `No, leave ${these} as ${applies === 1 ? "it is" : "they are"}` } } };
+};
 
 export const demoApply = (input: { store: string; plan_id: string; agent_name?: string }) =>
   guarded("agent", input.store, async () => applyPlan(codeOf(input.store), input.plan_id, agentName(input.agent_name)));

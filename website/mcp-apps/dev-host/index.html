@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>MCP App dev host</title>
+    <style>
+      body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #1f1e1d; color: #eee; display: grid; grid-template-columns: 1fr 340px; min-height: 100vh; }
+      body.light { background: #faf9f5; color: #222; }
+      main { padding: 32px; max-width: 760px; }
+      .bubble { background: #3a3937; border-radius: 16px; padding: 12px 18px; margin: 0 0 24px auto; width: fit-content; }
+      .light .bubble { background: #ece9e1; }
+      iframe { border: 0; width: 100%; display: block; height: 80px; }
+      aside { border-left: 1px solid #444; padding: 16px; font: 12px/1.5 ui-monospace, monospace; overflow: auto; }
+      aside div { margin-bottom: 8px; white-space: pre-wrap; }
+      button { margin: 0 8px 16px 0; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div>
+        <button id="theme">Toggle theme</button>
+        <button id="fail">Next apply fails</button>
+      </div>
+      <p class="bubble">cancell all outstnading orders that havent sent</p>
+      <iframe id="view" sandbox="allow-scripts" title="Rift demo action card"></iframe>
+    </main>
+    <aside id="log"></aside>
+    <script type="module" src="./host.ts"></script>
+  </body>
+</html>

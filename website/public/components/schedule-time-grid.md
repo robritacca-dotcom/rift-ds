@@ -2,7 +2,7 @@
 
 The hours of a day or a week: events side by side where they overlap, an all-day lane, a now line, and drags that move, resize and create.
 
-Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
+Generated from the rift-ds registry and prop JSDoc, version 1.49.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
 - Category: data-display
 - Import: `import { ScheduleTimeGrid } from 'rift-ds';`

@@ -2,7 +2,7 @@
 
 One event’s details for a schedule popover: time, place, guests and replies, notes, calendar, the reader’s reply and the actions the host allows.
 
-Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
+Generated from the rift-ds registry and prop JSDoc, version 1.49.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
 - Category: data-display
 - Import: `import { ScheduleEventPanel } from 'rift-ds';`

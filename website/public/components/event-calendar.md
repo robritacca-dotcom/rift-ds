@@ -4,7 +4,7 @@
 
 A legacy month, week or day of event pills, superseded by the Scheduler and kept working for existing consumers.
 
-Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
+Generated from the rift-ds registry and prop JSDoc, version 1.49.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
 - Category: data-display
 - Import: `import { EventCalendar } from 'rift-ds';`

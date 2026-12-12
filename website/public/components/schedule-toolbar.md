@@ -2,7 +2,7 @@
 
 The bar over a schedule: Today, the arrows, the range in view, the view picker and the primary action, folding by its own width.
 
-Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
+Generated from the rift-ds registry and prop JSDoc, version 1.49.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
 - Category: data-display
 - Import: `import { ScheduleToolbar } from 'rift-ds';`

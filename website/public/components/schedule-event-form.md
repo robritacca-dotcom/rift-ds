@@ -2,7 +2,7 @@
 
 The form an event is made and edited with: title, all day, date and times, place, calendar and notes, or a quick title-only form for a drawn draft.
 
-Generated from the rift-ds registry and prop JSDoc, version 1.48.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
+Generated from the rift-ds registry and prop JSDoc, version 1.49.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
 - Category: forms
 - Import: `import { ScheduleEventForm } from 'rift-ds';`

@@ -134,9 +134,9 @@
       "ready": ".ds-app-toolbar__wide .ds-ai-button",
       "setup": [
         { "click": ".ds-app-toolbar__wide .ds-ai-button" },
-        { "waitFor": "[data-chat-grip]" }
+        { "waitFor": ".ds-chat-launcher__dock-handle" }
       ],
-      "grip": "[data-chat-grip]",
+      "grip": ".ds-chat-launcher__dock-handle",
       "axis": "x"
     },
     {
@@ -145,11 +145,11 @@
       "ready": ".ds-app-toolbar__wide .ds-ai-button",
       "setup": [
         { "click": ".ds-app-toolbar__wide .ds-ai-button" },
-        { "waitFor": "[data-chat-grip]" },
-        { "drag": ["[data-chat-grip]", -300, 0] },
-        { "waitFor": "[role=\"dialog\"][aria-modal=\"true\"]" }
+        { "waitFor": ".ds-chat-launcher__dock-handle" },
+        { "drag": [".ds-chat-launcher__dock-handle", -300, 0] },
+        { "waitFor": ".ds-chat-launcher__panel[role=\"dialog\"]" }
       ],
-      "grip": "[data-chat-grip]",
+      "grip": ".ds-chat-launcher__dock-handle",
       "axis": "x"
     },
     {

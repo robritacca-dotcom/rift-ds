@@ -4,9 +4,10 @@
  * The app shell every rift-ds app block page sits in, composed from the
  * library's own shell pieces: AppLayout (its AppSidebar in one of the three
  * app shell modes, SHELL_LAYOUT below, at the width CONTENT_WIDTH sets), an
- * AppToolbar in AppLayout's toolbar slot (the search,
+ * AppToolbar in AppLayout's toolbar slot (the page's trail, the search,
  * the notifications, help, settings and the AI entry), and a PageHeader
- * (breadcrumb, title, actions) over the page. This file is yours: rename the
+ * (title, actions, and the trail when the bar is too tight for it) over the
+ * page. The site's templates and demo are built the same way. This file is yours: rename the
  * product, change the navigation, and grow it with your app.
  *
  * Everything the shell does comes from those components, so it stays in
@@ -23,7 +24,7 @@ import type { ReactNode } from 'react';
 import { AppLayout } from 'rift-ds/components/AppLayout/AppLayout';
 import type { AppSidebarLayout, AppSidebarProfile, AppSidebarSection } from 'rift-ds/components/AppSidebar/AppSidebar';
 import { AppToolbar } from 'rift-ds/components/AppToolbar/AppToolbar';
-import type { BreadcrumbItem } from 'rift-ds/components/Breadcrumb/Breadcrumb';
+import { Breadcrumb, type BreadcrumbItem } from 'rift-ds/components/Breadcrumb/Breadcrumb';
 import { NotificationCenter, NotificationItem } from 'rift-ds/components/NotificationCenter/NotificationCenter';
 import { PageHeader } from 'rift-ds/components/PageHeader/PageHeader';
 import { useColorMode } from 'rift-ds/components/ThemeToggle/useColorMode';
@@ -218,6 +219,11 @@ export function AppShell({ activeKey, activeSubKey, breadcrumb, title, descripti
       data-width={CONTENT_WIDTH}
       toolbar={
         <AppToolbar
+          // The page's trail leads the bar, and moves into the page header
+          // whenever the bar is too tight to show it whole (and on a phone).
+          leading={breadcrumb && <Breadcrumb items={breadcrumb} linkComponent={linkComponent} />}
+          leadingOverflow={breadcrumb ? 'page' : undefined}
+          searchPlacement={SHELL_LAYOUT === 'floating' ? 'start' : 'center'}
           onSearch={() => {}}
           actions={[
             {
@@ -255,6 +261,7 @@ export function AppShell({ activeKey, activeSubKey, breadcrumb, title, descripti
     >
       <PageHeader
         breadcrumb={breadcrumb}
+        breadcrumbFromBar
         title={title}
         description={description}
         actions={actions}

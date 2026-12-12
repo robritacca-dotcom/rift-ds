@@ -336,6 +336,46 @@ export const FlushBarOverNarrowPage: Story = {
 
 /** The toolbar in the floating layout, beside the floating rail: the one
     layout whose bar runs at the content's width, in the content column. */
+/** `fill="viewport"`: the shell holds the window's height and the page never scrolls; the content's last child (a board whose panes scroll themselves) grows into the height the mode leaves. */
+export const FillViewport: Story = {
+  args: {
+    layout: 'flush',
+    fill: 'viewport',
+    toolbar: sampleToolbar,
+    children: (
+      <div
+        data-testid="board"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '240px 1fr',
+          gap: 16,
+          minHeight: 0,
+        }}
+      >
+        <div
+          role="region"
+          aria-label="Calendars"
+          tabIndex={0}
+          style={{ overflow: 'auto', border: '1px solid var(--color-bg-container-border)', borderRadius: 'var(--radius-400)' }}
+        >
+          {Array.from({ length: 40 }, (_, i) => (
+            <p key={i} style={{ padding: '8px 12px', margin: 0, color: 'var(--color-text-secondary)' }}>Calendar {i + 1}</p>
+          ))}
+        </div>
+        <div style={{ border: '1px solid var(--color-bg-container-border)', borderRadius: 'var(--radius-400)' }} />
+      </div>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const layout = canvasElement.querySelector<HTMLElement>('.ds-app-layout')!;
+    await expect(layout).toHaveClass('ds-app-layout--fill-viewport');
+    const board = canvasElement.querySelector<HTMLElement>('[data-testid="board"]')!;
+    // The board reaches the foot of the window, and nothing below it scrolls the page.
+    await waitFor(() => expect(Math.abs(board.getBoundingClientRect().bottom - window.innerHeight)).toBeLessThan(80));
+    await expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(window.innerHeight + 1);
+  },
+};
+
 export const WithToolbarFloating: Story = {
   args: { ...WithToolbar.args, layout: 'floating' },
   play: async ({ canvasElement }) => {

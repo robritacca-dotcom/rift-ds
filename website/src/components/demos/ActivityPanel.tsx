@@ -38,7 +38,8 @@ export function ActivityPanel({ seenAt, onSeen }: { seenAt: number; onSeen: () =
     <NotificationCenter
       title="Activity"
       unreadCount={unread}
-      onMarkAllRead={onSeen}
+      /* Offered only once there is a change to mark, so the header never holds a menu with nothing to do. */
+      onMarkAllRead={changes.length > 0 ? onSeen : undefined}
       markAllLabel="Mark all seen"
       emptyStateLabels={{ title: "No changes yet", description: "Changes to the orders show here, from the page, the assistant or an agent, each with its Undo." }}
     >

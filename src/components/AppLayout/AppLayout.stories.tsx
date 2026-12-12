@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { AppLayout } from './AppLayout';
 import { AppToolbar } from '../AppToolbar/AppToolbar';
+import { Breadcrumb } from '../Breadcrumb/Breadcrumb';
 import { DropdownMenu, type DropdownMenuEntry } from '../DropdownMenu/DropdownMenu';
 import { IconButton } from '../IconButton/IconButton';
 
@@ -301,6 +302,34 @@ export const InsetBar: Story = {
     await expect(getComputedStyle(rail).backgroundImage).toContain('gradient');
     const surface = canvasElement.querySelector<HTMLElement>('.ds-app-layout__surface')!;
     await expect(getComputedStyle(surface, '::after').backgroundImage).toContain('gradient');
+  },
+};
+
+/** The flush band over a narrow page: the band runs wider than the page, but
+    the bar answers to the page's content column, so beside a trail the search
+    folds to its icon as it would in a bar seated in that column. */
+export const FlushBarOverNarrowPage: Story = {
+  args: {
+    layout: 'flush',
+    children: longContent,
+    style: { '--ds-shell-contained-width': '960px' } as React.CSSProperties,
+    toolbar: (
+      <AppToolbar
+        leading={<Breadcrumb items={[{ label: 'Larkspur', href: '#' }, { label: 'Sales', href: '#' }, { label: 'Orders' }]} />}
+        searchPlacement="center"
+        onSearch={() => {}}
+        actions={[{ id: 'help', icon: 'help', label: 'Help' }]}
+        onChat={() => {}}
+      />
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const bar = canvasElement.querySelector<HTMLElement>('.ds-app-layout__app-bar .ds-app-toolbar')!;
+    const column = canvasElement.querySelector<HTMLElement>('.ds-app-layout__content')!;
+    // Only meaningful while the page column is the narrower of the two.
+    if (column.clientWidth < bar.clientWidth && column.clientWidth < 1080) {
+      await waitFor(() => expect(bar.dataset.searchFit).toBe('icon'));
+    }
   },
 };
 

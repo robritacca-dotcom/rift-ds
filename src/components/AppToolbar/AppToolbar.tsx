@@ -198,8 +198,12 @@ function useSearchFit(ref: React.Ref<HTMLDivElement> | undefined, measure: boole
     const start = bar.querySelector<HTMLElement>('.ds-app-toolbar__start');
     const end = bar.querySelector<HTMLElement>('.ds-app-toolbar__end');
     if (!inner || !leading || !start || !end) return;
+    /* Seated over an AppLayout page (flush's band runs wider than the page),
+       the bar answers to the narrower of itself and the page's content
+       column, so a page near a narrow column folds the search in any layout. */
+    const column = bar.closest('.ds-app-layout')?.querySelector<HTMLElement>('.ds-app-layout__content') ?? null;
     const fit = () => {
-      const width = bar.clientWidth;
+      const width = column ? Math.min(bar.clientWidth, column.clientWidth) : bar.clientWidth;
       const gap = parseFloat(getComputedStyle(start).columnGap) || 0;
       /* The trail's own width, never its margin, which changes with the answer. */
       const trail = inner.offsetWidth;
@@ -224,6 +228,7 @@ function useSearchFit(ref: React.Ref<HTMLDivElement> | undefined, measure: boole
     const observer = new ResizeObserver(fit);
     observer.observe(bar);
     observer.observe(inner);
+    if (column) observer.observe(column);
     return () => observer.disconnect();
   }, [measure, placement]);
   return { barRef, searchFit };

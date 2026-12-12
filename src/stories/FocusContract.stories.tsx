@@ -306,6 +306,7 @@ export const Actions = contract('actions');
 export const Ai = contract('ai');
 export const Charts = contract('charts');
 export const DataDisplay = contract('data-display');
+export const Deprecated = contract('deprecated');
 export const Feedback = contract('feedback');
 export const Forms = contract('forms');
 export const Layout = contract('layout');

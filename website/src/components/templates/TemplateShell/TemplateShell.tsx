@@ -34,7 +34,6 @@ import React from "react";
 import Link from "next/link";
 import { AppLayout } from "rift-ds/components/AppLayout/AppLayout";
 import type { AppSidebarProps } from "rift-ds/components/AppSidebar/AppSidebar";
-import { useDockViewport } from "rift-ds/chat";
 import { EntitySwitcher, type EntitySwitcherProps } from "rift-ds/components/EntitySwitcher/EntitySwitcher";
 import type { BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
 import {
@@ -88,13 +87,11 @@ export interface TemplateShellProps {
   entitySwitcher?: EntitySwitcherProps;
   /** The app's bar, seated by AppLayout in every mode: a TemplateToolbar. Left out of the app frame, whose header stands in for it. */
   toolbar?: React.ReactNode;
-  /** Whether the template's assistant is open, so a docked one gets its room. */
-  chatOpen?: boolean;
   /** The app frame's header, shown when the template is hosted as a phone screen. */
   frame: { title: string; subtitle?: string };
   /** The app frame's tab bar, rendered only in the app frame. */
   tabBar?: React.ReactNode;
-  /** The assistant panel, rendered after the shell. */
+  /** The assistant, rendered after the shell: a TemplateAssistant or the screen's own ChatLauncher, which makes its room through the shell recipe. */
   assistant?: React.ReactNode;
   /** `page` (the default) lets the screen grow and the page scroll; `screen` holds it to the viewport, for a board whose panes scroll themselves. */
   fill?: "page" | "screen";
@@ -116,7 +113,6 @@ export default function TemplateShell({
   sidebar,
   entitySwitcher,
   toolbar,
-  chatOpen = false,
   frame,
   tabBar,
   assistant,
@@ -136,26 +132,11 @@ export default function TemplateShell({
   const width: TemplateWidth = widthProp ?? storedWidth;
   /* A phone screen has no rail, so the app frame takes the plain column. */
   const layout: TemplateLayout = appFrame ? "floating" : (layoutProp ?? storedLayout);
-  const chatDocks = useDockViewport();
 
   /* Hydrated with the visitor's own choices: the pre-paint hold lets go. */
   React.useLayoutEffect(() => {
     if (hydrated) document.documentElement.removeAttribute(PENDING_ATTR);
   }, [hydrated]);
-
-  /* The template's assistant docks as ChatLauncher does, so it marks the page
-     the way ChatLauncher marks it and the shell recipe makes its room. */
-  const docked = !appFrame && chatOpen && chatDocks;
-  React.useEffect(() => {
-    if (!docked) return;
-    const html = document.documentElement;
-    html.setAttribute("data-chat", "docked");
-    if (layout !== "floating") html.setAttribute("data-chat-surface", layout);
-    return () => {
-      html.removeAttribute("data-chat");
-      html.removeAttribute("data-chat-surface");
-    };
-  }, [docked, layout]);
 
   /* The switcher's choice is held here so the rail's menu and the phone
      drawer's rows show the same one. */

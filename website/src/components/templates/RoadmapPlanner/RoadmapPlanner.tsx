@@ -506,7 +506,6 @@ export default function RoadmapPlanner() {
         logo: <ProductMark />,
         logoText: "Waypoint",
       }}
-      chatOpen={chatOpen}
       frame={{ title: "Roadmap" }}
       contentClassName={styles.content}
       tabBar={

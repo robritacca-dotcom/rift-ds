@@ -19,13 +19,11 @@
 import React from "react";
 import {
   ChatProvider,
-  ChatWidget,
   DOCK_QUERY,
   createFetchTransport,
   useChatWidget,
   useTurnAwaiting,
   pickStarters,
-  useTakeoverViewport,
   type ChatTransport,
   type Starter,
 } from "rift-ds/chat";
@@ -401,9 +399,8 @@ export function MerchantChatProvider({ bridge, storeCode, assistant, pageTitle, 
  * The widget's props, worked out from the focus: its welcome, the starters (written
  * for the focus by a model while the welcome screen shows, the page's pool
  * otherwise) and the composer's context note, which names the page (`pageTitle`,
- * "Sales" by default) while nothing is focused. The template seats the widget itself
- * (MerchantChatWidget below); the Rift demo hands these to the library's
- * ChatLauncher, which sets the responsive props itself.
+ * "Sales" by default) while nothing is focused. The template and the Rift demo hand
+ * these to the library's ChatLauncher, which sets the responsive props itself.
  */
 export function useMerchantChatWidgetProps(starters: Starter[], pageTitle?: string, brand?: { title: MerchantAssistantName; logo: React.ReactNode }) {
   const { starterSeed, open, turns } = useChatWidget();
@@ -439,18 +436,3 @@ export function useMerchantChatWidgetProps(starters: Starter[], pageTitle?: stri
   };
 }
 
-/** The widget, set as the launcher sets it, for TemplateAssistant to seat. */
-export function MerchantChatWidget({ starters }: { starters: Starter[] }) {
-  const { view } = useChatWidget();
-  const takeover = useTakeoverViewport();
-  const props = useMerchantChatWidgetProps(starters);
-  return (
-    <ChatWidget
-      {...props}
-      fullscreenEnabled={!takeover}
-      placementEnabled={false}
-      compact={takeover || view !== "full"}
-      phone={takeover}
-    />
-  );
-}

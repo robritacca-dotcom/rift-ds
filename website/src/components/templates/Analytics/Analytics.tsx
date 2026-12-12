@@ -457,7 +457,6 @@ export default function Analytics() {
         logo: <ProductMark />,
         logoText: productName,
       }}
-      chatOpen={chatOpen}
       frame={{ title: "Realtime", subtitle: `${productName} · All sites` }}
       contentClassName={styles.content}
       breadcrumb={trail}

@@ -23,15 +23,15 @@
  * (see EXCLUDED_ROUTES in generate-site-corpus.mjs).
  */
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
-import { useChatAgentState, useChatWidget } from "rift-ds/chat";
+import { ChatLauncher, useChatAgentState, useChatWidget } from "rift-ds/chat";
 import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
 import { Button } from "rift-ds/components/Button/Button";
 import { EmptyState } from "rift-ds/components/EmptyState/EmptyState";
 import styles from "./MerchantSales.module.css";
-import TemplateAssistant from "../TemplateAssistant/TemplateAssistant";
-import { MerchantChatProvider, MerchantChatWidget, useToastsClearOfPanel, type TableBridge } from "./MerchantChat";
+import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type TableBridge } from "./MerchantChat";
+import { TemplateShellContext } from "../TemplateShell/context";
 import { OrderEditsProvider } from "./orderEdits";
 import { AppFrameTabBar, useAppFrame } from "../AppFrame/AppFrame";
 import TemplateShell from "../TemplateShell/TemplateShell";
@@ -163,8 +163,22 @@ export default function MerchantSales() {
   );
 }
 
+/** The live assistant: the library's ChatLauncher over the merchant chat, docked in the shell's own mode, as the Rift demo's is. */
+function MerchantLauncher() {
+  const layout = useContext(TemplateShellContext);
+  const widget = useMerchantChatWidgetProps(MERCHANT_CHAT_STARTERS);
+  return (
+    <ChatLauncher
+      fab={false}
+      label="Larkspur AI"
+      widget={widget}
+      surface={layout === "inset" ? "inset" : layout === "flush" ? "flush" : "raised"}
+    />
+  );
+}
+
 function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge | null> }) {
-  const { open, setOpen, toggleOpen, view, panelPhase, returnFocusRef } = useChatWidget();
+  const { open, setOpen, toggleOpen, returnFocusRef } = useChatWidget();
   const agentState = useChatAgentState();
   useToastsClearOfPanel();
   /* Opening is all the ask takes: the focus is already the chat's. */
@@ -237,7 +251,6 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
         logoText: "Larkspur",
       }}
       entitySwitcher={stores && { ...stores, switcherLabel: "Switch store" }}
-      chatOpen={open && view !== "full"}
       frame={{ title: pageTitle, subtitle: "Larkspur · Merchant" }}
       contentClassName={styles.content}
       breadcrumb={trail}
@@ -249,16 +262,7 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
           onAsk={toggleOpen}
         />
       }
-      assistant={
-        <TemplateAssistant
-          open={open}
-          onClose={() => setOpen(false)}
-          title="Larkspur AI"
-          chat={<MerchantChatWidget starters={MERCHANT_CHAT_STARTERS} />}
-          view={view}
-          closing={panelPhase === "closing"}
-        />
-      }
+      assistant={<MerchantLauncher />}
     >
           {/* The other tabs' landing pages. */}
           {tabPage && (

@@ -436,7 +436,6 @@ export default function MarketingDashboard() {
         logoText: productName,
       }}
       entitySwitcher={sampleEntities && { ...sampleEntities, switcherLabel: "Switch workspace" }}
-      chatOpen={chatOpen}
       frame={{ title: "Marketing", subtitle: `${productName} · Team space` }}
       contentClassName={styles.content}
       breadcrumb={trail}

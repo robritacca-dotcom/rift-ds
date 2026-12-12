@@ -392,7 +392,6 @@ export default function HouseholdAccounts() {
         logo: <ProductMark />,
         logoText: "Fernhouse",
       }}
-      chatOpen={chatOpen}
       frame={{ title: "Accounts", subtitle: "The Marlowes" }}
       contentClassName={styles.content}
       tabBar={

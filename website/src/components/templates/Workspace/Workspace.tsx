@@ -289,7 +289,6 @@ function WorkspaceApp() {
         logo: <ProductMark />,
         logoText: "Tally",
       }}
-      chatOpen={chatOpen}
       frame={{ title: pageTitle, subtitle: "Tally · Schedule" }}
       breadcrumb={trail}
       fill="screen"

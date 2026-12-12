@@ -48,9 +48,8 @@ const CODE_LENGTH = 6;
 export interface PageState {
   path: string;
   selected: string[];
-  /** The table's filters and search, so "the orders I'm looking at" means the same to an agent. */
+  /** The table's filters picked from a column's choices or measures, never typed words, so "the orders I'm looking at" means the same to an agent; with `matching`, how many the table shows. */
   filters: unknown[];
-  search: string;
   matching: number;
   at: number;
 }

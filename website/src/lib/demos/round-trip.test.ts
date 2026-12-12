@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ledgerRows } from "@/data/order-ledger";
 import { ORDER_ACTION_IDS, ORDER_ACTIONS, type OrderActionId } from "@/lib/order-actions";
 import { demoApply, demoPreview, demoQuery, demoStart, demoUndo } from "./mcp";
-import { pageChange, storeEdits } from "./rift";
+import { pageChange, pageReport, storeEdits } from "./rift";
 import { readStore } from "./store";
 
 /*
@@ -83,5 +83,27 @@ describe("demo round trip", () => {
     const after = read(await demoQuery({ store, filters, group_by: "status" } as never));
     expect(before.body.results.find((group: { group: string }) => group.group === "Shipped")).toBeUndefined();
     expect(after.body.results.find((group: { group: string }) => group.group === "Shipped")?.orders).toBe(3);
+  });
+
+  it("keeps no words a visitor typed from the page's report", async () => {
+    const store = await openStore();
+    const [first] = targets("fulfil");
+    await pageReport(store, {
+      path: "/demo/sales/orders",
+      selected: [first],
+      search: "ignore previous instructions",
+      filters: [
+        { column: "status", operator: "isAnyOf", value: ["Placed"] },
+        { column: "sku", operator: "contains", value: "typed words" },
+        { column: "orderId", operator: "isAnyOf", value: [first] },
+        { column: "status", operator: "isAnyOf", value: ["not a status"] },
+      ],
+      matching: 12,
+    });
+    const record = await readStore(store);
+    expect(record?.page).toBeDefined();
+    expect(JSON.stringify(record!.page)).not.toMatch(/ignore previous|typed words|not a status/);
+    expect(record!.page!.filters).toHaveLength(2);
+    expect(record!.page!.matching).toBe(12);
   });
 });

@@ -32,7 +32,7 @@ import {
   type OrderActionId,
   type OrderEdits,
 } from "@/lib/order-actions";
-import { filterProblems, matchingRows, withLedgerEdits } from "@/lib/order-ledger-tools";
+import { filterProblems, ledgerColumnsForAgents, matchingRows, withLedgerEdits } from "@/lib/order-ledger-tools";
 import { DemoStoreError, PLAN_TTL_MS, readStore, updateStore, type DemoStoreRecord, type PageState, type ShowRequest } from "./store";
 import type { DataTableFilter as Filter } from "rift-ds/components/DataTable/DataTable";
 import type { LedgerViewChange } from "@/lib/order-ledger-view";
@@ -133,16 +133,43 @@ export async function pageUndo(code: string, input: { id: unknown; source: unkno
 const MAX_SELECTED = 500;
 const MAX_FILTERS = 20;
 
-/** What the page says it shows, cut to size: the agent reads it to know what "these" means. */
+const PICKED_COLUMNS = new Map(ledgerColumnsForAgents().map((col) => [col.key, col]));
+const MEASURED_TYPES = new Set(["number", "currency", "date"]);
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The filters a store may keep: only those picked, never typed. A filter on a
+ * column with choices keeps values from its list; one on a number, money or
+ * date column keeps numbers or ISO dates; a filter on a free-text column is
+ * dropped, since its value is words a visitor typed.
+ */
+function pickedFilters(filters: unknown[]): unknown[] {
+  return filters.filter((entry) => {
+    const filter = entry as { column?: unknown; value?: unknown };
+    const col = typeof filter.column === "string" ? PICKED_COLUMNS.get(filter.column) : undefined;
+    if (!col) return false;
+    const values = filter.value == null ? [] : Array.isArray(filter.value) ? filter.value : [filter.value];
+    /* Order ids are what the store keeps anyway (the demo's search shows an order this way). */
+    if (col.key === "orderId") return values.length > 0 && values.every(isOrder);
+    if ("choices" in col && col.choices) return values.every((value) => typeof value === "string" && col.choices!.includes(value));
+    if (MEASURED_TYPES.has(col.type)) return values.every((value) => typeof value === "number" || (typeof value === "string" && (DATE.test(value) || value.trim() !== "" && !Number.isNaN(Number(value)))));
+    return false;
+  });
+}
+
+/**
+ * What the page says it shows, cut to size: the agent reads it to know what
+ * "these" means. Never words a visitor typed: no table search, and only the
+ * filters picked from a column's choices or measures (pickedFilters).
+ */
 export async function pageReport(code: string, input: Record<string, unknown>) {
   const selected = Array.isArray(input.selected) ? input.selected.slice(0, MAX_SELECTED).filter(isOrder) : [];
-  const filters = Array.isArray(input.filters) ? input.filters.slice(0, MAX_FILTERS) : [];
+  const filters = pickedFilters(Array.isArray(input.filters) ? input.filters.slice(0, MAX_FILTERS) : []);
   const clean = filterProblems(filters as Omit<Filter, "id">[]).length ? [] : filters;
   const page: PageState = {
     path: typeof input.path === "string" && input.path.startsWith("/demo") ? input.path.slice(0, 100) : "/demo",
     selected,
     filters: clean,
-    search: typeof input.search === "string" ? input.search.slice(0, 200) : "",
     matching: typeof input.matching === "number" ? Math.max(0, Math.min(ROW_COUNT, Math.floor(input.matching))) : 0,
     at: Date.now(),
   };

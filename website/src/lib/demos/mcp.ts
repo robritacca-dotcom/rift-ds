@@ -112,7 +112,7 @@ export const demoOverview = (input: { store: string }) =>
       entity: { name: "orders", count: ROW_COUNT, columns: ledgerColumnsForAgents(), shown_on_page: MERCHANT_SHOWN_COLUMNS, filtering: "Each filter names a column, one of that column's operators, and a value: a choice column (such as status) takes isAnyOf or isNoneOf with a list of its choices; dates are YYYY-MM-DD." },
       actions: ORDER_ACTION_IDS.map((id) => ({ id, label: ORDER_ACTIONS[id].label, description: ORDER_ACTIONS[id].description, destructive: Boolean(ORDER_ACTIONS[id].destructive) })),
       page: record.page
-        ? { open_on: record.page.path, selected_orders: record.page.selected, table_filters: record.page.filters, table_search: record.page.search, matching_orders: record.page.matching, reported_seconds_ago: Math.round((Date.now() - record.page.at) / 1000) }
+        ? { open_on: record.page.path, selected_orders: record.page.selected, table_filters: record.page.filters, matching_orders: record.page.matching, reported_seconds_ago: Math.round((Date.now() - record.page.at) / 1000) }
         : "The page has not reported yet: it may not be open.",
       orders_changed: Object.keys(edits).length,
       recent_changes: log.slice(-10).map((entry) => ({ change: `${entry.count} ${entry.count === 1 ? "order" : "orders"} ${ORDER_ACTIONS[entry.action].done}`, by: entry.source === "mcp" ? (entry.client ?? "an agent") : entry.source === "chat" ? "the page's chat" : "the person", undone: Boolean(entry.undone) })),

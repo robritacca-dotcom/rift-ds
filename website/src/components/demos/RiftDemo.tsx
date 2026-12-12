@@ -223,7 +223,7 @@ function AgentEffects() {
         path: window.location.pathname,
         selected: table ? table.selectedIds.slice(0, 500) : [],
         filters: table ? (table.view.filters ?? []).map(({ column, operator, value }) => ({ column, operator, value })) : [],
-        search: table?.view.search ?? "",
+        /* Never the table's search: the store keeps no words a visitor typed. */
         matching: table?.matchingCount ?? 0,
       });
     }, REPORT_EVERY);

@@ -47,7 +47,7 @@ export default function AiLayerPage() {
 
       <Part id="assistant" title="The assistant" links={[{ href: "/docs/chat", label: "The chat widget" }, { href: "/components/ai-chat", label: "AI chat" }]}>
         <p>
-          Larkspur AI is Rift&apos;s chat widget, set up for this demo. It reads what you point at: tick orders, or highlight a figure or a cell, and &quot;these&quot; or &quot;this&quot; means that. It answers with tools that query the same orders the table shows, your changes included, so every figure it gives is counted rather than guessed.
+          Rift AI is Rift&apos;s chat widget, set up for this demo. It reads what you point at: tick orders, or highlight a figure or a cell, and &quot;these&quot; or &quot;this&quot; means that. It answers with tools that query the same orders the table shows, your changes included, so every figure it gives is counted rather than guessed.
         </p>
       </Part>
 

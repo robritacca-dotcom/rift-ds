@@ -8,7 +8,7 @@
  *   shows it alone in the Orders table and pulses its row;
  * - the demo's pages, from the registry;
  * - the demo's own actions (connect an agent, reset);
- * and a last row hands the query to Larkspur AI as a question.
+ * and a last row hands the query to Rift AI as a question.
  */
 
 import React from "react";
@@ -79,7 +79,7 @@ export function DemoSearch({ open, onOpenChange, pages, edits, onShowOrder, acti
           {
             id: "ask",
             label: query.trim(),
-            description: "Ask Larkspur AI",
+            description: "Ask Rift AI",
             icon: "auto_awesome",
             onSelect: () => {
               setChatOpen(true);

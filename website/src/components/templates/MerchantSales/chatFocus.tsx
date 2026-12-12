@@ -153,9 +153,9 @@ function sourceOf(focus: Extract<ChatFocus, { kind: "text" }>): string | null {
  * chip, `note` is the composer's line. A highlight names its source after it, so
  * the reader can see what the chat took it to be.
  */
-export function focusLabel(focus: ChatFocus | null, pageView: PageView): { label: string; note: string; icon: string } {
+export function focusLabel(focus: ChatFocus | null, pageView: PageView, pageTitle = "Sales"): { label: string; note: string; icon: string } {
   if (!focus) {
-    if (!pageView.filtered) return { label: "Sales", note: "Looking at “Sales”", icon: "description" };
+    if (!pageView.filtered) return { label: pageTitle, note: `Looking at “${pageTitle}”`, icon: "description" };
     const label = `${pageView.count.toLocaleString("en-US")} ${pageView.count === 1 ? "order" : "orders"}`;
     return { label, note: `Looking at ${label}`, icon: "filter_list" };
   }

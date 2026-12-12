@@ -21,7 +21,7 @@ const MAX_SHOWN = 20;
 type Change = Extract<ChangeEvent, { kind: "change" }>;
 
 const who = (change: Change) =>
-  change.source === "mcp" ? `${change.client ?? "Your agent"}, over MCP` : change.source === "chat" ? "You, on Larkspur AI's card" : "You, from the selection bar";
+  change.source === "mcp" ? `${change.client ?? "Your agent"}, over MCP` : change.source === "chat" ? "You, on Rift AI's card" : "You, from the selection bar";
 
 /** The changes, newest first, with whether each was undone, and how many arrived since `seenAt`. */
 export function useActivity(seenAt: number) {

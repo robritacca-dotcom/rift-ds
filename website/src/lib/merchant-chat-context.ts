@@ -173,6 +173,12 @@ export function nextStepsLine(ids: string[]): string | null {
 }
 
 /** The table's setup and the reader's focus as the browser sent them, rebuilt from known fields: they land in the prompt. */
+/** The names the merchant assistant answers to: the template's, and the Rift demo's. A closed list, so a page can only pick one. */
+export const MERCHANT_ASSISTANT_NAMES = ["Larkspur AI", "Rift AI"] as const;
+export type MerchantAssistantName = (typeof MERCHANT_ASSISTANT_NAMES)[number];
+const isAssistantName = (value: unknown): value is MerchantAssistantName =>
+  typeof value === "string" && (MERCHANT_ASSISTANT_NAMES as readonly string[]).includes(value);
+
 export function sanitiseTableContext(value: unknown): string | null {
   if (typeof value !== "string" || value.length > MAX_CONTEXT_CHARS) return null;
   let view: Record<string, unknown>;
@@ -195,6 +201,7 @@ export function sanitiseTableContext(value: unknown): string | null {
     : [];
   const hidden = new Set(keys(view.hiddenColumns) ?? []);
   return JSON.stringify({
+    assistant: isAssistantName(view.assistant) ? view.assistant : MERCHANT_ASSISTANT_NAMES[0],
     search: shortText(view.search) ?? "",
     filters,
     sorts,

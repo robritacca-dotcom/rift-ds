@@ -48,7 +48,7 @@ import {
   TEMPLATE_NARROW_WIDTH_PX,
   TEMPLATE_WIDTH_KEY,
 } from "@/lib/templateLayout";
-import { ProductMark } from "@/components/templates/ProductMark/ProductMark";
+import BrandMark from "@/components/BrandMark/BrandMark";
 import { OrderEditsProvider, useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
 import { SalesBoard, usePageFocus } from "@/components/templates/MerchantSales/SalesBoard";
 import { useChatFocus } from "@/components/templates/MerchantSales/chatFocus";
@@ -158,7 +158,7 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
   return (
     <DemoContext.Provider value={value}>
       <OrderEditsProvider store={demo.store ?? undefined}>
-        <MerchantChatProvider bridge={bridge} storeCode={storeCode}>
+        <MerchantChatProvider bridge={bridge} storeCode={storeCode} assistant="Rift AI">
           <AgentEffects />
           {children}
         </MerchantChatProvider>
@@ -282,7 +282,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
       paired
         ? { id: "disconnect", label: "Disconnect the agent", icon: "link_off", keywords: ["agent", "mcp", "claude"], onSelect: demo.leave }
         : { id: "connect", label: "Connect an agent", icon: "add_link", keywords: ["agent", "mcp", "claude", "pair"], onSelect: () => void demo.open(getEvents()) },
-      { id: "chat", label: "Ask Larkspur AI", icon: "auto_awesome", keywords: ["chat", "assistant", "ai"], onSelect: () => setOpen(true) },
+      { id: "chat", label: "Ask Rift AI", icon: <BrandMark />, keywords: ["chat", "assistant", "ai"], onSelect: () => setOpen(true) },
     ],
     [paired, demo, getEvents, setOpen],
   );
@@ -327,7 +327,8 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
         sections={[...sections, appearance]}
         activeKey={activeKey}
         activeSubKey={activeSubKey}
-        logo={<ProductMark />}
+        /* A Rift demo, so Rift's own mark: in the rail, on the Agent button and in the chat. */
+        logo={<BrandMark />}
         logoText={DEMO.label}
         layout={layout}
         width={width === "full" ? "full" : "contained"}
@@ -353,6 +354,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
             ]}
             linkComponent={Link}
             chatLabel="Agent"
+            chatIcon={<BrandMark />}
             chatState={agentState}
             chatExpanded={open}
             onChat={(event) => {
@@ -372,9 +374,11 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
 
 /** The assistant: the library's ChatLauncher, opened from the bar's Ask AI, docked in the shell's own mode. */
 function DemoChat({ surface }: { surface: "raised" | "inset" | "flush" }) {
-  const widget = useMerchantChatWidgetProps(MERCHANT_CHAT_STARTERS);
+  /* Unfocused, the composer's note names the page in front, not the template's one page. */
+  const { page } = placeOf(usePathname());
+  const widget = useMerchantChatWidgetProps(MERCHANT_CHAT_STARTERS, page.title, { title: "Rift AI", logo: <BrandMark /> });
   useToastsClearOfPanel();
-  return <ChatLauncher fab={false} label="Ask Larkspur AI" icon="auto_awesome" widget={widget} surface={surface} />;
+  return <ChatLauncher fab={false} label="Ask Rift AI" icon={<BrandMark />} widget={widget} surface={surface} />;
 }
 
 /**

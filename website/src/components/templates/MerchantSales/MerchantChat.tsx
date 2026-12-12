@@ -39,6 +39,7 @@ import { nextView, type LedgerViewChange } from "@/lib/order-ledger-view";
 import type { DataTableHandle, DataTableView as TableView } from "rift-ds/components/DataTable/DataTable";
 import { ChatFocusProvider, SentFocusChip, flashRows, focusForRequest, focusLabel, useFocusStarters, namedOrders, useChatFocus } from "./chatFocus";
 import { useOrderEdits } from "./orderEdits";
+import type { MerchantAssistantName } from "@/lib/merchant-chat-context";
 import { ORDER_ACTIONS, readoutFor, theseOrders, undoReadoutFor, type ActionPlan, type ActionReadout } from "@/lib/order-actions";
 import styles from "./MerchantSales.module.css";
 
@@ -264,7 +265,7 @@ const RENDERERS = {
   "action-readout": (data: unknown) => <ReadoutBlock readout={data as ActionReadout} />,
 };
 
-function ChatWithToasts({ bridge, storeCode, children }: { bridge: BridgeRef; storeCode?: () => string | null; children: React.ReactNode }) {
+function ChatWithToasts({ bridge, storeCode, assistant, children }: { bridge: BridgeRef; storeCode?: () => string | null; assistant?: MerchantAssistantName; children: React.ReactNode }) {
   const { getFocus } = useChatFocus();
   const { getEdits, getLog, takeConfirmation, takeUndo } = useOrderEdits();
   const { toast, dismiss } = useToast();
@@ -289,7 +290,7 @@ function ChatWithToasts({ bridge, storeCode, children }: { bridge: BridgeRef; st
     const inner = createFetchTransport("/api/merchant-chat", {
       getContext: () => {
         const view = bridge.current?.view;
-        return view ? JSON.stringify({ ...view, columnWidths: undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined }) : null;
+        return view ? JSON.stringify({ ...view, columnWidths: undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant }) : null;
       },
     });
     return async function* merchantTransport(messages, signal) {
@@ -339,7 +340,7 @@ function ChatWithToasts({ bridge, storeCode, children }: { bridge: BridgeRef; st
         }
       }
     };
-  }, [bridge, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode]);
+  }, [bridge, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant]);
 
   const changes = React.useMemo(
     () => ({
@@ -384,11 +385,11 @@ function ChatWithToasts({ bridge, storeCode, children }: { bridge: BridgeRef; st
  * paired with (lib/demos/client.tsx); each request carries it, and the route reads
  * the orders' changes from that store. The template has none.
  */
-export function MerchantChatProvider({ bridge, storeCode, children }: { bridge: BridgeRef; storeCode?: () => string | null; children: React.ReactNode }) {
+export function MerchantChatProvider({ bridge, storeCode, assistant, children }: { bridge: BridgeRef; storeCode?: () => string | null; assistant?: MerchantAssistantName; children: React.ReactNode }) {
   return (
     <ChatFocusProvider bridge={bridge}>
       <ToastProvider position="bottom-right">
-        <ChatWithToasts bridge={bridge} storeCode={storeCode}>{children}</ChatWithToasts>
+        <ChatWithToasts bridge={bridge} storeCode={storeCode} assistant={assistant}>{children}</ChatWithToasts>
       </ToastProvider>
     </ChatFocusProvider>
   );
@@ -397,23 +398,24 @@ export function MerchantChatProvider({ bridge, storeCode, children }: { bridge: 
 /**
  * The widget's props, worked out from the focus: its welcome, the starters (written
  * for the focus by a model while the welcome screen shows, the page's pool
- * otherwise) and the composer's context note. The template seats the widget itself
+ * otherwise) and the composer's context note, which names the page (`pageTitle`,
+ * "Sales" by default) while nothing is focused. The template seats the widget itself
  * (MerchantChatWidget below); the Rift demo hands these to the library's
  * ChatLauncher, which sets the responsive props itself.
  */
-export function useMerchantChatWidgetProps(starters: Starter[]) {
+export function useMerchantChatWidgetProps(starters: Starter[], pageTitle?: string, brand?: { title: MerchantAssistantName; logo: React.ReactNode }) {
   const { starterSeed, open, turns } = useChatWidget();
   const { focus, setFocus, pageView } = useChatFocus();
-  const { label, note, icon } = focusLabel(focus, pageView);
+  const { label, note, icon } = focusLabel(focus, pageView, pageTitle);
   const generated = useFocusStarters(focus, open && turns.length === 0);
   const shownStarters = generated.starters ?? pickStarters(starters, starterSeed, "merchant-sales");
   return {
-    title: "Larkspur AI",
+    title: brand?.title ?? "Larkspur AI",
     /* The site chat's welcome (SiteChat/welcome.ts): the mark over a centred
        column, the greeting as the title, one short line, the starters as a
        numbered list. The mark is the AI icon the page's Ask AI actions wear. */
     welcomeAlign: "center" as const,
-    welcomeLogo: <Icon name="auto_awesome" size="1200" tone="inherit" />,
+    welcomeLogo: brand?.logo ?? <Icon name="auto_awesome" size="1200" tone="inherit" />,
     showGreeting: false,
     tagline: (greeting: string) => greeting,
     welcomeDescription: "What do you want to know about your orders?",

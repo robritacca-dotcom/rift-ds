@@ -474,7 +474,7 @@ function DashboardActions() {
  * content (a section's dashboard, a guide's overview), then every page in the group.
  * Sales at /demo/sales, How it works at /demo/how-it-works.
  */
-export function RiftDemoGroup({ id }: { id: string }) {
+export function RiftDemoGroup({ id, children }: { id: string; children?: React.ReactNode }) {
   const { bridge } = useDemo();
   const section = pageOf(id);
   const { index: Index } = groupViews(id);
@@ -487,7 +487,7 @@ export function RiftDemoGroup({ id }: { id: string }) {
         description={section.description}
         actions={section.kind === "data" ? <DashboardActions /> : undefined}
       />
-      <Index />
+      {children ?? (Index ? <Index /> : null)}
       <Stack as="section" gap="400" aria-labelledby={`${id}-pages`}>
         <Heading level={2} tier="heading-3" id={`${id}-pages`}>
           {`In ${section.title}`}

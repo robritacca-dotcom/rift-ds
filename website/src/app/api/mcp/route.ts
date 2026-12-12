@@ -2,15 +2,15 @@
  * POST /api/mcp — the site's Model Context Protocol endpoint.
  *
  * A stateless Streamable HTTP server (mcp-handler on the MCP SDK v2) that
- * any MCP client can connect to with just this URL. The tools are
- * deterministic reads over generated registry data: the component prop API,
+ * any MCP client can connect to with just this URL. The documentation tools
+ * are deterministic reads over generated registry data: the component prop API,
  * the component and token registries, the token values resolved per theme,
  * and the site corpus. No model is
  * called, so there is no model spend to guard and no persona to defend; the
  * chat's guardrails deliberately do not apply here. Bandwidth and function
- * invocations are unmetered by choice — the tools are cheap in-memory reads,
- * and a limiter would cost more than the abuse it prevents. Revisit if a
- * tool ever stops being one.
+ * invocations are unmetered by choice for them: they are cheap in-memory
+ * reads, and a limiter would cost more than the abuse it prevents. Revisit if
+ * one ever stops being one. The demo tools are the exception, metered below.
  *
  * The security boundary is the corpus rule, inherited whole: everything
  * served is generated from already-published sources (component JSDoc that
@@ -416,7 +416,7 @@ const handler = createMcpHandler(
     maxSubscriptions: 0,
     instructions:
       `Documentation server for ${SITE_HOST} and the ${pkg.name} React component ` +
-      `library. Everything it serves is public. Before writing code with the ` +
+      `library. Its documentation tools serve only public data. Before writing code with the ` +
       `library, call get_setup (the same text as /AGENTS.md). Then use ` +
       `list_components or search_site; get_component returns exact prop contracts ` +
       `for code generation, and check_code checks each file you write against the rules. ` +
@@ -526,7 +526,7 @@ function landingPage(): string {
 <main>
   <div class="kicker">${SITE_HOST}</div>
   <h1>This URL is an MCP endpoint</h1>
-  <p>You have reached the Model Context Protocol server for <b>${pkg.name}</b>, the component library behind this site. It is built for agents rather than browsers: an MCP client connects with nothing but this URL and reads the library's real documentation. No key, no account, and no model behind it; every tool is a deterministic read over published data.</p>
+  <p>You have reached the Model Context Protocol server for <b>${pkg.name}</b>, the component library behind this site. It is built for agents rather than browsers: an MCP client connects with nothing but this URL and reads the library's real documentation. No key, no account, and no model behind it; every documentation tool is a deterministic read over published data, and the demo tools act only on a demo store of fictional orders.</p>
   <div class="snippet"><span class="dim">$</span> ${claudeConnect.snippet}</div>
   <h2>What a connected agent can do</h2>
   <ul>

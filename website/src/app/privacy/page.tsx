@@ -134,10 +134,11 @@ export default function PrivacyPage() {
           <p className={styles.body}>
             No accounts. No advertising. Nothing is sold or shared for
             marketing. The only data collected is the analytics, the chat logs,
-            the feedback and the registry tally above, and all of it is used
-            only to run and improve the site. The
-            machine-readable endpoint at /api/mcp stores nothing: it reads
-            published data and answers, and code sent to its checker is
+            the feedback, the registry tally and the Rift demo&apos;s stores
+            above, and all of it is used only to run and improve the site. The
+            machine-readable endpoint at /api/mcp keeps nothing of its own: its
+            documentation tools read published data and answer, its demo tools
+            write only to the demo store described above, and code sent to its checker is
             read for that one answer and kept nowhere. An image or a DESIGN.md you drop on
             the playground never leaves your browser: it is read there to
             sample its colours or read its tokens, and nothing about it is

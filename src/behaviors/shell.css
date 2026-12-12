@@ -114,6 +114,12 @@
      step under the line, where the rail's rows
      start.
 
+   AppLayout's inset with a toolbar borrows the
+   band's line and the panel offset: its bar sits
+   inside the raised surface and the rail's brand
+   row and the panel's title come down to it
+   (AppLayout.css), the line at the bar's foot.
+
    Where the page itself starts under the band is
    the host's: a step of --padding-500 under the
    line, which AppLayout adds to the row and a
@@ -130,12 +136,6 @@
    ============================================ */
 :root,
 :where([data-ds-shell]) {
-  /* The shortest the inset shell draws: below it the page scrolls
-     (AppLayout's SHORT VIEWPORTS block, at BREAKPOINT_SHELL_SHORT_HEIGHT_PX). */
-  --ds-shell-min-height: 720px; /* ds-allow(spacing): a viewport height, not a step of the spacing scale */
-  /* The shell's height, which the rail, its side panel and the inset surface
-     read: the viewport's, held at the minimum by AppLayout's inset below it. */
-  --ds-shell-height: 100dvh;
   --ds-shell-bar-inset: var(--padding-500);
   --ds-shell-bar-row: calc(var(--ds-shell-bar-inset) * 2 + 24px);
   --ds-shell-bar-line: linear-gradient(
@@ -145,6 +145,24 @@
   --ds-shell-bar-line-size: 100% var(--border-025);
   --ds-shell-bar-line-position: 0 calc(var(--ds-shell-bar-row) - var(--border-025));
   --ds-shell-bar-panel-start: calc(var(--padding-500) + var(--padding-100));
+}
+
+/* ============================================
+   THE SHELL'S HEIGHT
+   - --ds-shell-height: what the rail, its side
+     panel and the inset surface are as tall as:
+     the viewport's.
+   - --ds-shell-min-height: the shortest the inset
+     shell draws. Below it (AppLayout's SHORT
+     VIEWPORTS block, at
+     BREAKPOINT_SHELL_SHORT_HEIGHT_PX) AppLayout's
+     inset holds --ds-shell-height at this and the
+     page scrolls.
+   ============================================ */
+:root,
+:where([data-ds-shell]) {
+  --ds-shell-min-height: 720px; /* ds-allow(spacing): a viewport height, not a step of the spacing scale */
+  --ds-shell-height: 100dvh;
 }
 
 /* The compact band. A custom property resolves where it is declared, so

@@ -5,8 +5,8 @@
  * Holds every stated MCP tool count to the tools the route actually
  * registers. The registrations live in one place — the `server.registerTool`
  * calls in website/src/app/api/mcp/route.ts — but the roster is restated as
- * data in website/src/lib/mcp-tools.ts (which the landing page and the
- * get-started page render), and its count is restated in prose on a surface
+ * data in website/src/lib/mcp-tools.ts (which the route's landing page, the
+ * get-started page, the home page's tool count and its bento render), and its count is restated in prose on a surface
  * that cannot import it: the overview page (COUNTED_SURFACES below), which
  * counts the docs group alone, as the site's pages do (the demo group stays
  * off the site by the owner's call; DOCS_MCP_TOOLS in the roster). A tool

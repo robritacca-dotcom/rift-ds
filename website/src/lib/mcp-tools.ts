@@ -1,7 +1,8 @@
 /**
  * The MCP tool roster as data: one entry per tool the /api/mcp route
- * registers. The route's browser landing page and the get-started page's
- * "With an agent" tab both render from this array, so the tool list and its
+ * registers. The route's browser landing page renders all of it; the
+ * get-started page's "With an agent" tab, the home page's tool count and its
+ * bento render its docs group (DOCS_MCP_TOOLS), so the tool list and its
  * example prompts have one home. Held to the actual `server.registerTool`
  * calls in both directions by scripts/validate-mcp-tools.mjs, which also
  * requires every entry to carry a prompt: a new tool cannot ship without an

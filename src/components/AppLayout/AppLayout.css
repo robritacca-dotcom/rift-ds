@@ -386,6 +386,49 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
 }
 
 /* ============================================
+   A DOCKED CHAT — the shell makes its room
+   (src/behaviors/shell.css), and a chat docked
+   on the left docks past the navigation
+   (--ds-chat-dock-start, published by
+   AppLayout.tsx). Beside the floating shell a
+   raised dock is the rail's twin: solid on the
+   rail's fill with its edge and shadow, never
+   glass, since it rests beside the page rather
+   than over it.
+   ============================================ */
+html[data-chat^='docked']:has(.ds-app-layout--floating) .ds-chat-launcher__panel:not(.ds-chat-launcher__panel--inset, .ds-chat-launcher__panel--flush) {
+  background: var(--ds-shell-rail-bg, var(--color-bg-app-shell));
+  border-color: var(--ds-shell-edge-border, var(--color-bg-app-shell-border));
+  backdrop-filter: none;
+}
+
+/* An inset dock beside inset's bar puts its header row on the bar's row,
+   with the same hairline at its foot, as a flush dock does beside the
+   band: the row is the bar's height inside the raised surface (its padding
+   either side of the control), so the chat's title and the bar's controls
+   share one line and the line runs on across the chat. */
+html:has(.ds-app-layout--inset-bar) .ds-chat-launcher__panel--inset .ds-chat-widget {
+  padding-block-start: 0;
+}
+
+html:has(.ds-app-layout--inset-bar) .ds-chat-launcher__panel--inset .ds-chat-header {
+  min-height: calc(var(--padding-400) * 2 + var(--control-height-default));
+  padding-block: 0;
+  box-sizing: border-box;
+  background-image: linear-gradient(
+    var(--ds-shell-edge-border, var(--color-bg-app-shell-border)),
+    var(--ds-shell-edge-border, var(--color-bg-app-shell-border))
+  );
+  background-size: 100% var(--border-025);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+}
+
+html:has(.ds-app-layout--inset-bar.ds-app-layout--compact) .ds-chat-launcher__panel--inset .ds-chat-header {
+  min-height: calc(var(--padding-400) * 2 + var(--control-height-compact));
+}
+
+/* ============================================
    HANDED-OVER TRAIL — an AppToolbar with
    leadingOverflow="page" gives its trail up
    when it would not show whole

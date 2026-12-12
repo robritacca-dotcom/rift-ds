@@ -306,6 +306,12 @@ html[data-chat-surface='flush'] {
   --ds-shell-chat-room: var(--ds-chat-width, 420px);
 }
 
+/* An inset dock (surface="inset") is held off the page by the shell's own
+   gap, as the inset surface is, so the room is the panel and that gap. */
+html[data-chat-surface='inset'] {
+  --ds-shell-chat-room: calc(var(--ds-chat-width, 420px) + var(--ds-shell-inset, 10px));
+}
+
 html[data-chat='docked'] :where([data-ds-shell]:not(.ds-chat-widget__rails)):not(:where([data-ds-shell] *)) {
   padding-right: var(--ds-shell-chat-room); /* ds-allow(physical): the panel docks to the screen edge the reader picked */
 }

@@ -184,6 +184,44 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
     // written straight to the DOM, so a scroll never re-renders the page.
     const scrollTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     useEffect(() => () => clearTimeout(scrollTimer.current), []);
+
+    // The root, for the effect below, still handed on to the consumer's ref.
+    const rootRef = useRef<HTMLDivElement | null>(null);
+    const setRoot = useCallback(
+      (node: HTMLDivElement | null) => {
+        rootRef.current = node;
+        if (typeof ref === 'function') ref(node);
+        else if (ref) ref.current = node;
+      },
+      [ref],
+    );
+
+    // A chat docked on the left docks past the app's navigation, between it
+    // and the page: publish the rail's and the open side panel's far edge as
+    // --ds-chat-dock-start (ChatWidget.css), kept as the rail expands and the
+    // panel opens, and withdrawn when the layout goes.
+    useEffect(() => {
+      const root = rootRef.current;
+      if (!root) return;
+      const html = document.documentElement;
+      const rail = root.querySelector<HTMLElement>('.ds-app-sidebar');
+      const main = root.querySelector<HTMLElement>(`.${baseClass}__main`);
+      const publish = () => {
+        const panel = root.querySelector<HTMLElement>('.ds-app-sidebar__panel--visible');
+        const end = Math.max(rail?.getBoundingClientRect().right ?? 0, panel?.getBoundingClientRect().right ?? 0, 0);
+        html.style.setProperty('--ds-chat-dock-start', `${Math.round(end)}px`);
+      };
+      publish();
+      const observer = new ResizeObserver(publish);
+      if (rail) observer.observe(rail);
+      if (main) observer.observe(main);
+      root.addEventListener('transitionend', publish);
+      return () => {
+        observer.disconnect();
+        root.removeEventListener('transitionend', publish);
+        html.style.removeProperty('--ds-chat-dock-start');
+      };
+    }, []);
     const handleSurfaceScroll = useCallback((event: React.UIEvent<HTMLDivElement>) => {
       const scroller = event.currentTarget;
       scroller.dataset.scrolling = '';
@@ -228,7 +266,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       <AppShellSizeProvider size={size}>
       <div
         {...rest}
-        ref={ref}
+        ref={setRoot}
         className={classes}
         // Spread conditionally so `inherit` leaves a consumer's own
         // data-theme in place rather than overwriting it with undefined.

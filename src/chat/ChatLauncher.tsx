@@ -226,10 +226,11 @@ export function ChatLauncher({
     }
     if (showPanel && isDocked) {
       root.setAttribute(hostAttribute, side === 'left' ? 'docked-left' : 'docked');
-      // A flush dock meets the page with no gap, so the shell recipe takes
-      // the panel's width alone as the page's room (src/behaviors/shell.css).
+      // A flush dock meets the page with no gap, and an inset dock with the
+      // shell's own gap, so the shell recipe sizes the page's room from the
+      // surface (src/behaviors/shell.css).
       const surfaceAttribute = `${hostAttribute}-surface`;
-      if (surface === 'flush') root.setAttribute(surfaceAttribute, 'flush');
+      if (surface === 'flush' || surface === 'inset') root.setAttribute(surfaceAttribute, surface);
       return () => {
         root.removeAttribute(hostAttribute);
         root.removeAttribute(surfaceAttribute);

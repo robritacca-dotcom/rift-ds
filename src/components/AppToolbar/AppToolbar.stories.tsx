@@ -108,6 +108,15 @@ export const TrailToPageWhenTight: Story = {
   },
 };
 
+/** `chatIcon` gives the AI button the product's own glyph or mark in place of `auto_awesome`. */
+export const ChatIcon: Story = {
+  args: { onChat: () => {}, chatLabel: 'Assistant', chatIcon: 'smart_toy' },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole('button', { name: 'Assistant' });
+    await expect(button.textContent).toContain('smart_toy');
+  },
+};
+
 /** A deep trail: the bar measures it, and once the trail would reach the search, the search folds to its icon at the start of the icon controls, while the trail stays on one line. */
 export const DeepTrail: Story = {
   args: {

@@ -116,6 +116,8 @@ type AppToolbarOwnProps = {
   onChat?: React.MouseEventHandler<HTMLButtonElement>;
   /** The AI chat button's label. Default "Ask AI". */
   chatLabel?: string;
+  /** The AI chat button's icon: a Material Symbol name or a node, such as the product's own mark. Default `auto_awesome`. */
+  chatIcon?: string | React.ReactNode;
   /**
    * What the agent behind the AI button is doing, in AgentStatus's
    * vocabulary, so the button can show it working.
@@ -276,6 +278,7 @@ export function AppToolbar({
   actions = [],
   onChat,
   chatLabel = 'Ask AI',
+  chatIcon,
   chatState = 'idle',
   chatExpanded,
   primaryAction,
@@ -437,10 +440,10 @@ export function AppToolbar({
         {onChat ? (
           <>
             <span className={`${baseClass}__wide`}>
-              <AiButton label={chatLabel} size={size} state={chatState} aria-expanded={chatExpanded} onClick={onChat} />
+              <AiButton label={chatLabel} icon={chatIcon} size={size} state={chatState} aria-expanded={chatExpanded} onClick={onChat} />
             </span>
             <span className={`${baseClass}__narrow`}>
-              <AiButton label={chatLabel} size={size} iconOnly state={chatState} aria-expanded={chatExpanded} onClick={onChat} />
+              <AiButton label={chatLabel} icon={chatIcon} size={size} iconOnly state={chatState} aria-expanded={chatExpanded} onClick={onChat} />
             </span>
           </>
         ) : null}

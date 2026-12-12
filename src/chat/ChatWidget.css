@@ -1225,9 +1225,12 @@ html[data-chat-resizing] .ds-chat-launcher__panel {
   }
 }
 
-/* The left dock: the same card on the other edge. */
+/* The left dock: the same card on the other edge, past whatever a host
+   seats along it (--ds-chat-dock-start: AppLayout publishes its rail's and
+   side panel's far edge, so the chat docks between the navigation and the
+   page; 0 on a page with none). */
 .ds-chat-launcher__panel--left {
-  left: var(--ds-chat-inset); /* ds-allow(physical): the left dock is the screen's left edge */
+  left: calc(var(--ds-chat-dock-start, 0px) + var(--ds-chat-inset)); /* ds-allow(physical): the left dock is the screen's left edge */
 }
 
 /* The inset surface (ChatLauncher's surface="inset"). Docked and as an
@@ -1239,6 +1242,18 @@ html[data-chat-resizing] .ds-chat-launcher__panel {
    the page. */
 .ds-chat-launcher__panel--inset {
   --ds-chat-inset: var(--ds-shell-inset, 10px); /* AppSidebar.css declares the gap; the fallback mirrors it */
+}
+
+/* An inset dock on the left meets the navigation with no gap, as the inset
+   surface meets the rail, and keeps the shell's gap on its page side (the
+   room the recipe makes); with nothing seated along the edge it keeps the
+   gap from the window, as on the right. */
+.ds-chat-launcher__panel--inset.ds-chat-launcher__panel--left {
+  left: max(var(--ds-chat-inset), var(--ds-chat-dock-start, 0px)); /* ds-allow(physical): the left dock is the screen's left edge */
+}
+
+.ds-chat-launcher__dock-handle--inset.ds-chat-launcher__dock-handle--left {
+  left: calc(max(var(--ds-chat-inset), var(--ds-chat-dock-start, 0px)) + var(--ds-chat-width) - 10px); /* ds-allow(physical): the dock grip tracks the docked card's screen edge */
 }
 
 .ds-chat-launcher__panel--flat {
@@ -1318,7 +1333,7 @@ html[data-chat-resizing] .ds-chat-launcher__panel {
 
 .ds-chat-launcher__dock-handle--left {
   right: auto;
-  left: calc(var(--ds-chat-inset) + var(--ds-chat-width) - 10px); /* ds-allow(physical): the dock grip tracks the docked card's screen edge */
+  left: calc(var(--ds-chat-dock-start, 0px) + var(--ds-chat-inset) + var(--ds-chat-width) - 10px); /* ds-allow(physical): the dock grip tracks the docked card's screen edge */
 }
 
 /* The inset surface's dock sits at the shell's gap, so its grip does too. */

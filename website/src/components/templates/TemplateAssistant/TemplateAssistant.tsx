@@ -23,11 +23,18 @@
  */
 
 import React from "react";
-import { ChatLauncher, ChatProvider, ChatWidget, scriptChat, useChatWidget } from "rift-ds/chat";
+import { ChatLauncher, ChatProvider, scriptChat, useChatWidget, type ChatWidgetProps } from "rift-ds/chat";
+import { deferComponent, usePreloadWhenIdle } from "rift-ds/behaviors/deferComponent";
 import "rift-ds/chat/chat.css";
 import { TemplateShellContext } from "../TemplateShell/context";
 
+const noPreload = () => {};
+
 export type TemplateAssistantSuggestion = { id: string; label: string };
+
+/* A closed chat costs nothing: the contained widget loads once the page is
+   idle or the chat opens, as ChatLauncher's does (design.md's Performance). */
+const ContainedWidget = deferComponent<ChatWidgetProps>(() => import("rift-ds/chat").then((module) => module.ChatWidget));
 
 /** The reasoning an answer shows when its template gives none. */
 const DEFAULT_REASONING = ["Reading the question", "Checking the numbers on this page", "Drafting the answer"];
@@ -88,6 +95,7 @@ export default function TemplateAssistant({
   surface: surfaceProp,
 }: TemplateAssistantProps) {
   const shellLayout = React.useContext(TemplateShellContext);
+  usePreloadWhenIdle(placement === "contained" ? ContainedWidget.preload : noPreload);
   const surface = surfaceProp ?? (shellLayout === "inset" ? "inset" : shellLayout === "flush" ? "flush" : "raised");
 
   /* The canned conversation, routed by each starter's label. */
@@ -112,7 +120,7 @@ export default function TemplateAssistant({
       {placement === "contained" ? (
         open && (
           <div className={className}>
-            <ChatWidget {...widget} compact fullscreenEnabled={false} placementEnabled={false} />
+            <ContainedWidget.Component {...widget} compact fullscreenEnabled={false} placementEnabled={false} />
           </div>
         )
       ) : (

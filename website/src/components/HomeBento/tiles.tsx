@@ -6,7 +6,7 @@
  */
 
 import type React from "react";
-import { MCP_TOOLS } from "@/lib/mcp-tools";
+import { DOCS_MCP_TOOLS } from "@/lib/mcp-tools";
 import { PACKAGE_NAME } from "@/config/brand.generated";
 import {
   AgentsShowcase,
@@ -81,7 +81,7 @@ export const HOME_TILES: HomeTile[] = [
     primary: { label: "Connect an agent", href: "/docs/get-started", icon: "terminal" },
     secondary: { label: "Read llms.txt", href: "/llms.txt" },
     Showcase: AgentsShowcase,
-    side: { title: "Tools", stacked: true, rows: MCP_TOOLS.map((t) => [t.name, t.blurb]) },
+    side: { title: "Tools", stacked: true, rows: DOCS_MCP_TOOLS.map((t) => [t.name, t.blurb]) },
     features: [
       { icon: "lan", text: "Streamable HTTP and stateless, for any MCP client." },
       { icon: "school", text: "Skills cover the library, applying a theme to existing screens, and a style audit." },

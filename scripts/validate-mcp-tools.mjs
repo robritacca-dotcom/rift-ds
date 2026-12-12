@@ -7,7 +7,9 @@
  * calls in website/src/app/api/mcp/route.ts — but the roster is restated as
  * data in website/src/lib/mcp-tools.ts (which the landing page and the
  * get-started page render), and its count is restated in prose on a surface
- * that cannot import it: the overview page (COUNTED_SURFACES below). A tool
+ * that cannot import it: the overview page (COUNTED_SURFACES below), which
+ * counts the docs group alone, as the site's pages do (the demo group stays
+ * off the site by the owner's call; DOCS_MCP_TOOLS in the roster). A tool
  * added or removed without those sentences fails here instead of shipping
  * as a lie.
  *
@@ -51,6 +53,8 @@ if (registered.length === 0) {
 const rosterPath = join(repoRoot, 'website/src/lib/mcp-tools.ts');
 const roster = read(rosterPath);
 const toolsArray = roster.match(/const MCP_TOOLS[^=]*=\s*\[([\s\S]*?)\];/);
+/** The docs group's tools: the roster entries with no `group: "demo"`, which the site's pages count. */
+let docsTools = [];
 if (!toolsArray) {
   errors.push(
     'the MCP_TOOLS array is missing from website/src/lib/mcp-tools.ts — ' +
@@ -71,6 +75,10 @@ if (!toolsArray) {
       errors.push(`the MCP_TOOLS roster lists "${name}", which the route never registers.`);
     }
   }
+  docsTools = entries
+    .filter((entry) => !/group:\s*["']demo["']/.test(entry))
+    .map((entry) => entry.match(/name:\s*["']([a-z_]+)["']/)?.[1])
+    .filter(Boolean);
   for (const entry of entries) {
     const name = entry.match(/name:\s*["']([a-z_]+)["']/)?.[1] ?? '(unnamed)';
     const prompt = entry.match(/prompt:\s*["'](.*?)["']/)?.[1];
@@ -101,10 +109,10 @@ for (const file of COUNTED_SURFACES) {
     const stated = /^\d+$/.test(word) ? Number(word) : NUMBER_WORDS[word];
     if (stated === undefined) continue; // "build tools", "its tools" — not a count
     counted += 1;
-    if (stated !== registered.length) {
+    if (stated !== docsTools.length) {
       errors.push(
         `${file} says "${claim[0]}" but the MCP route registers ` +
-          `${registered.length} (${registered.join(', ')}). Update the sentence.`
+          `${docsTools.length} docs tools (${docsTools.join(', ')}). Update the sentence.`
       );
     }
   }

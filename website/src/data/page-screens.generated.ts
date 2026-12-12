@@ -654,28 +654,28 @@ export const pageScreens: Record<string, PageScreen> = {
     "prose": "use client\nvar(--color-chart-series-1)\nvar(--color-chart-series-2)\nvar(--color-chart-series-3)\nToronto\nLondon\nReykjavík\nOslo\nLisbon\nAmsterdam\nMilan\nBerlin\nAthens\nSantiago\nNairobi\nSingapore\nTokyo\nSydney\nWorld map\nThe geography, flat and at a glance\nThe companion to Globe for when the map should read without turning: real land shapes from Natural Earth, baked into the package as one SVG path and coloured entirely by the tokens. Still no map library and no tile server: frame a window with bounds, plot markers by latitude and longitude, and give each one its own colour.\nA map surface\nThe full pattern: the map covering the stage, MapLegend in a corner, MapCallout beside the active marker, and the zoom pill floating at the bottom centre, where every diagram on this site keeps it. Hover or focus a marker to raise its callout (every marker is a real button), drag the map anywhere on the world at any zoom, and hold ctrl or ⌘ with the scroll wheel (a trackpad pinch) to zoom at the pointer. On a touchscreen a finger only pans once zoomed in, so the page keeps its scroll.\nSites across Europe\nHub\nSite\nMeridian\nWhere the network touches ground.\nFraming\nbounds is a window in degrees (west, south, east, north) and becomes the drawing's viewBox directly.fit decides how the window meets the container:contain letterboxes the whole window in,cover fills the box and crops the edges.\nThe whole world\nSites worldwide\nMarkers\nTwo kinds, the family's vocabulary: a filled dot for something plotted, an outlined square for something fixed. Each point can carry its own color (typically a chart series token), the channel for colour-coding a category; Globe carries the same color on its points, so one dataset keys identically on both projections.showLabels names the markers in the code face.\nLabelled, by series\nLabelled sites by series"
   },
   "/demo": {
-    "about": "the Rift demo's Home: a dashboard of fictional orders' figures, the prose is demo data; the demo's How it works pages, which explain it, are covered"
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
   "/demo/how-it-works": {
-    "section": "Site pages"
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
   "/demo/how-it-works/ai-layer": {
-    "section": "Site pages"
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
   "/demo/how-it-works/behind-the-scenes": {
-    "section": "Site pages"
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
   "/demo/how-it-works/connect": {
-    "section": "Site pages"
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
   "/demo/how-it-works/design-system": {
-    "section": "Site pages"
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
   "/demo/sales": {
-    "about": "the Rift demo's Sales dashboard: fictional figures and charts, demo data; How it works covers the demo"
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
   "/demo/sales/orders": {
-    "about": "the Rift demo's Orders page: a table of fictional orders, demo data; How it works covers the demo"
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
   "/docs": {
     "section": "Site pages"

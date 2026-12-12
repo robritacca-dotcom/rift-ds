@@ -104,3 +104,10 @@ export const MCP_TOOLS: McpTool[] = [
     prompt: "Undo that last change",
   },
 ];
+
+/**
+ * The docs group alone: what the site's own pages show and count. The demo
+ * tools stay off the site by the owner's call (the demo is kept apart from the
+ * site's pages); the /api/mcp landing page, the MCP surface itself, lists all.
+ */
+export const DOCS_MCP_TOOLS: McpTool[] = MCP_TOOLS.filter((tool) => (tool.group ?? "docs") === "docs");

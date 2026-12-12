@@ -20,7 +20,7 @@ import { componentMetadata } from "rift-ds/components/registry";
 import { chatWidget } from "rift-ds/chat";
 import { MCP_APP_CLIENTS, MCP_CLIENTS } from "@/lib/mcp-clients";
 import { List, ListItem } from "rift-ds/components/List/List";
-import { MCP_TOOLS } from "@/lib/mcp-tools";
+import { DOCS_MCP_TOOLS } from "@/lib/mcp-tools";
 import { SITE_URL } from "@/lib/structuredData";
 import { SHOW_FIGMA_LINKS } from "@/config/social";
 import { ASSISTANT_NAME, FIGMA_URL, NPM_URL, REPOSITORY_URL, STORYBOOK_URL } from "@/config/brand.generated";
@@ -528,7 +528,7 @@ export default function GetStartedPage() {
                     content: (
                       <div className={styles.panel}>
                         <ul className={styles.promptList}>
-                          {MCP_TOOLS.map((tool) => (
+                          {DOCS_MCP_TOOLS.map((tool) => (
                             <li key={tool.name} className={styles.promptItem}>
                               <span>“{tool.prompt}”</span>
                               <code className={styles.promptTool}>{tool.name}</code>

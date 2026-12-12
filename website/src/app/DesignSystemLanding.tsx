@@ -27,7 +27,7 @@ import { FigmaIcon, GitHubIcon, NpmIcon, StorybookIcon } from "../components/Bra
 import { Stat } from "rift-ds/components/Stat/Stat";
 import { COMPONENT_COUNT } from "rift-ds/components/registry";
 import { TOKEN_COUNT } from "rift-ds/tokens/registry";
-import { MCP_TOOLS } from "@/lib/mcp-tools";
+import { DOCS_MCP_TOOLS } from "@/lib/mcp-tools";
 
 const BUILT_WITH: readonly {
   name: string;
@@ -331,7 +331,7 @@ export default function DesignSystemLanding({
             <Stat value={<AnimatedNumber value={COMPONENT_COUNT} />} label="Components" />
             <Stat value={<AnimatedNumber value={TOKEN_COUNT} />} label="Semantic tokens" />
             <Stat value={<AnimatedNumber value={THEME_SELECTOR_ORDER.length} />} label="Themes" />
-            <Stat value={<AnimatedNumber value={MCP_TOOLS.length} />} label="MCP tools" />
+            <Stat value={<AnimatedNumber value={DOCS_MCP_TOOLS.length} />} label="MCP tools" />
             <Stat value={<AnimatedNumber value={STORY_COUNT} />} label="Accessibility tests" />
             {npmDownloads !== null && (
               <Stat value={<AnimatedNumber value={npmDownloads} />} label="npm installs" />

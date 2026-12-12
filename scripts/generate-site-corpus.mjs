@@ -442,8 +442,6 @@ const INLINE_VALUES = new Map(Object.entries({
     Object.values(jsonOf(join(repoRoot, 'src', 'tokens', 'registry.json')).categories).reduce((sum, names) => sum + names.length, 0),
   TOKEN_CATEGORY_COUNT: () => Object.keys(jsonOf(join(repoRoot, 'src', 'tokens', 'registry.json')).categories).length,
   RELEASE_COUNT: () => releaseLog().releases.length,
-  // The demo's name, from the demo registry the page reads.
-  'demo.label': () => jsonOf(join(repoRoot, 'website', 'src', 'data', 'demos', 'registry.json')).demos.find((d) => d.id === 'rift').label,
   // The clone snippet's folder name, the repository's last path segment.
   'REPOSITORY_URL.split("/").pop()': () => REPOSITORY_URL.split('/').pop(),
   // The chat widget's install lines on /docs/chat, read from its registry.
@@ -1259,6 +1257,14 @@ function coveredElsewhere() {
  * Routes deliberately absent from the corpus. Every entry needs a reason a
  * stranger could audit; the coverage validator fails on stale entries.
  */
+/* The Rift demo stands apart from the site by the owner's call: nothing on the
+   site presents it, the site chat included, so none of its pages reach the
+   corpus (or the MCP search index and page screens built from it). An agent
+   finds it through the MCP's demo tools, which describe it themselves. */
+const DEMO_EXCLUDED =
+  "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a " +
+  "guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead";
+
 const EXCLUDED_ROUTES = new Map([
   ['/foundations/themes/[id]',
     'one specimen page per theme, drawing the components in that theme: its only prose is specimen sample text, and every fact it shows is in the theme presets the corpus already carries through /foundations/themes'],
@@ -1294,12 +1300,14 @@ const EXCLUDED_ROUTES = new Map([
     'a noindex test page for feature banners that open into an overlay — a surface experiment whose prose restates facts the covered pages already carry'],
   ['/labs/raceway-chat',
     'the raceway chat lab: a chat-first construction platform over a generated MEP model drawn with xeokit, a noindex surface experiment whose prose is fictional demo data'],
-  ['/demo',
-    'the Rift demo\'s Home: a dashboard of fictional orders\' figures, the prose is demo data; the demo\'s How it works pages, which explain it, are covered'],
-  ['/demo/sales',
-    'the Rift demo\'s Sales dashboard: fictional figures and charts, demo data; How it works covers the demo'],
-  ['/demo/sales/orders',
-    'the Rift demo\'s Orders page: a table of fictional orders, demo data; How it works covers the demo'],
+  ['/demo', DEMO_EXCLUDED],
+  ['/demo/sales', DEMO_EXCLUDED],
+  ['/demo/sales/orders', DEMO_EXCLUDED],
+  ['/demo/how-it-works', DEMO_EXCLUDED],
+  ['/demo/how-it-works/connect', DEMO_EXCLUDED],
+  ['/demo/how-it-works/behind-the-scenes', DEMO_EXCLUDED],
+  ['/demo/how-it-works/design-system', DEMO_EXCLUDED],
+  ['/demo/how-it-works/ai-layer', DEMO_EXCLUDED],
   ['/templates/analytics',
     'the analytics template rendered full viewport — its prose is fictional demo data; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
   ['/templates/chat-home',

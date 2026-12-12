@@ -16,7 +16,9 @@
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: var(--gap-100);
+  /* The trail is a tier apart from the title it leads to, so a full step
+     stands between them: closer, the trail reads as the title's first line. */
+  gap: var(--gap-400);
   min-width: 0;
 }
 

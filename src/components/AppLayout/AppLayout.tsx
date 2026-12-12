@@ -197,34 +197,36 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
     );
 
     // A chat docked on the left docks past the app's navigation, between it
-    // and the page: publish the rail's and the open side panel's far edge as
-    // --ds-chat-dock-start (ChatWidget.css), kept as the rail expands and the
-    // panel opens, and withdrawn when the layout goes. Only a layout that is
-    // the page does: one framed inside a page (its rail no longer fixed to
-    // the window) leaves the page's own chat where it is.
+    // and the page: publish the navigation's far edge as --ds-chat-dock-start
+    // (ChatWidget.css). The edge is read from a probe (ds-app-layout__nav-end)
+    // whose width is the navigation's final extent, from the same width
+    // variables the rail and the panel take, so it is published the instant
+    // the rail starts to fold or the panel to open, and the chat glides there
+    // on the same curve the rail does rather than chasing it. Only a layout
+    // that is the page publishes: one framed inside a page (its rail no longer
+    // fixed to the window) leaves the page's own chat where it is.
     useEffect(() => {
       const root = rootRef.current;
       if (!root) return;
       const html = document.documentElement;
       const rail = root.querySelector<HTMLElement>('.ds-app-sidebar');
-      const main = root.querySelector<HTMLElement>(`.${baseClass}__main`);
+      const probe = root.querySelector<HTMLElement>(`.${baseClass}__nav-end`);
       const publish = () => {
-        if (!rail || getComputedStyle(rail).position !== 'fixed') {
+        if (!rail || !probe || getComputedStyle(rail).position !== 'fixed') {
           html.style.removeProperty('--ds-chat-dock-start');
           return;
         }
-        const panel = root.querySelector<HTMLElement>('.ds-app-sidebar__panel--visible');
-        const end = Math.max(rail?.getBoundingClientRect().right ?? 0, panel?.getBoundingClientRect().right ?? 0, 0);
-        html.style.setProperty('--ds-chat-dock-start', `${Math.round(end)}px`);
+        html.style.setProperty('--ds-chat-dock-start', `${Math.round(probe.getBoundingClientRect().width)}px`);
       };
       publish();
+      // The probe's width follows the layout's classes (expanded, panel
+      // open, size, mode) at once, with no transition.
       const observer = new ResizeObserver(publish);
-      if (rail) observer.observe(rail);
-      if (main) observer.observe(main);
-      root.addEventListener('transitionend', publish);
+      if (probe) observer.observe(probe);
+      window.addEventListener('resize', publish);
       return () => {
         observer.disconnect();
-        root.removeEventListener('transitionend', publish);
+        window.removeEventListener('resize', publish);
         html.style.removeProperty('--ds-chat-dock-start');
       };
     }, []);
@@ -307,6 +309,8 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
           size={size}
           linkComponent={linkComponent}
         />
+        {/* The navigation's final extent, measured for a docked chat (above). */}
+        <span className={`${baseClass}__nav-end`} aria-hidden="true" />
         {appBar && (
           // The flush app bar: a band beside the rail, after it in the tab
           // order and before the page, so the skip link still jumps it.

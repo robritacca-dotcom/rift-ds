@@ -402,6 +402,30 @@ html[data-chat^='docked']:has(.ds-app-layout--floating) .ds-chat-launcher__panel
   backdrop-filter: none;
 }
 
+/* The navigation's final extent, for a docked chat (AppLayout.tsx reads its
+   width): the rail and, while it shows, the side panel, from the same width
+   variables they take, so it changes the instant a class does, with no
+   transition. Floating adds the rail's inset and the gap before its panel. */
+.ds-app-layout__nav-end {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  block-size: 0;
+  inline-size: calc(var(--ds-app-layout-rail, 64px) + var(--ds-app-layout-panel, 0px));
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ds-app-layout--floating .ds-app-layout__nav-end {
+  inline-size: calc(var(--ds-sidebar-float-inset, 20px) + var(--ds-app-layout-rail, 64px));
+}
+
+.ds-app-layout--floating:has(.ds-app-sidebar__panel--visible) .ds-app-layout__nav-end {
+  inline-size: calc(
+    var(--ds-sidebar-float-inset, 20px) + var(--ds-app-layout-rail, 64px) + var(--gap-300) + var(--ds-app-layout-panel, 0px)
+  );
+}
+
 /* An inset dock beside inset's bar puts its header row on the bar's row,
    with the same hairline at its foot, as a flush dock does beside the
    band: the row is the bar's height inside the raised surface (its padding

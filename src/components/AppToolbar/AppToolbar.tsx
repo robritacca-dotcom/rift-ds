@@ -225,9 +225,10 @@ function useSearchFit(
          middle. */
       const roomy = width >= SEARCH_TRAIL_BAR;
       /* The trail goes to the page once it would not show whole beside the
-         bar's controls (measured from its natural width, so it is still
-         measured while it is away). */
-      const away = overflowToPage && trail + LEADING_MARGIN + gap + end.offsetWidth > bar.clientWidth;
+         bar's controls, across the bar's own gap (measured from its natural
+         width, so it is still measured while it is away). */
+      const barGap = parseFloat(getComputedStyle(bar).columnGap) || 0;
+      const away = overflowToPage && trail + LEADING_MARGIN + barGap + end.offsetWidth > bar.clientWidth;
       setLeadingToPage((current) => (current === away ? current : away));
       const next = !hasSearch
         ? undefined
@@ -311,6 +312,17 @@ export function AppToolbar({
     .filter(Boolean)
     .join(' ');
 
+
+  // The ones that move into the More menu on a narrow bar: every one after
+  // the first, except one that opens a panel or is a link, which a menu row
+  // can be neither.
+  // A lone one stays where it is: a More menu holding a single row saves no
+  // room and hides the action behind a press.
+  const canFold = (action: AppToolbarAction, index: number) => index > 0 && !action.panel && !action.href;
+  const foldsAny = actions.filter(canFold).length > 1;
+  const folds = (action: AppToolbarAction, index: number) => foldsAny && canFold(action, index);
+  const foldable = actions.filter(folds);
+
   if (loading) {
     /* Each control's placeholder in the control's own folding seat, so the
        bar's width rules fold the placeholders as they fold the controls.
@@ -333,11 +345,13 @@ export function AppToolbar({
           {actions.length > 0 || onSearch ? (
             <div className={`${baseClass}__controls`}>
               {onSearch ? <span className={`${baseClass}__search-icon`}>{shape('icon')}</span> : null}
-              {actions.map((action) => (
-                <span key={action.id} className={`${baseClass}__control`}>
+              {actions.map((action, index) => (
+                <span key={action.id} className={folds(action, index) ? `${baseClass}__control ${baseClass}__control--foldable` : `${baseClass}__control`}>
                   {shape('icon')}
                 </span>
               ))}
+              {/* The placeholders fold as the controls do, into the More button's seat. */}
+              {foldable.length > 0 ? <span className={`${baseClass}__more`}>{shape('icon')}</span> : null}
             </div>
           ) : null}
           {[onChat, primaryAction].filter(Boolean).map((_, i) => (
@@ -350,16 +364,6 @@ export function AppToolbar({
       </div>
     );
   }
-
-  // The ones that move into the More menu on a narrow bar: every one after
-  // the first, except one that opens a panel or is a link, which a menu row
-  // can be neither.
-  // A lone one stays where it is: a More menu holding a single row saves no
-  // room and hides the action behind a press.
-  const canFold = (action: AppToolbarAction, index: number) => index > 0 && !action.panel && !action.href;
-  const foldsAny = actions.filter(canFold).length > 1;
-  const folds = (action: AppToolbarAction, index: number) => foldsAny && canFold(action, index);
-  const foldable = actions.filter(folds);
   const moreItems: DropdownMenuEntry[] = foldable.map((action) => ({
     id: action.id,
     label: action.label,

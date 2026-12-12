@@ -1233,6 +1233,7 @@ html[data-chat-resizing] .ds-chat-launcher__panel {
   left: calc(var(--ds-chat-dock-start, 0px) + var(--ds-chat-inset)); /* ds-allow(physical): the left dock is the screen's left edge */
 }
 
+
 /* The inset surface (ChatLauncher's surface="inset"). Docked and as an
    overlay, the panel is held off the edges by the shell's gap rather than
    the chat's own, so it lines up with AppLayout's inset content surface.

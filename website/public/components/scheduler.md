@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.49.0. The same dat
 - Import: `import { Scheduler } from 'rift-ds';`
 - Deep import: `import { Scheduler } from 'rift-ds/components/Scheduler/Scheduler';`
 - Rendering: client component (declares 'use client')
-- Size: 44.5 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 44.6 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/scheduler
 - Schema: https://rift-ds.com/schema/components/scheduler.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

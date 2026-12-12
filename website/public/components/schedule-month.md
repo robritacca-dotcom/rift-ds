@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.49.0. The same dat
 - Import: `import { ScheduleMonth } from 'rift-ds';`
 - Deep import: `import { ScheduleMonth } from 'rift-ds/components/ScheduleMonth/ScheduleMonth';`
 - Rendering: client component (declares 'use client')
-- Size: 9.3 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 9.4 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/schedule-month
 - Schema: https://rift-ds.com/schema/components/schedule-month.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

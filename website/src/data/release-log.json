@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.49.0",
+      "date": "2026-12-12",
+      "title": "A full calendar, composed",
+      "body": [
+        "Scheduler is a calendar you can drop in whole: a toolbar over a day, week, month, year, agenda or people view, with event panels, creating, a legend and a read-only mode. Each part also ships on its own: ScheduleToolbar, ScheduleTimeGrid (overlaps side by side, an all-day lane, a now line, drags that move, resize and create), ScheduleMonth, ScheduleTimeline (people as rows, with a row showing when everyone chosen is free), ScheduleYear, ScheduleAgenda, ScheduleEventPanel and ScheduleEventForm.",
+        "The engine they share is a new subpath, `rift-ds/schedule`, with no React: the event model, the overlap layout, free and busy, and iCalendar feeds. DatePicker can mark busy days (`isDateMarked`), shade a range (`highlightRange`) and be driven month by month. EventCalendar and ResourceTimeline are deprecated in favour of Scheduler and ScheduleTimeline, and both still work.",
+        "AppSidebar takes `footerButton`, a button at the foot of the rail that stays when the rail collapses. Prose gives list items more room, and a bare chat composer sits higher above a phone’s bottom edge. Nothing is removed or renamed."
+      ]
+    },
+    {
       "version": "1.48.0",
       "date": "2026-12-07",
       "title": "Charts that say when they have nothing",

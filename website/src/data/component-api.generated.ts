@@ -1454,7 +1454,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'contained'"
           },
           {
-            "name": "fill",
+            "name": "height",
             "type": "\"page\" | \"viewport\"",
             "required": false,
             "description": "How tall the page runs. `page` lets the content grow and the page (or,\ninset, the surface) scroll. `viewport` holds the shell to the window's\nheight at every width, for a screen whose panes scroll themselves (a\nboard, a calendar, a mail client): the content column takes the height\nthe mode leaves under the bar, and its last child grows to fill it.",
@@ -2003,7 +2003,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "App toolbar",
     "slug": "app-toolbar",
     "category": "layout",
-    "description": "The bar along the top of an app’s page: the search, borderless icon controls, the AI button and a primary action, folding in steps as it narrows.",
+    "description": "The bar along the top of an app’s page: the page’s trail, the search, icon controls, the AI button and a primary action, folding in steps as it narrows.",
     "client": true,
     "importPath": "rift-ds/components/AppToolbar/AppToolbar",
     "barrel": "main",

@@ -1,6 +1,6 @@
 # App toolbar
 
-The bar along the top of an app’s page: the search, borderless icon controls, the AI button and a primary action, folding in steps as it narrows.
+The bar along the top of an app’s page: the page’s trail, the search, icon controls, the AI button and a primary action, folding in steps as it narrows.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.50.1. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 

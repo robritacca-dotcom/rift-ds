@@ -134,7 +134,7 @@
           "default": "contained"
         },
         {
-          "name": "fill",
+          "name": "height",
           "type": "\"page\" | \"viewport\"",
           "typeKind": "enum",
           "values": [

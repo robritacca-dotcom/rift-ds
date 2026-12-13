@@ -1,6 +1,14 @@
 {
   "releases": [
     {
+      "version": "1.50.1",
+      "date": "2026-12-12",
+      "title": "A docked chat on a compact shell",
+      "body": [
+        "Beside a compact app shell, a docked chat's header row and its hairline now line up with the shell's bar, in the flush and inset layouts alike. Before, the chat read the default bar height and sat a step below the compact bar's line."
+      ]
+    },
+    {
       "version": "1.50.0",
       "date": "2026-12-12",
       "title": "App shells that fit their page",

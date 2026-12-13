@@ -32,7 +32,7 @@
  * Usage: node scripts/validate-release-state.mjs
  * Network: npm view and git ls-remote, both read-only.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PACKAGE_NAME } from './brand.mjs';
@@ -43,6 +43,10 @@ import { finish } from './lib/report.mjs';
 const errors = [];
 const raw = (cmd, args) => execFileSync(cmd, args, { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const run = (cmd, args) => raw(cmd, args).trim();
+/* npm is a .cmd shim on Windows, which execFileSync refuses to start without a
+   shell, so npm runs as one command line through the shell on every platform.
+   Every word of it is a constant of this script, never outside input. */
+const npm = (line) => execSync(`npm ${line}`, { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const inWorkflow = process.env.GITHUB_ACTIONS === 'true';
 
 /* 1. A clean tree. */
@@ -66,7 +70,7 @@ if (!remoteMain) {
 const parse = (v) => v.split('.').map(Number);
 const published = (() => {
   try {
-    return JSON.parse(run('npm', ['view', PACKAGE_NAME, 'versions', '--json', '--prefer-online']));
+    return JSON.parse(npm(`view ${PACKAGE_NAME} versions --json --prefer-online`));
   } catch {
     errors.push(`could not read ${PACKAGE_NAME}'s published versions from npm`);
     return [];
@@ -74,7 +78,7 @@ const published = (() => {
 })();
 const latest = (() => {
   try {
-    return run('npm', ['view', PACKAGE_NAME, 'version', '--prefer-online']);
+    return npm(`view ${PACKAGE_NAME} version --prefer-online`);
   } catch {
     return null;
   }

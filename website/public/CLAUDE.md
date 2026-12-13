@@ -124,6 +124,7 @@ npm run verify          # the full local quality gate, mirroring CI
 npm run eval:chat       # site-chat answer-quality eval against a running dev server (real API calls, never in CI)
 npm run eval:starters   # the generated starter chips held neutral and broad, against a running dev server (real API calls, never in CI)
 npm run eval:merchant   # the merchant assistant's focus and write tools, against a running dev server (real API calls, never in CI)
+npm run eval:demos      # the Rift demo's assistant, cases generated from the demo's app manifest plus the merchant baseline, against a running dev server (real API calls, never in CI)
 npm run registry-downloads # print the shadcn registry's download tally (read-only; needs KV credentials)
 npm run feedback        # print the /feedback page's submissions (read-only; needs KV credentials)
 npm run demos           # the Rift demo's stores: status, pause, resume, drop a store (needs KV credentials)

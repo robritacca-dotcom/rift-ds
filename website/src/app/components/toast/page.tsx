@@ -104,7 +104,7 @@ export default function ToastPage() {
               Temporary feedback notifications
             </p>
             <p className={styles.introBody}>
-              Non-intrusive notifications that appear briefly and dismiss automatically. Supports the same status variants as Alert, stacks multiple toasts, and pauses the auto-dismiss timer on hover.
+              Non-intrusive notifications that appear briefly and dismiss automatically. Supports the same status variants as Alert, stacks multiple toasts, and pauses the auto-dismiss timer on hover. With <code>holdWhileAway</code>, the timer also holds while the page is hidden or another window has focus, for a toast about something that happened while the reader looked elsewhere.
             </p>
           </div>
 

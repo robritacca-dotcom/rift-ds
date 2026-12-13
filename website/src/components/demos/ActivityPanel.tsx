@@ -31,7 +31,7 @@ export function useActivity(seenAt: number) {
   return { changes: changes.slice(0, MAX_SHOWN).map((change) => ({ change, undone: undone.has(change.id) })), unread: changes.filter((change) => change.at > seenAt).length };
 }
 
-export function ActivityPanel({ seenAt, onSeen }: { seenAt: number; onSeen: () => void }) {
+export function ActivityPanel({ seenAt, onSeen, onShow }: { seenAt: number; onSeen: () => void; /** Takes the reader to the orders a change touched. */ onShow?: (ids: string[]) => void }) {
   const { undoChange } = useOrderEdits();
   const { changes, unread } = useActivity(seenAt);
   return (
@@ -53,7 +53,13 @@ export function ActivityPanel({ seenAt, onSeen }: { seenAt: number; onSeen: () =
             title={`${count.toLocaleString("en-US")} ${count === 1 ? "order" : "orders"} ${action.done}`}
             time={formatRelative(change.at, { style: "short" })}
             unread={change.at > seenAt}
-            actions={undone ? undefined : <Button variant="tertiary" size="compact" iconLeft="undo" label="Undo" onClick={() => undoChange(change.id, "bar")} />}
+            /* Show takes the reader to the orders it touched, from any page; Undo takes it back while it stands. */
+            actions={
+              <>
+                {onShow && <Button variant="tertiary" size="compact" label="Show" onClick={() => onShow(change.ids)} />}
+                {undone ? null : <Button variant="tertiary" size="compact" iconLeft="undo" label="Undo" onClick={() => undoChange(change.id, "bar")} />}
+              </>
+            }
           >
             {undone ? `${who(change)}. Undone.` : `${who(change)}.`}
           </NotificationItem>

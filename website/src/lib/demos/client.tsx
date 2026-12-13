@@ -12,7 +12,8 @@
  *   every state the store reports replaces the page's;
  * - the store is polled every two seconds while the tab is visible, by version
  *   alone, fetching the log only when it moved;
- * - a change made elsewhere (an agent's) is announced through `onRemote`, and a
+ * - the changes made elsewhere (an agent's) that one state brings are announced
+ *   together through `onRemote`, net of any undone within it, and a
  *   view an agent asked for through `onShow`, applied once;
  * - the page reports what it shows (`report`), so an agent knows what "these" are.
  *
@@ -33,6 +34,9 @@ const REPORT_SETTLE = 500;
 
 let byId: Map<string, Record<string, unknown>> | null = null;
 const baseValues = (id: string) => (byId ??= new Map(ledgerRows().map((row) => [row.id, row.values]))).get(id);
+
+/** A change made elsewhere (an agent's), as the page announces it: its log entry and the orders it touched. */
+export type RemoteChange = ChangeLogEntry & { ids: string[] };
 
 type Snapshot = { version: number; events: ChangeEvent[]; log: ChangeLogEntry[]; page: PageState | null; show: ShowRequest | null };
 
@@ -64,13 +68,28 @@ async function call(body: Record<string, unknown>): Promise<Snapshot & { code?: 
   return response.json();
 }
 
+/**
+ * The agent's changes a new state brings, as one batch: every log entry an agent
+ * made that the previous state did not have, with the orders each touched. A
+ * change and its undo arriving together cancel out, so only what stands, or the
+ * undo of a change already announced, is news.
+ */
+export function remoteBatch(previousLog: ChangeLogEntry[], log: ChangeLogEntry[], events: ChangeEvent[]): RemoteChange[] {
+  const key = (entry: ChangeLogEntry) => `${entry.id}:${entry.undone ? 1 : 0}`;
+  const seen = new Set(previousLog.map(key));
+  const idsOf = new Map(events.flatMap((event) => (event.kind === "change" ? [[event.id, event.ids] as const] : [])));
+  const fresh = log.filter((entry) => entry.source === "mcp" && !seen.has(key(entry)));
+  const cancelled = new Set(fresh.filter((entry) => !entry.undone && fresh.some((other) => other.undone && other.id === entry.id)).map((entry) => entry.id));
+  return fresh.filter((entry) => !cancelled.has(entry.id)).map((entry) => ({ ...entry, ids: (entry.id && idsOf.get(entry.id)) || [] }));
+}
+
 /** The store, followed: pairing state, the OrderEditsStore for the provider, and the page's hooks into it. */
 export function useDemoStore(demo: string) {
   const [connection, setConnection] = React.useState<DemoConnection>({ status: "local" });
   const code = connection.status === "paired" ? connection.code : null;
   const listeners = React.useRef(new Set<(state: { edits: OrderEdits; log: ChangeLogEntry[]; events: ChangeEvent[] }) => void>());
   const latest = React.useRef<Snapshot | null>(null);
-  const remoteListeners = React.useRef(new Set<(entry: ChangeLogEntry) => void>());
+  const remoteListeners = React.useRef(new Set<(batch: RemoteChange[]) => void>());
   const showListeners = React.useRef(new Set<(request: ShowRequest) => void>());
   const shownIds = React.useRef(new Set<string>());
   const [page, setPage] = React.useState<PageState | null>(null);
@@ -85,8 +104,8 @@ export function useDemoStore(demo: string) {
     for (const listener of listeners.current) listener({ edits, log, events: snapshot.events });
     /* Changes made elsewhere since the last snapshot: an agent's, announced so the page can show them. */
     if (previous) {
-      const seen = new Set(previous.log.map((entry) => `${entry.id}:${entry.undone ? 1 : 0}`));
-      for (const entry of log) if (entry.source === "mcp" && !seen.has(`${entry.id}:${entry.undone ? 1 : 0}`)) for (const listener of remoteListeners.current) listener(entry);
+      const batch = remoteBatch(previous.log, log, snapshot.events);
+      if (batch.length) for (const listener of remoteListeners.current) listener(batch);
     }
     if (snapshot.show && !shownIds.current.has(snapshot.show.id)) {
       shownIds.current.add(snapshot.show.id);
@@ -218,7 +237,7 @@ export function useDemoStore(demo: string) {
     [code, send],
   );
 
-  const onRemote = React.useCallback((listener: (entry: ChangeLogEntry) => void) => {
+  const onRemote = React.useCallback((listener: (batch: RemoteChange[]) => void) => {
     remoteListeners.current.add(listener);
     return () => {
       remoteListeners.current.delete(listener);

@@ -58,6 +58,12 @@ type EditsValue = {
   markUndo: (undo: UndoMark) => void;
   /** The Undo mark, taken once by the request that carries it, so a typed "undo that" is never taken for a click. */
   takeUndo: () => UndoMark | null;
+  /**
+   * The orders changed or put back, from anywhere, since the table last showed
+   * them: taken once, so the table highlights each change when it is first in
+   * front of the reader, there and then or on their next visit to it.
+   */
+  takeUnshownChanges: () => string[];
   reset: () => void;
   cards: Record<string, CardState>;
   setCard: (id: string, state: CardState) => void;
@@ -87,6 +93,9 @@ export function useOrderEdits() {
   return value;
 }
 
+/* How far a server's clock may run behind the page's and its changes still count as made during this visit. */
+const CLOCK_SKEW_MS = 5000;
+
 export function OrderEditsProvider({ children, store }: { children: React.ReactNode; store?: OrderEditsStore }) {
   const [edits, setEditsState] = React.useState<OrderEdits>({});
   const [cards, setCards] = React.useState<Record<string, CardState>>({});
@@ -106,6 +115,16 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
     setEventsState(next);
   }, []);
   const getEvents = React.useCallback(() => eventsRef.current, []);
+  /* Changes made before this visit (a paired store's history) are not news: only those from about now on are shown. Ids, not times, mark what was shown, so a change the page made and the store echoes back shows once. */
+  const [visitStart] = React.useState(() => Date.now() - CLOCK_SKEW_MS);
+  const shownRef = React.useRef(new Set<string>());
+  const takeUnshownChanges = React.useCallback(() => {
+    const all = eventsRef.current;
+    const fresh = all.filter((event) => event.at >= visitStart && !shownRef.current.has(event.id));
+    for (const event of fresh) shownRef.current.add(event.id);
+    const idsOf = new Map(all.flatMap((event) => (event.kind === "change" ? [[event.id, event.ids] as const] : [])));
+    return [...new Set(fresh.flatMap((event) => (event.kind === "change" ? event.ids : (idsOf.get(event.change) ?? []))))];
+  }, [visitStart]);
   /* The package's one-shot mark: set by a card's Confirm, taken by the request it sends, so a typed "yes" never counts. */
   const [{ mark: markConfirmation, take: takeConfirmation }] = React.useState(createConfirmationMark<OrderActionId>);
   const undoRef = React.useRef<UndoMark | null>(null);
@@ -193,8 +212,8 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
   const setCard = React.useCallback((id: string, state: CardState) => setCards((current) => ({ ...current, [id]: state })), []);
 
   const value = React.useMemo(
-    () => ({ edits, getEdits, plan, valuesOf, run, getLog, getEvents, events, undoChange, markConfirmation, takeConfirmation, markUndo, takeUndo, reset, cards, setCard }),
-    [edits, getEdits, plan, valuesOf, run, getLog, getEvents, events, undoChange, markConfirmation, takeConfirmation, markUndo, takeUndo, reset, cards, setCard],
+    () => ({ edits, getEdits, plan, valuesOf, run, getLog, getEvents, events, undoChange, markConfirmation, takeConfirmation, markUndo, takeUndo, takeUnshownChanges, reset, cards, setCard }),
+    [edits, getEdits, plan, valuesOf, run, getLog, getEvents, events, undoChange, markConfirmation, takeConfirmation, markUndo, takeUndo, takeUnshownChanges, reset, cards, setCard],
   );
   return <EditsContext.Provider value={value}>{children}</EditsContext.Provider>;
 }

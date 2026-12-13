@@ -4,6 +4,19 @@ import React, { useState, useEffect, useRef, useContext, useCallback, useSyncExt
 import { MOTION_AUTO_DISMISS_MS, MOTION_EXIT_SYNC_MS } from '../../tokens/motion';
 
 const emptySubscribe = () => () => {};
+
+/* Whether the reader is away from the page: it is hidden, or another window has focus. Read only by a toast that holds while away. */
+const subscribeAway = (onChange: () => void) => {
+  document.addEventListener('visibilitychange', onChange);
+  window.addEventListener('focus', onChange);
+  window.addEventListener('blur', onChange);
+  return () => {
+    document.removeEventListener('visibilitychange', onChange);
+    window.removeEventListener('focus', onChange);
+    window.removeEventListener('blur', onChange);
+  };
+};
+const readAway = () => document.visibilityState === 'hidden' || !document.hasFocus();
 import ReactDOM from 'react-dom';
 import './Toast.css';
 import '../../fonts/material-symbols.css';
@@ -30,6 +43,8 @@ export interface ToastData {
   icon?: string | React.ReactNode;
   /** A control under the text, such as an Undo. One whose control must not leave on a timer sets `duration` to 0. */
   action?: React.ReactNode;
+  /** Holds the auto-dismiss timer while the page is hidden or another window has focus, so a toast for something that happened while the reader looked elsewhere waits for them to come back. */
+  holdWhileAway?: boolean;
 }
 
 export interface ToastProviderProps {
@@ -111,6 +126,7 @@ interface ToastItemProps extends Required<Pick<ToastData, 'variant'>> {
   icon?: string | React.ReactNode;
   action?: React.ReactNode;
   duration: number;
+  holdWhileAway: boolean;
   dismissLabel: string;
   onDismiss: (id: string) => void;
 }
@@ -124,11 +140,14 @@ const ToastItem = ({
   icon,
   action,
   duration,
+  holdWhileAway,
   dismissLabel,
   onDismiss,
 }: ToastItemProps) => {
   const [exiting, setExiting] = useState(false);
-  const [pauseTimer, setPauseTimer] = useState(false);
+  const [hovered, setPauseTimer] = useState(false);
+  const away = useSyncExternalStore(holdWhileAway ? subscribeAway : emptySubscribe, holdWhileAway ? readAway : () => false, () => false);
+  const pauseTimer = hovered || away;
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const remainingRef = useRef(duration);
   // Set when the auto-dismiss timer starts; 0 until then
@@ -305,6 +324,7 @@ export const ToastProvider = ({
                 icon={t.icon}
                 action={t.action}
                 duration={t.duration ?? MOTION_AUTO_DISMISS_MS}
+                holdWhileAway={t.holdWhileAway ?? false}
                 dismissLabel={dismissLabel}
                 onDismiss={dismiss}
               />

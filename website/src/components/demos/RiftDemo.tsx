@@ -128,6 +128,10 @@ type DemoValue = {
   /** What the assistant asked to run on the orders table once its page has drawn it (openPage). */
   pendingRun: ((table: TableBridge) => void) | null;
   setPendingRun: (run: ((table: TableBridge) => void) | null) => void;
+  /** Takes the reader to the orders table, then runs this on it once drawn. */
+  openPage: OpenPage;
+  /** Takes the reader to these orders: the Orders page, filtered to them, the rows pulsing. */
+  showChange: (ids: string[]) => void;
 };
 
 const DemoContext = React.createContext<DemoValue | null>(null);
@@ -159,7 +163,18 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
     },
     [pathname, router, setPendingRun],
   );
-  const value = useMemo(() => ({ demo, bridge, pendingOrder, setPendingOrder, pendingRun, setPendingRun }), [demo, pendingOrder, pendingRun, setPendingRun]);
+  const showChange = useCallback(
+    (ids: string[]) =>
+      openPage(pageOf("orders").path, (table) => {
+        table.applyView(nextView(table.view, { search: "", filters: [{ column: "orderId", operator: "isAnyOf", value: ids }], sorts: null, visibleColumns: null, pinnedColumns: null, grouping: [], density: null }));
+        requestAnimationFrame(() => requestAnimationFrame(() => flashRows(ids, { scroll: true })));
+      }),
+    [openPage],
+  );
+  const value = useMemo(
+    () => ({ demo, bridge, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange }),
+    [demo, pendingOrder, pendingRun, setPendingRun, openPage, showChange],
+  );
   return (
     <DemoContext.Provider value={value}>
       <OrderEditsProvider store={demo.store ?? undefined}>
@@ -174,49 +189,70 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
 
 /** What reaches the page from an agent while paired: its changes, the views it asks for, and the page's report back. */
 function AgentEffects() {
-  const { demo, bridge } = useDemo();
+  const { demo, bridge, openPage, showChange } = useDemo();
   const { toast, dismiss } = useToast();
   const { store, onRemote, onShow, shown, report, connection } = demo;
 
-  /* An agent's change lands with a toast naming who made it, and its Undo. */
+  /* What an agent changed lands as one toast per arrival, however many steps: who, what, a Show to the orders it touched and one Undo for all of it.
+     Its timer holds while the reader is away (holdWhileAway), so it is there when they look back from the agent's reply. */
   useEffect(
     () =>
-      onRemote((entry) => {
-        if (!entry.id) return;
-        const who = entry.client ?? "Your agent";
-        const what = `${entry.count.toLocaleString("en-US")} ${entry.count === 1 ? "order" : "orders"} ${ORDER_ACTIONS[entry.action].done}`;
-        const id = entry.id;
+      onRemote((batch) => {
+        const who = batch[0].client ?? "Your agent";
+        const say = (entry: (typeof batch)[number]) => `${entry.count.toLocaleString("en-US")} ${entry.count === 1 ? "order" : "orders"} ${ORDER_ACTIONS[entry.action].done}`;
+        const made = batch.filter((entry) => !entry.undone);
+        const undid = batch.filter((entry) => entry.undone);
+        const ids = [...new Set(batch.flatMap((entry) => entry.ids))];
+        const description = [made.length ? `${who} changed this page: ${made.map(say).join(", then ")}.` : "", undid.length ? `${who} undid: ${undid.map(say).join(", then ")}.` : ""].filter(Boolean).join(" ");
         const toastId = toast({
-          variant: entry.undone ? "info" : "positive",
-          description: entry.undone ? `${who} undid: ${what}.` : `${who} changed this page: ${what}.`,
+          variant: made.length ? "positive" : "info",
+          description,
           duration: MOTION_ACTION_DISMISS_MS,
-          action: entry.undone ? undefined : (
-            <Button
-              variant="secondary"
-              tone="neutral"
-              size="compact"
-              iconLeft="undo"
-              label="Undo"
-              onClick={() => {
-                store?.undo(id, "bar");
-                dismiss(toastId);
-              }}
-            />
+          holdWhileAway: true,
+          action: (
+            <Stack direction="row" gap="200">
+              {ids.length ? (
+                <Button
+                  variant="secondary"
+                  tone="neutral"
+                  size="compact"
+                  label="Show"
+                  onClick={() => {
+                    showChange(ids);
+                    dismiss(toastId);
+                  }}
+                />
+              ) : null}
+              {made.length ? (
+                <Button
+                  variant="secondary"
+                  tone="neutral"
+                  size="compact"
+                  iconLeft="undo"
+                  label="Undo"
+                  onClick={() => {
+                    for (const entry of [...made].reverse()) if (entry.id) store?.undo(entry.id, "bar");
+                    dismiss(toastId);
+                  }}
+                />
+              ) : null}
+            </Stack>
           ),
         });
       }),
-    [onRemote, toast, dismiss, store],
+    [onRemote, toast, dismiss, store, showChange],
   );
 
-  /* A view an agent asked for is applied to the table once (on the Sales page, where the table is). */
+  /* A view an agent asked for is applied to the table once; off the table's page, the reader is taken to it first, as the assistant's own "show" does. */
   useEffect(
     () =>
       onShow((request) => {
         const table = bridge.current;
         if (table) table.applyView(nextView(table.view, request.view));
+        else openPage(pageOf("orders").path, (drawn) => drawn.applyView(nextView(drawn.view, request.view)));
         shown(request.id);
       }),
-    [onShow, shown, bridge],
+    [onShow, shown, bridge, openPage],
   );
 
   /* While paired, the page says what it shows, so an agent's "these" means what the person sees. */
@@ -275,7 +311,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   /* In a section, the rail marks the section and the page in its panel (the dashboard is the section's own page). */
   const activeKey = section?.id ?? active;
   const activeSubKey = inSection ? (active === section!.id ? `${active}-index` : active) : undefined;
-  const { demo, setPendingOrder } = useDemo();
+  const { demo, setPendingOrder, showChange } = useDemo();
   const { edits, getEvents } = useOrderEdits();
   const router = useRouter();
   const [searching, setSearching] = React.useState(false);
@@ -334,7 +370,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
             onSearch={() => setSearching(true)}
             actions={[
               /* The bell is the demo's activity: every change, whoever made it, each with its Undo. */
-              { id: "activity", icon: "notifications", label: "Activity", badge: activity.unread > 0 ? activity.unread : undefined, panel: <ActivityPanel seenAt={seenAt} onSeen={() => setSeenAt(Date.now())} /> },
+              { id: "activity", icon: "notifications", label: "Activity", badge: activity.unread > 0 ? activity.unread : undefined, panel: <ActivityPanel seenAt={seenAt} onSeen={() => setSeenAt(Date.now())} onShow={showChange} /> },
               { id: "help", icon: "help", label: "How it works", href: pageOf("how-it-works").path },
             ]}
             chatLabel="Agent"

@@ -19,7 +19,8 @@ import { COLUMN_KEYS, LEDGER_COLUMNS, ledgerRows } from "@/data/order-ledger";
 import { MERCHANT_OPENING_FILTER, MERCHANT_OPENING_SORT, MERCHANT_SHOWN_COLUMNS } from "@/data/merchant-sales";
 import { askOrderLedger } from "@/lib/order-ledger-command";
 import type { TableBridge } from "./MerchantChat";
-import type { PageView } from "./chatFocus";
+import { flashRows, type PageView } from "./chatFocus";
+import { useOrderEdits } from "./orderEdits";
 import { ORDER_ACTIONS, withEdit, type OrderActionId, type OrderEdits } from "@/lib/order-actions";
 import type { TableToolbarSelection } from "rift-ds/components/TableToolbar/TableToolbar";
 import styles from "./MerchantSales.module.css";
@@ -99,6 +100,15 @@ function OrdersTable({
   /* On screen while mounted, so the assistant knows the table is in front of the reader. */
   useAppContext("orders-table");
   const [rows, setRows] = useState<ReturnType<typeof ledgerRows> | null>(null);
+  /* Every change, from the bar, the assistant or an agent, and every undo, pulses the rows it touched once the table shows them: at once when the table is here, on the next visit when it was not. */
+  const { events, takeUnshownChanges } = useOrderEdits();
+  useEffect(() => {
+    if (!rows) return;
+    const ids = takeUnshownChanges();
+    if (!ids.length) return;
+    const frame = requestAnimationFrame(() => requestAnimationFrame(() => flashRows(ids)));
+    return () => cancelAnimationFrame(frame);
+  }, [rows, events, takeUnshownChanges]);
   useEffect(() => {
     /* A task of its own, so the skeleton paints before the build holds the thread. */
     const task = setTimeout(() => setRows(ledgerRows()));

@@ -192,6 +192,32 @@ const ToastTriggers = () => {
   );
 };
 
+/* A toast for something that happened while the reader was elsewhere: its timer holds while the page is hidden or another window has focus. */
+const AwayTrigger = () => {
+  const { toast } = useToast();
+  return (
+    <Button
+      label="Toast that waits for the reader"
+      variant="secondary"
+      onClick={() =>
+        toast({
+          variant: 'positive',
+          description: 'Your agent changed this page: 3 orders marked fulfilled.',
+          holdWhileAway: true,
+        })
+      }
+    />
+  );
+};
+
+export const HoldWhileAway: Story = {
+  render: () => (
+    <ToastProvider position="bottom-right">
+      <AwayTrigger />
+    </ToastProvider>
+  ),
+};
+
 export const Interactive: Story = {
   render: () => (
     <ToastProvider position="bottom-right">

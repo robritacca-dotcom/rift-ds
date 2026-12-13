@@ -52,7 +52,8 @@ import { listComponents, lookupComponent, lookupTokens, searchSite } from "@/lib
 import { ROW_COUNT } from "@/data/order-ledger";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS } from "@/lib/order-actions";
 import { MCP_OUTPUT, structured } from "@/lib/mcp-output";
-import { demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
+import { acceptedContent, inputRequired, inputResponse } from "@modelcontextprotocol/server";
+import { confirmsNatively, demoConfirmQuestion, demoDeclined, demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
 
 /** The bare host, for prose that names the site rather than links it. */
 const SITE_HOST = new URL(SITE_URL).host;
@@ -75,6 +76,9 @@ const json = (value: unknown) => ({ ...text(JSON.stringify(value)), structuredCo
 
 /* The docs tools read published data and change nothing; the demo tools act only inside the demo's own store. None reaches outside this site. */
 const DOCS_HINTS = { readOnlyHint: true, idempotentHint: true, openWorldHint: false } as const;
+/* What a client's own confirm asks for before demo_apply runs: one yes or no. */
+const CONFIRM_SCHEMA = z.object({ confirm: z.boolean().describe("Make the change") });
+
 /* demo_apply is as destructive as the most destructive action it can apply, from the catalogue's own risk. */
 const APPLY_DESTRUCTIVE = ORDER_ACTION_IDS.some((id) => ORDER_ACTIONS[id].risk === "destructive");
 
@@ -420,7 +424,8 @@ const handler = createMcpHandler(
         title: "Apply a previewed change",
         description:
           "Makes the change a demo_preview planned, by its plan_id, and only if those orders have not changed since. " +
-          "Call it only after the person has seen the preview and agreed. The change shows on their page at once, where they can undo it.",
+          "Call it only after the person has seen the preview and agreed. The change shows on their page at once, where they can undo it. " +
+          "A client that can confirm natively (protocol 2026-07-28, with elicitation) is asked to show the person the change and their answer decides it; a decline changes nothing.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
           plan_id: z.string().max(64).describe("The plan_id demo_preview returned"),
@@ -428,7 +433,22 @@ const handler = createMcpHandler(
         }),
         annotations: { readOnlyHint: false, destructiveHint: APPLY_DESTRUCTIVE, idempotentHint: false, openWorldHint: false },
       },
-      async (input) => demoApply(input)
+      async (input, ctx) => {
+        /* A client that can confirm natively shows the person what the plan will do and asks, mid-call (protocol 2026-07-28); others keep preview, then apply. */
+        if (confirmsNatively(ctx.mcpReq.envelope as Record<string, unknown> | undefined)) {
+          const response = inputResponse(ctx.mcpReq.inputResponses, "confirm");
+          /* A decline or a cancel is the person's answer: nothing changes. */
+          if (response.kind === "elicit" && response.action !== "accept") return demoDeclined();
+          const answer = acceptedContent(ctx.mcpReq.inputResponses, "confirm", CONFIRM_SCHEMA);
+          if (!answer) {
+            const asked = await demoConfirmQuestion(input);
+            if (asked.isError) return asked;
+            return inputRequired({ inputRequests: { confirm: inputRequired.elicit({ message: String(asked.structuredContent.question), requestedSchema: CONFIRM_SCHEMA }) } });
+          }
+          if (answer.confirm !== true) return demoDeclined();
+        }
+        return demoApply(input);
+      }
     );
 
     server.registerTool(

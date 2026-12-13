@@ -104,6 +104,7 @@ export const MCP_OUTPUT = {
   }),
   demo_apply: shape({
     applied: z.boolean().optional(),
+    declined: z.boolean().optional().describe("True when the person declined the client's own confirm: nothing changed"),
     change_id: z.string().optional(),
     did: z.unknown().optional(),
   }),

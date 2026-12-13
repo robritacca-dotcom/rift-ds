@@ -21,7 +21,7 @@ import { MERCHANT_SHOWN_COLUMNS } from "@/data/merchant-sales";
 import { checkDemoCall, type DemoCallKind } from "./guardrails";
 import { demoManifest } from "./manifest";
 import { structured } from "@/lib/mcp-output";
-import { applyPlan, describeStore, previewAction, previewSequence, requestView, undoLatest, type SequenceTargets, type Targets } from "./rift";
+import { applyPlan, describeStore, planSummary, previewAction, previewSequence, requestView, undoLatest, type SequenceTargets, type Targets } from "./rift";
 import { DemoStoreError, codePrefix, createStore, normaliseCode, readStore } from "./store";
 
 const mcpRequest = new AsyncLocalStorage<Request>();
@@ -188,6 +188,30 @@ export const demoPreview = (input: { store: string; action?: string; steps?: Seq
 
 export const demoApply = (input: { store: string; plan_id: string; agent_name?: string }) =>
   guarded("agent", input.store, async () => applyPlan(codeOf(input.store), input.plan_id, agentName(input.agent_name)));
+
+/** The question a client that can confirm natively shows the person before demo_apply runs: what the plan will do. */
+export const demoConfirmQuestion = (input: { store: string; plan_id: string }) =>
+  guarded("agent", input.store, async () => {
+    const question = await planSummary(codeOf(input.store), input.plan_id);
+    if (!question) throw new DemoStoreError("That preview has expired or was already applied. Preview the change again.", 410);
+    return { question };
+  });
+
+/** A person who declined the client's confirm: nothing changed, and the preview still stands. */
+export const demoDeclined = () =>
+  reply({ applied: false, declined: true, next: "The person declined in their client, so nothing changed. The preview still stands: apply it later if they change their mind, or preview something else." });
+
+/**
+ * Whether this request's client can show a confirm of its own mid-call: protocol
+ * 2026-07-28 (multi round-trip) and an elicitation capability, both from the
+ * request's own envelope. Anything older keeps preview, then apply, with the person
+ * agreeing in the conversation: the endpoint holds no session for the SDK's legacy shim.
+ */
+export function confirmsNatively(envelope: Record<string, unknown> | undefined): boolean {
+  if (!envelope || envelope["io.modelcontextprotocol/protocolVersion"] !== "2026-07-28") return false;
+  const capabilities = envelope["io.modelcontextprotocol/clientCapabilities"] as { elicitation?: unknown } | undefined;
+  return Boolean(capabilities?.elicitation);
+}
 
 export const demoUndo = (input: { store: string; agent_name?: string }) =>
   guarded("agent", input.store, async () => undoLatest(codeOf(input.store), agentName(input.agent_name)));

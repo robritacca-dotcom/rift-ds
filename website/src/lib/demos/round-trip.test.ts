@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ledgerRows } from "@/data/order-ledger";
 import { ORDER_ACTION_IDS, ORDER_ACTIONS, planOrderSequence, type OrderActionId } from "@/lib/order-actions";
-import { demoApply, demoPreview, demoQuery, demoStart, demoUndo } from "./mcp";
+import { confirmsNatively, demoApply, demoConfirmQuestion, demoDeclined, demoPreview, demoQuery, demoStart, demoUndo } from "./mcp";
 import { pageChange, pageReport, storeEdits } from "./rift";
 import { readStore } from "./store";
 
@@ -29,6 +29,37 @@ function targets(action: OrderActionId) {
     .slice(0, 3)
     .map((row) => row.id);
 }
+
+describe("demo_apply's native confirm", () => {
+  const PROTOCOL = "io.modelcontextprotocol/protocolVersion";
+  const CAPABILITIES = "io.modelcontextprotocol/clientCapabilities";
+
+  it("is asked only of a 2026-07-28 client that can elicit", () => {
+    expect(confirmsNatively(undefined)).toBe(false);
+    expect(confirmsNatively({ [PROTOCOL]: "2025-11-25", [CAPABILITIES]: { elicitation: {} } })).toBe(false);
+    expect(confirmsNatively({ [PROTOCOL]: "2026-07-28", [CAPABILITIES]: {} })).toBe(false);
+    expect(confirmsNatively({ [PROTOCOL]: "2026-07-28", [CAPABILITIES]: { elicitation: {} } })).toBe(true);
+  });
+
+  it("asks what the held plan will do, for one action and for a sequence, and nothing for a spent plan", async () => {
+    const store = await openStore();
+    const ids = targets("fulfil");
+    const single = read(await demoPreview({ store, action: "fulfil", order_ids: ids }));
+    const asked = read(await demoConfirmQuestion({ store, plan_id: single.body.plan_id }));
+    expect(asked.body.question).toMatch(/^Mark fulfilled: 3 orders/);
+    expect(storeEdits(await readStore(store)).edits).toEqual({});
+
+    const sequence = read(await demoPreview({ store, steps: [{ action: "fulfil", order_ids: ids }, { action: "cancel", order_ids: ids }] } as never));
+    expect(read(await demoConfirmQuestion({ store, plan_id: sequence.body.plan_id })).body.question).toMatch(/^Mark fulfilled: 3 orders, then Cancel orders: 0 orders/);
+
+    await demoApply({ store, plan_id: single.body.plan_id });
+    expect(read(await demoConfirmQuestion({ store, plan_id: single.body.plan_id })).error).toBe(true);
+  });
+
+  it("says a decline changed nothing", () => {
+    expect(read(demoDeclined()).body).toMatchObject({ applied: false, declined: true });
+  });
+});
 
 describe("demo round trip", () => {
   for (const action of ORDER_ACTION_IDS) {

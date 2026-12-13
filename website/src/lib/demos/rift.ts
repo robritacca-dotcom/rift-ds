@@ -274,6 +274,26 @@ function sequenceOver(edits: OrderEdits, steps: { action: OrderActionId; ids: st
   return planOrderSequence(steps, orders);
 }
 
+/**
+ * What a held plan would do, in a sentence a person reads before they confirm it
+ * in their own client (demo_apply's native confirm): the plan's own readout, or
+ * each step of a sequence. Changes nothing; null for a plan that has expired or gone.
+ */
+export async function planSummary(code: string, planId: string): Promise<string | null> {
+  const record = await readStore(code);
+  const held = record.plans[planId];
+  if (!held || Date.now() - held.at > PLAN_TTL_MS) return null;
+  const { edits } = storeEdits(record);
+  const count = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "order" : "orders"}`;
+  if (held.steps) {
+    const plans = sequenceOver(edits, held.steps.map((step) => ({ action: step.action as OrderActionId, ids: step.ids })));
+    return `${plans.map((plan) => `${ORDER_ACTIONS[plan.action].label}: ${count(plan.ids.length)}`).join(", then ")}. Make these changes in the Rift demo?`;
+  }
+  const plan = planOver(edits, held.action as OrderActionId, held.ids);
+  const { facts } = readout(edits, plan, "will");
+  return `${ORDER_ACTIONS[plan.action].label}: ${count(plan.ids.length)}${facts.length ? ` (${facts.map(([label, value]) => `${label}: ${value}`).join("; ")})` : ""}. Make this change in the Rift demo?`;
+}
+
 /** Applies a previewed change, if the orders are still as the preview found them. */
 export async function applyPlan(code: string, planId: string, client: string | undefined) {
   const { result } = await updateStore<Record<string, unknown>>(code, (record) => {

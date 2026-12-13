@@ -379,7 +379,6 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
             />
           ) : undefined,
         }}
-        containedWidth={1120}
         assistant={<DemoChat surface={layout === "flush" ? "flush" : layout === "inset" ? "inset" : "raised"} />}
         frame={{ title: DEMO.label }}
         breadcrumb={trail}

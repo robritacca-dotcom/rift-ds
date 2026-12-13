@@ -90,6 +90,13 @@ const git = (...args) => execFileSync('git', args, { cwd: repoRoot, encoding: 'u
  * `schema` + `property` (a JSON pointer) for a meta-schema property.
  */
 const SANCTIONED_BREAKS = [
+  {
+    since: '1.53.0',
+    component: 'ChatThreads',
+    prop: 'profile',
+    change: 'type',
+    reason: 'Widened: ChatThreadsProfile extends ThreadPanelProfile with one optional field, actions, so every profile that type-checked still does.',
+  },
 ];
 
 /* ── Baseline ──────────────────────────────────────────────────────────── */

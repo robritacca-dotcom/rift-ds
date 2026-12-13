@@ -46,7 +46,7 @@ export { ChatLauncher, CHAT_PANEL_ID, type ChatLauncherProps } from './ChatLaunc
 export { preloadChatWidget } from './deferredChatWidget';
 export { useChatAgentState } from './agentState';
 export { useTurnAwaiting } from './awaiting';
-export { ChatThreads, type ChatThreadsProps } from './ChatThreads';
+export { ChatThreads, type ChatThreadsProfile, type ChatThreadsProps } from './ChatThreads';
 export { ChatTabs, type ChatTabsProps } from './ChatTabs';
 export { ChatWelcome, type ChatWelcomeProps } from './ChatWelcome';
 export { ChatAgentPane, type ChatAgentPaneProps } from './ChatAgentPane';

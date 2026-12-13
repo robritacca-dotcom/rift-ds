@@ -14,6 +14,8 @@ import {
 } from "rift-ds/chat";
 import type { AppShellSize } from "rift-ds/behaviors/AppShellSize";
 import { TEMPLATE_DENSITIES, TEMPLATE_LAYOUTS } from "@/lib/templateLayout";
+import { ACCOUNT_ACTIONS } from "@/components/templates/TemplateShell/account-actions";
+import { asMenus } from "@/components/templates/TemplateShell/menu-rows";
 import {
   DEMO_MENTIONS,
   DEMO_MODELS,
@@ -675,14 +677,15 @@ export default function ChatView({
         threadsProps={{
           logo: <span className={styles.threadsLogoDot} />,
           logoText: title,
-          profile: { name: "Jordan Reyes", meta: "jordan@acme.example" },
-          /* The templates' Layout row, in the product's own rail: the
-             shell mode and the density in one side panel (a chat has no
-             content width), so the chrome is set from inside it, in step
-             with the inspector's levers. */
+          profile: { name: "Jordan Reyes", meta: "jordan@acme.example", actions: ACCOUNT_ACTIONS },
+          /* The templates' Layout rows, in the product's own rail: the
+             shell mode and the density as menu rows at the rail's foot (a
+             chat has no content width), so the chrome is set from inside
+             it, in step with the inspector's levers. */
           sections: [
-            {
+            asMenus({
               category: "Appearance",
+              placement: "end",
               items: [
                 {
                   key: "appearance-layout",
@@ -711,7 +714,7 @@ export default function ChatView({
                   ],
                 },
               ],
-            },
+            }),
           ],
         }}
         /* The artifact panel, staged like the agent pane and gated the same

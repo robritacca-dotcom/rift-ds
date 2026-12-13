@@ -80,6 +80,7 @@ import styles from "./ChatHome.module.css";
 import { ProductMark } from "../ProductMark/ProductMark";
 import { useAllTemplatesButton } from "../useAllTemplatesButton";
 import { useAppearanceRailSection } from "../TemplateShell/appearance-section";
+import { ACCOUNT_ACTIONS } from "../TemplateShell/account-actions";
 import { useChatBackdrop, useTemplateLayout } from "../TemplateShell/useTemplateLayout";
 
 /* ------------------------------------------------------------- the page */
@@ -117,7 +118,7 @@ function ChatHomeShell() {
      finish, glass for blur and the page floor for solid. */
   const layout = useTemplateLayout("chat");
   const backdrop = useChatBackdrop();
-  const appearance = useAppearanceRailSection({ scope: "chat" });
+  const appearance = useAppearanceRailSection({ scope: "chat", menus: true });
 
   /* The chat's state machine reads `open` for everything a visible chat
      does (composer focus, the welcome's reveal). Here the chat is the page,
@@ -169,15 +170,21 @@ function ChatHomeShell() {
                sizes, side panel and drawer are the templates' own: New
                chat, the projects, the history, then the same Appearance
                section the template rail carries (with Backdrop in place of
-               Width), whose choices open in the side panel beside the rail
-               and drill in on the drawer. */
+               Width), at the rail's foot, its rows opening their choices as
+               dropdowns and drilling in on the drawer. */
             logo: <ProductMark />,
             logoText: product,
             defaultExpanded: true,
             /* Projects, each history group and Appearance fold under their
                headings. */
             collapsibleSections: true,
-            profile: { name: "Jordan Reyes", meta: "jordan@acme.example", avatar: <Avatar name="Jordan Reyes" src={PORTRAITS.man} size="md" /> },
+            profile: {
+              name: "Jordan Reyes",
+              meta: "jordan@acme.example",
+              avatar: <Avatar name="Jordan Reyes" src={PORTRAITS.man} size="md" />,
+              /* The account card, as on the templates' rail. */
+              actions: ACCOUNT_ACTIONS,
+            },
             sections: [appearance],
             footerButton: allTemplates,
           }}

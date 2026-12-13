@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 import { ChatProvider } from './ChatProvider';
 import { ChatWidget, type ChatContext, type ChatWidgetProps } from './ChatWidget';
 import { ChatLauncher } from './ChatLauncher';
@@ -716,6 +716,65 @@ export const Rails: Story = {
       await canvas.findByRole('button', { name: 'How do I get started?' }, { timeout: 4000 })
     );
     await waitFor(() => expect(canvas.getAllByText('New chat').length).toBeGreaterThan(0), { timeout: 4000 });
+  },
+};
+
+/** The history rail as an app rail: a settings section at its foot (`placement: 'end'`) whose rows open their choices as menus, and the profile as an account card (`profile.actions`). */
+export const RailSettingsAndAccount: Story = {
+  args: {
+    threads: true,
+    threadsProps: {
+      defaultExpanded: true,
+      profile: {
+        name: 'Jordan Reyes',
+        meta: 'jordan@acme.example',
+        actions: [
+          { id: 'settings', label: 'Account settings', icon: 'manage_accounts', onSelect: fn() },
+          { id: 'sign-out', label: 'Log out', icon: 'logout', destructive: true, onSelect: fn() },
+        ],
+      },
+      sections: [
+        {
+          category: 'Appearance',
+          placement: 'end',
+          items: [
+            {
+              key: 'density',
+              label: 'Density',
+              icon: 'density_medium',
+              value: 'Default',
+              subNav: 'menu',
+              children: [
+                { key: 'density-default', label: 'Default', selected: true },
+                { key: 'density-compact', label: 'Compact' },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
+  render: (args) => (
+    <ChatProvider transport={createDemoTransport(FAST)} renderers={DEMO_RENDERERS} followups={false} feedback={false} threads={DEMO_THREADS}>
+      <OpenOnMount>
+        <Stage width={1100} height={760}>
+          <ChatWidget {...args} />
+        </Stage>
+      </OpenOnMount>
+    </ChatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    // The settings row opens its choices as a menu from the row.
+    await userEvent.click(await canvas.findByRole('button', { name: /Density/ }, { timeout: 4000 }));
+    const compact = await body.findByRole('menuitemradio', { name: /Compact/ });
+    await waitFor(() => expect(compact).toBeVisible());
+    await userEvent.keyboard('{Escape}');
+    // The profile is the account card: its menu holds the account's commands.
+    await userEvent.click(canvas.getByRole('button', { name: /Jordan Reyes/ }));
+    const logOut = await body.findByRole('menuitem', { name: /Log out/ });
+    await waitFor(() => expect(logOut).toBeVisible());
   },
 };
 

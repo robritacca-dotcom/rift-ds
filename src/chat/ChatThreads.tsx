@@ -8,11 +8,18 @@ import {
   type AppSidebarSection,
 } from '../components/AppSidebar/AppSidebar';
 import type { DrillMenuEntry } from '../components/DrillMenu/DrillMenu';
+import type { EntitySwitcherAction } from '../components/EntitySwitcher/EntitySwitcher';
 import { PixelAvatar } from '../components/PixelAvatar/PixelAvatar';
 import { ThreadHistory } from '../components/ThreadHistory/ThreadHistory';
 import type { ThreadPanelProfile, ThreadPanelProps } from '../components/ThreadPanel/ThreadPanel';
 import { useChatWidget } from './context';
 import { useRailSeat } from './rail-seat';
+
+/** The signed-in person at the rail's foot: ThreadPanel's profile, plus the account's menu AppSidebar draws. */
+export interface ChatThreadsProfile extends ThreadPanelProfile {
+  /** The account's menu, such as its settings and signing out. Given, the profile row is AppSidebar's account card (an EntitySwitcher holding this account and these commands), as on an app rail, and it keeps its mark on the collapsed rail. */
+  actions?: EntitySwitcherAction[];
+}
 
 export interface ChatThreadsProps {
   /** Set when a custom `threads` slot seats this rail in the widget's slide-over sheet, where it draws itself expanded; the built-in rail takes its form from the widget. */
@@ -23,8 +30,8 @@ export interface ChatThreadsProps {
   logo?: ReactNode;
   /** The brand row's text, beside the mark while the rail is expanded. */
   logoText?: string;
-  /** The signed-in person, shown at the rail's foot. */
-  profile?: ThreadPanelProfile;
+  /** The signed-in person, shown at the rail's foot; with `actions`, an account card that opens the account's menu. */
+  profile?: ChatThreadsProfile;
   /** Rendered in the rail's footer above the profile row: a theme toggle, a link out. Fades out while the rail is collapsed. */
   footerSlot?: ReactNode;
   /**
@@ -272,7 +279,7 @@ export function ChatThreads({
       collapseLabel={threadPanelLabels?.collapseLabel ?? 'Collapse the panel'}
       expandLabel={threadPanelLabels?.expandLabel ?? 'Expand the panel'}
       {...railLabels}
-      profile={profile ? { name: profile.name, email: profile.meta, avatar: profile.avatar } : undefined}
+      profile={profile ? { name: profile.name, email: profile.meta, avatar: profile.avatar, actions: profile.actions } : undefined}
       footerSlot={footerSlot}
       collapsedFooterSlot={collapsedFooterSlot}
       footerAction={footerAction}

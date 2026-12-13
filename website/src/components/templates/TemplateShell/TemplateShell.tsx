@@ -50,6 +50,7 @@ import {
 } from "@/lib/templateLayout";
 import { AppFrameScreen, useAppFrame } from "../AppFrame/AppFrame";
 import { useAppearanceRailSection } from "./appearance-section";
+import { ACCOUNT_ACTIONS } from "./account-actions";
 import { entitySwitcherEntries } from "./drawer-entries";
 import { useAllTemplatesButton } from "../useAllTemplatesButton";
 import { TemplateShellContext, TemplateTrailContext } from "./context";
@@ -170,10 +171,7 @@ export default function TemplateShell({
   /* The account is the top switcher's twin (AppSidebar's profile `actions`): its menu leads to the blocks where those pages land, as the bar's gear and bell do. */
   const profile = railProfile && {
     ...railProfile,
-    actions: railProfile.actions ?? [
-      { id: "settings", label: "Account settings", icon: "manage_accounts", href: "/docs/blocks/settings" },
-      { id: "sign-out", label: "Log out", icon: "logout", destructive: true, href: "/docs/blocks/sign-in" },
-    ],
+    actions: railProfile.actions ?? ACCOUNT_ACTIONS,
   };
 
   return (

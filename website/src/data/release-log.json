@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.51.0",
+      "date": "2026-12-12",
+      "title": "One app shell",
+      "body": [
+        "AppLayout now draws the app shell the way the Rift DS templates do, and the templates and the Rift demo are built on it, so an app on AppLayout looks like them. In inset an open side panel sits inside the raised surface, at its start, and the toolbar runs across the surface on the rail's brand line, a gutter in from each end. In flush the side panel sits on the page's surface. In floating the toolbar centres on the rail's logo row at either density. The page keeps a 40px gutter on each side and 60px under its end.",
+        "AppLayout takes `height`: `viewport` holds the shell to the window's height at every width, for a screen whose panes scroll themselves, and the content's last child grows into the room under the bar. A `ChatLauncher` docked beside AppLayout takes the shell's density and sits on the bar's line; docked on the left in inset it sits flat inside the surface. The side panel opens from its leading edge in step with the page, and the page follows a chat's widen grip frame for frame. Nothing is removed or renamed."
+      ]
+    },
+    {
       "version": "1.50.1",
       "date": "2026-12-12",
       "title": "A docked chat on a compact shell",

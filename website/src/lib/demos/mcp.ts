@@ -20,6 +20,7 @@ import type { LedgerViewChange } from "@/lib/order-ledger-view";
 import { MERCHANT_SHOWN_COLUMNS } from "@/data/merchant-sales";
 import { checkDemoCall, type DemoCallKind } from "./guardrails";
 import { demoManifest } from "./manifest";
+import { structured } from "@/lib/mcp-output";
 import { applyPlan, describeStore, previewAction, previewSequence, requestView, undoLatest, type SequenceTargets, type Targets } from "./rift";
 import { DemoStoreError, codePrefix, createStore, normaliseCode, readStore } from "./store";
 
@@ -28,9 +29,10 @@ const mcpRequest = new AsyncLocalStorage<Request>();
 /** Runs an MCP request with the request in reach of the demo tools. */
 export const withMcpRequest = (request: Request, run: () => Promise<Response>) => mcpRequest.run(request, run);
 
-type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
-const reply = (value: unknown): ToolResult => ({ content: [{ type: "text", text: JSON.stringify(value) }] });
-const refusal = (message: string): ToolResult => ({ content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true });
+type ToolResult = { content: { type: "text"; text: string }[]; structuredContent: Record<string, unknown>; isError?: boolean };
+/* JSON as text, and the same value as structured content, which each tool's output schema (lib/mcp-output.ts) describes. */
+const reply = (value: unknown): ToolResult => ({ content: [{ type: "text", text: JSON.stringify(value) }], structuredContent: structured(value) });
+const refusal = (message: string): ToolResult => ({ content: [{ type: "text", text: JSON.stringify({ error: message }) }], structuredContent: { error: message }, isError: true });
 
 const MAX_ROWS = 25;
 

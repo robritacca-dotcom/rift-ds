@@ -50,7 +50,8 @@ import { MCP_TOOLS } from "@/lib/mcp-tools";
 import { CHECK_CODE_MAX_CHARS, checkCode } from "@/lib/check-code";
 import { listComponents, lookupComponent, lookupTokens, searchSite } from "@/lib/site-tools";
 import { ROW_COUNT } from "@/data/order-ledger";
-import { ORDER_ACTION_IDS } from "@/lib/order-actions";
+import { ORDER_ACTIONS, ORDER_ACTION_IDS } from "@/lib/order-actions";
+import { MCP_OUTPUT, structured } from "@/lib/mcp-output";
 import { demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
 
 /** The bare host, for prose that names the site rather than links it. */
@@ -60,12 +61,22 @@ export const runtime = "nodejs";
 export const maxDuration = 30;
 
 /**
- * Every tool answers in one text block; JSON for data, markdown for prose.
+ * Every tool answers in one text block; JSON for data, markdown for prose. Each
+ * also returns the same value as structured content and declares its output
+ * schema (lib/mcp-output.ts, held to every answer by its test), and carries the
+ * spec's hints: read-only, idempotent, destructive (demo_apply, from the
+ * catalogue's risk) and, for all of them, a closed world.
  * JSON goes compact: the reader is an agent's parser, and indentation was a
  * third of every response's bytes (and of the context an agent spends).
  */
 const text = (value: string) => ({ content: [{ type: "text" as const, text: value }] });
-const json = (value: unknown) => text(JSON.stringify(value));
+/* JSON as text, and the same value as structured content, which a tool's output schema (lib/mcp-output.ts) describes. */
+const json = (value: unknown) => ({ ...text(JSON.stringify(value)), structuredContent: structured(value) });
+
+/* The docs tools read published data and change nothing; the demo tools act only inside the demo's own store. None reaches outside this site. */
+const DOCS_HINTS = { readOnlyHint: true, idempotentHint: true, openWorldHint: false } as const;
+/* demo_apply is as destructive as the most destructive action it can apply, from the catalogue's own risk. */
+const APPLY_DESTRUCTIVE = ORDER_ACTION_IDS.some((id) => ORDER_ACTIONS[id].risk === "destructive");
 
 // The tool implementations live in @/lib/site-tools, shared with the site
 // chat's Anthropic tools (/api/chat) so the two surfaces cannot drift. The
@@ -81,6 +92,7 @@ const handler = createMcpHandler(
     server.registerTool(
       "list_components",
       {
+        outputSchema: MCP_OUTPUT.list_components,
         title: "List components",
         description:
           `List the ${COMPONENT_COUNT} public components in rift-ds, ` +
@@ -97,6 +109,7 @@ const handler = createMcpHandler(
             .optional()
             .describe("full (the default) or compact: name, slug, category and description, with the URL patterns given once"),
         }),
+        annotations: DOCS_HINTS,
       },
       async ({ category, fields }) => json(listComponents(category, fields))
     );
@@ -104,6 +117,7 @@ const handler = createMcpHandler(
     server.registerTool(
       "get_component",
       {
+        outputSchema: MCP_OUTPUT.get_component,
         title: "Get a component's prop API",
         description:
           "The full contract for one component: import paths, whether it needs " +
@@ -123,6 +137,7 @@ const handler = createMcpHandler(
             .optional()
             .describe("One exported component of the module, e.g. ChatLauncher, to fetch alone with only the types it needs"),
         }),
+        annotations: DOCS_HINTS,
       },
       async ({ name, export: exportName }) => json(lookupComponent(name, exportName))
     );
@@ -130,6 +145,7 @@ const handler = createMcpHandler(
     server.registerTool(
       "list_tokens",
       {
+        outputSchema: MCP_OUTPUT.list_tokens,
         title: "List design tokens",
         description:
           `List the ${TOKEN_COUNT} semantic design tokens by category ` +
@@ -152,6 +168,7 @@ const handler = createMcpHandler(
             .optional()
             .describe("light (the default) or dark; needs a theme"),
         }),
+        annotations: DOCS_HINTS,
       },
       async ({ category, theme, mode }) => json(lookupTokens(category, theme, mode))
     );
@@ -159,6 +176,7 @@ const handler = createMcpHandler(
     server.registerTool(
       "search_site",
       {
+        outputSchema: MCP_OUTPUT.search_site,
         title: "Search the site",
         description:
           `Full-text search over the documentation published on ${SITE_HOST} for people ` +
@@ -169,23 +187,25 @@ const handler = createMcpHandler(
         inputSchema: z.object({
           query: z.string().min(2).max(200).describe("Words to look for"),
         }),
+        annotations: DOCS_HINTS,
       },
       async ({ query }) => {
         const results = searchSite(query);
         if (results.length === 0) {
-          return text(
+          const next =
             `Nothing matched ${JSON.stringify(query)}. The corpus covers the design ` +
-              `system, its docs and specs, and the site itself; ` +
-              `try different words, or browse ${SITE_URL}/llms.txt for the index.`
-          );
+            `system, its docs and specs, and the site itself; ` +
+            `try different words, or browse ${SITE_URL}/llms.txt for the index.`;
+          return { ...text(next), structuredContent: { query, results: [], next } };
         }
-        return text(results.join("\n\n---\n\n"));
+        return { ...text(results.join("\n\n---\n\n")), structuredContent: { query, results } };
       }
     );
 
     server.registerTool(
       "check_code",
       {
+        outputSchema: MCP_OUTPUT.check_code,
         title: "Check code against the rules",
         description:
           `Check CSS or TSX written with ${pkg.name} against the rules in the setup guide: ` +
@@ -205,6 +225,7 @@ const handler = createMcpHandler(
             .optional()
             .describe("The file's language; guessed from the code when left out"),
         }),
+        annotations: DOCS_HINTS,
       },
       async ({ code, language }) => json(checkCode(code, language))
     );
@@ -232,14 +253,16 @@ const handler = createMcpHandler(
     server.registerTool(
       "get_setup",
       {
+        outputSchema: MCP_OUTPUT.get_setup,
         title: "Get the setup guide",
         description:
           `The guide to building with ${pkg.name}: install, theme, app shell, setup ` +
           "by hand, the AI chat and the rules for writing UI with it. Read it before " +
           "writing any code with the library. The same text as /AGENTS.md.",
         inputSchema: z.object({}),
+        annotations: DOCS_HINTS,
       },
-      async () => text(setupGuide)
+      async () => ({ ...text(setupGuide), structuredContent: { markdown: setupGuide } })
     );
 
     /* ============================================
@@ -264,12 +287,13 @@ const handler = createMcpHandler(
     server.registerTool(
       "demo_list",
       {
+        outputSchema: MCP_OUTPUT.demo_list,
         title: "List the demos",
         description:
           "The live demos on this site that an agent can act on: each one's name, what it is and its pages. " +
           "A demo is a small app over fictional data that the person watches change as you work.",
         inputSchema: z.object({}),
-        annotations: { readOnlyHint: true },
+        annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
       },
       async () => demoList()
     );
@@ -277,6 +301,7 @@ const handler = createMcpHandler(
     server.registerTool(
       "demo_start",
       {
+        outputSchema: MCP_OUTPUT.demo_start,
         title: "Open or join a demo store",
         description:
           "Opens a store for a demo and returns its code and the page link to give the person, or joins the store " +
@@ -286,6 +311,7 @@ const handler = createMcpHandler(
           demo: z.string().max(40).optional().describe("The demo's id from demo_list; rift when omitted"),
           code: z.string().max(20).optional().describe("A store code the person gave you, to join their page instead of opening a new store"),
         }),
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       },
       async (input) => demoStart(input)
     );
@@ -293,12 +319,13 @@ const handler = createMcpHandler(
     server.registerTool(
       "demo_overview",
       {
+        outputSchema: MCP_OUTPUT.demo_overview,
         title: "Describe a demo store",
         description:
           "What a demo store holds and what the person's page shows now: its pages, the orders' columns, the actions you " +
           "can take with what each does, the orders the person has ticked and how their table is filtered, and the latest changes and who made them.",
         inputSchema: z.object({ store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel") }),
-        annotations: { readOnlyHint: true },
+        annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
       },
       async (input) => demoOverview(input)
     );
@@ -306,6 +333,7 @@ const handler = createMcpHandler(
     server.registerTool(
       "demo_query",
       {
+        outputSchema: MCP_OUTPUT.demo_query,
         title: "Query a demo's orders",
         description:
           "Reads the store's orders, with every change made so far: a count, sum, average, min or max or margin_rate of a column, " +
@@ -322,7 +350,7 @@ const handler = createMcpHandler(
           list_orders: z.boolean().optional().describe("Return the matching orders themselves instead of a figure"),
           sort_by: z.string().max(40).optional().describe("With list_orders, the column to sort by; placedOn by default"),
         }),
-        annotations: { readOnlyHint: true },
+        annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
       },
       async (input) => demoQuery(input as never)
     );
@@ -330,6 +358,7 @@ const handler = createMcpHandler(
     server.registerTool(
       "demo_show",
       {
+        outputSchema: MCP_OUTPUT.demo_show,
         title: "Change the page's table view",
         description:
           "Sets the filters, search, sort or grouping of the orders table on the person's open page, so they see what you are talking about. " +
@@ -342,7 +371,7 @@ const handler = createMcpHandler(
           grouping: z.array(z.string().max(40)).max(1).optional().describe("One column key to group by, or an empty list to ungroup"),
           agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page beside your change"),
         }),
-        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       },
       async (input) => demoShow(input as never)
     );
@@ -350,6 +379,7 @@ const handler = createMcpHandler(
     server.registerTool(
       "demo_preview",
       {
+        outputSchema: MCP_OUTPUT.demo_preview,
         title: "Preview a change to orders",
         description:
           "Works out what an action would do, and changes nothing: which orders it applies to, which it leaves alone and why, " +
@@ -378,7 +408,7 @@ const handler = createMcpHandler(
           search: z.string().max(200).optional().describe("Every order matching this text, with the filters"),
           selected: z.boolean().optional().describe("True for the orders the person has ticked on the page"),
         }),
-        annotations: { readOnlyHint: true },
+        annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
       },
       async (input) => demoPreview(input as never)
     );
@@ -386,6 +416,7 @@ const handler = createMcpHandler(
     server.registerTool(
       "demo_apply",
       {
+        outputSchema: MCP_OUTPUT.demo_apply,
         title: "Apply a previewed change",
         description:
           "Makes the change a demo_preview planned, by its plan_id, and only if those orders have not changed since. " +
@@ -395,7 +426,7 @@ const handler = createMcpHandler(
           plan_id: z.string().max(64).describe("The plan_id demo_preview returned"),
           agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page beside your change"),
         }),
-        annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+        annotations: { readOnlyHint: false, destructiveHint: APPLY_DESTRUCTIVE, idempotentHint: false, openWorldHint: false },
       },
       async (input) => demoApply(input)
     );
@@ -403,10 +434,11 @@ const handler = createMcpHandler(
     server.registerTool(
       "demo_undo",
       {
+        outputSchema: MCP_OUTPUT.demo_undo,
         title: "Undo the latest change",
         description: "Reverses the store's latest change that still stands, whoever made it (you, the person or the page's chat), and says what it put back.",
         inputSchema: z.object({ store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"), agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page beside your change") }),
-        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       },
       async (input) => demoUndo(input)
     );

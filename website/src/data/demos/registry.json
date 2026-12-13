@@ -69,6 +69,84 @@
           ]
         }
       ],
+      "controls": [
+        {
+          "id": "reset",
+          "label": "Reset demo",
+          "where": "the page head, on every page",
+          "does": "Asks to confirm first. Undoes every change to the orders, an agent's included, puts the table back how it opened, clears the selection, and starts Rift AI on a new conversation. A connected agent stays connected and sees the reset on its next read."
+        },
+        {
+          "id": "connect",
+          "label": "Connect an agent",
+          "where": "the page head, on every page",
+          "does": "Hands this page to your own agent, such as Claude, over MCP. It opens a demo store named by a code (RIFT- and six characters) that carries over the changes already made here. Once connected the button reads \"Connected:\" and the code, and its panel gives the prompt to paste into the agent (\"Open Rift demo store\" and the code), the code and the MCP address, each with a copy button, a step-by-step guide, and Disconnect. The store keeps only order ids and action names, never typed words, and goes a day after its last change."
+        },
+        {
+          "id": "agent-change",
+          "label": "An agent's change",
+          "where": "a notice at the bottom of the page",
+          "does": "Appears when a connected agent changes orders, naming the agent and what changed, with an Undo."
+        },
+        {
+          "id": "assistant",
+          "label": "Agent",
+          "where": "the top bar",
+          "does": "Opens Rift AI, the assistant built into the demo, in a panel beside the page."
+        },
+        {
+          "id": "search",
+          "label": "Search",
+          "where": "the top bar, or Cmd+K",
+          "does": "Finds orders by id, customer or product, the demo's pages and its actions. Picking an order shows it alone in the Orders table. Its last row asks Rift AI the query."
+        },
+        {
+          "id": "activity",
+          "label": "Activity",
+          "where": "the bell in the top bar",
+          "does": "Lists every change to the orders, newest first, with who made it (you from the selection bar, you on Rift AI's card, or an agent over MCP) and an Undo on each. A count shows the changes you haven't seen."
+        },
+        {
+          "id": "help",
+          "label": "How it works",
+          "where": "the question mark in the top bar",
+          "does": "Opens the How it works pages."
+        },
+        {
+          "id": "describe",
+          "label": "Describe",
+          "where": "above the Orders table",
+          "does": "Turns a sentence such as \"overdue orders over $50,000, largest first\" into the table's own filters, sort and grouping, which you can then change by hand."
+        },
+        {
+          "id": "selection-bar",
+          "label": "The selection bar",
+          "where": "the Orders table, once orders are ticked",
+          "does": "Fulfils, cancels or refunds the ticked orders directly, each with an Undo.",
+          "actions": [
+            "fulfil",
+            "cancel",
+            "refund"
+          ]
+        },
+        {
+          "id": "rift-ai-card",
+          "label": "Rift AI's proposal card",
+          "where": "in Rift AI's replies",
+          "does": "Shows what a change would do and what it leaves alone. Nothing changes until you press Confirm; Dismiss puts it away, and after Confirm the card offers Undo.",
+          "actions": [
+            "fulfil",
+            "cancel",
+            "refund"
+          ]
+        },
+        {
+          "id": "back",
+          "label": "Back to Rift",
+          "where": "the foot of the left rail",
+          "does": "Leaves the demo for the Rift design system's site."
+        }
+      ],
       "starters": [
         "Which orders have been Picking the longest? Mark the oldest five fulfilled.",
         "How much is overdue this month, and who owes the most?",

@@ -1,12 +1,19 @@
 /**
  * /demo/how-it-works: How it works' index, the guide group's overview and its
  * pages (RiftDemoGroup in components/demos/RiftDemo.tsx), on the same recipe as
- * every group's index.
+ * every group's index. Every control is listed from the demo registry's
+ * `controls`, the same rows Rift AI and demo_overview explain them from.
  */
 
 import type { Metadata } from "next";
+import { DescriptionList } from "rift-ds/components/DescriptionList/DescriptionList";
+import { Heading } from "rift-ds/components/Heading/Heading";
 import { Prose } from "rift-ds/components/Prose/Prose";
+import { Stack } from "rift-ds/components/Stack/Stack";
 import { RiftDemoGroup } from "@/components/demos/RiftDemo";
+import { demoById } from "@/data/demos";
+
+const demo = demoById("rift")!;
 
 export const metadata: Metadata = { title: "How it works" };
 
@@ -21,6 +28,16 @@ export default function HowItWorksPage() {
           Everything on it is drawn with Rift, the design system this site documents, and the assistant and the agent tools are Rift&apos;s too. The pages below cover connecting an agent, what happens behind the scenes, and the system it is built with.
         </p>
       </Prose>
+      <Stack as="section" gap="400" aria-labelledby="every-control">
+        <Heading level={2} tier="heading-3" id="every-control">
+          Every control
+        </Heading>
+        <DescriptionList
+          layout="inline"
+          termWidth="narrow"
+          items={demo.controls.map((control) => ({ term: control.label, details: `${control.where[0].toUpperCase()}${control.where.slice(1)}. ${control.does}` }))}
+        />
+      </Stack>
     </RiftDemoGroup>
   );
 }

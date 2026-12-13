@@ -207,6 +207,8 @@ export function sanitiseTableContext(value: unknown): string | null {
   return JSON.stringify({
     assistant: isAssistantName(view.assistant) ? view.assistant : MERCHANT_ASSISTANT_NAMES[0],
     page: typeof view.page === "string" && DEMO_PAGE_TITLES.has(view.page) ? view.page : null,
+    /* Whether the page sends a demo store's code, so the Rift demo's assistant can say if an agent is connected. Its shape only (lib/demos/store.ts owns it), since this module also runs in the browser. */
+    connected: typeof view.store === "string" && /^[A-Za-z]{2,12}-[A-Za-z0-9]{4,12}$/.test(view.store.trim()),
     search: shortText(view.search) ?? "",
     filters,
     sorts,

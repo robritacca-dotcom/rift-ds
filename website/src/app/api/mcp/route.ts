@@ -52,18 +52,6 @@ import { listComponents, lookupComponent, lookupTokens, searchSite } from "@/lib
 import { ROW_COUNT } from "@/data/order-ledger";
 import { ORDER_ACTION_IDS } from "@/lib/order-actions";
 import { demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
-import { actionCardAppHtml } from "@/lib/demos/action-card-app";
-
-/**
- * EXPERIMENT: demo_preview's MCP App. A host that speaks MCP Apps (Claude,
- * ChatGPT) loads this resource into a sandboxed iframe under the tool call and
- * draws the merchant chat's ActionCard there (website/mcp-apps/action-card/),
- * whose Confirm and Undo call demo_apply and demo_undo through the host. Hosts
- * without it ignore the metadata and read the JSON as before.
- */
-const ACTION_CARD_URI = "ui://rift-demo/action-card.html";
-const MCP_APP_MIME_TYPE = "text/html;profile=mcp-app";
-const ACTION_CARD_CSP = { resourceDomains: ["https://fonts.googleapis.com", "https://fonts.gstatic.com"] };
 
 /** The bare host, for prose that names the site rather than links it. */
 const SITE_HOST = new URL(SITE_URL).host;
@@ -366,9 +354,7 @@ const handler = createMcpHandler(
         description:
           "Works out what an action would do, and changes nothing: which orders it applies to, which it leaves alone and why, " +
           "and a readout of the change. Name the orders by order_ids, by filters and a search, or selected for the ones the person ticked. " +
-          "Show the person the result, then call demo_apply with its plan_id only once they agree. " +
-          "A host that draws MCP Apps shows the person the change as a card with Confirm and Dismiss, and Undo once confirmed: " +
-          "a press there is made already and reaches you as their message, so never apply or undo it again yourself.",
+          "Show the person the result, then call demo_apply with its plan_id only once they agree.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
           action: z.string().max(20).describe(`The action's id: ${ORDER_ACTION_IDS.join(", ")} (demo_overview describes each)`),
@@ -378,7 +364,6 @@ const handler = createMcpHandler(
           selected: z.boolean().optional().describe("True for the orders the person has ticked on the page"),
         }),
         annotations: { readOnlyHint: true },
-        _meta: { ui: { resourceUri: ACTION_CARD_URI }, "openai/outputTemplate": ACTION_CARD_URI },
       },
       async (input) => demoPreview(input as never)
     );
@@ -409,31 +394,6 @@ const handler = createMcpHandler(
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
       },
       async (input) => demoUndo(input)
-    );
-
-    server.registerResource(
-      "demo-action-card",
-      ACTION_CARD_URI,
-      {
-        title: "Rift demo: proposed change card",
-        description: "The view demo_preview's result is drawn in: the change, with Confirm, Dismiss and Undo.",
-        mimeType: MCP_APP_MIME_TYPE,
-        _meta: { ui: { csp: ACTION_CARD_CSP, prefersBorder: false } },
-      },
-      async (uri) => ({
-        contents: [
-          {
-            uri: uri.href,
-            mimeType: MCP_APP_MIME_TYPE,
-            text: actionCardAppHtml(),
-            _meta: {
-              ui: { csp: ACTION_CARD_CSP, prefersBorder: false },
-              "openai/widgetCSP": { resource_domains: ACTION_CARD_CSP.resourceDomains, connect_domains: [] },
-              "openai/widgetPrefersBorder": false,
-            },
-          },
-        ],
-      })
     );
 
     server.registerResource(

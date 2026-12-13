@@ -137,9 +137,6 @@ const nextConfig: NextConfig = {
   // exports point at TypeScript source — Next compiles it like first-party
   // code. This keeps the website on the exact import surface consumers get.
   transpilePackages: ['rift-ds'],
-  // demo_preview's MCP App view is a built HTML file the route reads from
-  // disk (src/lib/demos/action-card-app.ts), so it must ship with the route.
-  outputFileTracingIncludes: { "/api/mcp": ["./mcp-apps/built/**"] },
   turbopack: {
     root: worktreeRoot,
     // xeokit's bundle (the raceway chat lab's 3D viewer) carries Emscripten's

@@ -29,6 +29,24 @@ export interface DemoPage {
   kind?: "data" | "guide";
 }
 
+/**
+ * One control a person can press in the demo, written down once so its own
+ * assistant (api/merchant-chat), an agent (demo_overview in lib/demos/mcp.ts) and
+ * How it works all explain it from the same row. A new control is unfinished
+ * until it has a row.
+ */
+export interface DemoControl {
+  id: string;
+  /** Its label on screen, as a person would name it. */
+  label: string;
+  /** Where it sits, as a person would look for it. */
+  where: string;
+  /** What pressing it does, written for a person, plainly. */
+  does: string;
+  /** The catalogue actions it performs (lib/order-actions.ts), so the assistant and an agent can do the same. */
+  actions?: string[];
+}
+
 export interface Demo {
   /** Stable forever: it is in every store code's prefix and every link shared to a store. */
   id: string;
@@ -37,6 +55,8 @@ export interface Demo {
   codePrefix: string;
   pitch: string;
   pages: DemoPage[];
+  /** Every control a person can press, beyond the pages' own content. */
+  controls: DemoControl[];
   /** Prompts a person can copy into an agent once it is connected. */
   starters: string[];
   listed: boolean;
@@ -59,3 +79,6 @@ export const indexLabel = (group: DemoPage) => (group.kind === "guide" ? "Overvi
 export const allDemoPages = (demo: Demo): DemoPage[] => demo.pages.flatMap((page) => [page, ...(page.children ?? [])]);
 
 export const demoByPrefix = (prefix: string) => DEMOS.find((demo) => demo.codePrefix === prefix);
+
+/** A demo's controls as lines a model or a person reads: the label, where it is, what it does. */
+export const controlLines = (demo: Demo) => demo.controls.map((control) => `- ${control.label} (${control.where}): ${control.does}`);

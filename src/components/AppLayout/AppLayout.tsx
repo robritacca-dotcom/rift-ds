@@ -7,6 +7,7 @@ import { MOTION_SCROLL_SETTLE_MS } from '../../tokens/motion';
 import type { LinkComponent } from '../../behaviors/LinkProvider';
 import { AppShellSizeProvider, type AppShellSize } from '../../behaviors/AppShellSize';
 import { Link } from '../Link/Link';
+import { ProgressiveBlur } from '../ProgressiveBlur/ProgressiveBlur';
 import '../../behaviors/shell.css';
 import './AppLayout.css';
 
@@ -260,6 +261,17 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
     }, []);
 
     const hasToolbar = toolbar != null && toolbar !== false;
+    // Floating's bar is clear over a progressive blur, whose tint arrives
+    // once the page has scrolled (the page scrolls in floating).
+    const [pageScrolled, setPageScrolled] = useState(false);
+    const watchPageScroll = hasToolbar && layout === 'floating';
+    useEffect(() => {
+      if (!watchPageScroll) return;
+      const update = () => setPageScrolled(window.scrollY > 0);
+      update();
+      window.addEventListener('scroll', update, { passive: true });
+      return () => window.removeEventListener('scroll', update);
+    }, [watchPageScroll]);
     // Flush lifts the bar out of the content column into the app bar. A
     // phone draws that same element as the in-page bar (AppLayout.css), so
     // the markup never depends on the width: no first-paint jump, and the
@@ -269,7 +281,13 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
     // column, so it spans the surface as flush's band spans the page;
     // floating keeps it in the content column, at the content's width.
     const insetBar = hasToolbar && layout === 'inset';
-    const bar = <div className={`${baseClass}__toolbar`}>{toolbar}</div>;
+    const floatingBar = hasToolbar && layout === 'floating';
+    const bar = (
+      <div className={`${baseClass}__toolbar`}>
+        {floatingBar && <ProgressiveBlur className={`${baseClass}__toolbar-blur`} tinted={pageScrolled} />}
+        {toolbar}
+      </div>
+    );
 
     const content = (
       <div className={`${baseClass}__content`}>
@@ -343,8 +361,10 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
             // The surface clips to its rounded corners and the scroller
             // inside it scrolls, so the scrollbar never squares a corner.
             <div className={`${baseClass}__surface`}>
+              {/* The bar stands outside the scroller, so the scrollbar and the
+                  overscroll start under its line rather than beside it. */}
+              {insetBar ? bar : null}
               <div className={`${baseClass}__scroller`} onScroll={handleSurfaceScroll}>
-                {insetBar ? bar : null}
                 {content}
               </div>
             </div>

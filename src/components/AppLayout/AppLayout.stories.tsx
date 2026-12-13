@@ -218,6 +218,7 @@ const sampleToolbar = (
 const longContent = (
   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap-500)' }}>
     <h1 style={{ fontSize: 40, fontWeight: 700, color: 'var(--color-text-primary)' }}>Dashboard</h1>
+    <a href="#reports">All reports</a>
     {Array.from({ length: 16 }, (_, index) => (
       <p key={index} style={{ fontSize: 16, color: 'var(--color-text-tertiary)', maxWidth: 640 }}>
         Row {index + 1}. The toolbar stays pinned at the top of the content column while this scrolls under it.
@@ -226,16 +227,21 @@ const longContent = (
   </div>
 );
 
-/** `toolbar` seats a bar at the top of the page and pins it while the
-    surface scrolls. Inset, the default, runs it across the whole raised
-    surface, above the content column; floating keeps it in the column. */
+/** `toolbar` seats a bar at the top of the page, held while the content
+    scrolls. Inset, the default, runs it across the whole raised surface,
+    above the scroller, so the scrollbar starts under its line; floating
+    keeps it pinned in the column. */
 export const WithToolbar: Story = {
   args: { toolbar: sampleToolbar, children: longContent },
   play: async ({ canvasElement }) => {
     const bar = canvasElement.querySelector<HTMLElement>('.ds-app-layout__toolbar');
     await expect(bar).not.toBeNull();
-    await expect(bar!.parentElement).toHaveClass('ds-app-layout__scroller');
-    await expect(getComputedStyle(bar!).position).toBe('sticky');
+    // The bar stands in the surface, outside the scroller, which starts
+    // under its line.
+    await expect(bar!.parentElement).toHaveClass('ds-app-layout__surface');
+    const scroller = canvasElement.querySelector<HTMLElement>('.ds-app-layout__scroller')!;
+    await expect(scroller.contains(bar)).toBe(false);
+    await expect(scroller.getBoundingClientRect().top).toBeGreaterThanOrEqual(bar!.getBoundingClientRect().bottom - 1);
   },
 };
 

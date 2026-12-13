@@ -126,10 +126,43 @@
    density. Inset sets the bar inside the raised surface (INSET LAYOUT);
    flush draws no bar here above a phone's width: it is the app bar below. */
 .ds-app-layout--floating .ds-app-layout__toolbar {
-  padding-block-start: calc(
+  --ds-app-layout-float-bar-top: calc(
     var(--ds-sidebar-float-inset, 20px) + var(--border-025) + var(--ds-shell-bar-inset, var(--padding-500)) + 24px / 2 -
       var(--ds-app-layout-control) / 2
   );
+  padding-block-start: var(--ds-app-layout-float-bar-top);
+}
+
+/* The floating bar's blur (above a phone's width, where the rail floats):
+   the bar itself is clear, and a progressive blur behind it spans the
+   page from the rail's card to the screen's end, frosted at the top and
+   dissolving below the bar, so what scrolls under it softens rather than
+   being cut by a hard edge. The surface's tint arrives once the page
+   scrolls. Viewport-fixed, since a sticky box is not a containing block
+   for it; it sits inside the bar's stacking context, behind its controls. */
+.ds-app-layout__toolbar-blur.ds-progressive-blur {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  .ds-app-layout--floating .ds-app-layout__toolbar {
+    background-color: transparent;
+  }
+
+  .ds-app-layout__toolbar-blur.ds-progressive-blur {
+    --ds-progressive-blur-tint: var(--ds-shell-surface);
+    display: block;
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: calc(
+      var(--ds-app-layout-rail, 64px) + var(--ds-app-layout-panel, 0px) + var(--ds-sidebar-float-inset, 20px) * 2
+    );
+    inset-inline-end: 0;
+    height: calc(
+      var(--ds-app-layout-float-bar-top) + var(--ds-app-layout-control) + var(--padding-400) + var(--gap-1000)
+    );
+    z-index: -1;
+  }
 }
 
 /* A sticky box pins inside its scroller's padding, so inside the inset
@@ -301,6 +334,9 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
   flex: 1;
   min-width: 0;
   overflow-y: auto;
+  /* The bar pins inside this scroller, so its overscroll bounce would drag
+     the bar with the content: the surface holds still at either end. */
+  overscroll-behavior-y: none;
   padding: var(--padding-1000) var(--padding-1000) var(--padding-1500);
   /* The scrollbar stays invisible until the surface scrolls (data-scrolling
      is set by the scroll handler and cleared once it settles). */
@@ -366,7 +402,7 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
    brand row's line, a gutter in from each end of the surface (the side
    panel's, when open), whatever the page's own padding. The column's gap is
    not under it, so it keeps its own step to the page. */
-.ds-app-layout--inset-bar .ds-app-layout__scroller > .ds-app-layout__toolbar {
+.ds-app-layout--inset-bar .ds-app-layout__surface > .ds-app-layout__toolbar {
   margin-block-end: var(--gap-500);
 }
 
@@ -374,11 +410,31 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
    page's own phone padding, and the bar sits in the page after the drawer
    trigger (RESPONSIVE). */
 @media (min-width: 769px) {
-  .ds-app-layout--inset-bar .ds-app-layout__scroller > .ds-app-layout__toolbar {
+  /* The band across the surface's top, outside the scroller: the scroller
+     starts under its line, so the scrollbar and the overscroll keep to the
+     page and never run beside the bar. Its ends sit a gutter in from the
+     surface's (past the side panel, when open), following the panel on the
+     scroller's curve. */
+  .ds-app-layout--inset-bar .ds-app-layout__surface > .ds-app-layout__toolbar {
+    --ds-app-layout-inset-band: calc(var(--ds-app-layout-bar-foot) - var(--ds-shell-inset) - var(--border-025));
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: calc(var(--ds-shell-gutter) + var(--ds-app-layout-panel, 0px));
+    inset-inline-end: var(--ds-shell-gutter);
     box-sizing: border-box;
-    min-height: calc(var(--ds-app-layout-bar-foot) - var(--ds-shell-inset) - var(--border-025));
+    min-height: var(--ds-app-layout-inset-band);
     padding-block: 0;
-    margin-inline: calc(var(--ds-shell-gutter) - var(--padding-1000));
+    margin: 0;
+    transition: inset-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized);
+  }
+
+  .ds-app-layout--inset-bar .ds-app-layout__scroller {
+    margin-block-start: calc(var(--ds-app-layout-bar-foot) - var(--ds-shell-inset) - var(--border-025));
+    padding-block-start: var(--gap-500);
+  }
+
+  html[data-chat='docked-left'] .ds-app-layout--inset-bar .ds-app-layout__surface > .ds-app-layout__toolbar {
+    left: calc(var(--ds-shell-gutter) + var(--ds-app-layout-panel, 0px) + var(--ds-chat-width, 420px)); /* ds-allow(physical): the bar clears the reader's left dock */
   }
 }
 
@@ -416,10 +472,9 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
   /* Inset: the bar reaches back over the panel by the room the page gives
      it, on the same curve, so its start holds still as the panel comes and
      goes. */
-  .ds-app-layout--toolbar-over-panel.ds-app-layout--inset-bar .ds-app-layout__scroller > .ds-app-layout__toolbar {
-    margin-inline-start: calc(var(--ds-shell-gutter) - var(--padding-1000) - var(--ds-app-layout-panel, 0px));
+  .ds-app-layout--toolbar-over-panel.ds-app-layout--inset-bar .ds-app-layout__surface > .ds-app-layout__toolbar {
+    inset-inline-start: var(--ds-shell-gutter);
     z-index: var(--layer-nav-rail);
-    transition: margin-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized);
   }
 
   .ds-app-layout--toolbar-over-panel.ds-app-layout--inset-bar .ds-app-layout__surface::after {
@@ -626,9 +681,21 @@ html[data-chat='docked-left']:has(.ds-app-layout--inset-bar) .ds-chat-launcher__
     padding-inline-start: calc(var(--control-height-default) + var(--gap-300));
   }
 
-  /* The surface no longer scrolls here; the page does. */
+  /* The surface no longer scrolls here; the page does. The bar stands
+     before the scroller, so the surface stacks them, and the bar takes the
+     scroller's phone padding at its sides. */
   .ds-app-layout--inset .ds-app-layout__toolbar {
     inset-block-start: 0;
+  }
+
+  .ds-app-layout--inset-bar .ds-app-layout__surface {
+    flex-direction: column;
+  }
+
+  .ds-app-layout--inset-bar .ds-app-layout__surface > .ds-app-layout__toolbar {
+    margin: 0;
+    padding-inline-end: var(--padding-400);
+    padding-inline-start: calc(var(--padding-400) + var(--control-height-default) + var(--gap-300));
   }
 
   /* Flush on a phone: the rail is a drawer, so the app bar is drawn as the
@@ -778,6 +845,14 @@ html[data-chat='docked-left']:has(.ds-app-layout--inset-bar) .ds-chat-launcher__
 .ds-app-layout.ds-app-layout--height-viewport .ds-app-layout__content > :last-child {
   flex: 1;
   min-height: 0;
+}
+
+/* Flush and floating scroll the page itself under a pinned bar and rail,
+   so the browser's overscroll bounce at either end would drag that pinned
+   chrome with it. The page holds still instead, as inset's surface does
+   (the scroller, above). */
+:where(html:has(.ds-app-layout:is([data-ds-shell='flush'], [data-ds-shell='floating']))) {
+  overscroll-behavior-y: none;
 }
 
 } /* @layer rift.components */

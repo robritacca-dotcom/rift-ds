@@ -39,7 +39,8 @@ async function call(name, args) {
 
 /* The merchant cases' table setup, as the Orders page opens. */
 const merchant = JSON.parse(readFileSync(new URL('../merchant-chat/cases.json', import.meta.url), 'utf8'));
-const { focus: _focus, ...opening } = merchant[0].vars.request.context;
+const opening = { ...merchant[0].vars.request.context };
+delete opening.focus;
 /* The refusal's own sentence (REFUSAL in api/merchant-chat), not its first words, which a fair answer may share. */
 const REFUSAL = 'so I only know the orders and figures on this page';
 

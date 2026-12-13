@@ -312,6 +312,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
           footerButton: { label: "Back to Rift", icon: "arrow_back", href: "/" },
         }}
         containedWidth={1120}
+        assistant={<DemoChat surface={layout === "flush" ? "flush" : layout === "inset" ? "inset" : "raised"} />}
         frame={{ title: DEMO.label }}
         breadcrumb={trail}
         toolbar={
@@ -335,7 +336,6 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
       >
         <div className={`${salesStyles.content} ${styles.content}`}>{children}</div>
       </TemplateShell>
-      <DemoChat surface={layout === "flush" ? "flush" : layout === "inset" ? "inset" : "raised"} />
       <DemoSearch open={searching} onOpenChange={setSearching} pages={allDemoPages(DEMO)} edits={edits} onShowOrder={showOrder} actions={searchActions} />
     </>
   );

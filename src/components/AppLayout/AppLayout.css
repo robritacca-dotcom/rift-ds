@@ -409,6 +409,21 @@ html[data-chat^='docked']:has(.ds-app-layout--floating) .ds-chat-launcher__panel
   backdrop-filter: none;
 }
 
+/* The raised dock beside the floating shell puts its header row on the
+   brand row's line, as the rail card does: the card is held off the top by
+   the same gap, so the row is the band's (the band inset either side of
+   the 24px brand row, a step less at the compact size) from the card's
+   top, with no padding of the widget's above it. */
+html[data-chat^='docked']:has(.ds-app-layout--floating) .ds-chat-launcher__panel:not(.ds-chat-launcher__panel--inset, .ds-chat-launcher__panel--flush) .ds-chat-widget {
+  padding-block-start: 0;
+}
+
+html[data-chat^='docked']:has(.ds-app-layout--floating) .ds-chat-launcher__panel:not(.ds-chat-launcher__panel--inset, .ds-chat-launcher__panel--flush) .ds-chat-header {
+  min-height: var(--ds-shell-bar-row);
+  padding-block: 0;
+  box-sizing: border-box;
+}
+
 /* The navigation's final extent, for a docked chat (AppLayout.tsx reads its
    width): the rail and, while it shows, the side panel, from the same width
    variables they take, so it changes the instant a class does, with no
@@ -435,15 +450,16 @@ html[data-chat^='docked']:has(.ds-app-layout--floating) .ds-chat-launcher__panel
 
 /* An inset dock beside inset's bar puts its header row on the bar's row,
    with the same hairline at its foot, as a flush dock does beside the
-   band: the row is the bar's height inside the raised surface (its padding
-   either side of the control), so the chat's title and the bar's controls
-   share one line and the line runs on across the chat. */
+   band: the card is held off the top by the shell's gap, as the surface
+   is, so its row is the band's less the card's edge, and the chat's title
+   and the bar's controls share one line and the line runs on across the
+   chat. The band is the recipe's, compact when the shell is. */
 html:has(.ds-app-layout--inset-bar) .ds-chat-launcher__panel--inset .ds-chat-widget {
   padding-block-start: 0;
 }
 
 html:has(.ds-app-layout--inset-bar) .ds-chat-launcher__panel--inset .ds-chat-header {
-  min-height: calc(var(--padding-400) * 2 + var(--control-height-default));
+  min-height: calc(var(--ds-shell-bar-row) - var(--border-025));
   padding-block: 0;
   box-sizing: border-box;
   background-image: linear-gradient(
@@ -453,10 +469,6 @@ html:has(.ds-app-layout--inset-bar) .ds-chat-launcher__panel--inset .ds-chat-hea
   background-size: var(--ds-shell-bar-line-size);
   background-position: 0 100%;
   background-repeat: no-repeat;
-}
-
-html:has(.ds-app-layout--inset-bar.ds-app-layout--compact) .ds-chat-launcher__panel--inset .ds-chat-header {
-  min-height: calc(var(--padding-400) * 2 + var(--control-height-compact));
 }
 
 /* ============================================
@@ -631,6 +643,17 @@ html:has(.ds-app-layout--inset-bar.ds-app-layout--compact) .ds-chat-launcher__pa
   .ds-app-layout--inset .ds-app-layout__scroller {
     padding-inline-start: calc(var(--padding-1000) + var(--ds-app-layout-panel, 0px));
     transition: padding-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized);
+  }
+
+  /* A chat docked on the left sits between the rail and the surface, and
+     the panel, part of the surface now, moves over with it: the navigation
+     a docked chat docks past is the rail alone (the nav-end probe). */
+  .ds-app-layout--inset .ds-app-layout__nav-end {
+    inline-size: var(--ds-app-layout-rail, 64px);
+  }
+
+  html[data-chat='docked-left'] .ds-app-layout--inset .ds-app-sidebar__panel {
+    left: calc(var(--ds-app-layout-rail, 64px) + var(--ds-shell-chat-room)); /* ds-allow(physical): the panel moves over by the room the reader's left dock takes */
   }
 
   .ds-app-layout--inset .ds-app-sidebar__panel {

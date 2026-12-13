@@ -33,6 +33,7 @@
 import React from "react";
 import Link from "next/link";
 import { AppLayout } from "rift-ds/components/AppLayout/AppLayout";
+import { AppShellSizeProvider } from "rift-ds/behaviors/AppShellSize";
 import type { AppSidebarProps } from "rift-ds/components/AppSidebar/AppSidebar";
 import { EntitySwitcher, type EntitySwitcherProps } from "rift-ds/components/EntitySwitcher/EntitySwitcher";
 import type { BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
@@ -217,9 +218,12 @@ export default function TemplateShell({
               /* The layout is the page: the site's body leaves a docked chat's room to the shell (globals.css). */
               data-page-shell=""
               data-template-width={width}
+              /* The screen's contained width, which the Layout panel prints, and
+                 Narrow as a cap over it rather than a second contained width. */
               style={
                 {
-                  "--ds-shell-contained-width": `${width === "narrow" ? TEMPLATE_NARROW_WIDTH_PX : containedWidth}px`,
+                  "--ds-shell-contained-width": `${containedWidth}px`,
+                  ...(width === "narrow" ? { "--ds-shell-content-max": `${TEMPLATE_NARROW_WIDTH_PX}px` } : {}),
                 } as React.CSSProperties
               }
               sidebarProps={{
@@ -233,7 +237,8 @@ export default function TemplateShell({
             >
               {content}
             </AppLayout>
-            {assistant}
+            {/* The assistant docks beside the shell, not inside it, so it is handed the shell's density here. */}
+            <AppShellSizeProvider size={density}>{assistant}</AppShellSizeProvider>
           </>
         )}
       </TemplateTrailContext.Provider>

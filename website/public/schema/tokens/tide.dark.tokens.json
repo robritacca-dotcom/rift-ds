@@ -3475,6 +3475,39 @@
       },
       "$description": "The deeper shadow of a modal surface: dialogs, drawers and viewers."
     },
+    "shell": {
+      "$type": "shadow",
+      "$value": {
+        "color": {
+          "colorSpace": "srgb",
+          "components": [
+            0,
+            0,
+            0
+          ],
+          "alpha": 0.4,
+          "hex": "#000000"
+        },
+        "offsetX": {
+          "value": 0,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 1,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 6,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 0,
+          "unit": "px"
+        },
+        "inset": false
+      },
+      "$description": "The quiet lift of an app shell's raised edge: the floating rail, the inset surface and a chat docked beside them. Smaller and fainter than a floating surface's, since the shell is the page, not something over it."
+    },
     "table-pinned": {
       "$type": "shadow",
       "$value": {

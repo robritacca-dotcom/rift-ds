@@ -191,6 +191,7 @@
     --primitive-yellow-11: #2A230F;
     --shadow-floating: none;
     --shadow-modal: none;
+    --shadow-shell: none;
   }
 
   html[data-brand="mono"][data-theme="dark"], html[data-brand="smoke"][data-theme="dark"] {
@@ -272,5 +273,6 @@
     --color-trend-up: var(--primitive-green-07);
     --shadow-floating: none;
     --shadow-modal: none;
+    --shadow-shell: none;
   }
 }

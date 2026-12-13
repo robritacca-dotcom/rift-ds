@@ -27,7 +27,7 @@ const shadowTokens: ShadowToken[] = [
     tileClass: "elevationTileFloating",
     light: "0 4px 16px rgba(0, 0, 0, 0.12)",
     dark: "0 4px 16px rgba(0, 0, 0, 0.55)",
-    usedBy: "Popover, Dropdown and DropdownMenu, Combobox, ContextMenu, ColorPicker, chart tooltips, Toast, chat surfaces, the floating App sidebar, the floating Drawer, the command palette",
+    usedBy: "Popover, Dropdown and DropdownMenu, Combobox, ContextMenu, ColorPicker, chart tooltips, Toast, chat surfaces, the floating Drawer, the command palette",
   },
   {
     label: "Modal",
@@ -36,6 +36,14 @@ const shadowTokens: ShadowToken[] = [
     light: "0 8px 32px rgba(0, 0, 0, 0.2)",
     dark: "0 8px 32px rgba(0, 0, 0, 0.6)",
     usedBy: "Dialog and AlertDialog panels, the flush Drawer, paired with the --color-scrim backdrop",
+  },
+  {
+    label: "Shell",
+    token: "--shadow-shell",
+    tileClass: "elevationTileShell",
+    light: "0 1px 6px rgba(0, 0, 0, 0.06)",
+    dark: "0 1px 6px rgba(0, 0, 0, 0.4)",
+    usedBy: "The app shell's raised edge: the floating App sidebar, the inset surface and a chat docked beside them",
   },
   {
     label: "Pinned column",
@@ -108,9 +116,10 @@ export default function ElevationPage() {
         <p className={styles.introBody}>
           Standard containers never carry a shadow. Depth comes from stepping through the
           container colour ramp, which keeps surfaces flat, crisp, and legible against the
-          page floor. Only surfaces that genuinely float above the page (anchored overlays,
-          modals, and the floating App sidebar) earn a shadow, along with a pinned table
-          column that content scrolls under, and the elevation tokens below are the only
+          page floor. Only surfaces that genuinely float above the page (anchored overlays and
+          modals) earn a shadow, an app shell&apos;s raised edge (the floating rail, the inset
+          surface, a docked chat) wears a quieter one, and a pinned table column that content
+          scrolls under has its own, and the elevation tokens below are the only
           ones that exist for it. Never write a literal <code>box-shadow</code> value in component CSS. There are two exceptions: the iOS glass on the mobile navigation components, which restates the platform’s own shadow so the mock reads as the real system chrome, and the hover lift described at the foot of this page.
         </p>
       </div>

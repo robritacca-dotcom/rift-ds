@@ -245,6 +245,7 @@
     --primitive-yellow-11: #35280E;
     --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.08);
     --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.14);
+    --shadow-shell: 0 2px 10px rgba(0, 0, 0, 0.05);
   }
 
   html[data-brand="coral"][data-theme="dark"], html[data-brand="getaway"][data-theme="dark"] {
@@ -256,6 +257,7 @@
     --color-input-border-hover: var(--primitive-red-08);
     --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
     --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);
+    --shadow-shell: 0 2px 10px rgba(0, 0, 0, 0.35);
   }
 
   html[data-brand="coral"] [data-theme="dark"], html[data-brand="getaway"] [data-theme="dark"] {
@@ -292,5 +294,6 @@
     --color-input-border-selected: var(--primitive-red-07);
     --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
     --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);
+    --shadow-shell: 0 2px 10px rgba(0, 0, 0, 0.35);
   }
 }

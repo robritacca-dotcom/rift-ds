@@ -123,6 +123,7 @@
   /* Elevation — stronger opacity so shadows read against the #050505 floor */
   --shadow-floating: 0 4px 16px rgba(0, 0, 0, 0.55);
   --shadow-modal: 0 8px 32px rgba(0, 0, 0, 0.6);
+  --shadow-shell: 0 1px 6px rgba(0, 0, 0, 0.4);
   /* The pinned column's scroll cue is a light falloff here: a black one
      cannot show on the near-black surfaces it falls across. */
   --shadow-table-pinned: 0 0 14px rgba(255, 255, 255, 0.12);

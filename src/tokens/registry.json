@@ -313,6 +313,7 @@
     "shadow": [
       "--shadow-floating",
       "--shadow-modal",
+      "--shadow-shell",
       "--shadow-table-pinned"
     ],
     "icons": [

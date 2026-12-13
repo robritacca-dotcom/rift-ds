@@ -198,6 +198,8 @@
   --shadow-floating: 0 4px 16px rgba(0, 0, 0, 0.12);
   /** The deeper shadow of a modal surface: dialogs, drawers and viewers. */
   --shadow-modal: 0 8px 32px rgba(0, 0, 0, 0.2);
+  /** The quiet lift of an app shell's raised edge: the floating rail, the inset surface and a chat docked beside them. Smaller and fainter than a floating surface's, since the shell is the page, not something over it. */
+  --shadow-shell: 0 1px 6px rgba(0, 0, 0, 0.06);
   /* The edge of a pinned table column while content scrolls under it: a
      soft, symmetric falloff drawn on a thin strip at the column's edge,
      which clips it to the scrolling side. */

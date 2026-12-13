@@ -890,6 +890,7 @@ export const Elevation: Story = {
       <TokenSection title="Shadows">
         <ShadowToken name="Floating" value="--shadow-floating" />
         <ShadowToken name="Modal" value="--shadow-modal" />
+        <ShadowToken name="Shell" value="--shadow-shell" />
         <ShadowToken name="Pinned column" value="--shadow-table-pinned" />
       </TokenSection>
 

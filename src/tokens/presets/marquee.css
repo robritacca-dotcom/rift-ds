@@ -171,6 +171,7 @@
     --primitive-yellow-11: #2B2A0E;
     --shadow-floating: none;
     --shadow-modal: none;
+    --shadow-shell: none;
   }
 
   html[data-brand="marquee"][data-theme="dark"] {
@@ -228,5 +229,6 @@
     --color-text-display: var(--primitive-yellow-07);
     --shadow-floating: none;
     --shadow-modal: none;
+    --shadow-shell: none;
   }
 }

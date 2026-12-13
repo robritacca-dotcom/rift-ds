@@ -340,6 +340,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 4px 16px rgba(0, 0, 0, 0.12)",
         "--shadow-modal": "0 8px 32px rgba(0, 0, 0, 0.2)",
+        "--shadow-shell": "0 1px 6px rgba(0, 0, 0, 0.06)",
         "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
@@ -677,6 +678,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 4px 16px rgba(0, 0, 0, 0.55)",
         "--shadow-modal": "0 8px 32px rgba(0, 0, 0, 0.6)",
+        "--shadow-shell": "0 1px 6px rgba(0, 0, 0, 0.4)",
         "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
@@ -1045,6 +1047,7 @@
         "--radius-pill": "5px",
         "--shadow-floating": "none",
         "--shadow-modal": "none",
+        "--shadow-shell": "none",
         "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
@@ -1382,6 +1385,7 @@
         "--radius-pill": "5px",
         "--shadow-floating": "none",
         "--shadow-modal": "none",
+        "--shadow-shell": "none",
         "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
@@ -1750,6 +1754,7 @@
         "--radius-pill": "12px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.08)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.14)",
+        "--shadow-shell": "0 2px 10px rgba(0, 0, 0, 0.05)",
         "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
@@ -2087,6 +2092,7 @@
         "--radius-pill": "12px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.45)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.5)",
+        "--shadow-shell": "0 2px 10px rgba(0, 0, 0, 0.35)",
         "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
@@ -2455,6 +2461,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 4px 16px rgba(0, 0, 0, 0.12)",
         "--shadow-modal": "0 8px 32px rgba(0, 0, 0, 0.2)",
+        "--shadow-shell": "0 1px 6px rgba(0, 0, 0, 0.06)",
         "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
@@ -2792,6 +2799,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 4px 16px rgba(0, 0, 0, 0.55)",
         "--shadow-modal": "0 8px 32px rgba(0, 0, 0, 0.6)",
+        "--shadow-shell": "0 1px 6px rgba(0, 0, 0, 0.4)",
         "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
@@ -3160,6 +3168,7 @@
         "--radius-pill": "4px",
         "--shadow-floating": "none",
         "--shadow-modal": "none",
+        "--shadow-shell": "none",
         "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
@@ -3497,6 +3506,7 @@
         "--radius-pill": "4px",
         "--shadow-floating": "none",
         "--shadow-modal": "none",
+        "--shadow-shell": "none",
         "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
@@ -3865,6 +3875,7 @@
         "--radius-pill": "4px",
         "--shadow-floating": "0 4px 16px rgba(0, 0, 0, 0.12)",
         "--shadow-modal": "0 8px 32px rgba(0, 0, 0, 0.2)",
+        "--shadow-shell": "0 1px 6px rgba(0, 0, 0, 0.06)",
         "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
@@ -4202,6 +4213,7 @@
         "--radius-pill": "4px",
         "--shadow-floating": "0 4px 16px rgba(0, 0, 0, 0.55)",
         "--shadow-modal": "0 8px 32px rgba(0, 0, 0, 0.6)",
+        "--shadow-shell": "0 1px 6px rgba(0, 0, 0, 0.4)",
         "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
@@ -4564,6 +4576,7 @@
         "--radius-pill": "2px",
         "--shadow-floating": "none",
         "--shadow-modal": "none",
+        "--shadow-shell": "none",
         "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
@@ -4901,6 +4914,7 @@
         "--radius-pill": "2px",
         "--shadow-floating": "none",
         "--shadow-modal": "none",
+        "--shadow-shell": "none",
         "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
@@ -5263,6 +5277,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.08)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.14)",
+        "--shadow-shell": "0 2px 10px rgba(0, 0, 0, 0.05)",
         "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
@@ -5600,6 +5615,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.45)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.5)",
+        "--shadow-shell": "0 2px 10px rgba(0, 0, 0, 0.35)",
         "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
@@ -5968,6 +5984,7 @@
         "--radius-pill": "6px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.08)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.14)",
+        "--shadow-shell": "0 2px 10px rgba(0, 0, 0, 0.05)",
         "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
@@ -6305,6 +6322,7 @@
         "--radius-pill": "6px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.45)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.5)",
+        "--shadow-shell": "0 2px 10px rgba(0, 0, 0, 0.35)",
         "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
@@ -6673,6 +6691,7 @@
         "--radius-pill": "0px",
         "--shadow-floating": "none",
         "--shadow-modal": "none",
+        "--shadow-shell": "none",
         "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
@@ -7010,6 +7029,7 @@
         "--radius-pill": "0px",
         "--shadow-floating": "none",
         "--shadow-modal": "none",
+        "--shadow-shell": "none",
         "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
@@ -7372,6 +7392,7 @@
         "--radius-pill": "7px",
         "--shadow-floating": "0 4px 16px rgba(0, 0, 0, 0.12)",
         "--shadow-modal": "0 8px 32px rgba(0, 0, 0, 0.2)",
+        "--shadow-shell": "0 1px 6px rgba(0, 0, 0, 0.06)",
         "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
@@ -7709,6 +7730,7 @@
         "--radius-pill": "7px",
         "--shadow-floating": "0 4px 16px rgba(0, 0, 0, 0.55)",
         "--shadow-modal": "0 8px 32px rgba(0, 0, 0, 0.6)",
+        "--shadow-shell": "0 1px 6px rgba(0, 0, 0, 0.4)",
         "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
@@ -8077,6 +8099,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.08)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.14)",
+        "--shadow-shell": "0 2px 10px rgba(0, 0, 0, 0.05)",
         "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
@@ -8414,6 +8437,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.45)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.5)",
+        "--shadow-shell": "0 2px 10px rgba(0, 0, 0, 0.35)",
         "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {
@@ -8782,6 +8806,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.08)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.14)",
+        "--shadow-shell": "0 2px 10px rgba(0, 0, 0, 0.05)",
         "--shadow-table-pinned": "0 0 12px rgba(0, 0, 0, 0.16)"
       },
       "dark": {
@@ -9119,6 +9144,7 @@
         "--radius-pill": "999px",
         "--shadow-floating": "0 6px 24px rgba(0, 0, 0, 0.45)",
         "--shadow-modal": "0 12px 48px rgba(0, 0, 0, 0.5)",
+        "--shadow-shell": "0 2px 10px rgba(0, 0, 0, 0.35)",
         "--shadow-table-pinned": "0 0 14px rgba(255, 255, 255, 0.12)"
       },
       "media": {

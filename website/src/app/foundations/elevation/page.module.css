@@ -109,6 +109,10 @@
   box-shadow: var(--shadow-modal);
 }
 
+.elevationTileShell {
+  box-shadow: var(--shadow-shell);
+}
+
 .elevationTilePinned {
   box-shadow: var(--shadow-table-pinned);
 }

@@ -1381,19 +1381,19 @@ export type ElevationVariant = "default" | "flat" | "soft";
    variant touches it: every theme keeps the shipped one, flat included. */
 const ELEVATION_VARIANTS: Record<
   ElevationVariant,
-  Record<"light" | "dark", { floating: string; modal: string }>
+  Record<"light" | "dark", { floating: string; modal: string; shell: string }>
 > = {
   default: {
-    light: { floating: "0 4px 16px rgba(0, 0, 0, 0.12)", modal: "0 8px 32px rgba(0, 0, 0, 0.2)" },
-    dark: { floating: "0 4px 16px rgba(0, 0, 0, 0.55)", modal: "0 8px 32px rgba(0, 0, 0, 0.6)" },
+    light: { floating: "0 4px 16px rgba(0, 0, 0, 0.12)", modal: "0 8px 32px rgba(0, 0, 0, 0.2)", shell: "0 1px 6px rgba(0, 0, 0, 0.06)" },
+    dark: { floating: "0 4px 16px rgba(0, 0, 0, 0.55)", modal: "0 8px 32px rgba(0, 0, 0, 0.6)", shell: "0 1px 6px rgba(0, 0, 0, 0.4)" },
   },
   flat: {
-    light: { floating: "none", modal: "none" },
-    dark: { floating: "none", modal: "none" },
+    light: { floating: "none", modal: "none", shell: "none" },
+    dark: { floating: "none", modal: "none", shell: "none" },
   },
   soft: {
-    light: { floating: "0 6px 24px rgba(0, 0, 0, 0.08)", modal: "0 12px 48px rgba(0, 0, 0, 0.14)" },
-    dark: { floating: "0 6px 24px rgba(0, 0, 0, 0.45)", modal: "0 12px 48px rgba(0, 0, 0, 0.5)" },
+    light: { floating: "0 6px 24px rgba(0, 0, 0, 0.08)", modal: "0 12px 48px rgba(0, 0, 0, 0.14)", shell: "0 2px 10px rgba(0, 0, 0, 0.05)" },
+    dark: { floating: "0 6px 24px rgba(0, 0, 0, 0.45)", modal: "0 12px 48px rgba(0, 0, 0, 0.5)", shell: "0 2px 10px rgba(0, 0, 0, 0.35)" },
   },
 };
 
@@ -1459,6 +1459,7 @@ export function elevationOverrides(
   return {
     "--shadow-floating": pair.floating,
     "--shadow-modal": pair.modal,
+    "--shadow-shell": pair.shell,
   };
 }
 

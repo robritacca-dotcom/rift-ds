@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.52.0",
+      "date": "2026-12-13",
+      "title": "Accent tiles, and a shell that holds its place",
+      "body": [
+        "Icon takes `accent`, one of the six core accent roles: with `tile`, the accent fills the tile softly and the glyph wears it in full, so every theme recolours both. AppSidebarItem takes the same `accent` and draws its icon as that tile in the row's seat, the label on the plain rows' edge, on the collapsed rail, in the phone drawer and right to left. Scheduler takes `size`, held by its toolbar at every width it folds to.",
+        "AppLayout takes `toolbarOverPanel`, so a leading trail holds one place across pages. An AppSidebar item's `subNav: \"menu\"` opens its children as a dropdown, a profile with actions becomes an EntitySwitcher account card, DropdownMenu opens beside its trigger with `position: \"end\"`, and AppToolbar takes `searchPlacement: \"end\"`. A new token, `--shadow-shell`, lifts a raised shell edge. Pinned chrome holds still on a fast scroll. Nothing is removed or renamed."
+      ]
+    },
+    {
       "version": "1.51.0",
       "date": "2026-12-12",
       "title": "One app shell",

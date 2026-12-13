@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ledgerRows } from "@/data/order-ledger";
-import { ORDER_ACTION_IDS, ORDER_ACTIONS, type OrderActionId } from "@/lib/order-actions";
+import { ORDER_ACTION_IDS, ORDER_ACTIONS, planOrderSequence, type OrderActionId } from "@/lib/order-actions";
 import { demoApply, demoPreview, demoQuery, demoStart, demoUndo } from "./mcp";
 import { pageChange, pageReport, storeEdits } from "./rift";
 import { readStore } from "./store";
@@ -61,6 +61,51 @@ describe("demo round trip", () => {
       expect(storeEdits(await readStore(store)).edits).toEqual({});
     });
   }
+
+  /* Every ordered pair of actions as a sequence over the same orders: the second step acts on the orders as the first leaves them. */
+  for (const first of ORDER_ACTION_IDS) {
+    for (const second of ORDER_ACTION_IDS.filter((action) => action !== first)) {
+      it(`${first} then ${second}: a sequence previews as one, applies whole, and undoes together`, async () => {
+        const store = await openStore();
+        const ids = targets(first);
+        const steps = [{ action: first, order_ids: ids }, { action: second, order_ids: ids }];
+        const expected = planOrderSequence(
+          steps.map((step) => ({ action: step.action, ids: step.order_ids })),
+          ids.map((id) => ({ id, values: ledgerRows().find((row) => row.id === id)!.values })),
+        );
+
+        const preview = read(await demoPreview({ store, steps } as never));
+        expect(preview.error).toBe(false);
+        expect(preview.body.steps.map((step: { applies_to: number }) => step.applies_to)).toEqual(expected.map((plan) => plan.ids.length));
+        expect(storeEdits(await readStore(store)).edits).toEqual({});
+        if (!preview.body.plan_id) return;
+
+        const applied = read(await demoApply({ store, plan_id: preview.body.plan_id, agent_name: "Test agent" }));
+        expect(applied.error).toBe(false);
+        const log = storeEdits(await readStore(store)).log;
+        expect(log.map((entry) => entry.action)).toEqual(expected.filter((plan) => plan.ids.length).map((plan) => plan.action));
+
+        const undone = read(await demoUndo({ store }));
+        expect(undone.error).toBe(false);
+        expect(storeEdits(await readStore(store)).edits).toEqual({});
+      });
+    }
+  }
+
+  it("refuses a sequence whose orders changed after the preview, and applies none of it", async () => {
+    const store = await openStore();
+    /* Paid and not yet shipped, so both steps apply, and fulfilling one on the page changes what the second would do. */
+    const ids = ledgerRows()
+      .filter((row) => ORDER_ACTIONS.refund.skip(row.values) === null && ORDER_ACTIONS.cancel.skip(row.values) === null)
+      .slice(0, 3)
+      .map((row) => row.id);
+    const preview = read(await demoPreview({ store, steps: [{ action: "refund", order_ids: ids }, { action: "cancel", order_ids: ids }] } as never));
+    await pageChange(store, { id: "page-change-0002", action: "fulfil", ids: [ids[0]], source: "bar" });
+    const applied = read(await demoApply({ store, plan_id: preview.body.plan_id }));
+    expect(applied.error).toBe(true);
+    expect(applied.body.error).toMatch(/changed since the preview/);
+    expect(storeEdits(await readStore(store)).log.filter((entry) => entry.source === "mcp")).toEqual([]);
+  });
 
   it("refuses a plan whose orders changed after the preview", async () => {
     const store = await openStore();

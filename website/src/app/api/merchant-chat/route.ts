@@ -36,7 +36,7 @@ import { LEDGER_COLUMNS_TEXT, LEDGER_TOOLS, VIEW_SCHEMA, columnValues, describeQ
 import type { LedgerViewChange } from "@/lib/order-ledger-view";
 import { randomUUID } from "node:crypto";
 import { currentOrder, focusLine, isRealOrder, nextStepsLine, sanitiseTableContext } from "@/lib/merchant-chat-context";
-import { ORDER_ACTIONS, ORDER_ACTION_IDS, planAction, sanitiseEdits, skippedText, type OrderActionId } from "@/lib/order-actions";
+import { ORDER_ACTIONS, ORDER_ACTION_IDS, planAction, planOrderSequence, sanitiseEdits, skippedText, type OrderActionId } from "@/lib/order-actions";
 import { guardrails } from "../chat/guardrails";
 import { normaliseCode, readStore } from "@/lib/demos/store";
 import { allDemoPages, demoById } from "@/data/demos";
@@ -148,6 +148,7 @@ The reader's focus:
 - "Show only these" means set_table with the filter orderId isAnyOf the focused ids, added to the existing filters.
 
 Changing orders:
+- When asked for two or more different changes in order ("refund the paid ones, then cancel the rest") and you have propose_order_sequence, call it once with every step, never propose_order_action more than once: the reader confirms the whole sequence on one card, each step acting on the orders as the ones before it leave them. Use find_orders or query_data first when a step's orders depend on the data.
 - Call propose_order_action when asked to fulfil, ship, cancel or refund orders. "These", "them" and "all" with ticked orders mean target focus; "every order the table shows" means target table; named orders mean target orders with their ids. Call it at most once per reply.
 - It answers with what would change and what it leaves alone and why. Say that in one or two sentences and that it waits for the reader to confirm on the card. Never call it again to confirm.
 - A change is made only when the context says this message was confirmed on its card. Then the page has applied it, shows its readout above your reply, and turned the table to those orders: reply in one or two sentences that it is done and offer the obvious next step. Never repeat the readout's figures, never call propose_order_action or set_table for it.
@@ -391,6 +392,64 @@ const GET_COMPONENT: ChatTool = {
   tracePoint: (args) => `Checked the ${String((args as { name?: unknown }).name ?? "component")} docs`,
 };
 
+/* Several changes in order, proposed on one card and confirmed once: the library's planSequence over the orders as they now are. */
+const MAX_SEQUENCE_STEPS = 4;
+const PROPOSE_ORDER_SEQUENCE: ChatTool = {
+  definition: {
+    name: "propose_order_sequence",
+    description:
+      "Proposes two or more order changes in order, as one card the reader confirms once. Each step acts on the orders as the steps before it leave them. It changes nothing: it works out what each step would change and what it leaves alone.",
+    /* Not strict, like propose_order_action: execute checks every field. */
+    input_schema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["steps"],
+      properties: {
+        steps: {
+          type: "array",
+          minItems: 2,
+          maxItems: MAX_SEQUENCE_STEPS,
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["action", "target", "order_ids"],
+            properties: {
+              action: { type: "string", enum: ORDER_ACTION_IDS },
+              target: { type: "string", enum: ["focus", "table", "orders"], description: "focus: the ticked orders. table: every order the table's filters and search match. orders: the ids in order_ids." },
+              order_ids: { type: "array", items: { type: "string" }, description: "The ids, for target orders; an empty list otherwise." },
+            },
+          },
+        },
+      },
+    } as never,
+  },
+  execute: (args, tool) => {
+    const raw = (args as { steps?: { action: OrderActionId; target: "focus" | "table" | "orders"; order_ids: string[] }[] }).steps ?? [];
+    if (raw.length < 2 || raw.length > MAX_SEQUENCE_STEPS) return `A sequence has 2 to ${MAX_SEQUENCE_STEPS} steps. For one change, use propose_order_action.`;
+    if (raw.some((step) => !ORDER_ACTION_IDS.includes(step.action))) return "A step names an action that does not exist. Use fulfil, cancel or refund.";
+    const table = tableOf(tool);
+    const steps = raw.map((step) => ({
+      action: step.action,
+      ids: step.target === "focus" ? focusIdsOf(tool) : step.target === "table" ? matchingRows(table.filters, table.search).map((row) => row.id) : (step.order_ids ?? []).filter(isRealOrder),
+    }));
+    const orders = [...new Set(steps.flatMap((step) => step.ids))].flatMap((id) => {
+      const order = currentOrder(id);
+      return order ? [{ id, values: order.values }] : [];
+    });
+    const plans = planOrderSequence(steps, orders);
+    if (!plans.some((plan) => plan.ids.length)) return JSON.stringify({ proposed: 0, next: "None of the steps would change any order. Say why in a sentence." });
+    const open = offScreen(tool, "orders-table");
+    return {
+      text: JSON.stringify({
+        steps: plans.map((plan) => ({ action: ORDER_ACTIONS[plan.action].label, changes: plan.ids.length, skipped: skippedText(plan.skipped) || "none" })),
+        next: `Nothing has changed yet. Say in a sentence or two what each step will change, in order, and that it waits for the reader to confirm the sequence once on the card.${open ? ` The orders table is on the ${open.title} page, not this one: once confirmed, the card links there.` : ""}`,
+      }),
+      card: { kind: "order-sequence", data: { id: randomUUID(), steps: plans.map(({ action, ids, skipped }) => ({ action, ids, skipped })), ...(open ? { open } : {}) } },
+    };
+  },
+  tracePoint: () => "Planned the changes in order",
+};
+
 const TOOLS: ChatTool[] = [
   {
     definition: LEDGER_TOOLS[0],
@@ -409,7 +468,7 @@ const TOOLS: ChatTool[] = [
 ];
 
 /* The Rift demo's assistant also answers about the design system it is drawn with; the template's keeps exactly the tools it had. */
-const RIFT_TOOLS: ChatTool[] = [...TOOLS, OPEN_PAGE, SEARCH_DOCS, GET_COMPONENT];
+const RIFT_TOOLS: ChatTool[] = [...TOOLS, PROPOSE_ORDER_SEQUENCE, OPEN_PAGE, SEARCH_DOCS, GET_COMPONENT];
 
 /* One handler per assistant, alike but for their tools: the page names its assistant from a closed list (MERCHANT_ASSISTANT_NAMES). */
 const handlerWith = (tools: ChatTool[]) => createChatHandler({

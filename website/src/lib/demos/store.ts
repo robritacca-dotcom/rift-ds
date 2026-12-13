@@ -68,6 +68,8 @@ export interface StoredPlan {
   ids: string[];
   skipped: Record<string, number>;
   at: number;
+  /** A sequence's steps, in order, each with the orders it changes; the top-level action and ids are its first step's and every order it touches. */
+  steps?: { action: string; ids: string[] }[];
 }
 
 export interface DemoStoreRecord {

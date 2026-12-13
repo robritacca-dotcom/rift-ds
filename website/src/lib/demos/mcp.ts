@@ -20,7 +20,7 @@ import type { LedgerViewChange } from "@/lib/order-ledger-view";
 import { MERCHANT_SHOWN_COLUMNS } from "@/data/merchant-sales";
 import { checkDemoCall, type DemoCallKind } from "./guardrails";
 import { demoManifest } from "./manifest";
-import { applyPlan, describeStore, previewAction, requestView, undoLatest, type Targets } from "./rift";
+import { applyPlan, describeStore, previewAction, previewSequence, requestView, undoLatest, type SequenceTargets, type Targets } from "./rift";
 import { DemoStoreError, codePrefix, createStore, normaliseCode, readStore } from "./store";
 
 const mcpRequest = new AsyncLocalStorage<Request>();
@@ -124,7 +124,7 @@ export const demoOverview = (input: { store: string }) =>
         : "The page has not reported yet: it may not be open.",
       orders_changed: Object.keys(edits).length,
       recent_changes: log.slice(-10).map((entry) => ({ change: `${entry.count} ${entry.count === 1 ? "order" : "orders"} ${ORDER_ACTIONS[entry.action].done}`, by: entry.source === "mcp" ? (entry.client ?? "an agent") : entry.source === "chat" ? "the page's chat" : "the person", undone: Boolean(entry.undone) })),
-      how: "Read with demo_query. Change orders in two steps: demo_preview (changes nothing; show the person what it will do), then demo_apply once they agree. demo_undo reverses the latest change. demo_show changes the page's table view.",
+      how: "Read with demo_query. Change orders in two steps: demo_preview (changes nothing; show the person what it will do), then demo_apply once they agree. For several changes in order, give demo_preview steps instead of action: they apply together and demo_undo takes them all back. demo_undo reverses the latest change. demo_show changes the page's table view.",
     };
   });
 
@@ -175,8 +175,11 @@ export const demoShow = (input: { store: string; filters?: LedgerViewChange["fil
     return requestView(code, view, agentName(input.agent_name));
   });
 
-export const demoPreview = (input: { store: string; action: string } & Targets) =>
+export const demoPreview = (input: { store: string; action?: string; steps?: SequenceTargets[] } & Targets) =>
   guarded("agent", input.store, async () => {
+    /* Several changes in order, planned and applied as one. */
+    if (input.steps?.length) return previewSequence(codeOf(input.store), input.steps);
+    if (!input.action) throw new DemoStoreError("Give action for one change, or steps for several in order.");
     if (!ORDER_ACTION_IDS.includes(input.action as OrderActionId)) throw new DemoStoreError(`No action ${input.action}. The actions are ${ORDER_ACTION_IDS.join(", ")}.`);
     return previewAction(codeOf(input.store), input.action as OrderActionId, { order_ids: input.order_ids, filters: input.filters, search: input.search, selected: input.selected });
   });

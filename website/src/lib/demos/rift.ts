@@ -20,6 +20,7 @@ import {
   ORDER_ACTIONS,
   ORDER_ACTION_IDS,
   planAction,
+  planOrderSequence,
   readoutFor,
   replayChanges,
   skippedText,
@@ -232,12 +233,68 @@ export async function previewAction(code: string, action: OrderActionId, targets
   return result;
 }
 
+/** One step of an agent's sequence: an action and the orders it means. */
+export type SequenceTargets = Targets & { action: OrderActionId };
+
+/** The most steps an agent's sequence may have, as the page's chat allows. */
+export const MAX_SEQUENCE_STEPS = 4;
+
+/** Plans an agent's sequence over the store's orders, each step over the orders as the ones before leave them, and holds it for apply. Changes nothing. */
+export async function previewSequence(code: string, steps: SequenceTargets[]) {
+  if (steps.length < 2 || steps.length > MAX_SEQUENCE_STEPS) throw new DemoStoreError(`A sequence has 2 to ${MAX_SEQUENCE_STEPS} steps. For one change, give action instead of steps.`);
+  for (const step of steps) if (!ORDER_ACTION_IDS.includes(step.action)) throw new DemoStoreError(`No action ${step.action}. The actions are ${ORDER_ACTION_IDS.join(", ")}.`);
+  const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
+    const { edits } = storeEdits(record);
+    const plans = sequenceOver(edits, steps.map((step) => ({ action: step.action, ids: resolveTargets(record, edits, step) })));
+    const described = plans.map((plan) => ({ action: ORDER_ACTIONS[plan.action].label, applies_to: plan.ids.length, left_alone: skippedText(plan.skipped) || "none" }));
+    if (!plans.some((plan) => plan.ids.length)) return { record, result: { plan_id: null, steps: described, next: "None of the steps would change any order." } };
+    const planId = randomUUID();
+    const all = [...new Set(plans.flatMap((plan) => plan.ids))];
+    record.plans[planId] = { action: plans[0].action, ids: all, skipped: {}, at: Date.now(), steps: plans.map(({ action, ids }) => ({ action, ids })) };
+    return {
+      record,
+      result: {
+        plan_id: planId,
+        steps: described,
+        destructive: plans.some((plan) => ORDER_ACTIONS[plan.action].destructive),
+        next: "Nothing has changed. Show the person each step, in order; demo_apply with this plan_id makes them all once they agree, and demo_undo takes them all back.",
+      },
+    };
+  });
+  return result;
+}
+
+/* A sequence planned over the store's edits: the library's planSequence through the catalogue. */
+function sequenceOver(edits: OrderEdits, steps: { action: OrderActionId; ids: string[] }[]): ActionPlan[] {
+  const valuesOf = valuesIn(edits);
+  const orders = [...new Set(steps.flatMap((step) => step.ids))].flatMap((id) => {
+    const values = valuesOf(id);
+    return values ? [{ id, values }] : [];
+  });
+  return planOrderSequence(steps, orders);
+}
+
 /** Applies a previewed change, if the orders are still as the preview found them. */
 export async function applyPlan(code: string, planId: string, client: string | undefined) {
-  const { result } = await updateStore(code, (record) => {
+  const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
     const held = record.plans[planId];
     if (!held || Date.now() - held.at > PLAN_TTL_MS) throw new DemoStoreError("That preview has expired or was already applied. Preview the change again.", 410);
     const { edits } = storeEdits(record);
+    if (held.steps) {
+      /* A sequence applies whole or not at all: every step must still change the orders it did at the preview. */
+      const plans = sequenceOver(edits, held.steps.map((step) => ({ action: step.action as OrderActionId, ids: step.ids })));
+      if (plans.some((plan, index) => plan.ids.length !== held.steps![index].ids.length)) {
+        delete record.plans[planId];
+        throw new DemoStoreError("These orders changed since the preview, so nothing was applied. Preview the sequence again.", 409);
+      }
+      const group = randomUUID();
+      const did = plans.filter((plan) => plan.ids.length).map((plan) => {
+        record.events.push({ kind: "change", id: randomUUID(), action: plan.action, ids: plan.ids, source: "mcp", ...(client ? { client } : {}), at: Date.now(), group });
+        return `${plan.ids.length} ${plan.ids.length === 1 ? "order" : "orders"} ${ORDER_ACTIONS[plan.action].done}`;
+      });
+      delete record.plans[planId];
+      return { record, result: { applied: true, change_id: group, did, next: "It shows on the page now, where the person can undo it. demo_undo reverses every step." } };
+    }
     const plan = planOver(edits, held.action as OrderActionId, held.ids);
     if (plan.ids.length !== held.ids.length) {
       delete record.plans[planId];
@@ -257,13 +314,17 @@ export async function undoLatest(code: string, client: string | undefined) {
     const { applied, edits } = replayChanges(record.events, baseValues);
     const latest = [...record.events].reverse().find((event): event is Extract<ChangeEvent, { kind: "change" }> => event.kind === "change" && applied.has(event.id));
     if (!latest) throw new DemoStoreError("There is no change to undo.", 409);
-    const change = applied.get(latest.id)!;
-    const ids = Object.keys(change.written);
+    /* A step of a sequence takes the whole sequence back with it, latest step first. */
+    const undone = latest.group
+      ? record.events.filter((event): event is Extract<ChangeEvent, { kind: "change" }> => event.kind === "change" && event.group === latest.group && applied.has(event.id)).reverse()
+      : [latest];
+    const ids = [...new Set(undone.flatMap((event) => Object.keys(applied.get(event.id)!.written)))];
     const before = ids.map((id) => valuesIn(edits)(id) ?? {});
-    record.events.push({ kind: "undo", id: randomUUID(), change: latest.id, source: "mcp", ...(client ? { client } : {}), at: Date.now() });
+    for (const event of undone) record.events.push({ kind: "undo", id: randomUUID(), change: event.id, source: "mcp", ...(client ? { client } : {}), at: Date.now() });
     const after = replayChanges(record.events, baseValues).edits;
     const madeBy = latest.source === "mcp" ? (latest.client ?? "an agent") : latest.source === "chat" ? "the page's chat" : "the person, from the selection bar";
-    return { record, result: { undone: true, change: `${ids.length} ${ids.length === 1 ? "order" : "orders"} ${ORDER_ACTIONS[latest.action].done}`, made_by: madeBy, now: readoutText(undoReadoutFor(before, ids.map((id) => valuesIn(after)(id) ?? {}))) } };
+    const change = undone.map((event) => `${event.ids.length} ${event.ids.length === 1 ? "order" : "orders"} ${ORDER_ACTIONS[event.action].done}`).reverse().join(", then ");
+    return { record, result: { undone: true, change, made_by: madeBy, now: readoutText(undoReadoutFor(before, ids.map((id) => valuesIn(after)(id) ?? {}))) } };
   });
   return result;
 }

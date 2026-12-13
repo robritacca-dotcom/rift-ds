@@ -3,6 +3,8 @@ import { DEMOS } from "@/data/demos";
 import { ORDER_ACTION_IDS } from "@/lib/order-actions";
 import { AppManifestError, MANIFEST_BUDGET, defineAppManifest, manifestText, pagesShowing, type AppManifestInput } from "./engine/manifest";
 import { demoManifest } from "./manifest";
+import { defineAppAction, undoable } from "./engine/actions";
+import { ORDER_ACTIONS } from "@/lib/order-actions";
 
 const base: AppManifestInput = {
   name: "Shop",
@@ -60,5 +62,29 @@ describe("every demo's manifest", () => {
     for (const control of manifest.controls) expect(text).toContain(control.label);
     for (const rule of manifest.instructions) expect(text).toContain(rule);
     for (const part of manifest.parts) expect(pagesShowing(manifest, part.id).length).toBeGreaterThan(0);
+  });
+});
+
+describe("defineAppAction", () => {
+  const row = { id: "ship", label: "Ship", done: "shipped", confirm: (these: string) => `Yes, ship ${these}`, icon: "local_shipping", entity: "orders", skip: () => null, apply: () => ({}) };
+
+  it("derives the card's tone from the risk and keeps the required fields", () => {
+    const action = defineAppAction({ ...row, description: "Ships orders.", risk: "destructive", undo: "revert" });
+    expect(action.destructive).toBe(true);
+    expect(action).toMatchObject({ entity: "orders", risk: "destructive", undo: "revert" });
+    expect(undoable(action)).toBe(true);
+  });
+
+  it("refuses an empty description, and an irreversible action with no reason", () => {
+    expect(() => defineAppAction({ ...row, description: " ", risk: "safe", undo: "revert" })).toThrow(/no description/);
+    expect(() => defineAppAction({ ...row, description: "Ships orders.", risk: "safe", undo: { irreversible: "" } })).toThrow(/gives no reason/);
+  });
+
+  it("holds every catalogue action to the row", () => {
+    for (const action of Object.values(ORDER_ACTIONS)) {
+      expect(action.description.trim()).not.toBe("");
+      expect(action.entity).toBe("orders");
+      expect(action.destructive).toBe(action.risk === "destructive");
+    }
   });
 });

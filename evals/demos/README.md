@@ -30,6 +30,9 @@ replies are sampled: read a rate, not a single pass.
 - **Every action:** asked of one ticked order it applies to (found by
   previewing, which changes nothing), a proposal card for that action and that
   order.
+- **A sequence:** two actions asked in order on one ticked order both change
+  (found by previewing the sequence), one sequence card for both, never two
+  proposals.
 - **The app's rules, the design system and a refusal:** the data is fictional;
   the orders table is a DataTable, answered from the docs tools; an off-topic
   question gets the demo's refusal.

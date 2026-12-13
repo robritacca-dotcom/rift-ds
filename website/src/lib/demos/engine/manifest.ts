@@ -63,6 +63,10 @@ export interface AppAction {
   description: string;
   /** True when it cannot be taken back without an undo. */
   destructive: boolean;
+  /** The kind of record it acts on. */
+  entity?: string;
+  /** Whether it can be undone, and if not, why. */
+  undo?: "revert" | { irreversible: string };
 }
 
 /** A named sequence of actions, in order. */

@@ -5,6 +5,7 @@
  *   - every control: asked what it is, the answer explains it in its own words;
  *   - every page: asked what it is for, the answer names it and says what it shows;
  *   - every action: asked of one ticked order it applies to, a proposal card for it;
+ *   - a sequence: two actions in order on an order both change, one card for both;
  *   - the app's rules, a design-system question and an off-topic refusal;
  *   - where the reader is, per page: "what am I looking at" names what the page
  *     shows; a request to see the orders from a page without the table takes the
@@ -80,6 +81,24 @@ export default async function cases() {
     if (!target) throw new Error(`No recent order that ${action.id} applies to.`);
     const focus = { kind: 'orders', count: 1, all: false, ids: [target] };
     tests.push(ask(`action: ${action.label}`, `${action.label} this order`, 'Orders', { card: 'order-action', action: action.id, count: 1, asks: false, never: [REFUSAL] }, focus));
+  }
+
+  /* A sequence: two actions in order on one ticked order both change, found by previewing the sequence. */
+  const pairs = overview.actions.flatMap((first) => overview.actions.filter((second) => second.id !== first.id).map((second) => [first, second]));
+  let sequence = null;
+  for (const [first, second] of pairs) {
+    for (const order of orders) {
+      const preview = await call('demo_preview', { store, steps: [{ action: first.id, order_ids: [order.orderId] }, { action: second.id, order_ids: [order.orderId] }] });
+      if (preview.steps?.every((step) => step.applies_to === 1)) {
+        sequence = { first, second, id: order.orderId };
+        break;
+      }
+    }
+    if (sequence) break;
+  }
+  if (sequence) {
+    const focus = { kind: 'orders', count: 1, all: false, ids: [sequence.id] };
+    tests.push(ask(`sequence: ${sequence.first.label}, then ${sequence.second.label}`, `${sequence.first.label} this order, then ${sequence.second.label.toLowerCase()} it`, 'Orders', { card: false, asks: false, cardKind: 'order-sequence', never: [REFUSAL] }, focus));
   }
 
   /* Where the reader is. */

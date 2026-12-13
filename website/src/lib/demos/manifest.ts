@@ -24,7 +24,10 @@ const manifestOf = (demo: Demo): AppManifest =>
       ...(page.children ?? []).map((child) => ({ id: child.id, title: child.title, path: child.path, description: child.description, parent: page.id, shows: child.shows })),
     ]),
     controls: demo.controls,
-    actions: ORDER_ACTION_IDS.map((id) => ({ id, label: ORDER_ACTIONS[id].label, description: ORDER_ACTIONS[id].description ?? "", destructive: Boolean(ORDER_ACTIONS[id].destructive) })),
+    actions: ORDER_ACTION_IDS.map((id) => {
+      const { label, description, destructive, entity, undo } = ORDER_ACTIONS[id];
+      return { id, label, description, destructive, entity, undo };
+    }),
     entities: [{ name: "orders", count: ROW_COUNT, columns: ledgerColumnsForAgents() }],
     instructions: demo.instructions,
   });

@@ -11,7 +11,8 @@
  * ledger through them. A reload starts the demo over.
  */
 
-import { defineAction, planAction as planChatAction, skippedText, type ActionPlan as ChatActionPlan, type ChatAction } from "rift-ds/chat/actions";
+import { planAction as planChatAction, planSequence, skippedText, type ActionPlan as ChatActionPlan } from "rift-ds/chat/actions";
+import { defineAppAction, type AppActionRow } from "@/lib/demos/engine/actions";
 import { LEDGER_TODAY } from "@/data/order-ledger";
 
 /** The fields an action may write, and only these. */
@@ -22,13 +23,13 @@ type Values = Record<string, unknown>;
 
 export type OrderActionId = "fulfil" | "cancel" | "refund";
 
-/** An order action: the library's action (rift-ds/chat/actions), over an order's values, writing an OrderEdit. */
-export type OrderAction = ChatAction<Values, OrderEdit> & { id: OrderActionId };
+/** An order action: an app action row (lib/demos/engine/actions.ts, over the library's), over an order's values, writing an OrderEdit. */
+export type OrderAction = AppActionRow<Values, OrderEdit> & { id: OrderActionId };
 
 const NOT_YET_SHIPPED = new Set(["Placed", "Picking"]);
 
 export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
-  fulfil: defineAction<Values, OrderEdit>({
+  fulfil: defineAppAction<Values, OrderEdit>({
     id: "fulfil",
     description: "Marks orders that are Placed or Picking as Shipped, with today as the ship date. Skips cancelled orders and ones already shipped.",
     label: "Mark fulfilled",
@@ -37,12 +38,14 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
     verb: "Mark fulfilled",
     effect: (count) => (count === 1 ? "It moves to Shipped today." : "They move to Shipped today."),
     icon: "local_shipping",
-    destructive: false,
+    entity: "orders",
+    risk: "safe",
+    undo: "revert",
     skip: (values) =>
       values.status === "Cancelled" ? "cancelled" : NOT_YET_SHIPPED.has(String(values.status)) ? null : "already shipped",
     apply: () => ({ status: "Shipped", shippedOn: LEDGER_TODAY }),
   }) as OrderAction,
-  cancel: defineAction<Values, OrderEdit>({
+  cancel: defineAppAction<Values, OrderEdit>({
     id: "cancel",
     description: "Cancels orders that are Placed or Picking. A paid order is also refunded for its full amount. Skips orders already cancelled or shipped.",
     label: "Cancel orders",
@@ -51,12 +54,14 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
     verb: "Cancel",
     effect: (count) => (count === 1 ? "If it was paid, it is refunded." : "Any that were paid are refunded."),
     icon: "cancel",
-    destructive: true,
+    entity: "orders",
+    risk: "destructive",
+    undo: "revert",
     skip: (values) =>
       values.status === "Cancelled" ? "already cancelled" : NOT_YET_SHIPPED.has(String(values.status)) ? null : "already shipped",
     apply: (values) => ({ status: "Cancelled", ...(values.payment === "Paid" ? { payment: "Refunded", refund: Number(values.netRevenue) || 0 } : {}) }),
   }) as OrderAction,
-  refund: defineAction<Values, OrderEdit>({
+  refund: defineAppAction<Values, OrderEdit>({
     id: "refund",
     description: "Marks a paid order's payment as Refunded, for the order's full net revenue. Leaves the status as it is. Skips orders not paid or already refunded.",
     label: "Refund",
@@ -65,7 +70,9 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
     verb: "Refund",
     effect: (count) => (count === 1 ? "Its payment is marked refunded, for the order's full amount." : "Each payment is marked refunded, for the order's full amount."),
     icon: "undo",
-    destructive: true,
+    entity: "orders",
+    risk: "destructive",
+    undo: "revert",
     skip: (values) => (values.payment === "Refunded" ? "already refunded" : values.payment === "Paid" ? null : "not paid"),
     apply: (values) => ({ payment: "Refunded", refund: Number(values.netRevenue) || 0 }),
   }) as OrderAction,
@@ -82,6 +89,16 @@ export type ActionPlan = Omit<ChatActionPlan, "action"> & { action: OrderActionI
 /** What an action would do to some orders: the ones it changes, and how many it skips for each reason. Changes nothing. */
 export const planAction = (action: OrderActionId, orders: { id: string; values: Values }[]): ActionPlan =>
   planChatAction(ORDER_ACTIONS[action], orders) as ActionPlan;
+
+/** One step of a sequence of order changes: an action and the orders it is meant for. */
+export type OrderSequenceStep = { action: OrderActionId; ids: string[] };
+
+/**
+ * What a sequence of changes would do, step by step, each planned over the orders
+ * as the steps before it would leave them (the library's planSequence). Changes nothing.
+ */
+export const planOrderSequence = (steps: OrderSequenceStep[], orders: { id: string; values: Values }[]): ActionPlan[] =>
+  planSequence(steps.map((step) => ({ action: ORDER_ACTIONS[step.action], ids: step.ids })), orders).steps as ActionPlan[];
 
 /** The edits a plan makes, over the edits already made. */
 export function editsFor(plan: ActionPlan, valuesOf: (id: string) => Values | undefined, current: OrderEdits): OrderEdits {
@@ -134,7 +151,7 @@ export function revertChange(current: OrderEdits, change: Pick<AppliedChange, "w
 
 /** One entry in a held change log: a change (an action over orders) or the undo of one, in the order they were made. */
 export type ChangeEvent =
-  | { kind: "change"; id: string; action: OrderActionId; ids: string[]; source: ChangeLogEntry["source"]; client?: string; at: number }
+  | { kind: "change"; id: string; action: OrderActionId; ids: string[]; source: ChangeLogEntry["source"]; client?: string; at: number; /** The sequence it was a step of: its steps are undone together. */ group?: string }
   | { kind: "undo"; id: string; change: string; source: ChangeLogEntry["source"]; client?: string; at: number };
 
 /**

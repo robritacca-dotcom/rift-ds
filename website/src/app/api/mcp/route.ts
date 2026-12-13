@@ -354,10 +354,25 @@ const handler = createMcpHandler(
         description:
           "Works out what an action would do, and changes nothing: which orders it applies to, which it leaves alone and why, " +
           "and a readout of the change. Name the orders by order_ids, by filters and a search, or selected for the ones the person ticked. " +
+          "For several changes in order (refund the paid ones, then cancel the rest), give steps instead of action: each step acts on the orders as the steps before it leave them, and they apply and undo together. " +
           "Show the person the result, then call demo_apply with its plan_id only once they agree.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
-          action: z.string().max(20).describe(`The action's id: ${ORDER_ACTION_IDS.join(", ")} (demo_overview describes each)`),
+          action: z.string().max(20).optional().describe(`The action's id, for one change: ${ORDER_ACTION_IDS.join(", ")} (demo_overview describes each)`),
+          steps: z
+            .array(
+              z.object({
+                action: z.string().max(20).describe(`The step's action: ${ORDER_ACTION_IDS.join(", ")}`),
+                order_ids: z.array(z.string().max(20)).max(ROW_COUNT).optional().describe("The step's order ids"),
+                filters: filterSchema.optional().describe("The step's orders, by conditions"),
+                search: z.string().max(200).optional().describe("The step's orders, by text, with its filters"),
+                selected: z.boolean().optional().describe("True for the orders the person has ticked on the page"),
+              }),
+            )
+            .min(2)
+            .max(4)
+            .optional()
+            .describe("Several changes in order, in place of action: 2 to 4 steps"),
           order_ids: z.array(z.string().max(20)).max(ROW_COUNT).optional().describe("Order ids, e.g. ORD-0001234"),
           filters: filterSchema.optional().describe("Every order meeting these conditions"),
           search: z.string().max(200).optional().describe("Every order matching this text, with the filters"),

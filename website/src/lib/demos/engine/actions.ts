@@ -1,0 +1,47 @@
+/**
+ * An app's action row: the library's action (rift-ds/chat/actions: which
+ * records it applies to, why it skips the rest, what it writes, the words
+ * around it) with the fields an assistant and an agent need made required, so
+ * an action cannot land half described. The type refuses a row without them:
+ *
+ * - `description`: when to use it, written for a model; the chat's tools, the
+ *   manifest and an agent's overview read it.
+ * - `entity`: the kind of record it acts on, as the manifest names it.
+ * - `risk`: `safe` or `destructive`. Drives the card's tone, the bar's confirm
+ *   and what an agent is told before it applies.
+ * - `undo`: `revert` when the change can be taken back by undoing its edit, or
+ *   `{ irreversible }` with the reason a preview states first.
+ *
+ * Incubated here with the package's shape (the plan's `rift-ds/app/actions`):
+ * it builds on the library's public `defineAction` and nothing from the
+ * website.
+ */
+
+import { defineAction, type ChatAction } from "rift-ds/chat/actions";
+
+export type ActionRisk = "safe" | "destructive";
+
+/** How a change is taken back: by undoing its edit, or not at all, for the reason given. */
+export type ActionUndo = "revert" | { irreversible: string };
+
+export interface AppActionInput<Values, Edit> extends Omit<ChatAction<Values, Edit>, "description" | "destructive"> {
+  /** When to use it, written for a model or an agent choosing among actions. */
+  description: string;
+  /** The kind of record it acts on, as the app's manifest names it ("orders"). */
+  entity: string;
+  risk: ActionRisk;
+  undo: ActionUndo;
+}
+
+/** The row as the library's action, with its required fields kept. */
+export type AppActionRow<Values, Edit> = ChatAction<Values, Edit> & AppActionInput<Values, Edit> & { destructive: boolean };
+
+/** Declares an app action, typed by the records it acts on. Throws on an empty description, which the type alone cannot catch. */
+export function defineAppAction<Values, Edit = Partial<Values>>(input: AppActionInput<Values, Edit>): AppActionRow<Values, Edit> {
+  if (!input.description.trim()) throw new Error(`The action "${input.id}" has no description.`);
+  if (typeof input.undo === "object" && !input.undo.irreversible.trim()) throw new Error(`The action "${input.id}" cannot be undone but gives no reason.`);
+  return { ...defineAction<Values, Edit>({ ...input, destructive: input.risk === "destructive" }), entity: input.entity, risk: input.risk, undo: input.undo, description: input.description, destructive: input.risk === "destructive" };
+}
+
+/** Whether a row's change can be taken back. */
+export const undoable = (row: { undo: ActionUndo }) => row.undo === "revert";

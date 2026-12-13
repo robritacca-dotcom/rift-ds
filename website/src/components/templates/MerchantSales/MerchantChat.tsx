@@ -38,7 +38,8 @@ import type { DataTableHandle, DataTableView as TableView } from "rift-ds/compon
 import { ChatFocusProvider, SentFocusChip, flashRows, focusForRequest, focusLabel, useFocusStarters, namedOrders, useChatFocus } from "./chatFocus";
 import { useOrderEdits } from "./orderEdits";
 import type { MerchantAssistantName } from "@/lib/merchant-chat-context";
-import { ORDER_ACTIONS, readoutFor, theseOrders, undoReadoutFor, type ActionPlan, type ActionReadout } from "@/lib/order-actions";
+import { ORDER_ACTIONS, planOrderSequence, readoutFor, skippedText, theseOrders, undoReadoutFor, type ActionPlan, type ActionReadout, type OrderActionId } from "@/lib/order-actions";
+import { confirmSequence } from "rift-ds/chat/actions";
 import styles from "./MerchantSales.module.css";
 import { AppContextProvider, useAppContextReader } from "@/lib/demos/engine/context";
 
@@ -327,6 +328,112 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
   );
 }
 
+type SequenceCardData = { id: string; steps: { action: OrderActionId; ids: string[]; skipped: ActionPlan["skipped"] }[]; open?: OpenTarget };
+
+/**
+ * Several changes in order, proposed on one card and confirmed once: the action
+ * cycle of OrderActionCard over a sequence. Each step is planned again at
+ * Confirm over the orders as the steps before it leave them (planOrderSequence),
+ * runs through the same action the bar uses, and the whole sequence is one
+ * confirmation (confirmSequence) and one Undo, which takes the steps back in
+ * reverse.
+ */
+function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
+  const { valuesOf, run, cards, setCard, markConfirmation, markUndo } = useOrderEdits();
+  const { send, streaming } = useChatWidget();
+  const queued = React.useRef<string | null>(null);
+  const say = (text: string) => {
+    if (streaming) queued.current = text;
+    else send(text);
+  };
+  React.useEffect(() => {
+    if (streaming || queued.current === null) return;
+    const text = queued.current;
+    queued.current = null;
+    send(text);
+  }, [streaming, send]);
+  const changes = React.useContext(ChangesContext);
+  const state = cards[id] as (typeof cards)[string] | undefined;
+  const status = state?.status === "cancelled" ? "dismissed" : (state?.status ?? "proposed");
+  useTurnAwaiting(status === "proposed", id);
+  const confirmed = state?.status === "confirmed" ? state : null;
+  const count = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "order" : "orders"}`;
+  const ordersOf = () =>
+    [...new Set(steps.flatMap((step) => step.ids))].flatMap((orderId) => {
+      const values = valuesOf(orderId);
+      return values ? [{ id: orderId, values }] : [];
+    });
+  /* Planned as the page stands now, so a change made in between is counted; the proposal's own plan once it is settled. */
+  const plans = status === "proposed" ? planOrderSequence(steps, ordersOf()) : steps.map((step) => ({ action: step.action, ids: step.ids, skipped: step.skipped }) as ActionPlan);
+  const title = plans.map((plan) => `${ORDER_ACTIONS[plan.action].label}: ${count(plan.ids.length)}`).join(", then ");
+  const facts = plans.map((plan, index) => ({
+    label: `${index + 1}. ${ORDER_ACTIONS[plan.action].label}`,
+    value: `${count(plan.ids.length)}${skippedText(plan.skipped) ? `, leaves ${skippedText(plan.skipped)}` : ""}`,
+  }));
+  const destructive = plans.some((plan) => ORDER_ACTIONS[plan.action].destructive);
+  const all = [...new Set(steps.flatMap((step) => step.ids))];
+
+  return (
+    <>
+      <ActionCard
+        title={title}
+        detail={`${plans.length} changes, made in this order, each on the orders as the one before leaves them.`}
+        facts={status === "proposed" ? facts : undefined}
+        icon="playlist_play"
+        tone={destructive ? "destructive" : "default"}
+        status={status}
+        receipt={
+          <>
+            {title}
+            <span className={styles.recordNote}>{status === "undone" ? "Undone" : "Confirmed"}</span>
+          </>
+        }
+        onConfirm={() => {
+          const now = planOrderSequence(steps, ordersOf()).filter((plan) => plan.ids.length);
+          if (!now.length) return;
+          const undos = now.map((plan) => run(plan, "chat"));
+          const readout: ActionReadout = {
+            title: `${now.length} changes made`,
+            facts: now.map((plan) => [ORDER_ACTIONS[plan.action].label, `${count(plan.ids.length)} ${ORDER_ACTIONS[plan.action].done}`]),
+          };
+          setCard(id, { status: "confirmed", undo: () => [...undos].reverse().forEach((undo) => undo()), readout });
+          changes?.showOrders([...new Set(now.flatMap((plan) => plan.ids))]);
+          changes?.stageReadout(readout);
+          const mark = confirmSequence<OrderActionId>({ steps: now });
+          if (mark) markConfirmation(mark);
+          say(now.map((plan, index) => {
+            const words = ORDER_ACTIONS[plan.action].confirm(theseOrders(plan.ids.length));
+            return index === 0 ? words : words.replace(/^Yes, /, "");
+          }).join(", then "));
+        }}
+        onDismiss={() => {
+          setCard(id, { status: "cancelled" });
+          markUndo({ action: steps[0].action, count: all.length, dismissed: true });
+          say(`No, leave ${theseOrders(all.length)} as ${all.length === 1 ? "it is" : "they are"}`);
+        }}
+        onUndo={
+          confirmed && !streaming
+            ? () => {
+                confirmed.undo();
+                setCard(id, { status: "undone" });
+                markUndo({ action: steps[0].action, count: all.length });
+                say("Undo those changes");
+              }
+            : undefined
+        }
+      />
+      {open && confirmed && changes?.openPage && (
+        <div className={styles.receipt}>
+          <span className={styles.receiptText}>{`Changed on ${open.title}`}</span>
+          <span className={styles.receiptActions}>
+            <Button variant="secondary" tone="neutral" size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all))))} />
+          </span>
+        </div>
+      )}
+    </>
+  );
+}
+
 const RENDERERS = {
   "table-view": (data: unknown) => {
     const { id, before, open } = data as { id: string; before: TableView | null; open?: OpenTarget };
@@ -334,6 +441,7 @@ const RENDERERS = {
   },
   "open-page": (data: unknown) => <PageReceipt {...(data as OpenTarget)} />,
   "order-action": (data: unknown) => <OrderActionCard {...(data as OrderCardData & { open?: OpenTarget })} />,
+  "order-sequence": (data: unknown) => <OrderSequenceCard {...(data as SequenceCardData)} />,
   "order-record": (data: unknown) => <OrderActionCard {...(data as OrderCardData)} record />,
   "action-readout": (data: unknown) => <ReadoutBlock readout={data as ActionReadout} />,
 };

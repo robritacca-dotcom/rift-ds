@@ -22,6 +22,10 @@ describe("defineAppManifest", () => {
     expect(manifest.instructions).toEqual([]);
   });
 
+  it("refuses an action no control performs", () => {
+    expect(() => defineAppManifest({ ...base, controls: [{ ...base.controls[0], actions: [] }] })).toThrow(/"ship" is performed by no control/);
+  });
+
   it("refuses a control or a workflow naming an action that does not exist", () => {
     expect(() => defineAppManifest({ ...base, controls: [{ ...base.controls[0], actions: ["refund"] }] })).toThrow(/performs "refund"/);
     expect(() => defineAppManifest({ ...base, workflows: [{ id: "w", label: "W", description: "Two steps.", steps: ["ship", "refund"] }] })).toThrow(/runs "refund"/);

@@ -1,0 +1,37 @@
+---
+name: new-demo-action
+description: Add an action to the Rift demo (a change a person, Rift AI and an agent over MCP can all make to its orders), written once as a catalogue row so every surface gets it with no plumbing touched. Use when asked to add an action, a bulk change, or "let the demo do X to orders".
+icon: bolt
+displayDescription: "Adds one change to the Rift demo as a single catalogue row: the selection bar's button, Rift AI's proposal card, the agent's preview and apply over MCP, the How it works tables and the evals all follow from it. If anything else needs editing, the plumbing has a gap to fix first."
+invoke: ["add a [X] action to the demo","let the demo [X] orders","new demo action"]
+category: build
+metadata:
+  internal: true
+---
+
+# new-demo-action
+
+Add a change to the Rift demo's orders, written once. The row is the whole feature: if a step below asks for an edit to a route, a tool, the store, the chat's prompt or the MCP server, stop: that is a gap in the plumbing, fixed in the engine first, never worked around in the action.
+
+## Before you start
+
+- Read `website/src/lib/order-actions.ts` (the catalogue) and `website/src/lib/demos/engine/actions.ts` (`defineAppAction`, the row's required fields).
+- The catalogue is shared with the merchant sales template (`/templates/merchant-sales`), so a new action shows on its selection bar too. Say so to the owner before adding one.
+- Decide what the action writes. The fields an action may write are `OrderEdit`'s (`status`, `payment`, `shippedOn`, `refund`), each held to the ledger's own values by `sanitiseEdits`.
+
+## Steps
+
+1. **The row.** In `ORDER_ACTIONS`, add the id to `OrderActionId` and a `defineAppAction` row with every field: `label`; `description` (when to use it, written for a model, at most 512 characters; the manifest refuses more); `done`; `confirm`; `verb`; `effect`; `icon` (a Material Symbol name written as a literal); `entity: "orders"`; `risk` (`safe` or `destructive`, which sets the card's tone and what an agent is told); `undo` (`"revert"`, or `{ irreversible: "<the reason a preview states>" }`); `skip` (the reason an order is left alone, or null); `apply` (the edit).
+2. **A new field, only if it writes one.** Add it to `OrderEdit`, to `sanitiseEdits` (validated against the ledger's choices), and, if a person needs to see it change, a fact in `readoutFor`. A status or payment change is already a fact.
+3. **The control that performs it.** In `website/src/data/demos/registry.json`, add the id to the `actions` of every control row that performs it (the selection bar, Rift AI's proposal card). The manifest refuses an action no control performs.
+
+## What follows with no edit
+
+The selection bar's button and its confirm; Rift AI's tool, prompt and proposal card; sequences that include it; `demo_overview`, `demo_preview`, `demo_apply` and `demo_undo` with their native confirm; the How it works tables; the round-trip test (it alone, and paired with every other action as a sequence); `eval:demos`'s generated case for it.
+
+## Check
+
+- `npx vitest run --project site` (the round trip covers it) and the website's type-check.
+- `node scripts/generate-site-icons.mjs` if the icon is new, then `node scripts/validate-generated-files.mjs`.
+- `npm run eval:demos` and `npm run eval:merchant` (the template shares the catalogue) against the dev server.
+- Ask Rift AI for it on a ticked order, and an agent over MCP (`demo_preview`, then `demo_apply`).

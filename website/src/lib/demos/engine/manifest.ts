@@ -159,6 +159,10 @@ export function defineAppManifest(input: AppManifestInput): AppManifest {
   for (const control of manifest.controls) {
     for (const id of control.actions ?? []) if (!actionIds.has(id)) problems.push(`The control "${control.id}" performs "${id}", which is not an action.`);
   }
+  /* Every change can be reached by a person too: an action no control performs is unfinished. */
+  for (const action of manifest.actions) {
+    if (!manifest.controls.some((control) => control.actions?.includes(action.id))) problems.push(`The action "${action.id}" is performed by no control.`);
+  }
   for (const part of manifest.parts) {
     if (!manifest.pages.some((page) => page.shows?.includes(part.id))) problems.push(`The part "${part.id}" is on no page.`);
   }

@@ -58,6 +58,16 @@ export interface DemoControl {
   actions?: string[];
 }
 
+/** A named sequence of actions, in order: proposed as one card, confirmed once, undone together. */
+export interface DemoWorkflow {
+  id: string;
+  label: string;
+  /** When to use it and what it does, written for a model and a person. */
+  description: string;
+  /** The ids of the actions it runs, in order (lib/order-actions.ts). */
+  steps: string[];
+}
+
 export interface Demo {
   /** Stable forever: it is in every store code's prefix and every link shared to a store. */
   id: string;
@@ -72,6 +82,8 @@ export interface Demo {
   controls: DemoControl[];
   /** The demo's own rules for an assistant working in it, one per line (its manifest's instructions). */
   instructions: string[];
+  /** Named sequences of the catalogue's actions, in order, that an assistant and an agent can propose as one change (its manifest's workflows). */
+  workflows?: DemoWorkflow[];
   /** Prompts a person can copy into an agent once it is connected. */
   starters: string[];
   listed: boolean;

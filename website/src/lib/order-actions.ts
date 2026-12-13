@@ -240,11 +240,14 @@ export function readoutFor(plan: ActionPlan, before: Values[], tense: "will" | "
   const refunded = after.reduce((total, values, index) => total + (Number(values.refund) || 0) - (Number(before[index].refund) || 0), 0);
   const refundedOrders = after.filter((values, index) => values.payment === "Refunded" && before[index].payment !== "Refunded").length;
   const statusChanged = after.some((values, index) => values.status !== before[index].status);
+  /* A payment moved to anything but Refunded (which the refund fact says) is its own fact, so an action over payment shows what it does. */
+  const paymentChanged = after.some((values, index) => values.payment !== before[index].payment && values.payment !== "Refunded");
   const skipped = skippedText(plan.skipped);
   return {
     title: `${count.toLocaleString("en-US")} ${count === 1 ? "order" : "orders"} ${action.done}`,
     facts: [
       ...(statusChanged ? ([["Status", `${tally(before, "status")} → ${tally(after, "status")}`]] as [string, string][]) : []),
+      ...(paymentChanged ? ([["Payment", `${tally(before, "payment")} → ${tally(after, "payment")}`]] as [string, string][]) : []),
       ...(refundedOrders ? ([[tense === "did" ? "Refunded" : "Refund", `${money(refunded)} across ${refundedOrders.toLocaleString("en-US")} ${refundedOrders === 1 ? "order" : "orders"}`]] as [string, string][]) : []),
       ["Order value", money(before.reduce((total, values) => total + (Number(values.netRevenue) || 0), 0))],
       ["Categories", tally(before, "category")],

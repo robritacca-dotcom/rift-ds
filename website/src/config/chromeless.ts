@@ -15,8 +15,10 @@
  * Matching is exact, so a nested route needs its own entry. The one prefix
  * rule is the local labs: everything under LOCAL_LABS_PREFIX is gitignored
  * work in progress that only exists on the owner's machine, so it can never
- * be listed here by name (scripts/local-labs.mjs owns the contract).
+ * be listed here by name (scripts/local-labs.mjs owns the contract). The demos'
+ * pages come from their registry (data/demos/registry.json).
  */
+import { DEMOS, allDemoPages } from "@/data/demos";
 export const CHROMELESS_ROUTES = new Set([
   "/playground",
   "/graph",
@@ -34,14 +36,8 @@ export const CHROMELESS_ROUTES = new Set([
   "/labs/site-frame",
   "/labs/site-frame/components",
   "/labs/site-frame/components/button",
-  "/demo",
-  "/demo/sales",
-  "/demo/sales/orders",
-  "/demo/how-it-works",
-  "/demo/how-it-works/connect",
-  "/demo/how-it-works/behind-the-scenes",
-  "/demo/how-it-works/design-system",
-  "/demo/how-it-works/ai-layer",
+  /* Every page of every demo, from the demo registry, so a page a demo adds is chromeless with no line here. */
+  ...DEMOS.flatMap((demo) => allDemoPages(demo).map((page) => page.path)),
   "/templates/analytics",
   "/templates/chat-home",
   "/templates/mobile-dashboard",

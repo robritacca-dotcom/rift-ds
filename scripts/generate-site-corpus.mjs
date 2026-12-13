@@ -64,6 +64,7 @@ import { assembleAgentStarter } from './generate-agent-skill.mjs';
 import { loadThemeSource } from './generate-preset-stylesheets.mjs';
 import { collectA11yCoverage } from './generate-a11y-coverage.mjs';
 import * as brand from './brand.mjs';
+import { demoPagePaths } from './lib/demo-pages.mjs';
 import {
   AGENT_STARTER_FILE,
   AUTHOR_NAME,
@@ -1300,14 +1301,8 @@ const EXCLUDED_ROUTES = new Map([
     'a noindex test page for feature banners that open into an overlay — a surface experiment whose prose restates facts the covered pages already carry'],
   ['/labs/raceway-chat',
     'the raceway chat lab: a chat-first construction platform over a generated MEP model drawn with xeokit, a noindex surface experiment whose prose is fictional demo data'],
-  ['/demo', DEMO_EXCLUDED],
-  ['/demo/sales', DEMO_EXCLUDED],
-  ['/demo/sales/orders', DEMO_EXCLUDED],
-  ['/demo/how-it-works', DEMO_EXCLUDED],
-  ['/demo/how-it-works/connect', DEMO_EXCLUDED],
-  ['/demo/how-it-works/behind-the-scenes', DEMO_EXCLUDED],
-  ['/demo/how-it-works/design-system', DEMO_EXCLUDED],
-  ['/demo/how-it-works/ai-layer', DEMO_EXCLUDED],
+  /* Every page of every demo, from the demo registry, so a page a demo adds is kept out with no line here. */
+  ...demoPagePaths(repoRoot).map((path) => [path, DEMO_EXCLUDED]),
   ['/templates/analytics',
     'the analytics template rendered full viewport — its prose is fictional demo data; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
   ['/templates/chat-home',

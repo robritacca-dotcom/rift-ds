@@ -6,6 +6,7 @@
  *   - every page: asked what it is for, the answer names it and says what it shows;
  *   - every action: asked of one ticked order it applies to, a proposal card for it;
  *   - a sequence: two actions in order on an order both change, one card for both;
+ *   - every named workflow: asked for by name on an order every step changes, one card;
  *   - the app's rules, a design-system question and an off-topic refusal;
  *   - where the reader is, per page: "what am I looking at" names what the page
  *     shows; a request to see the orders from a page without the table takes the
@@ -99,6 +100,21 @@ export default async function cases() {
   if (sequence) {
     const focus = { kind: 'orders', count: 1, all: false, ids: [sequence.id] };
     tests.push(ask(`sequence: ${sequence.first.label}, then ${sequence.second.label}`, `${sequence.first.label} this order, then ${sequence.second.label.toLowerCase()} it`, 'Orders', { card: false, asks: false, cardKind: 'order-sequence', never: [REFUSAL] }, focus));
+  }
+
+  /* Every named workflow, asked for by name on an order every step changes (found by previewing it), ends in one sequence card. */
+  for (const workflow of overview.workflows ?? []) {
+    let target = null;
+    for (const order of orders) {
+      const preview = await call('demo_preview', { store, steps: workflow.steps.map((action) => ({ action, order_ids: [order.orderId] })) });
+      if (preview.steps?.every((step) => step.applies_to === 1)) {
+        target = order.orderId;
+        break;
+      }
+    }
+    if (!target) throw new Error(`No recent order every step of ${workflow.id} changes.`);
+    const focus = { kind: 'orders', count: 1, all: false, ids: [target] };
+    tests.push(ask(`workflow: ${workflow.label}`, `${workflow.label} for this order`, 'Orders', { card: false, asks: false, cardKind: 'order-sequence', never: [REFUSAL] }, focus));
   }
 
   /* Where the reader is. */

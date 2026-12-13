@@ -13,6 +13,10 @@ import { DemoPageHeader } from "@/components/demos/RiftDemo";
 import { Prose } from "rift-ds/components/Prose/Prose";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { allDemoPages, demoById } from "@/data/demos";
+import { ORDER_ACTIONS, ORDER_ACTION_IDS } from "@/lib/order-actions";
+
+/* "A, B and C", in the reader's words: the catalogue's own labels, so a new action is named here the day it lands. */
+const listOf = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
 
 export const metadata: Metadata = { title: "The AI layer" };
 
@@ -53,7 +57,7 @@ export default function AiLayerPage() {
 
       <Part id="actions" title="Actions, defined once" links={[{ href: "/components/action-card", label: "Action card" }]}>
         <p>
-          Mark fulfilled, Cancel and Refund are each defined once: which orders they apply to, which they leave alone and why, and what they write. That one definition is the selection bar&apos;s button, the assistant&apos;s proposal card and an agent&apos;s tool, so the three can never do different things to the same orders.
+          {listOf(ORDER_ACTION_IDS.map((id) => ORDER_ACTIONS[id].label))} are each defined once: which orders they apply to, which they leave alone and why, and what they write. That one definition is the selection bar&apos;s button, the assistant&apos;s proposal card and an agent&apos;s tool, so the three can never do different things to the same orders.
         </p>
       </Part>
 

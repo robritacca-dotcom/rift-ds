@@ -42,6 +42,7 @@
 import { siteRoutes } from './site-routes.mjs';
 import { fromRoot, read, readJson } from './lib/fs.mjs';
 import { failStep, finish } from './lib/report.mjs';
+import { demoPagePaths } from './lib/demo-pages.mjs';
 
 const MAX_TEXT_CHARS = 160;
 
@@ -80,7 +81,8 @@ if (!chromelessBlock) {
   failStep();
 }
 const chromeless = new Set(
-  [...chromelessBlock[1].matchAll(/"([^"]+)"/g)].map((m) => m[1])
+  /* The demos' pages are spread into the set from their registry, so read them from there too (scripts/lib/demo-pages.mjs). */
+  [...[...chromelessBlock[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]), ...demoPagePaths(fromRoot())]
 );
 
 /* ---- Shape checks ---- */

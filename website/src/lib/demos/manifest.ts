@@ -29,6 +29,7 @@ const manifestOf = (demo: Demo): AppManifest =>
       return { id, label, description, destructive, entity, undo };
     }),
     entities: [{ name: "orders", count: ROW_COUNT, columns: ledgerColumnsForAgents() }],
+    workflows: demo.workflows ?? [],
     instructions: demo.instructions,
   });
 

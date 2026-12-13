@@ -29,6 +29,9 @@
       "css": 182000,
       "html": 82000
     },
+    "/components/app-layout": {
+      "html": 34500
+    },
     "/components/app-sidebar": {
       "html": 46000
     },

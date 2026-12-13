@@ -130,6 +130,15 @@ interface AppSidebarItem {
    * decorative: the label beside it is the name
    */
   pixelAvatar?: boolean | string;
+  /**
+   * Draws a string `icon` as an accent tile filling the icon seat: the
+   * accent as a soft square behind the glyph and the glyph in the accent,
+   * through Icon's `accent` tile. For rows that name one of a set of
+   * things (a list of sites or projects), so each is told apart by colour
+   * as well as by its glyph. A mark, not an action: it never takes the
+   * action colour. Ignored with `pixelAvatar` or a custom element `icon`
+   */
+  accent?: IconAccent;
   /** Display label (shown when expanded) */
   label: string;
   /** Click handler — also fires on a link item, so a consumer can route client-side */
@@ -322,6 +331,10 @@ The props of DrillMenu: `get_component("DrillMenu")`.
 ### EntitySwitcherAction
 
 The props of EntitySwitcher: `get_component("EntitySwitcher")`.
+
+### IconAccent
+
+The props of Icon: `get_component("Icon")`.
 
 ### LinkComponent
 

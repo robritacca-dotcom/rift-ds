@@ -553,7 +553,7 @@
       "name": "icon",
       "type": "registry:ui",
       "title": "Icon",
-      "description": "One Material Symbol on the icon scale, decorative or named, plain or on a round tile."
+      "description": "One Material Symbol on the icon scale, decorative or named, plain, on a round tile or on a tile in an ambient accent."
     },
     {
       "name": "icon-button",

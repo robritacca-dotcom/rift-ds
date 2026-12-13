@@ -293,6 +293,10 @@ export const QUALITY_GATE: QualityGateGroup[] = [
       {
         "name": "validate-shell-recipe",
         "text": "Every app shell, in the library, the templates and the app-shell block, draws its mode from one recipe: a host that marks itself a shell reads the recipe's properties, every property it reads exists, and no host restates the recipe's colours or raised edge."
+      },
+      {
+        "name": "validate-template-density",
+        "text": "On every template screen with a Density row, each control with a size takes the row's density, stays compact by design, or says where its size comes from."
       }
     ]
   },

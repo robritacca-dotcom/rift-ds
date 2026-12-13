@@ -1,6 +1,6 @@
 # Icon
 
-One Material Symbol on the icon scale, decorative or named, plain or on a round tile.
+One Material Symbol on the icon scale, decorative or named, plain, on a round tile or on a tile in an ambient accent.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.51.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
@@ -22,9 +22,20 @@ Generated from the rift-ds registry and prop JSDoc, version 1.51.0. The same dat
 | filled | `boolean` | no | `false` | Draws the filled form of the glyph, as a selected nav item does. |
 | label | `string` | no |  | What the icon means, when it carries meaning no text beside it says. With a label the icon is an image with that name; without one it is decorative and hidden from assistive tech. |
 | tile | `boolean` | no | `false` | Sets the glyph on a round tile of the icon fill, the mark at the head of a stat card or a list row. |
+| accent | `IconAccent` | no | `undefined` | With `tile`, colours the tile in one of the ambient accent roles: the accent as a soft fill behind the glyph, and the glyph in the accent. A mark for one thing in a list of its kind (a project, a site), never an action. Unset, the tile takes the icon fill. |
 | round | `boolean` | no | `false` | With `tile`, draws the tile as a true circle whatever the theme's radius. A container's `roundMarks` (Table, DataTable) does the same for every tile inside it. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard
 
 Nothing here takes focus, so there are no keys. A test holds that.
+
+## Types
+
+### IconAccent
+
+The ambient accent roles a tile can wear, each a `--color-core-accent-*` token every theme recolours.
+
+```ts
+type IconAccent = 'coral' | 'violet' | 'cobalt' | 'amber' | 'gold' | 'mint';
+```

@@ -337,6 +337,18 @@
           "default": false
         },
         {
+          "name": "size",
+          "type": "\"default\" | \"compact\"",
+          "typeKind": "enum",
+          "values": [
+            "compact",
+            "default"
+          ],
+          "required": false,
+          "description": "The toolbar's control height, at every fold. Unset, the controls are compact on the full row and default-height once the bar folds to icons; a host with a density of its own (an app's density setting) passes it, and the bar holds it at every width.",
+          "defaultExpression": "undefined"
+        },
+        {
           "name": "toolbarActions",
           "type": "ReactNode",
           "typeKind": "reference",

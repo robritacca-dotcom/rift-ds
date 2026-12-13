@@ -12412,7 +12412,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "Icon",
     "slug": "icon",
     "category": "typography",
-    "description": "One Material Symbol on the icon scale, decorative or named, plain or on a round tile.",
+    "description": "One Material Symbol on the icon scale, decorative or named, plain, on a round tile or on a tile in an ambient accent.",
     "client": false,
     "importPath": "rift-ds/components/Icon/Icon",
     "barrel": "main",
@@ -12470,6 +12470,24 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Sets the glyph on a round tile of the icon fill, the mark at the head of a stat card or a list row.",
             "defaultValue": "false"
+          },
+          {
+            "name": "accent",
+            "type": "IconAccent",
+            "required": false,
+            "description": "With `tile`, colours the tile in one of the ambient accent roles: the accent as a soft fill behind the glyph, and the glyph in the accent. A mark for one thing in a list of its kind (a project, a site), never an action. Unset, the tile takes the icon fill.",
+            "values": [
+              "amber",
+              "cobalt",
+              "coral",
+              "gold",
+              "mint",
+              "violet"
+            ],
+            "defaultValue": "undefined",
+            "typeRefs": [
+              "IconAccent"
+            ]
           },
           {
             "name": "round",
@@ -20052,6 +20070,17 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Drops the views' own border and fill, for a host that supplies the surface.",
             "defaultValue": "false"
+          },
+          {
+            "name": "size",
+            "type": "\"default\" | \"compact\"",
+            "required": false,
+            "description": "The toolbar's control height, at every fold. Unset, the controls are compact on the full row and default-height once the bar folds to icons; a host with a density of its own (an app's density setting) passes it, and the bar holds it at every width.",
+            "values": [
+              "compact",
+              "default"
+            ],
+            "defaultValue": "undefined"
           },
           {
             "name": "toolbarActions",

@@ -1687,7 +1687,7 @@ A heading whose outline level and type tier are chosen apart, with an optional l
 
 ### Icon
 
-One Material Symbol on the icon scale, decorative or named, plain or on a round tile.
+One Material Symbol on the icon scale, decorative or named, plain, on a round tile or on a tile in an ambient accent.
 
 - Import: `import { Icon } from 'rift-ds';`
 - Rendering: server-renderable (no 'use client')

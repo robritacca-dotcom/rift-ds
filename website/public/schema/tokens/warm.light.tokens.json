@@ -2387,7 +2387,7 @@
         "alpha": 1,
         "hex": "#e0955c"
       },
-      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source and a chart series."
+      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source, a chart series and Icon’s accent tile."
     },
     "core-accent-cobalt": {
       "$type": "color",
@@ -2401,7 +2401,7 @@
         "alpha": 1,
         "hex": "#5e6fa8"
       },
-      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source and a chart series."
+      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source, a chart series and Icon’s accent tile."
     },
     "core-accent-coral": {
       "$type": "color",
@@ -2415,7 +2415,7 @@
         "alpha": 1,
         "hex": "#d4695f"
       },
-      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source and a chart series."
+      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source, a chart series and Icon’s accent tile."
     },
     "core-accent-gold": {
       "$type": "color",
@@ -2429,7 +2429,7 @@
         "alpha": 1,
         "hex": "#e7c175"
       },
-      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source, a chart series and Rating’s stars."
+      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source, a chart series, Rating’s stars and Icon’s accent tile."
     },
     "core-accent-mint": {
       "$type": "color",
@@ -2443,7 +2443,7 @@
         "alpha": 1,
         "hex": "#7fae8f"
       },
-      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source and a chart series."
+      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source, a chart series and Icon’s accent tile."
     },
     "core-accent-violet": {
       "$type": "color",
@@ -2457,7 +2457,7 @@
         "alpha": 1,
         "hex": "#a5789f"
       },
-      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source and a chart series."
+      "$description": "A core accent outside the brand’s ramp. Feeds an ambient light source, a chart series and Icon’s accent tile."
     },
     "core-ui-primary": {
       "$type": "color",

@@ -56,6 +56,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.51.0. The same dat
 | locale | `string` | no |  | BCP 47 locale for every date and time. Defaults to the nearest LocaleProvider, then `en-US`. |
 | fit | `boolean` | no | `false` | Fills its container's height, the views scrolling inside it, for an app screen's main area. |
 | bare | `boolean` | no | `false` | Drops the views' own border and fill, for a host that supplies the surface. |
+| size | `"default" \| "compact"` | no | `undefined` | The toolbar's control height, at every fold. Unset, the controls are compact on the full row and default-height once the bar folds to icons; a host with a density of its own (an app's density setting) passes it, and the bar holds it at every width. |
 | toolbarActions | `ReactNode` | no |  | Other controls at the toolbar's end, before Create. |
 | sidebarOpen | `boolean` | no |  | Whether the host's sidebar is showing. With `onSidebarOpenChange`, the toolbar draws its toggle. |
 | onSidebarOpenChange | `((open: boolean) => void)` | no |  | Called when the reader shows or hides the host's sidebar. |

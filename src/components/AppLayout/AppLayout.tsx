@@ -81,7 +81,7 @@ type AppLayoutOwnProps = {
    * the mode leaves under the bar, and its last child grows to fill it.
    * @default 'page'
    */
-  fill?: 'page' | 'viewport';
+  height?: 'page' | 'viewport';
   /**
    * The density of the app's chrome, on the row-control scale: `default`
    * draws the rail's rows and the bar's controls at 40px, `compact` at
@@ -171,7 +171,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       toolbar,
       layout = 'inset',
       width = 'contained',
-      fill = 'page',
+      height = 'page',
       size = 'default',
       theme = 'dark',
       linkComponent,
@@ -274,7 +274,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       layout !== 'flush' ? `${baseClass}--${layout}` : '',
       appBar ? `${baseClass}--app-bar` : '',
       insetBar ? `${baseClass}--inset-bar` : '',
-      fill === 'viewport' ? `${baseClass}--fill-viewport` : '',
+      height === 'viewport' ? `${baseClass}--height-viewport` : '',
       size !== 'default' ? `${baseClass}--${size}` : '',
       className,
     ]

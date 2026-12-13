@@ -291,7 +291,7 @@ function WorkspaceApp() {
       }}
       frame={{ title: pageTitle, subtitle: "Tally · Schedule" }}
       breadcrumb={trail}
-      fill="screen"
+      height="viewport"
       contentClassName={styles.content}
       tabBar={
         <AppFrameTabBar sections={sections} activeKey={screen} productName="Tally" onAsk={() => setChatOpen(true)} />

@@ -94,8 +94,8 @@ export interface TemplateShellProps {
   tabBar?: React.ReactNode;
   /** The assistant, rendered after the shell: a TemplateAssistant or the screen's own ChatLauncher, which makes its room through the shell recipe. */
   assistant?: React.ReactNode;
-  /** `page` (the default) lets the screen grow and the page scroll; `screen` holds it to the viewport, for a board whose panes scroll themselves. */
-  fill?: "page" | "screen";
+  /** AppLayout's `height`: `page` (the default) lets the screen grow and the page scroll; `viewport` holds it to the window, for a board whose panes scroll themselves. */
+  height?: "page" | "viewport";
   /** Forces a layout, over the visitor's stored choice. */
   layout?: TemplateLayout;
   /** Forces the page width, over the visitor's stored choice: narrow, contained or full, in any layout. */
@@ -117,7 +117,7 @@ export default function TemplateShell({
   frame,
   tabBar,
   assistant,
-  fill = "page",
+  height = "page",
   layout: layoutProp,
   width: widthProp,
   containedWidth = 1440,
@@ -201,7 +201,7 @@ export default function TemplateShell({
             {!hydrated && <script dangerouslySetInnerHTML={{ __html: PENDING_SCRIPT }} />}
             <AppLayout
               className={styles.shell}
-              fill={fill === "screen" ? "viewport" : "page"}
+              height={height}
               theme="inherit"
               sections={[...sections, appearance]}
               profile={profile}

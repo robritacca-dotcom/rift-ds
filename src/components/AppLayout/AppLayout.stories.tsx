@@ -334,13 +334,11 @@ export const FlushBarOverNarrowPage: Story = {
   },
 };
 
-/** The toolbar in the floating layout, beside the floating rail: the one
-    layout whose bar runs at the content's width, in the content column. */
-/** `fill="viewport"`: the shell holds the window's height and the page never scrolls; the content's last child (a board whose panes scroll themselves) grows into the height the mode leaves. */
-export const FillViewport: Story = {
+/** `height="viewport"`: the shell holds the window's height and the page never scrolls; the content's last child (a board whose panes scroll themselves) grows into the height the mode leaves. */
+export const HeightViewport: Story = {
   args: {
     layout: 'flush',
-    fill: 'viewport',
+    height: 'viewport',
     toolbar: sampleToolbar,
     children: (
       <div
@@ -368,7 +366,7 @@ export const FillViewport: Story = {
   },
   play: async ({ canvasElement }) => {
     const layout = canvasElement.querySelector<HTMLElement>('.ds-app-layout')!;
-    await expect(layout).toHaveClass('ds-app-layout--fill-viewport');
+    await expect(layout).toHaveClass('ds-app-layout--height-viewport');
     const board = canvasElement.querySelector<HTMLElement>('[data-testid="board"]')!;
     // The board reaches the foot of the window, and nothing below it scrolls the page.
     await waitFor(() => expect(Math.abs(board.getBoundingClientRect().bottom - window.innerHeight)).toBeLessThan(80));
@@ -376,6 +374,8 @@ export const FillViewport: Story = {
   },
 };
 
+/** The toolbar in the floating layout, beside the floating rail: the one
+    layout whose bar runs at the content's width, in the content column. */
 export const WithToolbarFloating: Story = {
   args: { ...WithToolbar.args, layout: 'floating' },
   play: async ({ canvasElement }) => {

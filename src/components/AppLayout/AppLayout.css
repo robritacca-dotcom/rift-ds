@@ -151,8 +151,9 @@
    the line's paint and the side panel's offset
    are the shell recipe's (THE FLUSH APP BAR in
    src/behaviors/shell.css), shared with every
-   flush host. Floating and inset keep the bar
-   in the content column; on a phone the band is
+   flush host. Floating keeps the bar in the
+   content column and inset draws it across its
+   raised surface; on a phone the band is
    drawn as that column's bar (the RESPONSIVE
    block), in CSS so the server and the browser
    agree at every width.
@@ -703,7 +704,7 @@ html[data-chat='docked-left']:has(.ds-app-layout--inset-bar) .ds-chat-launcher__
 }
 
 /* ============================================
-   FILL — fill="viewport" holds the shell to the
+   HEIGHT — height="viewport" holds the shell to the
    window's height at every width, for a screen
    whose panes scroll themselves: the page never
    scrolls, the content column takes the height
@@ -712,26 +713,26 @@ html[data-chat='docked-left']:has(.ds-app-layout--inset-bar) .ds-chat-launcher__
    classes, so it outranks the responsive and
    short-viewport rules that let inset grow.
    ============================================ */
-.ds-app-layout.ds-app-layout--fill-viewport {
+.ds-app-layout.ds-app-layout--height-viewport {
   height: var(--ds-shell-height);
   min-height: 0;
 }
 
-.ds-app-layout.ds-app-layout--fill-viewport .ds-app-layout__main {
+.ds-app-layout.ds-app-layout--height-viewport .ds-app-layout__main {
   min-height: 0;
 }
 
-.ds-app-layout.ds-app-layout--fill-viewport .ds-app-layout__scroller {
+.ds-app-layout.ds-app-layout--height-viewport .ds-app-layout__scroller {
   display: flex;
   flex-direction: column;
 }
 
-.ds-app-layout.ds-app-layout--fill-viewport .ds-app-layout__content {
+.ds-app-layout.ds-app-layout--height-viewport .ds-app-layout__content {
   flex: 1;
   min-height: 0;
 }
 
-.ds-app-layout.ds-app-layout--fill-viewport .ds-app-layout__content > :last-child {
+.ds-app-layout.ds-app-layout--height-viewport .ds-app-layout__content > :last-child {
   flex: 1;
   min-height: 0;
 }

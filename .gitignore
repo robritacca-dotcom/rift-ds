@@ -60,6 +60,7 @@ storybook-static
 evals/chat/runs/
 evals/chat-starters/runs/
 evals/merchant-chat/runs/
+evals/demos/runs/
 # Chat-quality loop local reports (never committed — they quote visitor questions)
 evals/chat/loop-reports/
 

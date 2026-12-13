@@ -1,0 +1,40 @@
+# Rift demo assistant eval
+
+The eval for Rift AI, the Rift demo's assistant, through the real route
+(`/api/merchant-chat`). Its cases are not written by hand: `cases.mjs` builds
+them from the demo's app manifest, read the way an agent reads it
+(`demo_overview` on the site's MCP endpoint). A page, control or action added
+to the demo is tested from its first row, with nothing to write here.
+
+## How to run it
+
+```bash
+# 1. Start the dev server with the guardrails open. From an agent session,
+#    start the `website-eval` entry in .claude/launch.json.
+npm run dev:eval -w website
+
+# 2. From the repo root.
+npm run eval:demos
+```
+
+Results land in `runs/` (gitignored). Each case runs three times, because the
+replies are sampled: read a rate, not a single pass.
+
+## What it holds the assistant to
+
+- **Every control:** asked what it is, the answer explains it without a
+  refusal, a card or a question, sharing at least a third of the manifest's own
+  words for it (`assert-demos.mjs`).
+- **Every page:** asked what it is for, the answer names it and says what it
+  shows, from the manifest's line for it.
+- **Every action:** asked of one ticked order it applies to (found by
+  previewing, which changes nothing), a proposal card for that action and that
+  order.
+- **The app's rules, the design system and a refusal:** the data is fictional;
+  the orders table is a DataTable, answered from the docs tools; an off-topic
+  question gets the demo's refusal.
+- **The UX baseline:** every merchant eval case (`../merchant-chat/cases.json`)
+  run as Rift AI on the Orders page, held to the same expectations
+  (`../merchant-chat/assert-merchant.mjs`).
+
+Page awareness and clarifying cases join it with the plan's next step.

@@ -1,0 +1,22 @@
+# The Rift demo's assistant, Rift AI, through the real route (/api/merchant-chat),
+# with cases generated from the demo's app manifest (cases.mjs). See README.md.
+description: Rift AI through /api/merchant-chat, cases from the demo's manifest
+
+prompts:
+  - '{{description}}'
+
+providers:
+  - id: file://../merchant-chat/provider.mjs
+    label: rift-ai-route
+
+# Three runs per case: the replies are sampled, so report a rate, not a pass.
+evaluateOptions:
+  repeat: 3
+  maxConcurrency: 2
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://assert-demos.mjs
+
+tests: file://cases.mjs

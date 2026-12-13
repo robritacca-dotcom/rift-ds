@@ -459,7 +459,10 @@ html:has(.ds-app-layout--inset-bar) .ds-chat-launcher__panel--inset .ds-chat-wid
 }
 
 html:has(.ds-app-layout--inset-bar) .ds-chat-launcher__panel--inset .ds-chat-header {
-  min-height: calc(var(--ds-shell-bar-row) - var(--border-025));
+  /* The panel starts a gap and the surface's edge down and keeps its own
+     border inside that, so its row is the band's less both edges, and its
+     line lands on the surface's to the pixel. */
+  min-height: calc(var(--ds-shell-bar-row) - var(--border-025) * 2);
   padding-block: 0;
   box-sizing: border-box;
   background-image: linear-gradient(
@@ -645,15 +648,50 @@ html:has(.ds-app-layout--inset-bar) .ds-chat-launcher__panel--inset .ds-chat-hea
     transition: padding-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized);
   }
 
-  /* A chat docked on the left sits between the rail and the surface, and
-     the panel, part of the surface now, moves over with it: the navigation
-     a docked chat docks past is the rail alone (the nav-end probe). */
-  .ds-app-layout--inset .ds-app-layout__nav-end {
-    inline-size: var(--ds-app-layout-rail, 64px);
+  /* A chat docked on the left sits inside the raised surface, as it sits
+     in flush: past the rail and the side panel (the nav-end probe), flat
+     and held to the surface's top and foot, with its own divider before the
+     page. The page clears it inside the surface, so the shell gives up no
+     room of its own and no gap opens. */
+  html[data-chat='docked-left'] .ds-app-layout--inset {
+    padding-left: 0; /* ds-allow(physical): the reader's left dock, seated inside the surface */
   }
 
-  html[data-chat='docked-left'] .ds-app-layout--inset .ds-app-sidebar__panel {
-    left: calc(var(--ds-app-layout-rail, 64px) + var(--ds-shell-chat-room)); /* ds-allow(physical): the panel moves over by the room the reader's left dock takes */
+  html[data-chat='docked-left'] .ds-app-layout--inset .ds-app-layout__scroller {
+    padding-left: calc(var(--padding-1000) + var(--ds-app-layout-panel, 0px) + var(--ds-chat-width, 420px)); /* ds-allow(physical): the page clears the reader's left dock */
+  }
+
+  /* Docked on the right, the same: inside the surface at its far end, flat,
+     its divider on the page side. */
+  html[data-chat='docked'] .ds-app-layout--inset {
+    padding-right: 0; /* ds-allow(physical): the reader's right dock, seated inside the surface */
+  }
+
+  html[data-chat='docked'] .ds-app-layout--inset .ds-app-layout__scroller {
+    padding-right: calc(var(--padding-1000) + var(--ds-chat-width, 420px)); /* ds-allow(physical): the page clears the reader's right dock */
+  }
+
+  html[data-chat='docked']:has(.ds-app-layout--inset) .ds-chat-launcher__panel--inset:not(.ds-chat-launcher__panel--left) {
+    top: calc(var(--ds-shell-inset) + var(--border-025));
+    bottom: calc(var(--ds-shell-inset) + var(--border-025));
+    right: calc(var(--ds-shell-inset) + var(--border-025)); /* ds-allow(physical): the right dock is the screen's right edge */
+    height: auto;
+    border-radius: 0;
+    box-shadow: none;
+    border-color: transparent;
+    border-left-color: var(--color-bg-container-border); /* ds-allow(physical): the divider on the right dock's page side */
+    background: transparent;
+  }
+
+  html[data-chat='docked-left']:has(.ds-app-layout--inset) .ds-chat-launcher__panel--inset.ds-chat-launcher__panel--left {
+    top: calc(var(--ds-shell-inset) + var(--border-025));
+    bottom: calc(var(--ds-shell-inset) + var(--border-025));
+    height: auto;
+    border-radius: 0;
+    box-shadow: none;
+    border-color: transparent;
+    border-right-color: var(--color-bg-container-border); /* ds-allow(physical): the divider on the left dock's page side */
+    background: transparent;
   }
 
   .ds-app-layout--inset .ds-app-sidebar__panel {

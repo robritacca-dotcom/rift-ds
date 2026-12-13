@@ -36,7 +36,8 @@
   justify-content: center;
   /* The rail's width plus, while it shows, the side panel's. */
   margin-inline-start: calc(var(--ds-app-layout-rail, 64px) + var(--ds-app-layout-panel, 0px));
-  padding: var(--padding-1000) var(--padding-500);
+  /* The page's gutter on either side, and a longer run under its end. */
+  padding: var(--padding-1000) var(--padding-1000) var(--padding-1500);
   transition: margin-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized);
   min-width: 0;
 }
@@ -118,14 +119,15 @@
   background-color: var(--ds-shell-surface);
 }
 
-/* The bar's controls centre on the rail's logo row: the float gap and the
-   rail's hairline, its --padding-500 top padding and half its 24px logo row
-   (AppSidebar's geometry), less half a control. Inset sets the bar inside
-   the raised surface, below the rail's row, and keeps the even padding.
-   Flush draws no bar here above a phone's width: it is the app bar below. */
+/* Floating: the bar's controls centre on the rail's brand row: the float
+   gap and the rail card's hairline, the band inset above its 24px logo row
+   (the shell recipe's, a step less at the compact size) and half that row,
+   less half a control, so the brand and the bar share one line at either
+   density. Inset sets the bar inside the raised surface (INSET LAYOUT);
+   flush draws no bar here above a phone's width: it is the app bar below. */
 .ds-app-layout--floating .ds-app-layout__toolbar {
   padding-block-start: calc(
-    var(--ds-sidebar-float-inset, 20px) + var(--border-025) + var(--padding-500) + 24px / 2 -
+    var(--ds-sidebar-float-inset, 20px) + var(--border-025) + var(--ds-shell-bar-inset, var(--padding-500)) + 24px / 2 -
       var(--ds-app-layout-control) / 2
   );
 }
@@ -293,7 +295,7 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  padding: var(--padding-1000) var(--padding-1000);
+  padding: var(--padding-1000) var(--padding-1000) var(--padding-1500);
   /* The scrollbar stays invisible until the surface scrolls (data-scrolling
      is set by the scroll handler and cleared once it settles). */
   scrollbar-width: thin;
@@ -312,32 +314,30 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
    page scrolls under the pinned bar). The rail's rows and the panel's start
    a padding step under the line, as they do under flush's band. */
 .ds-app-layout--inset-bar {
-  /* The bar's controls' centre and its foot, from the top of the screen:
-     the surface's inset and edge, the bar's padding and its control. */
-  --ds-app-layout-bar-mid: calc(
-    var(--ds-shell-inset) + var(--border-025) + var(--padding-400) + var(--ds-app-layout-control) / 2
-  );
-  --ds-app-layout-bar-foot: calc(
-    var(--ds-shell-inset) + var(--border-025) + var(--padding-400) * 2 + var(--ds-app-layout-control)
-  );
+  /* The bar's centre line and its foot, from the top of the screen: the
+     shell recipe's band (the brand row with the band inset either side of
+     it) a gap down, so the rail's brand row, the side panel's title and the
+     bar share flush's line, a gap lower. */
+  --ds-app-layout-bar-mid: calc(var(--ds-shell-inset) + var(--ds-shell-bar-inset) + 12px);
+  --ds-app-layout-bar-foot: calc(var(--ds-shell-inset) + var(--ds-shell-bar-row));
   /* Inset's rail has no divider, so the line takes the raised surface's
      edge colour: it is that edge carried across under the bar. */
   --ds-app-layout-bar-line: linear-gradient(var(--ds-shell-surface-border), var(--ds-shell-surface-border));
 }
 
 /* The rail's 24px logo row and the panel's 24px title row, centred on the
-   bar's controls. */
-.ds-app-layout--inset-bar .ds-app-sidebar,
-.ds-app-layout--inset-bar .ds-sub-nav-panel {
+   bar's line. The panel sits inside the surface, a gap and its edge down
+   (INSET LAYOUT), so its own padding is that much less. */
+.ds-app-layout--inset-bar .ds-app-sidebar {
   padding-block-start: calc(var(--ds-app-layout-bar-mid) - 12px);
-}
-
-.ds-app-layout--inset-bar .ds-app-sidebar,
-.ds-app-layout--inset-bar .ds-app-sidebar__panel {
   background-image: var(--ds-app-layout-bar-line);
   background-size: var(--ds-shell-bar-line-size);
   background-position: 0 calc(var(--ds-app-layout-bar-foot) - var(--border-025));
   background-repeat: no-repeat;
+}
+
+.ds-app-layout--inset-bar .ds-sub-nav-panel {
+  padding-block-start: calc(var(--ds-app-layout-bar-mid) - 12px - var(--ds-shell-inset) - var(--border-025));
 }
 
 /* The rail's rows a padding step under the line: the logo row's foot to
@@ -355,9 +355,16 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
   );
 }
 
-/* The bar across the surface, outside the content column: the column's gap
-   is not under it, so it keeps its own step to the page. */
+/* The bar across the surface, outside the content column: it fills the
+   band from the surface's top edge to the line, its controls centred on the
+   brand row's line, a gutter in from each end of the surface (the side
+   panel's, when open), whatever the page's own padding. The column's gap is
+   not under it, so it keeps its own step to the page. */
 .ds-app-layout--inset-bar .ds-app-layout__scroller > .ds-app-layout__toolbar {
+  box-sizing: border-box;
+  min-height: calc(var(--ds-app-layout-bar-foot) - var(--ds-shell-inset) - var(--border-025));
+  padding-block: 0;
+  margin-inline: calc(var(--ds-shell-gutter) - var(--padding-1000));
   margin-block-end: var(--gap-500);
 }
 
@@ -600,6 +607,40 @@ html:has(.ds-app-layout--inset-bar.ds-app-layout--compact) .ds-chat-launcher__pa
 
   .ds-app-layout--inset-bar .ds-app-layout__surface::after {
     content: none;
+  }
+}
+
+/* ============================================
+   INSET SIDE PANEL — an open side panel sits
+   inside the raised surface, at its start,
+   rather than beside it on the plane: the surface
+   starts at the rail's edge, the panel is clear
+   so the surface shows through it, and its own
+   divider stands between it and the page. Its
+   leading edge stands down, so the surface's
+   own rounded edge serves for both. The page
+   inside the surface clears the panel's width.
+   Above the phone step: a phone's panel is its
+   drawer.
+   ============================================ */
+@media (min-width: 769px) {
+  .ds-app-layout--inset .ds-app-layout__main {
+    margin-inline-start: var(--ds-app-layout-rail, 64px);
+  }
+
+  .ds-app-layout--inset .ds-app-layout__scroller {
+    padding-inline-start: calc(var(--padding-1000) + var(--ds-app-layout-panel, 0px));
+    transition: padding-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized);
+  }
+
+  .ds-app-layout--inset .ds-app-sidebar__panel {
+    top: calc(var(--ds-shell-inset) + var(--border-025));
+    bottom: calc(var(--ds-shell-inset) + var(--border-025));
+    height: auto;
+    background-color: transparent;
+    background-image: none;
+    border-inline-start-color: transparent;
+    border-inline-end-color: var(--color-bg-container-border);
   }
 }
 

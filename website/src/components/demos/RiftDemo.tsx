@@ -38,6 +38,7 @@ import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel
 import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
 import TemplateToolbar from "@/components/templates/TemplateShell/TemplateToolbar";
 import { useTemplateLayout } from "@/components/templates/TemplateShell/useTemplateLayout";
+import { useTrailInBar } from "@/components/templates/TemplateShell/context";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import { OrderEditsProvider, useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
 import { SalesBoard, usePageFocus } from "@/components/templates/MerchantSales/SalesBoard";
@@ -88,7 +89,7 @@ function placeOf(pathname: string) {
  */
 export function DemoPageHeader(props: Omit<PageHeaderProps, "breadcrumb" | "breadcrumbFromBar" | "linkComponent">) {
   const { trail } = placeOf(usePathname());
-  return <PageHeader {...props} breadcrumb={trail} breadcrumbFromBar linkComponent={Link} />;
+  return <PageHeader {...props} breadcrumb={trail} breadcrumbFromBar={useTrailInBar()} linkComponent={Link} />;
 }
 
 /**

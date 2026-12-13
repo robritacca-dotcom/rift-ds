@@ -31,7 +31,7 @@ import { Button } from "rift-ds/components/Button/Button";
 import { EmptyState } from "rift-ds/components/EmptyState/EmptyState";
 import styles from "./MerchantSales.module.css";
 import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type TableBridge } from "./MerchantChat";
-import { TemplateShellContext } from "../TemplateShell/context";
+import { TemplateShellContext, useTrailInBar } from "../TemplateShell/context";
 import { OrderEditsProvider } from "./orderEdits";
 import { AppFrameTabBar, useAppFrame } from "../AppFrame/AppFrame";
 import TemplateShell from "../TemplateShell/TemplateShell";
@@ -179,6 +179,7 @@ function MerchantLauncher() {
 
 function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge | null> }) {
   const { open, setOpen, toggleOpen, returnFocusRef } = useChatWidget();
+  const trailInBar = useTrailInBar();
   const agentState = useChatAgentState();
   useToastsClearOfPanel();
   /* Opening is all the ask takes: the focus is already the chat's. */
@@ -268,7 +269,7 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
           {tabPage && (
             <div className={`${styles.page} ${pageMotion}`}>
               {appFrame ? null : (
-                <PageHeader breadcrumb={trail} breadcrumbFromBar title={tabPage.title} />
+                <PageHeader breadcrumb={trail} breadcrumbFromBar={trailInBar} title={tabPage.title} />
               )}
               <EmptyState
                 variant="bordered"
@@ -294,7 +295,7 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
                   <div className={styles.headActions}>{headActions}</div>
                 </header>
               ) : (
-                <PageHeader breadcrumb={trail} breadcrumbFromBar title="Sales" actions={headActions} />
+                <PageHeader breadcrumb={trail} breadcrumbFromBar={trailInBar} title="Sales" actions={headActions} />
               )
             }
           />

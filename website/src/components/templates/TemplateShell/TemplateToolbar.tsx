@@ -14,9 +14,10 @@
  * land. A template passes how its AI button opens its chat, and
  * `searchGlass` when its stage runs under the bar (the analytics map).
  *
- * The trail is the template's `breadcrumb` on TemplateShell. It leads the bar
- * and moves into the page header when the bar is too tight to show it whole
- * (`leadingOverflow="page"`; the page header takes `breadcrumbFromBar`).
+ * The trail is the template's `breadcrumb` on TemplateShell. In flush and inset
+ * it leads the bar and moves into the page header when the bar is too tight to
+ * show it whole (`leadingOverflow="page"`; the page header takes
+ * `breadcrumbFromBar={useTrailInBar()}`). Floating keeps it in the page header.
  */
 
 import { useContext, type MouseEventHandler, type ReactNode } from "react";
@@ -58,10 +59,12 @@ export default function TemplateToolbar({
   const notifications = useDemoNotifications({ seeAllHref: "/docs/blocks/notifications" });
   const trail = useContext(TemplateTrailContext);
   const layout = useContext(TemplateShellContext);
+  /* Floating keeps the trail in the page header, with the search leading the bar. */
+  const lead = layout !== "floating" ? trail : undefined;
   return (
     <AppToolbar
-      leading={trail ? <Breadcrumb items={trail} linkComponent={Link} /> : undefined}
-      leadingOverflow={trail ? "page" : undefined}
+      leading={lead ? <Breadcrumb items={lead} linkComponent={Link} /> : undefined}
+      leadingOverflow={lead ? "page" : undefined}
       searchPlacement={layout === "floating" ? "start" : "center"}
       onSearch={onSearch}
       searchGlass={searchGlass}

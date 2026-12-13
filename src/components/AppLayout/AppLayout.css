@@ -367,11 +367,19 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
    panel's, when open), whatever the page's own padding. The column's gap is
    not under it, so it keeps its own step to the page. */
 .ds-app-layout--inset-bar .ds-app-layout__scroller > .ds-app-layout__toolbar {
-  box-sizing: border-box;
-  min-height: calc(var(--ds-app-layout-bar-foot) - var(--ds-shell-inset) - var(--border-025));
-  padding-block: 0;
-  margin-inline: calc(var(--ds-shell-gutter) - var(--padding-1000));
   margin-block-end: var(--gap-500);
+}
+
+/* Above the phone step only: a phone's surface runs edge to edge with the
+   page's own phone padding, and the bar sits in the page after the drawer
+   trigger (RESPONSIVE). */
+@media (min-width: 769px) {
+  .ds-app-layout--inset-bar .ds-app-layout__scroller > .ds-app-layout__toolbar {
+    box-sizing: border-box;
+    min-height: calc(var(--ds-app-layout-bar-foot) - var(--ds-shell-inset) - var(--border-025));
+    padding-block: 0;
+    margin-inline: calc(var(--ds-shell-gutter) - var(--padding-1000));
+  }
 }
 
 .ds-app-layout--inset-bar .ds-app-layout__surface {

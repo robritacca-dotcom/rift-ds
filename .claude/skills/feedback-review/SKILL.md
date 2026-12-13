@@ -1,6 +1,6 @@
 ---
 name: feedback-review
-description: "Weekly loop that reads what visitors sent from the /feedback page and the site chat's feedback card, turns it into a ranked list of work. Pull the submissions from the live Redis, group them by component, template and theme, separate bugs from requests and confusion, check each claim against the code, and write a local report with the proposed next steps. Use when asked to review the feedback, run the feedback loop, or see what people are asking for. Never pushes, merges, or deploys."
+description: "Weekly loop that reads what visitors sent from the /feedback page and the site chat's feedback card, turns it into a ranked list of work. Pull the submissions from the live Redis, group them by component, template and the site, separate bugs from requests and confusion, check each claim against the code, and write a local report with the proposed next steps. Use when asked to review the feedback, run the feedback loop, or see what people are asking for. Never pushes, merges, or deploys."
 icon: rate_review
 displayDescription: "Reads every note visitors leave on the feedback page, the requests and the complaints alike, and sorts them into a ranked list of work: bugs confirmed against the code, requests grouped by component and counted, and docs that left people confused. The report stays local because it quotes visitors; what the loop proposes goes to the owner for a decision."
 invoke: ["review the feedback","run the feedback loop","/feedback-review","what are people asking for"]

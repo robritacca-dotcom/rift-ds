@@ -233,6 +233,26 @@ const layoutNotes: Record<DemoLayout, string> = {
 /* ---- The rail's own content: a section that carries content (a short
    history), a heading action, a key hint and folding sections. Fictional
    threads for a fictional product. */
+const accentSections: AppSidebarSection[] = [
+  {
+    category: "Main",
+    items: [
+      { key: "overview", icon: "dashboard", label: "Overview" },
+      { key: "reports", icon: "bar_chart", label: "Reports" },
+    ],
+  },
+  {
+    category: "Sites",
+    items: [
+      { key: "storefront", icon: "storefront", label: "Storefront", accent: "cobalt" },
+      { key: "docs", icon: "menu_book", label: "Docs", accent: "mint" },
+      { key: "blog", icon: "edit_note", label: "Blog", accent: "coral" },
+      { key: "web-app", icon: "web", label: "Web app", accent: "violet" },
+      { key: "status", icon: "monitor_heart", label: "Status page", accent: "amber" },
+    ],
+  },
+];
+
 const contentSections: AppSidebarSection[] = [
   { items: [{ key: "new", icon: "edit_square", label: "New chat", keys: "mod+shift+o" }] },
   {
@@ -544,6 +564,23 @@ export default function AppSidebarPage() {
             profile={demoProfile}
             activeKey="dashboard"
             size="compact"
+            defaultExpanded={true}
+          />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <SectionTitle title="Accent tiles" />
+        <p className={styles.sectionBody}>
+          A row that names one of a set of things, such as a list of sites or projects, can take an accent: its icon is drawn as Icon&apos;s accent tile, the accent as a soft square behind the glyph and the glyph in the accent, so each is told apart by colour as well as by shape. The tile fills the icon seat, 24px or 20px at compact, with the glyph two thirds of it, so the labels keep their line with the plain rows. The accents are the six ambient accent roles every theme recolours. A tile is a mark, not an action, and it holds on the collapsed rail and in the phone drawer.
+        </p>
+        <div className={styles.sidebarDemo}>
+          <MockAppContent />
+          <AppSidebar
+            sections={accentSections}
+            profile={demoProfile}
+            activeKey="docs"
+            subNav="accordion"
             defaultExpanded={true}
           />
         </div>

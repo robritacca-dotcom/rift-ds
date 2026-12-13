@@ -3,6 +3,9 @@ import { mirrorClass } from '../../behaviors/direction';
 import '../../fonts/material-symbols.css';
 import './Icon.css';
 
+/** The ambient accent roles a tile can wear, each a `--color-core-accent-*` token every theme recolours. */
+export type IconAccent = 'coral' | 'violet' | 'cobalt' | 'amber' | 'gold' | 'mint';
+
 /** Props owned by Icon itself; everything else falls through to the root span. */
 type IconOwnProps = {
   /** The Material Symbol's name (`settings`, `arrow_forward`). A glyph that points along the reading direction mirrors in a right-to-left context. */
@@ -17,6 +20,11 @@ type IconOwnProps = {
   label?: string;
   /** Sets the glyph on a round tile of the icon fill, the mark at the head of a stat card or a list row. */
   tile?: boolean;
+  /**
+   * With `tile`, colours the tile in one of the ambient accent roles: the accent as a soft fill behind the glyph, and the glyph in the accent. A mark for one thing in a list of its kind (a project, a site), never an action. Unset, the tile takes the icon fill.
+   * @default undefined
+   */
+  accent?: IconAccent;
   /** With `tile`, draws the tile as a true circle whatever the theme's radius. A container's `roundMarks` (Table, DataTable) does the same for every tile inside it. */
   round?: boolean;
   /** Additional CSS classes */
@@ -37,6 +45,7 @@ export function Icon({
   filled = false,
   label,
   tile = false,
+  accent,
   round = false,
   className = '',
   style,
@@ -49,6 +58,7 @@ export function Icon({
     `ds-icon--${tone}`,
     filled ? 'ds-icon--filled' : '',
     tile ? 'ds-icon--tile' : '',
+    tile && accent ? `ds-icon--accent ds-icon--accent-${accent}` : '',
     tile && round ? 'ds-icon--round' : '',
     className,
   ]

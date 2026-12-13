@@ -118,3 +118,15 @@
   line-height: var(--font-caption-line-height);
   color: var(--color-text-secondary);
 }
+
+/* An accented row's tile in the menu drawer, seated as AppSidebar's own
+   drawer seats it: the tile fills DrillMenu's icon box and the glyph is
+   two thirds of it, at an organisation's mark corner. */
+.menuTile {
+  --ds-icon-tile-size: var(--icon-size);
+  border-radius: var(--ds-mark-radius, var(--radius-300));
+}
+
+.menuTile :global(.ds-icon__glyph) {
+  --icon-size: calc(var(--ds-icon-tile-size) * 2 / 3);
+}

@@ -24,6 +24,7 @@ import type { SubNavPanelItem } from '../SubNavPanel/SubNavPanel';
 import { Tooltip } from '../Tooltip/Tooltip';
 import { Button } from '../Button/Button';
 import { IconButton } from '../IconButton/IconButton';
+import { Icon, type IconAccent } from '../Icon/Icon';
 import { SegmentedControl } from '../SegmentedControl/SegmentedControl';
 import '../../behaviors/shell.css';
 import './AppSidebar.css';
@@ -78,6 +79,15 @@ export interface AppSidebarItem {
    * decorative: the label beside it is the name
    */
   pixelAvatar?: boolean | string;
+  /**
+   * Draws a string `icon` as an accent tile filling the icon seat: the
+   * accent as a soft square behind the glyph and the glyph in the accent,
+   * through Icon's `accent` tile. For rows that name one of a set of
+   * things (a list of sites or projects), so each is told apart by colour
+   * as well as by its glyph. A mark, not an action: it never takes the
+   * action colour. Ignored with `pixelAvatar` or a custom element `icon`
+   */
+  accent?: IconAccent;
   /** Display label (shown when expanded) */
   label: string;
   /** Click handler — also fires on a link item, so a consumer can route client-side */
@@ -1164,6 +1174,8 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
         <span className={`${baseClass}__drawer-avatar`}>
           <PixelAvatar name={avatarSeed(item)} ink={avatarInks.get(item.key)} size={size === 'compact' ? 'sm' : 'md'} />
         </span>
+      ) : item.accent && typeof item.icon === 'string' ? (
+        <Icon name={item.icon} tile accent={item.accent} className={`${baseClass}__tile`} />
       ) : (
         item.icon
       ),
@@ -1599,6 +1611,13 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                         <span className={`${baseClass}__btn-icon ${baseClass}__btn-icon--avatar`}>
                           <PixelAvatar name={avatarSeed(item)} ink={avatarInks.get(item.key)} size={size === 'compact' ? 'sm' : 'md'} />
                         </span>
+                      ) : item.accent && typeof item.icon === 'string' ? (
+                        <Icon
+                          name={item.icon}
+                          tile
+                          accent={item.accent}
+                          className={`${baseClass}__btn-icon ${baseClass}__tile`}
+                        />
                       ) : (
                         <span
                           className={`${baseClass}__btn-icon${typeof item.icon === 'string' ? ` material-symbols-rounded ${mirrorClass(item.icon)}` : ` ${baseClass}__btn-icon--node`}`}

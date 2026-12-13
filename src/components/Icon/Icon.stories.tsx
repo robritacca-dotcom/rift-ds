@@ -64,6 +64,24 @@ export const RoundTile: Story = {
   args: { name: 'payments', tile: true, round: true, size: '500' },
 };
 
+/** `accent` colours a tile in one of the ambient accent roles: the accent as a soft fill and the glyph in the accent. A mark for one of a set of things, never an action. */
+export const AccentTiles: Story = {
+  render: (args) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--gap-300)' }}>
+      {(['coral', 'violet', 'cobalt', 'amber', 'gold', 'mint'] as const).map((accent) => (
+        <Icon key={accent} {...args} name="language" tile accent={accent} size="500" />
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const tiles = canvasElement.querySelectorAll('.ds-icon--accent');
+    await expect(tiles).toHaveLength(6);
+    // The glyph wears the accent, not the tile's default ink.
+    const tile = tiles[0] as HTMLElement;
+    await expect(getComputedStyle(tile).color).not.toBe(getComputedStyle(tile).backgroundColor);
+  },
+};
+
 /** With a label it is an image with that name, for an icon that carries meaning on its own. */
 export const Labelled: Story = {
   args: { name: 'lock', label: 'Private' },

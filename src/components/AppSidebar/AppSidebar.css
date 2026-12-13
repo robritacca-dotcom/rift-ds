@@ -614,6 +614,21 @@
   block-size: var(--icon-size);
 }
 
+/* An accent tile (an item's `accent`, drawn by Icon's accent tile) fills
+   the icon seat, --icon-size across (24px, 20px compact), so it sits as
+   wide as the plain glyphs beside it and the label holds its line. The
+   glyph is two thirds of the tile, and the corner is an organisation's
+   mark corner through the shared mark hook. The drawer's seat hands it
+   the same --icon-size from DrillMenu's icon box. */
+.ds-app-sidebar__tile.ds-icon--tile {
+  --ds-icon-tile-size: var(--icon-size);
+  border-radius: var(--ds-mark-radius, var(--radius-300));
+}
+
+.ds-app-sidebar__tile .ds-icon__glyph {
+  --icon-size: calc(var(--ds-icon-tile-size) * 2 / 3);
+}
+
 /* A generated avatar in the icon seat: a block-level sprite, so the seat
    lays it out as a box rather than on the text baseline. */
 .ds-app-sidebar__btn-icon--avatar {

@@ -24,6 +24,7 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { TopAppBar } from "rift-ds/components/TopAppBar/TopAppBar";
 import { Avatar } from "rift-ds/components/Avatar/Avatar";
 import { Drawer } from "rift-ds/components/Drawer/Drawer";
+import { Icon } from "rift-ds/components/Icon/Icon";
 import { DrillMenu, type DrillMenuEntry, type DrillMenuItem } from "rift-ds/components/DrillMenu/DrillMenu";
 import {
   BottomNav,
@@ -115,7 +116,13 @@ const menuEntries = (menu: AppFrameMenu): DrillMenuEntry[] => [
     items: section.items.map((item): DrillMenuItem => ({
       id: item.key,
       label: item.label,
-      icon: item.icon,
+      // An accented row wears its accent tile here too, seated as the rail's drawer seats it.
+      icon:
+        item.accent && typeof item.icon === "string" ? (
+          <Icon name={item.icon} tile accent={item.accent} className={styles.menuTile} />
+        ) : (
+          item.icon
+        ),
       badge: item.badge,
       value: item.value,
       current: item.key === menu.activeKey || undefined,

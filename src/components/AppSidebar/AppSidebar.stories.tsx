@@ -225,6 +225,80 @@ export const WithPixelAvatars: Story = {
   },
 };
 
+const accentSections = [
+  {
+    category: 'Main',
+    items: [
+      { key: 'overview', icon: 'dashboard', label: 'Overview' },
+      { key: 'reports', icon: 'bar_chart', label: 'Reports' },
+    ],
+  },
+  {
+    category: 'Sites',
+    items: [
+      { key: 'storefront', icon: 'storefront', label: 'Storefront', accent: 'cobalt' as const },
+      { key: 'docs', icon: 'menu_book', label: 'Docs', accent: 'mint' as const },
+      { key: 'blog', icon: 'edit_note', label: 'Blog', accent: 'coral' as const },
+      { key: 'web-app', icon: 'web', label: 'Web app', accent: 'violet' as const },
+      { key: 'status', icon: 'monitor_heart', label: 'Status page', accent: 'amber' as const },
+    ],
+  },
+];
+
+/** Measures the first accent tile and its glyph against the seat a plain icon takes. */
+const expectAccentSeat = async (root: HTMLElement, tile: number, glyph: number) => {
+  const mark = root.querySelector<HTMLElement>('.ds-app-sidebar__tile');
+  await expect(mark).not.toBeNull();
+  const box = mark!.getBoundingClientRect();
+  await expect(Math.round(box.width)).toBe(tile);
+  await expect(Math.round(box.height)).toBe(tile);
+  const size = parseFloat(getComputedStyle(mark!.querySelector('.ds-icon__glyph')!).fontSize);
+  await expect(Math.abs(size - glyph)).toBeLessThan(0.5);
+};
+
+/** `accent` on an item draws its icon as a tile in one of the ambient
+ *  accent roles, for rows that name one of a set of things (a list of
+ *  sites or projects). The tile fills the icon seat and the glyph is two
+ *  thirds of it, so the labels keep their line with the plain rows. */
+export const AccentTiles: Story = {
+  args: { defaultExpanded: true, subNav: 'accordion', activeKey: 'docs', sections: accentSections },
+  play: async ({ canvasElement }) => {
+    await expectAccentSeat(canvasElement, 24, 16);
+    const labels = [...canvasElement.querySelectorAll<HTMLElement>('.ds-app-sidebar__btn-label')];
+    const starts = new Set(labels.map((label) => Math.round(label.getBoundingClientRect().left)));
+    await expect(starts.size).toBe(1);
+  },
+};
+
+/** The accent tiles at the compact size: a 20px tile with a two-thirds glyph. */
+export const AccentTilesCompact: Story = {
+  args: { ...AccentTiles.args, size: 'compact' },
+  play: async ({ canvasElement }) => {
+    await expectAccentSeat(canvasElement, 20, 40 / 3);
+  },
+};
+
+/** Collapsed, the tiles hold the icon line on their own. */
+export const AccentTilesCollapsed: Story = {
+  args: { ...AccentTiles.args, defaultExpanded: false },
+  play: async ({ canvasElement }) => {
+    await expectAccentSeat(canvasElement, 24, 16);
+  },
+};
+
+/** In the phone drawer the tiles take the drawer's icon seat. */
+export const AccentTilesDrawer: Story = {
+  args: AccentTiles.args,
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const trigger = canvasElement.querySelector<HTMLElement>('.ds-app-sidebar__mobile-trigger')!;
+    await userEvent.click(trigger);
+    const drawer = document.getElementById(trigger.getAttribute('aria-controls')!)!;
+    await waitFor(() => expect(drawer.querySelector('.ds-drill-menu .ds-app-sidebar__tile')).not.toBeNull());
+    await expectAccentSeat(drawer.querySelector<HTMLElement>('.ds-drill-menu')!, 24, 16);
+  },
+};
+
 export const Collapsed: Story = {
   args: {
     defaultExpanded: false,

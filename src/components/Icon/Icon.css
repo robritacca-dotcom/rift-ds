@@ -44,10 +44,11 @@
 }
 
 /* Tile: the round mark at the head of a stat card or a list row, the
-   control height across on the icon fill. */
+   control height across on the icon fill. A host that seats the tile
+   in a smaller box (AppSidebar's icon seat) sets --ds-icon-tile-size. */
 .ds-icon--tile {
-  width: var(--control-height-default);
-  height: var(--control-height-default);
+  width: var(--ds-icon-tile-size, var(--control-height-default));
+  height: var(--ds-icon-tile-size, var(--control-height-default));
   border-radius: var(--ds-mark-radius, var(--radius-pill));
   background-color: var(--color-icon-bg);
 }
@@ -61,6 +62,21 @@
    mark's established ink, so it holds its weight against the disc. */
 .ds-icon--tile.ds-icon--default {
   color: var(--color-text-primary);
+}
+
+/* Accent: the tile in an ambient accent role, a mark rather than an
+   action. The accent at a sixth of its strength fills the tile and the
+   glyph wears it whole, so every theme recolours both. */
+.ds-icon--accent-coral { --ds-icon-accent: var(--color-core-accent-coral); }
+.ds-icon--accent-violet { --ds-icon-accent: var(--color-core-accent-violet); }
+.ds-icon--accent-cobalt { --ds-icon-accent: var(--color-core-accent-cobalt); }
+.ds-icon--accent-amber { --ds-icon-accent: var(--color-core-accent-amber); }
+.ds-icon--accent-gold { --ds-icon-accent: var(--color-core-accent-gold); }
+.ds-icon--accent-mint { --ds-icon-accent: var(--color-core-accent-mint); }
+
+.ds-icon--tile.ds-icon--accent {
+  background-color: color-mix(in srgb, var(--ds-icon-accent) 16%, transparent);
+  color: var(--ds-icon-accent);
 }
 
 } /* @layer rift.components */

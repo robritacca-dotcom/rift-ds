@@ -1122,7 +1122,7 @@
       "name": "Icon",
       "label": "Icon",
       "slug": "icon",
-      "description": "One Material Symbol on the icon scale, decorative or named, plain or on a round tile.",
+      "description": "One Material Symbol on the icon scale, decorative or named, plain, on a round tile or on a tile in an ambient accent.",
       "category": "typography",
       "client": false,
       "keys": { "by": "none" }

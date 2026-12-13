@@ -36,11 +36,14 @@ export default function AppToolbarPage() {
           Most app screens keep the same few things above the page: the
           search, a few icon controls, the AI button and the page&apos;s
           primary action. AppToolbar lays them out in one order every time:
-          the search, space, the icon controls, the AI button and the
-          primary action. An icon control can open a panel of its own, such
-          as the notifications here. It folds in steps as the bar narrows. Seat it in AppLayout&apos;s toolbar slot and it stays
-          pinned while the page scrolls; in the flush layout it becomes the
-          app bar above the page, on the rail&apos;s brand line.
+          the page&apos;s trail when it leads the bar, the search, space, the
+          icon controls, the AI button and the primary action. An icon
+          control can open a panel of its own, such as the notifications
+          here. It folds in steps as the bar narrows. Seat it in
+          AppLayout&apos;s toolbar slot and it stays pinned while the page
+          scrolls, on the rail&apos;s brand line: in the flush layout it
+          becomes the app bar above the page, and in the inset layout it runs
+          across the raised surface.
         </p>
       </div>
 

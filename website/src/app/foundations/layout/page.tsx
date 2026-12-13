@@ -118,7 +118,7 @@ const widthProperties = [
     id: "contained-width",
     name: "--ds-shell-contained-width",
     value: "1440px",
-    role: "The contained width. A host or a page sets its own on any element down to the column: AppLayout takes 1120px for an app's working column, and a template may set its own on its content class.",
+    role: "The contained width. A host or a page sets its own on any element down to the column: AppLayout takes 1120px for an app's working column, and a template sets its own through TemplateShell's containedWidth.",
   },
   {
     id: "content-max",
@@ -292,7 +292,7 @@ export default function LayoutPage() {
       <section className={styles.group}>
         <SectionTitle title="App shells" />
         <p className={styles.groupNote}>
-          An app built from the package lays out in one of three shell modes: how the navigation rail and the content meet the page. The templates, the chat home and AppLayout all draw the same three from one recipe in the package, so a mode looks the same wherever it is used. The edge belongs to the mode, never a choice of its own: floating and inset are raised, flush never is. A chat in flush takes one lever more, the backdrop: blur says it rests above something, as the site chat rests over a page, and solid that it is its own page. An app layout or a template is always the floor, so it has no backdrop. The mode also decides where the app&apos;s toolbar sits: flush lifts it out of the page into an app bar on the rail&apos;s brand line, and so does the templates&apos; inset, inside its raised page, AppLayout&apos;s inset runs it across the top of its raised surface, floating keeps it at the top of the content, and a phone keeps it in the page in every mode. The templates open inset; a chat that is the page opens flush with the blur backdrop. How wide the content runs is not the mode&apos;s to decide: Page width, below, is its own axis.
+          An app built from the package lays out in one of three shell modes: how the navigation rail and the content meet the page. AppLayout (and through it the templates) and the chat home draw the same three from one recipe in the package, so a mode looks the same wherever it is used. The edge belongs to the mode, never a choice of its own: floating and inset are raised, flush never is. A chat in flush takes one lever more, the backdrop: blur says it rests above something, as the site chat rests over a page, and solid that it is its own page. An app layout or a template is always the floor, so it has no backdrop. The mode also decides where the app&apos;s toolbar sits: flush lifts it out of the page into an app bar on the rail&apos;s brand line, inset runs it across the top of its raised surface on the same line, floating keeps it at the top of the content, and a phone keeps it in the page in every mode. The templates open inset; a chat that is the page opens flush with the blur backdrop. How wide the content runs is not the mode&apos;s to decide: Page width, below, is its own axis.
         </p>
         <div className={styles.appShells}>
           {appShells.map((shell) => (

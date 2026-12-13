@@ -7,7 +7,8 @@
  * AppToolbar in AppLayout's toolbar slot (the page's trail, the search,
  * the notifications, help, settings and the AI entry), and a PageHeader
  * (title, actions, and the trail when the bar is too tight for it) over the
- * page. The site's templates and demo are built the same way. This file is yours: rename the
+ * page. The rift-ds documentation site's templates and demo are built
+ * the same way. This file is yours: rename the
  * product, change the navigation, and grow it with your app.
  *
  * Everything the shell does comes from those components, so it stays in

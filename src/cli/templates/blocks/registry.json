@@ -4,7 +4,7 @@
     {
       "name": "app-shell",
       "label": "App shell",
-      "description": "A sidebar in your pick of the three shell modes, a top bar with search, notifications, settings and AI, a page header, and an empty page with the spacing set.",
+      "description": "A sidebar in your pick of the three shell modes, a top bar with the page’s trail, search, notifications and AI, a page header, and an empty page.",
       "route": "/starter",
       "files": [
         "components/blocks/AppShell.tsx",

@@ -192,13 +192,14 @@ export default function AppLayoutPage() {
       <section className={styles.section}>
         <SectionTitle title="Toolbar" />
         <p className={styles.introBody}>
-          The toolbar slot seats a bar at the top of the content column, at
-          the width the content runs, and holds it there while the page
-          scrolls, on the content&apos;s own surface. Put an AppToolbar in it
-          for the usual search, icon controls and AI chat, or any row of your
-          own. Scroll the demo to see the bar hold its place. The flush layout
-          above lifts the same bar out of the page into an app bar on the
-          rail&apos;s brand line, and a phone keeps it in the page in every layout.
+          The toolbar slot seats the app&apos;s bar and holds it while the page
+          scrolls. In inset, the default, it runs across the whole raised
+          surface on the rail&apos;s brand line, one hairline under both;
+          floating keeps it at the top of the content column, at the
+          content&apos;s width; flush lifts it into an app bar above the page;
+          a phone keeps it in the page. Put an AppToolbar in it for the usual
+          search, icon controls and AI chat, or any row of your own. Scroll the
+          demo to see the bar hold its place.
         </p>
         <div className={styles.layoutDemo}>
           <AppLayout
@@ -234,6 +235,20 @@ export default function AppLayoutPage() {
             ))}
           </AppLayout>
         </div>
+      </section>
+
+      {/* Height */}
+      <section className={styles.section}>
+        <SectionTitle title="Screen height" />
+        <p className={styles.introBody}>
+          By default the page grows with its content and scrolls, or in the
+          inset layout the raised surface scrolls inside itself. A screen whose
+          panes scroll themselves, such as a board, a calendar or a mail
+          client, passes height=&quot;viewport&quot;: the shell holds the
+          window&apos;s height at every width, the page never scrolls, and the
+          content&apos;s last child grows into the height left under the bar.
+          The workspace template is built this way.
+        </p>
       </section>
 
       {/* Compact */}

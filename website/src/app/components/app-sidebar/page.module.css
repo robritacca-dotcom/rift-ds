@@ -213,8 +213,8 @@
   gap: var(--gap-300);
 }
 
-/* The inset layout, as the templates draw it (TemplateShell's .inset and
-   .surface): the stage is the app shell, and the content sits in a surface
+/* The inset layout, as AppLayout draws its raised surface (AppLayout.css's
+   INSET LAYOUT): the stage is the app shell, and the content sits in a surface
    on the app surface colour, wearing the floating rail's edge turned around
    and held off the top, far side and floor by the shell inset. The rail's
    own item inset is the gap on its side, so the surface starts at the edge

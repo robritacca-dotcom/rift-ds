@@ -222,11 +222,11 @@ const layoutOptions: { label: string; value: DemoLayout }[] = [
 /** What each layout does, shown under the switch for the one picked. */
 const layoutNotes: Record<DemoLayout, string> = {
   flush:
-    "Flush runs the rail edge to edge on the shell colour behind a hairline divider, and the panel continues it on the same ground, nothing raised.",
+    "Flush runs the rail edge to edge on the shell colour behind a hairline divider, and the panel sits on the page's surface beside it, nothing raised.",
   floating:
     "Floating sets the rail as a card on the shell colour inset from the edges, and the panel joins it as a second card, one gap along from the first.",
   inset:
-    "Inset, the default, runs the rail flush on the app shell colour, the panel continues it with a divider between them, and the content sits in a raised inset surface beyond both, as the templates draw it.",
+    "Inset, the default, runs the rail flush on the app shell colour, the panel continues it with a divider between them, and the content sits in a raised inset surface beyond both. Inside AppLayout the panel moves into that raised surface, at its start.",
 };
 
 /* ---- The rail's own content: a section that carries content (a short

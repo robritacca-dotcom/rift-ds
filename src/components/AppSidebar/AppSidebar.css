@@ -1289,28 +1289,62 @@
   border-inline-start: var(--border-025) solid var(--color-bg-container-border);
   border-inline-end: var(--border-025) solid var(--color-bg-container-border);
   opacity: 0;
-  transform: translateX(calc(var(--padding-300) * -1 * var(--ds-inline-sign, 1)));
+  /* Revealed from its leading edge on the curve the page moves over on, so
+     the panel's visible edge tracks the page's edge as it opens and closes,
+     never covering content that has not moved yet. No slide of its own: a
+     slide would run its edge a step further than the page moves. */
+  /* The bleed is room for a floating panel's shadow outside its box. */
+  --ds-app-sidebar-panel-bleed: calc(var(--padding-1000) * -1);
+  clip-path: inset(var(--ds-app-sidebar-panel-bleed) 100% var(--ds-app-sidebar-panel-bleed) var(--ds-app-sidebar-panel-bleed));
   visibility: hidden;
   pointer-events: none;
-  /* Visibility waits out the fade on the way out, then flips; on the way
-     in it flips first (the --visible rule resets the delay). */
+  /* Visibility waits out the close, then flips; on the way in it flips
+     first (the --visible rule resets the delay). */
   transition:
     left var(--motion-duration-slow) var(--motion-ease-emphasized),
     opacity var(--motion-duration-base) var(--motion-ease-standard),
     transform var(--motion-duration-slow) var(--motion-ease-emphasized),
-    visibility 0s linear var(--motion-duration-base);
+    clip-path var(--motion-duration-slow) var(--motion-ease-emphasized),
+    visibility 0s linear var(--motion-duration-slow);
+}
+
+.ds-app-sidebar__panel:dir(rtl) {
+  clip-path: inset(var(--ds-app-sidebar-panel-bleed) var(--ds-app-sidebar-panel-bleed) var(--ds-app-sidebar-panel-bleed) 100%);
+}
+
+.ds-app-sidebar__panel--visible:dir(rtl) {
+  clip-path: inset(var(--ds-app-sidebar-panel-bleed) var(--ds-app-sidebar-panel-bleed) var(--ds-app-sidebar-panel-bleed) 0);
 }
 
 .ds-app-sidebar__panel--visible {
   opacity: 1;
   transform: none;
+  /* Open, the edge the page meets ends flush, so the reveal runs exactly
+     as far as the page moves; the other sides keep the bleed. */
+  clip-path: inset(var(--ds-app-sidebar-panel-bleed) 0 var(--ds-app-sidebar-panel-bleed) var(--ds-app-sidebar-panel-bleed));
   visibility: visible;
   pointer-events: auto;
   transition:
     left var(--motion-duration-slow) var(--motion-ease-emphasized),
     opacity var(--motion-duration-base) var(--motion-ease-standard),
     transform var(--motion-duration-slow) var(--motion-ease-emphasized),
+    clip-path var(--motion-duration-slow) var(--motion-ease-emphasized),
     visibility 0s linear 0s;
+}
+
+/* A panel that mounts already open (each row's panel mounts as its row is
+   pressed) has no closed state to transition from, so it starts from one:
+   it opens from its leading edge on the page's curve, as a mounted panel
+   does. A locked panel is the page's own, there on arrival, so it takes
+   none. After the open rule, or that rule wins the starting style too. */
+@starting-style {
+  .ds-app-sidebar__panel--visible:not(.ds-app-sidebar__panel--locked) {
+    clip-path: inset(var(--ds-app-sidebar-panel-bleed) 100% var(--ds-app-sidebar-panel-bleed) var(--ds-app-sidebar-panel-bleed));
+  }
+
+  .ds-app-sidebar__panel--visible:not(.ds-app-sidebar__panel--locked):dir(rtl) {
+    clip-path: inset(var(--ds-app-sidebar-panel-bleed) var(--ds-app-sidebar-panel-bleed) var(--ds-app-sidebar-panel-bleed) 100%);
+  }
 }
 
 .ds-app-sidebar__panel--panel-mode {
@@ -1333,6 +1367,13 @@
   border: var(--border-025) solid var(--ds-shell-edge-border, var(--color-bg-app-shell-border));
   border-radius: var(--ds-shell-radius, var(--radius-600));
   box-shadow: var(--ds-shell-edge-shadow, var(--shadow-floating));
+}
+
+/* A floating card stands a gap off the page, so open it keeps its shadow
+   room on every side. */
+.ds-app-sidebar__panel--floating.ds-app-sidebar__panel--visible,
+.ds-app-sidebar__panel--floating.ds-app-sidebar__panel--visible:dir(rtl) {
+  clip-path: inset(var(--ds-app-sidebar-panel-bleed));
 }
 
 .ds-app-sidebar__panel--floating.ds-app-sidebar__panel--panel-mode {
@@ -1413,7 +1454,8 @@
     margin var(--motion-duration-slow) var(--motion-ease-emphasized),
     opacity var(--motion-duration-base) var(--motion-ease-standard),
     transform var(--motion-duration-slow) var(--motion-ease-emphasized),
-    visibility 0s linear var(--motion-duration-base);
+    clip-path var(--motion-duration-slow) var(--motion-ease-emphasized),
+    visibility 0s linear var(--motion-duration-slow);
 }
 
 .ds-app-sidebar__panel--contained.ds-app-sidebar__panel--visible {
@@ -1422,6 +1464,7 @@
     margin var(--motion-duration-slow) var(--motion-ease-emphasized),
     opacity var(--motion-duration-base) var(--motion-ease-standard),
     transform var(--motion-duration-slow) var(--motion-ease-emphasized),
+    clip-path var(--motion-duration-slow) var(--motion-ease-emphasized),
     visibility 0s linear 0s;
 }
 

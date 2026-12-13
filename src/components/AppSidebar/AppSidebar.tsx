@@ -1869,6 +1869,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
           className={[
             `${baseClass}__panel`,
             panelVisible ? `${baseClass}__panel--visible` : '',
+            panelLocked ? `${baseClass}__panel--locked` : '',
             isExpanded ? `${baseClass}__panel--beside-expanded` : '',
             isPanelMode ? `${baseClass}__panel--panel-mode` : '',
             floating ? `${baseClass}__panel--floating` : '',

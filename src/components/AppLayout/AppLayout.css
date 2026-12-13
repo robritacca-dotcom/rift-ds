@@ -199,7 +199,12 @@ html[data-chat='docked-left'] .ds-app-layout__app-bar {
   margin-left: var(--ds-shell-chat-room); /* ds-allow(physical): the panel docks to the screen edge the reader picked */
 }
 
-html[data-chat-resizing] .ds-app-layout__app-bar {
+/* A chat's widen grip moves its room frame by frame: the page's own glides
+   stand down for the drag, or the page trails the chat's edge and the chat
+   cuts into it. */
+html[data-chat-resizing] .ds-app-layout__app-bar,
+html[data-chat-resizing] .ds-app-layout__main,
+html[data-chat-resizing] .ds-app-layout__scroller {
   transition: none;
 }
 

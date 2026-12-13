@@ -27736,11 +27736,11 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "profile",
-            "type": "ThreadPanelProfile",
+            "type": "ChatThreadsProfile",
             "required": false,
-            "description": "The signed-in person, shown at the rail's foot.",
+            "description": "The signed-in person, shown at the rail's foot; with `actions`, an account card that opens the account's menu.",
             "typeRefs": [
-              "ThreadPanelProfile"
+              "ChatThreadsProfile"
             ]
           },
           {

@@ -13,7 +13,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.52.0. The same dat
 - Subpath `rift-ds/chat/demo`: A scripted conversation with rich cards and fixtures, for a preview that needs no key. Optional peers: recharts.
 - Subpath `rift-ds/chat/chat.css`: The widget's stylesheet.
 - Scaffold: `npx rift-ds init chat`
-- Composes: AgentRail, AgentStatus, AiButton, AppSidebar, ArtifactCard, ArtifactPanel, AttachmentDropZone, AttachmentGroup, ChatHeader, ChatMessage, ChatThread, CodeBlock, Composer, DocumentChip, DrillMenu, DropdownMenu, EmptyState, IconButton, Mention, ModelPicker, PixelAvatar, PromptSuggestions, Prose, QuestionCard, Reasoning, Spinner, ThreadHistory, ThreadPanel, ThreadTabs
+- Composes: AgentRail, AgentStatus, AiButton, AppSidebar, ArtifactCard, ArtifactPanel, AttachmentDropZone, AttachmentGroup, ChatHeader, ChatMessage, ChatThread, CodeBlock, Composer, DocumentChip, DrillMenu, DropdownMenu, EmptyState, EntitySwitcher, IconButton, Mention, ModelPicker, PixelAvatar, PromptSuggestions, Prose, QuestionCard, Reasoning, Spinner, ThreadHistory, ThreadPanel, ThreadTabs
 - Rendering: client component (declares 'use client')
 - Live docs: https://rift-ds.com/components/ai-chat
 - Schema: https://rift-ds.com/schema/components/ai-chat.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
@@ -166,7 +166,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.52.0. The same dat
 | close | `() => void` | yes |  | Closes that sheet; a no-op elsewhere. |
 | logo | `ReactNode` | no |  | The brand row's mark. Defaults to a generated pixel avatar seeded by `logoText`. |
 | logoText | `string` | no |  | The brand row's text, beside the mark while the rail is expanded. |
-| profile | `ThreadPanelProfile` | no |  | The signed-in person, shown at the rail's foot. |
+| profile | `ChatThreadsProfile` | no |  | The signed-in person, shown at the rail's foot; with `actions`, an account card that opens the account's menu. |
 | footerSlot | `ReactNode` | no |  | Rendered in the rail's footer above the profile row: a theme toggle, a link out. Fades out while the rail is collapsed. |
 | collapsibleSections | `boolean` | no | `false` | Let the reader fold the projects, each labelled history group and the host's `sections` under their headings. Every section starts open. |
 | collapsedSections | `string[]` | no |  | Controlled list of folded sections: `projects`, then each group or section by `id` (else its heading). |
@@ -767,6 +767,17 @@ The props of ChatTabs: `get_component("ChatWidget", { export: "ChatTabs" })`.
 
 The props of ChatThread: `get_component("ChatThread")`.
 
+### ChatThreadsProfile
+
+The signed-in person at the rail's foot: ThreadPanel's profile, plus the account's menu AppSidebar draws.
+
+```ts
+interface ChatThreadsProfile extends ThreadPanelProfile {
+  /** The account's menu, such as its settings and signing out. Given, the profile row is AppSidebar's account card (an EntitySwitcher holding this account and these commands), as on an app rail, and it keeps its mark on the collapsed rail. */
+  actions?: EntitySwitcherAction[];
+}
+```
+
 ### ChatThreadsProps
 
 The props of ChatThreads: `get_component("ChatWidget", { export: "ChatThreads" })`.
@@ -838,6 +849,10 @@ The props of DrillMenu: `get_component("DrillMenu")`.
 ### DrillMenuSection
 
 The props of DrillMenu: `get_component("DrillMenu")`.
+
+### EntitySwitcherAction
+
+The props of EntitySwitcher: `get_component("EntitySwitcher")`.
 
 ### FeedbackSink
 
@@ -1039,16 +1054,7 @@ The props of ThreadPanel: `get_component("ThreadPanel")`.
 
 ### ThreadPanelProfile
 
-```ts
-interface ThreadPanelProfile {
-  /** The signed-in person's display name; also seeds the Avatar's initials. */
-  name: string;
-  /** The quiet second line under the name, e.g. the person's email, plan or workspace (AppSidebar's profile block carries the email there). */
-  meta?: string;
-  /** Replace the initials Avatar with a custom element, e.g. an `<Avatar src>`; the row seats a 40px mark (Avatar at `md`). */
-  avatar?: React.ReactNode;
-}
-```
+The props of ThreadPanel: `get_component("ThreadPanel")`.
 
 ### ThreadPanelProject
 

@@ -4584,6 +4584,15 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "component": "ChatThread",
         "see": "get_component(\"ChatThread\")"
       },
+      "ChatThreadsProfile": {
+        "kind": "interface",
+        "definition": "interface ChatThreadsProfile extends ThreadPanelProfile {\n  /** The account's menu, such as its settings and signing out. Given, the profile row is AppSidebar's account card (an EntitySwitcher holding this account and these commands), as on an app rail, and it keeps its mark on the collapsed rail. */\n  actions?: EntitySwitcherAction[];\n}",
+        "description": "The signed-in person at the rail's foot: ThreadPanel's profile, plus the account's menu AppSidebar draws.",
+        "refs": [
+          "EntitySwitcherAction",
+          "ThreadPanelProfile"
+        ]
+      },
       "ChatThreadsProps": {
         "kind": "component-props",
         "component": "ChatThreads",
@@ -4639,6 +4648,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "kind": "component-props",
         "component": "DrillMenu",
         "see": "get_component(\"DrillMenu\")"
+      },
+      "EntitySwitcherAction": {
+        "kind": "component-props",
+        "component": "EntitySwitcher",
+        "see": "get_component(\"EntitySwitcher\")"
       },
       "FeedbackSink": {
         "kind": "type",
@@ -4736,8 +4750,9 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "see": "get_component(\"ThreadPanel\")"
       },
       "ThreadPanelProfile": {
-        "kind": "interface",
-        "definition": "interface ThreadPanelProfile {\n  /** The signed-in person's display name; also seeds the Avatar's initials. */\n  name: string;\n  /** The quiet second line under the name, e.g. the person's email, plan or workspace (AppSidebar's profile block carries the email there). */\n  meta?: string;\n  /** Replace the initials Avatar with a custom element, e.g. an `<Avatar src>`; the row seats a 40px mark (Avatar at `md`). */\n  avatar?: React.ReactNode;\n}"
+        "kind": "component-props",
+        "component": "ThreadPanel",
+        "see": "get_component(\"ThreadPanel\")"
       },
       "ThreadPanelProject": {
         "kind": "component-props",

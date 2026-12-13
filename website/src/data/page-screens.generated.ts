@@ -948,6 +948,10 @@ export const chatPanel: { label: string; path: string; parts: { label: string; p
       "path": "/components/empty-state"
     },
     {
+      "label": "Entity switcher",
+      "path": "/components/entity-switcher"
+    },
+    {
       "label": "Icon button",
       "path": "/components/icon-button"
     },

@@ -601,6 +601,9 @@ export function Scheduler({
     draftEventId: draft ? DRAFT_ID : undefined,
     onEventDelete: readOnly ? undefined : onEventDelete,
   };
+  // The agenda draws no draft (a new event opens in the grid views), so it
+  // takes the rest, and draftEventId never reaches its DOM root.
+  const { draftEventId: _draftEventId, ...agendaShared } = shared;
   const onEmptyTodayPress = canCreate
     ? (day: string) => {
         const start = startOn(day);
@@ -683,7 +686,7 @@ export function Scheduler({
           {view === 'agenda' && (
             <ScheduleAgenda
               {...agendaProps}
-              {...shared}
+              {...agendaShared}
               aria-label={title}
               from={anchor}
               days={agendaDays}

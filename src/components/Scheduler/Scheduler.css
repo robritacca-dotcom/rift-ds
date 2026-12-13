@@ -53,6 +53,10 @@
 .ds-scheduler--fit .ds-scheduler__view {
   flex: 1 1 auto;
   min-block-size: 0;
+  /* The time grids and the month scroll inside themselves; the agenda is
+     one long list, so a fitted view scrolls it here rather than letting it
+     run past the box and scroll the page around it. */
+  overflow-y: auto;
 }
 
 } /* @layer rift.components */

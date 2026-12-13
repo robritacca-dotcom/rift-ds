@@ -194,6 +194,17 @@ export const OneView: Story = {
   },
 };
 
+/** `size` holds the toolbar at one control height at every fold, for a host with a density of its own: here the default height on the full row, where the bar is otherwise compact. */
+export const ToolbarSize: Story = {
+  args: { size: 'default' },
+  play: async ({ canvasElement }) => {
+    const bar = canvasElement.querySelector<HTMLElement>('.ds-schedule-toolbar')!;
+    // Held at the default height whatever step the bar has folded to.
+    await waitFor(() => expect(bar).toHaveClass('ds-schedule-toolbar--full'));
+    await expect(bar).not.toHaveClass('ds-schedule-toolbar--compact');
+  },
+};
+
 /** Fit: a fixed-height box, the view scrolling inside it. */
 export const Fit: Story = {
   args: { fit: true },

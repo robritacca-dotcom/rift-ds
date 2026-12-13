@@ -246,6 +246,11 @@ type SchedulerOwnProps = {
   fit?: boolean;
   /** Drops the views' own border and fill, for a host that supplies the surface. */
   bare?: boolean;
+  /**
+   * The toolbar's control height, at every fold. Unset, the controls are compact on the full row and default-height once the bar folds to icons; a host with a density of its own (an app's density setting) passes it, and the bar holds it at every width.
+   * @default undefined
+   */
+  size?: 'default' | 'compact';
   /** Other controls at the toolbar's end, before Create. */
   toolbarActions?: React.ReactNode;
   /** Whether the host's sidebar is showing. With `onSidebarOpenChange`, the toolbar draws its toggle. */
@@ -340,6 +345,7 @@ export function Scheduler({
   locale: localeProp,
   fit = false,
   bare = false,
+  size,
   toolbarActions,
   sidebarOpen,
   onSidebarOpenChange,
@@ -635,7 +641,7 @@ export function Scheduler({
         sidebarLabel={sidebarLabel}
         shortcutScope={rootRef}
         shortcutGroup={shortcutGroup}
-        size={bar ? 'default' : 'compact'}
+        size={size ?? (bar ? 'default' : 'compact')}
         onFoldChange={setFold}
       />
 

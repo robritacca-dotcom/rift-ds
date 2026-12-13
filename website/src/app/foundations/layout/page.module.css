@@ -311,8 +311,8 @@
   border-inline-end: var(--border-025) solid var(--color-bg-container-border);
 }
 
-/* Floating: the crisp app surface, the rail a card on the shell colour
-   off the edges. */
+/* Floating: the crisp app surface, the rail a card of the same surface
+   off the edges, set apart by the divider hairline and the shell shadow. */
 .appShellFrame[data-mode="floating"] {
   padding: var(--padding-200);
   gap: var(--padding-200);
@@ -320,10 +320,10 @@
 }
 
 .appShellFrame[data-mode="floating"] .appShellRail {
-  border: var(--border-025) solid var(--color-bg-app-shell-border);
+  border: var(--border-025) solid var(--color-divider);
   border-radius: var(--radius-300);
-  background: var(--color-bg-app-shell);
-  box-shadow: var(--shadow-floating);
+  background: var(--color-bg-app-surface);
+  box-shadow: var(--shadow-shell);
 }
 
 .appShellFrame[data-mode="floating"] .appShellContent {
@@ -340,7 +340,7 @@
 .appShellFrame[data-mode="inset"] .appShellContent {
   border: var(--border-025) solid var(--color-bg-container-border);
   border-radius: var(--radius-300);
-  box-shadow: var(--shadow-floating);
+  box-shadow: var(--shadow-shell);
 }
 
 /* --------------------------------------------------------- page width */

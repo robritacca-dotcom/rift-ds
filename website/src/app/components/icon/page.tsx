@@ -54,7 +54,7 @@ export default function IconPage() {
           With an accent, a tile takes one of the six ambient accent roles: the accent as a soft fill behind the glyph and the glyph in the accent, so every theme recolours both. It marks one of a set of things, a site or a project, and never an action. AppSidebar draws a row&apos;s accent with it.
         </p>
         <div className={styles.demoSurface}>
-          <Stack direction="row" gap="300">
+          <Stack direction="row" gap="300" wrap>
             <Icon name="storefront" size="500" tile accent="cobalt" />
             <Icon name="menu_book" size="500" tile accent="mint" />
             <Icon name="edit_note" size="500" tile accent="coral" />

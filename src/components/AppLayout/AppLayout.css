@@ -414,6 +414,15 @@ html[data-chat^='docked']:has(.ds-app-layout--floating) .ds-chat-launcher__panel
   backdrop-filter: none;
 }
 
+/* Docked on the right beside the floating shell, the raised card is held
+   off the window by its gap and the page is held off the card by the same
+   gap, as the page is held off the rail card, so the room is the card and
+   both gaps. (On the left the dock seats past the rail card, and the room
+   as the recipe makes it already leaves the page that gap.) */
+html[data-chat='docked']:not([data-chat-surface]):has(.ds-app-layout--floating) {
+  --ds-shell-chat-room: calc(var(--ds-chat-width, 420px) + var(--ds-chat-inset, 20px) * 2);
+}
+
 /* The raised dock beside the floating shell puts its header row on the
    brand row's line, as the rail card does: the card is held off the top by
    the same gap, so the row is the band's (the band inset either side of

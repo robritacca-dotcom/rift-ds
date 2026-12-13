@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.51.0. The same dat
 - Import: `import { Toast } from 'rift-ds';`
 - Deep import: `import { Toast } from 'rift-ds/components/Toast/Toast';`
 - Rendering: client component (declares 'use client')
-- Size: 1.7 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/toast
 - Schema: https://rift-ds.com/schema/components/toast.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { ChatBackdrop } from "rift-ds/chat";
 import {
   DEFAULT_CHAT_BACKDROP,
@@ -32,7 +32,12 @@ export function useChatBackdrop(): ChatBackdrop {
   return useSyncExternalStore(subscribeTemplateLayout, readChatBackdrop, () => DEFAULT_CHAT_BACKDROP);
 }
 
-/** The templates' density, the size the rail, its panel and the bar draw at; the default on the server and first paint. */
+/**
+ * The templates' density, the size the rail, its panel and the bar draw
+ * at, and every control on the page with a `size` (design.md's Template
+ * screens rule 10): a screen passes it as `size={density}` to each one
+ * not compact by design. The default on the server and first paint.
+ */
 export function useTemplateDensity(): TemplateDensity {
   return useSyncExternalStore(subscribeTemplateLayout, readTemplateDensity, () => DEFAULT_TEMPLATE_DENSITY);
 }
@@ -51,4 +56,17 @@ export function useShellHydrated(): boolean {
 /** The templates' page width; the default on the server and first paint. */
 export function useTemplateWidth(): TemplateWidth {
   return useSyncExternalStore(subscribeTemplateLayout, readTemplateWidth, () => DEFAULT_TEMPLATE_WIDTH);
+}
+
+/**
+ * A DataTable's density on a template: the Density row's, until the
+ * reader flips the table's own switch (its TableToolbar's), which holds
+ * until the row changes again. Pass the pair as the table's `size` and
+ * `onSizeChange`; its TableToolbar follows the table and takes no size.
+ */
+export function useTemplateTableSize(): [TemplateDensity, (size: TemplateDensity) => void] {
+  const density = useTemplateDensity();
+  const [own, setOwn] = useState<{ from: TemplateDensity; size: TemplateDensity } | null>(null);
+  const size = own && own.from === density ? own.size : density;
+  return [size, (next) => setOwn({ from: density, size: next })];
 }

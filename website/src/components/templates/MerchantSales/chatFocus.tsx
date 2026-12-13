@@ -241,7 +241,7 @@ export function SentFocusChip({ focus }: { focus: ChatFocus }) {
   const { label, icon } = focusLabel(focus, { filtered: false, count: 0 });
   return (
     <div className={styles.sentFocus}>
-      <DocumentChip size="compact" name={label} icon={icon} onClick={() => restore(focus)} />
+      <DocumentChip /* density: compact by design, a chip in the chat's composer */ size="compact" name={label} icon={icon} onClick={() => restore(focus)} />
     </div>
   );
 }

@@ -77,6 +77,7 @@ import { AppFrameTabBar, useAppFrame } from "../AppFrame/AppFrame";
 import { ProductMark } from "../ProductMark/ProductMark";
 import TemplateShell from "../TemplateShell/TemplateShell";
 import TemplateToolbar from "../TemplateShell/TemplateToolbar";
+import { useTemplateDensity, useTemplateTableSize } from "../TemplateShell/useTemplateLayout";
 import { useStagedProductName } from "../useStagedProductName";
 import type { AnalyticsGlobeCity } from "./AnalyticsGlobe";
 import styles from "./Analytics.module.css";
@@ -110,6 +111,18 @@ const NAV_SECTIONS: AppSidebarSection[] = [
       },
       { key: "events", icon: "bolt", label: "Events" },
       { key: "reports", icon: "description", label: "Reports", badge: 4 },
+    ],
+  },
+  {
+    /* The properties this account measures, each one of a set of things,
+       so each wears an accent tile (AppSidebarItem's `accent`). */
+    category: "Sites",
+    items: [
+      { key: "site-storefront", icon: "storefront", label: "Storefront", accent: "cobalt" },
+      { key: "site-docs", icon: "menu_book", label: "Docs", accent: "mint" },
+      { key: "site-blog", icon: "edit_note", label: "Blog", accent: "coral" },
+      { key: "site-web-app", icon: "web", label: "Web app", accent: "violet" },
+      { key: "site-status", icon: "monitor_heart", label: "Status page", accent: "amber" },
     ],
   },
 ];
@@ -296,6 +309,7 @@ function RangeSelect({ label }: { label: string }) {
   const [value, setValue] = React.useState("7d");
   return (
     <Dropdown
+      /* density: compact by design, on a card's heading line */
       size="compact"
       options={RANGE_WEEK}
       value={value}
@@ -424,6 +438,9 @@ export default function Analytics() {
   /* The backdrop's projection: the flat map, or the globe the visitors
      drift around on. */
   const [view, setView] = React.useState("map");
+  /* The rail's Density row sizes the page's controls as well as the shell. */
+  const density = useTemplateDensity();
+  const [tableSize, setTableSize] = useTemplateTableSize();
 
   const projection = (
     <SegmentedControl
@@ -433,6 +450,7 @@ export default function Analytics() {
       ]}
       value={view}
       onValueChange={setView}
+      size={density}
       aria-label="Visitor projection"
       className={styles.projection}
     />
@@ -659,6 +677,7 @@ export default function Analytics() {
                     <span className={styles.pagePct}>{page.pct}%</span>
                   </div>
                   <ProgressBar
+                    /* density: compact by design, a meter inside a table cell */
                     value={page.pct}
                     size="compact"
                     aria-label={`${page.path} share of views`}
@@ -717,8 +736,11 @@ export default function Analytics() {
             defaultPageSize={8}
             pageSizeOptions={[8, 16]}
             defaultSort={{ key: "users", direction: "desc" }}
+            size={tableSize}
+            onSizeChange={setTableSize}
             toolbar={
               <TableToolbar
+                /* density: follows its DataTable */
                 command={{ onSubmit: describeCities }}
                 labels={{ commandPlaceholder: DESCRIBE_PLACEHOLDER }}
               />

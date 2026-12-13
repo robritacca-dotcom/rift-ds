@@ -158,13 +158,13 @@ function TableReceipt({ id, before: sent, open }: { id: string; before: TableVie
       </span>
       <span className={styles.receiptActions}>
         {open && changes?.openPage && (
-          <Button variant="secondary" tone="neutral" size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path)} />
+          <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path)} />
         )}
         {!open && covered && (
           <Button
             variant="secondary"
             tone="neutral"
-            size="compact"
+            /* density: compact by design, an action on a chat card */ size="compact"
             label="Show table"
             onClick={() => {
               setView("panel");
@@ -175,7 +175,7 @@ function TableReceipt({ id, before: sent, open }: { id: string; before: TableVie
         {!undone && before && (
           <Button
             variant="tertiary"
-            size="compact"
+            /* density: compact by design, an action on a chat card */ size="compact"
             label="Undo"
             iconLeft="undo"
             onClick={() => changes?.undo(id, before, open)}
@@ -194,7 +194,7 @@ function PageReceipt({ title, path }: OpenTarget) {
       <span className={styles.receiptText}>{`Opened ${title}`}</span>
       {changes?.openPage && (
         <span className={styles.receiptActions}>
-          <Button variant="tertiary" size="compact" label={`Open ${title}`} onClick={() => changes.openPage?.(path)} />
+          <Button variant="tertiary" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${title}`} onClick={() => changes.openPage?.(path)} />
         </span>
       )}
     </div>
@@ -261,7 +261,7 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
           <Button
             variant="secondary"
             tone="neutral"
-            size="compact"
+            /* density: compact by design, an action on a chat card */ size="compact"
             label={`Open ${open.title}`}
             onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(ids))))}
           />
@@ -427,7 +427,7 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
         <div className={styles.receipt}>
           <span className={styles.receiptText}>{`Changed on ${open.title}`}</span>
           <span className={styles.receiptActions}>
-            <Button variant="secondary" tone="neutral" size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all))))} />
+            <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all))))} />
           </span>
         </div>
       )}
@@ -539,7 +539,7 @@ function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, openPage = nu
               variant: "positive",
               description,
               duration: MOTION_ACTION_DISMISS_MS,
-              action: <Button variant="secondary" tone="neutral" size="compact" iconLeft="undo" label="Undo" onClick={() => undo(id, before)} />,
+              action: <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="undo" label="Undo" onClick={() => undo(id, before)} />,
             });
           });
         }

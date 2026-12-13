@@ -46,6 +46,7 @@ import { useStagedProductName } from "../useStagedProductName";
 import { AppFrameTabBar, useAppFrame } from "../AppFrame/AppFrame";
 import TemplateShell from "../TemplateShell/TemplateShell";
 import TemplateToolbar from "../TemplateShell/TemplateToolbar";
+import { useTemplateDensity, useTemplateTableSize } from "../TemplateShell/useTemplateLayout";
 import { PUBLISHER_MARKS, PublisherMark } from "../PublisherMarks/PublisherMarks";
 import { ProductMark } from "../ProductMark/ProductMark";
 import { useSampleEntities } from "../sampleEntities";
@@ -277,6 +278,7 @@ function RangeSelect({
   const [value, setValue] = React.useState(initial);
   return (
     <Dropdown
+      /* density: compact by design, on a card's heading line */
       size="compact"
       options={options}
       value={value}
@@ -313,7 +315,11 @@ export default function MarketingDashboard() {
   /* The templates carousel's Mobile mode: previewed as a phone app. */
   const appFrame = useAppFrame();
   const [channelTab, setChannelTab] = React.useState("channels");
+  /* The rail's Density row sizes the page's controls as well as the shell. */
+  const density = useTemplateDensity();
   const [chatOpen, setChatOpen] = React.useState(false);
+  /* The rail's Density row sizes the table, whose own switch still flips it. */
+  const [tableSize, setTableSize] = useTemplateTableSize();
   const sampleEntities = useSampleEntities();
 
   const [delivery, setDelivery] = React.useState<Record<string, string>>(() =>
@@ -401,13 +407,13 @@ export default function MarketingDashboard() {
       <Button
         variant="secondary"
         tone="neutral"
-        size="compact"
+        size={density}
         label="Filters"
         iconLeft="filter_list"
       />
       <Button
         variant="primary"
-        size="compact"
+        size={density}
         label="New campaign"
         iconLeft="add"
       />
@@ -572,6 +578,7 @@ export default function MarketingDashboard() {
               ]}
               value={channelTab}
               onValueChange={setChannelTab}
+              /* density: compact by design, on a card's heading line */
               size="compact"
               aria-label="Traffic source breakdowns"
             />
@@ -587,6 +594,7 @@ export default function MarketingDashboard() {
                       <span className={styles.channelPct}>{channel.pct}%</span>
                     </div>
                     <ProgressBar
+                      /* density: compact by design, a meter in a list row */
                       value={channel.pct}
                       size="compact"
                       aria-label={`${channel.name} share of spend`}
@@ -596,6 +604,7 @@ export default function MarketingDashboard() {
               </div>
             ) : (
               <EmptyState
+                /* density: compact by design, a placeholder inside a card */
                 icon="query_stats"
                 title="Not in this test"
                 description="Only the channels view is rebuilt on this page."
@@ -699,6 +708,8 @@ export default function MarketingDashboard() {
             defaultPageSize={16}
             pageSizeOptions={[8, 16, 32]}
             defaultSort={{ key: "updated", direction: "desc" }}
+            size={tableSize}
+            onSizeChange={setTableSize}
             onCellEdit={({ row, key, value }) => {
               if (key === "delivery") setDelivery((current) => ({ ...current, [row.id]: String(value) }));
             }}
@@ -709,6 +720,7 @@ export default function MarketingDashboard() {
             ]}
             toolbar={
               <TableToolbar
+                /* density: follows its DataTable */
                 bulkActions={[
                   { id: "pause", label: "Pause", icon: "pause", onSelect: () => {} },
                   { id: "duplicate", label: "Duplicate", icon: "content_copy", onSelect: () => {} },

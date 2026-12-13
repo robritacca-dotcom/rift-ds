@@ -37,6 +37,7 @@ import { OrderEditsProvider } from "./orderEdits";
 import { AppFrameTabBar, useAppFrame } from "../AppFrame/AppFrame";
 import TemplateShell from "../TemplateShell/TemplateShell";
 import TemplateToolbar from "../TemplateShell/TemplateToolbar";
+import { useTemplateDensity } from "../TemplateShell/useTemplateLayout";
 import { ProductMark } from "../ProductMark/ProductMark";
 import { useSampleEntities } from "../sampleEntities";
 import { MERCHANT_CHAT_STARTERS } from "@/data/merchant-sales";
@@ -196,19 +197,21 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
     : "";
   /* The store switcher under the brand row, its tree picked with ?entities=. */
   const stores = useSampleEntities("merchant");
+  /* The rail's Density row sizes the page's controls as well as the shell. */
+  const density = useTemplateDensity();
 
   /* The template's own head actions, after the board's Reset demo data. */
   const templateActions = (
     <>
       <Button
         variant="secondary"
-        size="compact"
+        size={density}
         label="Export"
         iconLeft="download"
       />
       <Button
         variant="primary"
-        size="compact"
+        size={density}
         label="New order"
         iconLeft="add"
       />
@@ -260,11 +263,12 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
                 <PageHeader breadcrumb={trail} breadcrumbFromBar={trailInBar} title={tabPage.title} />
               )}
               <EmptyState
+                size={density}
                 variant="bordered"
                 icon={tabPage.icon}
                 title={tabPage.empty}
                 description={tabPage.body}
-                action={<Button label={tabPage.action} variant="secondary" />}
+                action={<Button label={tabPage.action} variant="secondary" size={density} />}
               />
             </div>
           )}

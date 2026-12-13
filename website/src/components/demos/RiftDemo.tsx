@@ -37,7 +37,7 @@ import { MOTION_ACTION_DISMISS_MS } from "rift-ds/tokens/motion";
 import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
 import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
 import TemplateToolbar from "@/components/templates/TemplateShell/TemplateToolbar";
-import { useTemplateLayout } from "@/components/templates/TemplateShell/useTemplateLayout";
+import { useTemplateDensity, useTemplateLayout } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { useTrailInBar } from "@/components/templates/TemplateShell/context";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import { OrderEditsProvider, useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
@@ -215,6 +215,7 @@ function AgentEffects() {
             <Stack direction="row" gap="200">
               {ids.length ? (
                 <Button
+                  /* density: compact by design, a toast's action */
                   variant="secondary"
                   tone="neutral"
                   size="compact"
@@ -227,6 +228,7 @@ function AgentEffects() {
               ) : null}
               {made.length ? (
                 <Button
+                  /* density: compact by design, a toast's action */
                   variant="secondary"
                   tone="neutral"
                   size="compact"
@@ -281,8 +283,11 @@ export function ConnectButton() {
   const { demo } = useDemo();
   const { getEvents } = useOrderEdits();
   const paired = demo.connection.status === "paired";
+  /* A page head action: it follows the rail's Density row. */
+  const density = useTemplateDensity();
   return (
     <Popover
+      /* density: compact by design, the Connect panel it holds is */
       aria-label="Connect an agent"
       position="bottom"
       align="end"
@@ -296,7 +301,7 @@ export function ConnectButton() {
         />
       }
     >
-      <Button variant={paired ? "secondary" : "primary"} size="compact" iconLeft={paired ? "link" : "add_link"} label={paired ? `Connected: ${demo.code}` : "Connect an agent"} />
+      <Button variant={paired ? "secondary" : "primary"} size={density} iconLeft={paired ? "link" : "add_link"} label={paired ? `Connected: ${demo.code}` : "Connect an agent"} />
     </Popover>
   );
 }
@@ -369,6 +374,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
           /* The bar's Agent button, pinned at the foot of the phone drawer on every level; only while the drawer is open, as the wide rail has the bar's. */
           footerAction: drawerOpen ? (
             <Button
+              /* density: the phone drawer's foot, at the drawer's thumb size */
               variant="secondary"
               label="Agent"
               iconLeft={<BrandMark />}
@@ -431,10 +437,12 @@ function ResetDemoButton({ reset, changed }: { reset: () => void; changed: boole
   const { demo } = useDemo();
   const chat = useChatWidget();
   const [confirming, setConfirming] = React.useState(false);
+  /* A page head action: it follows the rail's Density row. */
+  const density = useTemplateDensity();
   const paired = demo.connection.status === "paired";
   return (
     <>
-      <Button variant="tertiary" size="compact" label="Reset demo" iconLeft="restart_alt" onClick={() => setConfirming(true)} />
+      <Button variant="tertiary" size={density} label="Reset demo" iconLeft="restart_alt" onClick={() => setConfirming(true)} />
       <AlertDialog
         open={confirming}
         onOpenChange={setConfirming}
@@ -590,7 +598,7 @@ export function RiftDemoHome() {
               <Heading level={2} tier="heading-3" id={`home-${section.id}`}>
                 {section.title}
               </Heading>
-              <RiftLink href={section.path} variant="standalone" size="compact" iconRight="arrow_forward" linkComponent={Link}>
+              <RiftLink /* density: compact by design, on a section heading's line */ href={section.path} variant="standalone" size="compact" iconRight="arrow_forward" linkComponent={Link}>
                 {`${section.title} dashboard`}
               </RiftLink>
             </Stack>

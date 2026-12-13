@@ -32,7 +32,7 @@ function Part({ id, title, children, links }: { id: string; title: string; child
       <Prose>{children}</Prose>
       <Stack direction="row" gap="400" wrap>
         {links.map((link) => (
-          <Link key={link.href} href={link.href} variant="standalone" size="compact" iconRight="arrow_forward" linkComponent={NextLink}>
+          <Link /* density: compact by design, a link list on a reading page */ key={link.href} href={link.href} variant="standalone" size="compact" iconRight="arrow_forward" linkComponent={NextLink}>
             {link.label}
           </Link>
         ))}

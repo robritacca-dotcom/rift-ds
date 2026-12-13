@@ -129,6 +129,7 @@ export const CHAIN = [
   ['validate-shared-primitives'],
   ['validate-chat-cards'],
   ['validate-shell-recipe'],
+  ['validate-template-density', 'build'],
   ['validate-package-exports'],
   ['validate-local-labs'],
 ];

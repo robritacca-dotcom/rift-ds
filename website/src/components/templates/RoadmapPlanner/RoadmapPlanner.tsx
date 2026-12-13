@@ -45,6 +45,7 @@ import styles from "./RoadmapPlanner.module.css";
 import { AppFrameTabBar } from "../AppFrame/AppFrame";
 import TemplateShell from "../TemplateShell/TemplateShell";
 import TemplateToolbar from "../TemplateShell/TemplateToolbar";
+import { useTemplateDensity } from "../TemplateShell/useTemplateLayout";
 import { ProductMark } from "../ProductMark/ProductMark";
 
 /* ---------------------------------------------------------------- data */
@@ -442,6 +443,8 @@ export default function RoadmapPlanner() {
   const [view, setView] = React.useState("h2");
   const [teamFilter, setTeamFilter] = React.useState("all");
   const [statusFilter, setStatusFilter] = React.useState("all");
+  /* The rail's Density row sizes the page's controls as well as the shell. */
+  const density = useTemplateDensity();
   const [selectedId, setSelectedId] = React.useState<string | null>("p2");
 
   const activeView = VIEWS.find((v) => v.value === view) ?? VIEWS[0];
@@ -525,7 +528,7 @@ export default function RoadmapPlanner() {
           <div className={styles.controls}>
             <div className={styles.controlsFilters}>
               <Dropdown
-                size="compact"
+                size={density}
                 options={VIEW_OPTIONS}
                 value={view}
                 onValueChange={setView}
@@ -533,7 +536,7 @@ export default function RoadmapPlanner() {
                 className={styles.filterSelect}
               />
               <Dropdown
-                size="compact"
+                size={density}
                 options={TEAM_OPTIONS}
                 value={teamFilter}
                 onValueChange={setTeamFilter}
@@ -541,7 +544,7 @@ export default function RoadmapPlanner() {
                 className={styles.filterSelect}
               />
               <Dropdown
-                size="compact"
+                size={density}
                 options={STATUS_OPTIONS}
                 value={statusFilter}
                 onValueChange={setStatusFilter}
@@ -551,7 +554,7 @@ export default function RoadmapPlanner() {
             </div>
             <Button
               variant="primary"
-              size="compact"
+              size={density}
               label="New initiative"
               iconLeft="add"
             />
@@ -615,6 +618,7 @@ export default function RoadmapPlanner() {
                         </span>
                       </div>
                       <ProgressBar
+                        size={density}
                         value={selected.progress ?? 0}
                         aria-label={`${selected.title} progress`}
                       />

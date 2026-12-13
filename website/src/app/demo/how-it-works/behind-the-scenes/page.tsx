@@ -52,7 +52,7 @@ export default function Page() {
         <Heading level={2} tier="heading-3">
           What an agent can change
         </Heading>
-        <Table
+        <Table /* density: a reading page, drawn at the article's size */
           bordered
           columns={[
             { key: "action", header: "Action", rowHeader: true },
@@ -64,7 +64,7 @@ export default function Page() {
         <Heading level={2} tier="heading-3">
           The demo tools
         </Heading>
-        <Table
+        <Table /* density: a reading page, drawn at the article's size */
           bordered
           columns={[
             { key: "tool", header: "Tool", rowHeader: true, mono: true },

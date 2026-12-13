@@ -32,7 +32,7 @@ export default function HowItWorksPage() {
         <Heading level={2} tier="heading-3" id="every-control">
           Every control
         </Heading>
-        <DescriptionList
+        <DescriptionList /* density: a reading page, drawn at the article's size */
           layout="inline"
           termWidth="narrow"
           items={manifest.controls.map((control) => ({ term: control.label, details: `${control.where[0].toUpperCase()}${control.where.slice(1)}. ${control.does}` }))}

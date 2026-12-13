@@ -18,6 +18,7 @@ A demo is a registry row (`website/src/data/demos/registry.json`), its catalogue
 - The chat route (`website/src/app/api/merchant-chat/route.ts`) and its context (`website/src/lib/merchant-chat-context.ts`) read `demoManifest("rift")`, the orders ledger and the assistant name from a closed list. They take the demo from the request instead.
 - The MCP demo tools (`website/src/lib/demos/mcp.ts`, `rift.ts`) act on the orders catalogue and ledger. They take the demo's catalogue and ledger from the demo instead.
 - The parts, pages and page titles the context accepts come from the Rift demo's row. They come from the request's demo.
+- `DEMO_FOLDERS` in `scripts/validate-template-density.mjs` names the Rift demo's folders, so a second demo's pages would escape the Density rule. It reads the demo folders from the registry instead.
 
 ## Then the rows
 

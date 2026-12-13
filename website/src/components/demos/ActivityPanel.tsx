@@ -56,8 +56,8 @@ export function ActivityPanel({ seenAt, onSeen, onShow }: { seenAt: number; onSe
             /* Show takes the reader to the orders it touched, from any page; Undo takes it back while it stands. */
             actions={
               <>
-                {onShow && <Button variant="tertiary" size="compact" label="Show" onClick={() => onShow(change.ids)} />}
-                {undone ? null : <Button variant="tertiary" size="compact" iconLeft="undo" label="Undo" onClick={() => undoChange(change.id, "bar")} />}
+                {onShow && <Button /* density: compact by design, an action on an activity row */ variant="tertiary" size="compact" label="Show" onClick={() => onShow(change.ids)} />}
+                {undone ? null : <Button /* density: compact by design, an action on an activity row */ variant="tertiary" size="compact" iconLeft="undo" label="Undo" onClick={() => undoChange(change.id, "bar")} />}
               </>
             }
           >

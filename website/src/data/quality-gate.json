@@ -108,6 +108,7 @@
     "validate-shared-primitives": { "group": "contract", "text": "Shared marks and controls are composed, never redrawn." },
     "validate-chat-cards": { "group": "contract", "text": "Every card a chat reply carries reads one recipe for its fill, corner, inset, rhythm and row height, and an ai component drawing a card shell of its own fails until it joins." },
     "validate-shell-recipe": { "group": "contract", "text": "Every app shell, in the library, the templates and the app-shell block, draws its mode from one recipe: a host that marks itself a shell reads the recipe's properties, every property it reads exists, and no host restates the recipe's colours or raised edge." },
+    "validate-template-density": { "group": "contract", "text": "On every template screen with a Density row, each control with a size takes the row's density, stays compact by design, or says where its size comes from." },
 
     "validate-shader-background": { "group": "tokens", "text": "The background config sits inside the tuner's ranges, and its blob colours exist." },
     "validate-site-backgrounds": { "group": "tokens", "text": "Every site background names a scene the library ships, with its tuning inside the scene's ranges and its colour roles in the token registry." },

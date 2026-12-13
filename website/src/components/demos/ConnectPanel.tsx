@@ -46,7 +46,7 @@ export function ConnectPanel({ connection, onOpen, onLeave, howItWorks }: Connec
       <Stack gap="400">
         <StatusDot variant="positive" label="Connected" pulse />
         <Text tier="paragraph-sm">Paste the prompt into your agent, then ask it to look at or change your orders. Its changes show here as it makes them.</Text>
-        <DescriptionList
+        <DescriptionList /* density: compact by design, inside the Connect popover */
           size="compact"
           termWidth="narrow"
           items={[
@@ -56,10 +56,10 @@ export function ConnectPanel({ connection, onOpen, onLeave, howItWorks }: Connec
           ]}
         />
         <Stack direction="row" justify="between" align="center" gap="300" wrap>
-          <Link href={howItWorks} variant="standalone" size="compact" linkComponent={NextLink}>
+          <Link /* density: compact by design, inside the Connect popover */ href={howItWorks} variant="standalone" size="compact" linkComponent={NextLink}>
             Set up an agent, step by step
           </Link>
-          <Button variant="tertiary" size="compact" label="Disconnect" iconLeft="link_off" onClick={onLeave} />
+          <Button /* density: compact by design, inside the Connect popover */ variant="tertiary" size="compact" label="Disconnect" iconLeft="link_off" onClick={onLeave} />
         </Stack>
       </Stack>
     );
@@ -72,10 +72,10 @@ export function ConnectPanel({ connection, onOpen, onLeave, howItWorks }: Connec
       </Text>
       {connection.status === "refused" && <StatusDot variant="warning" label={connection.notice} />}
       <Stack direction="row" justify="between" align="center" gap="300" wrap>
-        <Link href={howItWorks} variant="standalone" size="compact" linkComponent={NextLink}>
+        <Link /* density: compact by design, inside the Connect popover */ href={howItWorks} variant="standalone" size="compact" linkComponent={NextLink}>
           How it works
         </Link>
-        <Button
+        <Button /* density: compact by design, inside the Connect popover */
           variant="primary"
           size="compact"
           label={connection.status === "opening" ? "Connecting" : "Connect an agent"}

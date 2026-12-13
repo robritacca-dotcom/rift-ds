@@ -54,6 +54,7 @@ import TemplateAssistant from "../TemplateAssistant/TemplateAssistant";
 import { AppFrameTabBar, useAppFrame } from "../AppFrame/AppFrame";
 import TemplateShell from "../TemplateShell/TemplateShell";
 import TemplateToolbar from "../TemplateShell/TemplateToolbar";
+import { useTemplateTableSize } from "../TemplateShell/useTemplateLayout";
 import { ProductMark } from "../ProductMark/ProductMark";
 import {
   INSTITUTION_MARKS,
@@ -381,6 +382,8 @@ export default function HouseholdAccounts() {
   const appFrame = useAppFrame();
   /* The phone preview is the mobile layout too, whatever the window's width. */
   const mobile = useMobile() || appFrame;
+  /* The rail's Density row sizes the table, whose own switch still flips it. */
+  const [tableSize, setTableSize] = useTemplateTableSize();
 
   return (
     <TemplateShell
@@ -452,11 +455,14 @@ export default function HouseholdAccounts() {
           /* On a phone each account is a card, its name and bank the title. */
           phoneLayout="stack"
           rowActions={rowActions}
+          size={tableSize}
+          onSizeChange={setTableSize}
           /* The library's full table toolbar: search, filters, sorts,
              grouping, the Columns panel and the density switch, with the
              page's actions at its end (Add account the primary one). */
           toolbar={
             <TableToolbar
+              /* density: follows its DataTable */
               labels={{ search: "Search accounts" }}
               primaryAction={{ id: "add", label: "Add account", icon: "add", onSelect: () => {} }}
               secondaryActions={[

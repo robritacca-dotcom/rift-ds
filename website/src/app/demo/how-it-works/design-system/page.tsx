@@ -39,10 +39,10 @@ export default function DesignSystemPage() {
           </p>
         </Prose>
         <Stack direction="row" gap="400" wrap>
-          <Link href="/foundations/themes" variant="standalone" size="compact" iconRight="arrow_forward" linkComponent={NextLink}>
+          <Link /* density: compact by design, a link list on a reading page */ href="/foundations/themes" variant="standalone" size="compact" iconRight="arrow_forward" linkComponent={NextLink}>
             Themes
           </Link>
-          <Link href="/foundations/colour-mode" variant="standalone" size="compact" iconRight="arrow_forward" linkComponent={NextLink}>
+          <Link /* density: compact by design, a link list on a reading page */ href="/foundations/colour-mode" variant="standalone" size="compact" iconRight="arrow_forward" linkComponent={NextLink}>
             Colour modes
           </Link>
         </Stack>
@@ -58,10 +58,10 @@ export default function DesignSystemPage() {
           </p>
         </Prose>
         <Stack direction="row" gap="400" wrap>
-          <Link href="/components/app-layout" variant="standalone" size="compact" iconRight="arrow_forward" linkComponent={NextLink}>
+          <Link /* density: compact by design, a link list on a reading page */ href="/components/app-layout" variant="standalone" size="compact" iconRight="arrow_forward" linkComponent={NextLink}>
             App layout
           </Link>
-          <Link href="/components/app-sidebar" variant="standalone" size="compact" iconRight="arrow_forward" linkComponent={NextLink}>
+          <Link /* density: compact by design, a link list on a reading page */ href="/components/app-sidebar" variant="standalone" size="compact" iconRight="arrow_forward" linkComponent={NextLink}>
             App sidebar
           </Link>
         </Stack>
@@ -76,7 +76,7 @@ export default function DesignSystemPage() {
             These are the library&apos;s components the demo draws with, read from the demo&apos;s own code each time the site is built, so the list is always what the pages really use. Each links to its documentation.
           </p>
         </Prose>
-        <Table
+        <Table /* density: a reading page, drawn at the article's size */
           bordered
           columns={[
             { key: "component", header: "Component", rowHeader: true },
@@ -88,7 +88,7 @@ export default function DesignSystemPage() {
               id: meta.slug,
               cells: {
                 component: (
-                  <Link href={`/components/${meta.slug}`} linkComponent={NextLink}>
+                  <Link /* density: an inline link in a table cell, at the cell's type */ href={`/components/${meta.slug}`} linkComponent={NextLink}>
                     {meta.label}
                   </Link>
                 ),

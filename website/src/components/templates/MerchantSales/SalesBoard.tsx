@@ -50,6 +50,7 @@ import { nextView } from "@/lib/order-ledger-view";
 import { COLUMN_KEYS, ledgerRows } from "@/data/order-ledger";
 import OrdersTable from "./OrdersTable";
 import { useAppContext } from "@/lib/demos/engine/context";
+import { useTemplateDensity } from "../TemplateShell/useTemplateLayout";
 
 /* The charts' plot height: short enough that the band, both charts and the table's head share the first screen. */
 const CHART_HEIGHT = 160;
@@ -149,6 +150,8 @@ export interface SalesBoardProps {
 
 export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, renderReset, figures = true, templateBarActions = true }: SalesBoardProps) {
   const onRowSelection = usePageFocus(bridge);
+  /* The rail's Density row sizes the head's actions as well as the shell. */
+  const density = useTemplateDensity();
   const { setPageView, setFocus } = useChatFocus();
 
   /* The bar's order actions: a click is the reader's own instruction, so fulfilling applies at once with the toast's Undo as the way back; a change that takes something away (a cancellation, a refund) confirms first. */
@@ -167,6 +170,7 @@ export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, render
         duration: MOTION_ACTION_DISMISS_MS,
         action: (
           <Button
+            /* density: compact by design, a toast's action */
             variant="secondary"
             tone="neutral"
             size="compact"
@@ -228,7 +232,7 @@ export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, render
       {/* The demo's edits live for the visit; this starts it over without a reload. */}
       {renderReset
         ? renderReset(resetDemo, Object.keys(edits).length > 0)
-        : Object.keys(edits).length > 0 && <Button variant="tertiary" size="compact" label="Reset demo data" iconLeft="restart_alt" onClick={resetDemo} />}
+        : Object.keys(edits).length > 0 && <Button variant="tertiary" size={density} label="Reset demo data" iconLeft="restart_alt" onClick={resetDemo} />}
       {actions}
     </>
   );

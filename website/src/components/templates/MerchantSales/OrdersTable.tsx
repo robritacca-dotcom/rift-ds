@@ -25,6 +25,7 @@ import { ORDER_ACTIONS, ORDER_ACTION_IDS, withEdit, type OrderActionId, type Ord
 import type { TableToolbarSelection } from "rift-ds/components/TableToolbar/TableToolbar";
 import styles from "./MerchantSales.module.css";
 import { useAppContext } from "@/lib/demos/engine/context";
+import { useTemplateTableSize } from "../TemplateShell/useTemplateLayout";
 
 const SHOWN = MERCHANT_SHOWN_COLUMNS;
 const HIDDEN = COLUMN_KEYS.filter((key) => !SHOWN.includes(key));
@@ -99,6 +100,8 @@ function OrdersTable({
 }) {
   /* On screen while mounted, so the assistant knows the table is in front of the reader. */
   useAppContext("orders-table");
+  /* The rail's Density row sizes the table, whose own switch still flips it. */
+  const [tableSize, setTableSize] = useTemplateTableSize();
   const [rows, setRows] = useState<ReturnType<typeof ledgerRows> | null>(null);
   /* Every change, from the bar, the assistant or an agent, and every undo, pulses the rows it touched once the table shows them: at once when the table is here, on the next visit when it was not. */
   const { events, takeUnshownChanges } = useOrderEdits();
@@ -142,10 +145,13 @@ function OrdersTable({
       resizableColumns
       reorderableColumns
       phoneLayout="stack"
+      size={tableSize}
+      onSizeChange={setTableSize}
       toolbar={
         <>
         <TableBridgeSeat bridge={bridge} onPageView={onPageView} />
         <TableToolbar
+          /* density: follows its DataTable */
           command={{
             onSubmit: async (request) => {
               const { view, message } = await askOrderLedger(request);

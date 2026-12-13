@@ -50,6 +50,7 @@ import {
 import { BREAKPOINT_TEMPLATE_COMPACT_PX } from "@/config/breakpoints";
 import TemplateAssistant from "../TemplateAssistant/TemplateAssistant";
 import TemplateShell from "../TemplateShell/TemplateShell";
+import { useTemplateDensity } from "../TemplateShell/useTemplateLayout";
 import TemplateToolbar from "../TemplateShell/TemplateToolbar";
 import { AppFrameTabBar } from "../AppFrame/AppFrame";
 import { ProductMark } from "../ProductMark/ProductMark";
@@ -177,6 +178,7 @@ function WorkspaceApp() {
       variant: "neutral",
       action: (
         <Button
+          /* density: compact by design, a toast's action */
           variant="tertiary"
           tone="neutral"
           size="compact"
@@ -205,6 +207,8 @@ function WorkspaceApp() {
   /* The calendar pane: beside the stage, or a drawer on a narrow screen. */
   const compact = useSyncExternalStore(subscribeCompact, () => window.matchMedia(COMPACT_QUERY).matches, () => false);
   const [paneOpen, setPaneOpen] = useState(true);
+  /* The rail's Density row sizes the calendar's toolbar as well as the shell. */
+  const density = useTemplateDensity();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const sidebarOpen = compact ? drawerOpen : paneOpen;
   const setSidebarOpen = compact ? setDrawerOpen : setPaneOpen;
@@ -232,6 +236,7 @@ function WorkspaceApp() {
   const calendarPane = (
     <div className={styles.calendars}>
       <DatePicker
+        /* density: compact by design, the calendar side pane's month */
         size="compact"
         bare
         locale={LOCALE}
@@ -259,6 +264,7 @@ function WorkspaceApp() {
               return (
                 <li key={id} className={styles.item} style={{ ["--workspace-accent" as string]: ACCENT_TOKEN[calendar.color] }}>
                   <Checkbox
+                    /* density: compact by design, a row of the calendar side pane */
                     size="compact"
                     label={calendar.label}
                     className={styles.check}
@@ -319,6 +325,7 @@ function WorkspaceApp() {
 
         <Panel className={styles.stage} aria-label={pageTitle}>
           <Scheduler
+            size={density}
             fit
             bare
             titleAs="h1"

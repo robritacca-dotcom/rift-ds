@@ -21,7 +21,7 @@ import { askOrderLedger } from "@/lib/order-ledger-command";
 import type { TableBridge } from "./MerchantChat";
 import { flashRows, type PageView } from "./chatFocus";
 import { useOrderEdits } from "./orderEdits";
-import { ORDER_ACTIONS, withEdit, type OrderActionId, type OrderEdits } from "@/lib/order-actions";
+import { ORDER_ACTIONS, ORDER_ACTION_IDS, withEdit, type OrderActionId, type OrderEdits } from "@/lib/order-actions";
 import type { TableToolbarSelection } from "rift-ds/components/TableToolbar/TableToolbar";
 import styles from "./MerchantSales.module.css";
 import { useAppContext } from "@/lib/demos/engine/context";
@@ -155,15 +155,15 @@ function OrdersTable({
           labels={{ commandPlaceholder: "Overdue orders over $50,000, largest first" }}
           bulkActions={[
             { id: "ask", label: "Ask AI", icon: "auto_awesome", onSelect: onAsk },
-            barAction("fulfil"),
+            /* Every action in the catalogue, in its order, so a new one is on the bar the day it lands; the template's own two sit after the first. */
+            barAction(ORDER_ACTION_IDS[0]),
             ...(showTemplateBarActions
               ? [
                   { id: "labels", label: "Print labels", icon: "print", onSelect: () => {} },
                   { id: "export", label: "Export", icon: "download", onSelect: () => {} },
                 ]
               : []),
-            barAction("cancel"),
-            barAction("refund"),
+            ...ORDER_ACTION_IDS.slice(1).map(barAction),
           ]}
         />
         </>

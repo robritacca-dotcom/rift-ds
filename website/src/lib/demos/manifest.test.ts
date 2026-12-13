@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEMOS } from "@/data/demos";
 import { ORDER_ACTION_IDS } from "@/lib/order-actions";
-import { AppManifestError, MANIFEST_BUDGET, defineAppManifest, manifestText, type AppManifestInput } from "./engine/manifest";
+import { AppManifestError, MANIFEST_BUDGET, defineAppManifest, manifestText, pagesShowing, type AppManifestInput } from "./engine/manifest";
 import { demoManifest } from "./manifest";
 
 const base: AppManifestInput = {
@@ -30,6 +30,13 @@ describe("defineAppManifest", () => {
     expect(() => defineAppManifest({ ...base, pages: [...base.pages, { id: "x", title: "X", path: "/x", description: "X.", parent: "nowhere" }] })).toThrow(/inside "nowhere"/);
   });
 
+  it("refuses a page showing a part that does not exist, and a part no page shows", () => {
+    const parts = [{ id: "table", label: "the table", about: "Every order." }];
+    expect(() => defineAppManifest({ ...base, parts, pages: [{ ...base.pages[0], shows: ["chart"] }] })).toThrow(/shows "chart"/);
+    expect(() => defineAppManifest({ ...base, parts })).toThrow(/part "table" is on no page/);
+    expect(pagesShowing(defineAppManifest({ ...base, parts, pages: [{ ...base.pages[0], shows: ["table"] }] }), "table").map((page) => page.id)).toEqual(["orders"]);
+  });
+
   it("holds every part to its budget and refuses an empty description", () => {
     expect(() => defineAppManifest({ ...base, summary: "x".repeat(MANIFEST_BUDGET.summaryTokens * 4 + 4) })).toThrow(AppManifestError);
     expect(() => defineAppManifest({ ...base, controls: [{ ...base.controls[0], does: "x".repeat(MANIFEST_BUDGET.lineChars + 1) }] })).toThrow(/over 512 characters/);
@@ -52,5 +59,6 @@ describe("every demo's manifest", () => {
     for (const page of manifest.pages) expect(text).toContain(`[${page.title}](${page.path})`);
     for (const control of manifest.controls) expect(text).toContain(control.label);
     for (const rule of manifest.instructions) expect(text).toContain(rule);
+    for (const part of manifest.parts) expect(pagesShowing(manifest, part.id).length).toBeGreaterThan(0);
   });
 });

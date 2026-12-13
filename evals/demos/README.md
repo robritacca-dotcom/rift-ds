@@ -37,4 +37,12 @@ replies are sampled: read a rate, not a single pass.
   run as Rift AI on the Orders page, held to the same expectations
   (`../merchant-chat/assert-merchant.mjs`).
 
-Page awareness and clarifying cases join it with the plan's next step.
+- **Where the reader is:** each case is asked from a page, its screen as that
+  page's components report it (the manifest's `shows`). "What am I looking
+  at?" names what the page shows; "show orders over $50,000" from a page
+  without the orders table takes the reader to it (a table card pointing at its
+  page), and on its own page changes it in place; a change proposed off the
+  table's page links there; every page can be opened by name.
+- **When unsure, it asks; when it is not, it does not:** "this chart" with two
+  charts on screen, and "what drove this?" with four figures and no focus, end
+  in a question card; a plain question about a figure does not.

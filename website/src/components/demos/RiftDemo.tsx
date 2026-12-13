@@ -34,7 +34,7 @@ import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
 import { PageHeader, type PageHeaderProps } from "rift-ds/components/PageHeader/PageHeader";
 import { useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS } from "rift-ds/tokens/motion";
-import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
+import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
 import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
 import TemplateToolbar from "@/components/templates/TemplateShell/TemplateToolbar";
 import { useTemplateLayout } from "@/components/templates/TemplateShell/useTemplateLayout";
@@ -125,6 +125,9 @@ type DemoValue = {
   /** An order the search asked the Sales page to show, applied once its table is there. */
   pendingOrder: string | null;
   setPendingOrder: (id: string | null) => void;
+  /** What the assistant asked to run on the orders table once its page has drawn it (openPage). */
+  pendingRun: ((table: TableBridge) => void) | null;
+  setPendingRun: (run: ((table: TableBridge) => void) | null) => void;
 };
 
 const DemoContext = React.createContext<DemoValue | null>(null);
@@ -145,11 +148,22 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const pageTitle = useCallback(() => placeOf(pathname).page.title, [pathname]);
   const [pendingOrder, setPendingOrder] = React.useState<string | null>(null);
-  const value = useMemo(() => ({ demo, bridge, pendingOrder, setPendingOrder }), [demo, pendingOrder]);
+  const [pendingRun, setPendingRunState] = React.useState<((table: TableBridge) => void) | null>(null);
+  const setPendingRun = useCallback((run: ((table: TableBridge) => void) | null) => setPendingRunState(() => run), []);
+  const router = useRouter();
+  /* The assistant takes the reader to a page, then runs this on its table once drawn: a "show" asked for elsewhere, an undo, an Open link. */
+  const openPage = useCallback<OpenPage>(
+    (path, run) => {
+      if (run) setPendingRun(run);
+      if (path !== pathname) router.push(path);
+    },
+    [pathname, router, setPendingRun],
+  );
+  const value = useMemo(() => ({ demo, bridge, pendingOrder, setPendingOrder, pendingRun, setPendingRun }), [demo, pendingOrder, pendingRun, setPendingRun]);
   return (
     <DemoContext.Provider value={value}>
       <OrderEditsProvider store={demo.store ?? undefined}>
-        <MerchantChatProvider bridge={bridge} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle}>
+        <MerchantChatProvider bridge={bridge} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage}>
           <AgentEffects />
           {children}
         </MerchantChatProvider>
@@ -391,8 +405,21 @@ function ResetDemoButton({ reset, changed }: { reset: () => void; changed: boole
 
 /** The Orders page, inside Sales: the merchant sales board's table, reset through the store when paired. */
 export function RiftDemoOrders() {
-  const { demo, bridge, pendingOrder, setPendingOrder } = useDemo();
+  const { demo, bridge, pendingOrder, setPendingOrder, pendingRun, setPendingRun } = useDemo();
   const { setOpen } = useChatWidget();
+
+  /* What the assistant asked of the table from another page: run once the table's rows are there. */
+  useEffect(() => {
+    if (!pendingRun) return;
+    const timer = setInterval(() => {
+      const table = bridge.current;
+      if (!table || table.totalCount === 0) return;
+      clearInterval(timer);
+      setPendingRun(null);
+      pendingRun(table);
+    }, SHOW_ORDER_CHECK);
+    return () => clearInterval(timer);
+  }, [pendingRun, setPendingRun, bridge]);
   const ask = useCallback(() => setOpen(true), [setOpen]);
 
   /* An order picked in search: the table shows it alone, and its row pulses. Waits for the table's rows. */

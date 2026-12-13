@@ -23,6 +23,7 @@ import type { PageView } from "./chatFocus";
 import { ORDER_ACTIONS, withEdit, type OrderActionId, type OrderEdits } from "@/lib/order-actions";
 import type { TableToolbarSelection } from "rift-ds/components/TableToolbar/TableToolbar";
 import styles from "./MerchantSales.module.css";
+import { useAppContext } from "@/lib/demos/engine/context";
 
 const SHOWN = MERCHANT_SHOWN_COLUMNS;
 const HIDDEN = COLUMN_KEYS.filter((key) => !SHOWN.includes(key));
@@ -59,6 +60,13 @@ function TableBridgeSeat({ bridge: bridgeRef, onPageView }: { bridge: RefObject<
   useEffect(() => {
     bridgeRef.current = table;
   });
+  /* Gone with the table: on a page without it, the chat must see no table rather than a stale one that swallows its changes. */
+  useEffect(
+    () => () => {
+      bridgeRef.current = null;
+    },
+    [bridgeRef],
+  );
   const filtered = table ? narrowed(table.view) : false;
   const count = table?.matchingCount ?? 0;
   useEffect(() => {
@@ -88,6 +96,8 @@ function OrdersTable({
   /** Shows the template's Print labels and Export in the selection bar; the Rift demo, where they would do nothing, leaves them out. */
   showTemplateBarActions?: boolean;
 }) {
+  /* On screen while mounted, so the assistant knows the table is in front of the reader. */
+  useAppContext("orders-table");
   const [rows, setRows] = useState<ReturnType<typeof ledgerRows> | null>(null);
   useEffect(() => {
     /* A task of its own, so the skeleton paints before the build holds the thread. */

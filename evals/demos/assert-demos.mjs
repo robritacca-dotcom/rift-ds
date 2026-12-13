@@ -1,7 +1,8 @@
 /**
  * The demo assistant's answers held to each case's `expect`: everything the
  * merchant eval checks (../merchant-chat/assert-merchant.mjs), plus `about`, the
- * manifest's own words for the thing asked about. The answer must share at least
+ * manifest's own words for the thing asked about; `cardKind`, a card of that kind;
+ * and `opens`, the page that card points the reader to. The answer must share at least
  * a third of their content words, so an explanation is drawn from the manifest
  * and not made up. A refusal or a question card fails it before that.
  */
@@ -10,8 +11,19 @@ import assertMerchant from '../merchant-chat/assert-merchant.mjs';
 const words = (text) => new Set(String(text).toLowerCase().match(/[a-z][a-z'-]{3,}/g) ?? []);
 
 export default function assertDemos(output, context) {
-  const result = assertMerchant(output, context);
-  const about = context.vars.expect?.about;
+  const merchant = assertMerchant(output, context);
+  const { cards } = JSON.parse(String(output));
+  const expect = context.vars.expect ?? {};
+  const problems = merchant.pass ? [] : [merchant.reason];
+  /* cardKind: a card of this kind is required. opens: the card a change or a move carries must point at this path (null: at none). */
+  if (expect.cardKind && !cards.some((card) => card.kind === expect.cardKind)) problems.push(`no ${expect.cardKind} card`);
+  if (expect.opens !== undefined) {
+    const carrier = cards.find((card) => card.kind === (expect.cardKind ?? 'order-action'));
+    const opens = carrier?.opens ?? null;
+    if (carrier && opens !== expect.opens) problems.push(`the ${carrier.kind} card points at ${opens ?? 'no page'}, not ${expect.opens ?? 'no page'}`);
+  }
+  const result = problems.length ? { pass: false, score: 0, reason: problems.join('; ') } : merchant;
+  const about = expect.about;
   if (!about) return result;
   const { text } = JSON.parse(String(output));
   const wanted = words(about);

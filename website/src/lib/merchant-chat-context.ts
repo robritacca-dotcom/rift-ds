@@ -183,6 +183,9 @@ const isAssistantName = (value: unknown): value is MerchantAssistantName =>
 /** The pages a reader can be on when the chat speaks: the Rift demo's, from its registry. A closed list, so a page can only name one of them. */
 const DEMO_PAGE_TITLES = new Set(allDemoPages(demoById("rift")!).map((page) => page.title));
 
+/** The parts a page can report as on screen (lib/demos/engine/context.tsx): the Rift demo's, from its registry. A closed list. */
+const PART_IDS = new Set(demoById("rift")!.parts.map((part) => part.id));
+
 export function sanitiseTableContext(value: unknown): string | null {
   if (typeof value !== "string" || value.length > MAX_CONTEXT_CHARS) return null;
   let view: Record<string, unknown>;
@@ -207,6 +210,8 @@ export function sanitiseTableContext(value: unknown): string | null {
   return JSON.stringify({
     assistant: isAssistantName(view.assistant) ? view.assistant : MERCHANT_ASSISTANT_NAMES[0],
     page: typeof view.page === "string" && DEMO_PAGE_TITLES.has(view.page) ? view.page : null,
+    /* The parts on the reader's screen, as the page's components report them; null from a page that does not say. */
+    onScreen: Array.isArray(view.onScreen) ? [...new Set(view.onScreen.filter((id): id is string => typeof id === "string" && PART_IDS.has(id)))] : null,
     /* Whether the page sends a demo store's code, so the Rift demo's assistant can say if an agent is connected. Its shape only (lib/demos/store.ts owns it), since this module also runs in the browser. */
     connected: typeof view.store === "string" && /^[A-Za-z]{2,12}-[A-Za-z0-9]{4,12}$/.test(view.store.trim()),
     search: shortText(view.search) ?? "",

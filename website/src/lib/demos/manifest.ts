@@ -18,9 +18,10 @@ const manifestOf = (demo: Demo): AppManifest =>
   defineAppManifest({
     name: demo.label,
     summary: demo.pitch,
+    parts: demo.parts,
     pages: demo.pages.flatMap((page) => [
-      { id: page.id, title: page.title, path: page.path, description: page.description },
-      ...(page.children ?? []).map((child) => ({ id: child.id, title: child.title, path: child.path, description: child.description, parent: page.id })),
+      { id: page.id, title: page.title, path: page.path, description: page.description, shows: page.shows },
+      ...(page.children ?? []).map((child) => ({ id: child.id, title: child.title, path: child.path, description: child.description, parent: page.id, shows: child.shows })),
     ]),
     controls: demo.controls,
     actions: ORDER_ACTION_IDS.map((id) => ({ id, label: ORDER_ACTIONS[id].label, description: ORDER_ACTIONS[id].description ?? "", destructive: Boolean(ORDER_ACTIONS[id].destructive) })),

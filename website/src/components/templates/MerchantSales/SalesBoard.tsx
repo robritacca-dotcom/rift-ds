@@ -49,6 +49,7 @@ import {
 import { nextView } from "@/lib/order-ledger-view";
 import { COLUMN_KEYS, ledgerRows } from "@/data/order-ledger";
 import OrdersTable from "./OrdersTable";
+import { useAppContext } from "@/lib/demos/engine/context";
 
 /* The charts' plot height: short enough that the band, both charts and the table's head share the first screen. */
 const CHART_HEIGHT = 160;
@@ -276,6 +277,9 @@ export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, render
  */
 export function SalesFigures({ kpisOnly = false }: { /** Draws the KPI band alone, without the year's charts: the Rift demo's Home summary. */ kpisOnly?: boolean } = {}) {
   const { edits } = useOrderEdits();
+  /* On screen while mounted, so the assistant knows which figures are in front of the reader. */
+  useAppContext("kpis");
+  useAppContext(kpisOnly ? null : "charts");
   /* The band and the charts as the reader has made them: worked out from the edited ledger once anything is changed, the pinned figures before (computeKpis and computeCharts give them exactly). */
   const { kpis, charts } = useMemo(() => {
     if (!Object.keys(edits).length) return { kpis: MERCHANT_KPIS, charts: MERCHANT_CHARTS };

@@ -5,13 +5,33 @@
       "label": "Rift demo",
       "codePrefix": "RIFT",
       "pitch": "A small business's sales dashboard over a ledger of fictional orders, which you can change from the page, its own chat, or an agent such as Claude over MCP.",
+      "parts": [
+        {
+          "id": "kpis",
+          "label": "the KPI band",
+          "about": "October's net revenue, orders, average order and margin against September."
+        },
+        {
+          "id": "charts",
+          "label": "the two charts",
+          "about": "Net revenue and orders by month over the last twelve months, orders split by channel."
+        },
+        {
+          "id": "orders-table",
+          "label": "the orders table",
+          "about": "Every order, to search, filter, sort, group, tick and change."
+        }
+      ],
       "pages": [
         {
           "id": "home",
           "path": "/demo",
           "title": "Home",
           "icon": "home",
-          "description": "Every section's headline figures in one place."
+          "description": "Every section's headline figures in one place.",
+          "shows": [
+            "kpis"
+          ]
         },
         {
           "id": "sales",
@@ -25,10 +45,17 @@
               "path": "/demo/sales/orders",
               "title": "Orders",
               "icon": "receipt_long",
-              "description": "Every order, to filter, ask about, fulfil, cancel or refund."
+              "description": "Every order, to filter, ask about, fulfil, cancel or refund.",
+              "shows": [
+                "orders-table"
+              ]
             }
           ],
-          "kind": "data"
+          "kind": "data",
+          "shows": [
+            "kpis",
+            "charts"
+          ]
         },
         {
           "id": "how-it-works",

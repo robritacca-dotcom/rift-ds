@@ -40,6 +40,35 @@ import { useOrderEdits } from "./orderEdits";
 import type { MerchantAssistantName } from "@/lib/merchant-chat-context";
 import { ORDER_ACTIONS, readoutFor, theseOrders, undoReadoutFor, type ActionPlan, type ActionReadout } from "@/lib/order-actions";
 import styles from "./MerchantSales.module.css";
+import { AppContextProvider, useAppContextReader } from "@/lib/demos/engine/context";
+
+/** Where a change lives when it is off the reader's screen: the page the route named, from the app's manifest. */
+type OpenTarget = { title: string; path: string };
+
+/**
+ * Takes the reader to a page of the app and, once its orders table is there, runs
+ * something on it. The Rift demo gives it (its pages each draw different parts);
+ * the template, one page with everything on it, has no need.
+ */
+export type OpenPage = (path: string, run?: (table: TableBridge) => void) => void;
+
+/* A table change as the route sent it, less where it lives. */
+function viewChange(data: unknown): LedgerViewChange {
+  const change = { ...(data as LedgerViewChange & { open?: OpenTarget }) };
+  delete change.open;
+  return change;
+}
+
+/* A filter to these orders alone, as the table's own view change. */
+const onlyOrders = (ids: string[]): LedgerViewChange => ({
+  search: "",
+  filters: [{ column: "orderId", operator: "isAnyOf", value: ids }],
+  sorts: null,
+  visibleColumns: null,
+  pinnedColumns: null,
+  grouping: [],
+  density: null,
+});
 
 /* As many of a confirmed change's ids as its request carries, for the server to say what could be done next. */
 const MAX_CONFIRMED_IDS = 500;
@@ -56,13 +85,17 @@ type BridgeRef = React.RefObject<TableBridge | null>;
 const ChangesContext = React.createContext<{
   reportCovered: (covered: boolean) => void;
   undone: ReadonlySet<string>;
-  undo: (id: string, before: TableView) => void;
+  undo: (id: string, before: TableView, open?: OpenTarget) => void;
   /** Holds a confirmed change's record for the reply its confirmation message is about to get. */
   stageRecord: (data: OrderCardData) => void;
   /** Stages the readout an undo's reply opens with. */
   stageReadout: (readout: ActionReadout) => void;
   /** Turns the table to these orders alone, so a change shows its result rather than a filter it emptied. */
   showOrders: (ids: string[]) => void;
+  /** Takes the reader to a page, then runs this on its table; null where the app has one page. */
+  openPage: OpenPage | null;
+  /** The table's setup before a change applied on another page, once that page has drawn it. */
+  beforeOf: (id: string) => TableView | undefined;
 } | null>(null);
 
 const subscribeDock = (onChange: () => void) => {
@@ -106,20 +139,26 @@ export function useToastsClearOfPanel() {
 }
 
 /** A table change in the thread: what it did, and the way back. */
-function TableReceipt({ id, before }: { id: string; before: TableView }) {
+function TableReceipt({ id, before: sent, open }: { id: string; before: TableView | null; open?: OpenTarget }) {
   const changes = React.useContext(ChangesContext);
   const { view, setView, setOpen } = useChatWidget();
   const docked = useDocked();
   const undone = changes?.undone.has(id);
   const covered = view === "full" || !docked;
+  /* A change made on another page knows its before only once that page has drawn the table. */
+  const before = sent ?? changes?.beforeOf(id) ?? null;
+  const name = open ? `${open.title} table` : "Table";
 
   return (
     <div className={styles.receipt}>
       <span className={styles.receiptText}>
-        {undone ? "Table change undone" : "Table updated"}
+        {undone ? `${name} change undone` : `${name} updated`}
       </span>
       <span className={styles.receiptActions}>
-        {covered && (
+        {open && changes?.openPage && (
+          <Button variant="secondary" tone="neutral" size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path)} />
+        )}
+        {!open && covered && (
           <Button
             variant="secondary"
             tone="neutral"
@@ -131,16 +170,31 @@ function TableReceipt({ id, before }: { id: string; before: TableView }) {
             }}
           />
         )}
-        {!undone && (
+        {!undone && before && (
           <Button
             variant="tertiary"
             size="compact"
             label="Undo"
             iconLeft="undo"
-            onClick={() => changes?.undo(id, before)}
+            onClick={() => changes?.undo(id, before, open)}
           />
         )}
       </span>
+    </div>
+  );
+}
+
+/** The assistant took the reader to a page: said in one row, with the way back to it. */
+function PageReceipt({ title, path }: OpenTarget) {
+  const changes = React.useContext(ChangesContext);
+  return (
+    <div className={styles.receipt}>
+      <span className={styles.receiptText}>{`Opened ${title}`}</span>
+      {changes?.openPage && (
+        <span className={styles.receiptActions}>
+          <Button variant="tertiary" size="compact" label={`Open ${title}`} onClick={() => changes.openPage?.(path)} />
+        </span>
+      )}
     </div>
   );
 }
@@ -167,7 +221,7 @@ type OrderCardData = ActionPlan & { id: string };
  * reversed on the page, the press is sent as the reader's message, marked so the route knows it is
  * made, and the reply says so under its own status line.
  */
-function OrderActionCard({ id, action, ids, skipped, record = false }: OrderCardData & { record?: boolean }) {
+function OrderActionCard({ id, action, ids, skipped, record = false, open }: OrderCardData & { record?: boolean; open?: OpenTarget }) {
   const { plan, run, valuesOf, cards, setCard, markConfirmation, markUndo } = useOrderEdits();
   const { send, streaming } = useChatWidget();
   /* A press made while the reply that carries this card is still arriving waits for it to end:
@@ -196,7 +250,25 @@ function OrderActionCard({ id, action, ids, skipped, record = false }: OrderCard
   const confirmed = state?.status === "confirmed" ? state : null;
   const facts = preview ? factsOf(preview) : record && confirmed ? factsOf(confirmed.readout) : undefined;
 
+  /* Confirmed off the reader's screen, the change never moves them: the card offers the way to the orders instead. */
+  const openLink =
+    open && confirmed && !record && changes?.openPage ? (
+      <div className={styles.receipt}>
+        <span className={styles.receiptText}>{`Changed on ${open.title}`}</span>
+        <span className={styles.receiptActions}>
+          <Button
+            variant="secondary"
+            tone="neutral"
+            size="compact"
+            label={`Open ${open.title}`}
+            onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(ids))))}
+          />
+        </span>
+      </div>
+    ) : null;
+
   return (
+    <>
     <ActionCard
       title={title}
       /* What the change does, in the action's own words: the bar's confirm says the same. What it leaves alone is a fact. */
@@ -250,21 +322,28 @@ function OrderActionCard({ id, action, ids, skipped, record = false }: OrderCard
           : undefined
       }
     />
+    {openLink}
+    </>
   );
 }
 
 const RENDERERS = {
   "table-view": (data: unknown) => {
-    const { id, before } = data as { id: string; before: TableView };
-    return <TableReceipt id={id} before={before} />;
+    const { id, before, open } = data as { id: string; before: TableView | null; open?: OpenTarget };
+    return <TableReceipt id={id} before={before} open={open} />;
   },
-  "order-action": (data: unknown) => <OrderActionCard {...(data as OrderCardData)} />,
+  "open-page": (data: unknown) => <PageReceipt {...(data as OpenTarget)} />,
+  "order-action": (data: unknown) => <OrderActionCard {...(data as OrderCardData & { open?: OpenTarget })} />,
   "order-record": (data: unknown) => <OrderActionCard {...(data as OrderCardData)} record />,
   "action-readout": (data: unknown) => <ReadoutBlock readout={data as ActionReadout} />,
 };
 
-function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, children }: { bridge: BridgeRef; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; children: React.ReactNode }) {
+function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, openPage = null, children }: { bridge: BridgeRef; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; openPage?: OpenPage | null; children: React.ReactNode }) {
   const { getFocus } = useChatFocus();
+  /* What is on the reader's screen when a message goes: the parts that report themselves (engine/context.tsx). */
+  const readOnScreen = useAppContextReader();
+  /* The before of a change applied on another page, kept once that page has drawn the table. */
+  const befores = React.useRef(new Map<string, TableView>());
   const { getEdits, getLog, takeConfirmation, takeUndo } = useOrderEdits();
   const { toast, dismiss } = useToast();
   const [undone, setUndone] = React.useState<ReadonlySet<string>>(new Set());
@@ -274,14 +353,17 @@ function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, children }: {
   const stagedReadout = React.useRef<ActionReadout | null>(null);
 
   const undo = React.useCallback(
-    (id: string, before: TableView) => {
-      if (!bridge.current) return;
-      applyToTable(bridge.current, before);
+    (id: string, before: TableView, open?: OpenTarget) => {
+      /* Off its page, the undo takes the reader back to the table it changes, as the change did. */
+      if (!bridge.current) {
+        if (open && openPage) openPage(open.path, (table) => applyToTable(table, before));
+        else return;
+      } else applyToTable(bridge.current, before);
       setUndone((current) => new Set(current).add(id));
       if (lastToast.current) dismiss(lastToast.current);
       lastToast.current = null;
     },
-    [bridge, dismiss],
+    [bridge, dismiss, openPage],
   );
 
   const transport = React.useMemo<ChatTransport>(() => {
@@ -290,7 +372,7 @@ function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, children }: {
         /* The table's setup when the page has one; the rest (the focus, the edits, the changes, who the
            assistant is and the page) always, so a page without a table (the Rift demo's Home) still has it. */
         const view = bridge.current?.view;
-        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, page: pageTitle?.() });
+        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, page: pageTitle?.(), onScreen: readOnScreen?.() });
       },
     });
     return async function* merchantTransport(messages, signal) {
@@ -309,12 +391,26 @@ function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, children }: {
         for await (const event of inner(messages, signal)) {
           const table = bridge.current;
           if (event.type === "delta") words += event.text;
-          if (event.type === "card" && event.card.kind === "table-view" && table) {
+          const open = event.type === "card" ? (event.card.data as { open?: OpenTarget } | null)?.open : undefined;
+          if (event.type === "card" && event.card.kind === "table-view" && !table && open && openPage) {
+            /* The table is on another page: the reader asked to see it, so they are taken there, and the change lands once it is drawn. */
+            const asked = viewChange(event.card.data);
+            const id = `table-change-${Date.now()}-${Math.random()}`;
+            openPage(open.path, (drawn) => {
+              befores.current.set(id, drawn.view);
+              applyToTable(drawn, nextView(drawn.view, asked));
+            });
+            yield { type: "card", card: { kind: "table-view", data: { id, before: null, open } } };
+          } else if (event.type === "card" && event.card.kind === "open-page" && openPage) {
+            openPage((event.card.data as OpenTarget).path);
+            yield event;
+          } else if (event.type === "card" && event.card.kind === "table-view" && table) {
             const before = table.view;
             const id = `table-change-${Date.now()}-${Math.random()}`;
             /* Several in one reply share one toast, whose Undo goes back to the start of the reply. */
             change = change ? { id, before: change.before } : { id, before };
-            applyToTable(table, nextView(before, event.card.data as LedgerViewChange));
+            const asked = viewChange(event.card.data);
+            applyToTable(table, nextView(before, asked));
             landed = new Promise((resolve) => setTimeout(resolve, MOTION_TABLE_COMMAND_SKELETON_MS));
             yield { type: "card", card: { kind: "table-view", data: { id, before } } };
           } else {
@@ -340,7 +436,7 @@ function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, children }: {
         }
       }
     };
-  }, [bridge, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, pageTitle]);
+  }, [bridge, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, pageTitle, readOnScreen, openPage]);
 
   const changes = React.useMemo(
     () => ({
@@ -356,19 +452,14 @@ function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, children }: {
         stagedReadout.current = readout;
       },
       showOrders: (ids: string[]) => {
+        /* Off the table's page this changes nothing: a data change never moves the reader, and its card links instead. */
         if (!bridge.current) return;
-        applyToTable(bridge.current, nextView(bridge.current.view, {
-          search: "",
-          filters: [{ column: "orderId", operator: "isAnyOf", value: ids }],
-          sorts: null,
-          visibleColumns: null,
-          pinnedColumns: null,
-          grouping: [],
-          density: null,
-        }));
+        applyToTable(bridge.current, nextView(bridge.current.view, onlyOrders(ids)));
       },
+      openPage,
+      beforeOf: (id: string) => befores.current.get(id),
     }),
-    [undone, undo, bridge],
+    [undone, undo, bridge, openPage],
   );
 
   return (
@@ -383,15 +474,21 @@ function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, children }: {
 /**
  * `storeCode`, on the Rift demo, reads the code of the demo store the page is
  * paired with (lib/demos/client.tsx); each request carries it, and the route reads
- * the orders' changes from that store. The template has none.
+ * the orders' changes from that store. The template has none. `openPage`, also
+ * the demo's, takes the reader to another of its pages: a "show" asked for off
+ * the table's page goes there, and an off-screen change's card links to it.
+ * Inside, the parts on screen report themselves (engine/context.tsx), and each
+ * request carries their ids, so the route knows what is in front of the reader.
  */
-export function MerchantChatProvider({ bridge, storeCode, assistant, pageTitle, children }: { bridge: BridgeRef; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; children: React.ReactNode }) {
+export function MerchantChatProvider({ bridge, storeCode, assistant, pageTitle, openPage, children }: { bridge: BridgeRef; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; openPage?: OpenPage; children: React.ReactNode }) {
   return (
-    <ChatFocusProvider bridge={bridge}>
-      <ToastProvider position="bottom-right">
-        <ChatWithToasts bridge={bridge} storeCode={storeCode} assistant={assistant} pageTitle={pageTitle}>{children}</ChatWithToasts>
-      </ToastProvider>
-    </ChatFocusProvider>
+    <AppContextProvider>
+      <ChatFocusProvider bridge={bridge}>
+        <ToastProvider position="bottom-right">
+          <ChatWithToasts bridge={bridge} storeCode={storeCode} assistant={assistant} pageTitle={pageTitle} openPage={openPage}>{children}</ChatWithToasts>
+        </ToastProvider>
+      </ChatFocusProvider>
+    </AppContextProvider>
   );
 }
 

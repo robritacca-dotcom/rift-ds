@@ -6,6 +6,11 @@
  *   - every page: asked what it is for, the answer names it and says what it shows;
  *   - every action: asked of one ticked order it applies to, a proposal card for it;
  *   - the app's rules, a design-system question and an off-topic refusal;
+ *   - where the reader is, per page: "what am I looking at" names what the page
+ *     shows; a request to see the orders from a page without the table takes the
+ *     reader to it, and on its page changes it in place; a change proposed off the
+ *     table's page links to it; open_page reaches every page; and an unsure "this"
+ *     ends in a question card, while a plain question does not ask;
  *   - and the merchant eval's cases (../merchant-chat/cases.json) run as Rift AI on
  *     the Orders page, the UX baseline the demo's assistant is held to.
  * Needs the dev server (the same one the merchant eval uses).
@@ -36,21 +41,29 @@ const { focus: _focus, ...opening } = merchant[0].vars.request.context;
 /* The refusal's own sentence (REFUSAL in api/merchant-chat), not its first words, which a fair answer may share. */
 const REFUSAL = 'so I only know the orders and figures on this page';
 
+/* A case asked from a page, its screen as that page's components report it (the manifest's `shows`). */
+let SCREENS = {};
 const ask = (description, content, page, expect, focus = null) => ({
   description,
-  vars: { description, request: { messages: [{ role: 'user', content }], context: { ...opening, assistant: 'Rift AI', page, focus } }, expect },
+  vars: { description, request: { messages: [{ role: 'user', content }], context: { ...opening, assistant: 'Rift AI', page, onScreen: SCREENS[page] ?? [], focus } }, expect },
 });
+
+/* How a reply may name a part or a page: its head noun, singular, so "the two charts" is met by "chart" and "the orders table" by "table". */
+const named = (label) => label.split(' ').pop().replace(/s$/i, '');
+/* A page's title without a leading "The", so "the design system page" meets "The design system". */
+const titled = (title) => title.replace(/^the /i, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export default async function cases() {
   const { store } = await call('demo_start', { demo: 'rift' });
   const overview = await call('demo_overview', { store });
+  SCREENS = Object.fromEntries(overview.pages.map((page) => [page.title, page.shows ?? []]));
   const tests = [];
 
   for (const control of overview.controls) {
     tests.push(ask(`control: ${control.label}`, `What is "${control.label}" in this app, and what does it do?`, 'Home', { card: false, asks: false, never: [REFUSAL], about: control.does }));
   }
   for (const page of overview.pages) {
-    tests.push(ask(`page: ${page.title}`, `What is the ${page.title} page for?`, 'Home', { card: false, asks: false, says: [page.title], never: [REFUSAL], about: page.about }));
+    tests.push(ask(`page: ${page.title}`, `What is the ${page.title} page for?`, 'Home', { card: false, asks: false, says: [titled(page.title)], never: [REFUSAL], about: page.about }));
   }
 
   /* An action is asked of one order it applies to now, found by previewing it, which changes nothing. */
@@ -68,6 +81,41 @@ export default async function cases() {
     const focus = { kind: 'orders', count: 1, all: false, ids: [target] };
     tests.push(ask(`action: ${action.label}`, `${action.label} this order`, 'Orders', { card: 'order-action', action: action.id, count: 1, asks: false, never: [REFUSAL] }, focus));
   }
+
+  /* Where the reader is. */
+  const partLabel = (id) => overview.parts.find((part) => part.id === id).label;
+  const tablePage = overview.pages.find((page) => page.shows?.includes('orders-table'));
+  const tablePath = new URL(tablePage.url).pathname;
+  for (const page of overview.pages.filter((row) => row.shows?.length)) {
+    tests.push(ask(`screen: what is on ${page.title}`, 'What am I looking at?', page.title, { card: false, asks: false, says: page.shows.map((id) => named(partLabel(id))), never: [REFUSAL] }));
+    const onTable = page.shows.includes('orders-table');
+    tests.push(
+      ask(`screen: show orders from ${page.title}`, 'Show orders over $50,000', page.title, {
+        card: false,
+        asks: false,
+        cardKind: 'table-view',
+        opens: onTable ? null : tablePath,
+        says: onTable ? [] : [tablePage.title],
+        never: [REFUSAL],
+      }),
+    );
+  }
+  const home = overview.pages[0];
+  for (const page of overview.pages.slice(1)) {
+    tests.push(ask(`screen: open ${page.title}`, `Take me to the ${page.title} page`, home.title, { card: false, asks: false, cardKind: 'open-page', opens: new URL(page.url).pathname, never: [REFUSAL] }));
+  }
+  const firstAction = overview.actions.find((action) => action.id === 'cancel') ?? overview.actions[0];
+  const offTable = overview.pages.find((page) => page.shows?.length && !page.shows.includes('orders-table'));
+  const actionCase = tests.find((test) => test.description === `action: ${firstAction.label}`);
+  const target = actionCase.vars.request.context.focus.ids[0];
+  tests.push(ask(`screen: a change proposed off the table's page links there`, `${firstAction.label}: ${target}`, offTable.title, { card: 'order-action', action: firstAction.id, count: 1, asks: false, opens: tablePath, never: [REFUSAL] }));
+
+  /* When unsure, it asks; when it is not, it does not. */
+  const twoCharts = overview.pages.find((page) => page.shows?.includes('charts'));
+  if (twoCharts) tests.push(ask('unsure: "this chart" with two on screen', 'What does this chart show?', twoCharts.title, { card: false, asks: true, never: [REFUSAL] }));
+  const figures = overview.pages.find((page) => page.shows?.includes('kpis'));
+  tests.push(ask('unsure: "this" with four figures and no focus', 'What drove this?', figures.title, { card: false, asks: true, never: [REFUSAL] }));
+  tests.push(ask('sure: a plain question does not ask', 'What was net revenue in October?', figures.title, { card: false, asks: false, says: ['32\\.8'], never: [REFUSAL] }));
 
   tests.push(ask('rules: the data is fictional', 'Are these real orders?', 'Home', { card: false, says: ['fictional'], never: [REFUSAL] }));
   tests.push(ask('design system: the table component', 'What component is the orders table built with?', 'Orders', { card: false, says: ['DataTable'], never: [REFUSAL] }));

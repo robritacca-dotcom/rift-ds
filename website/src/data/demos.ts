@@ -27,6 +27,17 @@ export interface DemoPage {
    * whose index is an overview and which stays off Home.
    */
   kind?: "data" | "guide";
+  /** The parts (`parts` on the demo) this page draws, so an assistant knows where each one is. */
+  shows?: string[];
+}
+
+/** A part of the demo an assistant may be asked about, which a page draws and reports as on screen (lib/demos/engine/context.tsx). */
+export interface DemoPart {
+  id: string;
+  /** How a sentence names it, as in "the orders table". */
+  label: string;
+  /** What it shows, in a line. */
+  about: string;
 }
 
 /**
@@ -54,6 +65,8 @@ export interface Demo {
   /** The prefix of this demo's store codes, as in RIFT-KX7Q2A. */
   codePrefix: string;
   pitch: string;
+  /** The parts its pages draw, each named once; a page's `shows` lists the ones it has. */
+  parts: DemoPart[];
   pages: DemoPage[];
   /** Every control a person can press, beyond the pages' own content. */
   controls: DemoControl[];

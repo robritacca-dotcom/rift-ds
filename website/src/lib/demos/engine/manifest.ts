@@ -29,6 +29,17 @@ export interface AppPage {
   description: string;
   /** The page it sits inside, for a page in a group. */
   parent?: string;
+  /** The ids of the parts it draws. */
+  shows?: string[];
+}
+
+/** A part of the app an assistant may be asked about, drawn by one or more pages and reported as on screen while it is (engine/context.tsx). */
+export interface AppPart {
+  id: string;
+  /** How a sentence names it, as in "the orders table". */
+  label: string;
+  /** What it shows, in a line. */
+  about: string;
 }
 
 /** One control a person can press, written for a person. */
@@ -85,6 +96,8 @@ export interface AppManifestInput {
   name: string;
   /** What the app is, in a sentence or two: always sent, so an assistant knows where it is. */
   summary: string;
+  /** The parts the pages draw. */
+  parts?: AppPart[];
   pages: AppPage[];
   controls: AppControl[];
   actions: AppAction[];
@@ -119,14 +132,16 @@ function duplicates(values: string[]): string[] {
 
 /** Checks a manifest and returns it whole, or throws an AppManifestError naming every problem. */
 export function defineAppManifest(input: AppManifestInput): AppManifest {
-  const manifest: AppManifest = { workflows: [], instructions: [], ...input };
+  const manifest: AppManifest = { parts: [], workflows: [], instructions: [], ...input };
   const problems: string[] = [];
   const actionIds = new Set(manifest.actions.map((action) => action.id));
   const pageIds = new Set(manifest.pages.map((page) => page.id));
+  const partIds = new Set(manifest.parts.map((part) => part.id));
 
   for (const [what, values] of [
     ["page id", manifest.pages.map((page) => page.id)],
     ["page path", manifest.pages.map((page) => page.path)],
+    ["part id", manifest.parts.map((part) => part.id)],
     ["control id", manifest.controls.map((control) => control.id)],
     ["action id", manifest.actions.map((action) => action.id)],
     ["workflow id", manifest.workflows.map((workflow) => workflow.id)],
@@ -135,9 +150,13 @@ export function defineAppManifest(input: AppManifestInput): AppManifest {
   }
   for (const page of manifest.pages) {
     if (page.parent && !pageIds.has(page.parent)) problems.push(`The page "${page.id}" sits inside "${page.parent}", which is not a page.`);
+    for (const id of page.shows ?? []) if (!partIds.has(id)) problems.push(`The page "${page.id}" shows "${id}", which is not a part.`);
   }
   for (const control of manifest.controls) {
     for (const id of control.actions ?? []) if (!actionIds.has(id)) problems.push(`The control "${control.id}" performs "${id}", which is not an action.`);
+  }
+  for (const part of manifest.parts) {
+    if (!manifest.pages.some((page) => page.shows?.includes(part.id))) problems.push(`The part "${part.id}" is on no page.`);
   }
   for (const workflow of manifest.workflows) {
     if (!workflow.steps.length) problems.push(`The workflow "${workflow.id}" has no steps.`);
@@ -147,6 +166,7 @@ export function defineAppManifest(input: AppManifestInput): AppManifest {
   if (tokens(manifest.instructions.join("\n")) > MANIFEST_BUDGET.instructionsTokens) problems.push(`The instructions are over ${MANIFEST_BUDGET.instructionsTokens} tokens.`);
   const lines: [string, string][] = [
     ...manifest.pages.map((page): [string, string] => [`page "${page.id}"`, page.description]),
+    ...manifest.parts.map((part): [string, string] => [`part "${part.id}"`, part.about]),
     ...manifest.controls.map((control): [string, string] => [`control "${control.id}"`, control.does]),
     ...manifest.actions.map((action): [string, string] => [`action "${action.id}"`, action.description]),
     ...manifest.workflows.map((workflow): [string, string] => [`workflow "${workflow.id}"`, workflow.description]),
@@ -175,7 +195,8 @@ export function manifestText(manifest: AppManifest, sections: ManifestSection[] 
   const has = (section: ManifestSection) => sections.includes(section);
   if (has("summary")) parts.push(`What ${manifest.name} is: ${manifest.summary}`);
   if (has("pages") && manifest.pages.length) {
-    parts.push(`Its pages:\n${manifest.pages.map((page) => `- [${page.title}](${page.path}): ${page.description}`).join("\n")}`);
+    const label = (id: string) => manifest.parts.find((part) => part.id === id)?.label ?? id;
+    parts.push(`Its pages:\n${manifest.pages.map((page) => `- [${page.title}](${page.path}): ${page.description}${page.shows?.length ? ` It shows ${page.shows.map(label).join(" and ")}.` : ""}`).join("\n")}`);
   }
   if (has("controls") && manifest.controls.length) {
     parts.push(`Its controls:\n${manifest.controls.map((control) => `- ${control.label} (${control.where}): ${control.does}`).join("\n")}`);
@@ -190,3 +211,6 @@ export function manifestText(manifest: AppManifest, sections: ManifestSection[] 
   if (has("instructions") && manifest.instructions.length) parts.push(manifest.instructions.join("\n"));
   return parts.join("\n\n");
 }
+
+/** The pages that draw a part, in the manifest's order: where to send a reader for it. */
+export const pagesShowing = (manifest: AppManifest, partId: string): AppPage[] => manifest.pages.filter((page) => page.shows?.includes(partId));

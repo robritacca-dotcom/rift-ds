@@ -31,8 +31,8 @@ export interface DemoPage {
 
 /**
  * One control a person can press in the demo, written down once so its own
- * assistant (api/merchant-chat), an agent (demo_overview in lib/demos/mcp.ts) and
- * How it works all explain it from the same row. A new control is unfinished
+ * assistant, an agent and How it works all explain it from the same row, through
+ * the demo's app manifest (lib/demos/manifest.ts). A new control is unfinished
  * until it has a row.
  */
 export interface DemoControl {
@@ -57,6 +57,8 @@ export interface Demo {
   pages: DemoPage[];
   /** Every control a person can press, beyond the pages' own content. */
   controls: DemoControl[];
+  /** The demo's own rules for an assistant working in it, one per line (its manifest's instructions). */
+  instructions: string[];
   /** Prompts a person can copy into an agent once it is connected. */
   starters: string[];
   listed: boolean;
@@ -79,6 +81,3 @@ export const indexLabel = (group: DemoPage) => (group.kind === "guide" ? "Overvi
 export const allDemoPages = (demo: Demo): DemoPage[] => demo.pages.flatMap((page) => [page, ...(page.children ?? [])]);
 
 export const demoByPrefix = (prefix: string) => DEMOS.find((demo) => demo.codePrefix === prefix);
-
-/** A demo's controls as lines a model or a person reads: the label, where it is, what it does. */
-export const controlLines = (demo: Demo) => demo.controls.map((control) => `- ${control.label} (${control.where}): ${control.does}`);

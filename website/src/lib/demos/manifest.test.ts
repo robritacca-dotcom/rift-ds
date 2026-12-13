@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { DEMOS } from "@/data/demos";
+import { ORDER_ACTION_IDS } from "@/lib/order-actions";
+import { AppManifestError, MANIFEST_BUDGET, defineAppManifest, manifestText, type AppManifestInput } from "./engine/manifest";
+import { demoManifest } from "./manifest";
+
+const base: AppManifestInput = {
+  name: "Shop",
+  summary: "A shop's back office.",
+  pages: [{ id: "orders", title: "Orders", path: "/orders", description: "Every order." }],
+  controls: [{ id: "bar", label: "The bar", where: "the table", does: "Ships orders.", actions: ["ship"] }],
+  actions: [{ id: "ship", label: "Ship", description: "Ships orders.", destructive: false }],
+  entities: [],
+};
+
+describe("defineAppManifest", () => {
+  it("accepts a sound manifest and fills the optional parts", () => {
+    const manifest = defineAppManifest(base);
+    expect(manifest.workflows).toEqual([]);
+    expect(manifest.instructions).toEqual([]);
+  });
+
+  it("refuses a control or a workflow naming an action that does not exist", () => {
+    expect(() => defineAppManifest({ ...base, controls: [{ ...base.controls[0], actions: ["refund"] }] })).toThrow(/performs "refund"/);
+    expect(() => defineAppManifest({ ...base, workflows: [{ id: "w", label: "W", description: "Two steps.", steps: ["ship", "refund"] }] })).toThrow(/runs "refund"/);
+  });
+
+  it("refuses a duplicate id or path, and a page inside a page that does not exist", () => {
+    expect(() => defineAppManifest({ ...base, pages: [...base.pages, { ...base.pages[0], id: "again" }] })).toThrow(/page path "\/orders"/);
+    expect(() => defineAppManifest({ ...base, pages: [...base.pages, { id: "x", title: "X", path: "/x", description: "X.", parent: "nowhere" }] })).toThrow(/inside "nowhere"/);
+  });
+
+  it("holds every part to its budget and refuses an empty description", () => {
+    expect(() => defineAppManifest({ ...base, summary: "x".repeat(MANIFEST_BUDGET.summaryTokens * 4 + 4) })).toThrow(AppManifestError);
+    expect(() => defineAppManifest({ ...base, controls: [{ ...base.controls[0], does: "x".repeat(MANIFEST_BUDGET.lineChars + 1) }] })).toThrow(/over 512 characters/);
+    expect(() => defineAppManifest({ ...base, actions: [{ ...base.actions[0], description: " " }] })).toThrow(/no description/);
+  });
+});
+
+describe("every demo's manifest", () => {
+  it.each(DEMOS.map((demo) => demo.id))("%s builds from its registry row and the catalogue", (id) => {
+    const manifest = demoManifest(id);
+    const demo = DEMOS.find((row) => row.id === id)!;
+    expect(manifest.actions.map((action) => action.id)).toEqual(ORDER_ACTION_IDS);
+    expect(manifest.controls).toEqual(demo.controls);
+    expect(manifest.pages.length).toBe(demo.pages.reduce((count, page) => count + 1 + (page.children?.length ?? 0), 0));
+  });
+
+  it("tells its assistant every page and control by name", () => {
+    const manifest = demoManifest("rift");
+    const text = manifestText(manifest);
+    for (const page of manifest.pages) expect(text).toContain(`[${page.title}](${page.path})`);
+    for (const control of manifest.controls) expect(text).toContain(control.label);
+    for (const rule of manifest.instructions) expect(text).toContain(rule);
+  });
+});

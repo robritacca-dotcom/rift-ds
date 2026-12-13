@@ -1,8 +1,8 @@
 /**
  * /demo/how-it-works: How it works' index, the guide group's overview and its
  * pages (RiftDemoGroup in components/demos/RiftDemo.tsx), on the same recipe as
- * every group's index. Every control is listed from the demo registry's
- * `controls`, the same rows Rift AI and demo_overview explain them from.
+ * every group's index. Every control is listed from the demo's app manifest
+ * (lib/demos/manifest.ts), the same rows Rift AI and demo_overview explain them from.
  */
 
 import type { Metadata } from "next";
@@ -11,9 +11,9 @@ import { Heading } from "rift-ds/components/Heading/Heading";
 import { Prose } from "rift-ds/components/Prose/Prose";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { RiftDemoGroup } from "@/components/demos/RiftDemo";
-import { demoById } from "@/data/demos";
+import { demoManifest } from "@/lib/demos/manifest";
 
-const demo = demoById("rift")!;
+const manifest = demoManifest("rift");
 
 export const metadata: Metadata = { title: "How it works" };
 
@@ -35,7 +35,7 @@ export default function HowItWorksPage() {
         <DescriptionList
           layout="inline"
           termWidth="narrow"
-          items={demo.controls.map((control) => ({ term: control.label, details: `${control.where[0].toUpperCase()}${control.where.slice(1)}. ${control.does}` }))}
+          items={manifest.controls.map((control) => ({ term: control.label, details: `${control.where[0].toUpperCase()}${control.where.slice(1)}. ${control.does}` }))}
         />
       </Stack>
     </RiftDemoGroup>

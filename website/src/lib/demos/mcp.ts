@@ -13,12 +13,13 @@
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import { DEMOS, DEMO_COUNT, allDemoPages, demoById, demoByPrefix } from "@/data/demos";
-import { LEDGER_TODAY, ROW_COUNT } from "@/data/order-ledger";
+import { LEDGER_TODAY } from "@/data/order-ledger";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, type OrderActionId } from "@/lib/order-actions";
-import { ledgerColumnsForAgents, matchingRows, queryData, viewProblems, withLedgerEdits, type QueryInput } from "@/lib/order-ledger-tools";
+import { matchingRows, queryData, viewProblems, withLedgerEdits, type QueryInput } from "@/lib/order-ledger-tools";
 import type { LedgerViewChange } from "@/lib/order-ledger-view";
 import { MERCHANT_SHOWN_COLUMNS } from "@/data/merchant-sales";
 import { checkDemoCall, type DemoCallKind } from "./guardrails";
+import { demoManifest } from "./manifest";
 import { applyPlan, describeStore, previewAction, requestView, undoLatest, type Targets } from "./rift";
 import { DemoStoreError, codePrefix, createStore, normaliseCode, readStore } from "./store";
 
@@ -103,15 +104,20 @@ export const demoOverview = (input: { store: string }) =>
   guarded("agent", input.store, async () => {
     const code = codeOf(input.store);
     const { record, log, edits } = await describeStore(code);
-    const demo = demoById(record.demo)!;
+    /* What the demo is comes from its app manifest (lib/demos/manifest.ts), the same one its own assistant reads. */
+    const manifest = demoManifest(record.demo);
+    const [orders] = manifest.entities;
     return {
       store: code,
-      demo: demo.label,
+      demo: manifest.name,
+      about: manifest.summary,
       today: LEDGER_TODAY,
-      pages: allDemoPages(demo).map((page) => ({ id: page.id, title: page.title, about: page.description, url: pageLink(page.path, code) })),
-      entity: { name: "orders", count: ROW_COUNT, columns: ledgerColumnsForAgents(), shown_on_page: MERCHANT_SHOWN_COLUMNS, filtering: "Each filter names a column, one of that column's operators, and a value: a choice column (such as status) takes isAnyOf or isNoneOf with a list of its choices; dates are YYYY-MM-DD." },
-      controls: demo.controls.map(({ label, where, does, actions }) => ({ label, where, does, ...(actions ? { actions } : {}) })),
-      actions: ORDER_ACTION_IDS.map((id) => ({ id, label: ORDER_ACTIONS[id].label, description: ORDER_ACTIONS[id].description, destructive: Boolean(ORDER_ACTIONS[id].destructive) })),
+      pages: manifest.pages.map((page) => ({ id: page.id, title: page.title, about: page.description, url: pageLink(page.path, code) })),
+      entity: { name: orders.name, count: orders.count, columns: orders.columns, shown_on_page: MERCHANT_SHOWN_COLUMNS, filtering: "Each filter names a column, one of that column's operators, and a value: a choice column (such as status) takes isAnyOf or isNoneOf with a list of its choices; dates are YYYY-MM-DD." },
+      controls: manifest.controls.map(({ label, where, does, actions }) => ({ label, where, does, ...(actions ? { actions } : {}) })),
+      actions: manifest.actions,
+      ...(manifest.workflows.length ? { workflows: manifest.workflows } : {}),
+      rules: manifest.instructions,
       page: record.page
         ? { open_on: record.page.path, selected_orders: record.page.selected, table_filters: record.page.filters, matching_orders: record.page.matching, reported_seconds_ago: Math.round((Date.now() - record.page.at) / 1000) }
         : "The page has not reported yet: it may not be open.",

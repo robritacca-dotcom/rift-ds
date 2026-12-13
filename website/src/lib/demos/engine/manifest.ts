@@ -1,0 +1,192 @@
+/**
+ * The app manifest: what an app is, in one place, for every assistant that
+ * works in it. The app's own assistant reads it as text (`manifestText`), an
+ * agent over MCP reads it as data (the demo's `demo_overview`), and people read
+ * it on the app's How it works page. A manifest is never hand-assembled: the
+ * app builds it from the registries and the action catalogue its recipes write,
+ * through `defineAppManifest`, which checks it as it builds, so a control naming
+ * an action that does not exist, a page path used twice, or a section over its
+ * budget fails the build rather than misleading a model.
+ *
+ * Incubated here with the package's shape (the plan's `rift-ds/app/actions`):
+ * plain data, no React, no provider types and no import from the website, so it
+ * moves to the package as a move, not a rewrite. Tools and their inputs stay the
+ * assistant's own; the manifest only says what exists and what it does.
+ *
+ * The budgets borrow Shopify Sidekick's app extensions, which hold an app's
+ * routing summary, its instructions and its tool descriptions to fixed sizes so
+ * an assistant's context stays cheap as an app grows. Tokens are estimated at
+ * four characters each.
+ */
+
+/** One page of the app. */
+export interface AppPage {
+  id: string;
+  title: string;
+  /** Where it lives, as a path on the app's own site. */
+  path: string;
+  /** One line on what the page shows. */
+  description: string;
+  /** The page it sits inside, for a page in a group. */
+  parent?: string;
+}
+
+/** One control a person can press, written for a person. */
+export interface AppControl {
+  id: string;
+  /** Its label on screen. */
+  label: string;
+  /** Where it sits, as a person would look for it. */
+  where: string;
+  /** What pressing it does. */
+  does: string;
+  /** The ids of the catalogue actions it performs, so an assistant can do the same. */
+  actions?: string[];
+}
+
+/** One change the app can make, as its catalogue defines it. */
+export interface AppAction {
+  id: string;
+  label: string;
+  /** When to use it and what it changes, written for a model. */
+  description: string;
+  /** True when it cannot be taken back without an undo. */
+  destructive: boolean;
+}
+
+/** A named sequence of actions, in order. */
+export interface AppWorkflow {
+  id: string;
+  label: string;
+  description: string;
+  /** The ids of the actions it runs, in order. */
+  steps: string[];
+}
+
+/** One column of an entity, as an assistant filters and groups by it. */
+export interface AppEntityColumn {
+  key: string;
+  header: string;
+  type: string;
+  operators: readonly string[];
+  choices?: string[];
+  groupable?: boolean;
+}
+
+/** A kind of record the app holds. */
+export interface AppEntity {
+  name: string;
+  count: number;
+  columns: AppEntityColumn[];
+}
+
+export interface AppManifestInput {
+  /** The app's name, as people call it. */
+  name: string;
+  /** What the app is, in a sentence or two: always sent, so an assistant knows where it is. */
+  summary: string;
+  pages: AppPage[];
+  controls: AppControl[];
+  actions: AppAction[];
+  workflows?: AppWorkflow[];
+  entities: AppEntity[];
+  /** The app's own rules for an assistant, one per line. */
+  instructions?: string[];
+}
+
+export type AppManifest = Required<AppManifestInput>;
+
+/** How large each part may grow, in estimated tokens (summary, instructions) or characters (one line). */
+export const MANIFEST_BUDGET = {
+  summaryTokens: 256,
+  instructionsTokens: 2048,
+  lineChars: 512,
+} as const;
+
+export class AppManifestError extends Error {
+  constructor(problems: string[]) {
+    super(`The app manifest is not valid:\n- ${problems.join("\n- ")}`);
+    this.name = "AppManifestError";
+  }
+}
+
+const tokens = (text: string) => Math.ceil(text.length / 4);
+
+function duplicates(values: string[]): string[] {
+  const seen = new Set<string>();
+  return [...new Set(values.filter((value) => (seen.has(value) ? true : (seen.add(value), false))))];
+}
+
+/** Checks a manifest and returns it whole, or throws an AppManifestError naming every problem. */
+export function defineAppManifest(input: AppManifestInput): AppManifest {
+  const manifest: AppManifest = { workflows: [], instructions: [], ...input };
+  const problems: string[] = [];
+  const actionIds = new Set(manifest.actions.map((action) => action.id));
+  const pageIds = new Set(manifest.pages.map((page) => page.id));
+
+  for (const [what, values] of [
+    ["page id", manifest.pages.map((page) => page.id)],
+    ["page path", manifest.pages.map((page) => page.path)],
+    ["control id", manifest.controls.map((control) => control.id)],
+    ["action id", manifest.actions.map((action) => action.id)],
+    ["workflow id", manifest.workflows.map((workflow) => workflow.id)],
+  ] as const) {
+    for (const value of duplicates([...values])) problems.push(`The ${what} "${value}" is used more than once.`);
+  }
+  for (const page of manifest.pages) {
+    if (page.parent && !pageIds.has(page.parent)) problems.push(`The page "${page.id}" sits inside "${page.parent}", which is not a page.`);
+  }
+  for (const control of manifest.controls) {
+    for (const id of control.actions ?? []) if (!actionIds.has(id)) problems.push(`The control "${control.id}" performs "${id}", which is not an action.`);
+  }
+  for (const workflow of manifest.workflows) {
+    if (!workflow.steps.length) problems.push(`The workflow "${workflow.id}" has no steps.`);
+    for (const id of workflow.steps) if (!actionIds.has(id)) problems.push(`The workflow "${workflow.id}" runs "${id}", which is not an action.`);
+  }
+  if (tokens(manifest.summary) > MANIFEST_BUDGET.summaryTokens) problems.push(`The summary is over ${MANIFEST_BUDGET.summaryTokens} tokens.`);
+  if (tokens(manifest.instructions.join("\n")) > MANIFEST_BUDGET.instructionsTokens) problems.push(`The instructions are over ${MANIFEST_BUDGET.instructionsTokens} tokens.`);
+  const lines: [string, string][] = [
+    ...manifest.pages.map((page): [string, string] => [`page "${page.id}"`, page.description]),
+    ...manifest.controls.map((control): [string, string] => [`control "${control.id}"`, control.does]),
+    ...manifest.actions.map((action): [string, string] => [`action "${action.id}"`, action.description]),
+    ...manifest.workflows.map((workflow): [string, string] => [`workflow "${workflow.id}"`, workflow.description]),
+  ];
+  for (const [what, text] of lines) {
+    if (!text.trim()) problems.push(`The ${what} has no description.`);
+    else if (text.length > MANIFEST_BUDGET.lineChars) problems.push(`The ${what}'s description is over ${MANIFEST_BUDGET.lineChars} characters.`);
+  }
+
+  if (problems.length) throw new AppManifestError(problems);
+  return manifest;
+}
+
+/** The parts of a manifest an assistant can be told. */
+export type ManifestSection = "summary" | "pages" | "controls" | "actions" | "workflows" | "instructions";
+
+const ALL_SECTIONS: ManifestSection[] = ["summary", "pages", "controls", "actions", "workflows", "instructions"];
+
+/**
+ * The manifest as an assistant reads it: plain text, one section per part, each
+ * page a markdown link so an answer can point at it. Entities are left out: an
+ * assistant's own tools describe their columns where it queries them.
+ */
+export function manifestText(manifest: AppManifest, sections: ManifestSection[] = ALL_SECTIONS): string {
+  const parts: string[] = [];
+  const has = (section: ManifestSection) => sections.includes(section);
+  if (has("summary")) parts.push(`What ${manifest.name} is: ${manifest.summary}`);
+  if (has("pages") && manifest.pages.length) {
+    parts.push(`Its pages:\n${manifest.pages.map((page) => `- [${page.title}](${page.path}): ${page.description}`).join("\n")}`);
+  }
+  if (has("controls") && manifest.controls.length) {
+    parts.push(`Its controls:\n${manifest.controls.map((control) => `- ${control.label} (${control.where}): ${control.does}`).join("\n")}`);
+  }
+  if (has("actions") && manifest.actions.length) {
+    parts.push(`The changes it can make:\n${manifest.actions.map((action) => `- ${action.label}: ${action.description}`).join("\n")}`);
+  }
+  if (has("workflows") && manifest.workflows.length) {
+    const label = (id: string) => manifest.actions.find((action) => action.id === id)?.label ?? id;
+    parts.push(`Its workflows:\n${manifest.workflows.map((workflow) => `- ${workflow.label} (${workflow.steps.map(label).join(", then ")}): ${workflow.description}`).join("\n")}`);
+  }
+  if (has("instructions") && manifest.instructions.length) parts.push(manifest.instructions.join("\n"));
+  return parts.join("\n\n");
+}

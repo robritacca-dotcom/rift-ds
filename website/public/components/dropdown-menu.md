@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.51.0. The same dat
 - Import: `import { DropdownMenu } from 'rift-ds';`
 - Deep import: `import { DropdownMenu } from 'rift-ds/components/DropdownMenu/DropdownMenu';`
 - Rendering: client component (declares 'use client')
-- Size: 9.4 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 9.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/dropdown-menu
 - Schema: https://rift-ds.com/schema/components/dropdown-menu.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -16,6 +16,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.51.0. The same dat
 
 - Use [Context menu](https://rift-ds.com/components/context-menu.md) instead when the menu opens on the content itself.
 - Use [Dropdown](https://rift-ds.com/components/dropdown.md) instead when the choice is a form value.
+- Use [Entity switcher](https://rift-ds.com/components/entity-switcher.md) instead when the menu is led by the account or entity the screen is scoped to.
 - Use [Menu bar](https://rift-ds.com/components/menubar.md) instead when several menus sit side by side in a persistent bar.
 - Use [Popover](https://rift-ds.com/components/popover.md) instead when the panel holds free content or a form rather than a list of actions.
 
@@ -23,9 +24,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.51.0. The same dat
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| trigger | `ReactNode` | yes |  | Trigger element that opens the menu |
+| trigger | `ReactNode` | yes |  | Trigger element that opens the menu: a single element, which the panel lines up with |
 | items | `DropdownMenuEntry[]` | yes |  | Menu entries (items, groups, separators) |
-| align | `"start" \| "end"` | no | `'start'` | Horizontal alignment of the panel |
+| align | `"start" \| "end"` | no | `'start'` | Which edge of the trigger the panel lines up with along the side it opens on: its start or end edge below it, its top or bottom edge beside it |
+| position | `"bottom" \| "end"` | no | `'bottom'` | Which side of the trigger the panel opens on. `bottom` drops it below; `end` opens it beside the trigger, to the right in English and the left in Arabic, as a collapsed rail's menus do. It flips when that side has no room. |
 | size | `"default" \| "compact"` | no | `'default'` | Component size |
 | open | `boolean` | no |  | Whether the menu is open (controlled mode) |
 | defaultOpen | `boolean` | no | `false` | Whether the menu starts open when uncontrolled |

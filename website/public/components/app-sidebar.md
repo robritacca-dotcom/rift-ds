@@ -1,6 +1,6 @@
 # App sidebar
 
-Collapsible navigation rail with optional top tabs that swap the whole nav; sub-items open in a side panel beside it or an accordion beneath their row.
+Collapsible navigation rail with optional top tabs that swap the nav; sub-items open in a side panel, an accordion under their row, or a dropdown.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.51.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.51.0. The same dat
 - Import: `import { AppSidebar } from 'rift-ds';`
 - Deep import: `import { AppSidebar } from 'rift-ds/components/AppSidebar/AppSidebar';`
 - Rendering: client component (declares 'use client')
-- Size: 23.1 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 30.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/app-sidebar
 - Schema: https://rift-ds.com/schema/components/app-sidebar.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -51,8 +51,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.51.0. The same dat
 | onDrawerOpenChange | `((open: boolean) => void)` | no |  | Called when the drawer opens or closes, including every close of its own: the scrim, the close button, Escape, a destination row, and growing back into the rail form |
 | foldForPanel | `boolean` | no | `false` | Fold the rail to its icon form when the side panel opens and its parent has too little room for the expanded rail, the panel and a readable column beside them: under 1000px (the 280px rail, the 240px panel and a 480px column), or 920px at the compact size (the 240px rail and the 200px panel). For a rail in a narrow host, such as a chat. |
 | keyLabels | `Partial<Record<string, string>>` | no |  | Replaces any legend an item's `keys` hint is drawn with, such as `{ ctrl: 'Strg' }` for a German keyboard |
-| onProfileMore | `(() => void)` | no |  | Callback when profile more button clicked |
-| layout | `AppSidebarLayout` | no | `'inset'` | How the rail meets the page, one of the three app shell modes. `flush` runs it edge to edge on the shell colour behind a hairline divider, nothing raised. `floating` floats it off the viewport edges as a card on the shell colour beside the crisp app surface: inset with rounded corners, a hairline and the floating shadow (the inset defaults to 20px and is overridable via the --ds-sidebar-float-inset custom property). `inset` runs it flush on the app shell colour, beside a raised content surface inset from the edges, as AppLayout's `inset` layout draws it. Inside a host that marks itself a shell (AppLayout, a chat or template page), the rail reads that host's mode from the shell recipe. Defaults to `inset` (or `floating` while the deprecated `floating` is set). |
+| onProfileMore | `(() => void)` | no |  | Callback when the profile's more button is pressed; ignored when `profile.actions` is given, which makes the profile a switcher with its own menu |
+| layout | `AppSidebarLayout` | no | `'inset'` | How the rail meets the page, one of the three app shell modes. `flush` runs it edge to edge on the shell colour behind a hairline divider, nothing raised. `floating` floats it off the viewport edges as a card of the crisp app surface beside the same surface: inset with rounded corners, the divider hairline and the shell shadow (the inset defaults to 20px and is overridable via the --ds-sidebar-float-inset custom property). `inset` runs it flush on the app shell colour, beside a raised content surface inset from the edges, as AppLayout's `inset` layout draws it. Inside a host that marks itself a shell (AppLayout, a chat or template page), the rail reads that host's mode from the shell recipe. Defaults to `inset` (or `floating` while the deprecated `floating` is set). |
 | size | `AppShellSize` | no | `'default'` | The density of the rail's rows, on the row-control scale AppToolbar uses: `default` rows are 40px with 24px icons, `compact` rows 32px with 20px icons and a smaller avatar, on a narrower rail: 56px collapsed, icons only in panel mode too (no captions), and 240px expanded. Inside an AppLayout the rail takes the layout's `size` when it is given none, so it and the bar stay at one density. |
 | floating | `boolean` | no | `false` | Floats the rail as a card, the same as `layout="floating"`. Deprecated: Use `layout="floating"`. |
 | fixed | `boolean` | no | `true` | Pin the rail to the viewport. `true` (the default) fixes it to the viewport's start edge at the viewport's height, with the side panel and the phone drawer fixed beside it, as a full-page app wants. `false` lays it out in its parent instead, for a framed preview or a layout that is not the whole page: the parent is a flex row with a definite height, the rail is its first item at the parent's height (sticky, so it holds while the parent scrolls), and the content beside it gives way as the rail expands and the side panel opens. On a phone the trigger, the scrim and the drawer stay inside the parent too. |
@@ -73,7 +73,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.51.0. The same dat
 | closeLabel | `string` | no | `'Close navigation'` | Accessible name of the toggle when it closes the mobile drawer |
 | expandLabel | `string` | no | `'Expand sidebar'` | Accessible name of the toggle (and the collapsed logo) when it expands the rail |
 | collapseLabel | `string` | no | `'Collapse sidebar'` | Accessible name of the toggle when it collapses the rail |
-| profileMoreLabel | `string` | no | `'Profile options'` | Accessible name of the profile block's more button |
+| profileMoreLabel | `string` | no | `'Profile options'` | Accessible name of the profile block's more button, and of the account switcher a profile with `actions` draws |
 | menuLabel | `string` | no | `'Menu'` | The phone drawer's menu: the accessible name of its navigation, and what the back row says on every second level |
 | drawerBackLabel | `((title: string) => string)` | no | `` (title) => `Back to ${title}` `` | The phone drawer's back row's accessible name, given the title of the level it returns to, for a site in another language. The drill menu's own default. |
 | panelCloseLabel | `((title: string) => string)` | no | `` (title) => `Close ${title}` `` | The accessible name of the X that closes a setting laid over a locked side panel (`panelLocked`), given the setting's title, for a site in another language. "Close <title>" by default. |
@@ -83,7 +83,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.51.0. The same dat
 
 ## Keyboard
 
-In its drawer form (below the mobile breakpoint, or when its host asks) the rail is a modal drawer: opening moves focus inside, Tab stays inside, and Escape closes it. The component's own stories test these keys.
+In its drawer form (below the mobile breakpoint, or when its host asks) the rail is a modal drawer: opening moves focus inside, Tab stays inside, and Escape closes it. A row with subNav 'menu' takes DropdownMenu's keys, and a profile with actions takes EntitySwitcher's. The component's own stories test these keys.
 
 ## Types
 
@@ -134,7 +134,7 @@ interface AppSidebarItem {
   label: string;
   /** Click handler — also fires on a link item, so a consumer can route client-side */
   onClick?: () => void;
-  /** Renders the item as a real link to this URL instead of a button. On a row with children it is a link to the section's own page that also opens the children (the panel, or the accordion) as it navigates, and never closes them; without it, such a row is a button that toggles them */
+  /** Renders the item as a real link to this URL instead of a button. On a row with children it is a link to the section's own page that also opens the children (the panel, or the accordion) as it navigates, and never closes them; without it, such a row is a button that toggles them. A row with `subNav: 'menu'` is always a button */
   href?: string;
   /** Trailing pill, e.g. unread items. A count takes the count badge colours and, while the rail is collapsed, rides the icon's corner; a word stays a quiet pill, hidden while collapsed */
   badge?: string | number;
@@ -142,6 +142,8 @@ interface AppSidebarItem {
   value?: string;
   /** Sub-items: an accordion under the row, or the side panel's contents when `subNav="panel"` */
   children?: AppSidebarSubItem[];
+  /** How this row's `children` open, over the rail's own `subNav`: `menu` opens them as a dropdown menu from the row, on the expanded and collapsed rail alike, instead of the side panel or an accordion, for a setting's choices picked in place. The row is a button (`href` is ignored) and every child without an `href` is announced as one of a set of choices. The phone drawer drills into them as it does any row's */
+  subNav?: 'menu';
   /** A keyboard hint at the row's end while expanded, in the shortcut grammar (`mod+shift+o`), drawn in the reader's platform legends. Decorative: bind the action with `useShortcut` */
   keys?: Shortcut;
 }
@@ -167,6 +169,8 @@ interface AppSidebarProfile {
   avatarUrl?: string;
   /** A mark of its own in the avatar's place, such as a generated avatar; wins over `avatarUrl` */
   avatar?: React.ReactNode;
+  /** The account's menu, such as its settings and signing out. Given, the block is an EntitySwitcher, the same trigger and panel as a switcher in `topSlot`, holding this account and these commands, and it keeps its mark on the collapsed rail */
+  actions?: EntitySwitcherAction[];
 }
 ```
 
@@ -314,6 +318,10 @@ The props of DrillMenu: `get_component("DrillMenu")`.
 ### DrillMenuSection
 
 The props of DrillMenu: `get_component("DrillMenu")`.
+
+### EntitySwitcherAction
+
+The props of EntitySwitcher: `get_component("EntitySwitcher")`.
 
 ### LinkComponent
 

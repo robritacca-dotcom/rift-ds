@@ -16,6 +16,7 @@
  * pulse in the table when it ends.
  */
 
+import { APP_SHELL_CHAT_PLACEMENTS } from "@/lib/templateLayout";
 import React from "react";
 import {
   ChatProvider,
@@ -572,7 +573,7 @@ function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, openPage = nu
 
   return (
     <ChangesContext.Provider value={changes}>
-      <ChatProvider transport={transport} renderers={RENDERERS} followups={false} feedback={false}>
+      <ChatProvider transport={transport} renderers={RENDERERS} followups={false} feedback={false} placements={APP_SHELL_CHAT_PLACEMENTS}>
         {children}
       </ChatProvider>
     </ChangesContext.Provider>

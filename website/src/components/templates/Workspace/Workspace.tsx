@@ -25,6 +25,7 @@
  * the shared TemplateAssistant mock, answering over this week.
  */
 
+import { PORTRAITS } from "@/lib/attachment-demo";
 import React, { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
 import { Button } from "rift-ds/components/Button/Button";
@@ -284,7 +285,7 @@ function WorkspaceApp() {
       containedWidth={1680}
       sidebar={{
         sections,
-        profile: { name: "Maya Lindqvist", email: "maya@tally.example" },
+        profile: { name: "Maya Lindqvist", email: "maya@tally.example", avatarUrl: PORTRAITS.woman },
         activeKey: screen,
         logo: <ProductMark />,
         logoText: "Tally",

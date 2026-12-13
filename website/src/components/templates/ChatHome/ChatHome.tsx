@@ -56,6 +56,8 @@
  * EXCLUDED_ROUTES in scripts/generate-site-corpus.mjs).
  */
 
+import { Avatar } from "rift-ds/components/Avatar/Avatar";
+import { PORTRAITS } from "@/lib/attachment-demo";
 import { useEffect, useMemo } from "react";
 import { ModelPicker } from "rift-ds/components/ModelPicker/ModelPicker";
 import { ChatWidget, useChatWidget, useTakeoverViewport } from "rift-ds/chat";
@@ -175,7 +177,7 @@ function ChatHomeShell() {
             /* Projects, each history group and Appearance fold under their
                headings. */
             collapsibleSections: true,
-            profile: { name: "Jordan Reyes", meta: "jordan@acme.example" },
+            profile: { name: "Jordan Reyes", meta: "jordan@acme.example", avatar: <Avatar name="Jordan Reyes" src={PORTRAITS.man} size="md" /> },
             sections: [appearance],
             footerButton: allTemplates,
           }}

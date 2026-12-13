@@ -364,3 +364,22 @@ export const OneMenuAtATime: Story = {
     await waitFor(() => expect(body.queryByRole('menuitem', { name: 'Full width' })).toBeNull());
   },
 };
+
+/** Opened beside the trigger (`position="end"`), as a collapsed rail's menus open, flipping when that side has no room. */
+export const OpensBeside: Story = {
+  args: {
+    trigger: <TriggerButton label="Beside" />,
+    items: defaultItems,
+    position: 'end',
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const trigger = canvas.getByRole('button', { name: /Beside/ });
+    await userEvent.click(trigger);
+    const panel = await waitFor(() => {
+      const p = canvasElement.ownerDocument.querySelector<HTMLElement>('.ds-dropdown-menu__panel');
+      expect(p).not.toBeNull();
+      return p!;
+    });
+    await waitFor(() => expect(panel.getBoundingClientRect().left).toBeGreaterThanOrEqual(trigger.getBoundingClientRect().right));
+  },
+};

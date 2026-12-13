@@ -95,6 +95,26 @@
           ]
         },
         {
+          "name": "actions",
+          "type": "EntitySwitcherAction[]",
+          "typeKind": "array",
+          "required": false,
+          "description": "Commands after the entities, below a separator, such as an account's settings and signing out: each closes the panel and runs. They stay on every level and through a search. With a single entity and no levels (an account menu) the entity heads the panel as plain text rather than a choice, and the commands are the menu.",
+          "typeRefs": [
+            "EntitySwitcherAction"
+          ]
+        },
+        {
+          "name": "linkComponent",
+          "type": "LinkComponent",
+          "typeKind": "reference",
+          "required": false,
+          "description": "The component an action's `href` renders with, such as Next.js's `Link`,\nso it navigates through the app's router. Wins over a LinkProvider's; a\nplain `<a>` when neither is set.",
+          "typeRefs": [
+            "LinkComponent"
+          ]
+        },
+        {
           "name": "searchThreshold",
           "type": "number",
           "typeKind": "primitive",
@@ -172,6 +192,11 @@
       "component": "Avatar",
       "see": "get_component(\"Avatar\")"
     },
+    "EntitySwitcherAction": {
+      "kind": "interface",
+      "definition": "interface EntitySwitcherAction {\n  /** Unique id. */\n  id: string;\n  /** The row's text, and its accessible name. */\n  label: string;\n  /** Icon in the mark's seat: a Material Symbol name (string) or a custom element (ReactNode). */\n  icon?: string | React.ReactNode;\n  /** Makes the row a real link to this URL, through the switcher's `linkComponent`, such as an account's settings page. */\n  href?: string;\n  /** Marks a command that ends or removes something, such as signing out: it takes the destructive colour. */\n  destructive?: boolean;\n  /** Disabled state: shown, skipped by the arrow keys' picks, and inert. */\n  disabled?: boolean;\n  /** Runs when it is picked, the panel closing first; also fires on a link row, so a host can route client-side. */\n  onSelect?: () => void;\n}",
+      "description": "A command after the entities, such as an account's settings or signing out."
+    },
     "EntitySwitcherItem": {
       "kind": "interface",
       "definition": "interface EntitySwitcherItem {\n  /** Unique across the whole tree; the value `value` and `onValueChange` carry. */\n  id: string;\n  /** The entity's name: the trigger's title and the row's label. */\n  name: string;\n  /** One line under the name. The trigger falls back to the entity's path when it is omitted. */\n  description?: string;\n  /** A logo or photo, by image URL, filling the mark's tile. Wins over `icon`. Decorative: the name carries the entity. */\n  logo?: string;\n  /** The mark when there is no `logo`: a Material Symbol name (string) or any element (ReactNode), such as an inline SVG logo. Initials stand in when both are omitted. */\n  icon?: string | React.ReactNode;\n  /** Which of Avatar's six fills the initials tile takes, so entities read apart at a glance. Only initials take it; a logo or icon keeps the plain tile. Plain when omitted. */\n  fill?: AvatarFill;\n  /** The entities under this one. Any child anywhere in the tree makes the list drill in. */\n  children?: EntitySwitcherItem[];\n  /** Whether the entity is shown but cannot be picked or opened. */\n  disabled?: boolean;\n}",
@@ -179,9 +204,24 @@
       "refs": [
         "AvatarFill"
       ]
+    },
+    "LinkComponent": {
+      "kind": "type",
+      "definition": "type LinkComponent = React.ElementType<LinkComponentProps>;",
+      "description": "A component that renders a link in place of a plain `<a>`, such as a router's.",
+      "refs": [
+        "LinkComponentProps"
+      ]
+    },
+    "LinkComponentProps": {
+      "kind": "type",
+      "definition": "type LinkComponentProps = React.ComponentPropsWithRef<'a'> & { href: string };",
+      "description": "The props a link component receives: every anchor attribute, the ref, and\nan `href` that is always a string. Next.js's `Link` takes these as they\nare; a router whose link takes `to` instead needs a one-line adapter:\n`({ href, ...props }) => <RouterLink to={href} {...props} />`."
     }
   },
   "externalTypes": {
+    "ComponentPropsWithRef": "react",
+    "ElementType": "react",
     "ReactNode": "react"
   },
   "keyboard": [
@@ -234,6 +274,13 @@
     }
   ],
   "size": {
-    "gzip": 10967
-  }
+    "gzip": 11286
+  },
+  "alternatives": [
+    {
+      "name": "DropdownMenu",
+      "when": "the menu holds commands only, with no entity the screen is scoped to",
+      "schemaUrl": "https://rift-ds.com/schema/components/dropdown-menu.json"
+    }
+  ]
 }

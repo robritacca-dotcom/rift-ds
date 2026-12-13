@@ -18,6 +18,8 @@ import { SubNavPanel } from '../SubNavPanel/SubNavPanel';
 import { warnOnce } from '../../behaviors/devWarning';
 import { MOTION_SCROLL_SETTLE_MS, MOTION_HOVER_QUICK_SHOW_DELAY_MS } from '../../tokens/motion';
 import { DrillMenu, type DrillMenuEntry, type DrillMenuItem } from '../DrillMenu/DrillMenu';
+import { DropdownMenu, type DropdownMenuEntry } from '../DropdownMenu/DropdownMenu';
+import { EntitySwitcher, type EntitySwitcherAction } from '../EntitySwitcher/EntitySwitcher';
 import type { SubNavPanelItem } from '../SubNavPanel/SubNavPanel';
 import { Tooltip } from '../Tooltip/Tooltip';
 import { Button } from '../Button/Button';
@@ -80,7 +82,7 @@ export interface AppSidebarItem {
   label: string;
   /** Click handler — also fires on a link item, so a consumer can route client-side */
   onClick?: () => void;
-  /** Renders the item as a real link to this URL instead of a button. On a row with children it is a link to the section's own page that also opens the children (the panel, or the accordion) as it navigates, and never closes them; without it, such a row is a button that toggles them */
+  /** Renders the item as a real link to this URL instead of a button. On a row with children it is a link to the section's own page that also opens the children (the panel, or the accordion) as it navigates, and never closes them; without it, such a row is a button that toggles them. A row with `subNav: 'menu'` is always a button */
   href?: string;
   /** Trailing pill, e.g. unread items. A count takes the count badge colours and, while the rail is collapsed, rides the icon's corner; a word stays a quiet pill, hidden while collapsed */
   badge?: string | number;
@@ -88,6 +90,8 @@ export interface AppSidebarItem {
   value?: string;
   /** Sub-items: an accordion under the row, or the side panel's contents when `subNav="panel"` */
   children?: AppSidebarSubItem[];
+  /** How this row's `children` open, over the rail's own `subNav`: `menu` opens them as a dropdown menu from the row, on the expanded and collapsed rail alike, instead of the side panel or an accordion, for a setting's choices picked in place. The row is a button (`href` is ignored) and every child without an `href` is announced as one of a set of choices. The phone drawer drills into them as it does any row's */
+  subNav?: 'menu';
   /** A keyboard hint at the row's end while expanded, in the shortcut grammar (`mod+shift+o`), drawn in the reader's platform legends. Decorative: bind the action with `useShortcut` */
   keys?: Shortcut;
 }
@@ -178,6 +182,8 @@ export interface AppSidebarProfile {
   avatarUrl?: string;
   /** A mark of its own in the avatar's place, such as a generated avatar; wins over `avatarUrl` */
   avatar?: React.ReactNode;
+  /** The account's menu, such as its settings and signing out. Given, the block is an EntitySwitcher, the same trigger and panel as a switcher in `topSlot`, holding this account and these commands, and it keeps its mark on the collapsed rail */
+  actions?: EntitySwitcherAction[];
 }
 
 /** How the rail decides between its rail and drawer forms. */
@@ -306,14 +312,14 @@ type AppSidebarOwnProps = {
   foldForPanel?: boolean;
   /** Replaces any legend an item's `keys` hint is drawn with, such as `{ ctrl: 'Strg' }` for a German keyboard */
   keyLabels?: ShortcutKeyLabels;
-  /** Callback when profile more button clicked */
+  /** Callback when the profile's more button is pressed; ignored when `profile.actions` is given, which makes the profile a switcher with its own menu */
   onProfileMore?: () => void;
   /**
    * How the rail meets the page, one of the three app shell modes. `flush`
    * runs it edge to edge on the shell colour behind a hairline divider,
-   * nothing raised. `floating` floats it off the viewport edges as a card on
-   * the shell colour beside the crisp app surface: inset with rounded
-   * corners, a hairline and the floating shadow (the inset defaults to 20px and is
+   * nothing raised. `floating` floats it off the viewport edges as a card of
+   * the crisp app surface beside the same surface: inset with rounded
+   * corners, the divider hairline and the shell shadow (the inset defaults to 20px and is
    * overridable via the --ds-sidebar-float-inset custom property). `inset`
    * runs it flush on the app shell colour, beside a raised content surface
    * inset from the edges, as AppLayout's `inset` layout draws it. Inside a
@@ -414,7 +420,7 @@ type AppSidebarOwnProps = {
   expandLabel?: string;
   /** Accessible name of the toggle when it collapses the rail */
   collapseLabel?: string;
-  /** Accessible name of the profile block's more button */
+  /** Accessible name of the profile block's more button, and of the account switcher a profile with `actions` draws */
   profileMoreLabel?: string;
   /**
    * The phone drawer's menu: the accessible name of its navigation, and what
@@ -583,6 +589,69 @@ function useTabSlide(sectionsRef: React.RefObject<HTMLDivElement | null>, tabKey
       outgoing.current = old ? { node: old.cloneNode(true) as HTMLElement, dir } : null;
     },
     [sectionsRef],
+  );
+}
+
+/** A setting's choices as a menu's entries: each choice carries its chosen mark, a group heads its run, a link goes. */
+function menuEntries(subs: AppSidebarSubItem[]): DropdownMenuEntry[] {
+  const entries: DropdownMenuEntry[] = [];
+  for (const sub of subs) {
+    const entry: DropdownMenuEntry = {
+      label: sub.label,
+      description: sub.description,
+      icon: sub.icon,
+      selected: sub.href ? undefined : Boolean(sub.selected),
+      onClick: () => {
+        sub.onClick?.();
+        if (sub.href && !sub.onClick) window.location.assign(sub.href);
+      },
+    };
+    const last = entries[entries.length - 1];
+    if (!sub.group) entries.push(entry);
+    else if (last && 'type' in last && last.type === 'group' && last.label === sub.group) last.items.push(entry);
+    else entries.push({ type: 'group', label: sub.group, items: [entry] });
+  }
+  return entries;
+}
+
+/**
+ * A menu row (`subNav: 'menu'`): the rail's own row, the trigger of a dropdown of its
+ * children, wearing the rail's open state while the menu is open, and named
+ * by the rail's tooltip where it shows no label.
+ */
+function MenuRow({
+  item,
+  className,
+  openClassName,
+  baseClass,
+  beside,
+  children,
+}: {
+  item: AppSidebarItem;
+  className: string;
+  openClassName: string;
+  baseClass: string;
+  /** On the collapsed rail the menu opens beside the row, as a switcher's panel does. */
+  beside: boolean;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Tooltip content={item.label} position="end" showDelay={MOTION_HOVER_QUICK_SHOW_DELAY_MS} className={`${baseClass}__row-tip`}>
+      <DropdownMenu
+        className={`${baseClass}__menu`}
+        position={beside ? 'end' : 'bottom'}
+        size="compact"
+        open={open}
+        onOpenChange={setOpen}
+        items={menuEntries(item.children ?? [])}
+        trigger={
+          <button type="button" className={open ? `${className} ${openClassName}` : className} onClick={() => item.onClick?.()}>
+            {children}
+          </button>
+        }
+      />
+    </Tooltip>
   );
 }
 
@@ -1458,7 +1527,9 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                  the current page keeps the selection: opening a panel
                  (a setting's choices, a section's pages) has not moved the
                  reader anywhere yet. */
-              const feedsPanel = isPanelMode && hasChildren;
+              /* A menu row opens its children as a dropdown, never the panel or an accordion. */
+              const asMenu = Boolean(item.subNav === 'menu' && hasChildren);
+              const feedsPanel = isPanelMode && hasChildren && !asMenu;
               const isSource = feedsPanel && item.key === panelSourceKey;
               /* The current page is one of this row's children (or theirs).
                  Then only that row is the current page: this one carries no
@@ -1567,7 +1638,12 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                   )}
                   {/* Accordion rows turn the chevron down when open; a row
                       feeding the panel points it at the panel and holds. */}
-                  {hasChildren && (
+                  {asMenu && (
+                    <span className={`${baseClass}__btn-chevron material-symbols-rounded`} aria-hidden="true">
+                      unfold_more
+                    </span>
+                  )}
+                  {hasChildren && !asMenu && (
                     <span
                       className={[
                         `${baseClass}__btn-chevron material-symbols-rounded ds-mirror-rtl`,
@@ -1591,6 +1667,11 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                       icons reads each one; elsewhere the stylesheet keeps
                       its panel hidden. Always mounted, so the row keeps its
                       node, and its focus, as the rail opens and closes. */}
+                  {asMenu ? (
+                    <MenuRow item={item} className={itemClasses} openClassName={`${baseClass}__btn--open`} baseClass={baseClass} beside={!showExpanded}>
+                      {itemContent}
+                    </MenuRow>
+                  ) : (
                   <Tooltip
                     content={item.label}
                     position="end"
@@ -1640,9 +1721,10 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                     </button>
                   )}
                   </Tooltip>
+                  )}
 
                   {/* Sub-items */}
-                  {hasChildren && !isPanelMode && (
+                  {hasChildren && !isPanelMode && !asMenu && (
                     <div
                       className={[
                         `${baseClass}__sub-items`,
@@ -1789,7 +1871,20 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
             </div>
           </div>
         )}
-        {profile && !loading && (
+        {profile && !loading && profile.actions?.length ? (
+          /* An account with a menu is the switcher at the top's twin: the
+             same component, following the rail's state as the persistent
+             top slot's switcher does. */
+          <div className={`${baseClass}__profile-switcher`} data-expanded={showExpanded}>
+            <EntitySwitcher
+              items={[{ id: 'account', name: profile.name, description: profile.email, logo: profile.avatar ? undefined : profile.avatarUrl, icon: profile.avatar }]}
+              actions={profile.actions}
+              linkComponent={Link}
+              switcherLabel={profileMoreLabel}
+            />
+          </div>
+        ) : null}
+        {profile && !loading && !profile.actions?.length && (
         <div className={`${baseClass}__profile`}>
           <div className={`${baseClass}__profile-left`}>
             {/* Avatar owns the fallback ladder: the picture when there is

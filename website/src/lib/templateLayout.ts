@@ -2,7 +2,7 @@
  * The template screens' shell layout, one of the three app shell modes
  * (rift-ds's shell recipe): `flush`, the rail on the shell colour behind a
  * hairline with the content crisp beside it; `floating`, the rail a card
- * on the shell colour with the content centred on the crisp surface; `inset`, the flush rail with the content in a
+ * of the app surface with the content centred on the same surface; `inset`, the flush rail with the content in a
  * raised inset surface.
  *
  * Two scopes, each its own choice with its own default, because the two
@@ -27,8 +27,8 @@ export type TemplateLayout = AppSidebarLayout;
 export type TemplateLayoutScope = "templates" | "chat";
 
 export const TEMPLATE_LAYOUTS: readonly { value: TemplateLayout; label: string; icon: string; description: string }[] = [
-  { value: "flush", label: "Flush", icon: "vertical_split", description: "Edge to edge" },
-  { value: "inset", label: "Inset", icon: "space_dashboard", description: "A raised page" },
+  { value: "flush", label: "Classic", icon: "vertical_split", description: "Edge to edge" },
+  { value: "inset", label: "Modern", icon: "space_dashboard", description: "A raised page" },
   { value: "floating", label: "Floating", icon: "view_sidebar", description: "A floating rail" },
 ];
 
@@ -154,3 +154,10 @@ export function setChatBackdrop(backdrop: ChatBackdrop) {
 }
 
 export const subscribeTemplateLayout = subscribeStoredChoice(CHANGE_EVENT);
+
+/**
+ * The chat seats an app-shell screen offers (ChatProvider's `placements`): a
+ * chat docks on the right or floats, never on the left, which the shell's
+ * rail and side panel hold. Full screen stays, as it is no seat.
+ */
+export const APP_SHELL_CHAT_PLACEMENTS: ("right" | "floating")[] = ["right", "floating"];

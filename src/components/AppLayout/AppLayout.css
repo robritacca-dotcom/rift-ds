@@ -397,6 +397,40 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
   pointer-events: none;
 }
 
+/* ============================================
+   TOOLBAR OVER PANEL — toolbarOverPanel runs
+   the bar from the rail's edge, over the side
+   panel's top row, so it starts in one place
+   whether a panel is open or not. It stands
+   above the panel, so the panel's divider stops
+   at its line and the line runs across; the
+   panel's title gives way to it. Above the
+   phone step: a phone's panel is its drawer.
+   ============================================ */
+@media (min-width: 769px) {
+  .ds-app-layout--toolbar-over-panel.ds-app-layout--app-bar .ds-app-layout__app-bar {
+    inset-inline-start: var(--ds-app-layout-rail, 64px);
+    z-index: var(--layer-nav-rail);
+  }
+
+  /* Inset: the bar reaches back over the panel by the room the page gives
+     it, on the same curve, so its start holds still as the panel comes and
+     goes. */
+  .ds-app-layout--toolbar-over-panel.ds-app-layout--inset-bar .ds-app-layout__scroller > .ds-app-layout__toolbar {
+    margin-inline-start: calc(var(--ds-shell-gutter) - var(--padding-1000) - var(--ds-app-layout-panel, 0px));
+    z-index: var(--layer-nav-rail);
+    transition: margin-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized);
+  }
+
+  .ds-app-layout--toolbar-over-panel.ds-app-layout--inset-bar .ds-app-layout__surface::after {
+    z-index: var(--layer-nav-rail);
+  }
+
+  .ds-app-layout--toolbar-over-panel .ds-sub-nav-panel__title {
+    visibility: hidden;
+  }
+}
+
 /* A size container, centred in the surface or its full width by the
    width axis like every mode: content inside can
    restack by the room the surface gives it (an open chat panel or an
@@ -413,9 +447,10 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
    (--ds-chat-dock-start, published by
    AppLayout.tsx). Beside the floating shell a
    raised dock is the rail's twin: solid on the
-   rail's fill with its edge and shadow, never
-   glass, since it rests beside the page rather
-   than over it.
+   rail's fill with its edge and shadow (the
+   recipe hands them to the panel), never glass,
+   since it rests beside the page rather than
+   over it.
    ============================================ */
 html[data-chat^='docked']:has(.ds-app-layout--floating) .ds-chat-launcher__panel:not(.ds-chat-launcher__panel--inset, .ds-chat-launcher__panel--flush) {
   background: var(--ds-shell-rail-bg, var(--color-bg-app-shell));

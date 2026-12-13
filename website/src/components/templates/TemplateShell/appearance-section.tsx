@@ -2,7 +2,6 @@
 
 import { useSyncExternalStore } from "react";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
-import { BREAKPOINT_MOBILE_PX, mediaBelow } from "rift-ds/tokens/breakpoints";
 import { themeSegments, useThemeSetting } from "@/components/ThemeToggle/ThemeToggle";
 import { themeTiles } from "@/lib/theme/theme-tiles.generated";
 import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
@@ -30,14 +29,6 @@ import {
 } from "@/lib/templateLayout";
 import { useChatBackdrop, useTemplateDensity, useTemplateLayout, useTemplateWidth } from "./useTemplateLayout";
 import styles from "./TemplateShell.module.css";
-
-const PHONE_QUERY = mediaBelow(BREAKPOINT_MOBILE_PX);
-const subscribePhone = (callback: () => void) => {
-  const query = window.matchMedia(PHONE_QUERY);
-  query.addEventListener("change", callback);
-  return () => query.removeEventListener("change", callback);
-};
-const readPhone = () => window.matchMedia(PHONE_QUERY).matches;
 
 /* The playground marks a custom mix in its levers on the staged frame's root. */
 const subscribeCustom = (callback: () => void) => {
@@ -70,15 +61,16 @@ function readContainedWidth() {
  * the chosen one carries the mark and a pick applies at once. The template
  * rail opens them in its side panel and its phone drawer drills into
  * them; the chat home's history rail, an AppSidebar too, takes the same
- * section. Layout leaves below the mobile breakpoint, where every mode
- * gives way to the plain page and the width changes nothing.
+ * section. Every row stays on a phone, though there every mode gives way
+ * to the plain page: no control goes missing at any width, so a choice made
+ * there holds when the window widens.
  *
  * `scope` names whose layout the rows write: every template's (the
  * default), or the chat home's, which keeps its own, has no density or
  * content width (a chat is its own page) and adds the Backdrop a flush
  * chat carries.
  */
-export function useAppearanceRailSection({ scope = "templates" }: { scope?: TemplateLayoutScope } = {}): AppSidebarSection {
+export function useAppearanceRailSection({ scope = "templates", menus = false }: { scope?: TemplateLayoutScope; menus?: boolean } = {}): AppSidebarSection {
   const brand = useSyncExternalStore(subscribeBrand, readBrand, () => SERVED_THEME_ID);
   const tiles = themeTiles(useSiteTheme() === "dark" ? "dark" : "light");
   const tile = tiles.find((t) => t.value === brand) ?? tiles[0];
@@ -94,13 +86,12 @@ export function useAppearanceRailSection({ scope = "templates" }: { scope?: Temp
   const backdrop = useChatBackdrop();
   const backdropNow = CHAT_BACKDROPS.find((option) => option.value === backdrop) ?? CHAT_BACKDROPS[0];
   const layoutNow = TEMPLATE_LAYOUTS.find((option) => option.value === layout) ?? TEMPLATE_LAYOUTS[0];
-  const phone = useSyncExternalStore(subscribePhone, readPhone, () => false);
   /* Default (contained) is the open template's own width, read off its
      column (TemplateShell marks it), so the panel prints the number the
      page runs at. */
   const containedWidth = useSyncExternalStore(subscribeColumn, readContainedWidth, () => "");
 
-  return {
+  const section: AppSidebarSection = {
     category: "Appearance",
     /* Controls, not pages: at the rail's foot, apart from the pages. */
     placement: "end",
@@ -138,9 +129,7 @@ export function useAppearanceRailSection({ scope = "templates" }: { scope?: Temp
           onClick: () => setSetting(segment.value),
         })),
       },
-      ...(phone
-        ? []
-        : [
+      ...[
             {
               key: "appearance-layout",
               label: "Layout",
@@ -208,7 +197,34 @@ export function useAppearanceRailSection({ scope = "templates" }: { scope?: Temp
                   ]
                 : []
               : []),
-          ]),
+          ],
     ],
+  };
+  return menus ? asMenus(section) : section;
+}
+
+/** A group's name as a row's, where the row says it shorter. */
+const ROW_LABELS: Record<string, string> = { "Content width": "Content" };
+
+/**
+ * The section with every row a menu (AppSidebar's item `subNav: 'menu'`): each opens its
+ * choices as a dropdown from the row, on the expanded and collapsed rail,
+ * and the phone drawer drills in. A row whose choices come in groups
+ * (Layout's shell, density and content width) breaks into one row per
+ * group, named for it and showing its chosen value and icon.
+ */
+function asMenus(section: AppSidebarSection): AppSidebarSection {
+  return {
+    ...section,
+    items: section.items.flatMap((item): AppSidebarSection["items"] => {
+      const children = item.children ?? [];
+      const groups = [...new Set(children.map((child) => child.group).filter(Boolean))] as string[];
+      if (groups.length < 2) return [{ ...item, subNav: "menu" as const }];
+      return groups.map((group) => {
+        const choices = children.filter((child) => child.group === group).map((child) => ({ ...child, group: undefined }));
+        const chosen = choices.find((child) => child.selected);
+        return { key: `${item.key}-${group}`, label: ROW_LABELS[group] ?? group, icon: chosen?.icon ?? item.icon, value: chosen?.label, children: choices, subNav: "menu" as const };
+      });
+    }),
   };
 }

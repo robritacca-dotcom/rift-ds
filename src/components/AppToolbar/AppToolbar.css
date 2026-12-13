@@ -39,8 +39,8 @@
   gap: var(--gap-300);
 }
 
-/* The end: the icon controls, the AI button and the primary action, a step
-   further apart than the controls among themselves. */
+/* The end: the icon controls, the AI button and the primary action, one
+   step apart, as the controls are among themselves. */
 .ds-app-toolbar__end {
   flex: none;
   gap: var(--gap-300);
@@ -132,6 +132,17 @@
   }
 }
 
+/* At the end, the field takes the start's spare room before it, so it sits
+   against the icon controls, where its folded icon goes, the end's one step
+   from them rather than the bar's wider step between its halves. */
+.ds-app-toolbar--search-end {
+  column-gap: var(--gap-300);
+}
+
+.ds-app-toolbar--search-end .ds-app-toolbar__search {
+  margin-inline-start: auto;
+}
+
 /* Search: a field never narrower than a usable one, growing with the room
    up to the prompt and its keycaps with a little air, until the bar folds
    it to its icon. */
@@ -146,11 +157,12 @@
   inline-size: 100%;
 }
 
-/* The icon controls: borderless tertiary IconButtons, close together. */
+/* The icon controls: borderless tertiary IconButtons, on the end's one
+   step, so every gap along the end reads the same. */
 .ds-app-toolbar__controls {
   display: flex;
   align-items: center;
-  gap: var(--gap-100);
+  gap: var(--gap-300);
 }
 
 .ds-app-toolbar__control,
@@ -221,8 +233,15 @@
     display: inline-flex;
   }
 
-  .ds-app-toolbar__end {
+  /* A phone's bar is too tight for the end's even step: the icon
+     controls close up, so every control and the lead stay on screen. */
+  .ds-app-toolbar__end,
+  .ds-app-toolbar--search-end {
     gap: var(--gap-200);
+  }
+
+  .ds-app-toolbar__controls {
+    gap: var(--gap-100);
   }
 }
 

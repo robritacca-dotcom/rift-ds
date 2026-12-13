@@ -77,9 +77,11 @@ type AppToolbarOwnProps = {
    * `leading` content. `center` holds it at the middle of the bar whatever
    * stands either side, a fixed 320px field, while the bar is wide enough
    * (960px) to keep it clear of both; narrower, it falls back to the start.
+   * `end` seats it just before the icon controls, where the folded search's
+   * icon sits, as a site's header carries its search beside its controls.
    * @default 'start'
    */
-  searchPlacement?: 'start' | 'center';
+  searchPlacement?: 'start' | 'center' | 'end';
   /**
    * Opens the app's search, usually a CommandPalette. When given, the bar
    * starts with a search field, never narrower than a usable field, folded
@@ -188,7 +190,7 @@ const LEADING_MARGIN = 8;
 function useSearchFit(
   ref: React.Ref<HTMLDivElement> | undefined,
   measure: boolean,
-  placement: 'start' | 'center',
+  placement: 'start' | 'center' | 'end',
   hasSearch: boolean,
   overflowToPage: boolean,
 ) {
@@ -215,7 +217,8 @@ function useSearchFit(
        column, so a page near a narrow column folds the search in any layout. */
     const column = bar.closest('.ds-app-layout')?.querySelector<HTMLElement>('.ds-app-layout__content') ?? null;
     const fit = () => {
-      const width = column ? Math.min(bar.clientWidth, column.clientWidth) : bar.clientWidth;
+      /* A search at the end clears only the trail across the bar itself, so it answers to the bar alone. */
+      const width = column && placement !== 'end' ? Math.min(bar.clientWidth, column.clientWidth) : bar.clientWidth;
       const gap = parseFloat(getComputedStyle(start).columnGap) || 0;
       /* The trail's own width, never its margin, which changes with the answer. */
       const trail = inner.offsetWidth;
@@ -256,7 +259,8 @@ function useSearchFit(
 /**
  * AppToolbar — the bar along the top of an app's page, always in one order:
  * any leading content (a page's trail), the search (at the start, or held
- * at the middle with `searchPlacement="center"`), then space, then the borderless icon controls,
+ * at the middle with `searchPlacement="center"`, or just before the icon
+ * controls with `searchPlacement="end"`), then space, then the borderless icon controls,
  * the AI button and the primary action at the end. The account lives in the
  * app's rail, so the bar does not repeat it. It measures its own width and
  * folds in steps: the AI button and the primary action to their icons, then
@@ -307,6 +311,7 @@ export function AppToolbar({
     baseClass,
     size !== 'default' ? `${baseClass}--${size}` : '',
     searchPlacement === 'center' && onSearch ? `${baseClass}--search-center` : '',
+    searchPlacement === 'end' && onSearch ? `${baseClass}--search-end` : '',
     leadingOverflow === 'page' && hasLeading ? `${baseClass}--leading-in-page` : '',
     loading ? `${baseClass}--loading` : '', className]
     .filter(Boolean)

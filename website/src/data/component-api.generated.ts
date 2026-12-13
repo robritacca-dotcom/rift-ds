@@ -1428,10 +1428,17 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "The app's bar: a search trigger, a few icon buttons, the account's\navatar. In `floating` and `inset` it sits at the top of the content\ncolumn, held there while the page scrolls, at the width the content\nruns (`width`). In `flush` it is an app bar: a fixed band above the\npage from the rail to a docked chat, as tall as the rail's brand row\nwith its padding, with one hairline under the brand row, the side\npanel's title and the bar. On a phone, below the mobile breakpoint,\nevery mode draws it as the bar pinned at the top of the page beside the\nrail's drawer button; flush does it in CSS, so the server and the\nbrowser draw the same bar at every width. Lay its items out yourself,\nfor example with an AppToolbar or a flex row; the slot only seats and\npins them."
           },
           {
+            "name": "toolbarOverPanel",
+            "type": "boolean",
+            "required": false,
+            "description": "Runs the bar over the side panel's top row, from the rail's edge, in\nflush and inset: it starts in the same place whether a panel is open or\nnot, so what leads it (a page's trail) never moves between pages, and\nthe panel's title gives way to it. Floating keeps its bar in the\ncontent column.",
+            "defaultValue": "false"
+          },
+          {
             "name": "layout",
             "type": "AppSidebarLayout",
             "required": false,
-            "description": "How the rail and the content meet the page, one of the three app shell\nmodes. `flush` runs the rail edge to edge on the shell\ncolour behind a hairline, the content centred beside it on the crisp\napp surface, nothing raised. `floating` floats the rail as a card on the\nshell colour, the content centred on the crisp app surface. `inset` runs the rail flush on the shell\ncolour and sets the content in a raised surface (hairline and floating\nshadow) inset from the other edges, which scrolls inside itself, and is\nthe default. How wide the content runs is `width`, apart from the mode.",
+            "description": "How the rail and the content meet the page, one of the three app shell\nmodes. `flush` runs the rail edge to edge on the shell\ncolour behind a hairline, the content centred beside it on the crisp\napp surface, nothing raised. `floating` floats the rail as a card of the\ncrisp app surface, set off by the divider hairline and the shell shadow, the content centred on the same surface. `inset` runs the rail flush on the shell\ncolour and sets the content in a raised surface (hairline and shell\nshadow) inset from the other edges, which scrolls inside itself, and is\nthe default. How wide the content runs is `width`, apart from the mode.",
             "values": [
               "floating",
               "flush",
@@ -1538,7 +1545,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "App sidebar",
     "slug": "app-sidebar",
     "category": "layout",
-    "description": "Collapsible navigation rail with optional top tabs that swap the whole nav; sub-items open in a side panel beside it or an accordion beneath their row.",
+    "description": "Collapsible navigation rail with optional top tabs that swap the nav; sub-items open in a side panel, an accordion under their row, or a dropdown.",
     "client": true,
     "importPath": "rift-ds/components/AppSidebar/AppSidebar",
     "barrel": "main",
@@ -1776,13 +1783,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "onProfileMore",
             "type": "(() => void)",
             "required": false,
-            "description": "Callback when profile more button clicked"
+            "description": "Callback when the profile's more button is pressed; ignored when `profile.actions` is given, which makes the profile a switcher with its own menu"
           },
           {
             "name": "layout",
             "type": "AppSidebarLayout",
             "required": false,
-            "description": "How the rail meets the page, one of the three app shell modes. `flush`\nruns it edge to edge on the shell colour behind a hairline divider,\nnothing raised. `floating` floats it off the viewport edges as a card on\nthe shell colour beside the crisp app surface: inset with rounded\ncorners, a hairline and the floating shadow (the inset defaults to 20px and is\noverridable via the --ds-sidebar-float-inset custom property). `inset`\nruns it flush on the app shell colour, beside a raised content surface\ninset from the edges, as AppLayout's `inset` layout draws it. Inside a\nhost that marks itself a shell (AppLayout, a chat or template page), the\nrail reads that host's mode from the shell recipe. Defaults to\n`inset` (or `floating` while the deprecated `floating` is set).",
+            "description": "How the rail meets the page, one of the three app shell modes. `flush`\nruns it edge to edge on the shell colour behind a hairline divider,\nnothing raised. `floating` floats it off the viewport edges as a card of\nthe crisp app surface beside the same surface: inset with rounded\ncorners, the divider hairline and the shell shadow (the inset defaults to 20px and is\noverridable via the --ds-sidebar-float-inset custom property). `inset`\nruns it flush on the app shell colour, beside a raised content surface\ninset from the edges, as AppLayout's `inset` layout draws it. Inside a\nhost that marks itself a shell (AppLayout, a chat or template page), the\nrail reads that host's mode from the shell recipe. Defaults to\n`inset` (or `floating` while the deprecated `floating` is set).",
             "values": [
               "floating",
               "flush",
@@ -1948,7 +1955,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "profileMoreLabel",
             "type": "string",
             "required": false,
-            "description": "Accessible name of the profile block's more button",
+            "description": "Accessible name of the profile block's more button, and of the account switcher a profile with `actions` draws",
             "defaultValue": "'Profile options'"
           },
           {
@@ -2030,11 +2037,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "searchPlacement",
-            "type": "\"center\" | \"start\"",
+            "type": "\"center\" | \"start\" | \"end\"",
             "required": false,
-            "description": "Where the search sits. `start` (the default) leads the bar, after any\n`leading` content. `center` holds it at the middle of the bar whatever\nstands either side, a fixed 320px field, while the bar is wide enough\n(960px) to keep it clear of both; narrower, it falls back to the start.",
+            "description": "Where the search sits. `start` (the default) leads the bar, after any\n`leading` content. `center` holds it at the middle of the bar whatever\nstands either side, a fixed 320px field, while the bar is wide enough\n(960px) to keep it clear of both; narrower, it falls back to the start.\n`end` seats it just before the icon controls, where the folded search's\nicon sits, as a site's header carries its search beside its controls.",
             "values": [
               "center",
+              "end",
               "start"
             ],
             "defaultValue": "'start'"
@@ -10122,7 +10130,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "trigger",
             "type": "ReactNode",
             "required": true,
-            "description": "Trigger element that opens the menu"
+            "description": "Trigger element that opens the menu: a single element, which the panel lines up with"
           },
           {
             "name": "items",
@@ -10137,12 +10145,23 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "align",
             "type": "\"start\" | \"end\"",
             "required": false,
-            "description": "Horizontal alignment of the panel",
+            "description": "Which edge of the trigger the panel lines up with along the side it opens on: its start or end edge below it, its top or bottom edge beside it",
             "values": [
               "end",
               "start"
             ],
             "defaultValue": "'start'"
+          },
+          {
+            "name": "position",
+            "type": "\"bottom\" | \"end\"",
+            "required": false,
+            "description": "Which side of the trigger the panel opens on. `bottom` drops it below; `end` opens it beside the trigger, to the right in English and the left in Arabic, as a collapsed rail's menus do. It flips when that side has no room.",
+            "values": [
+              "bottom",
+              "end"
+            ],
+            "defaultValue": "'bottom'"
           },
           {
             "name": "size",
@@ -10407,6 +10426,24 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'default'",
             "typeRefs": [
               "AppShellSize"
+            ]
+          },
+          {
+            "name": "actions",
+            "type": "EntitySwitcherAction[]",
+            "required": false,
+            "description": "Commands after the entities, below a separator, such as an account's settings and signing out: each closes the panel and runs. They stay on every level and through a search. With a single entity and no levels (an account menu) the entity heads the panel as plain text rather than a choice, and the commands are the menu.",
+            "typeRefs": [
+              "EntitySwitcherAction"
+            ]
+          },
+          {
+            "name": "linkComponent",
+            "type": "LinkComponent",
+            "required": false,
+            "description": "The component an action's `href` renders with, such as Next.js's `Link`,\nso it navigates through the app's router. Wins over a LinkProvider's; a\nplain `<a>` when neither is set.",
+            "typeRefs": [
+              "LinkComponent"
             ]
           },
           {
@@ -26645,7 +26682,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "placementEnabled",
             "type": "boolean",
             "required": false,
-            "description": "Show the header's Chat position menu (dock right, dock left, floating). Off by default: a host turns it on only when it implements the seats the menu offers, as ChatLauncher does.",
+            "description": "Show the header's Chat position menu, listing the seats ChatProvider's `placements` offers. Off by default: a host turns it on only when it implements those seats, as ChatLauncher does.",
             "defaultValue": "false"
           },
           {
@@ -27440,6 +27477,15 @@ export const componentApi: readonly ComponentApiEntry[] = [
               "right"
             ],
             "defaultValue": "'right'",
+            "typeRefs": [
+              "ChatPlacement"
+            ]
+          },
+          {
+            "name": "placements",
+            "type": "ChatPlacement[]",
+            "required": false,
+            "description": "The seats the panel may take, which the position menu offers in the roster's order; a panel in a seat left out moves to the first seat in this list. Empty or left out, all three.",
             "typeRefs": [
               "ChatPlacement"
             ]

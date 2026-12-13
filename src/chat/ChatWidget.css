@@ -1257,10 +1257,17 @@ html[data-chat-resizing] .ds-chat-launcher__panel {
   left: calc(max(var(--ds-chat-inset), var(--ds-chat-dock-start, 0px)) + var(--ds-chat-width) - 10px); /* ds-allow(physical): the dock grip tracks the docked card's screen edge */
 }
 
+/* Docked, the card is part of the app's shell, beside the page rather than
+   over it, so it wears the shell's quieter edge (--shadow-shell); floating
+   and the overlay keep the floating shadow. */
+.ds-chat-launcher__panel--docked {
+  box-shadow: var(--shadow-shell);
+}
+
 .ds-chat-launcher__panel--flat {
   background: var(--color-bg-app-surface);
   border-color: var(--ds-shell-edge-border, var(--color-bg-app-shell-border));
-  box-shadow: var(--shadow-floating);
+  box-shadow: var(--shadow-shell);
   backdrop-filter: none;
 }
 

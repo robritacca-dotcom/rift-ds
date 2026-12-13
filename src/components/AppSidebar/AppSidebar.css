@@ -63,20 +63,21 @@
 }
 
 /* ============================================
-   FLOATING VARIANT — the rail as a card on the
-   shell colour, inset from the viewport edges
+   FLOATING VARIANT — the rail as a card of the
+   app surface, inset from the viewport edges
    ============================================ */
 .ds-app-sidebar--floating {
   top: var(--ds-sidebar-float-inset, 20px);
   inset-inline-start: var(--ds-sidebar-float-inset, 20px);
   height: calc(var(--ds-shell-height, 100dvh) - var(--ds-sidebar-float-inset, 20px) * 2);
-  /* The shell recipe's floating card (src/behaviors/shell.css): the shell
-     colour, a step off the crisp surface around it, with the recipe's
-     values as fallbacks for a rail standing outside a shell host. */
-  background-color: var(--ds-shell-rail-bg, var(--color-bg-app-shell));
-  border: var(--border-025) solid var(--ds-shell-edge-border, var(--color-bg-app-shell-border));
+  /* The shell recipe's floating card (src/behaviors/shell.css): the crisp
+     app surface, set off by the divider hairline and the shell shadow, with
+     the recipe's values as fallbacks for a rail standing outside a shell
+     host. */
+  background-color: var(--ds-shell-rail-bg, var(--color-bg-app-surface));
+  border: var(--border-025) solid var(--ds-shell-edge-border, var(--color-divider));
   border-radius: var(--ds-shell-radius, var(--radius-600));
-  box-shadow: var(--ds-shell-edge-shadow, var(--shadow-floating));
+  box-shadow: var(--ds-shell-edge-shadow, var(--shadow-shell));
 }
 
 /* The inset layout's gap: between the content surface and the viewport
@@ -519,7 +520,7 @@
 
 .ds-app-sidebar__section-content-inner {
   min-height: 0;
-  min-width: calc(var(--ds-app-sidebar-expanded-width) - 2 * var(--padding-300)); /* ds-allow(spacing): the expanded rail's width less the rows' inset, so the sweep clips the content rather than reflowing it */
+  min-width: calc(var(--ds-app-sidebar-expanded-width) - 2 * var(--padding-300) - 2 * var(--border-025)); /* ds-allow(spacing): the expanded rail's width less the rows' inset and its edges' hairlines (one, or two on the floating card), so the sweep clips the content rather than reflowing it, and content rows end where the plain rows do */
   overflow: hidden;
 }
 
@@ -1551,7 +1552,8 @@
 
 /* A collapsed EntitySwitcher in the top slot centres its mark on the row
    icons' axis, so it takes the panel rows' deeper icon inset. */
-.ds-app-sidebar--panel-mode .ds-app-sidebar__top-slot {
+.ds-app-sidebar--panel-mode .ds-app-sidebar__top-slot,
+.ds-app-sidebar--panel-mode .ds-app-sidebar__profile-switcher {
   --ds-entity-switcher-rail-inset: var(--padding-400);
 }
 
@@ -1753,7 +1755,10 @@
     padding: max(var(--padding-500), env(safe-area-inset-top)) 0 max(var(--padding-500), env(safe-area-inset-bottom));
     overflow-y: auto;
     background: var(--color-bg-page-primary);
-    border-inline-end: none;
+    /* A sheet, whatever the shell: a floating rail's card corners and
+       hairline give way with its shadow. */
+    border: none;
+    border-radius: 0;
     box-shadow: none;
     animation: ds-app-sidebar-slide-in var(--motion-duration-base) var(--motion-ease-standard);
   }
@@ -2234,7 +2239,8 @@
 /* A collapsed EntitySwitcher in the top slot centres its mark on the
    compact rows' icon axis: the hook names a 24px icon's inset, so the 20px
    icon's inset counts its 2px of difference in, in either nav mode. */
-.ds-app-sidebar--compact .ds-app-sidebar__top-slot {
+.ds-app-sidebar--compact .ds-app-sidebar__top-slot,
+.ds-app-sidebar--compact .ds-app-sidebar__profile-switcher {
   --ds-entity-switcher-rail-inset: calc(var(--ds-app-sidebar-icon-inset) - (var(--icon-size-600) - var(--icon-size-500)) / 2);
 }
 
@@ -2300,6 +2306,53 @@
 .ds-app-sidebar--compact .ds-app-sidebar__profile-left .ds-app-sidebar__skeleton-avatar {
   inline-size: var(--icon-size-800);
   block-size: var(--icon-size-800);
+}
+
+
+
+/* ============================================
+   MENU ROWS — a row whose children open as a
+   dropdown (`subNav: 'menu'`): the menu's root and its
+   trigger hold the row's full width, as a plain
+   row's tooltip wrapper does, and the dropdown
+   is at least as wide as the row.
+   ============================================ */
+.ds-app-sidebar__row-tip > .ds-app-sidebar__menu {
+  flex: 1;
+  min-width: 0;
+}
+
+.ds-app-sidebar__menu > .ds-dropdown-menu__trigger {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.ds-app-sidebar__menu > .ds-dropdown-menu__trigger > .ds-app-sidebar__btn {
+  flex: 1 1 auto;
+}
+
+/* On the expanded rail the dropdown is exactly the row's width, as a
+   switcher's panel is its trigger's; beside the collapsed rail it keeps
+   the dropdown's own floor. */
+.ds-app-sidebar--expanded .ds-app-sidebar__menu .ds-dropdown-menu__panel {
+  box-sizing: border-box;
+  width: var(--ds-anchor-width);
+  min-width: 0;
+}
+
+/* ============================================
+   ACCOUNT SWITCHER — a profile with `actions`
+   is an EntitySwitcher, seated as the top
+   slot's persistent switcher is: on the rows'
+   inset, its mark on the rail's axis, the rest
+   fading as the rail collapses. A person's mark
+   is round (the shared mark hook).
+   ============================================ */
+.ds-app-sidebar__profile-switcher {
+  --ds-mark-radius: 50%;
+  flex-shrink: 0;
+  padding: 0 var(--padding-300);
 }
 
 } /* @layer rift.components */

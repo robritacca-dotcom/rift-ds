@@ -8,9 +8,13 @@ Generated from the rift-ds registry and prop JSDoc, version 1.51.0. The same dat
 - Import: `import { EntitySwitcher } from 'rift-ds';`
 - Deep import: `import { EntitySwitcher } from 'rift-ds/components/EntitySwitcher/EntitySwitcher';`
 - Rendering: client component (declares 'use client')
-- Size: 11.0 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 11.3 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/entity-switcher
 - Schema: https://rift-ds.com/schema/components/entity-switcher.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
+
+## Alternatives
+
+- Use [Dropdown menu](https://rift-ds.com/components/dropdown-menu.md) instead when the menu holds commands only, with no entity the screen is scoped to.
 
 ## EntitySwitcher props
 
@@ -25,6 +29,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.51.0. The same dat
 | onOpenChange | `((open: boolean) => void)` | no |  | Called when the panel opens or closes. |
 | collapsed | `boolean` | no |  | The mark alone, the rest of the trigger faded out, and the panel opening beside it rather than below: the form for a collapsed rail. The mark never moves between the two forms. Left unset, it follows a host rail that marks itself `data-expanded="false"` (AppSidebar's `persistentTopSlot`). |
 | size | `AppShellSize` | no | `'default'` | The trigger's density, the app shell's: `compact` draws the mark at 24px, the compact rail's avatar, where `default` draws it at 32px. In an AppSidebar's top slot or inside an AppLayout it takes their size when it is given none. |
+| actions | `EntitySwitcherAction[]` | no |  | Commands after the entities, below a separator, such as an account's settings and signing out: each closes the panel and runs. They stay on every level and through a search. With a single entity and no levels (an account menu) the entity heads the panel as plain text rather than a choice, and the commands are the menu. |
+| linkComponent | `LinkComponent` | no |  | The component an action's `href` renders with, such as Next.js's `Link`, so it navigates through the app's router. Wins over a LinkProvider's; a plain `<a>` when neither is set. |
 | searchThreshold | `number` | no | `8` | How many entities, across every level, before the search field appears. |
 | switcherLabel | `string` | no | `'Switch entity'` | Accessible name of the trigger and the panel; the selected entity's name follows it on the trigger. |
 | searchLabel | `string` | no | `'Search'` | Placeholder and accessible name of the search field. |
@@ -64,6 +70,29 @@ type AppShellSize = 'default' | 'compact';
 
 The props of Avatar: `get_component("Avatar")`.
 
+### EntitySwitcherAction
+
+A command after the entities, such as an account's settings or signing out.
+
+```ts
+interface EntitySwitcherAction {
+  /** Unique id. */
+  id: string;
+  /** The row's text, and its accessible name. */
+  label: string;
+  /** Icon in the mark's seat: a Material Symbol name (string) or a custom element (ReactNode). */
+  icon?: string | React.ReactNode;
+  /** Makes the row a real link to this URL, through the switcher's `linkComponent`, such as an account's settings page. */
+  href?: string;
+  /** Marks a command that ends or removes something, such as signing out: it takes the destructive colour. */
+  destructive?: boolean;
+  /** Disabled state: shown, skipped by the arrow keys' picks, and inert. */
+  disabled?: boolean;
+  /** Runs when it is picked, the panel closing first; also fires on a link row, so a host can route client-side. */
+  onSelect?: () => void;
+}
+```
+
 ### EntitySwitcherItem
 
 One entity in the tree: a company, a business unit, a team, an advertiser, an account.
@@ -89,4 +118,23 @@ interface EntitySwitcherItem {
 }
 ```
 
-Types from other packages: `ReactNode` (react).
+### LinkComponent
+
+A component that renders a link in place of a plain `<a>`, such as a router's.
+
+```ts
+type LinkComponent = React.ElementType<LinkComponentProps>;
+```
+
+### LinkComponentProps
+
+The props a link component receives: every anchor attribute, the ref, and
+an `href` that is always a string. Next.js's `Link` takes these as they
+are; a router whose link takes `to` instead needs a one-line adapter:
+`({ href, ...props }) => <RouterLink to={href} {...props} />`.
+
+```ts
+type LinkComponentProps = React.ComponentPropsWithRef<'a'> & { href: string };
+```
+
+Types from other packages: `ComponentPropsWithRef` (react), `ElementType` (react), `ReactNode` (react).

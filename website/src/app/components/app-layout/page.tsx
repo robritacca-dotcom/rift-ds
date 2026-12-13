@@ -4,6 +4,7 @@ import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
 import { AppLayout } from "rift-ds/components/AppLayout/AppLayout";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import { AppToolbar } from "rift-ds/components/AppToolbar/AppToolbar";
+import { Breadcrumb } from "rift-ds/components/Breadcrumb/Breadcrumb";
 import PageLinks from "../../../components/PageLinks/PageLinks";
 import styles from "./page.module.css";
 import { openSitePalette } from "@/components/SitePalette/palette-bus";
@@ -77,7 +78,7 @@ export default function AppLayoutPage() {
           picks one of the three app shell modes the templates and the chat share: inset
           (the default), the content in a raised surface of its own; flush, the rail on the
           shell colour behind a hairline with the content crisp beside it; or floating, the
-          rail as a card on the shell colour with the content crisp around it. With a toolbar,
+          rail as a card of the app surface with the content crisp around it. With a toolbar,
           inset lines the rail&apos;s brand and the side panel&apos;s title up with the bar and runs one
           hairline under all three, and on a window shorter than 720px it keeps that height and
           lets the page scroll, so the rail is never squeezed. The component
@@ -149,7 +150,7 @@ export default function AppLayoutPage() {
           >
             <DemoContent
               heading="Dashboard"
-              body="The rail floats off the edges as a card on the shell colour, and the content stays centred beside it on the crisp surface."
+              body="The rail floats off the edges as a card of the app surface, and the content stays centred beside it on the crisp surface."
             />
           </AppLayout>
         </div>
@@ -233,6 +234,60 @@ export default function AppLayoutPage() {
                 body="More of the page, so the surface scrolls and the toolbar holds its place above it."
               />
             ))}
+          </AppLayout>
+        </div>
+      </section>
+
+      {/* Toolbar over the side panel */}
+      <section className={styles.section}>
+        <SectionTitle title="Toolbar over the side panel" />
+        <p className={styles.introBody}>
+          By default the bar starts where the content starts, so it moves over
+          when a side panel opens and moves back when it closes. A trail that
+          leads the bar jumps with it between pages. Set toolbarOverPanel and,
+          in flush and inset, the bar runs from the rail&apos;s edge over the
+          side panel&apos;s top row instead. It starts in the same place whether
+          a panel is open or not, so the trail holds still, and the
+          panel&apos;s title gives way to the bar. Floating ignores it and keeps
+          the bar in the content column.
+        </p>
+        <div className={styles.layoutDemo}>
+          <AppLayout
+            theme="inherit"
+            skipLinkLabel=""
+            mainId="app-layout-demo-7"
+            sections={demoSections}
+            profile={demoProfile}
+            activeKey="components"
+            activeSubKey="buttons"
+            logoText="Northlight"
+            layout="flush"
+            toolbarOverPanel
+            sidebarProps={{ defaultPanelOpen: true }}
+            toolbar={
+              <AppToolbar
+                leading={
+                  <Breadcrumb
+                    items={[
+                      { label: "Design", href: "#" },
+                      { label: "Components", href: "#" },
+                      { label: "Buttons" },
+                    ]}
+                  />
+                }
+                onSearch={openSitePalette}
+                actions={[
+                  notifications.action,
+                  { id: "help", icon: "help", label: "Help" },
+                ]}
+                onChat={() => {}}
+              />
+            }
+          >
+            <DemoContent
+              heading="Buttons"
+              body="The bar starts at the rail's edge, over the open panel. Close the panel and the trail stays where it is."
+            />
           </AppLayout>
         </div>
       </section>

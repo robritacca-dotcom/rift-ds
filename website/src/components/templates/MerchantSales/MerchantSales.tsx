@@ -23,6 +23,7 @@
  * (see EXCLUDED_ROUTES in generate-site-corpus.mjs).
  */
 
+import { PORTRAITS } from "@/lib/attachment-demo";
 import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
 import { ChatLauncher, useChatAgentState, useChatWidget } from "rift-ds/chat";
@@ -117,18 +118,6 @@ const NAV_TABS: { key: MerchantTab; label: string; icon: string; home: string; s
   },
 ];
 
-/* Under every tab. */
-const SHARED_SECTIONS: AppSidebarSection[] = [
-  {
-    category: "Account",
-    /* Settings, not pages: at the rail's foot, with Appearance. */
-    placement: "end",
-    items: [
-      { key: "support", icon: "headset_mic", label: "Support" },
-      { key: "settings", icon: "settings", label: "Settings" },
-    ],
-  },
-];
 
 /* The landing pages of the two other tabs: a page head over an empty
    state, which is where a new merchant's payouts and books begin. */
@@ -245,8 +234,7 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
           setTab(key as MerchantTab);
           setTurn((t) => ({ n: (t?.n ?? 0) + 1, direction }));
         },
-        sections: SHARED_SECTIONS,
-        profile: { name: "Priya Raman", email: "priya@larkspur.example" },
+        profile: { name: "Priya Raman", email: "priya@larkspur.example", avatarUrl: PORTRAITS.woman },
         activeKey: tabDef.home,
         logo: <ProductMark />,
         logoText: "Larkspur",
@@ -257,7 +245,7 @@ function MerchantSalesScreen({ bridge }: { bridge: React.RefObject<TableBridge |
       breadcrumb={trail}
       tabBar={
         <AppFrameTabBar
-          sections={[...tabDef.sections, ...SHARED_SECTIONS]}
+          sections={tabDef.sections}
           activeKey={tabDef.home}
           productName="Larkspur"
           onAsk={toggleOpen}

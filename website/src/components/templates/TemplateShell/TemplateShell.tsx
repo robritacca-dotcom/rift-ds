@@ -146,7 +146,8 @@ export default function TemplateShell({
     setEntity(id);
     entitySwitcher?.onValueChange?.(id, item);
   };
-  const appearance = useAppearanceRailSection();
+  /* The Appearance rows open their choices as dropdowns from the rail, so the side panel stays the section's pages. */
+  const appearance = useAppearanceRailSection({ menus: true });
   /* The way back to every template: none when the playground stages the screen. */
   const allTemplates = useAllTemplatesButton();
   const drawerTopEntries =
@@ -164,8 +165,16 @@ export default function TemplateShell({
     </div>
   );
 
-  const { sections = [], profile, activeKey, activeSubKey, activeTertiaryKey, logo, logoText, linkComponent, footerButton, ...rail } =
+  const { sections = [], profile: railProfile, activeKey, activeSubKey, activeTertiaryKey, logo, logoText, linkComponent, footerButton, ...rail } =
     sidebar;
+  /* The account is the top switcher's twin (AppSidebar's profile `actions`): its menu leads to the blocks where those pages land, as the bar's gear and bell do. */
+  const profile = railProfile && {
+    ...railProfile,
+    actions: railProfile.actions ?? [
+      { id: "settings", label: "Account settings", icon: "manage_accounts", href: "/docs/blocks/settings" },
+      { id: "sign-out", label: "Log out", icon: "logout", destructive: true, href: "/docs/blocks/sign-in" },
+    ],
+  };
 
   return (
     <TemplateShellContext.Provider value={layout}>
@@ -215,6 +224,8 @@ export default function TemplateShell({
               size={density}
               linkComponent={linkComponent ?? Link}
               toolbar={toolbar}
+              /* The bar from the rail's edge, over the side panel's top row, so its trail holds one place on every page. */
+              toolbarOverPanel
               /* The layout is the page: the site's body leaves a docked chat's room to the shell (globals.css). */
               data-page-shell=""
               data-template-width={width}

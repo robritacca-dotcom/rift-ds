@@ -288,6 +288,23 @@ export default function DropdownMenuPage() {
         </div>
       </section>
 
+      {/* Beside the trigger */}
+      <section className={styles.section}>
+        <SectionTitle title="Beside the trigger" />
+        <p className={styles.introBody}>
+          Set position to end and the panel opens beside the trigger rather than below it: to the right in English, to the left in a right-to-left language. A collapsed rail opens its menus this way. When that side has no room, the panel flips to the other. It lines up with the trigger element itself, so a trigger with margins of its own still meets the panel edge to edge, and align picks whether their top or bottom edges meet.
+        </p>
+        <div className={styles.variantRow}>
+          <div className={styles.variantItem}>
+            <DropdownMenu
+              trigger={<Button label="Beside" variant="secondary" />}
+              items={simpleItems}
+              position="end"
+            />
+          </div>
+        </div>
+      </section>
+
       <ComponentInstallStrip slug="dropdown-menu" />
     </div>
   );

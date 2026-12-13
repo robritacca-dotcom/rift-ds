@@ -117,7 +117,7 @@ export const CollapsedByDefault: Story = {
   },
 };
 
-/** The rail floats as a card on the shell colour; the content stays centred on the crisp surface. */
+/** The rail floats as a card of the app surface; the content stays centred on the crisp surface. */
 export const Floating: Story = {
   args: {
     layout: 'floating',
@@ -127,7 +127,7 @@ export const Floating: Story = {
           Dashboard
         </h1>
         <p style={{ fontSize: 16, color: 'var(--color-text-tertiary)', maxWidth: 640 }}>
-          The rail floats off the viewport edges as a card on the shell colour, and the content stays centred beside it on the crisp surface.
+          The rail floats off the viewport edges as a card of the app surface, and the content stays centred beside it on the crisp surface.
         </p>
       </div>
     ),
@@ -482,4 +482,19 @@ export const CompactFlush: Story = {
 /** Compact in the floating layout. */
 export const CompactFloating: Story = {
   args: { ...WithToolbar.args, layout: 'floating', size: 'compact' },
+};
+
+/** The bar over the side panel's top row (`toolbarOverPanel`): it starts at the rail's edge whether a panel is open or not, so what leads it holds one place between pages; the panel's title gives way to it. */
+export const ToolbarOverPanel: Story = {
+  args: { ...FlushAppBar.args, toolbarOverPanel: true },
+  play: async ({ canvasElement }) => {
+    const bar = canvasElement.querySelector<HTMLElement>('.ds-app-layout__app-bar');
+    const rail = canvasElement.querySelector<HTMLElement>('nav.ds-app-sidebar');
+    await expect(bar).not.toBeNull();
+    await waitFor(() =>
+      expect(Math.abs(bar!.getBoundingClientRect().left - rail!.getBoundingClientRect().right)).toBeLessThanOrEqual(1),
+    );
+    const title = canvasElement.querySelector<HTMLElement>('.ds-sub-nav-panel__title');
+    if (title) await expect(getComputedStyle(title).visibility).toBe('hidden');
+  },
 };

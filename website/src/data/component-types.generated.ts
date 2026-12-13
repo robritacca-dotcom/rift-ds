@@ -225,7 +225,10 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "AppSidebarProfile": {
         "kind": "interface",
-        "definition": "interface AppSidebarProfile {\n  /** User display name */\n  name: string;\n  /** The quiet second line under the name, usually the email. Left empty, the row shows the name alone */\n  email?: string;\n  /** Avatar image URL */\n  avatarUrl?: string;\n  /** A mark of its own in the avatar's place, such as a generated avatar; wins over `avatarUrl` */\n  avatar?: React.ReactNode;\n}"
+        "definition": "interface AppSidebarProfile {\n  /** User display name */\n  name: string;\n  /** The quiet second line under the name, usually the email. Left empty, the row shows the name alone */\n  email?: string;\n  /** Avatar image URL */\n  avatarUrl?: string;\n  /** A mark of its own in the avatar's place, such as a generated avatar; wins over `avatarUrl` */\n  avatar?: React.ReactNode;\n  /** The account's menu, such as its settings and signing out. Given, the block is an EntitySwitcher, the same trigger and panel as a switcher in `topSlot`, holding this account and these commands, and it keeps its mark on the collapsed rail */\n  actions?: EntitySwitcherAction[];\n}",
+        "refs": [
+          "EntitySwitcherAction"
+        ]
       },
       "AppSidebarProps": {
         "kind": "component-props",
@@ -250,6 +253,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "kind": "component-props",
         "component": "AppSidebar",
         "see": "get_component(\"AppSidebar\")"
+      },
+      "EntitySwitcherAction": {
+        "kind": "component-props",
+        "component": "EntitySwitcher",
+        "see": "get_component(\"EntitySwitcher\")"
       },
       "LinkComponent": {
         "kind": "type",
@@ -286,7 +294,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "AppSidebarItem": {
         "kind": "interface",
-        "definition": "interface AppSidebarItem {\n  /** Unique key for this item */\n  key: string;\n  /** Item icon — Material Symbol name (string) or custom element (ReactNode). Optional only when `pixelAvatar` draws the mark instead */\n  icon?: string | React.ReactNode;\n  /**\n   * Draws a generated PixelAvatar in the icon seat instead of `icon`, for\n   * rows that name a thing rather than a place — projects, workspaces,\n   * accounts. `true` seeds the character from `label`; a string seeds it\n   * from that value, so a renamed item can keep its character by passing a\n   * stable id. The sidebar spreads the inks across all of its avatar rows,\n   * so neighbours differ in colour as well as shape. The character is\n   * decorative: the label beside it is the name\n   */\n  pixelAvatar?: boolean | string;\n  /** Display label (shown when expanded) */\n  label: string;\n  /** Click handler — also fires on a link item, so a consumer can route client-side */\n  onClick?: () => void;\n  /** Renders the item as a real link to this URL instead of a button. On a row with children it is a link to the section's own page that also opens the children (the panel, or the accordion) as it navigates, and never closes them; without it, such a row is a button that toggles them */\n  href?: string;\n  /** Trailing pill, e.g. unread items. A count takes the count badge colours and, while the rail is collapsed, rides the icon's corner; a word stays a quiet pill, hidden while collapsed */\n  badge?: string | number;\n  /** The setting's current value at the row's trailing end while expanded, such as \"Dark\" on a row whose sub-items are a setting's choices */\n  value?: string;\n  /** Sub-items: an accordion under the row, or the side panel's contents when `subNav=\"panel\"` */\n  children?: AppSidebarSubItem[];\n  /** A keyboard hint at the row's end while expanded, in the shortcut grammar (`mod+shift+o`), drawn in the reader's platform legends. Decorative: bind the action with `useShortcut` */\n  keys?: Shortcut;\n}",
+        "definition": "interface AppSidebarItem {\n  /** Unique key for this item */\n  key: string;\n  /** Item icon — Material Symbol name (string) or custom element (ReactNode). Optional only when `pixelAvatar` draws the mark instead */\n  icon?: string | React.ReactNode;\n  /**\n   * Draws a generated PixelAvatar in the icon seat instead of `icon`, for\n   * rows that name a thing rather than a place — projects, workspaces,\n   * accounts. `true` seeds the character from `label`; a string seeds it\n   * from that value, so a renamed item can keep its character by passing a\n   * stable id. The sidebar spreads the inks across all of its avatar rows,\n   * so neighbours differ in colour as well as shape. The character is\n   * decorative: the label beside it is the name\n   */\n  pixelAvatar?: boolean | string;\n  /** Display label (shown when expanded) */\n  label: string;\n  /** Click handler — also fires on a link item, so a consumer can route client-side */\n  onClick?: () => void;\n  /** Renders the item as a real link to this URL instead of a button. On a row with children it is a link to the section's own page that also opens the children (the panel, or the accordion) as it navigates, and never closes them; without it, such a row is a button that toggles them. A row with `subNav: 'menu'` is always a button */\n  href?: string;\n  /** Trailing pill, e.g. unread items. A count takes the count badge colours and, while the rail is collapsed, rides the icon's corner; a word stays a quiet pill, hidden while collapsed */\n  badge?: string | number;\n  /** The setting's current value at the row's trailing end while expanded, such as \"Dark\" on a row whose sub-items are a setting's choices */\n  value?: string;\n  /** Sub-items: an accordion under the row, or the side panel's contents when `subNav=\"panel\"` */\n  children?: AppSidebarSubItem[];\n  /** How this row's `children` open, over the rail's own `subNav`: `menu` opens them as a dropdown menu from the row, on the expanded and collapsed rail alike, instead of the side panel or an accordion, for a setting's choices picked in place. The row is a button (`href` is ignored) and every child without an `href` is announced as one of a set of choices. The phone drawer drills into them as it does any row's */\n  subNav?: 'menu';\n  /** A keyboard hint at the row's end while expanded, in the shortcut grammar (`mod+shift+o`), drawn in the reader's platform legends. Decorative: bind the action with `useShortcut` */\n  keys?: Shortcut;\n}",
         "refs": [
           "AppSidebarSubItem",
           "Shortcut"
@@ -299,7 +307,10 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "AppSidebarProfile": {
         "kind": "interface",
-        "definition": "interface AppSidebarProfile {\n  /** User display name */\n  name: string;\n  /** The quiet second line under the name, usually the email. Left empty, the row shows the name alone */\n  email?: string;\n  /** Avatar image URL */\n  avatarUrl?: string;\n  /** A mark of its own in the avatar's place, such as a generated avatar; wins over `avatarUrl` */\n  avatar?: React.ReactNode;\n}"
+        "definition": "interface AppSidebarProfile {\n  /** User display name */\n  name: string;\n  /** The quiet second line under the name, usually the email. Left empty, the row shows the name alone */\n  email?: string;\n  /** Avatar image URL */\n  avatarUrl?: string;\n  /** A mark of its own in the avatar's place, such as a generated avatar; wins over `avatarUrl` */\n  avatar?: React.ReactNode;\n  /** The account's menu, such as its settings and signing out. Given, the block is an EntitySwitcher, the same trigger and panel as a switcher in `topSlot`, holding this account and these commands, and it keeps its mark on the collapsed rail */\n  actions?: EntitySwitcherAction[];\n}",
+        "refs": [
+          "EntitySwitcherAction"
+        ]
       },
       "AppSidebarResponsive": {
         "kind": "type",
@@ -360,6 +371,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "kind": "component-props",
         "component": "DrillMenu",
         "see": "get_component(\"DrillMenu\")"
+      },
+      "EntitySwitcherAction": {
+        "kind": "component-props",
+        "component": "EntitySwitcher",
+        "see": "get_component(\"EntitySwitcher\")"
       },
       "LinkComponent": {
         "kind": "type",
@@ -1644,6 +1660,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "component": "Avatar",
         "see": "get_component(\"Avatar\")"
       },
+      "EntitySwitcherAction": {
+        "kind": "interface",
+        "definition": "interface EntitySwitcherAction {\n  /** Unique id. */\n  id: string;\n  /** The row's text, and its accessible name. */\n  label: string;\n  /** Icon in the mark's seat: a Material Symbol name (string) or a custom element (ReactNode). */\n  icon?: string | React.ReactNode;\n  /** Makes the row a real link to this URL, through the switcher's `linkComponent`, such as an account's settings page. */\n  href?: string;\n  /** Marks a command that ends or removes something, such as signing out: it takes the destructive colour. */\n  destructive?: boolean;\n  /** Disabled state: shown, skipped by the arrow keys' picks, and inert. */\n  disabled?: boolean;\n  /** Runs when it is picked, the panel closing first; also fires on a link row, so a host can route client-side. */\n  onSelect?: () => void;\n}",
+        "description": "A command after the entities, such as an account's settings or signing out."
+      },
       "EntitySwitcherItem": {
         "kind": "interface",
         "definition": "interface EntitySwitcherItem {\n  /** Unique across the whole tree; the value `value` and `onValueChange` carry. */\n  id: string;\n  /** The entity's name: the trigger's title and the row's label. */\n  name: string;\n  /** One line under the name. The trigger falls back to the entity's path when it is omitted. */\n  description?: string;\n  /** A logo or photo, by image URL, filling the mark's tile. Wins over `icon`. Decorative: the name carries the entity. */\n  logo?: string;\n  /** The mark when there is no `logo`: a Material Symbol name (string) or any element (ReactNode), such as an inline SVG logo. Initials stand in when both are omitted. */\n  icon?: string | React.ReactNode;\n  /** Which of Avatar's six fills the initials tile takes, so entities read apart at a glance. Only initials take it; a logo or icon keeps the plain tile. Plain when omitted. */\n  fill?: AvatarFill;\n  /** The entities under this one. Any child anywhere in the tree makes the list drill in. */\n  children?: EntitySwitcherItem[];\n  /** Whether the entity is shown but cannot be picked or opened. */\n  disabled?: boolean;\n}",
@@ -1651,9 +1672,24 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "refs": [
           "AvatarFill"
         ]
+      },
+      "LinkComponent": {
+        "kind": "type",
+        "definition": "type LinkComponent = React.ElementType<LinkComponentProps>;",
+        "description": "A component that renders a link in place of a plain `<a>`, such as a router's.",
+        "refs": [
+          "LinkComponentProps"
+        ]
+      },
+      "LinkComponentProps": {
+        "kind": "type",
+        "definition": "type LinkComponentProps = React.ComponentPropsWithRef<'a'> & { href: string };",
+        "description": "The props a link component receives: every anchor attribute, the ref, and\nan `href` that is always a string. Next.js's `Link` takes these as they\nare; a router whose link takes `to` instead needs a one-line adapter:\n`({ href, ...props }) => <RouterLink to={href} {...props} />`."
       }
     },
     "externalTypes": {
+      "ComponentPropsWithRef": "react",
+      "ElementType": "react",
       "ReactNode": "react"
     }
   },

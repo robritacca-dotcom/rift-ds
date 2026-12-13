@@ -21,6 +21,7 @@
  * the shared TemplateAssistant mock, answering over this plan.
  */
 
+import { PORTRAITS } from "@/lib/attachment-demo";
 import React from "react";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
 import { Avatar } from "rift-ds/components/Avatar/Avatar";
@@ -76,15 +77,6 @@ const NAV_SECTIONS: AppSidebarSection[] = [
           { key: "reports-exports", label: "Exports" },
         ],
       },
-    ],
-  },
-  {
-    category: "Account",
-    /* Settings, not pages: at the rail's foot, with Appearance. */
-    placement: "end",
-    items: [
-      { key: "support", icon: "headset_mic", label: "Support" },
-      { key: "settings", icon: "settings", label: "Settings" },
     ],
   },
 ];
@@ -501,7 +493,7 @@ export default function RoadmapPlanner() {
       toolbar={<TemplateToolbar onChat={() => setChatOpen(true)} />}
       sidebar={{
         sections: NAV_SECTIONS,
-        profile: { name: "Jonas Lindqvist", email: "jonas@waypoint.example" },
+        profile: { name: "Jonas Lindqvist", email: "jonas@waypoint.example", avatarUrl: PORTRAITS.man },
         activeKey: "roadmap",
         logo: <ProductMark />,
         logoText: "Waypoint",

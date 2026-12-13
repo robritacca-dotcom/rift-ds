@@ -37,14 +37,15 @@
         },
         {
           "name": "searchPlacement",
-          "type": "\"center\" | \"start\"",
+          "type": "\"center\" | \"start\" | \"end\"",
           "typeKind": "enum",
           "values": [
             "center",
+            "end",
             "start"
           ],
           "required": false,
-          "description": "Where the search sits. `start` (the default) leads the bar, after any\n`leading` content. `center` holds it at the middle of the bar whatever\nstands either side, a fixed 320px field, while the bar is wide enough\n(960px) to keep it clear of both; narrower, it falls back to the start.",
+          "description": "Where the search sits. `start` (the default) leads the bar, after any\n`leading` content. `center` holds it at the middle of the bar whatever\nstands either side, a fixed 320px field, while the bar is wide enough\n(960px) to keep it clear of both; narrower, it falls back to the start.\n`end` seats it just before the icon controls, where the folded search's\nicon sits, as a site's header carries its search beside its controls.",
           "default": "start"
         },
         {
@@ -261,7 +262,7 @@
     "note": "Tab moves through its controls in order; each control, the More menu among them, keeps its own keys."
   },
   "size": {
-    "gzip": 20472
+    "gzip": 20527
   },
   "alternatives": [
     {

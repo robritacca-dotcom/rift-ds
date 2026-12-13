@@ -65,6 +65,8 @@ export interface ChatWidgetContextValue extends ChatState {
   /** The panel's seat: a dock edge or floating. Provider-lifetime, so a reload returns to the host's default. */
   placement: ChatPlacement;
   setPlacement: (placement: ChatPlacement) => void;
+  /** The seats the panel may take (ChatProvider's `placements`), which the position menu offers. */
+  placements: ChatPlacement[];
   /** The dock edge, remembered while floating, so the card has an edge to return to and to overlay from. */
   side: ChatSide;
   /** Popped out of the dock: a non-modal card the visitor moves and sizes. */

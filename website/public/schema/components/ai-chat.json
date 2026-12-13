@@ -37,7 +37,7 @@
           "type": "boolean",
           "typeKind": "primitive",
           "required": false,
-          "description": "Show the header's Chat position menu (dock right, dock left, floating). Off by default: a host turns it on only when it implements the seats the menu offers, as ChatLauncher does.",
+          "description": "Show the header's Chat position menu, listing the seats ChatProvider's `placements` offers. Off by default: a host turns it on only when it implements those seats, as ChatLauncher does.",
           "default": false
         },
         {
@@ -931,6 +931,16 @@
           "required": false,
           "description": "The seat the panel opens in.",
           "default": "right",
+          "typeRefs": [
+            "ChatPlacement"
+          ]
+        },
+        {
+          "name": "placements",
+          "type": "ChatPlacement[]",
+          "typeKind": "array",
+          "required": false,
+          "description": "The seats the panel may take, which the position menu offers in the roster's order; a panel in a seat left out moves to the first seat in this list. Empty or left out, all three.",
           "typeRefs": [
             "ChatPlacement"
           ]

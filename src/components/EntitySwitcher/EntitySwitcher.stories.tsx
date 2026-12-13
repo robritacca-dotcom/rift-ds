@@ -228,3 +228,22 @@ export const Navigates: Story = {
     await expect(canvas.getByRole('button', { name: /Switch workspace: Tidewater Cycles/ })).toBeVisible();
   },
 };
+
+/** An account with its commands (`actions`): the account leads the panel, and its settings and signing out follow below a separator, reached by the same arrow keys. The rail's account switcher (AppSidebar's profile `actions`) draws this. */
+export const WithActions: Story = {
+  args: {
+    items: [{ id: 'me', name: 'Rowan Hale', description: 'rowan@example.com' }],
+    defaultValue: 'me',
+    switcherLabel: 'Account',
+    actions: [
+      { id: 'settings', label: 'Account settings', icon: 'manage_accounts', onSelect: () => {} },
+      { id: 'sign-out', label: 'Log out', icon: 'logout', destructive: true, onSelect: () => {} },
+    ],
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /Account/ }));
+    const body = within(canvasElement.ownerDocument.body);
+    await waitFor(() => expect(body.getByRole('menuitem', { name: 'Log out' })).toBeVisible());
+    await expect(body.getByRole('menuitem', { name: 'Account settings' })).toBeVisible();
+  },
+};

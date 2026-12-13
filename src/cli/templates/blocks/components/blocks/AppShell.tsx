@@ -38,7 +38,7 @@ import styles from './AppShell.module.css';
  * modes: `flush` runs the sidebar edge to edge on the shell colour behind a
  * hairline, the content crisp beside it and the toolbar in an app bar above
  * it, on the sidebar's brand line; `floating` lifts the sidebar into a
- * card on the shell colour off the edges, the content crisp on the app
+ * card of the app surface off the edges, the content crisp on the same
  * surface; `inset` runs it flush and sets the content in a
  * raised surface held off the other edges, scrolling inside itself. Pick
  * one here: the shell carries no layout picker, since a product ships one
@@ -146,9 +146,18 @@ const ROUTES = { notifications: 'notifications', settings: 'settings' };
 /** How many of the newest notifications the bell's panel lists. */
 const BELL_ROWS = 3;
 
+/**
+ * The signed-in account, a switcher card at the rail's foot whose menu
+ * holds the account's commands. Account settings opens the settings page at
+ * its profile section; wire Log out to your own sign-out.
+ */
 const PROFILE: AppSidebarProfile = {
   name: 'Alex Morgan',
   email: 'alex@example.com',
+  actions: [
+    { id: 'settings', label: 'Account settings', icon: 'manage_accounts', href: `${ROUTES.settings}#profile` },
+    { id: 'sign-out', label: 'Log out', icon: 'logout', destructive: true },
+  ],
 };
 
 export interface AppShellProps {
@@ -192,6 +201,9 @@ export function AppShell({ activeKey, activeSubKey, breadcrumb, title, descripti
         label: 'Mode',
         icon: modeNow.icon,
         value: modeNow.label,
+        // A setting picked in place: its choices open as a dropdown from the
+        // row, so the side panel stays the section's pages.
+        subNav: 'menu',
         children: MODES.map((option) => ({
           key: `mode-${option.value}`,
           label: option.label,
@@ -214,6 +226,9 @@ export function AppShell({ activeKey, activeSubKey, breadcrumb, title, descripti
       activeSubKey={activeSubKey}
       logoText={PRODUCT_NAME}
       layout={SHELL_LAYOUT}
+      // The bar runs over the side panel's top row, so the trail leading it
+      // holds one place whether a panel is open or not.
+      toolbarOverPanel
       // AppLayout's width axis is contained or full; narrow is a contained
       // column held slimmer, through data-width and AppShell.module.css.
       width={CONTENT_WIDTH === 'full' ? 'full' : 'contained'}
@@ -224,7 +239,7 @@ export function AppShell({ activeKey, activeSubKey, breadcrumb, title, descripti
           // whenever the bar is too tight to show it whole (and on a phone).
           leading={breadcrumb && <Breadcrumb items={breadcrumb} linkComponent={linkComponent} />}
           leadingOverflow={breadcrumb ? 'page' : undefined}
-          searchPlacement={SHELL_LAYOUT === 'floating' ? 'start' : 'center'}
+          searchPlacement={SHELL_LAYOUT === 'floating' ? 'start' : 'end'}
           onSearch={() => {}}
           actions={[
             {

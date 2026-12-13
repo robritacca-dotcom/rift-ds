@@ -4,6 +4,7 @@ import React from "react";
 import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
 import {
   EntitySwitcher,
+  type EntitySwitcherAction,
   type EntitySwitcherItem,
 } from "rift-ds/components/EntitySwitcher/EntitySwitcher";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
@@ -67,6 +68,19 @@ const marks: EntitySwitcherItem[] = [
   { id: "element", name: "Peak Analytics", description: "An inline SVG", icon: <InlineMark /> },
   { id: "initials", name: "Quill and Co", description: "Initials" },
   { id: "filled", name: "Tidewater Supply", description: "Initials on a fill", fill: 4 },
+];
+
+/** Commands after a list of entities. */
+const workspaceActions: EntitySwitcherAction[] = [
+  { id: "new", label: "New ad account", icon: "add" },
+  { id: "manage", label: "Manage accounts", icon: "settings", href: "#manage" },
+];
+
+/** An account's own menu: one entity, its commands below. */
+const accountActions: EntitySwitcherAction[] = [
+  { id: "settings", label: "Account settings", icon: "manage_accounts", href: "#settings" },
+  { id: "billing", label: "Billing", icon: "credit_card", disabled: true },
+  { id: "sign-out", label: "Log out", icon: "logout", destructive: true },
 ];
 
 export default function EntitySwitcherPage() {
@@ -198,6 +212,43 @@ export default function EntitySwitcherPage() {
             defaultValue="long"
             switcherLabel="Switch workspace"
           />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <SectionTitle title="Actions" />
+        <p className={styles.demoText}>
+          Actions add commands after the entities, below a separator, such as
+          adding an account. Picking one closes the panel and runs its onSelect.
+          They stay in place on every level and through a search, and the arrow
+          keys reach them like any row. An action with an href is a real link,
+          drawn through linkComponent so it can use the app&apos;s router. A
+          destructive action takes the destructive colour, and a disabled one is
+          shown but skipped.
+        </p>
+        <p className={styles.demoText}>
+          A single entity with actions is an account menu. The entity heads the
+          panel as plain text rather than a choice, and the commands are the
+          whole menu. The app sidebar draws its profile this way when the
+          profile has actions.
+        </p>
+        <div className={styles.demoRow}>
+          <div className={styles.demoStage}>
+            <EntitySwitcher
+              items={accounts}
+              defaultValue="north"
+              switcherLabel="Switch account"
+              actions={workspaceActions}
+            />
+          </div>
+          <div className={styles.demoStage}>
+            <EntitySwitcher
+              items={[{ id: "me", name: "Rowan Hale", description: "rowan@example.com" }]}
+              defaultValue="me"
+              switcherLabel="Account"
+              actions={accountActions}
+            />
+          </div>
         </div>
       </section>
 

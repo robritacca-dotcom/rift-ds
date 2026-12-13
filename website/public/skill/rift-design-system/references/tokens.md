@@ -345,7 +345,7 @@ Prefix: `--border-*`.
 | `--border-025` | `1px` (`--primitive-border-025`) |
 | `--border-050` | `2px` (`--primitive-border-050`) |
 
-## Shadow (3)
+## Shadow (4)
 
 Prefix: `--shadow-*`.
 
@@ -353,6 +353,7 @@ Prefix: `--shadow-*`.
 | --- | --- | --- |
 | `--shadow-floating` | `0 4px 16px rgba(0, 0, 0, 0.12)` | `0 4px 16px rgba(0, 0, 0, 0.55)` |
 | `--shadow-modal` | `0 8px 32px rgba(0, 0, 0, 0.2)` | `0 8px 32px rgba(0, 0, 0, 0.6)` |
+| `--shadow-shell` | `0 1px 6px rgba(0, 0, 0, 0.06)` | `0 1px 6px rgba(0, 0, 0, 0.4)` |
 | `--shadow-table-pinned` | `0 0 12px rgba(0, 0, 0, 0.16)` | `0 0 14px rgba(255, 255, 255, 0.12)` |
 
 ## Icons (4)

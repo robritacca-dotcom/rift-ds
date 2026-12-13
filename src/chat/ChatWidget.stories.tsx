@@ -1007,6 +1007,33 @@ export const DefaultCopy: Story = {
   },
 };
 
+/** A host that offers fewer seats: `placements` on the ChatProvider, here the two an app shell keeps (dock right and floating, since the rail holds the left edge). The position menu lists only those. */
+export const OfferedPlacements: Story = {
+  render: (args) => (
+    <ChatProvider
+      transport={createDemoTransport(FAST)}
+      renderers={DEMO_RENDERERS}
+      followups={false}
+      feedback={false}
+      placements={['right', 'floating']}
+    >
+      <OpenOnMount>
+        <Stage width={900} height={640}>
+          <ChatWidget {...args} placementEnabled />
+        </Stage>
+      </OpenOnMount>
+    </ChatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Chat position' }));
+    await expect(await screen.findByText('Dock right', undefined, { timeout: 2000 })).toBeInTheDocument();
+    await expect(screen.getByText('Floating')).toBeInTheDocument();
+    await expect(screen.queryByText('Dock left')).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+  },
+};
+
 /** Every string the widget writes, localised through its props: here in Spanish. */
 export const LocalisedCopy: Story = {
   args: {

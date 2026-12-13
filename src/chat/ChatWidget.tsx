@@ -140,7 +140,7 @@ export interface ChatWidgetProps {
       itself rather than as a panel over one has nothing to close back to,
       so it turns this off. */
   closeEnabled?: boolean;
-  /** Show the header's Chat position menu (dock right, dock left, floating). Off by default: a host turns it on only when it implements the seats the menu offers, as ChatLauncher does. */
+  /** Show the header's Chat position menu, listing the seats ChatProvider's `placements` offers. Off by default: a host turns it on only when it implements those seats, as ChatLauncher does. */
   placementEnabled?: boolean;
   /** Narrow insets for phone-width hosts. */
   compact?: boolean;
@@ -542,6 +542,7 @@ export function ChatWidget({
     setView,
     placement,
     setPlacement,
+    placements,
     draft,
     setDraft,
     starterSeed,
@@ -1024,6 +1025,8 @@ export function ChatWidget({
      has borrowed it: the cluster should not gain a button because a panel
      opened. */
   const showNewChat = !(renderThreads && threadsWide);
+  /* The seats the provider offers (its `placements`), in the roster's order. */
+  const offeredPlacements = CHAT_PLACEMENTS.filter(({ id }) => placements.includes(id));
   const actionCount =
     Number(showNewChat) +
     Number(Boolean(renderAside)) +
@@ -1110,7 +1113,7 @@ export function ChatWidget({
               {
                 type: 'group',
                 label: placementLabel,
-                items: CHAT_PLACEMENTS.map(({ id, label, icon }) => ({
+                items: offeredPlacements.map(({ id, label, icon }) => ({
                   label: placementLabels?.[id] ?? label,
                   icon,
                   selected: placement === id,

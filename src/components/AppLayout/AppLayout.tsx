@@ -52,12 +52,21 @@ type AppLayoutOwnProps = {
    */
   toolbar?: React.ReactNode;
   /**
+   * Runs the bar over the side panel's top row, from the rail's edge, in
+   * flush and inset: it starts in the same place whether a panel is open or
+   * not, so what leads it (a page's trail) never moves between pages, and
+   * the panel's title gives way to it. Floating keeps its bar in the
+   * content column.
+   * @default false
+   */
+  toolbarOverPanel?: boolean;
+  /**
    * How the rail and the content meet the page, one of the three app shell
    * modes. `flush` runs the rail edge to edge on the shell
    * colour behind a hairline, the content centred beside it on the crisp
-   * app surface, nothing raised. `floating` floats the rail as a card on the
-   * shell colour, the content centred on the crisp app surface. `inset` runs the rail flush on the shell
-   * colour and sets the content in a raised surface (hairline and floating
+   * app surface, nothing raised. `floating` floats the rail as a card of the
+   * crisp app surface, set off by the divider hairline and the shell shadow, the content centred on the same surface. `inset` runs the rail flush on the shell
+   * colour and sets the content in a raised surface (hairline and shell
    * shadow) inset from the other edges, which scrolls inside itself, and is
    * the default. How wide the content runs is `width`, apart from the mode.
    * @default 'inset'
@@ -169,6 +178,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       logo,
       children,
       toolbar,
+      toolbarOverPanel = false,
       layout = 'inset',
       width = 'contained',
       height = 'page',
@@ -274,6 +284,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       layout !== 'flush' ? `${baseClass}--${layout}` : '',
       appBar ? `${baseClass}--app-bar` : '',
       insetBar ? `${baseClass}--inset-bar` : '',
+      toolbarOverPanel && (appBar || insetBar) ? `${baseClass}--toolbar-over-panel` : '',
       height === 'viewport' ? `${baseClass}--height-viewport` : '',
       size !== 'default' ? `${baseClass}--${size}` : '',
       className,

@@ -92,6 +92,8 @@ export interface ChatProviderProps {
   getContext?: () => string | null;
   /** The seat the panel opens in. */
   defaultPlacement?: ChatPlacement;
+  /** The seats the panel may take, which the position menu offers in the roster's order; a panel in a seat left out moves to the first seat in this list. Empty or left out, all three. */
+  placements?: ChatPlacement[];
   /**
    * Where follow-up questions come from after an answer commits: a source
    * function, an endpoint for the built-in fetcher, or `false` for none:
@@ -141,6 +143,7 @@ export function ChatProvider({
   endpoint = '/api/chat',
   getContext,
   defaultPlacement = 'right',
+  placements: placementsProp,
   followups = '/api/chat/followups',
   fallbackFollowups = DEFAULT_FALLBACK_FOLLOWUPS,
   feedback = '/api/chat/feedback',
@@ -354,6 +357,17 @@ export function ChatProvider({
     setFloating(false);
     setSide(next);
   }, []);
+  /* The seats on offer, held by their content so a host's fresh array each render changes nothing. */
+  const placementsKey = placementsProp?.join(' ') ?? '';
+  const placements = useMemo<ChatPlacement[]>(
+    () => (placementsKey ? (placementsKey.split(' ') as ChatPlacement[]) : ['right', 'left', 'floating']),
+    [placementsKey]
+  );
+  /* The seat the panel takes: the chosen one while it is on offer, else the
+     first offered, worked out here rather than corrected after a paint. */
+  const seat: ChatPlacement = placements.includes(placement) ? placement : placements[0];
+  const seatFloating = seat === 'floating';
+  const seatSide: ChatSide = seat === 'floating' ? side : seat;
   const [draft, setDraft] = useState('');
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
@@ -380,10 +394,11 @@ export function ChatProvider({
       setAwaiting,
       view,
       setView,
-      placement,
+      placement: seat,
       setPlacement,
-      side,
-      floating,
+      placements,
+      side: seatSide,
+      floating: seatFloating,
       draft,
       setDraft,
       returnFocusRef,
@@ -411,10 +426,11 @@ export function ChatProvider({
       awaiting,
       setAwaiting,
       view,
-      placement,
+      seat,
       setPlacement,
-      side,
-      floating,
+      placements,
+      seatSide,
+      seatFloating,
       draft,
       threads,
       renderersValue,

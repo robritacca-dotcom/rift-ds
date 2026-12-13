@@ -31,6 +31,7 @@
  * (see EXCLUDED_ROUTES in generate-site-corpus.mjs).
  */
 
+import { PORTRAITS } from "@/lib/attachment-demo";
 import React from "react";
 import { deferComponent } from "rift-ds/behaviors/deferComponent";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
@@ -109,15 +110,6 @@ const NAV_SECTIONS: AppSidebarSection[] = [
       },
       { key: "events", icon: "bolt", label: "Events" },
       { key: "reports", icon: "description", label: "Reports", badge: 4 },
-    ],
-  },
-  {
-    category: "Account",
-    /* Settings, not pages: at the rail's foot, with Appearance. */
-    placement: "end",
-    items: [
-      { key: "support", icon: "headset_mic", label: "Support" },
-      { key: "settings", icon: "settings", label: "Settings" },
     ],
   },
 ];
@@ -452,7 +444,7 @@ export default function Analytics() {
       toolbar={<TemplateToolbar onChat={() => setChatOpen(true)} searchGlass />}
       sidebar={{
         sections: NAV_SECTIONS,
-        profile: { name: "Ines Okafor", email: "ines@lumenfold.example" },
+        profile: { name: "Ines Okafor", email: "ines@lumenfold.example", avatarUrl: PORTRAITS.woman },
         activeKey: "realtime",
         logo: <ProductMark />,
         logoText: productName,

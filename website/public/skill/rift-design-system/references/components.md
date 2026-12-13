@@ -1327,7 +1327,7 @@ Full-page template pairing the collapsible App sidebar with a content area, in f
 
 ### App sidebar
 
-Collapsible navigation rail with optional top tabs that swap the whole nav; sub-items open in a side panel beside it or an accordion beneath their row.
+Collapsible navigation rail with optional top tabs that swap the nav; sub-items open in a side panel, an accordion under their row, or a dropdown.
 
 - Import: `import { AppSidebar } from 'rift-ds';`
 - Rendering: client component (declares 'use client')

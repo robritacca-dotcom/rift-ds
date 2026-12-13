@@ -22,6 +22,7 @@
  * host's `className`, with none of the launcher's viewport modes.
  */
 
+import { APP_SHELL_CHAT_PLACEMENTS } from "@/lib/templateLayout";
 import React from "react";
 import { ChatLauncher, ChatProvider, scriptChat, useChatWidget, type ChatWidgetProps } from "rift-ds/chat";
 import { deferComponent, usePreloadWhenIdle } from "rift-ds/behaviors/deferComponent";
@@ -115,7 +116,7 @@ export default function TemplateAssistant({
   };
 
   return (
-    <ChatProvider transport={transport} followups={false} feedback={false}>
+    <ChatProvider transport={transport} followups={false} feedback={false} placements={APP_SHELL_CHAT_PLACEMENTS}>
       <OpenSync open={open} onClose={onClose} />
       {placement === "contained" ? (
         open && (

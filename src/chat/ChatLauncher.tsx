@@ -213,7 +213,10 @@ export function ChatLauncher({
        page comes back. A layout effect, so the in-flow panel never paints
        once below the footer before the page hides. */
   useLayoutEffect(() => {
-    if (!hostAttribute) return;
+    /* A hidden launcher owns nothing on the page: another launcher (a route's
+       own, while the site-wide one is hidden there) may be the one holding
+       the attribute, and clearing it here would strand that one's panel. */
+    if (!hostAttribute || hidden) return;
     const root = document.documentElement;
     if (showPanel && takeover) {
       const scrollY = window.scrollY;
@@ -237,7 +240,7 @@ export function ChatLauncher({
       };
     }
     root.removeAttribute(hostAttribute);
-  }, [showPanel, isDocked, side, takeover, hostAttribute, surface]);
+  }, [showPanel, isDocked, side, takeover, hostAttribute, surface, hidden]);
 
   /* Modal mode owns the page behind it. Not on phones: there the page is
      hidden rather than covered, so there is nothing behind to hold still.
@@ -552,6 +555,9 @@ export function ChatLauncher({
     side === 'left' ? 'ds-chat-launcher__panel--left' : '',
     isFloating ? 'ds-chat-launcher__panel--floating' : '',
     isFull ? 'ds-chat-launcher__panel--full' : '',
+    // Docked beside the page it is part of the app's shell, so it takes the
+    // shell's quieter edge; floating and the overlay sit over the page.
+    isDocked ? 'ds-chat-launcher__panel--docked' : '',
     // Inset: the dock and the overlay both sit at the shell's gap; only the
     // dock goes flat, since the overlay still covers the page.
     surface === 'inset' && !isFloating && !isFull ? 'ds-chat-launcher__panel--inset' : '',

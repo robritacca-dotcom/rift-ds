@@ -74,11 +74,13 @@ function placeOf(pathname: string) {
   const page = pageOf(active);
   const section = sectionOf(active);
   const inSection = Boolean(section?.children?.length);
-  const trail: BreadcrumbItem[] = [
-    { label: DEMO.label, href: pageOf("home").path },
-    ...(inSection && active !== section!.id ? [{ label: section!.title, href: section!.path }] : []),
-    { label: page.title },
-  ];
+  /* The trail starts at the section the page sits in (Home is a place of its own, not a parent), then the page as the side panel names it: a section's index is its row there ("Dashboard", "Overview"), since the two are the same page. */
+  const trail: BreadcrumbItem[] = inSection
+    ? [
+        { label: section!.title, href: section!.path },
+        { label: active === section!.id ? indexLabel(section!) : page.title },
+      ]
+    : [{ label: page.title }];
   return { active, page, section, inSection, trail };
 }
 
@@ -316,6 +318,8 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [searching, setSearching] = React.useState(false);
   const { open, setOpen, returnFocusRef } = useChatWidget();
+  /* The phone drawer, held here so its Agent row can close it as the chat opens. */
+  const [drawerOpen, setDrawerOpen] = React.useState(false);
   const paired = demo.connection.status === "paired";
   /* Search's actions: only what the demo really does from anywhere, worded as the controls are. */
   const searchActions = useMemo<CommandPaletteCommand[]>(
@@ -360,6 +364,20 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
           panelLocked: true,
           /* The way out of the demo is back into the system it is drawn with. */
           footerButton: { label: "Back to Rift", icon: "arrow_back", href: "/" },
+          drawerOpen,
+          onDrawerOpenChange: setDrawerOpen,
+          /* The bar's Agent button, pinned at the foot of the phone drawer on every level; only while the drawer is open, as the wide rail has the bar's. */
+          footerAction: drawerOpen ? (
+            <Button
+              variant="secondary"
+              label="Agent"
+              iconLeft={<BrandMark />}
+              onClick={() => {
+                setDrawerOpen(false);
+                setOpen(true);
+              }}
+            />
+          ) : undefined,
         }}
         containedWidth={1120}
         assistant={<DemoChat surface={layout === "flush" ? "flush" : layout === "inset" ? "inset" : "raised"} />}
@@ -384,7 +402,9 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
           />
         }
       >
-        <div className={`${salesStyles.content} ${styles.content}`}>{children}</div>
+        <div className={`${salesStyles.content} ${styles.content}`}>
+          {children}
+        </div>
       </TemplateShell>
       <DemoSearch open={searching} onOpenChange={setSearching} pages={allDemoPages(DEMO)} edits={edits} onShowOrder={showOrder} actions={searchActions} />
     </>
@@ -395,7 +415,8 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
 function DemoChat({ surface }: { surface: "raised" | "inset" | "flush" }) {
   /* Unfocused, the composer's note names the page in front, not the template's one page. */
   const { page } = placeOf(usePathname());
-  const widget = useMerchantChatWidgetProps(MERCHANT_CHAT_STARTERS, page.title, { title: "Rift AI", logo: <BrandMark /> });
+  /* The assistant is Rift AI; its panel is headed Agent, as the bar's button is. */
+  const widget = { ...useMerchantChatWidgetProps(MERCHANT_CHAT_STARTERS, page.title, { title: "Rift AI", logo: <BrandMark /> }), title: "Agent" };
   useToastsClearOfPanel();
   return <ChatLauncher fab={false} label="Ask Rift AI" icon={<BrandMark />} widget={widget} surface={surface} />;
 }

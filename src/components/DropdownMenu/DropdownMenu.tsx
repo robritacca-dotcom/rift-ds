@@ -65,12 +65,14 @@ export type DropdownMenuEntry =
   | DropdownMenuGroup;
 
 type DropdownMenuOwnProps = {
-  /** Trigger element that opens the menu */
+  /** Trigger element that opens the menu: a single element, which the panel lines up with */
   trigger: React.ReactNode;
   /** Menu entries (items, groups, separators) */
   items: DropdownMenuEntry[];
-  /** Horizontal alignment of the panel */
+  /** Which edge of the trigger the panel lines up with along the side it opens on: its start or end edge below it, its top or bottom edge beside it */
   align?: 'start' | 'end';
+  /** Which side of the trigger the panel opens on. `bottom` drops it below; `end` opens it beside the trigger, to the right in English and the left in Arabic, as a collapsed rail's menus do. It flips when that side has no room. @default 'bottom' */
+  position?: 'bottom' | 'end';
   /** Component size */
   size?: 'default' | 'compact';
   /** Whether the menu is open (controlled mode) */
@@ -383,6 +385,7 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
   trigger,
   items,
   align = 'start',
+  position = 'bottom',
   size = 'default',
   open: controlledOpen,
   defaultOpen = false,
@@ -416,11 +419,21 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
   // The panel is placed against the trigger by the shared anchored-position
   // behaviour: fixed, so a scroll container cannot clip it, flipped above
   // when there is no room below, and capped to the room it has.
+  // Anchored to the trigger element itself, not its wrapper, so a trigger
+  // carrying its own margins (a rail row) lines the panel up with its box.
+  const anchorRef = React.useMemo(
+    () => ({
+      get current() {
+        return (triggerRef.current?.firstElementChild as HTMLElement | null) ?? triggerRef.current;
+      },
+    }),
+    [],
+  );
   useAnchoredPosition({
     open: isOpen,
-    anchorRef: triggerRef,
+    anchorRef,
     panelRef,
-    side: 'bottom',
+    side: position,
     align,
     gapProperty: '--gap-050',
     fitHeight: true,

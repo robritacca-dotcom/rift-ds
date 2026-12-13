@@ -16,6 +16,7 @@
  * generate-site-corpus.mjs).
  */
 
+import { PORTRAITS } from "@/lib/attachment-demo";
 import React from "react";
 import { Icon } from "rift-ds/components/Icon/Icon";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
@@ -81,15 +82,6 @@ const NAV_SECTIONS: AppSidebarSection[] = [
       },
       { key: "profile", icon: "person", label: "Profile" },
       { key: "inbox", icon: "inbox", label: "Inbox", badge: 91 },
-    ],
-  },
-  {
-    category: "Account",
-    /* Settings, not pages: at the rail's foot, with Appearance. */
-    placement: "end",
-    items: [
-      { key: "support", icon: "headset_mic", label: "Support" },
-      { key: "settings", icon: "settings", label: "Settings" },
     ],
   },
 ];
@@ -430,6 +422,7 @@ export default function MarketingDashboard() {
         profile: {
           name: "Mara Esmer",
           email: "mara@boardline.example",
+          avatarUrl: PORTRAITS.woman,
         },
         activeKey: "marketing",
         logo: <ProductMark />,

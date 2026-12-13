@@ -222,10 +222,10 @@
       "name": "AppSidebar",
       "label": "App sidebar",
       "slug": "app-sidebar",
-      "description": "Collapsible navigation rail with optional top tabs that swap the whole nav; sub-items open in a side panel beside it or an accordion beneath their row.",
+      "description": "Collapsible navigation rail with optional top tabs that swap the nav; sub-items open in a side panel, an accordion under their row, or a dropdown.",
       "category": "layout",
       "client": true,
-      "keys": { "by": "component", "note": "In its drawer form (below the mobile breakpoint, or when its host asks) the rail is a modal drawer: opening moves focus inside, Tab stays inside, and Escape closes it." },
+      "keys": { "by": "component", "note": "In its drawer form (below the mobile breakpoint, or when its host asks) the rail is a modal drawer: opening moves focus inside, Tab stays inside, and Escape closes it. A row with subNav 'menu' takes DropdownMenu's keys, and a profile with actions takes EntitySwitcher's." },
       "alternatives": [
         { "name": "ThreadPanel", "when": "a standalone chat history rail is enough, one that renders on the server" }
       ]
@@ -906,6 +906,7 @@
       "alternatives": [
         { "name": "ContextMenu", "when": "the menu opens on the content itself" },
         { "name": "Dropdown", "when": "the choice is a form value" },
+        { "name": "EntitySwitcher", "when": "the menu is led by the account or entity the screen is scoped to" },
         { "name": "Menubar", "when": "several menus sit side by side in a persistent bar" },
         { "name": "Popover", "when": "the panel holds free content or a form rather than a list of actions" }
       ]
@@ -938,7 +939,10 @@
       "description": "Switcher for the company, team, or account a screen is scoped to, with a logo, icon, or initials mark and levels that drill in.",
       "category": "navigation",
       "client": true,
-      "pattern": "menu"
+      "pattern": "menu",
+      "alternatives": [
+        { "name": "DropdownMenu", "when": "the menu holds commands only, with no entity the screen is scoped to" }
+      ]
     },
     {
       "name": "ErrorSummary",

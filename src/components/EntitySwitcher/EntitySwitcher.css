@@ -76,6 +76,17 @@
   transition: opacity var(--motion-duration-base) var(--motion-ease-standard);
 }
 
+/* An account menu's single chevron turns as its panel opens. */
+.ds-entity-switcher__chevron--menu {
+  transition:
+    opacity var(--motion-duration-base) var(--motion-ease-standard),
+    transform var(--motion-duration-base) var(--motion-ease-standard);
+}
+
+[aria-expanded='true'] > .ds-entity-switcher__chevron--menu {
+  transform: rotate(180deg);
+}
+
 .ds-entity-switcher__chevron {
   flex-shrink: 0;
   color: var(--color-text-secondary);
@@ -389,6 +400,31 @@
   font-family: var(--font-paragraph-sm-family);
   font-size: var(--font-paragraph-sm-size);
   line-height: var(--font-paragraph-sm-line-height);
+}
+
+
+
+/* An action (`actions`): the entity row's shape, its icon in the mark's
+   seat, quiet rather than filled, and the destructive colour on a command
+   that ends something. */
+.ds-entity-switcher__row--action .ds-entity-switcher__mark {
+  background-color: transparent;
+}
+
+.ds-entity-switcher__row--destructive,
+.ds-entity-switcher__row--destructive .ds-entity-switcher__mark,
+.ds-entity-switcher__row--destructive .ds-entity-switcher__mark-icon {
+  color: var(--color-action-destructive-text-secondary);
+}
+
+/* An account menu's lead (`actions` with a single entity): the entity
+   shown as the panel's heading, not a choice, so it takes no hover. */
+.ds-entity-switcher__row--lead {
+  cursor: default;
+}
+
+.ds-entity-switcher__row--lead:hover {
+  background: transparent;
 }
 
 } /* @layer rift.components */

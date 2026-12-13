@@ -31,7 +31,7 @@ Generated from the library's registries at version 1.51.0. You scan the project'
    - Hardcoded font weights (`font-weight: 600`) where a typography token exists
    - Icon sizing done wrong: `font-size` set directly on an icon, or raw pixel icon dimensions that match a step. The fix is setting `--icon-size` to a step from `--icon-size-*`
    - Hardcoded `transition` and `animation` durations and easings (`0.2s`, `ease`, a literal cubic-bezier) where a `--motion-*` token matches
-   - Shadows written by hand. The system has two, `--shadow-floating` and `--shadow-modal`
+   - Shadows written by hand. The system's own are `--shadow-floating`, `--shadow-modal`, `--shadow-shell`, `--shadow-table-pinned`
 
    **Do not flag:**
    - The project's theme file, where it overrides tokens or primitives. That file defines the theme

@@ -21,7 +21,7 @@
           "type": "ReactNode",
           "typeKind": "reference",
           "required": true,
-          "description": "Trigger element that opens the menu"
+          "description": "Trigger element that opens the menu: a single element, which the panel lines up with"
         },
         {
           "name": "items",
@@ -42,8 +42,20 @@
             "start"
           ],
           "required": false,
-          "description": "Horizontal alignment of the panel",
+          "description": "Which edge of the trigger the panel lines up with along the side it opens on: its start or end edge below it, its top or bottom edge beside it",
           "default": "start"
+        },
+        {
+          "name": "position",
+          "type": "\"bottom\" | \"end\"",
+          "typeKind": "enum",
+          "values": [
+            "bottom",
+            "end"
+          ],
+          "required": false,
+          "description": "Which side of the trigger the panel opens on. `bottom` drops it below; `end` opens it beside the trigger, to the right in English and the left in Arabic, as a collapsed rail's menus do. It flips when that side has no room.",
+          "default": "bottom"
         },
         {
           "name": "size",
@@ -195,7 +207,7 @@
     }
   ],
   "size": {
-    "gzip": 9449
+    "gzip": 9510
   },
   "alternatives": [
     {
@@ -207,6 +219,11 @@
       "name": "Dropdown",
       "when": "the choice is a form value",
       "schemaUrl": "https://rift-ds.com/schema/components/dropdown.json"
+    },
+    {
+      "name": "EntitySwitcher",
+      "when": "the menu is led by the account or entity the screen is scoped to",
+      "schemaUrl": "https://rift-ds.com/schema/components/entity-switcher.json"
     },
     {
       "name": "Menubar",

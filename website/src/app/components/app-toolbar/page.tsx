@@ -158,6 +158,24 @@ export default function AppToolbarPage() {
         </div>
       </section>
 
+      <section className={styles.section}>
+        <SectionTitle title="Search at the end" />
+        <p className={styles.introBody}>
+          With searchPlacement set to end, the search sits just before the icon
+          controls, where its folded icon goes, as a site&apos;s header carries
+          its search. It stands one --gap-300 step from the first control, and
+          every gap along the end of the bar is that same step.
+        </p>
+        <div className={styles.variantStack} style={{ alignItems: "stretch" }}>
+          <AppToolbar
+            searchPlacement="end"
+            onSearch={openSitePalette}
+            actions={actions}
+            onChat={noop}
+          />
+        </div>
+      </section>
+
       <ComponentInstallStrip slug="app-toolbar" />
     </div>
   );

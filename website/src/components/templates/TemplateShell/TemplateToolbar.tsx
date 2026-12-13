@@ -5,8 +5,8 @@
  * as its `toolbar`, so AppLayout seats it as it seats any app's bar (the
  * flush app bar above the page, across the inset surface, at the top of the
  * floating column). One component, so every template's bar is the same bar,
- * in the order AppToolbar sets: the page's trail, the search, space, the
- * icon controls and the AI button.
+ * in the order AppToolbar sets: the page's trail, space, the search (at
+ * the start in floating), the icon controls and the AI button.
  *
  * The search opens the site's command palette; the bell opens a
  * notification panel whose See all goes to the notifications block, and the
@@ -65,7 +65,8 @@ export default function TemplateToolbar({
     <AppToolbar
       leading={lead ? <Breadcrumb items={lead} linkComponent={Link} /> : undefined}
       leadingOverflow={lead ? "page" : undefined}
-      searchPlacement={layout === "floating" ? "start" : "center"}
+      /* Flush and inset carry the search at the end, beside the controls, as the site's header does; floating leads its bar with it. */
+      searchPlacement={layout === "floating" ? "start" : "end"}
       onSearch={onSearch}
       searchGlass={searchGlass}
       actions={

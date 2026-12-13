@@ -250,3 +250,16 @@ export const WithNotifications: Story = {
     await waitFor(() => expect(canvasElement.querySelector('.ds-popover__panel--open')).toBeNull());
   },
 };
+
+/** The search at the end (`searchPlacement="end"`), just before the icon controls where its folded icon goes, one step from them, as a site's header carries its search. */
+export const SearchAtEnd: Story = {
+  args: { searchPlacement: 'end' },
+  play: async ({ canvas, canvasElement }) => {
+    const search = canvas.getByRole('button', { name: 'Search or ask anything' });
+    const first = canvasElement.querySelector<HTMLElement>('.ds-app-toolbar__controls > .ds-app-toolbar__control')!;
+    // Every gap along the end is the same step, the search's included.
+    const gap = first.getBoundingClientRect().left - search.getBoundingClientRect().right;
+    await expect(gap).toBeGreaterThan(0);
+    await expect(gap).toBeLessThan(24);
+  },
+};

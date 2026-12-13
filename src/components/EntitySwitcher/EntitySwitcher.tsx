@@ -10,6 +10,7 @@ import type { AvatarFill } from '../Avatar/avatarFill';
 import { logicalArrowKey, mirrorClass } from '../../behaviors/direction';
 import { useTypeahead } from '../../behaviors/typeahead';
 import { useAppShellSize, type AppShellSize } from '../../behaviors/AppShellSize';
+import { useLinkComponent, type LinkComponent } from '../../behaviors/LinkProvider';
 import './EntitySwitcher.css';
 import '../../behaviors/direction.css';
 import '../../fonts/material-symbols.css';
@@ -32,6 +33,24 @@ export interface EntitySwitcherItem {
   children?: EntitySwitcherItem[];
   /** Whether the entity is shown but cannot be picked or opened. */
   disabled?: boolean;
+}
+
+/** A command after the entities, such as an account's settings or signing out. */
+export interface EntitySwitcherAction {
+  /** Unique id. */
+  id: string;
+  /** The row's text, and its accessible name. */
+  label: string;
+  /** Icon in the mark's seat: a Material Symbol name (string) or a custom element (ReactNode). */
+  icon?: string | React.ReactNode;
+  /** Makes the row a real link to this URL, through the switcher's `linkComponent`, such as an account's settings page. */
+  href?: string;
+  /** Marks a command that ends or removes something, such as signing out: it takes the destructive colour. */
+  destructive?: boolean;
+  /** Disabled state: shown, skipped by the arrow keys' picks, and inert. */
+  disabled?: boolean;
+  /** Runs when it is picked, the panel closing first; also fires on a link row, so a host can route client-side. */
+  onSelect?: () => void;
 }
 
 /** Props owned by EntitySwitcher itself; everything else falls through to the root `<div>`. */
@@ -66,6 +85,14 @@ type EntitySwitcherOwnProps = {
    * @default 'default'
    */
   size?: AppShellSize;
+  /** Commands after the entities, below a separator, such as an account's settings and signing out: each closes the panel and runs. They stay on every level and through a search. With a single entity and no levels (an account menu) the entity heads the panel as plain text rather than a choice, and the commands are the menu. */
+  actions?: EntitySwitcherAction[];
+  /**
+   * The component an action's `href` renders with, such as Next.js's `Link`,
+   * so it navigates through the app's router. Wins over a LinkProvider's; a
+   * plain `<a>` when neither is set.
+   */
+  linkComponent?: LinkComponent;
   /** How many entities, across every level, before the search field appears. */
   searchThreshold?: number;
   /** Accessible name of the trigger and the panel; the selected entity's name follows it on the trigger. */
@@ -161,6 +188,8 @@ export function EntitySwitcher({
   collapsed: collapsedProp,
   size: sizeProp,
   searchThreshold = 8,
+  actions,
+  linkComponent,
   switcherLabel = 'Switch entity',
   searchLabel = 'Search',
   backLabel = 'Back to {name}',
@@ -172,6 +201,7 @@ export function EntitySwitcher({
   ref,
   ...rest
 }: EntitySwitcherProps) {
+  const Link = useLinkComponent(linkComponent);
   const all = React.useMemo(() => flatten(items), [items]);
   const byId = React.useMemo(() => new Map(all.map((l) => [l.item.id, l])), [all]);
   const searchable = all.length > searchThreshold;
@@ -236,11 +266,16 @@ export function EntitySwitcher({
     focusFirstRow();
   };
 
+  /* One entity with commands is an account menu: the entity heads the panel
+     and the commands are the whole menu, rather than a one-row choice. */
+  const accountLead = items.length === 1 && !items[0].children?.length && Boolean(actions?.length);
   const term = query.trim().toLowerCase();
   const level = trail[trail.length - 1];
   const rows: Located[] = term
     ? all.filter((l) => l.item.name.toLowerCase().includes(term))
-    : (level?.children ?? items).map((item) => ({ item, path: trail }));
+    : accountLead
+      ? []
+      : (level?.children ?? items).map((item) => ({ item, path: trail }));
 
   const typeahead = useTypeahead();
 
@@ -369,6 +404,18 @@ export function EntitySwitcher({
           />
         </div>
       )}
+      {accountLead && (
+        <>
+          <div className="ds-entity-switcher__row ds-entity-switcher__row--lead">
+            <Mark item={items[0]} />
+            <span className="ds-entity-switcher__text">
+              <span className="ds-entity-switcher__name">{items[0].name}</span>
+              {items[0].description && <span className="ds-entity-switcher__description">{items[0].description}</span>}
+            </span>
+          </div>
+          <div className="ds-entity-switcher__separator" />
+        </>
+      )}
       <div
         ref={listRef}
         role="menu"
@@ -400,11 +447,58 @@ export function EntitySwitcher({
             <div className="ds-entity-switcher__separator" role="separator" />
           </>
         )}
-        {rows.length ? (
+        {accountLead ? null : rows.length ? (
           rows.map((l) => row(l))
         ) : (
           <p className="ds-entity-switcher__empty">{emptyLabel}</p>
         )}
+        {actions?.length ? (
+          <>
+            {!accountLead && <div className="ds-entity-switcher__separator" role="separator" />}
+            {actions.map((action) => {
+              const rowClass = [
+                'ds-entity-switcher__row',
+                'ds-entity-switcher__row--action',
+                action.destructive ? 'ds-entity-switcher__row--destructive' : '',
+                action.disabled ? 'ds-entity-switcher__row--disabled' : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
+              const rowProps = {
+                role: 'menuitem',
+                tabIndex: tabStop === undefined && action === actions.find((a) => !a.disabled) ? 0 : -1,
+                'data-row': '',
+                'aria-disabled': action.disabled || undefined,
+                className: rowClass,
+                onClick: (event: React.MouseEvent) => {
+                  if (action.disabled) {
+                    event.preventDefault();
+                    return;
+                  }
+                  setOpen(false);
+                  action.onSelect?.();
+                },
+              };
+              const face = (
+                <>
+                  <Mark item={{ id: action.id, name: action.label, icon: action.icon ?? 'arrow_forward' }} />
+                  <span className="ds-entity-switcher__text">
+                    <span className="ds-entity-switcher__name">{action.label}</span>
+                  </span>
+                </>
+              );
+              return action.href && !action.disabled ? (
+                <Link key={`action-${action.id}`} href={action.href} {...rowProps}>
+                  {face}
+                </Link>
+              ) : (
+                <button key={`action-${action.id}`} type="button" {...rowProps}>
+                  {face}
+                </button>
+              );
+            })}
+          </>
+        ) : null}
       </div>
     </div>
   );
@@ -482,8 +576,13 @@ export function EntitySwitcher({
           <span className="ds-entity-switcher__title">{selected.item.name}</span>
           {triggerSub && <span className="ds-entity-switcher__description">{triggerSub}</span>}
         </span>
-        <span className="material-symbols-rounded ds-entity-switcher__chevron" aria-hidden="true">
-          unfold_more
+        {/* A swap reads as up-and-down arrows; an account menu opens like any
+            dropdown, so it takes a single chevron that turns as it opens. */}
+        <span
+          className={`material-symbols-rounded ds-entity-switcher__chevron${accountLead ? ' ds-entity-switcher__chevron--menu' : ''}`}
+          aria-hidden="true"
+        >
+          {accountLead ? 'expand_more' : 'unfold_more'}
         </span>
       </button>
     </Popover>

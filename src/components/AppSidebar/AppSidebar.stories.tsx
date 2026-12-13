@@ -231,9 +231,9 @@ export const Collapsed: Story = {
   },
 };
 
-/** The glass-card treatment: inset from the viewport edges with rounded
-    corners, the translucent glass fill over a backdrop blur, and the
-    floating shadow. */
+/** The floating card: inset from the viewport edges with rounded corners,
+    a card of the app surface set off by the divider hairline and the
+    shell shadow. */
 export const Floating: Story = {
   args: {
     defaultExpanded: true,
@@ -1327,5 +1327,53 @@ export const TabsCompactCollapsed: Story = {
     const c = circle.getBoundingClientRect();
     const r = rail.getBoundingClientRect();
     await expect(Math.abs(c.left + c.width / 2 - (r.left + r.width / 2))).toBeLessThan(2);
+  },
+};
+
+/** Settings picked in place (`subNav: 'menu'`): each row opens its choices as a dropdown at the row's width, and the account (`profile.actions`) is a switcher card like a top-slot switcher's, its commands in its panel. On the collapsed rail the menus open beside the row; the drawer drills in. */
+export const MenuRowsAndAccount: Story = {
+  args: {
+    layout: 'inset',
+    subNav: 'panel',
+    sections: [
+      ...sampleSections,
+      {
+        category: 'Appearance',
+        placement: 'end',
+        items: [
+          {
+            key: 'mode',
+            label: 'Mode',
+            icon: 'contrast',
+            value: 'System',
+            subNav: 'menu',
+            children: [
+              { key: 'mode-system', label: 'System', selected: true },
+              { key: 'mode-light', label: 'Light', selected: false },
+              { key: 'mode-dark', label: 'Dark', selected: false },
+            ],
+          },
+        ],
+      },
+    ],
+    profile: {
+      ...sampleProfile,
+      actions: [
+        { id: 'settings', label: 'Account settings', icon: 'manage_accounts', onSelect: () => {} },
+        { id: 'sign-out', label: 'Log out', icon: 'logout', destructive: true, onSelect: () => {} },
+      ],
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const row = canvas.getByRole('button', { name: /Mode/ });
+    await userEvent.click(row);
+    const body = within(canvasElement.ownerDocument.body);
+    const dark = await body.findByRole('menuitemradio', { name: /Dark/ });
+    await waitFor(() => expect(dark).toBeVisible());
+    // The menu is the row's own width.
+    const panel = dark.closest<HTMLElement>('.ds-dropdown-menu__panel')!;
+    await waitFor(() => expect(Math.round(panel.getBoundingClientRect().width)).toBe(Math.round(row.getBoundingClientRect().width)));
+    await userEvent.keyboard('{Escape}');
+    await expect(canvasElement.querySelector('.ds-app-sidebar__profile-switcher .ds-entity-switcher__trigger')).not.toBeNull();
   },
 };

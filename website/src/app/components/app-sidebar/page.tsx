@@ -7,6 +7,7 @@ import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
 import {
   EntitySwitcher,
+  type EntitySwitcherAction,
   type EntitySwitcherItem,
 } from "rift-ds/components/EntitySwitcher/EntitySwitcher";
 import PageLinks from "../../../components/PageLinks/PageLinks";
@@ -224,7 +225,7 @@ const layoutNotes: Record<DemoLayout, string> = {
   flush:
     "Flush runs the rail edge to edge on the shell colour behind a hairline divider, and the panel sits on the page's surface beside it, nothing raised.",
   floating:
-    "Floating sets the rail as a card on the shell colour inset from the edges, and the panel joins it as a second card, one gap along from the first.",
+    "Floating sets the rail as a card of the page's own surface, inset from the edges and set off by a hairline and the shell shadow, and the panel joins it as a second card, one gap along from the first.",
   inset:
     "Inset, the default, runs the rail flush on the app shell colour, the panel continues it with a divider between them, and the content sits in a raised inset surface beyond both. Inside AppLayout the panel moves into that raised surface, at its start.",
 };
@@ -309,6 +310,52 @@ function ContainerDemo() {
         <div className={styles.containedContent} />
       </div>
     </>
+  );
+}
+
+const modeOptions = ["System", "Light", "Dark"];
+
+const accountActions: EntitySwitcherAction[] = [
+  { id: "settings", label: "Account settings", icon: "manage_accounts", href: "#account" },
+  { id: "sign-out", label: "Log out", icon: "logout", destructive: true },
+];
+
+/* A setting picked in place, and the account as a menu of its own. */
+function MenuRowsDemo() {
+  const [mode, setMode] = React.useState("System");
+  return (
+    <div className={styles.sidebarDemo} data-anchor-ignore>
+      <MockAppContent />
+      <AppSidebar
+        sections={[
+          ...switcherSections,
+          {
+            category: "Appearance",
+            placement: "end",
+            items: [
+              {
+                key: "mode",
+                icon: "contrast",
+                label: "Mode",
+                value: mode,
+                subNav: "menu",
+                children: modeOptions.map((option) => ({
+                  key: `mode-${option.toLowerCase()}`,
+                  label: option,
+                  selected: option === mode,
+                  onClick: () => setMode(option),
+                })),
+              },
+            ],
+          },
+        ]}
+        profile={{ ...demoProfile, actions: accountActions }}
+        activeKey="dashboard"
+        subNav="panel"
+        defaultExpanded={true}
+        showMobileTrigger={false}
+      />
+    </div>
   );
 }
 
@@ -452,7 +499,7 @@ export default function AppSidebarPage() {
           A two-state sidebar that collapses to an 80px rail naming each destination under its icon, or expands to 280px with labels, category headings and a profile section at the bottom. Items take an optional count badge; topSlot and footerSlot host consumer content that fades out while collapsed, persistentTopSlot keeps the top slot for content with a collapsed form of its own, collapsedFooterSlot stands in for the footer while it is, and a click on the empty space of the collapsed rail expands it; and the layout prop sets how the rail meets the page: inset, the default, flush on the app shell colour beside an inset content surface; flush, edge to edge behind a hairline; or floating, a glass card inset from the viewport edges.
         </p>
         <p className={styles.introBody}>
-          Navigation runs three levels deep, and subNav picks the shape once per sidebar. In the default panel mode a top-level row opens its sub-items straight into a SubNavPanel beside the rail, whose own accordion carries the third level, and the collapsed rail is 80px wide to put a label under every icon. In accordion mode the second level is the accordion under a row, the collapsed rail is a 64px icon rail, and a sub-item with children of its own opens them as the third level in the panel. On small screens neither shows a panel: the drawer drills in to a second screen with a back row.
+          Navigation runs three levels deep, and subNav picks the shape once per sidebar. In the default panel mode a top-level row opens its sub-items straight into a SubNavPanel beside the rail, whose own accordion carries the third level, and the collapsed rail is 80px wide to put a label under every icon. In accordion mode the second level is the accordion under a row, the collapsed rail is a 64px icon rail, and a sub-item with children of its own opens them as the third level in the panel. A row can also take subNav set to menu, over the sidebar&apos;s choice, and open its children as a dropdown from the row, for a setting picked in place. On small screens none of them shows a panel or a dropdown: the drawer drills in to a second screen with a back row.
         </p>
       </div>
 
@@ -723,6 +770,15 @@ export default function AppSidebarPage() {
             showMobileTrigger={false}
           />
         </div>
+      </section>
+
+      {/* Menu rows and the account menu */}
+      <section className={styles.section}>
+        <SectionTitle title="Settings menus and the account menu" />
+        <p className={styles.sectionBody}>
+          A setting picked in place, such as the colour mode, does not need a panel. Give its row subNav set to menu and its children open as a dropdown from the row, at the row&apos;s width while the rail is expanded and beside the row while it is collapsed. The row is always a button, and each child without an href is announced as one of a set of choices. Give the profile actions and it becomes an EntitySwitcher account card: its menu is headed by the account, and its commands follow, such as account settings and logging out. An action with an href is a link. On a phone the drawer drills in to a menu row&apos;s choices as it does any row&apos;s.
+        </p>
+        <MenuRowsDemo />
       </section>
 
       {/* The rail's own content */}

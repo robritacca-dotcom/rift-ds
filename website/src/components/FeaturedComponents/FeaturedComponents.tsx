@@ -124,7 +124,9 @@ export default function FeaturedComponents() {
                   <div className={styles.shot}>{card.stage}</div>
                 </div>
               ) : (
-                <div className={styles.cover} inert>
+                /* Pinned dark, as the scene's own page and preview pin it: the
+                   shaders are designed for dark mode. */
+                <div className={styles.cover} data-theme="dark" inert>
                   {card.fill}
                 </div>
               )

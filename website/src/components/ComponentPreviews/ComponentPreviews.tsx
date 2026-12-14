@@ -322,7 +322,8 @@ const previews: Record<string, () => ReactNode> = {
             <span style={{ height: "6px", flex: 1, borderRadius: "999px", background: "var(--color-text-tertiary)" }} />
           </div>
         ))}
-        <div style={{ position: "absolute", insetInline: 0, insetBlockEnd: 0, height: "52px" }}>
+        {/* The tile's bottom corners, so the blur (which inherits its host's radius) is not drawn square past them. */}
+        <div style={{ position: "absolute", insetInline: 0, insetBlockEnd: 0, height: "52px", borderEndStartRadius: "inherit", borderEndEndRadius: "inherit" }}>
           <ProgressiveBlur side="bottom" tinted />
           <div style={{ position: "absolute", insetInline: 0, insetBlockEnd: 0, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px" }}>
             <span style={{ fontSize: "9px", color: "var(--color-text-primary)" }}>23 still to mark</span>

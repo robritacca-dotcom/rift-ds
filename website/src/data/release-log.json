@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.53.0",
+      "date": "2026-12-14",
+      "title": "A chat rail that matches the app rail",
+      "body": [
+        "ChatThreads takes `profile.actions`, so the profile at the foot of the chat's threads rail is AppSidebar's account card, its menu holding the account's commands, and it keeps its mark when the rail collapses. A ChatWidget passes them through `threadsProps.profile`.",
+        "A section added through `threadsProps.sections` follows the app rail's rules: `placement: \"end\"` seats it at the rail's foot and an item's `subNav: \"menu\"` opens its choices as a dropdown. `ChatThreadsProfile` is exported from `rift-ds/chat`; the profile type only widens. Nothing is removed or renamed."
+      ]
+    },
+    {
       "version": "1.52.0",
       "date": "2026-12-13",
       "title": "Accent tiles, and a shell that holds its place",

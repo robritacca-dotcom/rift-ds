@@ -17,7 +17,12 @@ import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
 import { applyBrand, readBrand, SERVED_THEME_ID, subscribeBrand } from "@/lib/theme/brand";
 import { SHOW_FIGMA_LINKS } from "@/config/social";
 import { STORY_COUNT } from "@/data/a11y-coverage";
-import { SITE_BACKGROUNDS, setSiteBackground, useSiteBackground } from "@/lib/shaders/background";
+import {
+  SITE_BACKGROUNDS,
+  setSiteBackground,
+  useBackgroundsShown,
+  useSiteBackground,
+} from "@/lib/shaders/background";
 import { loadShaderScene } from "@/lib/shaders/lazy-scene";
 import { AnimatedNumber } from "rift-ds/components/AnimatedNumber/AnimatedNumber";
 import { Avatar } from "rift-ds/components/Avatar/Avatar";
@@ -137,7 +142,13 @@ function ThemeSwitcher() {
    helper the header's BackgroundSwitcher uses, so the two stay in step.
    The off row is left out: the hero shows off what can be painted, and
    the header menu still offers None. A hover or focus starts loading the
-   scene code, as the header does. */
+   scene code, as the header does.
+
+   Backgrounds are dark-mode only (lib/shaders/background), so the row sits
+   in a reveal that folds it away in light mode: page.module.css keys the
+   fold on `data-theme` itself, so a light landing never shows the row and
+   a switch animates it out and back; the hook only makes the folded row
+   inert, so its dots leave the tab order and the accessibility tree. */
 const preloadScenes = () => {
   loadShaderScene().catch(() => {});
 };
@@ -146,7 +157,10 @@ const SHOWCASE_BACKGROUNDS = SITE_BACKGROUNDS.filter((entry) => !entry.off);
 
 function SceneSwitcher() {
   const active = useSiteBackground();
+  const shown = useBackgroundsShown();
   return (
+    <div className={styles.sceneReveal} inert={!shown}>
+    <div className={styles.sceneFold}>
     <div className={`${styles.accentRow} ${styles.sceneRow}`} role="group" aria-label="Background">
       {SHOWCASE_BACKGROUNDS.map((entry, index) => (
         <span key={entry.id} className={styles.swatchWrap}>
@@ -186,6 +200,8 @@ function SceneSwitcher() {
           <span className={styles.swatchTipFont}>Opens the playground</span>
         </span>
       </span>
+    </div>
+    </div>
     </div>
   );
 }

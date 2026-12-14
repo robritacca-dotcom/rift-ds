@@ -18,11 +18,18 @@ import ComponentInstallStrip from "@/components/ComponentInstallStrip/ComponentI
    site background's, so every stage mounted at once would take the
    header's pick away from the band while the menu still named it. An
    unmounted scene gives its context back (the renderer's dispose). */
+/* Every stage is pinned to dark by default, whatever the page's mode: the
+   scenes are made for the night, and a scene follows the nearest
+   data-theme above it, so a light page still shows each one as it is
+   meant to look. The Light mode section pins its stages light instead. */
 function Stage({
   caption,
+  mode = "dark",
   children,
 }: {
   caption?: string;
+  /** The colour mode the stage pins, whatever the page's. */
+  mode?: "dark" | "light";
   children: React.ReactNode;
 }) {
   const ref = React.useRef<HTMLDivElement>(null);
@@ -43,12 +50,17 @@ function Stage({
     return () => observer.disconnect();
   }, []);
   return (
-    <div ref={ref} className={styles.stage}>
+    <div ref={ref} className={styles.stage} data-theme={mode}>
       {near && children}
       {caption && <span className={styles.stageCaption}>{caption}</span>}
     </div>
   );
 }
+
+const PINNED_MODE_SNIPPET = `{/* The scene's night, on a light page or a dark one */}
+<div data-theme="dark" style={{ position: 'relative', height: 320 }}>
+  <ShaderScene scene="horizon" />
+</div>`;
 
 /* Held at module scope, so a re-render hands the scene the same objects and
    nothing downstream sees a change. */
@@ -233,6 +245,10 @@ export default function ShaderScenePage() {
       <section className={styles.section}>
         <SectionTitle title="Light mode" />
         <p className={styles.demoText}>
+          The scenes are designed for dark mode. They work in light mode,
+          but dark mode is recommended, and it is how this page shows them.
+        </p>
+        <p className={styles.demoText}>
           Every scene but the ocean, the sky and the tide is a night scene: it adds
           light to a dark ground. On a light page each one works its light out
           against a dark ground of its own and lays it onto the page as a
@@ -241,11 +257,28 @@ export default function ShaderScenePage() {
           page, deep moonlit water on a dark one. So has the sky: a
           golden hour on a light page, the last of a sunset under a night sky on a
           dark one. And so has the tide: a periwinkle evening over pale water
-          on a light page, the last of the light on a dark one. Switch the theme to see
-          the stages above change. The scene never sets{" "}
+          on a light page, the last of the light on a dark one.
+        </p>
+        <p className={styles.demoText}>
+          A scene takes its mode from the nearest <code>data-theme</code>{" "}
+          above it, not only the page&rsquo;s. To show a scene&rsquo;s night
+          whatever mode the page is in, set <code>data-theme=&quot;dark&quot;</code>{" "}
+          on its container; to show its day, set{" "}
+          <code>data-theme=&quot;light&quot;</code>. Every stage on this page
+          is pinned to dark, and the two below are pinned to light, so you
+          can compare. The scene never sets{" "}
           <code>data-theme</code> itself, which would hide a preset&rsquo;s
           colours.
         </p>
+        <CodeBlock code={PINNED_MODE_SNIPPET} language="tsx" showCopy />
+        <div className={styles.stageGrid}>
+          <Stage caption="horizon, pinned light" mode="light">
+            <ShaderScene scene="horizon" />
+          </Stage>
+          <Stage caption="ocean, pinned light" mode="light">
+            <ShaderScene scene="ocean" passes={OCEAN_PASSES} speed={1} />
+          </Stage>
+        </div>
       </section>
 
       {/* A scene of the caller's */}

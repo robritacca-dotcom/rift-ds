@@ -267,9 +267,11 @@ export default function SignIn() {
         </footer>
       </div>
 
-      <aside className={styles.artPane} aria-hidden="true">
+      <aside className={styles.artPane} data-theme="dark" aria-hidden="true">
         {/* The playground's shader pick, when it stages this screen; the
-            screen's own field everywhere else (StagedShader). */}
+            screen's own field everywhere else (StagedShader). The pane is
+            pinned dark whatever the screen's mode: the shaders are
+            designed for dark mode. */}
         <StagedShader
           className={styles.field}
           field={(staged) => (

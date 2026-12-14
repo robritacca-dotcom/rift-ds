@@ -341,6 +341,14 @@ html[data-nav-drawer="open"] .ds-chat-launcher__fab {
   z-index: -1;
 }
 
+/* Backgrounds are dark-mode only (lib/shaders/background): BlurBackground
+   renders no band in light mode, a framed page's included, and this keeps
+   the server's band off the first paint of a light-mode landing, before
+   hydration catches up. */
+:root[data-theme="light"] .blur-container {
+  display: none;
+}
+
 /* Extended band — the home page only: the mask sits one step lower than
    the standard band, so the hero breathes but the page still scrolls
    clear of the gradient. Declared by the ExtendedBackground marker,
@@ -449,16 +457,6 @@ html[data-background="none"]:not([data-embedded]) .blur-container {
 
 body:has([data-bg-hidden]) .blur-container {
   display: none;
-}
-
-/* Light mode runs the ambient layer a notch thinner. The field is composed
-   against the dark floor, where its colours glow; over a light floor full
-   strength crowds the page title and intro copy, while much less loses the
-   scene altogether (0.65 did). The whole layer fades, not the canvas alone,
-   so the shader and its CSS fallback thin together and the fade into the
-   page floor stays seamless. */
-html[data-theme="light"] .blur-container {
-  opacity: 0.85;
 }
 
 .blur-container::after {

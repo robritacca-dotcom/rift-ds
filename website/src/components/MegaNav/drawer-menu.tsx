@@ -11,7 +11,13 @@ import { themeSegments, useThemeSetting } from "@/components/ThemeToggle/ThemeTo
 import { themeTiles } from "@/lib/theme/theme-tiles.generated";
 import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
 import { applyBrand, readBrand, SERVED_THEME_ID, subscribeBrand } from "@/lib/theme/brand";
-import { SITE_BACKGROUNDS, backgroundEntry, setSiteBackground, useSiteBackground } from "@/lib/shaders/background";
+import {
+  SITE_BACKGROUNDS,
+  backgroundEntry,
+  setSiteBackground,
+  useBackgroundsShown,
+  useSiteBackground,
+} from "@/lib/shaders/background";
 import styles from "./MegaNav.module.css";
 
 /**
@@ -70,6 +76,7 @@ export function useAppearanceSection({ background: withBackground = true }: { ba
   const [setting, setSetting] = useThemeSetting();
   const mode = themeSegments.find((segment) => segment.value === setting) ?? themeSegments[0];
   const background = backgroundEntry(useSiteBackground()) ?? SITE_BACKGROUNDS[0];
+  const backgroundsShown = useBackgroundsShown();
 
   const swatch = (color: string, radius?: string) => (
     <span className={styles.drawerSwatch} style={{ backgroundColor: color, borderRadius: radius }} />
@@ -99,8 +106,25 @@ export function useAppearanceSection({ background: withBackground = true }: { ba
     id: "background",
     label: "Background",
     icon: background.icon,
-    value: background.label,
-    items: [
+    /* Light mode paints no background (lib/shaders/background), so the row
+       stays in its seat but offers only the way back to them: dark mode. */
+    value: backgroundsShown ? background.label : "Dark mode only",
+    items: !backgroundsShown
+      ? [
+          {
+            type: "section",
+            items: [
+              {
+                id: "dark",
+                label: "Switch to dark mode",
+                description: "Backgrounds show in dark mode",
+                icon: "dark_mode",
+                onClick: () => setSetting("dark"),
+              },
+            ],
+          },
+        ]
+      : [
       {
         type: "section",
         items: SITE_BACKGROUNDS.map((entry) => ({

@@ -1645,6 +1645,9 @@ export default function PlaygroundPage() {
     <button
       type="button"
       className={`${styles.shaderBanner} ${styles.shaderBannerButton}`}
+      /* Pinned dark, whatever the playground's mode: the scenes are
+         designed for dark mode, and the name over it reads in dark's ink. */
+      data-theme="dark"
       aria-label={`Edit the shader: ${shaderTemplate?.label ?? "Field"}`}
       onClick={() => {
         setShaderDetail(true);
@@ -1886,7 +1889,12 @@ export default function PlaygroundPage() {
           banner, the chat card when its Shader switch is on). It sits here
           rather than in the stage, whose entrance transform would pin a
           fixed layer to the stage instead of the viewport. */}
-      {view === "shaders" && <div className={styles.shaderStage}>{stagedShader()}</div>}
+      {/* The Shaders view's stage is pinned dark too, as the banner is. */}
+      {view === "shaders" && (
+        <div className={styles.shaderStage} data-theme="dark">
+          {stagedShader()}
+        </div>
+      )}
       {/* The stage has no visible title; this names the page for screen
           readers and search, one h1 like every other page. */}
       <h1 className={styles.visuallyHidden}>Playground</h1>

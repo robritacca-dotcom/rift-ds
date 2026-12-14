@@ -386,7 +386,7 @@
     display: none;
   }
 
-  .sceneRow {
+  .sceneReveal {
     display: none;
   }
 
@@ -420,6 +420,47 @@
    colour, a step down so the theme row still leads. */
 .sceneRow {
   margin-top: 0;
+}
+
+/* The scene row's fold. Backgrounds are dark-mode only (lib/shaders/
+   background), so in light mode the row folds away: its grid track
+   closes and it fades. It is keyed on `data-theme` itself rather than on
+   React state, so a light-mode landing has it folded from the first
+   paint and never animates it. The theme row's gap moves inside the fold
+   (the negative margin takes it back, the row's padding restores it), so
+   the folded row leaves no gap behind. Out, it fades first and then
+   closes; in, it opens first and then fades up, so the row is never seen
+   spilling out of a part-open track. The overflow is clipped only while
+   folded: open, the dots' tooltip cards rise above the row. The fold is
+   its own element around the row, so the row's padding folds with it. */
+.sceneReveal {
+  display: grid;
+  grid-template-rows: 1fr;
+  width: 100%;
+  margin-top: calc(-1 * var(--gap-300));
+  transition:
+    grid-template-rows var(--motion-duration-slow) var(--motion-ease-standard),
+    opacity var(--motion-duration-base) var(--motion-ease-standard) var(--motion-duration-slow);
+}
+
+.sceneFold {
+  min-height: 0;
+}
+
+.sceneFold > .sceneRow {
+  padding-top: var(--gap-300);
+}
+
+:root[data-theme="light"] .sceneReveal {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    opacity var(--motion-duration-fast) var(--motion-ease-standard),
+    grid-template-rows var(--motion-duration-slow) var(--motion-ease-standard) var(--motion-duration-fast);
+}
+
+:root[data-theme="light"] .sceneFold {
+  overflow: hidden;
 }
 
 .sceneSwatch {

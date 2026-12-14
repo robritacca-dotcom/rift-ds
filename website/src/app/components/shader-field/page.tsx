@@ -15,6 +15,9 @@ import styles from "./page.module.css";
 import ComponentInstallStrip from "@/components/ComponentInstallStrip/ComponentInstallStrip";
 
 
+/* Every stage is pinned to dark, whatever the page's mode: the field is
+   designed for dark mode, and it reads its colours at its canvas, so the
+   stage's data-theme is the mode it paints in. */
 function Stage({
   caption,
   children,
@@ -23,7 +26,7 @@ function Stage({
   children: React.ReactNode;
 }) {
   return (
-    <div className={styles.stage}>
+    <div className={styles.stage} data-theme="dark">
       {children}
       {caption && <span className={styles.stageCaption}>{caption}</span>}
     </div>
@@ -66,8 +69,15 @@ export default function ShaderFieldPage() {
           of colour. Each source reads a semantic colour token at runtime,
           so the whole thing re-themes with the page and with any scoped
           custom-property override. It is one of this site&apos;s
-          backgrounds: pick Field from the header&apos;s background menu,
-          and what you are looking at behind this page is this component.
+          backgrounds: in dark mode, pick Field from the header&apos;s
+          background menu, and what you are looking at behind this page is
+          this component.
+        </p>
+        <p className={styles.introBody}>
+          The field is designed for dark mode. It works in light mode, but
+          dark mode is recommended. Set <code>data-theme=&quot;dark&quot;</code>{" "}
+          on its container to show it dark on a page of either mode, as
+          every stage on this page does.
         </p>
         <p className={styles.introBody}>
           It is scenery, not interface. Nothing it does is a signal, so its

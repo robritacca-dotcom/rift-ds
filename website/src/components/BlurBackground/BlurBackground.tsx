@@ -14,7 +14,7 @@ import {
 } from "@/data/shader-background";
 import type { ShaderSceneStatus } from "rift-ds/components/ShaderScene/ShaderScene";
 import { useStagedFieldParams, useStagedSceneId, useStagedValues } from "@/lib/shaders/staged";
-import { backgroundEntry, useSiteBackground } from "@/lib/shaders/background";
+import { backgroundEntry, useBackgroundsShown, useSiteBackground } from "@/lib/shaders/background";
 import { useShaderSceneModule } from "@/lib/shaders/lazy-scene";
 
 /* Dev-only tuning panel, and the ternary is load-bearing: the bundler
@@ -91,7 +91,7 @@ export function HiddenBackground() {
  * default, 540px tall with its last 450px the fade to the page colour), the
  * home page's extended band (ExtendedBackground), full-bleed
  * (FullBleedBackground) and hidden (HiddenBackground). Every height, the
- * fade and the light-mode opacity live in the `.blur-container` rules in
+ * fade and the light-mode rule that hides the band live in the `.blur-container` rules in
  * website/src/app/globals.css, which own the values and their reasons;
  * the numbers here are a description, not a second home.
  *
@@ -101,7 +101,7 @@ export function HiddenBackground() {
  * tuning for each band (`home` for the tall bands under a hero, `page`
  * for the standard band under a title; background-storage.ts owns each
  * row's reasons). The row marked `off` paints nothing: the component
- * returns no band at all.
+ * returns no band at all, and neither does light mode, whatever the pick.
  *
  * Every tuneable value comes from website/src/data/shader-background.json.
  * Append `?tune=1` to any page in `npm run dev --workspace website` to adjust them live.
@@ -171,6 +171,9 @@ export default function BlurBackground() {
      library scene, on every page, for as long as they keep it. Never inside
      a frame. */
   const pick = backgroundEntry(useSiteBackground());
+  /* Light mode paints no background at all (lib/shaders/background), as if
+     the off row were picked, while the pick itself is kept for dark mode. */
+  const shown = useBackgroundsShown();
   const pickedScene = embedded ? undefined : pick?.scene;
   const wantsScene = pickedScene !== undefined;
   /* ShaderScene loads only once one of those asks for it (lib/shaders/
@@ -222,8 +225,10 @@ export default function BlurBackground() {
               : "pending";
 
   /* The off row: nothing is painted and no context is held. Never inside a
-     frame, which keeps its still band as it does for every other pick. */
-  if (pick?.off && !embedded) return null;
+     frame, which keeps its still band as it does for every other pick.
+     Light mode paints nothing anywhere, a framed page (the playground's
+     Templates view) included: the shaders are designed for dark mode. */
+  if (!shown || (pick?.off && !embedded)) return null;
 
   return (
     <>

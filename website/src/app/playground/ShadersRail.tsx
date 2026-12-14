@@ -36,7 +36,9 @@ import layout from "./page.module.css";
    The cards' pictures are each scene painted once on a throwaway context
    that is then released (bakeThumbnails), so the rail costs no live GPU
    context of its own, and they are painted again when the theme changes
-   the colours they are made of.
+   the colours they are made of. They are baked at a hidden probe pinned to
+   dark, so the cards show each scene's night whatever the playground's
+   mode: the scenes are designed for dark mode.
 
    The sliders are uncontrolled: they write through `edits` into the page's
    values ref, which the ground reads every frame, so a drag renders
@@ -266,7 +268,13 @@ export default function ShadersRail({
     </div>
   );
 
-  const body = <div ref={hostRef}>{open ? settings : picker}</div>;
+  const body = (
+    <div>
+      {/* The bake's host: hidden, and pinned dark (see above). */}
+      <div ref={hostRef} data-theme="dark" hidden />
+      {open ? settings : picker}
+    </div>
+  );
 
   const footer = (
     <div className={layout.railFooter}>

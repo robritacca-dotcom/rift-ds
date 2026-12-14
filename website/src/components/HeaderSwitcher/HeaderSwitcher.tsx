@@ -51,6 +51,11 @@ export interface HeaderSwitcherProps {
   onIntent?: () => void;
   /** Additional classes on the tooltip wrapper, such as the header's bar-only or desktop-only seat. */
   className?: string;
+  /**
+   * Holds the control unavailable: the trigger stays in its seat, focusable
+   * and wearing its tooltip (so `label` can say why), but opens no menu.
+   */
+  disabled?: boolean;
 }
 
 /**
@@ -69,7 +74,22 @@ export default function HeaderSwitcher({
   align = "end",
   onIntent,
   className,
+  disabled = false,
 }: HeaderSwitcherProps) {
+  /* Unavailable, the trigger is drawn without its menu and marked with
+     aria-disabled rather than disabled, so it keeps its tab stop and its
+     tooltip can still say why. */
+  if (disabled) {
+    return (
+      <Trigger
+        className={className}
+        icon={icon}
+        tip={label}
+        compact={size === "compact"}
+        aria-disabled="true"
+      />
+    );
+  }
   return (
     <DropdownMenu
       className={className}

@@ -28,7 +28,9 @@
  *     the scene over once a conversation starts, since a transcript cannot
  *     be read over a moving field. The slot follows the playground's pick
  *     when it stages this screen (StagedShader), Horizon everywhere else,
- *     and the page's own ambient background stays hidden beneath it.
+ *     and the page's own ambient background stays hidden beneath it. In
+ *     light mode the slot paints nothing, as the site's background does
+ *     (lib/shaders/background): the shaders are designed for dark mode.
  *   - The history rail is the widget's built-in threads rail over the
  *     provider's thread lifecycle, so it is an inline rail on a wide window
  *     and a sheet behind the header's menu on a narrow one, with no
@@ -74,6 +76,7 @@ import {
 import { SiteChatProvider } from "@/components/SiteChat/SiteChatProvider";
 import { ShaderScene } from "rift-ds/components/ShaderScene/ShaderScene";
 import StagedShader from "@/components/StagedShader/StagedShader";
+import { useBackgroundsShown } from "@/lib/shaders/background";
 import shaded from "@/components/StagedShader/ShadedChat.module.css";
 import { useStagedProductName } from "../useStagedProductName";
 import styles from "./ChatHome.module.css";
@@ -119,6 +122,8 @@ function ChatHomeShell() {
   const layout = useTemplateLayout("chat");
   const backdrop = useChatBackdrop();
   const appearance = useAppearanceRailSection({ scope: "chat", menus: true });
+  /* Dark mode only: light mode paints no scene under the chat. */
+  const sceneShown = useBackgroundsShown();
 
   /* The chat's state machine reads `open` for everything a visible chat
      does (composer focus, the welcome's reveal). Here the chat is the page,
@@ -138,7 +143,9 @@ function ChatHomeShell() {
       >
         <div className={shaded.shader} aria-hidden="true">
           <div className={shaded.plate}>
-            <StagedShader className={shaded.fill} field={() => <ShaderScene scene="horizon" />} />
+            {sceneShown && (
+              <StagedShader className={shaded.fill} field={() => <ShaderScene scene="horizon" />} />
+            )}
           </div>
           <div className={shaded.frost} />
         </div>

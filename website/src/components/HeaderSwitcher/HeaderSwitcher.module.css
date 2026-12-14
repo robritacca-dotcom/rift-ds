@@ -30,10 +30,16 @@
   height: var(--control-height-compact);
 }
 
-.trigger:hover,
+.trigger:not([aria-disabled="true"]):hover,
 .trigger[aria-expanded="true"] {
   background-color: var(--color-bg-container-secondary);
   color: var(--color-text-primary);
+}
+
+/* Unavailable (HeaderSwitcher's `disabled`): the system's disabled look. */
+.trigger[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .trigger:focus-visible {

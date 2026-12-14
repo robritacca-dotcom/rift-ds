@@ -17,8 +17,16 @@
  * and keeps it across every page. Nothing stored means the served default
  * (the registry's `default`); the field's id, once picked, is the field,
  * which an absent attribute means.
+ *
+ * Backgrounds are a dark-mode feature: in light mode no background paints
+ * (useBackgroundsShown), the home hero's scene row folds away and the
+ * header's switcher is disabled, and the pick itself is kept, so the
+ * background a visitor chose comes back with dark mode. globals.css and the
+ * hero's sheet hide both from first paint, from `data-theme` alone, so a
+ * light-mode landing never shows them.
  */
 import { useSyncExternalStore } from "react";
+import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
 import {
   BACKGROUND_ATTR,
   BACKGROUND_STORAGE_KEY,
@@ -76,4 +84,11 @@ export function setSiteBackground(next: string) {
   } catch {
     /* private mode: the pick still applies for this page's lifetime */
   }
+}
+
+/** Whether backgrounds show at all: only in dark mode. The server renders
+    dark, so the first snapshot agrees with the markup; the CSS keyed on
+    `data-theme` covers a light landing before hydration. */
+export function useBackgroundsShown(): boolean {
+  return useSiteTheme() === "dark";
 }

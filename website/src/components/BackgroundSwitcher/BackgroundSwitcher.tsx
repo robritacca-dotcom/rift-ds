@@ -8,6 +8,7 @@ import {
   SITE_BACKGROUNDS,
   backgroundEntry,
   setSiteBackground,
+  useBackgroundsShown,
   useSiteBackground,
 } from "@/lib/shaders/background";
 
@@ -31,7 +32,8 @@ const preloadScenes = () => {
  * every instance (the bar's and the drawer's) stays in sync by subscribing
  * to the attribute itself. The menu ends with
  * a row that opens the playground's Shaders view, where a visitor tunes a
- * scene of their own.
+ * scene of their own. In light mode, where no background paints, the
+ * trigger is disabled and its tooltip says backgrounds are dark-mode only.
  */
 export default function BackgroundSwitcher({
   className,
@@ -47,6 +49,7 @@ export default function BackgroundSwitcher({
   const active = useSiteBackground();
   const router = useRouter();
   const current = backgroundEntry(active) ?? SITE_BACKGROUNDS[0];
+  const shown = useBackgroundsShown();
 
   const items: DropdownMenuEntry[] = [
     ...SITE_BACKGROUNDS.map((entry) => ({
@@ -72,8 +75,9 @@ export default function BackgroundSwitcher({
       align={align}
       items={items}
       icon={current.icon}
-      label={`Background: ${current.label}`}
-      onIntent={preloadScenes}
+      label={shown ? `Background: ${current.label}` : "Backgrounds show in dark mode"}
+      onIntent={shown ? preloadScenes : undefined}
+      disabled={!shown}
     />
   );
 }

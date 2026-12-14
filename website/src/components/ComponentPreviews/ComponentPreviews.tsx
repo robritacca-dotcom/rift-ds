@@ -2292,14 +2292,16 @@ const previews: Record<string, () => ReactNode> = {
   ),
   "shader-field": () => (
     <>
-      <div style={{ position: "relative", width: "180px", height: "84px", overflow: "hidden", borderRadius: "8px", border: "1px solid var(--color-bg-container-border)", background: "var(--color-bg-page-primary)" }}>
+      {/* Pinned dark, as the field's own page pins its stages: it is designed for dark mode. */}
+      <div data-theme="dark" style={{ position: "relative", width: "180px", height: "84px", overflow: "hidden", borderRadius: "8px", border: "1px solid var(--color-bg-container-border)", background: "var(--color-bg-page-primary)" }}>
         <ShaderField params={{ intensity: 0.85, scale: 1.6, streak: 0.3 }} />
       </div>
     </>
   ),
   "shader-scene": () => (
     <>
-      <div style={{ position: "relative", width: "180px", height: "84px", overflow: "hidden", borderRadius: "8px", border: "1px solid var(--color-bg-container-border)", background: "var(--color-bg-page-primary)" }}>
+      {/* Pinned dark, as the scene's own page pins its stages: a scene is made for the night. */}
+      <div data-theme="dark" style={{ position: "relative", width: "180px", height: "84px", overflow: "hidden", borderRadius: "8px", border: "1px solid var(--color-bg-container-border)", background: "var(--color-bg-page-primary)" }}>
         <ShaderScene scene="horizon" />
       </div>
     </>

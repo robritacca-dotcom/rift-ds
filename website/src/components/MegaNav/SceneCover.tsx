@@ -9,8 +9,9 @@ import { ShaderScene } from "rift-ds/components/ShaderScene/ShaderScene";
  * already runs one WebGL background, so the scene is enabled only while
  * its panel is open: a closed panel holds no canvas and no GL context, and
  * closing it tears the context down. ShaderScene holds a still frame for
- * reduced motion on its own. Decorative; the card's copy carries the
- * meaning.
+ * reduced motion on its own. Pinned to dark whatever the page's mode, as
+ * the scene's own page pins its stages: the scenes are designed for dark
+ * mode. Decorative; the card's copy carries the meaning.
  */
 export function SceneCover() {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -27,7 +28,7 @@ export function SceneCover() {
   }, []);
 
   return (
-    <div ref={hostRef} aria-hidden="true">
+    <div ref={hostRef} data-theme="dark" aria-hidden="true">
       <ShaderScene scene="horizon" enabled={open} />
     </div>
   );

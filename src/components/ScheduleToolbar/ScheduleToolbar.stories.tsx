@@ -106,6 +106,8 @@ export const FoldsInANarrowBox: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    // The bar measures its controls, and an icon drawn before the icon font arrives is its name in text, far wider: wait for the fonts, as a loaded runner fetches them late.
+    await document.fonts.ready;
     // The bar steps down a fold a frame at a time, and a loaded test runner draws few frames a second, so both waits get the suite's usual room.
     await waitFor(() => expect(canvas.getByTestId('fold')).toHaveTextContent('folded'), { timeout: 4000 });
     // The folded layout lands a frame after the fold is reported, so its width is waited for too.
@@ -166,6 +168,8 @@ export const RefoldsAsTheBoxResizes: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    // The bar measures its controls, and an icon drawn before the icon font arrives is its name in text, far wider: wait for the fonts, as a loaded runner fetches them late.
+    await document.fonts.ready;
     const bar = canvas.getByTestId('bar');
     const fits = () => expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth + 1);
     await waitFor(fits);

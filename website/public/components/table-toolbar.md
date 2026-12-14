@@ -103,7 +103,7 @@ interface DataTableSort {
 
 ### DataTableView
 
-The props of DataTable: `get_component("DataTable")`.
+Declared by DataTable: `get_component("DataTable")`.
 
 ### Filter
 

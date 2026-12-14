@@ -53,9 +53,11 @@ export interface ChatThreadsProps {
   /** Rendered in the rail's footer while it is collapsed, in `footerSlot`'s place: the same controls at their smallest, stacked on the rail's axis, crossfading with the full form. */
   collapsedFooterSlot?: ReactNode;
   /**
-   * The host's own sections after the history, in AppSidebar's shape: a
-   * section of setting rows (Appearance) whose choices open in the side
-   * panel beside the rail and drill in on the drawer, as the app rail's do.
+   * The host's own sections after the history, in AppSidebar's shape, as the
+   * app rail takes them: a section of setting rows (Appearance) seated at the
+   * rail's foot with `placement: 'end'`, whose rows open their choices as a
+   * dropdown from the row with an item's `subNav: 'menu'` (or in the side
+   * panel beside the rail without it) and drill in on the drawer.
    */
   sections?: AppSidebarSection[];
   /** Rows above the sections in the drawer, in DrillMenu's shape, such as a workspace switcher that drills into its choices. */

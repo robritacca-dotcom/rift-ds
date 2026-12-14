@@ -59,10 +59,13 @@ function readContainedWidth() {
  * The templates' Appearance section: Theme, Mode and Layout as rows that
  * each show their current value and open their choices (Layout's in three
  * groups, the shell mode, the density and the content width), where
- * the chosen one carries the mark and a pick applies at once. The template
- * rail opens them in its side panel and its phone drawer drills into
- * them; the chat home's history rail, an AppSidebar too, takes the same
- * section. Every row stays on a phone, though there every mode gives way
+ * the chosen one carries the mark and a pick applies at once. The section
+ * sits at the rail's foot (`placement: 'end'`). With `menus`, as the
+ * template rail and the chat home's history rail (an AppSidebar too) both
+ * pass it, every row opens its choices as a dropdown from the row and
+ * Layout breaks into one row per group (`menu-rows.ts`); without it the
+ * choices open in the rail's side panel. The phone drawer drills in either
+ * way. Every row stays on a phone, though there every mode gives way
  * to the plain page: no control goes missing at any width, so a choice made
  * there holds when the window widens.
  *

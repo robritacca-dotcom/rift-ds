@@ -191,7 +191,12 @@ export function buildComponentMarkdown(entry, origin) {
     for (const [name, type] of types) {
       lines.push(`### ${name}`, '');
       if (type.kind === 'component-props') {
-        lines.push(`The props of ${type.component}: \`${type.see}\`.`, '');
+        lines.push(
+          name === `${type.component}Props`
+            ? `The props of ${type.component}: \`${type.see}\`.`
+            : `Declared by ${type.component}: \`${type.see}\`.`,
+          '',
+        );
         continue;
       }
       if (type.description) lines.push(type.description, '');

@@ -82,7 +82,7 @@ interface ThreadPanelGroup {
 
 ### ThreadPanelThread
 
-The props of ThreadPanel: `get_component("ThreadPanel")`.
+Declared by ThreadPanel: `get_component("ThreadPanel")`.
 
 ### ThreadPanelThreadAction
 

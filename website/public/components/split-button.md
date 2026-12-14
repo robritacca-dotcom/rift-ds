@@ -66,14 +66,14 @@ type DropdownMenuEntry =
 
 ### DropdownMenuGroup
 
-The props of DropdownMenu: `get_component("DropdownMenu")`.
+Declared by DropdownMenu: `get_component("DropdownMenu")`.
 
 ### DropdownMenuItem
 
-The props of DropdownMenu: `get_component("DropdownMenu")`.
+Declared by DropdownMenu: `get_component("DropdownMenu")`.
 
 ### DropdownMenuSeparator
 
-The props of DropdownMenu: `get_component("DropdownMenu")`.
+Declared by DropdownMenu: `get_component("DropdownMenu")`.
 
 Types from other packages: `HTMLButtonElement` (typescript), `MouseEventHandler` (react), `ReactNode` (react).

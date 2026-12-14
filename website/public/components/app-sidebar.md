@@ -322,19 +322,19 @@ type DrillMenuEntry = DrillMenuItem | DrillMenuSection;
 
 ### DrillMenuItem
 
-The props of DrillMenu: `get_component("DrillMenu")`.
+Declared by DrillMenu: `get_component("DrillMenu")`.
 
 ### DrillMenuSection
 
-The props of DrillMenu: `get_component("DrillMenu")`.
+Declared by DrillMenu: `get_component("DrillMenu")`.
 
 ### EntitySwitcherAction
 
-The props of EntitySwitcher: `get_component("EntitySwitcher")`.
+Declared by EntitySwitcher: `get_component("EntitySwitcher")`.
 
 ### IconAccent
 
-The props of Icon: `get_component("Icon")`.
+Declared by Icon: `get_component("Icon")`.
 
 ### LinkComponent
 

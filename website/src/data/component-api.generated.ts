@@ -27799,7 +27799,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "sections",
             "type": "AppSidebarSection[]",
             "required": false,
-            "description": "The host's own sections after the history, in AppSidebar's shape: a\nsection of setting rows (Appearance) whose choices open in the side\npanel beside the rail and drill in on the drawer, as the app rail's do.",
+            "description": "The host's own sections after the history, in AppSidebar's shape, as the\napp rail takes them: a section of setting rows (Appearance) seated at the\nrail's foot with `placement: 'end'`, whose rows open their choices as a\ndropdown from the row with an item's `subNav: 'menu'` (or in the side\npanel beside the rail without it) and drill in on the drawer.",
             "typeRefs": [
               "AppSidebarSection"
             ]

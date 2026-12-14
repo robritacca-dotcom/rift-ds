@@ -40,16 +40,19 @@ import { ChatStage, type ChatStageSetup } from "./ChatStage";
 import styles from "./page.module.css";
 
 /* A section of the host's own in the history rail, in App sidebar's shape:
-   a setting whose choices open in the side panel beside the rail and drill
-   in on a phone. Fictional settings for a fictional assistant. */
+   seated at the rail's foot, a setting whose choices open as a dropdown from
+   its row and drill in on a phone. Fictional settings for a fictional
+   assistant. */
 const WORKSPACE_SECTION: AppSidebarSection = {
   category: "Workspace",
+  placement: "end",
   items: [
     {
       key: "workspace-model",
       icon: "neurology",
       label: "Default model",
       value: "Sonnet 5",
+      subNav: "menu",
       children: [
         { key: "model-sonnet", label: "Sonnet 5", description: "Fast and capable", selected: true, onClick: () => {} },
         { key: "model-opus", label: "Opus 5", description: "The most thorough", selected: false, onClick: () => {} },
@@ -533,8 +536,11 @@ export default function AiChatPage() {
           chat is kept and a new chat is named after its first reply; a chat can be pinned,
           renamed or deleted from its row. <code>threadsProps</code> sets the rail&apos;s brand,
           profile, footer and whether it starts expanded, and its <code>sections</code> take
-          your own rows in App sidebar&apos;s shape, whose choices open in the side panel beside
-          the rail, as Settings does here. The provider&apos;s <code>threads</code> option seeds the
+          your own rows in App sidebar&apos;s shape: <code>placement: &quot;end&quot;</code> seats a
+          section of settings at the rail&apos;s foot, and a row&apos;s <code>subNav: &quot;menu&quot;</code>{" "}
+          opens its choices as a dropdown from the row, as Default model does here. A profile with{" "}
+          <code>actions</code> is App sidebar&apos;s account card, its menu holding the account&apos;s
+          commands. The provider&apos;s <code>threads</code> option seeds the
           history, switches the detail lines and pins, and takes the rename, delete and pin
           callbacks. <code>tabs</code> is a separate switch: a tab per open chat, in sync with the
           rail, closing back to the welcome screen when the last one goes. On a phone the rail
@@ -550,7 +556,14 @@ export default function AiChatPage() {
             threadsProps: {
               defaultExpanded: !phone,
               logoText: "Acme Assistant",
-              profile: { name: "Jordan Reyes", meta: "jordan@acme.example" },
+              profile: {
+                name: "Jordan Reyes",
+                meta: "jordan@acme.example",
+                actions: [
+                  { id: "settings", label: "Account settings", icon: "manage_accounts", onSelect: () => {} },
+                  { id: "sign-out", label: "Log out", icon: "logout", destructive: true, onSelect: () => {} },
+                ],
+              },
               collapsibleSections: true,
               sections: [WORKSPACE_SECTION],
             },

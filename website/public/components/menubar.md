@@ -47,7 +47,7 @@ Follows the WAI-ARIA menu bar pattern (https://www.w3.org/WAI/ARIA/apg/patterns/
 
 ### DropdownMenuEntry
 
-The props of DropdownMenu: `get_component("DropdownMenu")`.
+Declared by DropdownMenu: `get_component("DropdownMenu")`.
 
 ### MenubarMenu
 

@@ -86,7 +86,7 @@ type AppShellSize = 'default' | 'compact';
 
 ### AppSidebarItem
 
-The props of AppSidebar: `get_component("AppSidebar")`.
+Declared by AppSidebar: `get_component("AppSidebar")`.
 
 ### AppSidebarLayout
 
@@ -153,15 +153,15 @@ interface AppSidebarSection {
 
 ### AppSidebarSectionAction
 
-The props of AppSidebar: `get_component("AppSidebar")`.
+Declared by AppSidebar: `get_component("AppSidebar")`.
 
 ### AppSidebarSectionContext
 
-The props of AppSidebar: `get_component("AppSidebar")`.
+Declared by AppSidebar: `get_component("AppSidebar")`.
 
 ### EntitySwitcherAction
 
-The props of EntitySwitcher: `get_component("EntitySwitcher")`.
+Declared by EntitySwitcher: `get_component("EntitySwitcher")`.
 
 ### LinkComponent
 

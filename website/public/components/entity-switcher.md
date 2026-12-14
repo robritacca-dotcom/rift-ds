@@ -68,7 +68,7 @@ type AppShellSize = 'default' | 'compact';
 
 ### AvatarFill
 
-The props of Avatar: `get_component("Avatar")`.
+Declared by Avatar: `get_component("Avatar")`.
 
 ### EntitySwitcherAction
 

@@ -175,7 +175,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.52.0. The same dat
 | footerAction | `ReactNode` | no |  | Rendered below the profile row, such as a full-width Button back to an index. It fades out while the rail is collapsed. |
 | footerButton | `AppSidebarFooterButton` | no |  | A button at the rail's foot, below the profile: full width when expanded, icon-only with a tooltip when collapsed (AppSidebar's `footerButton`). |
 | collapsedFooterSlot | `ReactNode` | no |  | Rendered in the rail's footer while it is collapsed, in `footerSlot`'s place: the same controls at their smallest, stacked on the rail's axis, crossfading with the full form. |
-| sections | `AppSidebarSection[]` | no |  | The host's own sections after the history, in AppSidebar's shape: a section of setting rows (Appearance) whose choices open in the side panel beside the rail and drill in on the drawer, as the app rail's do. |
+| sections | `AppSidebarSection[]` | no |  | The host's own sections after the history, in AppSidebar's shape, as the app rail takes them: a section of setting rows (Appearance) seated at the rail's foot with `placement: 'end'`, whose rows open their choices as a dropdown from the row with an item's `subNav: 'menu'` (or in the side panel beside the rail without it) and drill in on the drawer. |
 | drawerTopEntries | `DrillMenuEntry[]` | no |  | Rows above the sections in the drawer, in DrillMenu's shape, such as a workspace switcher that drills into its choices. |
 | drawerBottomEntries | `DrillMenuEntry[]` | no |  | Rows after the sections in the drawer, in DrillMenu's shape. |
 | collapsible | `boolean` | no | `true` | Whether the rail can collapse to its icon strip. |
@@ -334,7 +334,7 @@ interface AppSidebarFooterButton {
 
 ### AppSidebarItem
 
-The props of AppSidebar: `get_component("AppSidebar")`.
+Declared by AppSidebar: `get_component("AppSidebar")`.
 
 ### AppSidebarProps
 
@@ -376,11 +376,11 @@ interface AppSidebarSection {
 
 ### AppSidebarSectionAction
 
-The props of AppSidebar: `get_component("AppSidebar")`.
+Declared by AppSidebar: `get_component("AppSidebar")`.
 
 ### AppSidebarSectionContext
 
-The props of AppSidebar: `get_component("AppSidebar")`.
+Declared by AppSidebar: `get_component("AppSidebar")`.
 
 ### ArtifactPanelProps
 
@@ -844,15 +844,15 @@ type DrillMenuEntry = DrillMenuItem | DrillMenuSection;
 
 ### DrillMenuItem
 
-The props of DrillMenu: `get_component("DrillMenu")`.
+Declared by DrillMenu: `get_component("DrillMenu")`.
 
 ### DrillMenuSection
 
-The props of DrillMenu: `get_component("DrillMenu")`.
+Declared by DrillMenu: `get_component("DrillMenu")`.
 
 ### EntitySwitcherAction
 
-The props of EntitySwitcher: `get_component("EntitySwitcher")`.
+Declared by EntitySwitcher: `get_component("EntitySwitcher")`.
 
 ### FeedbackSink
 
@@ -908,7 +908,7 @@ interface GreetingCopy {
 
 ### MentionItem
 
-The props of Mention: `get_component("Mention")`.
+Declared by Mention: `get_component("Mention")`.
 
 ### MentionSource
 
@@ -985,7 +985,7 @@ interface QuestionCardLabels {
 
 ### QuestionCardQuestion
 
-The props of QuestionCard: `get_component("QuestionCard")`.
+Declared by QuestionCard: `get_component("QuestionCard")`.
 
 ### QuestionSummaryItem
 
@@ -1050,15 +1050,15 @@ interface Starter {
 
 ### ThreadPanelGroup
 
-The props of ThreadPanel: `get_component("ThreadPanel")`.
+Declared by ThreadPanel: `get_component("ThreadPanel")`.
 
 ### ThreadPanelProfile
 
-The props of ThreadPanel: `get_component("ThreadPanel")`.
+Declared by ThreadPanel: `get_component("ThreadPanel")`.
 
 ### ThreadPanelProject
 
-The props of ThreadPanel: `get_component("ThreadPanel")`.
+Declared by ThreadPanel: `get_component("ThreadPanel")`.
 
 ### ThreadPanelProps
 

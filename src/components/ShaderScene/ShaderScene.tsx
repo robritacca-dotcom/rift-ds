@@ -6,7 +6,7 @@ import { createFramePacer } from '../../behaviors/framePacer';
 import { PASSES } from './passes';
 import { warnOnce } from '../../behaviors/devWarning';
 import { sceneProblems } from './assemble';
-import { coloursFor, createRendererWhenLinked, glyphFontFor, type Renderer } from './renderer';
+import { coloursFor, createRendererWhenLinked, glyphFontFor, modeAt, type Renderer } from './renderer';
 import { SCENES } from './scenes';
 import { defaultsFor, type ShaderSceneSource, type Values } from './types';
 import './ShaderScene.css';
@@ -125,6 +125,10 @@ const DEFAULT_SPEED = 1.6;
  * light-mode handling and budget the library's scenes do. A scene that
  * fails to compile reports `unavailable` and hands its log to `onError`.
  *
+ * The scenes are designed for dark mode. They work in light mode, but dark
+ * mode is recommended: set `data-theme="dark"` on a scene's container to
+ * show its night on a page of either mode.
+ *
  * Every scene but the ocean and the sky is a night scene: it adds light over a dark
  * ground. On a light page each computes its light against a dark ground of
  * its own and lays it onto the page as colour, its brightest marks as a
@@ -132,7 +136,9 @@ const DEFAULT_SPEED = 1.6;
  * rather than a dark block, and a crest or a beam stays visible on white. The ocean paints both: a turquoise shallow
  * over a light page ground, deep moonlit water over a dark one. The sky does
  * too: a golden hour over a light ground, the last of a sunset under a night sky
- * over a dark one. Nothing here
+ * over a dark one. Which of the two a scene paints follows the nearest
+ * `data-theme` above it, not only the page's, so a scene inside a region
+ * pinned to dark shows its night on a light page. Nothing here
  * sets `data-theme`, which would hide a preset's colours.
  *
  * It is scenery, not interface. It fills its positioned ancestor and is inert
@@ -355,7 +361,7 @@ export function ShaderScene({
       const colourSignature = () => {
         const styles = getComputedStyle(host);
         return [
-          document.documentElement.getAttribute('data-theme'),
+          modeAt(host),
           ...colourTokens.map((token) => styles.getPropertyValue(token).trim()),
         ].join('|');
       };

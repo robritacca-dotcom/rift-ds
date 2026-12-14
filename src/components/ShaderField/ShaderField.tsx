@@ -73,6 +73,10 @@ export interface ShaderFieldProps
  * re-themes with `data-theme`, and with any scoped custom-property override,
  * without the caller wiring anything up.
  *
+ * It is designed for dark mode. It works in light mode, but dark mode is
+ * recommended: set `data-theme="dark"` on its container to show it dark on
+ * a page of either mode.
+ *
  * It is scenery, not interface: nothing about it is a signal, so its motion
  * cannot be mistaken for feedback. Two consequences follow, and both are
  * handled here rather than left to the caller.

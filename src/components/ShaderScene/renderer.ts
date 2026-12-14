@@ -57,9 +57,20 @@ export function readColours(host: HTMLElement, tokens: string[]): Colours {
  * (u_lightMode), so its masks still fade to the page and the theme stays
  * light.
  */
+/**
+ * The colour mode at `host`: the nearest `data-theme` above it, so a scene
+ * inside a region pinned to dark (an AppLayout, a stage that always shows
+ * the night) paints as it does on a dark page, the way its colours already
+ * follow the cascade at the host. With no attribute above it, the page is
+ * light.
+ */
+export function modeAt(host: HTMLElement): string | null {
+  return host.closest("[data-theme]")?.getAttribute("data-theme") ?? null;
+}
+
 export function coloursFor(host: HTMLElement, scene: ShaderSceneSource): Colours {
   const colours = readColours(host, scene.colours);
-  const pageIsDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const pageIsDark = modeAt(host) === "dark";
   if (scene.mode === "dark" && !pageIsDark) {
     colours.ground = NIGHT_GROUND;
     colours.lightMode = true;

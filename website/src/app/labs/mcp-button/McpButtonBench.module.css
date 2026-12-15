@@ -156,6 +156,13 @@
   block-size: var(--icon-size);
 }
 
+/* The dot is a true circle whatever the theme's pill, as a round mark is
+   (design.md's --ds-mark-radius rule); StatusDot does not read that hook yet. */
+.dotSeat :global(.ds-status-dot__indicator),
+.dotSeat :global(.ds-status-dot__indicator)::after {
+  border-radius: 50%; /* ds-allow(spacing): a circle is geometry, not a step on the radius scale */
+}
+
 .logo img {
   display: block;
   inline-size: 100%;

@@ -47,7 +47,7 @@ export const Destructive: Story = {
   args: { title: 'Delete drafts: 4 drafts', detail: undefined, icon: 'delete', tone: 'destructive' },
 };
 
-/** Confirmed: the record of what happened, announced as a status, with Undo while it can be reversed. */
+/** Confirmed: the record of what happened, announced as a status, in the proposal's shape: the icon holds its place, and the foot carries the read-out with Undo beside it while it can be reversed. */
 export const Confirmed: Story = {
   args: { status: 'confirmed' },
   play: async ({ canvasElement }) => {
@@ -67,7 +67,7 @@ export const WithFacts: Story = {
   },
 };
 
-/** Confirmed with `facts`: the record keeps them under the receipt, so the card the reader confirmed becomes the readout of what it did. */
+/** Confirmed with `facts`: the record keeps them under the receipt, over the foot, so the card the reader confirmed becomes the readout of what it did. */
 export const ConfirmedWithFacts: Story = {
   args: {
     ...WithFacts.args,

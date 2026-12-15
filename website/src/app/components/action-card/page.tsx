@@ -57,10 +57,12 @@ export default function ActionCardPage() {
       <section className={styles.section}>
         <SectionTitle title="Propose, confirm, undo" />
         <p className={styles.demoText}>
-          Confirm and the card turns into one row that says what was
-          done, announced to a screen reader as a status, unless it lists
-          its facts, which it keeps under the receipt. Dismiss and it
-          says nothing changed. The host owns the status: onConfirm makes
+          Confirm and the card keeps its shape: it says what was done,
+          announced to a screen reader as a status, keeps any facts under
+          it, and its foot reads Confirmed, with Undo beside it while the
+          change can be reversed. The icon stays at the top end in every
+          state, and every action sits in the foot. Dismiss and it says
+          nothing changed, in one row. The host owns the status: onConfirm makes
           the change and sets it to confirmed, onUndo reverses it.
         </p>
         <Lifecycle />
@@ -98,9 +100,8 @@ export default function ActionCardPage() {
         <p className={styles.demoText}>
           Give the card facts and the reader confirms with the numbers in
           front of them: a line each, label beside value. Confirmed, the
-          card keeps them under the receipt, and a Confirmed read-out
-          stands where Confirm was, so the proposal and its record share
-          one shape. Write the facts for the state the card is in.
+          card keeps them under the receipt, over the foot where Confirm
+          was, so the proposal and its record share one shape. Write the facts for the state the card is in.
         </p>
         <div className={styles.cardStage}>
           <ActionCard
@@ -117,6 +118,7 @@ export default function ActionCardPage() {
           <ActionCard
             title="Close bookings: 8 walks"
             receipt="8 walks closed to bookings"
+            icon="event_busy"
             status="confirmed"
             onUndo={() => {}}
             facts={[

@@ -196,7 +196,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "facts",
             "type": "ActionReadoutFact[]",
             "required": false,
-            "description": "What the change will do, a line each, as ActionReadout lists what one did: shown over Confirm, then kept, under the receipt, by the confirmed record. A dismissed or undone card is one row and shows none. Write them for the state the card is in.",
+            "description": "What the change will do, a line each, as ActionReadout lists what one did: shown over Confirm, then kept, under the receipt, by the confirmed card. A dismissed or undone card is one row and shows none. Write them for the state the card is in.",
             "typeRefs": [
               "ActionReadoutFact"
             ]
@@ -205,7 +205,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "icon",
             "type": "string | ReactNode",
             "required": false,
-            "description": "The mark trailing the title: a Material Symbol name, or your own element."
+            "description": "The mark trailing the title, at the card's top end in every state: a Material Symbol name, or your own element."
           },
           {
             "name": "status",
@@ -256,7 +256,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "onUndo",
             "type": "(() => void)",
             "required": false,
-            "description": "Called by Undo on a confirmed card, shown only when this is set. The host reverses the change and sets `status` to `undone`."
+            "description": "Called by Undo, in a confirmed card's foot beside the read-out, shown only when this is set. The host reverses the change and sets `status` to `undone`."
           },
           {
             "name": "confirmLabel",
@@ -283,7 +283,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "confirmedLabel",
             "type": "string",
             "required": false,
-            "description": "The read-out where Confirm stood, on a confirmed card that keeps its `facts`. Defaults to \"Confirmed\".",
+            "description": "The read-out where Confirm stood, at the foot of a confirmed card beside Undo. Defaults to \"Confirmed\".",
             "defaultValue": "'Confirmed'"
           },
           {

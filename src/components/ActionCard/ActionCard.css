@@ -2,8 +2,9 @@
    ACTION CARD COMPONENT
    A change an assistant proposes and the reader
    confirms: the title and what it leaves alone
-   over Confirm and Dismiss, then one row that
-   records what happened, with Undo.
+   over Confirm and Dismiss, then the record of
+   what happened in the same shape, with Undo in
+   its foot.
 
    A content card of the chat furniture: the
    container fill behind its border, at the
@@ -32,8 +33,7 @@
   background-color: var(--ds-chat-card-bg);
 }
 
-/* The record is one row: what happened, and Undo at its end. */
-.ds-action-card--confirmed,
+/* A dismissed or undone record is one row: what happened, and nothing left to do. */
 .ds-action-card--dismissed,
 .ds-action-card--undone {
   flex-direction: row;
@@ -42,7 +42,7 @@
   justify-content: space-between;
   gap: var(--gap-200);
   /* One row, at the chat cards' one-row height (see ToolCall's header):
-     with Undo or without, a record is as tall as a closed ToolCall. */
+     a record is as tall as a closed ToolCall. */
   min-height: calc(var(--ds-chat-card-row-height) + 2 * var(--border-025));
   padding: var(--ds-chat-card-row-pad) var(--ds-chat-card-inset);
 }
@@ -117,26 +117,6 @@
 .ds-action-card__facts {
   align-self: stretch;
   margin-block-start: var(--ds-chat-card-gap-text);
-}
-
-/* A confirmed record that keeps its facts stays a card, not a row: the receipt
-   and Undo share the head, which holds a compact control's height so the
-   title does not move when Undo arrives. */
-.ds-action-card--detailed {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
-  min-height: 0;
-  padding: var(--ds-chat-card-edge) var(--ds-chat-card-inset);
-}
-
-.ds-action-card__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--gap-200);
-  min-width: 0;
-  min-height: var(--control-height-compact);
 }
 
 .ds-action-card__actions {

@@ -33,6 +33,7 @@ export const CHROMELESS_ROUTES = new Set([
   "/labs/table-command",
   "/labs/rtl",
   "/labs/agent-mark",
+  "/labs/mcp-button",
   "/labs/raceway-chat",
   "/labs/site-frame",
   "/labs/site-frame/components",

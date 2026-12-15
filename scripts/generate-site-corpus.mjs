@@ -1289,6 +1289,8 @@ const EXCLUDED_ROUTES = new Map([
     'the table command bench: a fictional order ledger staged to test the toolbar AI command, a labs page outside the IA'],
   ['/labs/agent-mark',
     'the agent mark bench: AgentStatus with a connected agent\'s host icon in every state, a labs page outside the IA'],
+  ['/labs/mcp-button',
+    'the MCP button bench: the demo\'s MCP button as an AiButton holding an outside agent\'s logo, in four ring styles and every state, a labs page outside the IA'],
   ['/labs/rtl',
     'the right-to-left bench: the library laid out in placeholder Arabic to test direction, a labs page outside the IA'],
   ['/labs/tables/full',

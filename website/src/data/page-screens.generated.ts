@@ -806,6 +806,9 @@ export const pageScreens: Record<string, PageScreen> = {
   "/labs/marketing": {
     "about": "a noindex test page rebuilding a reference marketing dashboard entirely from the system's tokens and components, to probe how far they stretch — its prose is fictional demo data, not information"
   },
+  "/labs/mcp-button": {
+    "about": "the MCP button bench: the demo's MCP button as an AiButton holding an outside agent's logo, in four ring styles and every state, a labs page outside the IA"
+  },
   "/labs/raceway-chat": {
     "about": "the raceway chat lab: a chat-first construction platform over a generated MEP model drawn with xeokit, a noindex surface experiment whose prose is fictional demo data"
   },

@@ -1,0 +1,272 @@
+/* The MCP button lab. Unlayered, so every rule here outranks AiButton's own
+   (in rift.components) whatever its specificity: the ring options set the
+   stops through the --ds-ai-button-ring-* hook on the button itself, where
+   AiButton declares its defaults. */
+
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1000);
+  max-width: 1680px; /* ds-allow(mockup): a lab's comparison width */
+  margin: 0 auto;
+  padding: var(--padding-1000) var(--padding-500);
+  color: var(--color-text-primary);
+}
+
+.head,
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-400);
+}
+
+.head h1,
+.section h2,
+.player h3,
+.section p {
+  margin: 0;
+}
+
+.head p,
+.line {
+  max-width: 72ch; /* ds-allow(mockup): a lab's reading measure */
+  color: var(--color-text-secondary);
+}
+
+.cost {
+  max-width: 72ch; /* ds-allow(mockup): a lab's reading measure */
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-300);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-400);
+}
+
+.players {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); /* ds-allow(mockup): a lab's tile width */
+  gap: var(--gap-500);
+}
+
+.player {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+}
+
+/* A bar, isolated so the ring's glow (z-index -1) paints over the bar's own
+   fill and under the button, as it does in the demo's toolbar. */
+.bar {
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: var(--gap-300);
+  padding: var(--padding-300) var(--padding-500);
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-600);
+  background: var(--color-bg-container-primary);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+  max-width: 90ch; /* ds-allow(mockup): a lab's reading measure */
+  margin: 0;
+  padding-inline-start: var(--padding-500);
+}
+
+/* The matrix: a state per row; light and dark, default and compact, per column. */
+.matrix {
+  display: grid;
+  grid-template-columns: auto repeat(2, minmax(0, 1fr));
+  gap: var(--gap-200);
+  align-items: stretch;
+}
+
+.colHead,
+.rowHead {
+  color: var(--color-text-secondary);
+  font: var(--font-paragraph-sm-emphasis-weight) var(--font-paragraph-sm-emphasis-size) / var(--font-paragraph-sm-emphasis-line-height) var(--font-paragraph-sm-emphasis-family);
+}
+
+.rowHead {
+  text-transform: capitalize;
+}
+
+.rowHead {
+  align-self: center;
+  padding-inline-end: var(--padding-300);
+}
+
+/* Each cell carries its own data-theme, so light and dark sit side by side. */
+.cell {
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+  padding: var(--padding-300);
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-600);
+  background: var(--color-bg-container-primary);
+  color: var(--color-text-primary);
+}
+
+.gap {
+  inline-size: var(--gap-500);
+}
+
+.cellLine {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--gap-300);
+}
+
+/* ============================================
+   THE LOGO: the full icon box, a true circle
+   ============================================ */
+
+.logo {
+  display: grid;
+  place-items: center;
+  inline-size: var(--icon-size);
+  block-size: var(--icon-size);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.dotSeat {
+  display: grid;
+  place-items: center;
+  inline-size: var(--icon-size);
+  block-size: var(--icon-size);
+}
+
+.logo img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* ============================================
+   THE HOST COLOUR, per host (option B and D)
+   ============================================ */
+
+.mcp {
+  --lab-host: var(--color-text-secondary);
+}
+
+.hostClaude {
+  --lab-host: #d97757; /* ds-allow(color): Claude's brand clay, the colour of its own app icon in public/demos/agents */
+}
+
+/* Black-and-white brands (ChatGPT, Cursor): the page's ink, which flips per mode. */
+.hostMono {
+  --lab-host: var(--color-text-primary);
+}
+
+.hostNone {
+  --lab-host: var(--color-text-secondary);
+}
+
+/* ============================================
+   THE RING OPTIONS
+   ============================================ */
+
+/* A. Graphite: the page's neutrals, one bright highlight sweeping round. */
+.graphite {
+  --ds-ai-button-ring-start: var(--color-bg-container-border);
+  --ds-ai-button-ring-mid: var(--color-text-tertiary);
+  --ds-ai-button-ring-end: var(--color-text-primary);
+}
+
+.graphite::after {
+  opacity: 0.18;
+}
+
+/* B. Host colour: the brand at full strength sweeping over a thinned band of itself. */
+.host {
+  --ds-ai-button-ring-start: color-mix(in srgb, var(--lab-host) 30%, transparent); /* ds-allow(color): a lab's thinned host colour */
+  --ds-ai-button-ring-mid: color-mix(in srgb, var(--lab-host) 65%, transparent); /* ds-allow(color): a lab's thinned host colour */
+  --ds-ai-button-ring-end: var(--lab-host);
+}
+
+/* C. Status: neutral at rest, info while working, warning while waiting. */
+.status {
+  --lab-status: var(--color-status-neutral-border);
+  --ds-ai-button-ring-start: color-mix(in srgb, var(--lab-status) 35%, transparent); /* ds-allow(color): a lab's thinned status colour */
+  --ds-ai-button-ring-mid: var(--lab-status);
+  --ds-ai-button-ring-end: var(--lab-status);
+}
+
+.status:global(.ds-ai-button--busy) {
+  --lab-status: var(--color-status-info-border);
+}
+
+.status.waiting {
+  --lab-status: var(--color-status-warning-border);
+}
+
+/* D. Orbit: one lit arc on a faint track. The conic runs start, mid, end,
+   mid, start, so a clear start and mid leave a single arc centred on end. */
+.orbit {
+  --ds-ai-button-ring-start: color-mix(in srgb, var(--lab-host) 12%, transparent); /* ds-allow(color): a lab's faint orbit track */
+  --ds-ai-button-ring-mid: color-mix(in srgb, var(--lab-host) 12%, transparent); /* ds-allow(color): a lab's faint orbit track */
+  --ds-ai-button-ring-end: var(--lab-host);
+}
+
+.orbit::after {
+  opacity: 0.2;
+}
+
+/* The orbit's ring is full band from rest, so the arc reads as a body, not a hairline. */
+.orbit::before {
+  padding: var(--border-050);
+  opacity: 1;
+}
+
+/* ============================================
+   WAITING: the ring held still at full band,
+   its glow breathing, until the person acts
+   ============================================ */
+
+.waiting::before {
+  padding: var(--border-050);
+  opacity: 1;
+  animation-play-state: paused, running;
+}
+
+.waiting::after {
+  /* ds-allow(motion): a lab's breathing beat for a held ring, slower than the interaction tokens */
+  animation: lab-mcp-breathe 2.4s var(--motion-ease-standard) infinite alternate;
+}
+
+@keyframes lab-mcp-breathe {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+
+/* ds-allow(motion): parks the lab's breathing loop under reduced motion, as AiButton parks its turn. */
+@media (prefers-reduced-motion: reduce) {
+  .waiting::after {
+    animation: none;
+  }
+}

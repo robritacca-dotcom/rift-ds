@@ -1351,14 +1351,18 @@
 /* A panel that mounts already open (each row's panel mounts as its row is
    pressed) has no closed state to transition from, so it starts from one:
    it opens from its leading edge on the page's curve, as a mounted panel
-   does. A locked panel is the page's own, there on arrival, so it takes
-   none. After the open rule, or that rule wins the starting style too. */
+   does, so its edge and the page's move as one. A locked panel there on the
+   page's first render is the page's own and takes none; one that arrives
+   during the visit (`--arriving`: the reader moved from a page with no panel
+   to one with) opens like the rest, or it would stand open over content
+   still gliding out from under it. After the open rule, or that rule wins
+   the starting style too. */
 @starting-style {
-  .ds-app-sidebar__panel--visible:not(.ds-app-sidebar__panel--locked) {
+  .ds-app-sidebar__panel--visible:is(:not(.ds-app-sidebar__panel--locked), .ds-app-sidebar__panel--arriving) {
     clip-path: inset(var(--ds-app-sidebar-panel-bleed) 100% var(--ds-app-sidebar-panel-bleed) var(--ds-app-sidebar-panel-bleed));
   }
 
-  .ds-app-sidebar__panel--visible:not(.ds-app-sidebar__panel--locked):dir(rtl) {
+  .ds-app-sidebar__panel--visible:is(:not(.ds-app-sidebar__panel--locked), .ds-app-sidebar__panel--arriving):dir(rtl) {
     clip-path: inset(var(--ds-app-sidebar-panel-bleed) var(--ds-app-sidebar-panel-bleed) var(--ds-app-sidebar-panel-bleed) 100%);
   }
 }

@@ -1,0 +1,92 @@
+/* ============================================
+   TEXT SWAP
+   A line of text that changes in place
+   (TextSwap.tsx): the old words rise and fade
+   out over the new ones rising in, then, when
+   asked, one shimmer passes across the new
+   words. The motion sits only on modifier
+   classes that come off once it settles.
+   ============================================ */
+
+@layer rift.tokens, rift.preset, rift.components;
+
+@layer rift.components {
+
+/* The root holds the outgoing line over the incoming one, and never grows
+   past its host, so a host's truncation still reaches the text. */
+.ds-text-swap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: top;
+  --ds-text-swap-base: var(--color-text-secondary);
+  --ds-text-swap-sweep: var(--color-text-primary);
+}
+
+/* Each line truncates on its own: an ellipsis on the host cannot cut an
+   inline-block it holds. */
+.ds-text-swap__text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-text-swap__text--in {
+  animation: ds-text-swap-in var(--motion-duration-slow) var(--motion-ease-entrance) both;
+  animation-delay: calc(var(--motion-duration-slow) / 2);
+}
+
+.ds-text-swap__text--out {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  max-width: 100%;
+  animation: ds-text-swap-out var(--motion-duration-slow) var(--motion-ease-standard) both;
+}
+
+/* One pass of the shimmer AgentStatus and Skeleton loop on, from the text's
+   resting colour to a brighter one and back: a highlight travelling, never a
+   shadow. The band is narrow (12% of a 250% image), so it reads as movement
+   rather than a wash. */
+.ds-text-swap__text--sweep {
+  background-image: linear-gradient(
+    100deg,
+    var(--ds-text-swap-base) 44%,
+    var(--ds-text-swap-sweep) 50%,
+    var(--ds-text-swap-base) 56%
+  );
+  background-size: 250% 100%;
+  background-position-x: 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: ds-text-swap-sweep var(--motion-duration-loop-shimmer) var(--motion-ease-linear) 1;
+}
+
+@keyframes ds-text-swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes ds-text-swap-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes ds-text-swap-sweep {
+  from {
+    background-position-x: 100%;
+  }
+
+  to {
+    background-position-x: 0%;
+  }
+}
+
+} /* @layer rift.components */

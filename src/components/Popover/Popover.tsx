@@ -192,7 +192,8 @@ export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
       panelRef,
       side: position,
       align,
-      gapProperty: '--gap-050',
+      /* A hook, so a host can give its panels more room (AppToolbar's take --gap-200). */
+      gapProperty: '--ds-popover-gap',
     });
 
     const baseClass = 'ds-popover';

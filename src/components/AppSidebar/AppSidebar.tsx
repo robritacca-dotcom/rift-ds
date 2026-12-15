@@ -1079,6 +1079,15 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
   );
   const panelVisible = Boolean(panelSource) && isPanelOpen;
   const panelId = useId();
+  /* Whether a panel that mounts from here on arrives during the visit rather
+     than with the page: once the panel has been absent, its next mount does,
+     and opens on the page's glide like any other (a locked panel moving in
+     as the reader goes from a page without one to a page with one). One that
+     is there on the first render is the page's own and takes no entrance.
+     Worked out during render, so the class is on the panel's first frame. */
+  const panelMounted = Boolean(panelSource) && !mobileOpen && !loading;
+  const [panelArrives, setPanelArrives] = useState(false);
+  if (!panelMounted && !panelArrives) setPanelArrives(true);
 
   /* In a narrow host the expanded rail and the side panel together would
      leave the column beside them too little room, so opening the panel
@@ -1984,6 +1993,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
             `${baseClass}__panel`,
             panelVisible ? `${baseClass}__panel--visible` : '',
             panelLocked ? `${baseClass}__panel--locked` : '',
+            panelArrives ? `${baseClass}__panel--arriving` : '',
             isExpanded ? `${baseClass}__panel--beside-expanded` : '',
             isPanelMode ? `${baseClass}__panel--panel-mode` : '',
             floating ? `${baseClass}__panel--floating` : '',

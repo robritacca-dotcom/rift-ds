@@ -53,6 +53,25 @@ export interface AppToolbarPrimaryAction {
   onSelect?: () => void;
 }
 
+/**
+ * The bar's one secondary action: a secondary Button with a leading icon,
+ * before the AI button, for a control the page offers beside its assistant
+ * (connecting an outside agent, say). With `panel` it opens that panel below
+ * it, as an icon control's does.
+ */
+export interface AppToolbarSecondaryAction {
+  /** What the action does: the button's label, and its name when the bar folds it to its icon. */
+  label: string;
+  /** Material Symbol name (string) or custom element, leading the label. */
+  icon: string | React.ReactNode;
+  /** Runs the action. */
+  onSelect?: () => void;
+  /** Content the button opens in a Popover below it, padded by the popover as any popover's content is (unlike an icon control's panel, which is a card that draws its own surface). */
+  panel?: React.ReactNode;
+  /** The panel's accessible name, when the button's label is too short to name it. Defaults to `label`. */
+  panelLabel?: string;
+}
+
 /** Props owned by AppToolbar itself — everything else falls through to the bar. */
 type AppToolbarOwnProps = {
   /**
@@ -134,6 +153,12 @@ type AppToolbarOwnProps = {
    * narrow.
    */
   primaryAction?: AppToolbarPrimaryAction;
+  /**
+   * A secondary action before the AI button: a secondary Button with a
+   * leading icon, the AI button's size, folded to its icon when the bar is
+   * narrow, opening its `panel` when it has one.
+   */
+  secondaryAction?: AppToolbarSecondaryAction;
   /**
    * The size of every control in the bar, on the row-control scale:
    * `default` is 40px, `compact` 32px. The search, the icon controls, the
@@ -287,6 +312,7 @@ export function AppToolbar({
   chatState = 'idle',
   chatExpanded,
   primaryAction,
+  secondaryAction,
   size: sizeProp,
   linkComponent,
   toolbarLabel = 'App toolbar',
@@ -359,7 +385,7 @@ export function AppToolbar({
               {foldable.length > 0 ? <span className={`${baseClass}__more`}>{shape('icon')}</span> : null}
             </div>
           ) : null}
-          {[onChat, primaryAction].filter(Boolean).map((_, i) => (
+          {[secondaryAction, onChat, primaryAction].filter(Boolean).map((_, i) => (
             <React.Fragment key={i}>
               <span className={`${baseClass}__wide`}>{shape('button')}</span>
               <span className={`${baseClass}__narrow`}>{shape('icon')}</span>
@@ -445,6 +471,37 @@ export function AppToolbar({
               </span>
             ) : null}
           </div>
+        ) : null}
+        {secondaryAction ? (
+          <>
+            {(['wide', 'narrow'] as const).map((form) => {
+              const button =
+                form === 'wide' ? (
+                  <Button variant="secondary" tone="neutral" size={size} label={secondaryAction.label} iconLeft={secondaryAction.icon} onClick={secondaryAction.onSelect} />
+                ) : (
+                  /* IconButton, not Button's iconOnly: the square box the icon controls beside it are drawn in. */
+                  <IconButton variant="secondary" tone="neutral" size={size} icon={secondaryAction.icon} label={secondaryAction.label} onClick={secondaryAction.onSelect} />
+                );
+              return (
+                <span key={form} className={`${baseClass}__${form}`}>
+                  {secondaryAction.panel ? (
+                    <Popover
+                      /* Plain content in the popover's own padding, never the panel host's bare frame. */
+                      content={secondaryAction.panel}
+                      position="bottom"
+                      align="end"
+                      width="reading"
+                      aria-label={secondaryAction.panelLabel ?? secondaryAction.label}
+                    >
+                      {button}
+                    </Popover>
+                  ) : (
+                    button
+                  )}
+                </span>
+              );
+            })}
+          </>
         ) : null}
         {onChat ? (
           <>

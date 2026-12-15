@@ -8,6 +8,7 @@
     "AttachmentGroup": 15000,
     "AttachmentViewer": 13000,
     "BentoTile": 14000,
+    "Composer": 13200,
     "DataTable": 77000,
     "NotificationCenter": 16000,
     "ScheduleEventForm": 14600,
@@ -18,7 +19,7 @@
     "ShaderScene": 33000,
     "SiteHeader": 14000,
     "SplitButton": 13000,
-    "TableToolbar": 44000,
+    "TableToolbar": 48400,
     "ThreadPanel": 15200,
     "WorldMap": 117000
   },

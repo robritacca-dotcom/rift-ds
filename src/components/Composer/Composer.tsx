@@ -20,6 +20,7 @@ import './Composer.css';
 import '../../behaviors/visually-hidden.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { mirrorClass } from '../../behaviors/direction';
+import { TextSwap } from '../../behaviors/TextSwap';
 
 /** Props owned by Composer itself — everything else falls through to the <textarea>. */
 type ComposerOwnProps = {
@@ -80,7 +81,9 @@ type ComposerOwnProps = {
    * "what the model is looking at" line a chat host pins over the message
    * ("Looking at “Page name”"). `contextPlacement` decides where it sits.
    * One line: a note too long for the shell truncates with an ellipsis.
-   * Composer owns the chip's chrome; the caller passes the text.
+   * Composer owns the chip's chrome; the caller passes the text. A string
+   * that changes swaps in place, the old words rising out as the new rise
+   * in, and one shimmer passes across them; markup renders as it is.
    */
   context?: React.ReactNode;
   /**
@@ -735,7 +738,10 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
             )}
           </span>
         )}
-        <span className={`${baseClass}__context-text`}>{context}</span>
+        <span className={`${baseClass}__context-text`}>
+          {/* A note that changes (the reader moved page, or ticked rows) swaps in place and is swept once, so the change is seen without being read out twice. */}
+          {typeof context === 'string' ? <TextSwap text={context} sweep /> : context}
+        </span>
         {onContextClear && (
           <IconButton
             icon="close"

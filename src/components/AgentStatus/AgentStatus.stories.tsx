@@ -191,3 +191,34 @@ const LabelTransitionsDemo = () => {
 export const LabelTransitions: Story = {
   render: () => <LabelTransitionsDemo />,
 };
+
+const LogoSample = () => (
+  <svg viewBox="0 0 24 24">
+    <rect width="24" height="24" fill="var(--color-bg-container-inverse)" />
+  </svg>
+);
+
+/**
+ * `logo` draws another agent's mark (one connected over MCP, say) in the
+ * matrix's seat, with a ring round it carrying the state. Nothing else
+ * changes: the row's height, the label's place, its colour and shimmer.
+ */
+export const Logo: Story = {
+  render: () => (
+    <div style={{ display: 'grid', gridTemplateColumns: 'auto auto', gap: 12 }}>
+      {(['idle', 'thinking', 'working', 'waiting', 'done', 'error'] as const).flatMap((state) => [
+        <AgentStatus key={`${state}-dots`} state={state} />,
+        <AgentStatus key={`${state}-logo`} state={state} logo={<LogoSample />} />,
+      ])}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const rows = canvasElement.querySelectorAll<HTMLElement>('.ds-agent-status');
+    for (let i = 0; i < rows.length; i += 2) {
+      const dots = rows[i].querySelector('.ds-agent-status__label')!.getBoundingClientRect();
+      const logo = rows[i + 1].querySelector('.ds-agent-status__label')!.getBoundingClientRect();
+      await expect(logo.left - rows[i + 1].getBoundingClientRect().left).toBe(dots.left - rows[i].getBoundingClientRect().left);
+      await expect(rows[i + 1].getBoundingClientRect().height).toBe(rows[i].getBoundingClientRect().height);
+    }
+  },
+};

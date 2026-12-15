@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
+import { TextSwap } from '../../behaviors/TextSwap';
 import type { AgentStatusPattern, AgentStatusState } from './AgentStatusPatterns';
 import './AgentStatus.css';
 
@@ -60,6 +61,17 @@ type AgentStatusOwnProps = {
    * position itself.
    */
   variant?: 'inline' | 'bar' | 'pill';
+  /**
+   * Another agent's mark (its host's logo, an `<img>` or an `<svg>`) drawn in
+   * the matrix's seat, for an agent the reader did not open here, such as one
+   * connected over MCP. Everything else stays: the label, its shimmer and
+   * colours, the size and the variant. The state moves to a ring round the
+   * logo: `thinking` and `working` turn an arc, `waiting` and `error` fade the
+   * logo and breathe it inside the warning or error ring, `done` closes the
+   * positive ring, and `idle` shows the logo alone. `pattern` does not apply.
+   * Hidden from assistive technology: the label carries the state.
+   */
+  logo?: React.ReactNode;
   /** A trailing control after the status text, such as a link that opens the run. Meant for the `pill` and `bar` variants. */
   action?: React.ReactNode;
   /** Additional CSS classes */
@@ -93,6 +105,7 @@ export const AgentStatus = React.forwardRef<HTMLDivElement, AgentStatusProps>(
       size = 'default',
       variant = 'inline',
       action,
+      logo,
       className = '',
       children,
       ...rest
@@ -100,6 +113,7 @@ export const AgentStatus = React.forwardRef<HTMLDivElement, AgentStatusProps>(
     ref,
   ) => {
     const baseClass = 'ds-agent-status';
+    const hasLogo = logo != null && logo !== false;
     const arrived = useArrived(state);
     const isActive = ACTIVE_STATES.includes(state);
     const isShimmering = shimmer ?? isActive;
@@ -111,16 +125,9 @@ export const AgentStatus = React.forwardRef<HTMLDivElement, AgentStatusProps>(
        glide between steps, not snap. Only string labels transition;
        `children` are consumer-owned markup and render as-is. */
     const resolvedLabel = label ?? DEFAULT_LABELS[state];
-    const [outgoing, setOutgoing] = useState<string | null>(null);
-    const lastLabel = useRef(resolvedLabel);
-    useEffect(() => {
-      if (children != null) return;
-      if (lastLabel.current !== resolvedLabel) {
-        setOutgoing(lastLabel.current);
-        lastLabel.current = resolvedLabel;
-      }
-    }, [resolvedLabel, children]);
-    const isSwapping = outgoing !== null;
+    /* The swap is the library's one (TextSwap); the working shimmer's text
+       clip stands down while it runs. */
+    const [isSwapping, setSwapping] = useState(false);
 
     const classes = [
       baseClass,
@@ -130,6 +137,7 @@ export const AgentStatus = React.forwardRef<HTMLDivElement, AgentStatusProps>(
       `${baseClass}--${variant}`,
       isActive ? `${baseClass}--animated` : '',
       arrived ? `${baseClass}--arrived` : '',
+      hasLogo ? `${baseClass}--logo` : '',
       className,
     ]
       .filter(Boolean)
@@ -137,38 +145,25 @@ export const AgentStatus = React.forwardRef<HTMLDivElement, AgentStatusProps>(
 
     return (
       <div {...rest} ref={ref} className={classes} role="status">
-        <span className={`${baseClass}__matrix`} aria-hidden="true">
-          {Array.from({ length: DOT_COUNT }, (_, i) => (
-            <span key={i} className={`${baseClass}__dot`} />
-          ))}
-        </span>
+        {hasLogo ? (
+          /* The logo takes the matrix's seat, the same square, so the label never moves. */
+          <span className={`${baseClass}__logo ${baseClass}__logo--${state}`} aria-hidden="true">
+            <span className={`${baseClass}__logo-face`}>{logo}</span>
+          </span>
+        ) : (
+          <span className={`${baseClass}__matrix`} aria-hidden="true">
+            {Array.from({ length: DOT_COUNT }, (_, i) => (
+              <span key={i} className={`${baseClass}__dot`} />
+            ))}
+          </span>
+        )}
         <span
           className={`${baseClass}__label${
             isShimmering ? ` ${baseClass}__label--shimmer` : ''
           }${isSwapping ? ` ${baseClass}__label--swapping` : ''}`}
         >
           {children ?? (
-            <>
-              {isSwapping && (
-                <span
-                  className={`${baseClass}__label-text ${baseClass}__label-text--out`}
-                  aria-hidden="true"
-                >
-                  {outgoing}
-                </span>
-              )}
-              <span
-                key={resolvedLabel}
-                className={`${baseClass}__label-text${
-                  isSwapping ? ` ${baseClass}__label-text--in` : ''
-                }`}
-                onAnimationEnd={(e) => {
-                  if (e.target === e.currentTarget) setOutgoing(null);
-                }}
-              >
-                {resolvedLabel}
-              </span>
-            </>
+            <TextSwap text={resolvedLabel} textClassName={`${baseClass}__label-text`} onSwappingChange={setSwapping} />
           )}
         </span>
         {action != null && <span className={`${baseClass}__action`}>{action}</span>}
@@ -186,6 +181,8 @@ const MARK_DOT_COUNT = 16;
 type AgentStatusMarkOwnProps = {
   /** What the agent is doing. Drives the colour and whether the dots animate, as on AgentStatus. Defaults to `working`, unlike AgentStatus's `thinking`: the mark stands in for an icon on a control (AiButton's, a pill's), where the commonest moment it is drawn is a run under way, while the labelled AgentStatus most often opens a reply. */
   state?: AgentStatusState;
+  /** Another agent's mark (its host's logo, an `<img>` or an `<svg>`) in place of the dots, at the full icon size, with AgentStatus's `logo` ring round it carrying the state: `thinking` and `working` run the elastic arc, `waiting` and `error` close the warning or error ring and breathe logo and ring together, `done` closes the positive ring, `idle` shows the logo alone. `pattern` does not apply. */
+  logo?: React.ReactNode;
   /** Which choreography to run while the agent is active: every AgentStatus pattern, redrawn for the square grid. Defaults to `orbit`. `waiting` with no pattern draws its glyph instead, a prompt whose cursor breathes; `done` and `error` draw a tick and a cross whatever the pattern. */
   pattern?: AgentStatusPattern;
   /** Additional CSS classes */
@@ -206,24 +203,31 @@ export interface AgentStatusMarkProps
  * Hidden from assistive technology; the host announces the state.
  */
 export const AgentStatusMark = React.forwardRef<HTMLSpanElement, AgentStatusMarkProps>(
-  ({ state = 'working', pattern, className = '', ...rest }, ref) => {
+  ({ state = 'working', pattern, logo, className = '', ...rest }, ref) => {
     const baseClass = 'ds-agent-status-mark';
     const arrived = useArrived(state);
+    const hasLogo = logo != null && logo !== false;
     const classes = [
       baseClass,
       `${baseClass}--${state}`,
       `${baseClass}--${pattern ?? (state === 'waiting' ? 'breathe' : 'orbit')}`,
-      ACTIVE_STATES.includes(state) ? `${baseClass}--animated` : '',
+      ACTIVE_STATES.includes(state) && !hasLogo ? `${baseClass}--animated` : '',
       arrived ? `${baseClass}--arrived` : '',
+      hasLogo ? `${baseClass}--logo` : '',
       className,
     ]
       .filter(Boolean)
       .join(' ');
     return (
       <span aria-hidden="true" {...rest} ref={ref} className={classes}>
-        {Array.from({ length: MARK_DOT_COUNT }, (_, i) => (
-          <span key={i} className={`${baseClass}__dot`} />
-        ))}
+        {hasLogo ? (
+          /* AgentStatus's logo seat, shared so the ring is drawn by one set of rules. */
+          <span className={`ds-agent-status__logo ds-agent-status__logo--${state}`}>
+            <span className="ds-agent-status__logo-face">{logo}</span>
+          </span>
+        ) : (
+          Array.from({ length: MARK_DOT_COUNT }, (_, i) => <span key={i} className={`${baseClass}__dot`} />)
+        )}
       </span>
     );
   },

@@ -27,6 +27,20 @@
   inherits: false;
 }
 
+/* The logo ring's arc: where it starts and how far it runs, registered so the
+   elastic spinner can tween them. */
+@property --ds-agent-logo-from {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@property --ds-agent-logo-arc {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
 @layer rift.components {
 
 .ds-agent-status {
@@ -80,6 +94,150 @@
 }
 
 /* ============================================
+   LOGO
+   Another agent's mark in the matrix's seat:
+   the same square (--ds-agent-matrix-size), so
+   the label sits where it always does. The
+   state is a ring round the logo, drawn by the
+   seat's ::before in --ds-agent-color, the
+   colour the dots would take.
+   ============================================ */
+
+/* The seat's state rides its own modifier (__logo--working), so AgentStatus
+   and AgentStatusMark draw it from the same rules; --ds-agent-logo-size is
+   the mark's icon size, and AgentStatus's matrix size when unset. */
+.ds-agent-status__logo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--ds-agent-logo-size, var(--ds-agent-matrix-size));
+  block-size: var(--ds-agent-logo-size, var(--ds-agent-matrix-size));
+}
+
+/* The mark holding a logo: the seat at the full icon size, in place of the
+   grid. Doubled, so it outranks the mark's own grid and padding further down.
+   At an icon's size the ring sits on the seat's rim, inside the icon box, so
+   the mark keeps a glyph's footprint, and the logo steps in by a hairline of
+   air, so the ring reads apart from a logo of its own colour. */
+.ds-agent-status-mark.ds-agent-status-mark--logo {
+  --ds-agent-logo-size: var(--ds-agent-mark-size);
+  --ds-agent-logo-inset: 0px;
+  --ds-agent-logo-air: calc(var(--border-050) + var(--border-025));
+  display: inline-grid;
+  grid-template-columns: none;
+  grid-template-rows: none;
+  place-items: center;
+  padding: 0;
+}
+
+/* The ring stands just outside the logo, with a hair of air (the mark sets
+   --ds-agent-logo-inset to draw it on the rim instead), so an arc
+   reads over any logo, dark or light; it is absolutely placed, so it never
+   moves the row. It is a conic fill of --ds-agent-color from
+   --ds-agent-logo-from for --ds-agent-logo-arc, masked to a --border-050
+   band (AiButton's ring recipe), so the arc's length can animate. */
+.ds-agent-status__logo::after {
+  --ds-agent-logo-arc: 0deg;
+  content: '';
+  position: absolute;
+  inset: var(--ds-agent-logo-inset, calc(-1 * (var(--border-050) + var(--gap-050))));
+  z-index: 1;
+  padding: var(--border-050);
+  border-radius: 50%;
+  background: conic-gradient(
+    from var(--ds-agent-logo-from),
+    var(--ds-agent-color) 0 var(--ds-agent-logo-arc),
+    transparent var(--ds-agent-logo-arc)
+  );
+  /* ds-allow(color): mask luminance keying — the #fff paints alpha coverage
+     for mask-composite, not a theme colour */
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+.ds-agent-status__logo-face {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  /* The whole seat, in every state, so the logo is one size whatever the
+     state; the mark steps it in by --ds-agent-logo-air, inside its ring. */
+  inline-size: calc(100% - var(--ds-agent-logo-air, 0px) * 2);
+  block-size: calc(100% - var(--ds-agent-logo-air, 0px) * 2);
+  border-radius: 50%;
+}
+
+.ds-agent-status__logo-face > :is(img, svg) {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* Thinking and working: an elastic arc. The head runs ahead while the tail
+   holds, then the tail catches up while the head holds, so the arc stretches
+   and gathers as it goes, and the whole ring turns underneath on a slower,
+   unrelated period, so no two laps land in the same place. Thinking and
+   working share the one unhurried pace; only their colour differs. */
+.ds-agent-status__logo:is(.ds-agent-status__logo--thinking, .ds-agent-status__logo--working)::after {
+  animation:
+    ds-agent-logo-stretch calc(var(--motion-duration-loop-spin) * 2.8) var(--motion-ease-emphasized) infinite,
+    ds-agent-logo-turn calc(var(--motion-duration-loop-spin) * 4.4) var(--motion-ease-linear) infinite;
+}
+
+/* Waiting, done and error close the ring in the status colour. */
+.ds-agent-status__logo:is(.ds-agent-status__logo--waiting, .ds-agent-status__logo--done, .ds-agent-status__logo--error)::after {
+  --ds-agent-logo-arc: 360deg;
+}
+
+/* Waiting and error ask something of the reader: the seat fades and breathes
+   on the dots' cycle, so the logo and its ring pulse as one. */
+.ds-agent-status__logo:is(.ds-agent-status__logo--waiting, .ds-agent-status__logo--error) {
+  animation: ds-agent-logo-breathe calc(var(--ds-agent-cycle) * 2) var(--motion-ease-standard) infinite;
+}
+
+/* The arc's two ends, as registered angles so they tween. A lap: the head
+   runs out from 20deg to 280deg while the tail holds, then the tail runs a
+   whole turn up behind it while the head keeps going, so the lap ends
+   exactly where it began (360deg is 0deg) and the loop has no seam. Each
+   half eases in and out, which is the elastic stretch and gather. */
+@keyframes ds-agent-logo-stretch {
+  0% {
+    --ds-agent-logo-from: 0deg;
+    --ds-agent-logo-arc: 20deg;
+  }
+
+  50% {
+    --ds-agent-logo-from: 0deg;
+    --ds-agent-logo-arc: 280deg;
+  }
+
+  100% {
+    --ds-agent-logo-from: 360deg;
+    --ds-agent-logo-arc: 20deg;
+  }
+}
+
+@keyframes ds-agent-logo-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes ds-agent-logo-breathe {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+
+  50% {
+    opacity: 0.85;
+  }
+}
+
+/* ============================================
    LABEL
    ============================================ */
 
@@ -89,44 +247,9 @@
   min-width: 0;
 }
 
-/* Label crossfade: when the label string changes, the outgoing copy sits
-   absolutely over the incoming one and fades up and out while the new one
-   fades up and in — one continuous upward motion. */
-.ds-agent-status__label-text {
-  display: inline-block;
-}
-
-/* The animations live only on the modifier classes, and the modifiers come
-   off once the swap settles: a filled animation can pin the span to its
-   own compositor layer, which would escape the shimmer's text clip and
-   leave the label invisible for good. */
-.ds-agent-status__label-text--in {
-  animation: ds-agent-label-in var(--motion-duration-slow) var(--motion-ease-entrance) both;
-  animation-delay: calc(var(--motion-duration-slow) / 2);
-}
-
-.ds-agent-status__label-text--out {
-  position: absolute;
-  inset-inline-start: 0;
-  top: 0;
-  white-space: nowrap;
-  animation: ds-agent-label-out var(--motion-duration-slow) var(--motion-ease-standard) both;
-  animation-delay: 0s;
-}
-
-@keyframes ds-agent-label-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
-@keyframes ds-agent-label-out {
-  to {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-}
+/* A changing label swaps through TextSwap (src/behaviors/text-swap.css), the
+   library's one in-place text change; its lines carry __label-text for the
+   pill's truncation below. */
 
 /* A gradient between the shimmer base and sweep colours, moving left to
    right: with an oversized background image, background-position 100% shows
@@ -1239,6 +1362,23 @@
     background-image: none;
     color: var(--ds-agent-label-color);
     animation: none;
+  }
+
+  /* The logo's arc stops as a still quarter, and a fading seat parks at 0.6. */
+  .ds-agent-status__logo::after {
+    animation: none;
+  }
+
+  .ds-agent-status__logo:is(.ds-agent-status__logo--thinking, .ds-agent-status__logo--working)::after {
+    --ds-agent-logo-arc: 90deg;
+  }
+
+  .ds-agent-status__logo {
+    animation: none;
+  }
+
+  .ds-agent-status__logo:is(.ds-agent-status__logo--waiting, .ds-agent-status__logo--error) {
+    opacity: 0.6;
   }
 }
 

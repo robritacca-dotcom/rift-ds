@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { BREAKPOINT_PHONE_PX, mediaBelow } from '../../tokens/breakpoints';
 import { AppToolbar } from './AppToolbar';
 import { Breadcrumb } from '../Breadcrumb/Breadcrumb';
@@ -45,6 +45,29 @@ export const WithPrimaryAction: Story = {
     await expect(primary.getBoundingClientRect().height).toBe(ai.getBoundingClientRect().height);
     // The primary action comes last.
     await expect(ai.compareDocumentPosition(primary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  },
+};
+
+/** With a secondary action just before the AI button: a secondary Button at its size, here opening a panel, as a demo's connect-an-agent control does. */
+export const WithSecondaryAction: Story = {
+  args: {
+    secondaryAction: {
+      label: 'MCP',
+      icon: 'add_link',
+      panelLabel: 'Connect an agent over MCP',
+      panel: <div style={{ padding: 16 }}>Paste the prompt into your agent.</div>,
+    },
+  },
+  play: async ({ canvas }) => {
+    const ai = canvas.getByRole('button', { name: /Ask AI/ });
+    // Its name is the panel's, which holds the visible label (label in name).
+    const secondary = canvas.getByRole('button', { name: 'Connect an agent over MCP' });
+    await expect(secondary.getBoundingClientRect().height).toBe(ai.getBoundingClientRect().height);
+    // The secondary action comes just before the AI button.
+    await expect(secondary.compareDocumentPosition(ai) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.click(secondary);
+    const panel = await within(document.body).findByRole('dialog', { name: 'Connect an agent over MCP' });
+    await waitFor(() => expect(panel).toBeVisible());
   },
 };
 

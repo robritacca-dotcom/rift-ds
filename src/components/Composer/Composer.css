@@ -360,6 +360,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* A changing note swaps through TextSwap and is swept once from the chip's
+     own tertiary ink; set on the swap's root, which declares its defaults. */
+}
+
+.ds-composer__context-text > .ds-text-swap {
+  --ds-text-swap-base: var(--color-text-tertiary);
 }
 
 /* The clear button ends the chip, pulled into the pill's end padding so its

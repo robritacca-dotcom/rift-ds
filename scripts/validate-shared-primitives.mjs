@@ -39,6 +39,13 @@
  *   6. No hand-built radiogroup. `role="radiogroup"` is written by
  *      RadioButton's group and SelectionCard; a set of exclusive pills is a
  *      SegmentedControl.
+ *   7. One text swap. Words that change in place (a status label, the
+ *      composer's context note) go through TextSwap in src/behaviors/: its
+ *      line classes (`ds-text-swap__*`) appear in no component module or
+ *      stylesheet, and no stylesheet declares keyframes of its own named
+ *      `*-label-in`/`-out`, `*-text-in`/`-out` or `*-swap-in`/`-out`.
+ *      AgentStatus and the Composer each drew it once before it was shared
+ *      (2026-12-15).
  *
  * Deliberate departures live in SANCTIONED below, each with its file, the
  * text it allows and the reason; an entry that no longer matches anything
@@ -197,6 +204,10 @@ for (const file of files) {
         report(file, cls, `writes the indicator class "${cls}", which only ${owner}.tsx may — render the indicator component and let ds-control-host carry the hover.`);
       }
     }
+    // 7. A second text swap: TextSwap's line classes are written by TextSwap alone.
+    if (text.includes('ds-text-swap__')) {
+      report(file, 'ds-text-swap__', 'writes a TextSwap line class — render TextSwap from src/behaviors/TextSwap.tsx and pass textClassName for the host’s own class.');
+    }
     // 5. Self-drawn close buttons.
     for (const m of text.matchAll(/<button\b[^>]*__close/g)) {
       report(file, m[0], 'draws its own close <button> — the header close is a compact tertiary IconButton (Dialog is the reference).');
@@ -238,6 +249,16 @@ for (const file of files) {
         ? 'the chosen mark is ChosenMark (exported beside Dropdown), one class and one colour for every list and menu row'
         : 'a host draws CheckboxIndicator, RadioIndicator or SwitchIndicator rather than a copy of the control';
     report(file, sel, `styles "${sel}", a second drawing of a control part — ${advice}.`);
+  }
+  // 7 (css half). A second text swap: the swap's parts are TextSwap's, and no
+  //    stylesheet keeps keyframes of its own for words changing in place.
+  for (const sel of selectors) {
+    if (sel.includes('.ds-text-swap__')) {
+      report(file, sel, `styles "${sel}", reaching into TextSwap's lines — a host sets --ds-text-swap-base on the root, and its own truncation through textClassName.`);
+    }
+  }
+  for (const m of text.matchAll(/@keyframes\s+([a-z0-9-]+-(?:label|text|swap)-(?:in|out))\b/g)) {
+    report(file, m[0], `declares "${m[1]}", a second drawing of a text changing in place — render TextSwap from src/behaviors/TextSwap.tsx (design.md, Components intro: Shared primitives).`);
   }
   // 4. A second visually-hidden recipe.
   if (file !== VISUALLY_HIDDEN_SHEET && /clip:\s*rect\(0|clip-path:\s*inset\(50%\)/.test(text)) {

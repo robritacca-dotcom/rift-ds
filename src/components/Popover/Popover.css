@@ -8,6 +8,9 @@
 @layer rift.components {
 
 .ds-popover {
+  /* The panel's distance from its trigger, a menu's hairline by default; a
+     host may set it, as AppToolbar does for the panels it opens. */
+  --ds-popover-gap: var(--gap-050);
   position: relative;
   display: inline-flex;
 }

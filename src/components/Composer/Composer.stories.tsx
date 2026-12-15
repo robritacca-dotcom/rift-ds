@@ -205,6 +205,49 @@ export const WithLongContext: Story = {
   },
 };
 
+const CONTEXT_PAGES = ['Looking at “Sales”', 'Looking at “Customers”', 'Looking at “Products”'];
+
+function ContextChangeDemo(args: ComposerProps) {
+  const [at, setAt] = useState(0);
+  return (
+    <div style={{ display: 'grid', gap: 12, width: 360 }}>
+      <button type="button" onClick={() => setAt((at + 1) % CONTEXT_PAGES.length)}>
+        Next page
+      </button>
+      <Composer {...args} context={CONTEXT_PAGES[at]} />
+    </div>
+  );
+}
+
+/**
+ * A note that changes swaps in place: the old words rise out as the new rise
+ * in, then one shimmer passes across them (TextSwap). The first note does not
+ * animate; only a change does.
+ */
+export const ContextChange: Story = {
+  args: {
+    inline: 'chat',
+    attachButton: false,
+    placeholder: 'Ask anything',
+    contextIcon: 'description',
+  },
+  render: (args) => <ContextChangeDemo {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const chip = () => canvasElement.querySelector('.ds-composer__context') as HTMLElement;
+    await expect(chip().querySelector('.ds-text-swap__text--in')).toBeNull();
+    await userEvent.click(canvas.getByRole('button', { name: 'Next page' }));
+    await expect(chip().querySelector('.ds-text-swap__text--out')?.textContent).toBe(CONTEXT_PAGES[0]);
+    /* It settles on the new words alone, with no motion class left on them. */
+    await waitFor(() => {
+      const lines = chip().querySelectorAll('.ds-text-swap__text');
+      expect(lines).toHaveLength(1);
+      expect(lines[0].textContent).toBe(CONTEXT_PAGES[1]);
+      expect(lines[0].className).not.toMatch(/--(in|out|sweep)/);
+    }, { timeout: 4000 });
+  },
+};
+
 /** The context chip lifted out of the shell into its own bar above it. */
 export const WithContextAbove: Story = {
   args: {

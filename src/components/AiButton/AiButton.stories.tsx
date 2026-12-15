@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { AiButton } from './AiButton';
 import { InterruptCard } from '../InterruptCard/InterruptCard';
+import { PixelAvatar } from '../PixelAvatar/PixelAvatar';
 
 const meta = {
   title: 'Components/AiButton',
@@ -61,6 +62,21 @@ export const Statuses: Story = {
         <div key={size} style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
           {(['idle', 'thinking', 'working', 'waiting', 'done', 'error'] as const).map((status) => (
             <AiButton key={status} label="Agent" size={size} state={status} />
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+/** An agent connected from outside: `logo` puts its mark in the icon seat (a PixelAvatar here, or its host's logo), and every status becomes a ring round it. */
+export const OutsideAgent: Story = {
+  render: () => (
+    <div style={{ display: 'grid', gap: 16 }}>
+      {(['default', 'compact'] as const).map((size) => (
+        <div key={size} style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+          {(['idle', 'working', 'waiting', 'done', 'error'] as const).map((status) => (
+            <AiButton key={status} label="Scout" size={size} state={status} logo={<PixelAvatar name="Scout" variant="tile" round />} />
           ))}
         </div>
       ))}

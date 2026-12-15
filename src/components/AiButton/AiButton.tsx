@@ -81,6 +81,15 @@ type AiButtonOwnProps = {
    * `loading`, so a click can open the conversation to watch the work.
    */
   state?: AgentStatusState;
+  /**
+   * Another agent's mark (its host's logo as an `<img>` or `<svg>`, or a
+   * PixelAvatar for an agent with none), for a button that stands for an
+   * agent connected from outside, over MCP for instance. The icon becomes
+   * AgentStatusMark with this logo, so the logo shows at rest and `state`
+   * becomes the ring round it, as AgentStatus's `logo` does; the button's
+   * own ring, tones and labels are unchanged. Replaces `icon`.
+   */
+  logo?: React.ReactNode;
   /** What a screen reader hears when the state changes, per state, merged over the English defaults; `idle` says nothing. */
   statusLabels?: Partial<Record<AgentStatusState, string>>;
   /** Optional href — renders as <a> instead of <button> */
@@ -181,6 +190,7 @@ export const AiButton = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, 
       size = 'default',
       disabled,
       state: status,
+      logo,
       statusLabels,
       href,
       target,
@@ -371,8 +381,10 @@ export const AiButton = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, 
       ) : (
         icon
       );
-    const shownIcon =
-      shownStatus === 'idle' ? restingIcon : <AgentStatusMark state={shownStatus} />;
+    /* An outside agent's logo wears the state as a ring, from rest on. */
+    const shownIcon = logo
+      ? <AgentStatusMark state={shownStatus} logo={logo} />
+      : shownStatus === 'idle' ? restingIcon : <AgentStatusMark state={shownStatus} />;
 
     /* The icon slot is a fixed --icon-size box, so every state's icon takes
        exactly the room the resting one did. Keyed on the shown state, the

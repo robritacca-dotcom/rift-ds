@@ -176,6 +176,34 @@
   object-fit: cover;
 }
 
+/* An agent with no logo of its own wears a mark composed in the seat, never
+   redrawn: a PixelAvatar tile seeded by the agent's name (design.md's mark
+   for something that has a name before it has a logo), or an Avatar. Either
+   fills the seat whatever its size prop: the PixelAvatar rides --icon-size,
+   and the Avatar's initials and glyph scale with the seat (the face is a size
+   container), so both read at the compact mark's icon size as well as beside
+   a label. */
+.ds-agent-status__logo-face:has(> :is(.ds-pixel-avatar, .ds-avatar)) {
+  container-type: size;
+}
+
+.ds-agent-status__logo-face > .ds-pixel-avatar.ds-pixel-avatar {
+  --icon-size: 100cqi; /* ds-allow(icon-size): the character fills the logo seat, which takes any icon size */
+}
+
+.ds-agent-status__logo-face > .ds-avatar {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.ds-agent-status__logo-face > .ds-avatar .ds-avatar__initials {
+  font-size: 52cqi; /* ds-allow(typography): initials sized to the logo seat, which is an icon's box, not a step on the type ladder */
+}
+
+.ds-agent-status__logo-face > .ds-avatar .ds-avatar__icon {
+  --icon-size: 66cqi; /* ds-allow(icon-size): the glyph sized to the logo seat, which takes any icon size */
+}
+
 /* Thinking and working: an elastic arc. The head runs ahead while the tail
    holds, then the tail catches up while the head holds, so the arc stretches
    and gathers as it goes, and the whole ring turns underneath on a slower,

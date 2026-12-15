@@ -12,23 +12,3 @@
   gap: var(--gap-1000);
 }
 
-/* The connected agent's logo when its host has no icon here: a monogram, or a glyph before it has named itself (AgentLogo.tsx). */
-.agentMonogram rect {
-  fill: var(--color-bg-container-inverse);
-}
-
-.agentMonogram text {
-  fill: var(--color-text-on-inverse);
-  font-size: 13px; /* ds-allow(typography): a monogram drawn in its own 24-unit box */
-  font-weight: 600; /* ds-allow(typography): a monogram drawn in its own 24-unit box */
-}
-
-.agentGlyph {
-  --icon-size: var(--icon-size-500);
-  inline-size: 100%;
-  block-size: 100%;
-  display: grid;
-  place-items: center;
-  background: var(--color-bg-container-inverse);
-  color: var(--color-text-on-inverse);
-}

@@ -6,6 +6,7 @@ import { AiButton } from "rift-ds/components/AiButton/AiButton";
 import type { AgentStatusState } from "rift-ds/components/AgentStatus/AgentStatusPatterns";
 import { Button } from "rift-ds/components/Button/Button";
 import { InterruptCard } from "rift-ds/components/InterruptCard/InterruptCard";
+import { PixelAvatar } from "rift-ds/components/PixelAvatar/PixelAvatar";
 import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import PageLinks from "../../../components/PageLinks/PageLinks";
@@ -32,6 +33,13 @@ const APPROVAL_OPTIONS = [
   { value: "allow-once", label: "Allow once", variant: "primary" as const },
   { value: "deny", label: "Deny" },
 ];
+
+/* A real host's mark, as an app shows the agent connected to it (the demo's
+   own copies of the hosts' icons, each shown beside that host's name). */
+function HostLogo({ file }: { file: "claude.svg" | "chatgpt.svg" }) {
+  // eslint-disable-next-line @next/next/no-img-element -- a fixed-size icon in the button's icon seat, not a content image
+  return <img src={`/demos/agents/${file}`} alt="" />;
+}
 
 export default function AiButtonPage() {
   const [status, setStatus] = useState<AgentStatusState>("idle");
@@ -177,6 +185,29 @@ export default function AiButtonPage() {
         <div className={styles.row}>
           <AiButton label="Agent" state={status} />
           <AiButton label="Agent" size="compact" state={status} />
+        </div>
+      </section>
+
+      {/* Another agent */}
+      <section className={styles.section}>
+        <SectionTitle title="Another agent" />
+        <p className={styles.demoText}>
+          When the button stands for an agent connected from outside, over
+          MCP for instance, <code>logo</code> puts that agent&rsquo;s mark in
+          the icon seat: its host&rsquo;s logo, or a PixelAvatar seeded by
+          its name when it has none. The logo shows at rest, and the status
+          becomes a ring round it, as on AgentStatus. The status control
+          above drives these too.
+        </p>
+        <div className={styles.row}>
+          <AiButton label="Claude" state={status} logo={<HostLogo file="claude.svg" />} />
+          <AiButton label="ChatGPT" state={status} logo={<HostLogo file="chatgpt.svg" />} />
+          <AiButton label="Scout" state={status} logo={<PixelAvatar name="Scout" variant="tile" round />} />
+        </div>
+        <div className={styles.row}>
+          <AiButton label="Claude" size="compact" state={status} logo={<HostLogo file="claude.svg" />} />
+          <AiButton label="ChatGPT" size="compact" state={status} logo={<HostLogo file="chatgpt.svg" />} />
+          <AiButton label="Scout" size="compact" state={status} logo={<PixelAvatar name="Scout" variant="tile" round />} />
         </div>
       </section>
 

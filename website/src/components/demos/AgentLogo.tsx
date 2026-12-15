@@ -2,13 +2,14 @@
  * The connected agent's logo, for the MCP button's mark (AgentStatusMark's
  * `logo`). An agent names itself in a free-text field when it acts, so the
  * name is matched against a short list of hosts whose app icons sit in
- * public/demos/agents; any other name gets a monogram of its first letter,
- * and no name yet a generic agent glyph. The icons are the hosts' own marks,
- * shown only beside that host's own name.
+ * public/demos/agents; any other agent wears a PixelAvatar tile seeded by its
+ * name (the system's mark for something named before it has a logo), the
+ * same character every time, sized to the seat by AgentStatusMark; an agent
+ * that has not named itself yet is seeded as "agent". The icons are the hosts'
+ * own marks, shown only beside that host's own name.
  */
 
-import { Icon } from "rift-ds/components/Icon/Icon";
-import styles from "./RiftDemo.module.css";
+import { PixelAvatar } from "rift-ds/components/PixelAvatar/PixelAvatar";
 
 const HOSTS: { match: RegExp; file: string }[] = [
   { match: /claude|anthropic/i, file: "claude.svg" },
@@ -17,16 +18,8 @@ const HOSTS: { match: RegExp; file: string }[] = [
 ];
 
 export function AgentLogo({ client }: { client: string | null }) {
-  if (!client) return <Icon name="smart_toy" className={styles.agentGlyph} />;
-  const host = HOSTS.find(({ match }) => match.test(client));
+  const host = client ? HOSTS.find(({ match }) => match.test(client)) : undefined;
   // eslint-disable-next-line @next/next/no-img-element -- a fixed-size icon in a 24px seat, not a content image
   if (host) return <img src={`/demos/agents/${host.file}`} alt="" />;
-  return (
-    <svg viewBox="0 0 24 24" className={styles.agentMonogram}>
-      <rect width="24" height="24" />
-      <text x="12" y="16.5" textAnchor="middle">
-        {client.trim().charAt(0).toUpperCase()}
-      </text>
-    </svg>
-  );
+  return <PixelAvatar name={client?.trim() || "agent"} variant="tile" round />;
 }

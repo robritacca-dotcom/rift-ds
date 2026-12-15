@@ -6,8 +6,9 @@ import { AgentStatus, AgentStatusMark } from "rift-ds/components/AgentStatus/Age
 import { agentStatusPatterns } from "rift-ds/components/AgentStatus/AgentStatusPatterns";
 import type { AgentStatusState } from "rift-ds/components/AgentStatus/AgentStatusPatterns";
 import { agentRingProps } from "rift-ds/components/AgentStatus/AgentRing";
+import { Avatar } from "rift-ds/components/Avatar/Avatar";
+import { PixelAvatar } from "rift-ds/components/PixelAvatar/PixelAvatar";
 import { Button } from "rift-ds/components/Button/Button";
-import { Icon } from "rift-ds/components/Icon/Icon";
 import { Reasoning } from "rift-ds/components/Reasoning/Reasoning";
 import { Input } from "rift-ds/components/Input/Input";
 import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
@@ -44,8 +45,11 @@ const RING_STATES: { value: AgentStatusState; label: string; icon: string }[] = 
 
 /* The mark's states, in AgentStatus's order. */
 /** A stand-in for a connected agent's own mark: a generic agent glyph on the inverse fill. */
-function SampleAgentLogo() {
-  return <Icon name="smart_toy" className={styles.sampleLogo} />;
+/* A real host's mark, as an app shows the agent connected to it (the demo's
+   own copies of the hosts' icons, each shown beside that host's name). */
+function HostLogo({ file }: { file: "claude.svg" | "chatgpt.svg" }) {
+  // eslint-disable-next-line @next/next/no-img-element -- a fixed-size icon in the mark's seat, not a content image
+  return <img src={`/demos/agents/${file}`} alt="" />;
 }
 
 const MARK_STATES: { value: AgentStatusState; label: string }[] = [
@@ -251,18 +255,35 @@ export default function AgentStatusPage() {
           reached over MCP is seen when it calls, so a host may know it is
           working or waiting, but never that it is thinking.
         </p>
+        <p className={styles.demoText}>
+          An agent with no logo of its own wears a PixelAvatar tile in the
+          seat, seeded by its name, so the same agent is always the same
+          character; an Avatar works too. Either fills the seat at any size,
+          compact included, so the ring and the footprint stay the same.
+        </p>
         <div className={styles.stack}>
           {MARK_STATES.map(({ value, label }) => (
-            <AgentStatus key={value} state={value} label={label} logo={<SampleAgentLogo />} />
+            <AgentStatus key={value} state={value} label={label} logo={<HostLogo file="claude.svg" />} />
           ))}
         </div>
         <div className={styles.markStates}>
           {MARK_STATES.map(({ value, label }) => (
             <span key={value} className={styles.markItem}>
-              <AgentStatusMark state={value} logo={<SampleAgentLogo />} />
+              <AgentStatusMark state={value} logo={<HostLogo file="chatgpt.svg" />} />
               <span>{label}</span>
             </span>
           ))}
+        </div>
+        <div className={styles.markStates}>
+          <span className={styles.markItem}>
+            <AgentStatusMark state="working" logo={<PixelAvatar name="Scout" variant="tile" round />} />
+            <span>A named agent, no logo</span>
+          </span>
+          <span className={styles.markItem}>
+            <AgentStatusMark state="idle" logo={<Avatar name="Scout" size="sm" round />} />
+            <span>As an Avatar</span>
+          </span>
+          <AgentStatus state="waiting" label="Scout is waiting for you" size="compact" logo={<PixelAvatar name="Scout" variant="tile" round />} />
         </div>
       </section>
 

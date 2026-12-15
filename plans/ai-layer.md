@@ -221,7 +221,7 @@ Claude is supported first and best, and is the shipped default. Nothing at the c
 | `createAppMcpHandler({ app, store, prefix })`: manifest to overview, tools, annotations | `rift-ds/app/mcp` |
 | `createChatHandler({ app })` and `ChatModelAdapter` | `rift-ds/chat/server` |
 | The change feed; the connect control (the toolbar button wearing the agent's mark, and its panel) | components, each with a page, stories and the keyboard contract |
-| The agent's mark: the state ring, the host logo slot, the shipped host marks (Claude, ChatGPT, Cursor), the monogram and glyph fallbacks | `AgentStatusMark` (the ring and slot shipped; the fallbacks move in from the demo) |
+| The agent's mark: the state ring, the host logo slot, the shipped host marks (Claude, ChatGPT, Cursor), the PixelAvatar fallback | `AgentStatusMark` and AiButton's `logo` (the ring, the slot and the fallback's fit are in the library; the host marks move into the package with the connect control) |
 | The agent connection state: `error`, `done`, `waiting`, `working`, `idle` from the store's activity, with the agent's self-reported name | a hook in `rift-ds/app` |
 | How it works | a block |
 | The scaffold: a starter manifest (its second entity proves the contract), context registrations in the shell, `/api/mcp`, the recipes as consumer skills | `npx rift-ds init app --ai` |

@@ -66,13 +66,13 @@ const DOT = { idle: "positive", working: "info", waiting: "warning", done: "posi
 /**
  * The agent's mark at the full icon size: its host's logo, a true circle so it
  * keeps a glyph's footprint, or, for an agent with no host logo, the Connect
- * panel's own StatusDot, in the same colour and pulsing the same way.
+ * panel's own StatusDot, in the same colour, pulsing only while the agent works or waits.
  */
 function Logo({ host, state, size }: { host: Host; state: McpState; size: Size }) {
   if (!host.file)
     return (
       <span className={styles.dotSeat}>
-        <StatusDot variant={DOT[state]} pulse={state !== "done" && state !== "error"} size={size === "compact" ? "sm" : "md"} decorative />
+        <StatusDot variant={DOT[state]} pulse={state === "working" || state === "waiting"} size={size === "compact" ? "sm" : "md"} decorative />
       </span>
     );
   return (
@@ -94,7 +94,7 @@ const WORDS: Record<McpState, string> = {
 /** The MCP button: the real AiButton, its icon the logo, its ring the option's, its state named as a modifier. */
 function McpButton({ option, host, state, size, iconOnly = false }: { option: Option; host: Host; state: McpState; size: Size; iconOnly?: boolean }) {
   const modifier =
-    state === "working" ? "ds-ai-button--busy" : state === "done" ? "ds-ai-button--done" : state === "error" ? "ds-ai-button--error" : state === "waiting" ? styles.waiting : "";
+    state === "working" ? "ds-ai-button--busy" : state === "done" ? "ds-ai-button--done" : state === "error" ? "ds-ai-button--error" : state === "waiting" ? styles.waiting : styles.idle;
   /* Done and error keep the library's own status tones on every option. */
   const ring = state === "done" || state === "error" ? "" : option.className;
   return (

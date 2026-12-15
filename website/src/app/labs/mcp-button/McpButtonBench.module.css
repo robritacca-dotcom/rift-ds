@@ -240,6 +240,24 @@
 }
 
 /* ============================================
+   IDLE: no movement, on every option. A plain
+   neutral border and no glow; the ring only
+   wakes when the agent does something.
+   ============================================ */
+
+.idle::before {
+  padding: var(--border-025);
+  background: var(--color-bg-container-border);
+  opacity: 1;
+  animation: none;
+}
+
+.idle::after {
+  animation: none;
+  opacity: 0;
+}
+
+/* ============================================
    WAITING: the ring held still at full band,
    its glow breathing, until the person acts
    ============================================ */

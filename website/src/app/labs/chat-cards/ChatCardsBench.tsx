@@ -186,11 +186,11 @@ const FAMILIES: Family[] = [
     name: "Receipt",
     line: "A card under a reply that took the reader somewhere or changed a table, with the way to it in its foot (the page or table as the primary button, then Undo): the merchant and Rift chats' open-page and table-view cards, and the row under a change made on another page. The site's own card (ChatReceipt), drawn in ActionCard's confirmed shape, not a library card.",
     states: [
-      { name: "A page opened (open-page)", card: <ChatReceipt text="Opened Customers"><Button variant="primary" size="compact" label="Open Customers" /></ChatReceipt> },
+      { name: "A page opened (open-page)", card: <ChatReceipt text="Opened Customers" detail="Took you to the Customers page. This conversation stays open." icon="open_in_new"><Button variant="primary" size="compact" label="Open Customers" /></ChatReceipt> },
       {
         name: "This page's table updated (table-view)",
         card: (
-          <ChatReceipt text="Table updated">
+          <ChatReceipt text="Table updated" detail="Filtered by status · Sorted by total, high to low" icon="table_view">
             <Button variant="primary" size="compact" label="Show table" />
             <Button variant="secondary" tone="neutral" size="compact" label="Undo" iconLeft="undo" />
           </ChatReceipt>
@@ -199,19 +199,19 @@ const FAMILIES: Family[] = [
       {
         name: "Another page's table updated (table-view)",
         card: (
-          <ChatReceipt text="Products table updated">
+          <ChatReceipt text="Products table updated" detail="Filtered by stock · 6 columns shown" icon="table_view">
             <Button variant="primary" size="compact" label="Open Products" />
             <Button variant="secondary" tone="neutral" size="compact" label="Undo" iconLeft="undo" />
           </ChatReceipt>
         ),
       },
-      { name: "A table change undone", card: <ChatReceipt text="Products table change undone"><Button variant="primary" size="compact" label="Open Products" /></ChatReceipt> },
+      { name: "A table change undone", card: <ChatReceipt text="Products table change undone" detail="Reversed: Filtered by stock · 6 columns shown" icon="table_view"><Button variant="primary" size="compact" label="Open Products" /></ChatReceipt> },
       {
         name: "Under a change made on another page",
         card: (
           <div className={styles.stack}>
             <ActionCard status="confirmed" title="Fulfil orders: 4 orders" icon="local_shipping" receipt="4 orders fulfilled" onConfirm={noop} onDismiss={noop} onUndo={noop} />
-            <ChatReceipt text="Changed on Orders"><Button variant="primary" size="compact" label="Open Orders" /></ChatReceipt>
+            <ChatReceipt text="Changed on Orders" detail="The change was made on the Orders page, not this one." icon="open_in_new"><Button variant="primary" size="compact" label="Open Orders" /></ChatReceipt>
           </div>
         ),
       },

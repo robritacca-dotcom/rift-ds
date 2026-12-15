@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextView, type LedgerViewChange } from "./order-ledger-view";
+import { describeViewChange, nextView, type LedgerViewChange } from "./order-ledger-view";
 import { MODEL_TABLE_IDS, modelTable } from "./model-tables";
 import { DEMO_TABLE_IDS } from "./demos/tables";
 import { resetViewOf } from "./demos/table-capabilities";
@@ -32,5 +32,25 @@ describe("nextView", () => {
     const keys = modelTable("customers").columns.map((col) => col.key);
     const current = { ...drawn(keys), search: "acme", sorts: [{ key: keys[1], direction: "asc" as const }] };
     expect(nextView(current, nothing)).toMatchObject({ search: "acme", sorts: current.sorts, columnOrder: keys });
+  });
+});
+
+describe("describeViewChange", () => {
+  it("says only what the change touches", () => {
+    expect(
+      describeViewChange({
+        ...nothing,
+        filters: [{ column: "status", operator: "isAnyOf", value: ["paid"] }, { column: "total", operator: "gt", value: 100 }],
+        sorts: [{ key: "created_at", direction: "desc" }],
+      }),
+    ).toBe("Filtered by status and total · Sorted by created at, high to low");
+  });
+
+  it("says what a reset clears", () => {
+    expect(describeViewChange({ ...nothing, search: "", filters: [], sorts: [], grouping: [] })).toBe("Search cleared · No filters · Default order · Not grouped");
+  });
+
+  it("never comes back empty", () => {
+    expect(describeViewChange(nothing)).toBe("The table's view changed");
   });
 });

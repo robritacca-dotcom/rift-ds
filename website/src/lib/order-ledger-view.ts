@@ -41,3 +41,36 @@ export function nextView(current: TableView, view: LedgerViewChange, keys: reado
   if (view.density) next.size = view.density;
   return next;
 }
+
+/** A column key as a reader says it: `payment_status` is "payment status". */
+const said = (key: string) => key.replace(/[_-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+
+/** A list said as a reader would: "a", "a and b", "a, b and c". */
+const listed = (words: string[]) => (words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`);
+
+/**
+ * What a table change did, in one line for the chat's receipt under it:
+ * "Filtered by status · Sorted by total, high to low". A field the change
+ * leaves alone says nothing; one it clears says so. A change that touches
+ * nothing (it never should) reads as the table's view, updated.
+ */
+export function describeViewChange(view: LedgerViewChange): string {
+  const parts: string[] = [];
+  if (view.search !== null) parts.push(view.search.trim() ? `Searching “${view.search.trim()}”` : "Search cleared");
+  if (view.filters !== null) {
+    const columns = [...new Set(view.filters.map((filter) => said(filter.column)))];
+    parts.push(columns.length ? `Filtered by ${listed(columns)}` : "No filters");
+  }
+  if (view.sorts !== null) {
+    parts.push(
+      view.sorts.length
+        ? `Sorted by ${listed(view.sorts.map((sort) => `${said(sort.key)}, ${sort.direction === "asc" ? "low to high" : "high to low"}`))}`
+        : "Default order",
+    );
+  }
+  if (view.grouping !== null) parts.push(view.grouping.length ? `Grouped by ${listed(view.grouping.map(said))}` : "Not grouped");
+  if (view.visibleColumns !== null) parts.push(`${view.visibleColumns.length} ${view.visibleColumns.length === 1 ? "column" : "columns"} shown`);
+  if (view.pinnedColumns !== null) parts.push(view.pinnedColumns.length ? `${listed(view.pinnedColumns.map(said))} pinned` : "Nothing pinned");
+  if (view.density !== null) parts.push(view.density === "compact" ? "Compact rows" : "Roomy rows");
+  return parts.length ? parts.join(" · ") : "The table's view changed";
+}

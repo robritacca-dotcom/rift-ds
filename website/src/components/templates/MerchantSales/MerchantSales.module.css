@@ -121,11 +121,37 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--gap-500);
+  /* The detail is the title's subline, set straight under it, as ActionCard's is. */
+  gap: 0;
   padding: var(--padding-400) var(--padding-500);
   border: var(--border-025) solid var(--color-bg-container-border);
   border-radius: var(--radius-600);
   background-color: var(--color-chat-card-bg);
+}
+
+/* The title and its icon, the icon at the card's top end. */
+.receiptHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-200);
+  align-self: stretch;
+}
+
+.receiptIcon {
+  flex-shrink: 0;
+  --icon-size: var(--icon-size-500);
+  color: var(--color-text-primary);
+}
+
+/* What changed, or what was put back: ActionCard's detail line. */
+.receiptDetail {
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  font-weight: var(--font-paragraph-sm-weight);
+  line-height: var(--font-paragraph-sm-line-height);
+  letter-spacing: var(--font-paragraph-sm-letter-spacing);
+  color: var(--color-text-secondary);
 }
 
 /* Set in the chat cards' one title tier, as ActionCard's title is. */
@@ -139,6 +165,8 @@
 }
 
 .receiptActions {
+  /* The buttons stand a block's seam off the text, as ActionCard's do. */
+  margin-block-start: var(--gap-500);
   display: inline-flex;
   flex-wrap: wrap;
   gap: var(--gap-200);

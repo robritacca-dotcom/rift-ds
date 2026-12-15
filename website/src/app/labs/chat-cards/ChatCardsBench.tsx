@@ -380,8 +380,8 @@ const FAMILIES: Family[] = [
             summary="src/components/Button/Button.tsx"
             actions={
               <>
-                <Button variant="secondary" size="compact" label="Deny" />
                 <Button variant="primary" size="compact" label="Allow" />
+                <Button variant="secondary" size="compact" label="Deny" />
               </>
             }
           />

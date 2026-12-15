@@ -129,6 +129,28 @@ export default function ActionCardPage() {
         </div>
       </section>
 
+      <section className={styles.section}>
+        <SectionTitle title="More actions" />
+        <p className={styles.demoText}>
+          Give the card actions and your own buttons join its foot, after
+          Confirm and Dismiss or after the read-out, and always before Undo,
+          which is last. The primary always comes first. Use it for a way
+          to the page a change landed on, so the card never needs a second
+          card beside it for one more button.
+        </p>
+        <div className={styles.cardStage}>
+          <ActionCard
+            title="Close bookings: 8 walks"
+            receipt="8 walks closed to bookings"
+            icon="event_busy"
+            status="confirmed"
+            onUndo={() => {}}
+            facts={[{ label: "Status", value: "Open 6 · Nearly full 2 → Closed 8" }]}
+            actions={<Button variant="primary" size="compact" label="Go to Walks" />}
+          />
+        </div>
+      </section>
+
       <ComponentInstallStrip slug="action-card" />
     </div>
   );

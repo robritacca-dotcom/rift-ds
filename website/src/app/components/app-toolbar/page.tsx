@@ -13,6 +13,11 @@ import ComponentInstallStrip from "@/components/ComponentInstallStrip/ComponentI
 
 const noop = () => {};
 
+/* A real host's mark, as an app shows the agent connected to it (the demo's
+   own copy of the host's icon, shown beside that host's name). */
+// eslint-disable-next-line @next/next/no-img-element -- a fixed-size icon in the button's icon seat, not a content image
+const ClaudeLogo = () => <img src="/demos/agents/claude.svg" alt="" />;
+
 export default function AppToolbarPage() {
   const notifications = useDemoNotifications();
   const actions = [
@@ -37,7 +42,8 @@ export default function AppToolbarPage() {
           search, a few icon controls, the AI button and the page&apos;s
           primary action. AppToolbar lays them out in one order every time:
           the page&apos;s trail when it leads the bar, the search, space, the
-          icon controls, the AI button and the primary action. An icon
+          icon controls, a secondary action, the AI button and the primary
+          action. An icon
           control can open a panel of its own, such as the notifications
           here. It folds in steps as the bar narrows. Seat it in
           AppLayout&apos;s toolbar slot and it stays pinned while the page
@@ -67,6 +73,41 @@ export default function AppToolbarPage() {
             actions={actions}
             onChat={noop}
             primaryAction={{ label: "Move money", icon: "swap_horiz" }}
+          />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <SectionTitle title="Secondary action" />
+        <p className={styles.introBody}>
+          A control the page offers beside its assistant goes just before the
+          AI button: a secondary, neutral button, so it never competes with
+          the assistant or the primary action. With a panel it opens that
+          content below it, here the way to connect an outside agent.
+        </p>
+        <div className={styles.variantStack} style={{ alignItems: "stretch" }}>
+          <AppToolbar
+            onSearch={openSitePalette}
+            actions={actions}
+            onChat={noop}
+            secondaryAction={{ label: "MCP", icon: "add_link", panelLabel: "Connect an agent over MCP", panel: <p className={styles.introBody}>Paste the prompt into your agent.</p> }}
+          />
+        </div>
+        <p className={styles.introBody}>
+          When the action stands for an agent connected from outside, give it
+          an agent: its logo, its state and the colour its ring wears. It
+          then draws as an AI button, the logo in its seat and the state on
+          its ring in the agent&apos;s colour rather than the AI gradient, so
+          the bar shows an outside agent at work beside its own assistant
+          without reading as it. At rest it holds still on a neutral
+          hairline.
+        </p>
+        <div className={styles.variantStack} style={{ alignItems: "stretch" }}>
+          <AppToolbar
+            onSearch={openSitePalette}
+            actions={actions}
+            onChat={noop}
+            secondaryAction={{ label: "MCP", icon: "link", agent: { logo: <ClaudeLogo />, state: "working", ringColor: "#d97757" } }}
           />
         </div>
       </section>

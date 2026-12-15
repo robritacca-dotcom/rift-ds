@@ -41,6 +41,9 @@
   padding: var(--ds-chat-card-row-pad) var(--ds-chat-card-inset);
   background: none;
   border: none;
+  /* The card's ink, never the browser's button colour, which follows the
+     page's colour scheme rather than the theme around the card. */
+  color: inherit;
   text-align: start;
   cursor: pointer;
   transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
@@ -250,6 +253,12 @@
    colours this component sets on its parents. */
 .ds-agent-plan .material-symbols-rounded {
   color: inherit;
+}
+
+/* The header's chevron keeps the icon tier, after the rule above, which
+   would otherwise hand it the header's ink. */
+.ds-agent-plan .ds-agent-plan__chevron {
+  color: var(--color-icon-secondary);
 }
 
 /* Icon side padding, Button's rule (design.md): a glyph's box carries its

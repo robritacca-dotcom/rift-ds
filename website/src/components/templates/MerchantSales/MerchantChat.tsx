@@ -197,14 +197,23 @@ function TableReceipt({ id, before: sent, open, summary }: { id: string; before:
   );
 }
 
-/** The assistant took the reader to a page: said in the receipt, with the way back to it. */
-function PageReceipt({ title, path }: OpenTarget) {
+/** The assistant took the reader to a page: where from and where to, with the way back to the page they left. */
+function PageReceipt({ title, path, from }: OpenTarget & { from?: OpenTarget }) {
   const changes = React.useContext(ChangesContext);
+  const back = from ?? null;
   return (
-    <ChatReceipt text={`Opened ${title}`} detail={`Took you to the ${title} page. This conversation stays open.`} icon="open_in_new">
-      {changes?.openPage && (
-        <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${title}`} onClick={() => changes.openPage?.(path)} />
-      )}
+    <ChatReceipt
+      text={`Opened ${title}`}
+      detail={`Took you to the ${title} page. This conversation stays open.`}
+      icon="open_in_new"
+      facts={back ? [{ label: "Page", value: `${back.title} → ${title}` }] : undefined}
+    >
+      {changes?.openPage &&
+        (back ? (
+          <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="arrow_back" label={`Back to ${back.title}`} onClick={() => changes.openPage?.(back.path)} />
+        ) : (
+          <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${title}`} onClick={() => changes.openPage?.(path)} />
+        ))}
     </ChatReceipt>
   );
 }
@@ -427,7 +436,7 @@ const RENDERERS = {
     const { id, before, open, summary } = data as { id: string; before: TableView | null; open?: OpenTarget; summary?: string };
     return <TableReceipt id={id} before={before} open={open} summary={summary} />;
   },
-  "open-page": (data: unknown) => <PageReceipt {...(data as OpenTarget)} />,
+  "open-page": (data: unknown) => <PageReceipt {...(data as OpenTarget & { from?: OpenTarget })} />,
   "order-action": (data: unknown) => <OrderActionCard {...(data as OrderCardData & { open?: OpenTarget })} />,
   "order-sequence": (data: unknown) => <OrderSequenceCard {...(data as SequenceCardData)} />,
   "order-record": (data: unknown) => <OrderActionCard {...(data as OrderCardData)} record />,
@@ -511,8 +520,11 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
             );
             yield { type: "card", card: { kind: "table-view", data: { id, before: null, open, summary: describeViewChange(asked) } } };
           } else if (event.type === "card" && event.card.kind === "open-page" && openPage) {
-            openPage((event.card.data as OpenTarget).path);
-            yield event;
+            const to = event.card.data as OpenTarget;
+            /* The page the reader was on, read before the move, so the receipt can say where from and offer the way back. */
+            const from: OpenTarget | undefined = pageTitle && window.location.pathname !== to.path ? { title: pageTitle(), path: window.location.pathname } : undefined;
+            openPage(to.path);
+            yield { type: "card", card: { ...event.card, data: { ...to, from } } };
           } else if (event.type === "card" && event.card.kind === "table-view" && table) {
             const before = table.view;
             const id = `table-change-${Date.now()}-${Math.random()}`;

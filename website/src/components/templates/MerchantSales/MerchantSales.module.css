@@ -129,6 +129,12 @@
   background-color: var(--color-chat-card-bg);
 }
 
+/* The from-to list, a text gap under the detail, as ActionCard's facts stand. */
+.receiptFacts {
+  align-self: stretch;
+  margin-block-start: var(--gap-300);
+}
+
 /* The title and its icon, the icon at the card's top end. */
 .receiptHead {
   display: flex;

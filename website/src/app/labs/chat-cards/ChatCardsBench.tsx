@@ -186,7 +186,14 @@ const FAMILIES: Family[] = [
     name: "Receipt",
     line: "A card under a reply that took the reader somewhere or changed a table, with the way to it in its foot (the page or table as the primary button, then Undo): the merchant and Rift chats' open-page and table-view cards, and the row under a change made on another page. The site's own card (ChatReceipt), drawn in ActionCard's confirmed shape, not a library card.",
     states: [
-      { name: "A page opened (open-page)", card: <ChatReceipt text="Opened Customers" detail="Took you to the Customers page. This conversation stays open." icon="open_in_new"><Button variant="primary" size="compact" label="Open Customers" /></ChatReceipt> },
+      {
+        name: "A page opened (open-page)",
+        card: (
+          <ChatReceipt text="Opened Customers" detail="Took you to the Customers page. This conversation stays open." icon="open_in_new" facts={[{ label: "Page", value: "Orders → Customers" }]}>
+            <Button variant="secondary" tone="neutral" size="compact" iconLeft="arrow_back" label="Back to Orders" />
+          </ChatReceipt>
+        ),
+      },
       {
         name: "This page's table updated (table-view)",
         card: (

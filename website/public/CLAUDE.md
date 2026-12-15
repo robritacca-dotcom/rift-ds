@@ -169,7 +169,7 @@ Manual, following the `release` skill. The `Release` workflow (`.github/workflow
 ### Shipping vocabulary
 
 Skills are named for their end state, because a push to `main` deploys the live site (`.claude/skills/registry.json` lists what exists):
-- **`send`**: make it live. Triage the change, run the verify its tier needs (the full one unless the change is confined to the site or to labs and plainly safe; an ask for the full verify forces it), merge into `main` if needed, push, watch CI, prove the deployed site renders.
+- **`send`**: make it live. Triage the change, run the verify its tier needs (the full one unless the change is confined to the site or to labs and plainly safe; an ask for the full verify forces it), merge into `main` if needed, push, watch CI, prove the deployed site renders and every assistant answers (`scripts/smoke-assistants.mjs`, real calls; also run before the push, with `eval:merchant` and `eval:demos`, when a change can reach an assistant, because the model API checks a request's tools only when one reaches it).
 - **`full-send`**: the bulletproof ship for structural work, always on the full verify. Full `drift-audit`, a scoped `api-consistency`, a coverage gate, fix the findings, a `responsive-sweep` of every page at every breakpoint width with its breaks fixed, then `send`. For a small change, plain `send` is enough.
 - **`checkpoint`**: save progress to a remote branch. Never touches `main`, never deploys.
 - **`park`**: checkpoint, then return to a clean `main`.

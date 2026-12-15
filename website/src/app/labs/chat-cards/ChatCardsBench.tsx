@@ -81,8 +81,9 @@ const THEME: QuestionCardQuestion = {
 
 /** What a fulfilment did, from → to, as the chat's confirmed order card keeps it. */
 const FULFIL_FACTS = [
-  { label: "Status", value: "Paid 4 → Fulfilled 4" },
+  { label: "Status", value: "Processing 3 · Pending 1 → Fulfilled 4" },
   { label: "Order value", value: "$612.40" },
+  { label: "Customers", value: "4" },
 ];
 
 /** One state of one card: a name, and the card drawn in light and dark side by side at a chat's width. */
@@ -99,11 +100,14 @@ const FAMILIES: Family[] = [
         name: "Proposed",
         card: (
           <ActionCard
-            title="Refund orders: 2 orders"
+            title="Refund: 2 orders"
+            detail="Each payment is marked refunded, for the order's full amount."
             icon="currency_exchange"
             facts={[
-              { label: "Orders", value: "#1042, #1057" },
-              { label: "Total", value: "$184.00" },
+              { label: "Payment", value: "Paid 2 → Refunded 2" },
+              { label: "Refund", value: "$184.00 across 2 orders" },
+              { label: "Order value", value: "$184.00" },
+              { label: "Customers", value: "2" },
               { label: "Left alone", value: "1 already refunded" },
             ]}
             receipt="2 orders refunded"
@@ -114,8 +118,27 @@ const FAMILIES: Family[] = [
         ),
       },
       {
-        name: "Proposed, destructive",
-        card: <ActionCard title="Cancel orders: 3 orders" icon="block" tone="destructive" receipt="3 orders cancelled" onConfirm={noop} onDismiss={noop} onUndo={noop} />,
+        name: "Proposed, destructive, hundreds of orders (each fact capped at three groups)",
+        card: (
+          <ActionCard
+            title="Cancel orders: 386 orders"
+            detail="Any that were paid are refunded."
+            icon="cancel"
+            tone="destructive"
+            facts={[
+              { label: "Status", value: "Pending 212 · Processing 140 · On hold 30 · 1 more → Cancelled 386" },
+              { label: "Refund", value: "$48,912.50 across 352 orders" },
+              { label: "Order value", value: "$61,204.10" },
+              { label: "Categories", value: "Apparel 160 · Footwear 121 · Accessories 74 · 2 more" },
+              { label: "Customers", value: "298" },
+              { label: "Left alone", value: "14 already shipped" },
+            ]}
+            receipt="386 orders cancelled"
+            onConfirm={noop}
+            onDismiss={noop}
+            onUndo={noop}
+          />
+        ),
       },
       {
         name: "Confirmed, Undo held back",
@@ -126,11 +149,12 @@ const FAMILIES: Family[] = [
         card: (
           <ActionCard
             status="confirmed"
-            title="Refund orders: 2 orders"
+            title="Refund: 2 orders"
             icon="currency_exchange"
             facts={[
-              { label: "Orders", value: "#1042, #1057" },
-              { label: "Total", value: "$184.00" },
+              { label: "Payment", value: "Paid 2 → Refunded 2" },
+              { label: "Refunded", value: "$184.00 across 2 orders" },
+              { label: "Customers", value: "2" },
             ]}
             receipt="2 orders refunded"
             onConfirm={noop}
@@ -178,8 +202,8 @@ const FAMILIES: Family[] = [
             title="2 orders refunded"
             icon="currency_exchange"
             facts={[
-              { label: "Status", value: "Paid 2 → Refunded 2" },
-              { label: "Total", value: "$184.00" },
+              { label: "Payment", value: "Paid 2 → Refunded 2" },
+              { label: "Refunded", value: "$184.00 across 2 orders" },
               { label: "Left alone", value: "1 already refunded" },
             ]}
           />

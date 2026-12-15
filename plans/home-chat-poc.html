@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en" data-state="inline" data-talking="false">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Home chat: inline and docked, motion POC</title>
+<style>
+/* ------------------------------------------------------------------
+   Home chat motion POC. Every part is a solid, labelled box. Two states:
+   inline (the chat is the page, the dashboard under its welcome) and
+   docked (the chat in the right dock, the dashboard from the top).
+   The move between them is one View Transition: each part carries its
+   own view-transition-name, so the browser animates every box from
+   where it was to where it lands, across parents.
+   ------------------------------------------------------------------ */
+
+:root {
+  --d: 4200ms;                                  /* the move's duration: slow motion for the POC (420ms at real speed) */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);       /* fast out, long settle */
+  --fade: calc(var(--d) * 0.45);                /* parts that come or go */
+  --dock-w: 380px;
+  --side-w: 220px;
+  --bar-h: 52px;
+  --gap: 16px;
+  --r: 12px;
+
+  --chrome: #d9dde3;
+  --chrome-ink: #4a5260;
+  --chat: #c9e4d6;
+  --chat-ink: #1f5a3d;
+  --chat-strong: #9fd0b6;
+  --dash: #f1d9b8;
+  --dash-ink: #7a4a12;
+  --msg: #d7d2f0;
+  --msg-ink: #463c8a;
+  --page: #f7f6f3;
+  --panel: #ffffff;
+  font-family: system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--page); color: #222; overflow: hidden; }
+
+/* A labelled part: a solid box with its name in the middle. */
+.box {
+  display: grid;
+  place-items: center;
+  border-radius: var(--r);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-align: center;
+  padding: 6px;
+  min-width: 0;
+}
+html[data-labels="off"] .box { color: transparent !important; }
+.chrome { background: var(--chrome); color: var(--chrome-ink); }
+.chat   { background: var(--chat);   color: var(--chat-ink); }
+.chat-strong { background: var(--chat-strong); color: var(--chat-ink); }
+.dash   { background: var(--dash);   color: var(--dash-ink); }
+.msg    { background: var(--msg);    color: var(--msg-ink); }
+
+/* ---------------- the app shell ---------------- */
+.app {
+  display: grid;
+  grid-template-columns: var(--side-w) minmax(0, 1fr) 0px;
+  height: 100vh;
+  gap: 0;
+}
+html[data-state="docked"] .app { grid-template-columns: var(--side-w) minmax(0, 1fr) var(--dock-w); }
+
+.sidebar { padding: 12px; display: grid; grid-template-rows: 36px repeat(3, 30px) 1fr 120px; gap: 8px; }
+
+.main { display: grid; grid-template-rows: var(--bar-h) minmax(0, 1fr); min-width: 0; }
+.bar {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  border-bottom: 1px solid #e6e4df; view-transition-name: bar;
+}
+.bar .crumb { width: 90px; height: 28px; }
+.bar .spacer { flex: 1; }
+.bar .search { width: 220px; height: 32px; view-transition-name: search; }
+.bar .icon { width: 32px; height: 32px; border-radius: 50%; }
+.bar .agent-btn { width: 96px; height: 32px; border-radius: 999px; view-transition-name: agent-btn; }
+html[data-state="inline"] .bar .agent-btn { display: none; }
+
+.page { overflow: auto; padding: 0 28px 28px; min-width: 0; }
+.page-inner { display: flex; flex-direction: column; gap: 28px; max-width: 1160px; margin: 0 auto; }
+
+/* ---------------- the chat (one DOM, moved between page and dock) ---------------- */
+.chat-host { display: flex; flex-direction: column; min-height: 0; }
+.chat-ui { display: flex; flex-direction: column; min-height: 0; flex: 1; view-transition-name: chat-surface; }
+
+/* Inline: the chat leads the page, its welcome given most of the first screen. */
+.page .chat-ui { height: 74vh; padding-top: 16px; }
+html[data-talking="true"] .page .chat-ui { height: calc(100vh - var(--bar-h) - 28px); }
+
+/* Docked: the chat is the right column, a raised panel. */
+.dock { min-width: 0; overflow: hidden; }
+html[data-state="docked"] .dock { padding: 8px 8px 8px 0; }
+.dock .chat-ui { height: 100%; background: var(--panel); border-radius: 16px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.08); padding: 10px; }
+
+.chat-head { display: flex; align-items: center; gap: 8px; height: 40px; }
+.chat-title { width: 90px; height: 28px; view-transition-name: chat-title; }
+.chat-head .spacer { flex: 1; }
+.chat-icon { width: 30px; height: 30px; border-radius: 8px; cursor: pointer; border: 0; }
+.icon-new { view-transition-name: icon-new; }
+.icon-toggle { view-transition-name: icon-toggle; }
+.icon-close { view-transition-name: icon-close; }
+.page .icon-close { display: none; }
+
+.chat-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; }
+.welcome { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+.mark { width: 44px; height: 44px; view-transition-name: mark; }
+.greeting { width: 260px; height: 40px; view-transition-name: greeting; }
+.tagline { width: 340px; height: 22px; view-transition-name: tagline; }
+.composer { width: 100%; max-width: 640px; height: 112px; view-transition-name: composer; }
+.starters { width: 100%; max-width: 640px; height: 120px; view-transition-name: starters; }
+
+.dock .greeting { width: 200px; height: 32px; }
+.dock .tagline { width: 240px; height: 18px; }
+.dock .mark { width: 36px; height: 36px; }
+.dock .composer { height: 96px; }
+.dock .starters { height: 108px; }
+
+/* Talking: the welcome and starters give way to the thread, the composer drops to the foot. */
+.thread { display: none; flex-direction: column; gap: 12px; width: 100%; max-width: 640px; flex: 1; padding-top: 12px; }
+.thread .q { align-self: flex-end; width: 40%; height: 36px; view-transition-name: msg-q; }
+.thread .a { width: 100%; height: 140px; view-transition-name: msg-a; }
+html[data-talking="true"] .thread { display: flex; }
+html[data-talking="true"] .welcome,
+html[data-talking="true"] .starters { display: none; }
+html[data-talking="true"] .chat-body { justify-content: flex-start; }
+
+/* ---------------- the dashboard ---------------- */
+.dashboard { display: flex; flex-direction: column; gap: 16px; }
+.dash-title { width: 120px; height: 28px; view-transition-name: dash-title; }
+.row { display: grid; gap: var(--gap); }
+.kpis { grid-template-columns: repeat(4, 1fr); view-transition-name: dash-kpis; }
+.kpis .box { height: 120px; }
+.charts { grid-template-columns: 1fr 1fr; view-transition-name: dash-charts; }
+.charts .box { height: 260px; }
+.attention { grid-template-columns: repeat(3, 1fr); view-transition-name: dash-attention; }
+.attention .box { height: 110px; }
+.tables { grid-template-columns: 1fr 1fr; view-transition-name: dash-tables; }
+.tables .box { height: 240px; }
+/* Talking inline, the chat is the whole page. */
+html[data-state="inline"][data-talking="true"] .dashboard { display: none; }
+
+/* ---------------- the motion recipe ---------------- */
+::view-transition-group(*) {
+  animation-duration: var(--d);
+  animation-timing-function: var(--ease);
+}
+/* Cross-fade inside each moving box faster than the move, so a box never reads as two. */
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--fade);
+  animation-timing-function: linear;
+  /* Keep a box's content at its own scale while the box reshapes. */
+  height: 100%;
+  object-fit: cover;
+}
+/* Parts that only exist on one side fade in after the move is under way, and out at once. */
+::view-transition-new(agent-btn),
+::view-transition-new(icon-close) {
+  animation-delay: calc(var(--d) * 0.5);
+  animation-fill-mode: both;
+}
+/* The whole page under the parts does not cross-fade: it is the floor. */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* ---------------- the POC's own controls (not part of the design) ---------------- */
+.controls {
+  position: fixed; left: 12px; bottom: 12px; z-index: 10;
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  background: #111; color: #eee; padding: 8px 10px; border-radius: 10px;
+  font: 12px system-ui; max-width: 196px;
+  view-transition-name: poc-controls;
+}
+.controls button, .controls select {
+  font: inherit; background: #333; color: #eee; border: 0; border-radius: 6px; padding: 4px 8px; cursor: pointer;
+}
+.controls .label { width: 100%; opacity: 0.7; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="box chrome">Brand</div>
+    <div class="box chrome">Home</div>
+    <div class="box chrome">Sales</div>
+    <div class="box chrome">How it works</div>
+    <div></div>
+    <div class="box chrome">Appearance</div>
+  </aside>
+
+  <section class="main">
+    <header class="bar">
+      <div class="box chrome crumb">Breadcrumb</div>
+      <div class="spacer"></div>
+      <div class="box chrome search">Search</div>
+      <div class="box chrome icon">🔔</div>
+      <div class="box chrome icon">?</div>
+      <button class="box chat-strong agent-btn" data-act="expand" style="border:0;cursor:pointer">Agent</button>
+    </header>
+
+    <div class="page" id="page">
+      <div class="page-inner" id="pageInner">
+        <div class="chat-host" id="chatHomeSlot">
+          <!-- The chat: one element, moved between this slot and the dock. -->
+          <div class="chat-ui" id="chat">
+            <div class="chat-head">
+              <div class="box chat chat-title">Agent</div>
+              <div class="spacer"></div>
+              <button class="box chat chat-icon icon-new" data-act="new" title="New chat">+</button>
+              <button class="box chat chat-icon icon-toggle" data-act="toggle" title="Collapse / expand">⇲</button>
+              <button class="box chat chat-icon icon-close" data-act="close" title="Close">×</button>
+            </div>
+            <div class="chat-body">
+              <div class="welcome">
+                <div class="box chat-strong mark">Mark</div>
+                <div class="box chat greeting">Good evening</div>
+                <div class="box chat tagline">Tagline</div>
+              </div>
+              <div class="thread">
+                <div class="box msg q">Question</div>
+                <div class="box msg a">Answer</div>
+              </div>
+              <div class="box chat-strong composer">Composer</div>
+              <div class="box chat starters">Starters</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard">
+          <div class="box dash dash-title">Sales</div>
+          <div class="row kpis">
+            <div class="box dash">Net revenue</div><div class="box dash">Orders</div><div class="box dash">Average order</div><div class="box dash">Margin</div>
+          </div>
+          <div class="row charts">
+            <div class="box dash">Revenue chart</div><div class="box dash">Orders chart</div>
+          </div>
+          <div class="row attention">
+            <div class="box dash">Overdue</div><div class="box dash">Delayed</div><div class="box dash">High risk</div>
+          </div>
+          <div class="row tables">
+            <div class="box dash">Top customers</div><div class="box dash">Top products</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="dock" id="dock"></aside>
+</div>
+
+<div class="controls">
+  <div class="label">POC controls</div>
+  <button data-act="toggle">Collapse / expand (C)</button>
+  <button data-act="send">Send (S)</button>
+  <button data-act="new">New chat (N)</button>
+  <select id="speed" title="Speed">
+    <option value="0.1">0.1x (slow-mo)</option>
+    <option value="0.2">0.2x</option>
+    <option value="0.5">0.5x</option>
+    <option value="1">1x (real)</option>
+  </select>
+  <button data-act="labels">Labels</button>
+</div>
+
+<script>
+/* The whole recipe: change the state inside one view transition. */
+const root = document.documentElement;
+const chat = document.getElementById('chat');
+const homeSlot = document.getElementById('chatHomeSlot');
+const dock = document.getElementById('dock');
+const page = document.getElementById('page');
+
+function transition(change) {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { change(); return; }
+  document.startViewTransition(change);
+}
+
+function setState(next) {
+  if (root.dataset.state === next) return;
+  transition(() => {
+    root.dataset.state = next;
+    if (next === 'docked') { dock.append(chat); page.scrollTop = 0; }
+    else { homeSlot.append(chat); page.scrollTop = 0; }
+  });
+}
+
+const actions = {
+  toggle: () => setState(root.dataset.state === 'inline' ? 'docked' : 'inline'),
+  expand: () => setState('inline'),
+  close: () => setState('inline'),
+  send: () => transition(() => { root.dataset.talking = 'true'; }),
+  new: () => transition(() => { root.dataset.talking = 'false'; }),
+  labels: () => { root.dataset.labels = root.dataset.labels === 'off' ? 'on' : 'off'; },
+};
+
+document.addEventListener('click', (e) => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act) actions[act]();
+});
+document.addEventListener('keydown', (e) => {
+  const k = { c: 'toggle', s: 'send', n: 'new' }[e.key.toLowerCase()];
+  if (k) actions[k]();
+});
+document.getElementById('speed').addEventListener('change', (e) => {
+  root.style.setProperty('--d', Math.round(420 / Number(e.target.value)) + 'ms');
+});
+</script>
+</body>
+</html>

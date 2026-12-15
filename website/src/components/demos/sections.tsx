@@ -26,8 +26,9 @@ export interface DemoGroupViews {
   summary?: ComponentType;
 }
 
+/* Experiment: Home shows the whole dashboard, the KPI band and the year's two charts. */
 function SalesSummary() {
-  return <SalesFigures kpisOnly />;
+  return <SalesFigures />;
 }
 
 export const GROUP_VIEWS: Record<string, DemoGroupViews> = {

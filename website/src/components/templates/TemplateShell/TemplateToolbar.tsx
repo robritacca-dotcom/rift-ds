@@ -39,8 +39,8 @@ export default function TemplateToolbar({
   onSearch = openSitePalette,
   actions,
 }: {
-  /** Opens the template's chat. */
-  onChat: MouseEventHandler<HTMLButtonElement>;
+  /** Opens the template's chat. Left out, the bar draws no AI button (the Rift demo's Home, where the chat is the page). */
+  onChat?: MouseEventHandler<HTMLButtonElement>;
   /** What the template's agent is doing, shown on the AI button. */
   chatState?: AgentStatusState;
   /** Whether the template's chat is open. */

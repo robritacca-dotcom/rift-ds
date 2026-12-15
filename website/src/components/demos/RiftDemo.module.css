@@ -6,3 +6,76 @@
 .content {
   padding: 0;
 }
+
+
+
+/* Experiment: Home. Docked, a plain dashboard from the top; inline, the chat
+   leads the page (the widget's full view, seated in it) with the dashboard under
+   its welcome, and once the conversation starts the chat is the whole page. */
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1000);
+}
+
+.homeChat {
+  display: flex;
+  flex-direction: column;
+  /* ds-allow(layout): experiment, the welcome's share of the page, then the page's whole height under the bar */
+  block-size: 78dvh;
+  transition: block-size var(--motion-duration-slow) var(--motion-ease-standard);
+}
+
+.homeChat[data-talking] {
+  /* ds-allow(layout): experiment, the page's height under the bar and the shell's padding */
+  block-size: calc(100dvh - 7rem);
+}
+
+.homeChat > * {
+  flex: 1;
+  min-block-size: 0;
+}
+
+/* Experiment: the widget's own container is sized on both axes, and seated in
+   this page that kept restarting its entrance animations (the greeting and the
+   starters flickered) until it let go of the block axis. Inline, it sizes on
+   the inline axis only, so its short-screen height queries do not apply here. */
+.homeChat :global(.ds-chat-widget) {
+  container-type: inline-size;
+}
+
+/* Experiment: the chat leaving the page for the dock fades first and folds
+   its height (and the gap under it) to nothing, so the dashboard rises into
+   its place; coming back, it grows in and fades up. */
+.homeChat[data-motion="leave"] {
+  overflow: hidden;
+  pointer-events: none;
+  animation: home-chat-leave var(--motion-duration-deliberate) var(--motion-ease-standard) forwards;
+}
+
+.homeChat[data-motion="enter"] {
+  overflow: hidden;
+  animation: home-chat-enter var(--motion-duration-deliberate) var(--motion-ease-standard) backwards;
+}
+
+@keyframes home-chat-leave {
+  40% {
+    opacity: 0;
+  }
+  to {
+    opacity: 0;
+    block-size: 0;
+    margin-block-end: calc(-1 * var(--gap-1000));
+  }
+}
+
+@keyframes home-chat-enter {
+  from {
+    opacity: 0;
+    block-size: 0;
+    margin-block-end: calc(-1 * var(--gap-1000));
+  }
+  60% {
+    opacity: 0;
+  }
+}

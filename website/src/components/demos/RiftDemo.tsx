@@ -23,7 +23,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
-import { ChatLauncher, useChatAgentState, useChatWidget } from "rift-ds/chat";
+import { ChatLauncher, ChatWidget, useChatAgentState, useChatWidget, type ChatModelOption } from "rift-ds/chat";
 import "rift-ds/chat/chat.css";
 import type { BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
@@ -58,6 +58,7 @@ import { ORDER_ACTIONS } from "@/lib/order-actions";
 import { nextView } from "@/lib/order-ledger-view";
 import { ConnectPanel } from "./ConnectPanel";
 import { DemoSearch } from "./DemoSearch";
+import { HomeInsights } from "./HomeInsights";
 import { ActivityPanel, useActivity } from "./ActivityPanel";
 import { flashRows } from "@/components/templates/MerchantSales/chatFocus";
 import { usePathname, useRouter } from "next/navigation";
@@ -322,7 +323,34 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   const { edits, getEvents } = useOrderEdits();
   const router = useRouter();
   const [searching, setSearching] = React.useState(false);
-  const { open, setOpen, returnFocusRef } = useChatWidget();
+  const { open, setOpen, returnFocusRef, view, setView } = useChatWidget();
+  /* Experiment: on Home the chat is the page (inline) until the reader collapses it to the dock; expanding the dock on Home brings it back inline. */
+  const onHome = active === "home";
+  const [homeDocked, setHomeDocked] = React.useState(false);
+  const inlineOnHome = onHome && !homeDocked;
+  /* Inline is the widget's full view, seated in the page rather than over it, so its top-right toggle reads as collapse. */
+  useEffect(() => {
+    if (!inlineOnHome) return;
+    setOpen(true);
+    setView("full");
+  }, [inlineOnHome, setOpen, setView]);
+  /* The widget's own toggle moves the chat between the page and the dock. */
+  const lastView = useRef(view);
+  useEffect(() => {
+    const was = lastView.current;
+    lastView.current = view;
+    if (!onHome || was === view) return;
+    if (was === "full" && view === "panel") setHomeDocked(true);
+    if (was === "panel" && view === "full") setHomeDocked(false);
+  }, [view, onHome]);
+  /* Leaving Home with the chat inline takes it along in the dock, not as a takeover of the next page. */
+  const wasInline = useRef(inlineOnHome);
+  useEffect(() => {
+    if (wasInline.current && !onHome) setView("panel");
+    wasInline.current = inlineOnHome;
+  }, [onHome, inlineOnHome, setView]);
+  /* The widget's props, worked out once: the starters a model writes for them are one request, which two callers would race. */
+  const widget = useDemoWidgetProps();
   /* The phone drawer, held here so its Agent row can close it as the chat opens. */
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const paired = demo.connection.status === "paired";
@@ -385,7 +413,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
             />
           ) : undefined,
         }}
-        assistant={<DemoChat surface={layout === "flush" ? "flush" : layout === "inset" ? "inset" : "raised"} />}
+        assistant={<DemoChat widget={widget} hidden={inlineOnHome} surface={layout === "flush" ? "flush" : layout === "inset" ? "inset" : "raised"} />}
         frame={{ title: DEMO.label }}
         breadcrumb={trail}
         toolbar={
@@ -400,15 +428,20 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
             chatIcon={<BrandMark />}
             chatState={agentState}
             chatExpanded={open}
-            onChat={(event) => {
-              returnFocusRef.current = event.currentTarget;
-              setOpen(!open);
-            }}
+            /* Inline on Home the chat is already the page, so the bar has no Agent button. */
+            onChat={
+              inlineOnHome
+                ? undefined
+                : (event) => {
+                    returnFocusRef.current = event.currentTarget;
+                    setOpen(!open);
+                  }
+            }
           />
         }
       >
         <div className={`${salesStyles.content} ${styles.content}`}>
-          {children}
+          <HomeChatInline.Provider value={inlineOnHome ? widget : null}>{children}</HomeChatInline.Provider>
         </div>
       </TemplateShell>
       <DemoSearch open={searching} onOpenChange={setSearching} pages={allDemoPages(DEMO)} edits={edits} onShowOrder={showOrder} actions={searchActions} />
@@ -416,14 +449,28 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The assistant: the library's ChatLauncher, opened from the bar's Ask AI, docked in the shell's own mode. */
-function DemoChat({ surface }: { surface: "raised" | "inset" | "flush" }) {
+/** Experiment: the models Rift AI offers, the two /api/merchant-chat serves (its `models`), shared by the panel's picker and Home's. */
+const RIFT_DEMO_MODELS: ChatModelOption[] = [
+  { value: "sonnet", id: "claude-sonnet-5-5", label: "Sonnet 5.5", description: "More depth for harder questions.", adaptiveThinking: true },
+  { value: "haiku", id: "claude-haiku-5-5", label: "Haiku 5.5", description: "Fast answers, the everyday pick.", adaptiveThinking: true },
+];
+const RIFT_DEMO_DEFAULT_MODEL = "sonnet";
+
+/** Experiment: Home's chat while it is inline (the page) rather than in the dock: the widget's props, or null while it is docked. */
+const HomeChatInline = React.createContext<ReturnType<typeof useDemoWidgetProps> | null>(null);
+
+/** The assistant's widget props, one source for the dock and Home's inline chat. */
+function useDemoWidgetProps() {
   /* Unfocused, the composer's note names the page in front, not the template's one page. */
   const { page } = placeOf(usePathname());
   /* The assistant is Rift AI; its panel is headed Agent, as the bar's button is. */
-  const widget = { ...useMerchantChatWidgetProps(MERCHANT_CHAT_STARTERS, page.title, { title: "Rift AI", logo: <BrandMark /> }), title: "Agent" };
+  return { ...useMerchantChatWidgetProps(MERCHANT_CHAT_STARTERS, page.title, { title: "Rift AI", logo: <BrandMark /> }), title: "Agent", models: RIFT_DEMO_MODELS, defaultModel: RIFT_DEMO_DEFAULT_MODEL };
+}
+
+/** The assistant: the library's ChatLauncher, opened from the bar's Ask AI, docked in the shell's own mode. Hidden while Home holds the chat inline. */
+function DemoChat({ widget, surface, hidden }: { widget: ReturnType<typeof useDemoWidgetProps>; surface: "raised" | "inset" | "flush"; hidden: boolean }) {
   useToastsClearOfPanel();
-  return <ChatLauncher fab={false} label="Ask Rift AI" icon={<BrandMark />} widget={widget} surface={surface} />;
+  return <ChatLauncher fab={false} label="Ask Rift AI" icon={<BrandMark />} widget={widget} surface={surface} hidden={hidden} />;
 }
 
 /**
@@ -581,15 +628,61 @@ export function RiftDemoGroup({ id, children }: { id: string; children?: React.R
   );
 }
 
+/**
+ * Experiment: Home's chat, the real widget seated in the page. It is the same
+ * conversation the dock shows (ChatProvider holds it), drawn in the widget's
+ * full view: sending carries on here as full screen would, and the header's
+ * collapse toggle hands it to the dock, leaving Home a plain dashboard.
+ */
+function HomeChat({ widget, motion, onLeft }: { widget: ReturnType<typeof useDemoWidgetProps>; motion?: "enter" | "leave"; onLeft?: () => void }) {
+  const { turns } = useChatWidget();
+  return (
+    <div
+      className={styles.homeChat}
+      data-talking={turns.length > 0 || undefined}
+      data-motion={motion}
+      /* Leaving, it stays mounted until its fade and fold end, then goes. Only its own animation counts, not the widget's inside it. */
+      onAnimationEnd={(event) => {
+        if (motion === "leave" && event.target === event.currentTarget) onLeft?.();
+      }}
+    >
+      <ChatWidget {...widget} disclaimer="" closeEnabled={false} placementEnabled={false} />
+    </div>
+  );
+}
+
 /** Home: the sum of every section, each one's summary under its title and a link to its dashboard. */
 export function RiftDemoHome() {
   const { bridge } = useDemo();
   usePageFocus(bridge);
-  const home = pageOf("home");
+  const widget = React.useContext(HomeChatInline);
+  const inline = widget !== null;
+  const { turns, open, view } = useChatWidget();
+  /* Mounted once the frame has the chat open in its full view, so the widget first paints as it will stay. */
+  const seated = inline && open && view === "full";
+  /* Collapsing, the chat fades and folds away while the dashboard rises into its place; expanding back, it grows in above it. The first seating on arrival only fades, as the widget's own welcome does. */
+  const lastWidget = useRef(widget);
+  if (widget) lastWidget.current = widget;
+  const [leaving, setLeaving] = React.useState(false);
+  const [grow, setGrow] = React.useState(false);
+  const wasSeated = useRef(seated);
+  useEffect(() => {
+    const was = wasSeated.current;
+    wasSeated.current = seated;
+    if (was && !seated) {
+      setLeaving(true);
+      setGrow(true);
+    }
+    if (seated) setLeaving(false);
+  }, [seated]);
+  /* Once the conversation starts, the chat is the page, as full screen is; the dashboard comes back when it is collapsed to the dock. */
+  const talking = inline && turns.length > 0;
   return (
-    <>
-      <DemoPageHeader title={home.title} description={home.description} actions={<DashboardActions />} />
-      {demoSections(DEMO).map((section) => {
+    <div className={styles.home} data-inline={inline || undefined}>
+      {widget && seated && <HomeChat widget={widget} motion={grow ? "enter" : undefined} />}
+      {!seated && leaving && lastWidget.current && <HomeChat widget={lastWidget.current} motion="leave" onLeft={() => setLeaving(false)} />}
+      {!talking &&
+        demoSections(DEMO).map((section) => {
         const { summary: Summary } = groupViews(section.id);
         if (!Summary) throw new Error(`The demo section "${section.id}" feeds Home but has no summary in components/demos/sections.tsx.`);
         return (
@@ -606,6 +699,7 @@ export function RiftDemoHome() {
           </Stack>
         );
       })}
-    </>
+      {!talking && <HomeInsights />}
+    </div>
   );
 }

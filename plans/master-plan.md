@@ -84,7 +84,12 @@ Once Phase 1 is green, this phase ships as one minor release.
   - The view over one set of rows: table, board, calendar or gallery, picked from tabs, with the same filters, search and KPI band in every view.
   - Saved views that remember the view's kind.
   - The `collection` block.
-- **The scaffold:** `npx rift-ds init app --ai`, with a starter manifest, the context registrations in the shell, `/api/mcp`, and the recipes as consumer skills. Also the change feed and the connect panel as components, and the how-it-works block.
+- **The scaffold:** `npx rift-ds init app --ai`, with a starter manifest, the context registrations in the shell, `/api/mcp`, and the recipes as consumer skills. Also the change feed and the how-it-works block.
+- **The outside agent, componentized** (today only in the demo: `AgentLogo.tsx`, `useConnectAction` in `RiftDemo.tsx`, `ConnectPanel.tsx`):
+  - **In the library:** `AgentStatusMark` already draws the state ring around a logo. It gains the fallbacks the demo draws in site CSS: a monogram from the agent's name, and a glyph before the agent has named itself.
+  - **The connect control as a component:** the toolbar button wearing the agent's mark, and its panel (the status line, the prompt to paste, the code and MCP address to copy, disconnect, the how-it-works link). Every string is a prop, it has stories, a docs page and keyboard classification, and its words come from the same state as the mark, so the two never disagree.
+  - **The state in `rift-ds/app`:** one hook turns the store's agent activity into `error`, `done` (a brief moment after a change lands), `waiting`, `working` or `idle`, most urgent first, with the agent's name.
+  - **Host logos:** the consumer supplies them through the `logo` slot, matched to the agent's self-reported name. Whether the package also ships a small set of host marks is an open decision (below).
 - **The site's demo switches to the published imports** in the same change.
 - **Proof from outside:** scaffold a fresh app and drive it from its own chat and from Claude over its own MCP endpoint. Then size-budget rows, the API gate, docs, and the `release` skill.
 
@@ -150,7 +155,8 @@ Each page and action is a one-line ask through the recipes, on the published pac
 5. **Named workflows:** which ones the demo offers.
 6. **The business:** go, adjust or pivot on Northlight Prints. Needed before Phase 4.
 7. **Home's cards:** fixed or editable. Recommended: fixed.
-8. **The order document:** read-only or editable. Recommended: read-only first.
+8. **Host logos in the package:** ship a small set of agent hosts' marks (Claude, ChatGPT, Cursor) with the connect control, or leave every logo to the consumer and show how in the docs. Recommended: leave them to the consumer; the package draws the monogram and glyph fallbacks. Needed before Phase 2.
+9. **The order document:** read-only or editable. Recommended: read-only first.
 
 ## Rules that hold throughout
 

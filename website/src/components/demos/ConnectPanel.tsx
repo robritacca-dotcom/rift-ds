@@ -34,8 +34,8 @@ export interface ConnectPanelProps {
   howItWorks: string;
 }
 
-/** The dot's colour for each state the panel shows. */
-const DOT = { idle: "positive", working: "info", waiting: "warning", done: "positive", error: "error" } as const;
+/** The dot's colour for each state the panel shows; the MCP button's dot for an agent with no logo wears the same (AgentLogo.tsx). */
+export const DOT = { idle: "positive", working: "info", waiting: "warning", done: "positive", error: "error" } as const;
 
 /** The prompt that hands a store to an agent. */
 export const connectPrompt = (code: string) => `Open Rift demo store ${code}`;

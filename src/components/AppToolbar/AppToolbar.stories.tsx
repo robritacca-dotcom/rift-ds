@@ -4,6 +4,7 @@ import { BREAKPOINT_PHONE_PX, mediaBelow } from '../../tokens/breakpoints';
 import { AppToolbar } from './AppToolbar';
 import { Breadcrumb } from '../Breadcrumb/Breadcrumb';
 import { NotificationCenter, NotificationItem } from '../NotificationCenter/NotificationCenter';
+import { StatusDot } from '../StatusDot/StatusDot';
 
 const meta = {
   title: 'Components/AppToolbar',
@@ -67,6 +68,30 @@ export const WithSecondaryAction: Story = {
     await expect(secondary.compareDocumentPosition(ai) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await userEvent.click(secondary);
     const panel = await within(document.body).findByRole('dialog', { name: 'Connect an agent over MCP' });
+    await waitFor(() => expect(panel).toBeVisible());
+  },
+};
+
+/** With an outside agent on the secondary action: `agent` draws it as an AiButton wearing the agent's mark (a status dot here, for an agent with no logo), its state on the ring in the agent's colour. */
+export const WithOutsideAgent: Story = {
+  args: {
+    secondaryAction: {
+      label: 'MCP',
+      icon: 'link',
+      agent: { logo: <StatusDot variant="info" pulse decorative />, state: 'working', ringColor: 'var(--color-text-primary)' },
+      panelLabel: 'An agent is working over MCP',
+      panel: <div style={{ padding: 16 }}>The agent is working on your orders.</div>,
+    },
+  },
+  play: async ({ canvas }) => {
+    const ai = canvas.getByRole('button', { name: /Ask AI/ });
+    const agent = canvas.getByRole('button', { name: 'An agent is working over MCP' });
+    // An AiButton at the bar's height, busy while the agent works.
+    await expect(agent).toHaveClass('ds-ai-button', 'ds-ai-button--outside');
+    await expect(agent).toHaveAttribute('aria-busy', 'true');
+    await expect(agent.getBoundingClientRect().height).toBe(ai.getBoundingClientRect().height);
+    await userEvent.click(agent);
+    const panel = await within(document.body).findByRole('dialog', { name: 'An agent is working over MCP' });
     await waitFor(() => expect(panel).toBeVisible());
   },
 };

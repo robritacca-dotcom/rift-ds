@@ -4,7 +4,7 @@
   "components": {
     "AppLayout": 32800,
     "AppSidebar": 31400,
-    "AppToolbar": 21000,
+    "AppToolbar": 21200,
     "AttachmentGroup": 15000,
     "AttachmentViewer": 13000,
     "BentoTile": 14000,

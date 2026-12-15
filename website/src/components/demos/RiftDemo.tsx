@@ -34,8 +34,7 @@ import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
 import { PageHeader, type PageHeaderProps } from "rift-ds/components/PageHeader/PageHeader";
 import { useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS, MOTION_FEEDBACK_RESET_MS } from "rift-ds/tokens/motion";
-import { AgentStatusMark } from "rift-ds/components/AgentStatus/AgentStatus";
-import { AgentLogo } from "./AgentLogo";
+import { agentMark } from "./AgentLogo";
 import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
 import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
 import TemplateToolbar from "@/components/templates/TemplateShell/TemplateToolbar";
@@ -298,9 +297,10 @@ function AgentEffects() {
  */
 /**
  * The MCP button. Not connected, it wears the connect glyph; paired, the link
- * glyph until an agent joins or calls, then that agent's mark (AgentStatusMark
- * with its host's logo, AgentLogo.tsx) with every state the page can see over
- * MCP, most urgent first: `error` for a beat after a call of its fails, `done`
+ * glyph until an agent joins or calls, then an AiButton wearing that agent's
+ * mark (its host's logo, or the Connect panel's status dot, AgentLogo.tsx) with
+ * every state the page can see over MCP on its ring, in the host's colour, most
+ * urgent first: `error` for a beat after a call of its fails, `done`
  * for a beat after a change of its lands, `waiting` while a preview of its waits
  * to be applied, `working` while its calls are coming in, `idle` otherwise.
  * Thinking happens in the agent's own app, between its calls, so the page never
@@ -327,7 +327,7 @@ function useConnectAction(): AppToolbarSecondaryAction {
       clearTimeout(timer);
     };
   }, [onRemote]);
-  /* Any agent that has joined or called shows its mark: its host's logo once it names itself, a glyph until then. */
+  /* Any agent that has joined or called shows its mark: its host's logo once it names itself, the status dot until then. */
   const shown = paired && (present || client !== null || waiting || working || failed);
   const state = failed ? "error" : acted ? "done" : waiting ? "waiting" : working ? "working" : "idle";
   const who = client ?? "An agent";
@@ -341,7 +341,8 @@ function useConnectAction(): AppToolbarSecondaryAction {
   }[state];
   return {
     label: "MCP",
-    icon: !paired ? "add_link" : shown ? <AgentStatusMark state={state} logo={<AgentLogo client={client} />} /> : "link",
+    icon: !paired ? "add_link" : "link",
+    agent: shown ? { ...agentMark(client, state), state } : undefined,
     panelLabel: !paired
       ? "Connect an agent over MCP"
       : shown

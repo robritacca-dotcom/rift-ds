@@ -70,6 +70,25 @@ export interface AppToolbarSecondaryAction {
   panel?: React.ReactNode;
   /** The panel's accessible name, when the button's label is too short to name it. Defaults to `label`. */
   panelLabel?: string;
+  /**
+   * An agent connected from outside, over MCP for instance, that this action
+   * stands for. Set, the action draws as an AiButton wearing the agent's
+   * `logo` in place of `icon`, with its `state` on the button's ring in the
+   * agent's `ringColor` (AiButton's own props), in both the wide and the
+   * folded form, so the bar shows the outside agent at work beside its own
+   * assistant without reading as it.
+   */
+  agent?: AppToolbarAgent;
+}
+
+/** An outside agent shown on the toolbar's secondary action, drawn by AiButton. */
+export interface AppToolbarAgent {
+  /** The agent's mark: its host's logo, or a StatusDot in the state's colour for an agent with none. */
+  logo: React.ReactNode;
+  /** What the agent is doing, on the button's ring. */
+  state?: AgentStatusState;
+  /** The colour its ring wears, as any CSS colour (AiButton's `ringColor`). */
+  ringColor?: string;
 }
 
 /** Props owned by AppToolbar itself — everything else falls through to the bar. */
@@ -475,13 +494,24 @@ export function AppToolbar({
         {secondaryAction ? (
           <>
             {(['wide', 'narrow'] as const).map((form) => {
-              const button =
-                form === 'wide' ? (
-                  <Button variant="secondary" tone="neutral" size={size} label={secondaryAction.label} iconLeft={secondaryAction.icon} onClick={secondaryAction.onSelect} />
-                ) : (
-                  /* IconButton, not Button's iconOnly: the square box the icon controls beside it are drawn in. */
-                  <IconButton variant="secondary" tone="neutral" size={size} icon={secondaryAction.icon} label={secondaryAction.label} onClick={secondaryAction.onSelect} />
-                );
+              const { agent } = secondaryAction;
+              /* An outside agent's action is its AiButton in both forms: the logo and the ring fold with it. */
+              const button = agent ? (
+                <AiButton
+                  label={secondaryAction.label}
+                  logo={agent.logo}
+                  state={agent.state}
+                  ringColor={agent.ringColor}
+                  size={size}
+                  iconOnly={form === 'narrow'}
+                  onClick={secondaryAction.onSelect}
+                />
+              ) : form === 'wide' ? (
+                <Button variant="secondary" tone="neutral" size={size} label={secondaryAction.label} iconLeft={secondaryAction.icon} onClick={secondaryAction.onSelect} />
+              ) : (
+                /* IconButton, not Button's iconOnly: the square box the icon controls beside it are drawn in. */
+                <IconButton variant="secondary" tone="neutral" size={size} icon={secondaryAction.icon} label={secondaryAction.label} onClick={secondaryAction.onSelect} />
+              );
               return (
                 <span key={form} className={`${baseClass}__${form}`}>
                   {secondaryAction.panel ? (

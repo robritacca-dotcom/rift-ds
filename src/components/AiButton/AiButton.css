@@ -343,6 +343,79 @@
   animation-play-state: paused, running;
 }
 
+/* An outside agent (`logo`): the ring wears the agent's colour, not the AI
+   gradient, so an agent from outside at work never reads as the app's own.
+   The agent colour sweeps over a thinned band of itself; the host sets it
+   through --ds-ai-button-agent-color (AiButton's `ringColor`), and it is the
+   neutral secondary ink unset. Done and error keep their status tones, so
+   these stops stand down for them. */
+.ds-ai-button--outside {
+  --ds-ai-button-agent-color: var(--color-text-secondary);
+}
+
+.ds-ai-button--outside:not(.ds-ai-button--done, .ds-ai-button--error) {
+  /* ds-allow(color): the agent's colour thinned for the band its full-strength stop sweeps over */
+  --ds-ai-button-ring-start: color-mix(in srgb, var(--ds-ai-button-agent-color) 30%, transparent);
+  /* ds-allow(color): the agent's colour thinned for the band its full-strength stop sweeps over */
+  --ds-ai-button-ring-mid: color-mix(in srgb, var(--ds-ai-button-agent-color) 65%, transparent);
+  --ds-ai-button-ring-end: var(--ds-ai-button-agent-color);
+}
+
+/* The logo fills the icon seat as a true circle in every state, whatever the
+   theme's pill: a mark drawn round (design.md's --ds-mark-radius rule). A
+   picture is stretched to the seat; anything smaller (a StatusDot) sits at
+   its centre. */
+.ds-ai-button__logo {
+  display: grid;
+  place-items: center;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  border-radius: 50%; /* ds-allow(spacing): a circle is geometry, not a step on the radius scale */
+  overflow: hidden;
+}
+
+.ds-ai-button__logo > img,
+.ds-ai-button__logo > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* At rest, nothing moves: a plain neutral hairline, no turn and no glow, so a
+   connected agent that is doing nothing stays quiet in the bar. Hover still
+   widens the hairline, as on every AiButton. */
+.ds-ai-button--outside.ds-ai-button--rest::before {
+  background: var(--color-bg-container-border);
+  opacity: 1;
+  animation: none;
+}
+
+.ds-ai-button--outside.ds-ai-button--rest::after {
+  opacity: 0;
+  animation: none;
+}
+
+/* Waiting on the person: the ring holds still at full strength and its glow
+   breathes, until the person answers in the agent's own app. */
+.ds-ai-button--outside.ds-ai-button--waiting::before {
+  padding: var(--border-050);
+  opacity: 1;
+  animation-play-state: paused, running;
+}
+
+.ds-ai-button--outside.ds-ai-button--waiting::after {
+  animation: ds-ai-button-breathe var(--motion-duration-loop-shimmer) var(--motion-ease-standard) infinite alternate;
+}
+
+@keyframes ds-ai-button-breathe {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+
 /* Sizes */
 .ds-ai-button--compact {
   height: var(--control-height-compact);
@@ -372,6 +445,7 @@
   .ds-ai-button::after,
   .ds-ai-button--busy::before,
   .ds-ai-button--busy::after,
+  .ds-ai-button--outside.ds-ai-button--waiting::after,
   .ds-ai-button__icon-swap--animated {
     animation: none;
   }

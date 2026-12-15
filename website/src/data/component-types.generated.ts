@@ -426,6 +426,14 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "definition": "interface AppToolbarAction {\n  /** Stable id for the action. */\n  id: string;\n  /** Material Symbol name (string) or custom element. */\n  icon: string | React.ReactNode;\n  /** What the action does: the button's accessible name, its tooltip, and its row in the More menu. */\n  label: string;\n  /** Runs the action. */\n  onSelect?: () => void;\n  /**\n   * Makes the control a link to this address instead, such as the settings\n   * page. A link never folds into the More menu, since a menu row is not a\n   * link.\n   */\n  href?: string;\n  /**\n   * A panel the button opens below it, such as a NotificationCenter. The\n   * panel draws its own surface; the bar gives it the floating edge. An\n   * action with a panel never folds into the More menu, since a menu row\n   * cannot open one.\n   */\n  panel?: React.ReactNode;\n  /** A count or dot on the button, such as unread notifications. */\n  badge?: number | string | true;\n}",
         "description": "One of the bar's icon controls, drawn as a borderless IconButton."
       },
+      "AppToolbarAgent": {
+        "kind": "interface",
+        "definition": "interface AppToolbarAgent {\n  /** The agent's mark: its host's logo, or a StatusDot in the state's colour for an agent with none. */\n  logo: React.ReactNode;\n  /** What the agent is doing, on the button's ring. */\n  state?: AgentStatusState;\n  /** The colour its ring wears, as any CSS colour (AiButton's `ringColor`). */\n  ringColor?: string;\n}",
+        "description": "An outside agent shown on the toolbar's secondary action, drawn by AiButton.",
+        "refs": [
+          "AgentStatusState"
+        ]
+      },
       "AppToolbarPrimaryAction": {
         "kind": "interface",
         "definition": "interface AppToolbarPrimaryAction {\n  /** What the action does: the button's label, and its name when the bar folds it to its icon. */\n  label: string;\n  /** Material Symbol name (string) or custom element, leading the label. */\n  icon: string | React.ReactNode;\n  /** Runs the action. */\n  onSelect?: () => void;\n}",
@@ -433,8 +441,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "AppToolbarSecondaryAction": {
         "kind": "interface",
-        "definition": "interface AppToolbarSecondaryAction {\n  /** What the action does: the button's label, and its name when the bar folds it to its icon. */\n  label: string;\n  /** Material Symbol name (string) or custom element, leading the label. */\n  icon: string | React.ReactNode;\n  /** Runs the action. */\n  onSelect?: () => void;\n  /** Content the button opens in a Popover below it, padded by the popover as any popover's content is (unlike an icon control's panel, which is a card that draws its own surface). */\n  panel?: React.ReactNode;\n  /** The panel's accessible name, when the button's label is too short to name it. Defaults to `label`. */\n  panelLabel?: string;\n}",
-        "description": "The bar's one secondary action: a secondary Button with a leading icon,\nbefore the AI button, for a control the page offers beside its assistant\n(connecting an outside agent, say). With `panel` it opens that panel below\nit, as an icon control's does."
+        "definition": "interface AppToolbarSecondaryAction {\n  /** What the action does: the button's label, and its name when the bar folds it to its icon. */\n  label: string;\n  /** Material Symbol name (string) or custom element, leading the label. */\n  icon: string | React.ReactNode;\n  /** Runs the action. */\n  onSelect?: () => void;\n  /** Content the button opens in a Popover below it, padded by the popover as any popover's content is (unlike an icon control's panel, which is a card that draws its own surface). */\n  panel?: React.ReactNode;\n  /** The panel's accessible name, when the button's label is too short to name it. Defaults to `label`. */\n  panelLabel?: string;\n  /**\n   * An agent connected from outside, over MCP for instance, that this action\n   * stands for. Set, the action draws as an AiButton wearing the agent's\n   * `logo` in place of `icon`, with its `state` on the button's ring in the\n   * agent's `ringColor` (AiButton's own props), in both the wide and the\n   * folded form, so the bar shows the outside agent at work beside its own\n   * assistant without reading as it.\n   */\n  agent?: AppToolbarAgent;\n}",
+        "description": "The bar's one secondary action: a secondary Button with a leading icon,\nbefore the AI button, for a control the page offers beside its assistant\n(connecting an outside agent, say). With `panel` it opens that panel below\nit, as an icon control's does.",
+        "refs": [
+          "AppToolbarAgent"
+        ]
       },
       "LinkComponent": {
         "kind": "type",

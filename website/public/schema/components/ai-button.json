@@ -105,7 +105,14 @@
           "type": "ReactNode",
           "typeKind": "reference",
           "required": false,
-          "description": "Another agent's mark (its host's logo as an `<img>` or `<svg>`, or a\nPixelAvatar for an agent with none), for a button that stands for an\nagent connected from outside, over MCP for instance. The icon becomes\nAgentStatusMark with this logo, so the logo shows at rest and `state`\nbecomes the ring round it, as AgentStatus's `logo` does; the button's\nown ring, tones and labels are unchanged. Replaces `icon`."
+          "description": "Another agent's mark, for a button that stands for an agent connected\nfrom outside, over MCP for instance: its host's logo as an `<img>` or\n`<svg>`, or, for an agent with no logo, a StatusDot in the state's\ncolour. It fills the icon seat as a true circle in every state, and\n`state` moves to the button itself: the ring holds still on a neutral\nhairline at rest, spins while working, holds at full strength with its\nglow breathing while waiting, and takes the done and error tones as the\nfirst-party button does. The ring wears `ringColor` instead of the AI\ngradient, so an outside agent at work never reads as the app's own.\nReplaces `icon`."
+        },
+        {
+          "name": "ringColor",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The colour an outside agent's ring wears, as any CSS colour: its host's\nbrand colour, or a token such as `var(--color-text-primary)` for a\nblack-and-white brand. Used with `logo`; unset, the ring is the neutral\n`--color-text-secondary`."
         },
         {
           "name": "statusLabels",

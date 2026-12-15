@@ -150,7 +150,8 @@ export function McpButtonBench() {
         <p>
           The demo&apos;s MCP button drawn as the real AiButton: the outside agent&apos;s logo at the full icon size in every
           state, and the state on the button itself, as the first-party Agent button carries its own. Four ring styles, so
-          an outside agent at work never reads as Rift&apos;s own AI.
+          an outside agent at work never reads as Rift&apos;s own AI. The owner picked B, Host colour, with the status dot fallback and a still idle; it is
+          now AiButton&apos;s own <code>logo</code> and <code>ringColor</code>, and this page keeps the comparison.
         </p>
       </header>
 
@@ -192,7 +193,7 @@ export function McpButtonBench() {
         <section key={option.id} className={styles.section} aria-label={option.name}>
           <h2>{option.name}</h2>
           <p className={styles.line}>{option.line}</p>
-          <p className={styles.cost}>
+          <p>
             <strong>To make real:</strong> {option.cost}
           </p>
           <div className={styles.matrix}>

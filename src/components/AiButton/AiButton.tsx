@@ -82,14 +82,25 @@ type AiButtonOwnProps = {
    */
   state?: AgentStatusState;
   /**
-   * Another agent's mark (its host's logo as an `<img>` or `<svg>`, or a
-   * PixelAvatar for an agent with none), for a button that stands for an
-   * agent connected from outside, over MCP for instance. The icon becomes
-   * AgentStatusMark with this logo, so the logo shows at rest and `state`
-   * becomes the ring round it, as AgentStatus's `logo` does; the button's
-   * own ring, tones and labels are unchanged. Replaces `icon`.
+   * Another agent's mark, for a button that stands for an agent connected
+   * from outside, over MCP for instance: its host's logo as an `<img>` or
+   * `<svg>`, or, for an agent with no logo, a StatusDot in the state's
+   * colour. It fills the icon seat as a true circle in every state, and
+   * `state` moves to the button itself: the ring holds still on a neutral
+   * hairline at rest, spins while working, holds at full strength with its
+   * glow breathing while waiting, and takes the done and error tones as the
+   * first-party button does. The ring wears `ringColor` instead of the AI
+   * gradient, so an outside agent at work never reads as the app's own.
+   * Replaces `icon`.
    */
   logo?: React.ReactNode;
+  /**
+   * The colour an outside agent's ring wears, as any CSS colour: its host's
+   * brand colour, or a token such as `var(--color-text-primary)` for a
+   * black-and-white brand. Used with `logo`; unset, the ring is the neutral
+   * `--color-text-secondary`.
+   */
+  ringColor?: string;
   /** What a screen reader hears when the state changes, per state, merged over the English defaults; `idle` says nothing. */
   statusLabels?: Partial<Record<AgentStatusState, string>>;
   /** Optional href — renders as <a> instead of <button> */
@@ -191,7 +202,9 @@ export const AiButton = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, 
       disabled,
       state: status,
       logo,
+      ringColor,
       statusLabels,
+      style,
       href,
       target,
       rel,
@@ -368,6 +381,9 @@ export const AiButton = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, 
       `${baseClass}--${size}`,
       disabled && `${baseClass}--disabled`,
       isBusy && `${baseClass}--busy`,
+      logo && `${baseClass}--outside`,
+      logo && shownStatus === 'idle' && `${baseClass}--rest`,
+      logo && shownStatus === 'waiting' && `${baseClass}--waiting`,
       (shownStatus === 'done' || shownStatus === 'error') && `${baseClass}--${shownStatus}`,
       className,
     ]
@@ -381,23 +397,30 @@ export const AiButton = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, 
       ) : (
         icon
       );
-    /* An outside agent's logo wears the state as a ring, from rest on. */
+    /* An outside agent's logo holds its seat in every state: the state is
+       the button's ring, not a mark in the seat. */
     const shownIcon = logo
-      ? <AgentStatusMark state={shownStatus} logo={logo} />
+      ? <span className={`${baseClass}__logo`}>{logo}</span>
       : shownStatus === 'idle' ? restingIcon : <AgentStatusMark state={shownStatus} />;
+    /* The ring's colour, for an outside agent: a custom property the
+       stylesheet mixes into the ring's three stops. */
+    const ringStyle =
+      logo && ringColor
+        ? ({ ...style, '--ds-ai-button-agent-color': ringColor } as React.CSSProperties)
+        : style;
 
     /* The icon slot is a fixed --icon-size box, so every state's icon takes
        exactly the room the resting one did. Keyed on the shown state, the
        new icon fades in over the old one's place. */
     const content = (
       <>
-        {(icon || status !== undefined) && (
+        {(icon || logo || status !== undefined) && (
           <span className={iconClass} aria-hidden="true">
             <span
-              key={shownStatus}
-              className={`${iconClass}-swap${status !== undefined ? ` ${iconClass}-swap--animated` : ''}`}
+              key={logo ? 'logo' : shownStatus}
+              className={`${iconClass}-swap${status !== undefined && !logo ? ` ${iconClass}-swap--animated` : ''}`}
             >
-              {shownStatus === 'idle' && !icon ? null : shownIcon}
+              {shownStatus === 'idle' && !icon && !logo ? null : shownIcon}
             </span>
           </span>
         )}
@@ -411,6 +434,7 @@ export const AiButton = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, 
           {...(rest as React.ComponentPropsWithoutRef<'a'>)}
           ref={ref as React.Ref<HTMLAnchorElement>}
           className={classes}
+          style={ringStyle}
           href={href}
           target={target}
           rel={rel}
@@ -426,6 +450,7 @@ export const AiButton = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, 
           ref={ref as React.Ref<HTMLButtonElement>}
           type="button"
           className={classes}
+          style={ringStyle}
           disabled={disabled}
           aria-busy={isBusy || undefined}
           onClick={handleClick}

@@ -19,7 +19,9 @@
 .ds-status-dot__indicator {
   position: relative;
   flex-shrink: 0;
-  border-radius: var(--radius-pill);
+  /* A dot is a true circle in every theme, whatever its pill: a circle is
+     geometry, not a step on the radius scale (design.md's StatusDot spec). */
+  border-radius: 50%; /* ds-allow(spacing): a dot's circle is geometry, not a step on the radius scale */
   background-color: var(--ds-status-dot-color);
 }
 
@@ -103,7 +105,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: var(--radius-pill);
+  border-radius: 50%; /* ds-allow(spacing): the pulse ring is the dot's own circle */
   background-color: var(--ds-status-dot-color);
   animation: ds-status-dot-pulse var(--motion-duration-loop-shimmer) var(--motion-ease-standard)
     infinite;

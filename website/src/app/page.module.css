@@ -386,11 +386,9 @@
     display: none;
   }
 
-  .sceneReveal {
-    display: none;
-  }
-
-  /* Six counts as an even three by two, closer together. */
+  /* Six counts as an even three by two, closer together. The phone drops
+     the semantic token count (.phoneHidden on it), so the band's seven
+     counts with the npm figure make six here. */
   .statStrip {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -461,6 +459,15 @@
 
 :root[data-theme="light"] .sceneFold {
   overflow: hidden;
+}
+
+/* On a phone the scene row is left out in both modes: the hero is
+   already long there. It sits after the fold rules, which share its
+   specificity, so source order lets it win. */
+@media (max-width: 600px) {
+  .sceneReveal {
+    display: none;
+  }
 }
 
 .sceneSwatch {

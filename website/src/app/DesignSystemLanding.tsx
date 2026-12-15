@@ -345,7 +345,12 @@ export default function DesignSystemLanding({
               could not be read. */}
           <div className={styles.statStrip} role="group" aria-label="What the system counts today">
             <Stat value={<AnimatedNumber value={COMPONENT_COUNT} />} label="Components" />
-            <Stat value={<AnimatedNumber value={TOKEN_COUNT} />} label="Semantic tokens" />
+            {/* Left out on a phone, where the band is a three-column grid. */}
+            <Stat
+              className={styles.phoneHidden}
+              value={<AnimatedNumber value={TOKEN_COUNT} />}
+              label="Semantic tokens"
+            />
             <Stat value={<AnimatedNumber value={THEME_SELECTOR_ORDER.length} />} label="Themes" />
             <Stat value={<AnimatedNumber value={DOCS_MCP_TOOLS.length} />} label="MCP tools" />
             <Stat value={<AnimatedNumber value={STORY_COUNT} />} label="Accessibility tests" />

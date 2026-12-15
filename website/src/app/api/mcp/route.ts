@@ -315,6 +315,7 @@ const handler = createMcpHandler(
         inputSchema: z.object({
           demo: z.string().max(40).optional().describe("The demo's id from demo_list; rift when omitted"),
           code: z.string().max(20).optional().describe("A store code the person gave you, to join their page instead of opening a new store"),
+          agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the person's page as the agent connected to it. Give it on every call, starting here"),
         }),
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       },
@@ -329,7 +330,10 @@ const handler = createMcpHandler(
         description:
           "What a demo store holds and what the person's page shows now: its pages, the orders' columns, the actions you " +
           "can take with what each does, the orders the person has ticked and how their table is filtered, and the latest changes and who made them.",
-        inputSchema: z.object({ store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel") }),
+        inputSchema: z.object({
+          store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
+          agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the person's page as the agent connected to it"),
+        }),
         annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
       },
       async (input) => demoOverview(input)
@@ -354,6 +358,7 @@ const handler = createMcpHandler(
           limit: z.number().int().min(1).max(100).optional().describe("How many groups or orders to return"),
           list_orders: z.boolean().optional().describe("Return the matching orders themselves instead of a figure"),
           sort_by: z.string().max(40).optional().describe("With list_orders, the column to sort by; placedOn by default"),
+          agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the person's page as the agent connected to it"),
         }),
         annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
       },

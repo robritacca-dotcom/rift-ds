@@ -49,14 +49,15 @@ type Snapshot = { version: number; events: ChangeEvent[]; log: ChangeLogEntry[];
  * how long until those two lapse. Thinking happens inside the agent, between
  * its calls, so the page never sees it.
  */
-export type ConnectedAgent = { client: string | null; waiting: boolean; working: boolean; failed: boolean; settlesIn: number };
+/** `present`: an agent has joined or called this store, named or not, so the page shows its mark (a glyph until it names itself). */
+export type ConnectedAgent = { client: string | null; present: boolean; waiting: boolean; working: boolean; failed: boolean; settlesIn: number };
 
 /** How long after an agent's call the page still shows it working, or its failure: long enough to span the gap between one call and the next. */
 export const AGENT_ACTIVE_MS = 10_000;
 
-const NO_AGENT: ConnectedAgent = { client: null, waiting: false, working: false, failed: false, settlesIn: 0 };
+const NO_AGENT: ConnectedAgent = { client: null, present: false, waiting: false, working: false, failed: false, settlesIn: 0 };
 
-const sameAgent = (a: ConnectedAgent, b: ConnectedAgent) => a.client === b.client && a.waiting === b.waiting && a.working === b.working && a.failed === b.failed;
+const sameAgent = (a: ConnectedAgent, b: ConnectedAgent) => a.client === b.client && a.present === b.present && a.waiting === b.waiting && a.working === b.working && a.failed === b.failed;
 
 /** The agent a snapshot shows: the latest name an agent gave (a change it made, or a view it asked for) and whether it holds a preview. */
 export function agentOf(snapshot: Pick<Snapshot, "log" | "show" | "waiting" | "waitingClient" | "agent">): ConnectedAgent {
@@ -65,6 +66,7 @@ export function agentOf(snapshot: Pick<Snapshot, "log" | "show" | "waiting" | "w
   const fresh = beat ? beat.ago < AGENT_ACTIVE_MS : false;
   return {
     client: beat?.client ?? snapshot.waitingClient ?? fromLog ?? snapshot.show?.client ?? null,
+    present: Boolean(beat) || Boolean(fromLog) || (snapshot.waiting ?? 0) > 0,
     waiting: (snapshot.waiting ?? 0) > 0,
     working: fresh && !beat!.failed,
     failed: fresh && beat!.failed,

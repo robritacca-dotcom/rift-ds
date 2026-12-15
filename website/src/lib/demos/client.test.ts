@@ -31,7 +31,9 @@ describe("agentOf", () => {
   const entry = (source: "bar" | "chat" | "mcp", client?: string) => ({ action: "fulfil" as const, count: 1, source, ...(client ? { client } : {}) });
 
   it("names the agent from its latest change, and says nothing before it acts", () => {
-    expect(agentOf({ log: [], show: null })).toMatchObject({ client: null, waiting: false, working: false, failed: false });
+    expect(agentOf({ log: [], show: null })).toMatchObject({ client: null, present: false, waiting: false, working: false, failed: false });
+    /* An agent that joined without a name, its call long settled, is still there: the page shows its mark with a glyph. */
+    expect(agentOf({ log: [], show: null, agent: { client: null, ago: AGENT_ACTIVE_MS * 6, failed: false } })).toMatchObject({ client: null, present: true, working: false });
     expect(agentOf({ log: [entry("mcp", "Cursor"), entry("bar"), entry("mcp", "Claude"), entry("chat")], show: null }).client).toBe("Claude");
   });
 

@@ -298,7 +298,7 @@ function AgentEffects() {
  */
 /**
  * The MCP button. Not connected, it wears the connect glyph; paired, the link
- * glyph until an agent shows itself, then that agent's mark (AgentStatusMark
+ * glyph until an agent joins or calls, then that agent's mark (AgentStatusMark
  * with its host's logo, AgentLogo.tsx) with every state the page can see over
  * MCP, most urgent first: `error` for a beat after a call of its fails, `done`
  * for a beat after a change of its lands, `waiting` while a preview of its waits
@@ -310,7 +310,7 @@ function useConnectAction(): AppToolbarSecondaryAction {
   const { demo } = useDemo();
   const { getEvents } = useOrderEdits();
   const paired = demo.connection.status === "paired";
-  const { client, waiting, working, failed } = demo.agent;
+  const { client, present, waiting, working, failed } = demo.agent;
   /* A change of the agent's just landed: done, for the feedback beat. */
   const [acted, setActed] = React.useState(false);
   const { onRemote } = demo;
@@ -327,7 +327,8 @@ function useConnectAction(): AppToolbarSecondaryAction {
       clearTimeout(timer);
     };
   }, [onRemote]);
-  const shown = paired && (client !== null || waiting || working || failed);
+  /* Any agent that has joined or called shows its mark: its host's logo once it names itself, a glyph until then. */
+  const shown = paired && (present || client !== null || waiting || working || failed);
   const state = failed ? "error" : acted ? "done" : waiting ? "waiting" : working ? "working" : "idle";
   const who = client ?? "An agent";
   /* The words the panel's status line and the button's name share, so the two never disagree. */

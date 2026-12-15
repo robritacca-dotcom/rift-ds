@@ -98,17 +98,20 @@ export const demoList = () =>
     next: "demo_start opens a store for a demo (or joins one by its code, which the person sees on the page's Connect panel).",
   }));
 
-export const demoStart = (input: { demo?: string; code?: string }) =>
+export const demoStart = (input: { demo?: string; code?: string; agent_name?: string }) =>
   guarded(input.code ? "poll" : "open", input.code ? normaliseCode(input.code) ?? undefined : undefined, async () => {
     if (input.code) {
       const code = codeOf(input.code);
       const record = await readStore(code);
+      /* Joining is an agent arriving: the person's page shows its mark from now, named when it gave its name. */
+      await noteAgentCall(code, agentName(input.agent_name), false).catch(() => undefined);
       const demo = demoById(record.demo)!;
       return { store: code, demo: demo.label, joined: true, page: pageLink(demo.pages[0].path, code), next: "Joined. The person's page shows every change you make. demo_overview says what is on it." };
     }
     const demo = demoById(input.demo ?? "rift");
     if (!demo) throw new DemoStoreError(`No demo ${input.demo}. demo_list names them.`);
     const record = await createStore(demo.id, demo.codePrefix);
+    await noteAgentCall(record.code, agentName(input.agent_name), false).catch(() => undefined);
     return {
       store: record.code,
       demo: demo.label,
@@ -117,7 +120,7 @@ export const demoStart = (input: { demo?: string; code?: string }) =>
     };
   });
 
-export const demoOverview = (input: { store: string }) =>
+export const demoOverview = (input: { store: string; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
     const code = codeOf(input.store);
     const { record, log, edits } = await describeStore(code);
@@ -144,9 +147,9 @@ export const demoOverview = (input: { store: string }) =>
       how: "Read with demo_query. Change orders in two steps: demo_preview (changes nothing; show the person what it will do), then demo_apply once they agree. For several changes in order, give demo_preview steps instead of action: they apply together and demo_undo takes them all back. demo_undo reverses the latest change. demo_show changes a table's view on the person's page: the orders table, or another table named in tables (its columns are there); off that table's page, the person is taken to it.",
       tables: tablesForAgents(),
     };
-  });
+  }, agentName(input.agent_name));
 
-type QueryArgs = { store: string; filters?: QueryInput["filters"]; search?: string; group_by?: string; metric?: string; metric_column?: string; order?: "asc" | "desc"; limit?: number; list_orders?: boolean; sort_by?: string };
+type QueryArgs = { store: string; agent_name?: string; filters?: QueryInput["filters"]; search?: string; group_by?: string; metric?: string; metric_column?: string; order?: "asc" | "desc"; limit?: number; list_orders?: boolean; sort_by?: string };
 
 export const demoQuery = (input: QueryArgs) =>
   guarded("agent", input.store, async () => {
@@ -174,7 +177,7 @@ export const demoQuery = (input: QueryArgs) =>
       if ("error" in result) throw new DemoStoreError(String(result.error));
       return result;
     });
-  });
+  }, agentName(input.agent_name));
 
 export const demoShow = (input: { store: string; table?: ModelTableId; filters?: LedgerViewChange["filters"]; search?: string; sorts?: LedgerViewChange["sorts"]; grouping?: string[]; agent_name?: string }) =>
   guarded("agent", input.store, async () => {

@@ -1,0 +1,241 @@
+# The AI layer: Rift AI, the MCP and `rift-ds/app`
+
+Status: 2026-12-15. This is the design behind the master plan (`master-plan.md`): what the AI layer is, the rules it keeps, and the shape it publishes in. The master plan owns the order of work and the open decisions; this file owns how it works. It consolidates the demos-over-MCP plan that was kept on one machine, with its finished build logs dropped. When a rule here changes, change it here in the same change as the code.
+
+Much of this is built. Where it is, the code's doc blocks, `CLAUDE.md` and `design.md` describe the details; this file keeps the intent, so the publish step (master plan, Phase 2) and later work don't lose it.
+
+## The aim
+
+The owner's three goals (the master plan opens with them):
+1. **Show amazing UX in which first-party AI and MCP AI read and write consistently.**
+2. **Make that true by the act of building.**
+3. **Make the recipe consumable**, at the very least by the owner when building a real app, ideally by anyone.
+
+There are three parts, and they fit together:
+
+| Part | What it is | Serves |
+|---|---|---|
+| **The AI layer** | The method: an app declares once, as data, what exists and what can be done. The page, the app's own assistant, an agent over MCP and the eval are thin adapters over that one declaration, running the same checks, so they agree by construction. | Goal 1 |
+| **The demo** (`/demo`) | The manifestation of a good AI layer: the place the UX is shown and judged, and the first app built on the method. | Goal 1 |
+| **How we build** | The framework for doing it right: the recipes, the type, the round-trip test, the generated evals, and the published package and scaffold. | Goals 2 and 3 |
+
+A change to any part is checked against all three goals. For example, a demo feature that only one assistant can use, or that needed a hand-written prompt, misses goal 1 or 2 even if it looks good.
+
+The detailed goals behind those three:
+1. Rift AI knows everything about the demo.
+2. It knows every control.
+3. It knows the design system when asked, and how the app is built.
+4. New pages and content reach it with no prompt work.
+5. New controls and workflows are actionable by it and by agents the day they land.
+6. The act of building ensures 1 to 5, the way `new-component` brings a page, a story and a registry row.
+7. The framework is consumable: an app built outside the repo gets 1 to 6.
+
+**The film it exists for:** the same page, one change made in Rift's own chat (card, Confirm, the table updates), then one made from Claude's side panel (preview, Claude's permission prompt, the page updates live with Claude's mark), then Rift AI asked "what just changed?" answers correctly.
+
+## Principles
+
+0. **Lean and real: nothing fake.** No placeholder URLs, no nav link to a page that doesn't exist, no control that does nothing. A page arrives in the nav when it is built, not before.
+1. **Generic, not merchant.** Tools are `demo_*` (`app_*` in a consumer's app), a demo is a registry row, and the engine names no business. Labels are copy; ids never change (they appear in store codes and links).
+2. **Built for AI by construction.** A page changes data only through a catalogue action, and an action can't exist without what an agent needs. Every button is something Rift AI and an agent can also do.
+3. **One action catalogue for every surface.** The control, the chat's card, the MCP preview and apply, the change-log line and the undo all come from one action row.
+4. **A fixed, small set of tools.** A new action or page adds a row, never an MCP tool, so an agent that installs the Rift MCP for code doesn't pay for demo breadth in context.
+5. **The person confirms every change.** A preview comes before every apply. In Rift AI the confirm is the card's Confirm; in an outside agent it is the host's permission prompt (or a native confirm). A typed "yes" never applies anything.
+6. **What the agent does, the person sees.** One change feed for every source, marked on the page, with Undo.
+
+## The UX baseline
+
+The merchant sales chat's experience is the baseline. It can change, but only on purpose: a change to any line below is a decision, named in the change and seen in `eval:merchant`, never a side effect of the plumbing.
+
+- **The action cycle** (design.md's ChatWidget spec). A change is proposed on a card showing what it does and what it leaves alone; only Confirm applies it; the readout follows, from → to; every change, from anyone, has Undo; Undo starts the cycle again.
+- **One exchange shape, always:** the reader's utterance, then a reply of the live status line, a card and/or text, and buttons. A card's button is the reader speaking: it sends an utterance and gets a real reply under its own status line, never an injected assistant line. (Silent widget actions, as in some other chat kits, are not adopted.)
+- **Chips vs question cards.** Suggestion chips follow an answer and are only suggestions. A question card (`ask_user`) appears whenever two or more choices decide the next reply, and such a question is never asked in words alone.
+- **Focus.** Ticked rows, a highlighted figure or cell, shown as the chip above the composer; "this" and "these" mean it.
+- **The answer's shape.** One sentence for one fact; for several, a lead line, bold-label bullets and a closing line.
+- **Starters and follow-ups** per page, held to `SUGGESTION_MAX_CHARS`.
+
+## Page and context awareness
+
+The rule that set it (2026-12-12): on the Sales dashboard, asked "Show orders over $50,000", Rift AI changed the Orders table on another page, said "The table now shows…", and gave no way to get there. The reader saw nothing change.
+
+**What it always knows:**
+- **Where the reader is:** the page, from live context.
+- **What is on that page:** the parts that registered there (a KPI band, charts, a table, a selection). "Looking at" is a fact it is given, never a guess.
+- **Where everything lives:** the manifest maps every entity, view and control to its page (`pages[].shows`), so it can name and link anything it touches.
+- **What changed, and where:** every change is logged with its page.
+
+**How it acts:**
+- **On screen:** it speaks about the thing as in front of the reader, and the change shows in place, highlighted.
+- **Off screen:** it names the page ("On Orders, the table now shows…"), and its card carries an Open link beside Undo, always. The link is navigation, not an utterance.
+- **A request to see something** ("show", "find", "filter to") that lives on another page takes the reader there with the view applied. **A data change off screen never moves the reader**; its card links to the page instead.
+- **When unsure, it clarifies, always.** Unsure means: which thing, which rows ("these" with nothing ticked), which page, which reading, or it cannot find the thing. Its whole reply is then one short question and a question card whose answers come from what it actually knows, plus "Something else" when the list may not cover it. Never words alone, never a guess, never a silent pick. Picking an answer carries on with the first request.
+- **It never asks what it already knows.** The page, what is on it and what is ticked are given. A request one reading plainly fits acts, and names the reading it took. A proposal card is already a check. The line: ask when the wrong reading would show or change something the reader didn't mean.
+- **Navigation is a tool:** `open_page`, generated from the manifest's pages, the same move `demo_show` makes for agents.
+- **Agents too:** `demo_overview` reports the page the person is on and what it shows; an agent's change off the person's screen lands in Activity and in a toast with its Show link.
+
+## The architecture
+
+Three layers, each with one home, each read by three audiences: the app's own assistant, outside agents over MCP, and people (How it works).
+
+### 1. The app manifest: what the app is (static, generated)
+
+One manifest per app, generated from registries the recipes write, never hand-assembled. Its parts:
+
+| Part | Source of truth |
+|---|---|
+| `summary` and `pitch` | the demo registry |
+| `pages`: id, title, path, and `shows` (the entities, views and controls each holds) | the demo registry |
+| `controls`: label, where, what it does, the actions it performs | `controls` in the demo registry |
+| `actions`: the catalogue, with risk, skips and undo | the action rows |
+| `workflows`: named sequences over actions | the catalogue (none offered yet: the owner's call) |
+| `entities` and tables: columns, operators, choices | the table capability (`tables.ts`) |
+| `instructions`: the app's own rules for an assistant | a short file beside the registry |
+
+It feeds Rift AI's context block, `demo_overview` and the MCP tool descriptions, How it works's tables, and later an MCP server card. It is size-budgeted: the summary always rides, the rest by section on demand (how much is an open decision).
+
+### 2. Live context: what is on screen now (dynamic, self-registering)
+
+Parts register their context as they mount (`useAppContext`): a table its filters, sort and selection; a KPI band its figures; a page its title; the store its connection and change log. A new page or part is in the assistant's view the moment it mounts. One snapshot, two readers: the assistant's request and the page report agents read through `demo_overview`. The snapshot comes from the browser, so it is structured values only, rebuilt, length-capped and sanitised on the server, and quoted to the model as data, never instructions.
+
+### 3. Tools: doing, never knowing
+
+No tool per feature. Three generic groups:
+- **Read:** query, values and find over the data, and the design system's docs tools (`search_docs`, `get_component`), the same deterministic lookups the public MCP serves.
+- **Change the view:** set and reset a table, `open_page`; `demo_show` for agents.
+- **Change data:** generated from the catalogue. Rift AI proposes on a card; an agent calls `demo_preview`, then `demo_apply`. A new action or workflow row is a new capability for both, with no route, tool or prompt change.
+
+## The engine
+
+`website/src/lib/demos/engine/` while it incubates, written in the package's shape: it imports only public `rift-ds` exports and its names are the package's names, so publishing is a move, not a rewrite. Phase 1 of the master plan removes the last places that name orders and the ledger.
+
+### The action row
+
+Every field is required by the type, so an action can't exist without what an agent needs:
+
+| Field | Why |
+|---|---|
+| `id`, `label`, `entity` | What it is and what it applies to |
+| `description` | When to use it, written for a model |
+| `params` | Typed inputs beyond the targets, validated the same way for every caller |
+| `skip` | Why it leaves some targets out, so a preview can say so |
+| `apply` | The edit, structured values only |
+| `readout` | The before → after in the preview and the result |
+| `undo` | How to reverse it, or `irreversible` plus a reason the preview states |
+| `risk` | `safe` or `destructive`: drives MCP hints, the card's tone and the confirm's wording |
+
+It builds on `defineAction` from `rift-ds/chat/actions`. Sequences (several actions, one card, one Confirm, one Undo) and named workflows sit on the same rows.
+
+### The store, and many people at once
+
+- **The seed is shared and read-only**, generated the same way every time, so it costs nothing per visitor.
+- **Local until an agent joins.** A visitor who never connects an agent keeps their edits in the browser; no server store exists. A store opens only when they connect or an agent calls `demo_start`, and their edits go up into it then.
+- **Paired: one store per code** (`RIFT-…`) in Redis. The page, Rift AI and the agent all read and write it. Joining by code is also how two people share one on purpose.
+- **Structured values only:** ids, action ids, numbers, enum values, never free text, so a store can't carry prompt injection to the next reader. Size-capped, expiring a day after its last change.
+- **Reads go through edits:** the seed with the store's edits applied.
+- **Plans:** a preview stores its plan under a short-lived id, and an apply runs the stored plan, never fresh arguments, so what was confirmed is what runs. A stale or spent plan is refused.
+- **Versions:** every write bumps the store's version. A plan whose targets changed since its preview is refused and previewed again; unrelated changes don't block it. Undo reverses the latest change, whoever made it, and says whose it was.
+- **The change feed** records each change's source (page, chat, agent) and the agent's name where given. The page polls the version while visible and fetches only when it moved.
+
+### Guardrails, pauses and the kill switch
+
+Modelled on the site chat's, under their own Redis prefix so they never spend the chat's budget. Outermost last:
+1. **Stateless caps** on every demo tool: argument sizes, ids per action, filters per query, rows returned.
+2. **Per visitor** (a salted, hashed address): calls per minute and per day, stores created per hour. **Open:** key an agent's calls on the store code, with the address as a looser second limit, because every claude.ai user arrives from one address.
+3. **Per store:** writes per minute, the size cap, the version check, expiry.
+4. **A site-wide daily breaker:** past a lower mark store creation stops; past the cap the demos pause until midnight UTC.
+5. **A spike pause:** an abnormal burst of stores or writes pauses creation for an hour.
+6. **The provider's own budget cap**, the one layer that stands if this code has a bug.
+
+**The kill switch:** `DEMOS_ENABLED`; a runtime pause through `npm run demos` (whole group or one demo); dropping one store. **Paused, it degrades, never breaks:** the tools say so plainly, the page drops to browser-only mode with the person's changes kept, and Rift AI keeps working. **It fails closed:** if Redis is unreachable, no store is created or written.
+
+## MCP
+
+### The demo tools
+
+| Tool | Does | Hint |
+|---|---|---|
+| `demo_list` | Every listed demo | read-only |
+| `demo_start` | Opens a store or joins one; returns the code and the page link | read-only |
+| `demo_overview` | The manifest, plus the page the person is on and what they've selected | read-only |
+| `demo_query` | Reads records through the edits | read-only |
+| `demo_show` | Moves the person's page and sets its view | changes the view only |
+| `demo_preview` | Plan, skips, "will" readout, plan id | read-only |
+| `demo_apply` | Applies the stored plan, returns the "did" readout | write; destructive from the action's risk |
+| `demo_undo` | Reverses the latest change | write |
+
+Two ways to pair: **agent first** ("show me the Rift demo" → list → start → a link the person opens) or **page first** (the connect panel shows the code, a prompt to copy and the MCP URL).
+
+### Conform to the standards
+
+- **MCP 2026-07-28:** a stateless core (every tool takes the store code), `outputSchema` and `structuredContent` on every tool, full annotations from each action's risk, and a native confirm (`input_required`) for hosts with elicitation, keeping preview then apply for the rest.
+- **Bound previews:** approvals forged on the client never apply.
+- **Show what changed:** an agent's change highlights the rows it touched, not only a toast.
+- **A per-deployment allowlist** of which actions an outside agent may use (whether the demo limits any is open).
+- **No widgets for now.** An agent acts through tools while the person watches the real page. If widgets return, conform to MCP Apps: the real view as a `ui://` resource on Rift's tokens, Confirm and Undo as app-only tools, live context through `ui/update-model-context`, never a host-specific bridge.
+- **Watch, not build:** WebMCP (the same catalogue would register on the open page once it leaves origin trial); A2UI (the component schemas are already a trusted catalogue); AG-UI (only if the framework should accept other people's agent backends). Skipped: agent builders being wound down, NLWeb, llms.txt as a channel.
+
+## The security and privacy boundary
+
+- **The docs tools** keep their rule word for word: they read only generated, published data, call no model and are unmetered. Their search reads the consumer-only index, never the maintainer sources.
+- **The demo tools** read only seeded, fictional data, write only to a store that expires, store structured values only, never read the corpus, maintainer sources, feedback or any other store, call no model, and sit behind the guardrails. A demo action changes state inside the demo only: never a message, an email, or money outside it.
+- **Rift AI's docs tools** read only what the MCP's docs tools read.
+- **Live context** is structured values, rebuilt and capped on the server, quoted as data.
+- **The manifest** is generated from the owner's registries, so it is published data like the rest. Off-site links in a reply stay plain text.
+- `CLAUDE.md`'s AI layer paragraph and /privacy carry this; a change to the boundary changes both in the same change.
+
+## How it works: learning as well as trying
+
+Every demo has a How it works guide beside its working pages: connecting an agent step by step (one tab per client, rendered from `MCP_CLIENTS` and `MCP_APP_CLIENTS`, ending in "check it works"), walkthroughs of using it, the blueprint of what happens behind the scenes (the parts, one action from ask to undo as a numbered `Timeline`, the guarantees in plain words, the anatomy of a real action row), the design system it is built from, and the AI layer. **It can't drift:** the tools, the catalogue, the setup steps, the pages and the controls all render from their registries, and hand-written prose only explains them.
+
+## Building makes it true
+
+The recipes carry every layer, so nothing is fed by hand:
+- `new-demo-action`: the action row, the control's `controls` row, a How it works line for a new kind of flow, `eval:demos` cases.
+- `new-demo-page`: the registry row (a page or a section with its dashboard), its parts registering context, page summary and starters.
+- `new-demo-workflow`: a named sequence over existing actions, with its eval case.
+- `new-demo`: a whole demo, with the seams to generalise first.
+
+**What a recipe never touches is the measure of the plumbing:** if adding a feature needs an engine, route, MCP or guardrail change, the plumbing has a gap, and that gap is fixed in the engine first.
+
+**Held by:** the type (required fields); the round-trip unit test (every action and workflow previews, applies and undoes through the MCP handler, and every logged change carries its page); the manifest generator, which fails on a control naming a missing action, a page with no route or a section over budget; an extension of an existing validator, never a new CI step; and `eval:demos`, generated from the manifest (what each control does, an act case per action and workflow, page and asking cases, a design-system case, a refusal case) plus the copied `eval:merchant` baseline, which runs before and after every change to the layer.
+
+## Brand-neutral at the consumer end
+
+Claude is supported first and best, and is the shipped default. Nothing at the consumer end depends on it.
+
+- **Already neutral:** the widget and server talk over the package's own stream protocol (delta, card, question, trace); `rift-ds/chat/actions` has no dependencies; MCP works with any client.
+- **Tied to Claude today:** `createChatHandler` is built on the Anthropic SDK. It stays the default.
+- **What Phase 2 adds:**
+  - Neutral contracts: the manifest, tools and context are plain data with JSON Schema inputs. Nothing under `rift-ds/app/*` imports a provider SDK. The handler converts to Anthropic's shape at its own edge.
+  - The wire protocol written up as a spec: every event, its fields and its order.
+  - A `ChatModelAdapter` seam: given the system text, messages and neutral tools, it streams text and tool calls. The tool loop, `ask_user`, cards, context, guardrails and budget stay the same for every model. `anthropicAdapter` is the default; switching is one option. The current `client`, `apiKey` and `models` options keep working.
+  - "Use another model": a docs page and consumer skill with a worked example adapter (in the docs, not shipped) and a conformance test a consumer runs against their adapter.
+  - Copy says "your agent" and "any MCP client", with Claude as the worked example.
+
+## The published shape (master plan, Phase 2)
+
+| Piece | Home (working names, permanent once published) |
+|---|---|
+| The action row, workflows, the manifest type and generator, the table change | `rift-ds/app/actions` (no dependencies) |
+| `useAppContext` and the table, KPI and selection registrations; the store contract and client; `useAppAction`, the only way a page changes data | `rift-ds/app` |
+| Store adapters | `rift-ds/app/stores` (browser, memory), `rift-ds/app/upstash` (paired stores, guardrails, pauses) |
+| `createAppMcpHandler({ app, store, prefix })`: manifest to overview, tools, annotations | `rift-ds/app/mcp` |
+| `createChatHandler({ app })` and `ChatModelAdapter` | `rift-ds/chat/server` |
+| The change feed and the connect panel | components, each with a page, stories and the keyboard contract |
+| How it works | a block |
+| The scaffold: a starter manifest (its second entity proves the contract), context registrations in the shell, `/api/mcp`, the recipes as consumer skills | `npx rift-ds init app --ai` |
+
+A real app keeps auth apart: the demo pairs by store code because its data is fictional; the store contract carries an identity the adapter supplies, so a real app keys stores by its signed-in user and puts its MCP endpoint behind its own auth. The package documents that boundary and ships no auth.
+
+**Proved from outside first:** scaffold a fresh app outside this repo and drive it from its own chat and from Claude over its own MCP endpoint, before the release.
+
+## Tuning
+
+- Every prompt or shape change is measured before it is kept. Test a rule over six or more direct calls per question with controls, never once.
+- State only the wanted shape in a prompt rule; quoting the unwanted phrasing makes the model copy it. Keep examples generic.
+- The dials are the answer's shape, the knowledge each layer carries and the size budget; the layers stay fixed.
+
+## Later
+
+- **One AI engine:** every assistant (the site chat, Rift AI, Larkspur, a consumer's) becomes the one `createChatHandler` configured by a manifest. Routes stay separate for their budgets, guardrails and /privacy paragraphs; duplicated wrappers go, starting with the docs tools wrapped twice. The site chat could take a manifest of its own pages. After Phase 2, the owner's call.
+- **Widgets (MCP Apps):** parked, see "Conform to the standards".
+- **WebMCP:** once it leaves origin trial.

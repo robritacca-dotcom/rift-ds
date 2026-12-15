@@ -2,6 +2,21 @@
 
 Status: 2026-12-15. This file is the one plan. It replaces plans 1, 2 and 3 in this folder, and the plans kept on one machine only (the demos-over-MCP plan, the post-launch MVP, the reference-app side plan and the print-shop demo plan). It lives in the repo so every machine reads the same plan. Update it in the same change as the work, and don't keep a second plan anywhere else.
 
+## The goal
+
+Three goals, which every step below serves:
+
+1. **Show amazing UX in which first-party AI and MCP AI read and write consistently.** Rift AI in the app and any agent over MCP see the same app, take the same actions and get the same result, with the person confirming and able to undo.
+2. **Make that true by the act of building.** Adding a page, control, action or workflow the way the recipes say is what makes both assistants know it and be able to act on it. Nothing is fed by hand.
+3. **Make the recipe consumable.** At the very least by the owner, when building a real app; ideally by anyone, through the package.
+
+All three fit together in three parts:
+- **The AI layer** is the method: one declaration of the app that every surface projects.
+- **The demo** shows what a good AI layer looks like.
+- **How we build** is the framework for doing it right: the recipes, the checks and the published package.
+
+Two files, one plan: this one owns the order of work, the status and the open decisions; [`ai-layer.md`](ai-layer.md) owns the design of Rift AI, the MCP and `rift-ds/app` (its principles, UX baseline, page awareness, architecture, security boundary, published shape). Read both before working on the demo or the AI layer.
+
 ## Where things stand
 
 - **The package:** rift-ds 1.53.0 (2026-12-14). Every package change on main up to then is released.

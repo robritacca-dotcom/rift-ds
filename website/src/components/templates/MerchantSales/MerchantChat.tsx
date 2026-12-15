@@ -278,20 +278,19 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
   const proposed = status === "proposed" ? plan(action, ids) : null;
   const preview = proposed ? readoutFor(proposed, proposed.ids.map((orderId) => valuesOf(orderId) ?? {}), "will") : null;
   const confirmed = state?.status === "confirmed" ? state : null;
-  const facts = preview ? factsOf(preview) : record && confirmed ? factsOf(confirmed.readout) : undefined;
+  /* What the change will do, then what it did: a confirmed card keeps its readout, so no card in the thread is left with a title alone. */
+  const facts = preview ? factsOf(preview) : confirmed ? factsOf(confirmed.readout) : undefined;
 
-  /* Confirmed off the reader's screen, the change never moves them: the card offers the way to the orders instead. */
-  const openLink =
+  /* Confirmed off the reader's screen, the change never moves them: the card's own foot offers the way to the orders. */
+  const goTo =
     open && confirmed && !record && changes?.openPage ? (
-      <ChatReceipt text={`Changed on ${open.title}`} icon="open_in_new">
-        <Button
-          variant="primary"
-          /* density: compact by design, an action on a chat card */ size="compact"
-          label={`Go to ${open.title}`}
-          onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(ids))))}
-        />
-      </ChatReceipt>
-    ) : null;
+      <Button
+        variant="primary"
+        /* density: compact by design, an action on a chat card */ size="compact"
+        label={`Go to ${open.title}`}
+        onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(ids))))}
+      />
+    ) : undefined;
 
   return (
     <>
@@ -300,6 +299,7 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
       /* What the change does, in the action's own words: the bar's confirm says the same. What it leaves alone is a fact. */
       detail={definition.effect?.(ids.length)}
       facts={facts}
+      actions={goTo}
       icon={definition.icon}
       tone={definition.destructive ? "destructive" : "default"}
       status={status}
@@ -340,7 +340,6 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
           : undefined
       }
     />
-    {openLink}
     </>
   );
 }
@@ -395,7 +394,12 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
       <ActionCard
         title={title}
         detail={`${plans.length} changes, made in this order, each on the orders as the one before leaves them.`}
-        facts={status === "proposed" ? facts : undefined}
+        facts={status === "proposed" ? facts : confirmed ? factsOf(confirmed.readout) : undefined}
+        actions={
+          open && confirmed && changes?.openPage ? (
+            <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" label={`Go to ${open.title}`} onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all))))} />
+          ) : undefined
+        }
         icon="playlist_play"
         tone={destructive ? "destructive" : "default"}
         status={status}
@@ -433,11 +437,6 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
             : undefined
         }
       />
-      {open && confirmed && changes?.openPage && (
-        <ChatReceipt text={`Changed on ${open.title}`} icon="open_in_new">
-          <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" label={`Go to ${open.title}`} onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all))))} />
-        </ChatReceipt>
-      )}
     </>
   );
 }

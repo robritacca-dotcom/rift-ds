@@ -79,6 +79,12 @@ const THEME: QuestionCardQuestion = {
   ],
 };
 
+/** What a fulfilment did, from → to, as the chat's confirmed order card keeps it. */
+const FULFIL_FACTS = [
+  { label: "Status", value: "Paid 4 → Fulfilled 4" },
+  { label: "Order value", value: "$612.40" },
+];
+
 /** One state of one card: a name, and the card drawn in light and dark side by side at a chat's width. */
 type State = { name: string; card: ReactNode };
 type Family = { id: string; name: string; line: string; states: State[] };
@@ -113,7 +119,7 @@ const FAMILIES: Family[] = [
       },
       {
         name: "Confirmed, Undo held back",
-        card: <ActionCard status="confirmed" title="Fulfil orders: 4 orders" icon="local_shipping" receipt="4 orders fulfilled" onConfirm={noop} onDismiss={noop} />,
+        card: <ActionCard status="confirmed" title="Fulfil orders: 4 orders" icon="local_shipping" receipt="4 orders fulfilled" facts={FULFIL_FACTS} onConfirm={noop} onDismiss={noop} />,
       },
       {
         name: "Confirmed",
@@ -184,7 +190,7 @@ const FAMILIES: Family[] = [
   {
     id: "receipt",
     name: "Receipt",
-    line: "A card under a reply that took the reader somewhere or changed a table: what it moved, from → to, and only the actions that help from where the reader is (the way back, Go to, Show table, Undo). No line says what the title or the facts already say. The site's own card (ChatReceipt), drawn in ActionCard's confirmed shape.",
+    line: "A card under a reply that took the reader somewhere or changed a table: what it moved, from → to, and only the actions that help from where the reader is (the way back, Show table, Undo). No line says what the title or the facts already say, and no card is a title alone. The site's own card (ChatReceipt), drawn in ActionCard's confirmed shape; an order change made on another page carries its Go to in its own foot instead.",
     states: [
       {
         name: "A page opened (open-page)",
@@ -259,14 +265,19 @@ const FAMILIES: Family[] = [
         ),
       },
       {
-        name: "Under a change made on another page, the reader left where they are",
+        name: "A change made on another page, the reader left where they are (ActionCard's actions)",
         card: (
-          <div className={styles.stack}>
-            <ActionCard status="confirmed" title="Fulfil orders: 4 orders" icon="local_shipping" receipt="4 orders fulfilled" onConfirm={noop} onDismiss={noop} onUndo={noop} />
-            <ChatReceipt text="Changed on Orders" icon="open_in_new">
-              <Button variant="primary" size="compact" label="Go to Orders" />
-            </ChatReceipt>
-          </div>
+          <ActionCard
+            status="confirmed"
+            title="Fulfil orders: 4 orders"
+            icon="local_shipping"
+            receipt="4 orders fulfilled"
+            facts={FULFIL_FACTS}
+            actions={<Button variant="primary" size="compact" label="Go to Orders" />}
+            onConfirm={noop}
+            onDismiss={noop}
+            onUndo={noop}
+          />
         ),
       },
     ],

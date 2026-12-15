@@ -41,7 +41,6 @@ import { useOrderEdits } from "./orderEdits";
 import type { MerchantAssistantName } from "@/lib/merchant-chat-context";
 import { ORDER_ACTIONS, planOrderSequence, readoutFor, skippedText, theseOrders, undoReadoutFor, type ActionPlan, type ActionReadout, type OrderActionId } from "@/lib/order-actions";
 import { confirmSequence } from "rift-ds/chat/actions";
-import styles from "./MerchantSales.module.css";
 import { ChatReceipt } from "./ChatReceipt";
 import { AppContextProvider, useAppContextReader } from "@/lib/demos/engine/context";
 import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
@@ -167,12 +166,11 @@ function TableReceipt({ id, before: sent, open }: { id: string; before: TableVie
   return (
     <ChatReceipt text={undone ? `${name} change undone` : `${name} updated`}>
       {open && changes?.openPage && (
-        <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path)} />
+        <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path)} />
       )}
       {!open && covered && (
         <Button
-          variant="secondary"
-          tone="neutral"
+          variant="primary"
           /* density: compact by design, an action on a chat card */ size="compact"
           label="Show table"
           onClick={() => {
@@ -183,7 +181,8 @@ function TableReceipt({ id, before: sent, open }: { id: string; before: TableVie
       )}
       {!undone && before && (
         <Button
-          variant="tertiary"
+          variant="secondary"
+          tone="neutral"
           /* density: compact by design, an action on a chat card */ size="compact"
           label="Undo"
           iconLeft="undo"
@@ -200,7 +199,7 @@ function PageReceipt({ title, path }: OpenTarget) {
   return (
     <ChatReceipt text={`Opened ${title}`}>
       {changes?.openPage && (
-        <Button variant="tertiary" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${title}`} onClick={() => changes.openPage?.(path)} />
+        <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${title}`} onClick={() => changes.openPage?.(path)} />
       )}
     </ChatReceipt>
   );
@@ -262,8 +261,7 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
     open && confirmed && !record && changes?.openPage ? (
       <ChatReceipt text={`Changed on ${open.title}`}>
         <Button
-          variant="secondary"
-          tone="neutral"
+          variant="primary"
           /* density: compact by design, an action on a chat card */ size="compact"
           label={`Open ${open.title}`}
           onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(ids))))}
@@ -281,16 +279,8 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
       icon={definition.icon}
       tone={definition.destructive ? "destructive" : "default"}
       status={status}
-      receipt={
-        record && confirmed ? (
-          confirmed.readout.title
-        ) : (
-          <>
-            {title}
-            <span className={styles.recordNote}>Confirmed</span>
-          </>
-        )
-      }
+      /* The record's words: what it did when the readout is kept, the title otherwise; the foot says Confirmed. */
+      receipt={record && confirmed ? confirmed.readout.title : title}
       onConfirm={() => {
         const now = plan(action, ids);
         /* Read before the change lands: the readout says what the orders were and what they became. */
@@ -385,12 +375,6 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
         icon="playlist_play"
         tone={destructive ? "destructive" : "default"}
         status={status}
-        receipt={
-          <>
-            {title}
-            <span className={styles.recordNote}>{status === "undone" ? "Undone" : "Confirmed"}</span>
-          </>
-        }
         onConfirm={() => {
           const now = planOrderSequence(steps, ordersOf()).filter((plan) => plan.ids.length);
           if (!now.length) return;
@@ -427,7 +411,7 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
       />
       {open && confirmed && changes?.openPage && (
         <ChatReceipt text={`Changed on ${open.title}`}>
-          <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all))))} />
+          <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all))))} />
         </ChatReceipt>
       )}
     </>

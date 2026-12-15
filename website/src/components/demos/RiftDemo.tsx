@@ -55,7 +55,7 @@ import { ROW_COUNT } from "@/data/order-ledger";
 import { demoById, type DemoPage } from "@/data/demos";
 import { useDemoStore } from "@/lib/demos/client";
 import { ORDER_ACTIONS } from "@/lib/order-actions";
-import { nextView } from "@/lib/order-ledger-view";
+import { describeViewChange, nextView } from "@/lib/order-ledger-view";
 import { ConnectPanel } from "./ConnectPanel";
 import { DemoSearch } from "./DemoSearch";
 import { ActivityPanel, useActivity } from "./ActivityPanel";
@@ -258,17 +258,48 @@ function AgentEffects() {
     [onRemote, toast, dismiss, store, showChange],
   );
 
-  /* A view an agent asked for is applied to the table once; off the table's page, the reader is taken to it first, as the assistant's own "show" does. */
+  /* A view an agent asked for is applied to the table once; off the table's page, the reader is taken to it first, as the assistant's own "show" does.
+     Then it lands as a toast, as Rift AI's own table changes do: who changed which table, what it now shows, and Undo back to the view before it.
+     Its timer holds while the reader is away, so it is there when they look back from the agent's reply. */
   useEffect(
     () =>
       onShow((request) => {
         const id = request.table ?? "orders";
+        const who = request.client ?? "Your agent";
+        const page = tablePageOf(id);
+        const announce = (table: TableBridge, before: TableBridge["view"]) => {
+          const toastId = toast({
+            variant: "positive",
+            description: `${who} changed the ${page.title} table: ${describeViewChange(request.view)}.`,
+            duration: MOTION_ACTION_DISMISS_MS,
+            holdWhileAway: true,
+            action: (
+              <Button
+                /* density: compact by design, a toast's action */
+                variant="secondary"
+                tone="neutral"
+                size="compact"
+                iconLeft="undo"
+                label="Undo"
+                onClick={() => {
+                  table.applyView(before);
+                  dismiss(toastId);
+                }}
+              />
+            ),
+          });
+        };
+        const land = (table: TableBridge) => {
+          const before = table.view;
+          table.applyView(nextView(before, request.view));
+          announce(table, before);
+        };
         const table = tableFor(id);
-        if (table) table.applyView(nextView(table.view, request.view));
-        else openPage(tablePageOf(id).path, (drawn) => drawn.applyView(nextView(drawn.view, request.view)), id);
+        if (table) land(table);
+        else openPage(page.path, land, id);
         shown(request.id);
       }),
-    [onShow, shown, tableFor, openPage],
+    [onShow, shown, tableFor, openPage, toast, dismiss],
   );
 
   /* While paired, the page says what it shows, so an agent's "these" means what the person sees. */

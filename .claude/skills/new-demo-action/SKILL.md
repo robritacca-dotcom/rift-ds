@@ -11,6 +11,8 @@ metadata:
 
 # new-demo-action
 
+**Read the plan first, every time.** Before any demo work, read `plans/master-plan.md` (the order of work, what is frozen, the open decisions) and `plans/ai-layer.md` (the design every demo change keeps). Check the change against the owner's three goals: first-party AI and MCP AI read and write consistently; the act of building guarantees it; the recipe stays consumable. If the master plan's current phase freezes this kind of change (Phase 1 adds no page, action or table), stop and say so before writing anything. When the work changes what the plan says, update the plan in the same change.
+
 Add a change to the Rift demo's orders, written once. The row is the whole feature: if a step below asks for an edit to a route, a tool, the store, the chat's prompt or the MCP server, stop: that is a gap in the plumbing, fixed in the engine first, never worked around in the action.
 
 ## Before you start

@@ -11,6 +11,8 @@ metadata:
 
 # new-demo
 
+**Read the plan first, every time.** Before any demo work, read `plans/master-plan.md` (the order of work, what is frozen, the open decisions) and `plans/ai-layer.md` (the design every demo change keeps). Check the change against the owner's three goals: first-party AI and MCP AI read and write consistently; the act of building guarantees it; the recipe stays consumable. If the master plan's current phase freezes this kind of change (Phase 1 adds no page, action or table), stop and say so before writing anything. When the work changes what the plan says, update the plan in the same change.
+
 A demo is a registry row (`website/src/data/demos/registry.json`), its catalogue of actions, its ledger of fictional records and its pages. The Rift demo is the only one so far, so some seams still name it. Fix them in the engine first, one change, proved on the Rift demo with `eval:demos` and `eval:merchant` unchanged; then the new demo is rows.
 
 ## The seams to generalise first

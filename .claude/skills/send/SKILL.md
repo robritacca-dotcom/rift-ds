@@ -25,6 +25,8 @@ Use this skill when asked to make completed work live — phrases like "send it"
    - **On `main`**: follow steps 1–9 directly. **A push to main deploys the live site** (`SITE_URL` in `scripts/brand.mjs` is the authority).
    - **On any other branch**: the work rides the branch into `main`. Follow steps 1–4 on the branch (commit there), then merge in step 5. Never cherry-pick or copy files across branches to avoid a merge.
 
+0b. **Demo and AI layer work waits for the plan's word.** If the change touches the Rift demo or the AI layer (`website/src/app/demo/`, `website/src/lib/demos/`, `website/src/components/demos/`, the merchant chat, table command and MCP routes, `website/src/lib/order-*`, `website/src/lib/model-tables.ts`, `website/src/lib/merchant-chat-context.ts`), read `plans/master-plan.md` first. Its current phase says whether that work may reach `main` yet; if it may not, stop and say so, and push the work to the plan's branch with `checkpoint` instead. The one exception is a fix for something broken on the live site, shipped alone.
+
 1. **Survey the tree before touching anything**: run `git status --short` and classify every entry:
    - **In scope** — files created or modified as part of the work just completed in this session
    - **Out of scope** — anything untracked or modified that predates the session, or that wasn't part of the requested work
@@ -71,6 +73,14 @@ Use this skill when asked to make completed work live — phrases like "send it"
 
    Note: the build regenerates the derived surfaces owned by the `validate-registry` chain — the generator scripts at the front of `scripts/chain.mjs` are the authoritative list of what gets rewritten. If a generated file changed after the builds, it changed because this session's work made it stale — treat it as in scope and commit it in the same push, either alongside the edits that caused it or as its own `chore(generated):` commit when the regeneration is large enough to bury the real change (both are sanctioned; the 0.19.0 and 0.20.0 component drops used the split). CI's drift guard is a `git diff --exit-code` step and an untracked-file check after the generators run in `.github/workflows/ci.yml`, so what it cares about is that no regeneration is left uncommitted, a newly generated file included, not which commit carries it.
 
+2e. **A change an assistant can feel is proved by real calls before the push.** If the diff touches anything an assistant's request is built from (`src/chat/`, `website/src/app/api/chat/`, `website/src/app/api/merchant-chat/`, `website/src/app/api/table-command/`, `website/src/app/api/mcp/`, `website/src/lib/site-tools.ts`, `website/src/lib/demos/`, `website/src/lib/order-*`, `website/src/lib/model-tables.ts`, `website/src/lib/merchant-chat-context.ts`, `website/src/lib/chat-model.ts`), start the dev server from the tree being shipped and run, each to a pass:
+   ```bash
+   node scripts/smoke-assistants.mjs          # one real message to every assistant
+   npm run eval:merchant                      # when the merchant chat or the demo is reached
+   npm run eval:demos                         # when the demo is reached
+   ```
+   `verify` and CI cannot see this class of break: the model API checks a request's tools only when a request reaches it. On 2026-12-15 a change with a green verify, green CI and a rendering page took Rift AI down on the live site for every message, and `eval:demos` would have failed all 219 of its cases. These cost real API spend, and they are required here, not offered. A rate below the eval's usual one is a failure to read, not noise to push past.
+
 3. **Delta-scoped prose check** — the step that keeps drift audits boring. For the identifiers this session's diff touched (component names, prop names, script names, moved/deleted paths), grep the prose surfaces — `.claude/skills/`, `README.md`, every root spec (the doc list in `scripts/validate-doc-refs.mjs` is the authoritative set; it includes tracked specs that are not published to /blueprints, which the `FILES` array in `scripts/sync-blueprints.mjs` deliberately omits), and the data registries whose text fields ship verbatim as prose (CLAUDE.md's **Registries** table names them; the component and widget `description` fields, and the `when` clauses of components' `alternatives`, in `src/components/registry.json` and `src/chat/registry.json` are the ones most often missed, and they reach the MCP endpoint, the site chat's corpus, the consumer agent skill and page metadata word for word) — and judge whether any claim just became false (`README.md` ships in the npm tarball, so a false claim there reaches every consumer). Any prose the session wrote or rewrote also follows `content-design.md` (run its Self-Review Tests on anything longer than a sentence). Fix what did in the same push; `validate-doc-refs` catches dead references mechanically, but only a reader catches a sentence that is now wrong.
 
    **When the diff touches a `*Props` or `*OwnProps` type** under `src/components/`, `src/chat/` or `src/markdown/`, two more checks. Run the `api-consistency` skill scoped to those components (its scoped mode reports only on them and their family). Then sweep internal callers (`src/`, `website/src/`, the stories) for **every** deprecated spelling of that component's API, older aliases included, not only the one this session retired: a caller still on a spelling two renames old renders today and fails the day the alias goes.
@@ -110,10 +120,14 @@ Use this skill when asked to make completed work live — phrases like "send it"
    ```bash
    node scripts/smoke-hydration.mjs "$(node -e "import('./scripts/brand.mjs').then(b=>console.log(b.SITE_URL))")"
    ```
-   The script's doc block owns what it asserts, and its passes are labelled in the output, so a red line names which one failed. **A red result means the deploy may have taken the site down — treat it as an active outage, not a report line**: diagnose immediately, and if the cause isn't quickly fixable, revert the deploy (`git revert` the pushed commits and push again) rather than leaving the site dark while investigating. Never skip this step because verify and CI were green — they were green during the outage too.
+   Then prove every assistant answers on the live site (three real messages, every deploy, whatever the change):
+   ```bash
+   node scripts/smoke-assistants.mjs "$(node -e "import('./scripts/brand.mjs').then(b=>console.log(b.SITE_URL))")"
+   ```
+   The scripts' doc blocks own what they assert, and their passes are labelled in the output, so a red line names which one failed. A red assistant is an outage like a blank page: fix it or revert at once. **A red result means the deploy may have taken the site down — treat it as an active outage, not a report line**: diagnose immediately, and if the cause isn't quickly fixable, revert the deploy (`git revert` the pushed commits and push again) rather than leaving the site dark while investigating. Never skip this step because verify and CI were green — they were green during the outage too.
 
 9. **Report** in the final message:
-   - Each pushed commit (hash + subject), the triage tier and which verify passed locally (for a lighter tier, what it skipped), the CI run result, and the live smoke result (step 8)
+   - Each pushed commit (hash + subject), the triage tier and which verify passed locally (for a lighter tier, what it skipped), the assistant checks run (step 2e), the CI run result, and both live smokes (step 8)
    - Every file deliberately left out and why
    - Anything the deploy will visibly change on the live site
    - Branch case: the merge and the branch deletion

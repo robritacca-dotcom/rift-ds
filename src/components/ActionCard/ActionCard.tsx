@@ -31,6 +31,8 @@ type ActionCardOwnProps = {
   onDismiss?: () => void;
   /** Called by Undo, in a confirmed card's foot beside the read-out, shown only when this is set. The host reverses the change and sets `status` to `undone`. */
   onUndo?: () => void;
+  /** More actions for the foot, after Confirm and Dismiss, or after the read-out and before Undo, which is always last: the way to the page a change landed on, for instance. Compact Buttons, which the host words and wires. A dismissed or undone card is one row and shows none. */
+  actions?: React.ReactNode;
   /** The Confirm button's words. Defaults to "Confirm". */
   confirmLabel?: string;
   /** The Dismiss button's words. Not "Cancel", which beside a cancellation reads as the action itself. Defaults to "Dismiss". */
@@ -74,6 +76,7 @@ export function ActionCard({
   onConfirm,
   onDismiss,
   onUndo,
+  actions,
   confirmLabel = 'Confirm',
   dismissLabel = 'Dismiss',
   undoLabel = 'Undo',
@@ -120,6 +123,8 @@ export function ActionCard({
             </span>
             {confirmedLabel}
           </span>
+          {actions}
+          {/* Undo is always the foot's last action. */}
           {onUndo && <Button variant="secondary" tone="neutral" size="compact" iconLeft="undo" label={undoLabel} onClick={onUndo} />}
         </span>
       </div>
@@ -151,6 +156,7 @@ export function ActionCard({
       <span className={`${baseClass}__actions`}>
         <Button variant="primary" tone={tone} size="compact" label={confirmLabel} onClick={onConfirm} />
         <Button variant="secondary" tone="neutral" size="compact" label={dismissLabel} onClick={onDismiss} />
+        {actions}
       </span>
     </div>
   );

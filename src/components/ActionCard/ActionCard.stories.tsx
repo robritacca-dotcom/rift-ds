@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { ActionCard, type ActionCardStatus } from './ActionCard';
+import { Button } from '../Button/Button';
 
 /* All content here is fictional set dressing. */
 
@@ -80,6 +81,19 @@ export const ConfirmedWithFacts: Story = {
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('status')).toHaveTextContent('12 projects archived');
     await expect(within(canvasElement).getByText('Owners')).toBeVisible();
+  },
+};
+
+/** With `actions`: a host's own buttons join the foot after the card's, here the way to the page the change landed on. */
+export const WithActions: Story = {
+  args: {
+    ...WithFacts.args,
+    status: 'confirmed',
+    facts: [{ label: 'Status', value: 'Active 9 · Paused 3 → Archived 12' }],
+    actions: <Button variant="primary" size="compact" label="Go to Projects" />,
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('button', { name: 'Go to Projects' })).toBeVisible();
   },
 };
 

@@ -77,9 +77,12 @@
   font-size: var(--font-caption-size);
 }
 
-/* A theme's swatch in a rail or side-panel row's icon slot. */
+/* A theme's swatch in a rail or side-panel row's icon slot. It is drawn at
+   the glyphs' ink box rather than their em box: a square Material glyph
+   inks 18 of its 24 units, so the swatch is three quarters of the seat's
+   icon size and sits as large as the icons beside it. The seat centres it. */
 .railSwatch {
   display: block;
-  width: var(--icon-size-500);
-  height: var(--icon-size-500);
+  inline-size: calc(var(--icon-size, var(--icon-size-500)) * 0.75);
+  block-size: calc(var(--icon-size, var(--icon-size-500)) * 0.75);
 }

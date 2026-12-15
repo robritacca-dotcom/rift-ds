@@ -1291,6 +1291,8 @@ const EXCLUDED_ROUTES = new Map([
     'the agent mark bench: AgentStatus with a connected agent\'s host icon in every state, a labs page outside the IA'],
   ['/labs/mcp-button',
     'the MCP button bench: the demo\'s MCP button as an AiButton holding an outside agent\'s logo, in four ring styles and every state, a labs page outside the IA'],
+  ['/labs/chat-cards',
+    'the chat cards bench: every card a chat reply can carry, with fictional content, in each state, a labs page outside the IA'],
   ['/labs/rtl',
     'the right-to-left bench: the library laid out in placeholder Arabic to test direction, a labs page outside the IA'],
   ['/labs/tables/full',

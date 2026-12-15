@@ -797,6 +797,9 @@ export const pageScreens: Record<string, PageScreen> = {
   "/labs/bento": {
     "about": "a noindex test page for feature banners that open into an overlay — a surface experiment whose prose restates facts the covered pages already carry"
   },
+  "/labs/chat-cards": {
+    "about": "the chat cards bench: every card a chat reply can carry, with fictional content, in each state, a labs page outside the IA"
+  },
   "/labs/glass-chat": {
     "about": "a noindex test page hosting the site chat as frosted glass over a piece of art — a surface experiment whose only prose is the chat widget's own"
   },

@@ -11,6 +11,8 @@ metadata:
 
 # new-demo-page
 
+**Read the plan first, every time.** Before any demo work, read `plans/master-plan.md` (the order of work, what is frozen, the open decisions) and `plans/ai-layer.md` (the design every demo change keeps). Check the change against the owner's three goals: first-party AI and MCP AI read and write consistently; the act of building guarantees it; the recipe stays consumable. If the master plan's current phase freezes this kind of change (Phase 1 adds no page, action or table), stop and say so before writing anything. When the work changes what the plan says, update the plan in the same change.
+
 A demo page is a registry row and a route. Lean and real: the row lands with the working page, never ahead of it, and every control on it does something.
 
 ## Steps

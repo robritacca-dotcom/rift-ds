@@ -50,20 +50,25 @@ Each step ships on its own through `send`. A step with no visible change says so
 
 ### Phase 1: make the demo bulletproof (now)
 
-No new pages, actions or tables until this phase is green.
+No new pages, actions or tables until this phase is green. What the PC built on 2026-12-15 (Customers, Products, the table capability, the agent's live state) is good from the reader's side; this phase fixes how it is built so it holds, in rounds the owner can test for real.
 
-1. [x] **Fix the bugs the audit found.** `nextView` hid columns by the ledger's keys on every table; it now takes the table's own keys, and a test checks each table. This is on this branch and not yet on main.
-2. [ ] **One table change, for any table.** Move the table change (its type, `nextView`, the JSON schema built from the columns, and the check) out of `order-ledger-*` into one module keyed by columns. The ledger becomes one caller, and Orders becomes a row of `tables.ts` like Customers and Products. After that, `set_table` and `demo_show` have no orders branch.
-3. [ ] **One context sanitiser for a table setup.** Orders and the other tables go through the same function, keyed by the table's columns. The focus, the change log and the undo are app state and stay where they are.
-4. [ ] **The `new-demo` seams.** The chat route, its context and the MCP tools take the catalogue, the ledger and the manifest from the demo, not by name.
-5. [ ] **Bulletproof checks.**
-   - A round trip per table and per action through each surface (the page, Rift AI's tool, MCP), in one test file.
-   - The generated eval covers every table and every action.
-   - A live run of `eval:demos` with a key, with its failures fixed.
-6. [ ] **The open demo items:**
-   - Key an agent's limits on the store code, with the caller's address as a second, looser limit. claude.ai users share one address. This has to be done before the demo is showcased.
-   - Re-test that two visitors don't see each other's changes, and that the kill switch and an automatic pause leave the page working in the browser.
-   - Fix the small one: after a confirm on Orders, Rift AI can still say "it's on the Orders page".
+**Where it happens:** on branch `regroup/plan-3`, pushed after every round; nothing reaches `main` until the owner says the phase is ready. (Customers and Products themselves already reached `main` and the live site on 2026-12-15, before this branch.)
+
+**Every round, the same loop:**
+1. **Build** the round's change, reading this plan and `ai-layer.md` first.
+2. **Prove it:** the site's unit tests, lint and type-check, `eval:demos` and `eval:merchant` against a dev server (real calls), and the round's own check below.
+3. **Push** to the branch. Each push makes a Vercel preview.
+4. **The owner tests for real,** following the round's script: in the page, in Rift AI, and from an agent over MCP (Claude Code against the local dev server's `/api/mcp`, or a hosted client against the preview once it can reach it).
+5. **Fix** what the test finds, then the next round.
+
+| Round | The change | Done when, and what the owner tests |
+|---|---|---|
+| 1 [x] | **`nextView` takes the table's own keys** (it hid columns by the ledger's keys on every table), with a test per table. On the branch. | Show and hide columns, then reset, on Orders, Customers and Products, from the toolbar, from Rift AI and from an agent: the same columns every time. |
+| 2 [ ] | **One table change for any table.** The table change (its type, `nextView`, the JSON schema from the columns, the check) moves out of `order-ledger-*` into one module keyed by columns, with the ledger as one caller. Orders becomes a row of `tables.ts` like Customers and Products, so `set_table` and `demo_show` have no orders branch. No visible change. | One script of asks (filter, sort, group, columns, reset) run on all three tables from Describe, Rift AI and an agent gives identical results, and a bad request is refused the same way by all three. |
+| 3 [ ] | **One context sanitiser for a table setup.** Orders and the other tables go through the same function, keyed by columns. Focus, the change log and undo stay app state. No visible change. | On each table: tick rows, filter, then ask Rift AI "what am I looking at?" and "what's ticked?"; ask an agent the same through `demo_overview`. Both answers match the screen. |
+| 4 [ ] | **The `new-demo` seams.** The chat route, its context and the MCP tools take the catalogue, the ledger and the manifest from the demo, never by name. No visible change. | The full regression: every action and a sequence on Orders, from the bar, Rift AI and an agent, each confirmed and undone from another surface; the toast, row pulses and Activity correct; the merchant template unchanged. |
+| 5 [ ] | **Bulletproof checks.** A round trip per table and per action through each surface (the page's path, Rift AI's tool, MCP) in one test file; the generated eval covering every table and action; a live `eval:demos` run with its failures fixed. | The test file and both evals green; the owner repeats round 4's script once more on the preview. |
+| 6 [ ] | **The open demo items.** An agent's limits keyed on the store code (the address a looser second limit, since claude.ai users share one); two visitors at once kept apart; the kill switch and an automatic pause leaving the page working in the browser; after a confirm on Orders, Rift AI no longer says "it's on the Orders page". | Two browsers paired to two stores see only their own changes; `npm run demos -- pause` degrades the page without breaking it; the wording is fixed in `eval:demos`. Then the owner decides whether the phase goes to `main`. |
 
 ### Phase 2: publish the method as `rift-ds/app`
 

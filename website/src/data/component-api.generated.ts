@@ -831,6 +831,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
+            "name": "logo",
+            "type": "ReactNode",
+            "required": false,
+            "description": "Another agent's mark (its host's logo as an `<img>` or `<svg>`, or a\nPixelAvatar for an agent with none), for a button that stands for an\nagent connected from outside, over MCP for instance. The icon becomes\nAgentStatusMark with this logo, so the logo shows at rest and `state`\nbecomes the ring round it, as AgentStatus's `logo` does; the button's\nown ring, tones and labels are unchanged. Replaces `icon`."
+          },
+          {
             "name": "statusLabels",
             "type": "Partial<Record<AgentStatusState, string>>",
             "required": false,

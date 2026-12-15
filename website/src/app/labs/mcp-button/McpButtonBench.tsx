@@ -243,8 +243,8 @@ export function McpButtonBench() {
           <li>
             <strong>The demo:</strong> <code>useConnectAction</code> passes the logo and state there, and AgentLogo
             drops its PixelAvatar: an agent with no host logo wears the Connect panel&apos;s StatusDot, so the button and
-            the panel show one mark. StatusDot reads the <code>--ds-mark-radius</code> hook (or takes <code>round</code>), so
-            the dot stays a true circle in a theme whose pill is squared, as it does here.
+            the panel show one mark. StatusDot is now a true circle in every
+            theme (on this branch, in its own commit), so the dot here and the panel&apos;s are the same circle.
           </li>
           <li>
             <strong>design.md:</strong> the AiButton spec says which ring is first party and which is an outside agent&apos;s,

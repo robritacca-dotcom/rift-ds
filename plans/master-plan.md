@@ -1,0 +1,143 @@
+# Master plan
+
+Status: 2026-12-15. This file is the one plan. It replaces plans 1, 2 and 3 in this folder, and the plans kept on one machine only (the demos-over-MCP plan, the post-launch MVP, the reference-app side plan and the print-shop demo plan). It lives in the repo so every machine reads the same plan. Update it in the same change as the work, and don't keep a second plan anywhere else.
+
+## Where things stand
+
+- **The package:** rift-ds 1.53.0 (2026-12-14). Every package change on main up to then is released.
+- **One shell:** done. Every template, the demo and the app-shell block draw the library's `AppLayout`, and `TemplateShell` is a thin wrapper over it.
+- **The Rift demo** (`/demo`) is live. It has three areas:
+  - **Home**, which sums every section.
+  - **Sales**: a dashboard, then Orders, Customers and Products.
+  - **How it works**: four guide pages.
+- **Rift AI and an agent over MCP** share one app manifest, one action catalogue (fulfil, cancel, refund, with sequences), page awareness, question cards, row pulses, Activity with Undo, and the agent's live state with its logo. `eval:demos` and `eval:merchant` hold the behaviour, and four recipe skills add an action, a page, a workflow or a demo.
+- **The demo's engine** lives in the site (`website/src/lib/demos/`), not yet in the package. Its manifest, actions and context are package-shaped. Its store, MCP tools and chat route still name orders and the ledger.
+
+## What was duplicated, and how it is settled
+
+1. **Four plans for "the one full app".**
+   - Plan 2 grows the Merchant Sales template.
+   - The reference-app side plan builds a new app that replaces every template.
+   - The demos plan grows the Rift demo.
+   - The print-shop plan turns the demo into Store and Finance apps.
+
+   **Settled:** the Rift demo is the reference app. The Merchant Sales template stays the one-screen template it is, and its routes and `eval:merchant` stay as they are. Plan 2's information architecture, record pages and quality bar move into Phase 4 here, as the demo's. Whether the finished demo later replaces the templates is a decision for after Phase 4.
+2. **Plan 1 gap 1 (the shell is site-only)** was already done by the one-shell work (2026-12-12 and 12-13). It is closed.
+3. **Customers and Products were built before publishing.** The demos plan put new pages after the publish step. They stay, and they are the second and third entities the cleanup has to prove the contract on. No more pages until Phase 2 is done.
+4. **Plan 3 step 6 and the demos plan's step 8 are the same work.** Both mean publishing the engine as `rift-ds/app`. Here that is Phase 2.
+5. **Plan 1 gaps 3 and 5 (the collection views and the collection block)** are the package's AI-ready collection. They ship in Phase 2.
+6. **The demos plan's "the engine imports nothing from the website"** is plan 3 steps 2 to 4. Here those are Phase 1, steps 2 to 4.
+7. **Release notes:** Toast `holdWhileAway` shipped in 1.52.0, but the release log doesn't mention it. Add it to the next release's notes as a late entry.
+
+## The order
+
+Each step ships on its own through `send`. A step with no visible change says so, and the site tests, `eval:demos` and `eval:merchant` prove it.
+
+### Phase 1: make the demo bulletproof (now)
+
+No new pages, actions or tables until this phase is green.
+
+1. [x] **Fix the bugs the audit found.** `nextView` hid columns by the ledger's keys on every table; it now takes the table's own keys, and a test checks each table. This is on this branch and not yet on main.
+2. [ ] **One table change, for any table.** Move the table change (its type, `nextView`, the JSON schema built from the columns, and the check) out of `order-ledger-*` into one module keyed by columns. The ledger becomes one caller, and Orders becomes a row of `tables.ts` like Customers and Products. After that, `set_table` and `demo_show` have no orders branch.
+3. [ ] **One context sanitiser for a table setup.** Orders and the other tables go through the same function, keyed by the table's columns. The focus, the change log and the undo are app state and stay where they are.
+4. [ ] **The `new-demo` seams.** The chat route, its context and the MCP tools take the catalogue, the ledger and the manifest from the demo, not by name.
+5. [ ] **Bulletproof checks.**
+   - A round trip per table and per action through each surface (the page, Rift AI's tool, MCP), in one test file.
+   - The generated eval covers every table and every action.
+   - A live run of `eval:demos` with a key, with its failures fixed.
+6. [ ] **The open demo items:**
+   - Key an agent's limits on the store code, with the caller's address as a second, looser limit. claude.ai users share one address. This has to be done before the demo is showcased.
+   - Re-test that two visitors don't see each other's changes, and that the kill switch and an automatic pause leave the page working in the browser.
+   - Fix the small one: after a confirm on Orders, Rift AI can still say "it's on the Orders page".
+
+### Phase 2: publish the method as `rift-ds/app`
+
+Once Phase 1 is green, this phase ships as one minor release.
+
+- **The core goes to subpaths:** the manifest and its generator, `defineAppAction`, workflows, the table change, `useAppContext`, the store contract and its adapters (browser, memory, Upstash), and `createAppMcpHandler`.
+- **Neutral contracts:**
+  - Nothing under `rift-ds/app/*` imports a model provider's SDK.
+  - `createChatHandler({ app })` gets a `ChatModelAdapter` seam, with the Anthropic adapter as the default.
+  - The wire protocol is written up as a spec.
+  - A "Use another model" guide comes with a conformance test.
+- **The AI-ready collection:**
+  - The view over one set of rows: table, board, calendar or gallery, picked from tabs, with the same filters, search and KPI band in every view.
+  - Saved views that remember the view's kind.
+  - The `collection` block.
+- **The scaffold:** `npx rift-ds init app --ai`, with a starter manifest, the context registrations in the shell, `/api/mcp`, and the recipes as consumer skills. Also the change feed and the connect panel as components, and the how-it-works block.
+- **The site's demo switches to the published imports** in the same change.
+- **Proof from outside:** scaffold a fresh app and drive it from its own chat and from Claude over its own MCP endpoint. Then size-budget rows, the API gate, docs, and the `release` skill.
+
+### Phase 3: the library gaps the full app needs
+
+These can run in parallel sessions once Phase 2 has landed, because each touches separate components.
+
+- **`Board`:** a new component. Columns of cards with counts, totals and collapse. A drag renders nothing until release. Keyboard moves are announced, and the board's keys are classified in the registry. It names `DataTable` and `Widget`'s board as alternatives.
+- **An editable `DescriptionList`:**
+  - `editable` and `onValueChange` per row, on `DataTable`'s editor kinds.
+  - Enter commits, Escape restores, and focus returns to the value.
+  - The `settings` block moves onto it.
+- **The `record` block:** a `PageHeader` showing the record's identity with previous and next controls, a property rail, tabs with counts, an overview made of `Widget`s, and an activity `Timeline`. First check whether `PageHeader`'s actions slot already holds the previous and next controls.
+- **`CommandPalette` scopes and recents.**
+- **Editing the dashboard's cards:** only if Phase 4's Home asks for it.
+- **The post-launch MVP leftovers** were last checked on 2026-12-07; check each again before starting it:
+  - the Wizard stepper at 375px (C-45)
+  - AppSidebar's rail captions (C-57)
+  - the toast covering Save (C-60)
+  - the layout width tokens (C-47)
+  - the sticky toolbar's scroll padding (C-55)
+  - SegmentedControl on phones (C-44; it is already a tablist)
+
+### Phase 4: grow the demo into the full app
+
+Each page and action is a one-line ask through the recipes, on the published package. If a recipe needs a change to the engine, a route or MCP, that gap is fixed in the engine first.
+
+- **The business decision comes first** (owner's gate, pending since 2026-12-13). Either:
+  - **Northlight Prints:** a Canadian art print shop with Store and Finance apps behind a switcher, its own swappable dataset, and openly licensed museum images. A throwaway prototype exists in a local lab and only needs a verdict.
+  - Or keep the current generic sales business.
+- **Store (or Sales) pages:**
+  - Orders with board and calendar views, and returns as a filter or board.
+  - Inventory.
+  - Inbox, from `NotificationCenter`.
+  - Reports.
+  - Settings, the block with the preset picker.
+- **Record pages:** an order with its document, a customer, and a product. Each has a stable URL, breadcrumbs, and previous and next within its list. Rift AI's focus follows the open record.
+- **The shopper's view:** "Preview as customer" opens the order status page under a `Banner`.
+- **New actions, each on a card and applied only by Confirm:** restock, approve or decline a return, store credit, a price change, and named workflows (which ones is the owner's call).
+- **Finance** (if Northlight): an overview, transactions, accounts and cards, bills, and a team page with payroll, in CAD with GST/HST. Real bank logos appear only as counterparties.
+- **Quality bar, for every page:**
+  - no console errors;
+  - both core themes and every preset, light and dark, and forced colours;
+  - a real phone layout;
+  - axe, the hydration smoke and the gesture check;
+  - a focus walk;
+  - built only from public `rift-ds` imports.
+
+### Phase 5: polish and later
+
+- **The film:** a change made in Rift AI, one made from Claude's side panel, then "what just changed?".
+- **One AI engine:** every assistant becomes one `createChatHandler` configured by a manifest. Routes stay separate. Start with the docs tools, which are wrapped twice.
+- **The templates:** replace them with the demo and rebuild the templates page as a map of it, if the owner decides to.
+- **Dogfooding moves onto the app:** the sweep, axe, gestures, the route budgets and the audit skills aim at the demo. CI does not grow.
+- **WebMCP and native confirms** in a real host, once clients support them. Widgets (MCP Apps) stay parked.
+
+## Decisions waiting on the owner
+
+1. **Package names** (`rift-ds/app/*`, `defineAppAction`, `useAppAction`). They are permanent once published. Needed before Phase 2.
+2. **Manifest budget:** how much of the manifest rides every request, and how much loads on demand.
+3. **Agent allowlist:** whether an outside agent may use every action. Today it can use all three.
+4. **The template's route:** keep Larkspur and Rift AI on one route with the Rift-only additions gated, or split the demo's chat out.
+5. **Named workflows:** which ones the demo offers.
+6. **The business:** go, adjust or pivot on Northlight Prints. Needed before Phase 4.
+7. **Home's cards:** fixed or editable. Recommended: fixed.
+8. **The order document:** read-only or editable. Recommended: read-only first.
+
+## Rules that hold throughout
+
+- **One shell, one engine:** the same components and the same `AppLayout` everywhere. A gap is fixed in the library, never worked around in the site.
+- **Public API only:** the demo is built only on public `rift-ds` exports. When it needs more, publish a deliberate slice.
+- **Lean and real:** every control on the demo does something real, and there are no dead links or placeholder nav.
+- **Page and context awareness:** Rift AI knows the page and what is on it. When unsure, it asks on a question card and never guesses.
+- **The action cycle on every write:** a proposal on a card, Confirm, the readout, and Undo. A typed "yes" never applies a change.
+- **Brand-neutral at the consumer end:** Claude is first-class and the default, and the contracts are neutral.
+- **CI stays lean:** new guards go outside rift's CI and `verify`.

@@ -42,6 +42,7 @@ import type { MerchantAssistantName } from "@/lib/merchant-chat-context";
 import { ORDER_ACTIONS, planOrderSequence, readoutFor, skippedText, theseOrders, undoReadoutFor, type ActionPlan, type ActionReadout, type OrderActionId } from "@/lib/order-actions";
 import { confirmSequence } from "rift-ds/chat/actions";
 import styles from "./MerchantSales.module.css";
+import { ChatReceipt } from "./ChatReceipt";
 import { AppContextProvider, useAppContextReader } from "@/lib/demos/engine/context";
 import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
 
@@ -164,37 +165,32 @@ function TableReceipt({ id, before: sent, open }: { id: string; before: TableVie
   const name = open ? `${open.title} table` : "Table";
 
   return (
-    <div className={styles.receipt}>
-      <span className={styles.receiptText}>
-        {undone ? `${name} change undone` : `${name} updated`}
-      </span>
-      <span className={styles.receiptActions}>
-        {open && changes?.openPage && (
-          <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path)} />
-        )}
-        {!open && covered && (
-          <Button
-            variant="secondary"
-            tone="neutral"
-            /* density: compact by design, an action on a chat card */ size="compact"
-            label="Show table"
-            onClick={() => {
-              setView("panel");
-              if (!docked) setOpen(false);
-            }}
-          />
-        )}
-        {!undone && before && (
-          <Button
-            variant="tertiary"
-            /* density: compact by design, an action on a chat card */ size="compact"
-            label="Undo"
-            iconLeft="undo"
-            onClick={() => changes?.undo(id, before, open)}
-          />
-        )}
-      </span>
-    </div>
+    <ChatReceipt text={undone ? `${name} change undone` : `${name} updated`}>
+      {open && changes?.openPage && (
+        <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path)} />
+      )}
+      {!open && covered && (
+        <Button
+          variant="secondary"
+          tone="neutral"
+          /* density: compact by design, an action on a chat card */ size="compact"
+          label="Show table"
+          onClick={() => {
+            setView("panel");
+            if (!docked) setOpen(false);
+          }}
+        />
+      )}
+      {!undone && before && (
+        <Button
+          variant="tertiary"
+          /* density: compact by design, an action on a chat card */ size="compact"
+          label="Undo"
+          iconLeft="undo"
+          onClick={() => changes?.undo(id, before, open)}
+        />
+      )}
+    </ChatReceipt>
   );
 }
 
@@ -202,14 +198,11 @@ function TableReceipt({ id, before: sent, open }: { id: string; before: TableVie
 function PageReceipt({ title, path }: OpenTarget) {
   const changes = React.useContext(ChangesContext);
   return (
-    <div className={styles.receipt}>
-      <span className={styles.receiptText}>{`Opened ${title}`}</span>
+    <ChatReceipt text={`Opened ${title}`}>
       {changes?.openPage && (
-        <span className={styles.receiptActions}>
-          <Button variant="tertiary" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${title}`} onClick={() => changes.openPage?.(path)} />
-        </span>
+        <Button variant="tertiary" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${title}`} onClick={() => changes.openPage?.(path)} />
       )}
-    </div>
+    </ChatReceipt>
   );
 }
 
@@ -267,18 +260,15 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
   /* Confirmed off the reader's screen, the change never moves them: the card offers the way to the orders instead. */
   const openLink =
     open && confirmed && !record && changes?.openPage ? (
-      <div className={styles.receipt}>
-        <span className={styles.receiptText}>{`Changed on ${open.title}`}</span>
-        <span className={styles.receiptActions}>
-          <Button
-            variant="secondary"
-            tone="neutral"
-            /* density: compact by design, an action on a chat card */ size="compact"
-            label={`Open ${open.title}`}
-            onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(ids))))}
-          />
-        </span>
-      </div>
+      <ChatReceipt text={`Changed on ${open.title}`}>
+        <Button
+          variant="secondary"
+          tone="neutral"
+          /* density: compact by design, an action on a chat card */ size="compact"
+          label={`Open ${open.title}`}
+          onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(ids))))}
+        />
+      </ChatReceipt>
     ) : null;
 
   return (
@@ -436,12 +426,9 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
         }
       />
       {open && confirmed && changes?.openPage && (
-        <div className={styles.receipt}>
-          <span className={styles.receiptText}>{`Changed on ${open.title}`}</span>
-          <span className={styles.receiptActions}>
-            <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all))))} />
-          </span>
-        </div>
+        <ChatReceipt text={`Changed on ${open.title}`}>
+          <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all))))} />
+        </ChatReceipt>
       )}
     </>
   );

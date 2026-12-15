@@ -11,21 +11,13 @@
 
 import type { LedgerViewChange } from "@/lib/order-ledger-view";
 import { MODEL_TABLE_IDS, modelTable, type ModelTableId } from "@/lib/model-tables";
-import { viewProblems as ledgerViewProblems } from "@/lib/order-ledger-tools";
 import { DEMO_TABLES, DEMO_TABLE_IDS, tablePart, type DemoTableId } from "./tables";
 
 /** Every table a change may name: the orders table and each of lib/demos/tables.ts. */
 export const CHANGEABLE_TABLES = MODEL_TABLE_IDS;
 
-/** What stops a change to this table being applied: the same check for Rift AI and for an agent. */
-export function tableViewProblems(table: ModelTableId, view: LedgerViewChange): string[] {
-  const problems = table === "orders" ? ledgerViewProblems(view) : modelTable(table).tools.viewProblems(view);
-  const keys = new Set(modelTable(table).columns.map((col) => col.key));
-  for (const key of [...(view.sorts ?? []).map((sort) => sort.key), ...(view.visibleColumns ?? []), ...(view.pinnedColumns ?? []), ...(view.grouping ?? [])]) {
-    if (!keys.has(key)) problems.push(`The ${table} table has no column ${key}.`);
-  }
-  return [...new Set(problems)];
-}
+/** What stops a change to this table being applied: that table's one check (order-ledger-tools.ts), the same for Rift AI and for an agent. */
+export const tableViewProblems = (table: ModelTableId, view: LedgerViewChange): string[] => modelTable(table).tools.viewProblems(view);
 
 /** A table's opening setup, named in full so nothing the visitor changed survives a reset. */
 export function resetViewOf(id: DemoTableId): LedgerViewChange {

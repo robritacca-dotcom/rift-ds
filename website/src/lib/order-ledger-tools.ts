@@ -222,10 +222,14 @@ ${COLUMNS.map((col) =>
   }
 
   /** What stops a table change being applied. */
+  /** What stops a change to this table being applied: the one check for every table, whoever asks (Rift AI, Larkspur, the table command, an agent's demo_show). */
   function viewProblems(view: LedgerViewChange) {
     const problems = filterProblems(view.filters ?? []);
-    for (const key of view.grouping ?? []) if (!BY_KEY.get(key)?.groupable) problems.push(`${key} cannot be grouped.`);
-    return problems;
+    for (const key of [...(view.sorts ?? []).map((sort) => sort.key), ...(view.visibleColumns ?? []), ...(view.pinnedColumns ?? []), ...(view.grouping ?? [])]) {
+      if (!BY_KEY.has(key)) problems.push(`The ${table.rowNoun} table has no column ${key}.`);
+    }
+    for (const key of view.grouping ?? []) if (BY_KEY.has(key) && !BY_KEY.get(key)!.groupable) problems.push(`${key} cannot be grouped.`);
+    return [...new Set(problems)];
   }
 
   /** The rows a set of filters and a search leave. */
@@ -274,25 +278,25 @@ ${COLUMNS.map((col) =>
   return { KEYS, VIEW_SCHEMA, COLUMNS_TEXT, TOOLS, columnsForAgents, filterProblems, viewProblems, matchingRows, queryData, columnValues };
 }
 
-/* The order ledger, as the merchant chat, Rift AI, the MCP tools and the Orders table's command read it. */
-const orders = tableTools({ columns: LEDGER_COLUMNS as readonly LooseColumn[], rows: currentRows, rowNoun: "orders" });
+/* The order ledger, as the merchant chat, Rift AI, the MCP tools and the Orders table's command read it: built once, and lib/model-tables.ts hands out this same one for "orders". */
+export const ledgerTools = tableTools({ columns: LEDGER_COLUMNS as readonly LooseColumn[], rows: currentRows, rowNoun: "orders" });
 
 /** A table change over the ledger as JSON schema: it can only name real columns. */
-export const VIEW_SCHEMA = orders.VIEW_SCHEMA;
+export const VIEW_SCHEMA = ledgerTools.VIEW_SCHEMA;
 /** The ledger's columns as data, for an agent over MCP (lib/demos/mcp.ts). */
-export const ledgerColumnsForAgents = orders.columnsForAgents;
+export const ledgerColumnsForAgents = ledgerTools.columnsForAgents;
 /** The ledger's columns as the system prompts list them. */
-export const LEDGER_COLUMNS_TEXT = orders.COLUMNS_TEXT;
+export const LEDGER_COLUMNS_TEXT = ledgerTools.COLUMNS_TEXT;
 /** The two lookups over the ledger, as the model reads them. */
-export const LEDGER_TOOLS = orders.TOOLS;
+export const LEDGER_TOOLS = ledgerTools.TOOLS;
 /** The ledger rows a set of filters and a search leave. */
-export const matchingRows = orders.matchingRows;
-export const queryData = orders.queryData;
-export const columnValues = orders.columnValues;
+export const matchingRows = ledgerTools.matchingRows;
+export const queryData = ledgerTools.queryData;
+export const columnValues = ledgerTools.columnValues;
 /** What is wrong with a set of filters over the ledger. */
-export const filterProblems = orders.filterProblems;
+export const filterProblems = ledgerTools.filterProblems;
 /** What stops a ledger table change being applied. */
-export const viewProblems = orders.viewProblems;
+export const viewProblems = ledgerTools.viewProblems;
 
 export const describeQuery = (input: { filters: unknown[]; group_by: string | null; metric: string; metric_column: string | null }) =>
   `${input.metric}${input.metric_column ? ` of ${input.metric_column}` : ""}${input.group_by ? ` by ${input.group_by}` : ""}${input.filters.length ? ` (${input.filters.length} filters)` : ""}`;

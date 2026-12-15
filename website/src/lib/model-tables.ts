@@ -8,7 +8,7 @@
 import { ROW_COUNT } from "@/data/order-ledger";
 import { DEMO_TABLES, DEMO_TABLE_IDS, type DemoTable, type DemoTableId } from "@/lib/demos/tables";
 import { LEDGER_COLUMNS, ledgerRows } from "@/data/order-ledger";
-import { currentRows, tableTools, type ModelTable } from "./order-ledger-tools";
+import { currentRows, ledgerTools, tableTools, type ModelTable } from "./order-ledger-tools";
 import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
 
 /** The ids a request may name; a request that names none drives the ledger. */
@@ -44,7 +44,8 @@ const SPECS: Record<ModelTableId, TableSpec> = {
   ) as Record<DemoTableId, TableSpec>),
 };
 
-const built = new Map<ModelTableId, ReturnType<typeof tableTools>>();
+/* The ledger's tools are the ones order-ledger-tools.ts already built, so "orders" has one set of tools, not two. */
+const built = new Map<ModelTableId, ReturnType<typeof tableTools>>([["orders", ledgerTools]]);
 
 /** A table's spec and its tools, built on first use. */
 export function modelTable(id: ModelTableId) {

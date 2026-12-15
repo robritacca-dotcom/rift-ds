@@ -27,7 +27,6 @@ const MAX_FOCUS_IDS = 500;
 const MAX_FOCUS_TEXT = 300;
 
 const isKey = (value: unknown): value is string => typeof value === "string" && COLUMN_KEYS.includes(value);
-const keys = (value: unknown) => (Array.isArray(value) ? value.filter(isKey) : undefined);
 const shortText = (value: unknown) => (typeof value === "string" ? value.slice(0, 200) : undefined);
 
 const ORDER_ID = /^ORD-\d{7}$/;
@@ -187,31 +186,41 @@ const DEMO_PAGE_TITLES = new Set(allDemoPages(demoById("rift")!).map((page) => p
 /** The parts a page can report as on screen (lib/demos/engine/context.tsx): the Rift demo's, from its registry. A closed list. */
 const PART_IDS = new Set(demoById("rift")!.parts.map((part) => part.id));
 
-/* The other tables' setups, by id: each table's own column keys only, and short. */
+/**
+ * One table's setup as the page reports it, held to that table's own columns
+ * and kept short: the one sanitiser for the orders table and every other
+ * table, so each reaches the model in the same shape.
+ */
+function sanitiseSetup(setup: Record<string, unknown>, ownKeys: readonly string[]) {
+  const known = new Set(ownKeys);
+  const own = (key: unknown): key is string => typeof key === "string" && known.has(key);
+  const list = (raw: unknown) => (Array.isArray(raw) ? raw.filter(own) : []);
+  const hidden = new Set(list(setup.hiddenColumns));
+  const order = list(setup.columnOrder);
+  return {
+    search: shortText(setup.search) ?? "",
+    filters: Array.isArray(setup.filters)
+      ? (setup.filters as Record<string, unknown>[]).slice(0, 20).flatMap((filter) => {
+          if (!own(filter?.column) || typeof filter.operator !== "string") return [];
+          const raw = filter.value;
+          const clean = typeof raw === "number" ? raw : Array.isArray(raw) ? raw.slice(0, 50).map(String).map((item) => item.slice(0, 200)) : shortText(raw);
+          return [{ column: filter.column, operator: filter.operator.slice(0, 30), value: clean ?? null }];
+        })
+      : [],
+    sorts: Array.isArray(setup.sorts) ? (setup.sorts as Record<string, unknown>[]).slice(0, 10).flatMap((sort) => (own(sort?.key) ? [{ key: sort.key, direction: sort.direction === "asc" ? "asc" : "desc" }] : [])) : [],
+    visibleColumns: (order.length ? order : [...ownKeys]).filter((key) => !hidden.has(key)),
+    grouping: list(setup.grouping),
+  };
+}
+
+/* The other tables' setups, by id (lib/demos/tables.ts). */
 function sanitiseOtherTables(value: unknown): Record<string, unknown> | null {
   if (typeof value !== "object" || value === null) return null;
   const out: Record<string, unknown> = {};
   for (const id of DEMO_TABLE_IDS) {
     const setup = (value as Record<string, Record<string, unknown> | undefined>)[id];
     if (typeof setup !== "object" || setup === null) continue;
-    const ownKeys = new Set(DEMO_TABLES[id].columns.map((col) => col.key));
-    const own = (key: unknown): key is string => typeof key === "string" && ownKeys.has(key);
-    const list = (raw: unknown) => (Array.isArray(raw) ? raw.filter(own) : []);
-    const hidden = new Set(list(setup.hiddenColumns));
-    out[id] = {
-      search: shortText(setup.search) ?? "",
-      filters: Array.isArray(setup.filters)
-        ? (setup.filters as Record<string, unknown>[]).slice(0, 20).flatMap((filter) => {
-            if (!own(filter?.column) || typeof filter.operator !== "string") return [];
-            const raw = filter.value;
-            const clean = typeof raw === "number" ? raw : Array.isArray(raw) ? raw.slice(0, 50).map(String).map((item) => item.slice(0, 200)) : shortText(raw);
-            return [{ column: filter.column, operator: filter.operator.slice(0, 30), value: clean ?? null }];
-          })
-        : [],
-      sorts: Array.isArray(setup.sorts) ? (setup.sorts as Record<string, unknown>[]).slice(0, 10).flatMap((sort) => (own(sort?.key) ? [{ key: sort.key, direction: sort.direction === "asc" ? "asc" : "desc" }] : [])) : [],
-      visibleColumns: (list(setup.columnOrder).length ? list(setup.columnOrder) : [...ownKeys]).filter((key) => !hidden.has(key)),
-      grouping: list(setup.grouping),
-    };
+    out[id] = sanitiseSetup(setup, DEMO_TABLES[id].columns.map((col) => col.key));
   }
   return Object.keys(out).length ? out : null;
 }
@@ -225,18 +234,6 @@ export function sanitiseTableContext(value: unknown): string | null {
     return null;
   }
   if (typeof view !== "object" || view === null) return null;
-  const filters = Array.isArray(view.filters)
-    ? (view.filters as Record<string, unknown>[]).slice(0, 20).flatMap((filter) => {
-        if (!isKey(filter?.column) || typeof filter.operator !== "string") return [];
-        const raw = filter.value;
-        const clean = typeof raw === "number" ? raw : Array.isArray(raw) ? raw.slice(0, 50).map(String).map((item) => item.slice(0, 200)) : shortText(raw);
-        return [{ column: filter.column, operator: filter.operator.slice(0, 30), value: clean ?? null }];
-      })
-    : [];
-  const sorts = Array.isArray(view.sorts)
-    ? (view.sorts as Record<string, unknown>[]).slice(0, 10).flatMap((sort) => (isKey(sort?.key) ? [{ key: sort.key, direction: sort.direction === "asc" ? "asc" : "desc" }] : []))
-    : [];
-  const hidden = new Set(keys(view.hiddenColumns) ?? []);
   return JSON.stringify({
     assistant: isAssistantName(view.assistant) ? view.assistant : MERCHANT_ASSISTANT_NAMES[0],
     page: typeof view.page === "string" && DEMO_PAGE_TITLES.has(view.page) ? view.page : null,
@@ -244,11 +241,8 @@ export function sanitiseTableContext(value: unknown): string | null {
     onScreen: Array.isArray(view.onScreen) ? [...new Set(view.onScreen.filter((id): id is string => typeof id === "string" && PART_IDS.has(id)))] : null,
     /* Whether the page sends a demo store's code, so the Rift demo's assistant can say if an agent is connected. Its shape only (lib/demos/store.ts owns it), since this module also runs in the browser. */
     connected: typeof view.store === "string" && /^[A-Za-z]{2,12}-[A-Za-z0-9]{4,12}$/.test(view.store.trim()),
-    search: shortText(view.search) ?? "",
-    filters,
-    sorts,
-    visibleColumns: (keys(view.columnOrder) ?? COLUMN_KEYS).filter((key) => !hidden.has(key)),
-    grouping: keys(view.grouping) ?? [],
+    /* The orders table's setup, by the same sanitiser as every other table. */
+    ...sanitiseSetup(view, COLUMN_KEYS),
     density: view.size === "compact" ? "compact" : "default",
     /* The setups of the other tables drawn on screen (lib/demos/tables.ts), each held to its own columns. */
     tables: sanitiseOtherTables(view.tables),

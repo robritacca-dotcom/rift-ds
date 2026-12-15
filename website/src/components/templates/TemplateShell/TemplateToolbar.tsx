@@ -22,7 +22,7 @@
 
 import { useContext, type MouseEventHandler, type ReactNode } from "react";
 import Link from "next/link";
-import { AppToolbar, type AppToolbarAction } from "rift-ds/components/AppToolbar/AppToolbar";
+import { AppToolbar, type AppToolbarAction, type AppToolbarSecondaryAction } from "rift-ds/components/AppToolbar/AppToolbar";
 import { Breadcrumb } from "rift-ds/components/Breadcrumb/Breadcrumb";
 import type { AgentStatusState } from "rift-ds/components/AgentStatus/AgentStatusPatterns";
 import { openSitePalette } from "@/components/SitePalette/palette-bus";
@@ -38,6 +38,7 @@ export default function TemplateToolbar({
   searchGlass,
   onSearch = openSitePalette,
   actions,
+  secondaryAction,
 }: {
   /** Opens the template's chat. */
   onChat: MouseEventHandler<HTMLButtonElement>;
@@ -55,6 +56,8 @@ export default function TemplateToolbar({
   onSearch?: () => void;
   /** The icon controls, when the screen has its own: the notifications, help and settings otherwise. */
   actions?: AppToolbarAction[];
+  /** A secondary button before the AI button, such as the Rift demo's MCP. */
+  secondaryAction?: AppToolbarSecondaryAction;
 }) {
   const notifications = useDemoNotifications({ seeAllHref: "/docs/blocks/notifications" });
   const trail = useContext(TemplateTrailContext);
@@ -77,6 +80,7 @@ export default function TemplateToolbar({
         ]
       }
       linkComponent={Link}
+      secondaryAction={secondaryAction}
       onChat={onChat}
       chatLabel={chatLabel}
       chatIcon={chatIcon}

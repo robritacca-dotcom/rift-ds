@@ -27,13 +27,15 @@ import { ChatLauncher, useChatAgentState, useChatWidget } from "rift-ds/chat";
 import "rift-ds/chat/chat.css";
 import type { BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
+import type { AppToolbarSecondaryAction } from "rift-ds/components/AppToolbar/AppToolbar";
 import { Button } from "rift-ds/components/Button/Button";
-import { Popover } from "rift-ds/components/Popover/Popover";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
 import { PageHeader, type PageHeaderProps } from "rift-ds/components/PageHeader/PageHeader";
 import { useToast } from "rift-ds/components/Toast/Toast";
-import { MOTION_ACTION_DISMISS_MS } from "rift-ds/tokens/motion";
+import { MOTION_ACTION_DISMISS_MS, MOTION_FEEDBACK_RESET_MS } from "rift-ds/tokens/motion";
+import { AgentStatusMark } from "rift-ds/components/AgentStatus/AgentStatus";
+import { AgentLogo } from "./AgentLogo";
 import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
 import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
 import TemplateToolbar from "@/components/templates/TemplateShell/TemplateToolbar";
@@ -41,16 +43,15 @@ import { useTemplateDensity, useTemplateLayout } from "@/components/templates/Te
 import { useTrailInBar } from "@/components/templates/TemplateShell/context";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import { OrderEditsProvider, useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
-import { SalesBoard, usePageFocus } from "@/components/templates/MerchantSales/SalesBoard";
+import { SalesBoard, resetOrdersTable, usePageFocus } from "@/components/templates/MerchantSales/SalesBoard";
 import { useChatFocus } from "@/components/templates/MerchantSales/chatFocus";
 import { Heading } from "rift-ds/components/Heading/Heading";
-import { Link as RiftLink } from "rift-ds/components/Link/Link";
 import { allDemoPages, demoSections, indexLabel } from "@/data/demos";
-import { groupViews } from "./sections";
+import { OrdersBand, groupViews } from "./sections";
+import { tablePart } from "@/lib/demos/tables";
 import { LinkList } from "rift-ds/components/LinkList/LinkList";
 import styles from "./RiftDemo.module.css";
 import salesStyles from "@/components/templates/MerchantSales/MerchantSales.module.css";
-import { MERCHANT_CHAT_STARTERS } from "@/data/merchant-sales";
 import { ROW_COUNT } from "@/data/order-ledger";
 import { demoById, type DemoPage } from "@/data/demos";
 import { useDemoStore } from "@/lib/demos/client";
@@ -65,6 +66,8 @@ import type { CommandPaletteCommand } from "rift-ds/components/CommandPalette/Co
 
 const DEMO = demoById("rift")!;
 const pageOf = (id: string) => allDemoPages(DEMO).find((page) => page.id === id)!;
+/** The page that draws a table, by the table's id (lib/demos/tables.ts, or "orders"): the first page whose parts include it. */
+const tablePageOf = (table: string) => allDemoPages(DEMO).find((page) => page.shows?.includes(tablePart(table))) ?? pageOf("orders");
 /** The section a page sits in, for the rail and the trail. */
 const sectionOf = (id: string) => DEMO.pages.find((page) => page.id === id || page.children?.some((child) => child.id === id));
 
@@ -127,18 +130,24 @@ type DemoValue = {
   /** An order the search asked the Sales page to show, applied once its table is there. */
   pendingOrder: string | null;
   setPendingOrder: (id: string | null) => void;
-  /** What the assistant asked to run on the orders table once its page has drawn it (openPage). */
-  pendingRun: ((table: TableBridge) => void) | null;
-  setPendingRun: (run: ((table: TableBridge) => void) | null) => void;
-  /** Takes the reader to the orders table, then runs this on it once drawn. */
+  /** Every table on screen besides the orders table, by its id (lib/demos/tables.ts), each set by its page while drawn. */
+  tables: React.RefObject<Map<string, TableBridge>>;
+  /** A table by its id, "orders" or one of lib/demos/tables.ts, while it is drawn; null otherwise. */
+  tableFor: (id: string) => TableBridge | null;
+  /** What the assistant or an agent asked to run on a table once its page has drawn it (openPage). */
+  pendingRun: PendingRun | null;
+  setPendingRun: (run: PendingRun | null) => void;
+  /** Takes the reader to a page, then runs this on the named table (the orders table unless named) once drawn. */
   openPage: OpenPage;
   /** Takes the reader to these orders: the Orders page, filtered to them, the rows pulsing. */
   showChange: (ids: string[]) => void;
 };
 
+type PendingRun = { table: string; run: (table: TableBridge) => void };
+
 const DemoContext = React.createContext<DemoValue | null>(null);
 
-function useDemo() {
+export function useDemo() {
   const value = React.useContext(DemoContext);
   if (!value) throw new Error("The Rift demo's pages need RiftDemoProviders, in app/demo/layout.tsx.");
   return value;
@@ -147,6 +156,10 @@ function useDemo() {
 /** Everything the demo's pages share: the store, the edits, the chat and its launcher, and what reaches the page from an agent. */
 export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
   const bridge = useRef<TableBridge | null>(null);
+  const tables = useRef(new Map<string, TableBridge>());
+  const tableFor = useCallback((id: string) => (id === "orders" ? bridge.current : (tables.current.get(id) ?? null)), []);
+  /* The chat's hold on the tables besides Orders: one object, so the chat's transport is not rebuilt. */
+  const otherTables = useMemo(() => ({ get: (id: string) => tables.current.get(id) ?? null, drawn: () => [...tables.current.entries()] }), []);
   const demo = useDemoStore(DEMO.id);
   const code = demo.code;
   const storeCode = useCallback(() => code, [code]);
@@ -154,13 +167,12 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const pageTitle = useCallback(() => placeOf(pathname).page.title, [pathname]);
   const [pendingOrder, setPendingOrder] = React.useState<string | null>(null);
-  const [pendingRun, setPendingRunState] = React.useState<((table: TableBridge) => void) | null>(null);
-  const setPendingRun = useCallback((run: ((table: TableBridge) => void) | null) => setPendingRunState(() => run), []);
+  const [pendingRun, setPendingRun] = React.useState<PendingRun | null>(null);
   const router = useRouter();
   /* The assistant takes the reader to a page, then runs this on its table once drawn: a "show" asked for elsewhere, an undo, an Open link. */
   const openPage = useCallback<OpenPage>(
-    (path, run) => {
-      if (run) setPendingRun(run);
+    (path, run, table = "orders") => {
+      if (run) setPendingRun({ table, run });
       if (path !== pathname) router.push(path);
     },
     [pathname, router, setPendingRun],
@@ -174,13 +186,13 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
     [openPage],
   );
   const value = useMemo(
-    () => ({ demo, bridge, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange }),
-    [demo, pendingOrder, pendingRun, setPendingRun, openPage, showChange],
+    () => ({ demo, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange }),
+    [demo, tableFor, pendingOrder, pendingRun, openPage, showChange],
   );
   return (
     <DemoContext.Provider value={value}>
       <OrderEditsProvider store={demo.store ?? undefined}>
-        <MerchantChatProvider bridge={bridge} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage}>
+        <MerchantChatProvider bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage}>
           <AgentEffects />
           {children}
         </MerchantChatProvider>
@@ -191,7 +203,7 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
 
 /** What reaches the page from an agent while paired: its changes, the views it asks for, and the page's report back. */
 function AgentEffects() {
-  const { demo, bridge, openPage, showChange } = useDemo();
+  const { demo, bridge, tableFor, openPage, showChange } = useDemo();
   const { toast, dismiss } = useToast();
   const { store, onRemote, onShow, shown, report, connection } = demo;
 
@@ -251,12 +263,13 @@ function AgentEffects() {
   useEffect(
     () =>
       onShow((request) => {
-        const table = bridge.current;
+        const id = request.table ?? "orders";
+        const table = tableFor(id);
         if (table) table.applyView(nextView(table.view, request.view));
-        else openPage(pageOf("orders").path, (drawn) => drawn.applyView(nextView(drawn.view, request.view)));
+        else openPage(tablePageOf(id).path, (drawn) => drawn.applyView(nextView(drawn.view, request.view)), id);
         shown(request.id);
       }),
-    [onShow, shown, bridge, openPage],
+    [onShow, shown, tableFor, openPage],
   );
 
   /* While paired, the page says what it shows, so an agent's "these" means what the person sees. */
@@ -278,32 +291,71 @@ function AgentEffects() {
   return null;
 }
 
-/** The Connect control: a page-head button whose popover pairs the page with an agent. */
-export function ConnectButton() {
+/**
+ * The Connect control: the bar's MCP button, a secondary one just before Agent, whose
+ * panel pairs the page with an outside agent. Its glyph says whether one is connected;
+ * the panel names the code.
+ */
+/**
+ * The MCP button. Not connected, it wears the connect glyph; paired, the link
+ * glyph until an agent shows itself, then that agent's mark (AgentStatusMark
+ * with its host's logo, AgentLogo.tsx) with every state the page can see over
+ * MCP, most urgent first: `error` for a beat after a call of its fails, `done`
+ * for a beat after a change of its lands, `waiting` while a preview of its waits
+ * to be applied, `working` while its calls are coming in, `idle` otherwise.
+ * Thinking happens in the agent's own app, between its calls, so the page never
+ * sees it; AgentStatus keeps the state for hosts that can.
+ */
+function useConnectAction(): AppToolbarSecondaryAction {
   const { demo } = useDemo();
   const { getEvents } = useOrderEdits();
   const paired = demo.connection.status === "paired";
-  /* A page head action: it follows the rail's Density row. */
-  const density = useTemplateDensity();
-  return (
-    <Popover
-      /* density: compact by design, the Connect panel it holds is */
-      aria-label="Connect an agent"
-      position="bottom"
-      align="end"
-      width="reading"
-      content={
-        <ConnectPanel
-          connection={demo.connection}
-          onOpen={() => void demo.open(getEvents())}
-          onLeave={demo.leave}
-          howItWorks={pageOf("how-it-works").path}
-        />
-      }
-    >
-      <Button variant={paired ? "secondary" : "primary"} size={density} iconLeft={paired ? "link" : "add_link"} label={paired ? `Connected: ${demo.code}` : "Connect an agent"} />
-    </Popover>
-  );
+  const { client, waiting, working, failed } = demo.agent;
+  /* A change of the agent's just landed: done, for the feedback beat. */
+  const [acted, setActed] = React.useState(false);
+  const { onRemote } = demo;
+  React.useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = onRemote((batch) => {
+      if (!batch.some((change) => change.source === "mcp")) return;
+      setActed(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => setActed(false), MOTION_FEEDBACK_RESET_MS);
+    });
+    return () => {
+      stop();
+      clearTimeout(timer);
+    };
+  }, [onRemote]);
+  const shown = paired && (client !== null || waiting || working || failed);
+  const state = failed ? "error" : acted ? "done" : waiting ? "waiting" : working ? "working" : "idle";
+  const who = client ?? "An agent";
+  /* The words the panel's status line and the button's name share, so the two never disagree. */
+  const status = {
+    error: `${who} hit a problem`,
+    done: `${who} made a change`,
+    waiting: `${who} is waiting for you`,
+    working: `${who} is working`,
+    idle: `${who} is connected`,
+  }[state];
+  return {
+    label: "MCP",
+    icon: !paired ? "add_link" : shown ? <AgentStatusMark state={state} logo={<AgentLogo client={client} />} /> : "link",
+    panelLabel: !paired
+      ? "Connect an agent over MCP"
+      : shown
+        ? `${status} over MCP: ${demo.code}`
+        : `Connected over MCP: ${demo.code}`,
+    panel: (
+      <ConnectPanel
+        connection={demo.connection}
+        agent={shown ? { state, label: status } : null}
+        onOpen={() => void demo.open(getEvents())}
+        onLeave={demo.leave}
+        howItWorks={pageOf("how-it-works").path}
+      />
+    ),
+  };
 }
 
 /**
@@ -318,11 +370,30 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   /* In a section, the rail marks the section and the page in its panel (the dashboard is the section's own page). */
   const activeKey = section?.id ?? active;
   const activeSubKey = inSection ? (active === section!.id ? `${active}-index` : active) : undefined;
-  const { demo, setPendingOrder, showChange } = useDemo();
-  const { edits, getEvents } = useOrderEdits();
+  const { demo, bridge, setPendingOrder, showChange } = useDemo();
+  const { edits, getEvents, reset: resetEdits } = useOrderEdits();
   const router = useRouter();
   const [searching, setSearching] = React.useState(false);
   const { open, setOpen, returnFocusRef } = useChatWidget();
+  const connectAction = useConnectAction();
+  /* Reset, from the bar on every page: the orders, the store, the focus, and the Orders table when it is on screen. */
+  const { setFocus } = useChatFocus();
+  const [confirmingReset, setConfirmingReset] = React.useState(false);
+  const resetAll = () => {
+    resetEdits();
+    demo.reset();
+    setFocus(null);
+    if (bridge.current) resetOrdersTable(bridge.current);
+  };
+  /* A focus belongs to the page it was picked on: a move to another page drops
+     it, so the composer's context names the page on screen, not a highlight or
+     selection left behind on the last one. */
+  const focusPath = React.useRef(pathname);
+  React.useEffect(() => {
+    if (focusPath.current === pathname) return;
+    focusPath.current = pathname;
+    setFocus(null);
+  }, [pathname, setFocus]);
   /* The phone drawer, held here so its Agent row can close it as the chat opens. */
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const paired = demo.connection.status === "paired";
@@ -392,10 +463,13 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
           <TemplateToolbar
             onSearch={() => setSearching(true)}
             actions={[
+              /* Reset starts the whole demo over from any page, confirmed first (ResetDemoDialog). */
+              { id: "reset", icon: "restart_alt", label: "Reset demo", onSelect: () => setConfirmingReset(true) },
               /* The bell is the demo's activity: every change, whoever made it, each with its Undo. */
               { id: "activity", icon: "notifications", label: "Activity", badge: activity.unread > 0 ? activity.unread : undefined, panel: <ActivityPanel seenAt={seenAt} onSeen={() => setSeenAt(Date.now())} onShow={showChange} /> },
               { id: "help", icon: "help", label: "How it works", href: pageOf("how-it-works").path },
             ]}
+            secondaryAction={connectAction}
             chatLabel="Agent"
             chatIcon={<BrandMark />}
             chatState={agentState}
@@ -412,6 +486,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
         </div>
       </TemplateShell>
       <DemoSearch open={searching} onOpenChange={setSearching} pages={allDemoPages(DEMO)} edits={edits} onShowOrder={showOrder} actions={searchActions} />
+      <ResetDemoDialog open={confirmingReset} onOpenChange={setConfirmingReset} reset={resetAll} changed={Object.keys(edits).length > 0} />
     </>
   );
 }
@@ -420,32 +495,31 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
 function DemoChat({ surface }: { surface: "raised" | "inset" | "flush" }) {
   /* Unfocused, the composer's note names the page in front, not the template's one page. */
   const { page } = placeOf(usePathname());
+  /* The welcome's questions are the page's own pool (its registry row's chatStarters), drawn per page. */
+  const pool = useMemo(() => page.chatStarters.map((label) => ({ id: label, label })), [page]);
   /* The assistant is Rift AI; its panel is headed Agent, as the bar's button is. */
-  const widget = { ...useMerchantChatWidgetProps(MERCHANT_CHAT_STARTERS, page.title, { title: "Rift AI", logo: <BrandMark /> }), title: "Agent" };
+  const widget = { ...useMerchantChatWidgetProps(pool, page.title, { title: "Rift AI", logo: <BrandMark /> }, `rift-${page.id}`), title: "Agent" };
   useToastsClearOfPanel();
   return <ChatLauncher fab={false} label="Ask Rift AI" icon={<BrandMark />} widget={widget} surface={surface} />;
 }
 
 /**
- * The demo's Reset: always shown, and confirmed first, because it takes back every
- * change, an agent's included. It runs the board's reset (the orders, the table's
- * opening view, the selection and focus), resets the store when one is open, and
- * starts the assistant on a new conversation. A connected agent stays connected and
- * sees the reset on its next read.
+ * The demo's Reset, opened from the bar's Reset on every page and confirmed first,
+ * because it takes back every change, an agent's included: the orders, the store
+ * when one is open, the focus, the Orders table's opening view and selection when it
+ * is on screen, and the assistant's conversation. A connected agent stays connected
+ * and sees the reset on its next read.
  */
-function ResetDemoButton({ reset, changed }: { reset: () => void; changed: boolean }) {
+function ResetDemoDialog({ open, onOpenChange, reset, changed }: { open: boolean; onOpenChange: (open: boolean) => void; reset: () => void; changed: boolean }) {
   const { demo } = useDemo();
   const chat = useChatWidget();
-  const [confirming, setConfirming] = React.useState(false);
-  /* A page head action: it follows the rail's Density row. */
-  const density = useTemplateDensity();
+  const setConfirming = onOpenChange;
   const paired = demo.connection.status === "paired";
   return (
     <>
-      <Button variant="tertiary" size={density} label="Reset demo" iconLeft="restart_alt" onClick={() => setConfirming(true)} />
       <AlertDialog
-        open={confirming}
-        onOpenChange={setConfirming}
+        open={open}
+        onOpenChange={onOpenChange}
         title="Reset the demo?"
         description={[
           changed ? "Every change to the orders is undone." : "Nothing has changed yet, so the orders stay as they are.",
@@ -467,23 +541,31 @@ function ResetDemoButton({ reset, changed }: { reset: () => void; changed: boole
   );
 }
 
-/** The Orders page, inside Sales: the merchant sales board's table, reset through the store when paired. */
-export function RiftDemoOrders() {
-  const { demo, bridge, pendingOrder, setPendingOrder, pendingRun, setPendingRun } = useDemo();
-  const { setOpen } = useChatWidget();
-
-  /* What the assistant asked of the table from another page: run once the table's rows are there. */
+/**
+ * What the assistant or an agent asked of a table from another page, run on it
+ * once its rows are there. Every page that draws a table calls it with the
+ * table's id, so a change asked for anywhere lands on any table.
+ */
+export function usePendingRun(id: string) {
+  const { tableFor, pendingRun, setPendingRun } = useDemo();
   useEffect(() => {
-    if (!pendingRun) return;
+    if (!pendingRun || pendingRun.table !== id) return;
     const timer = setInterval(() => {
-      const table = bridge.current;
+      const table = tableFor(id);
       if (!table || table.totalCount === 0) return;
       clearInterval(timer);
       setPendingRun(null);
-      pendingRun(table);
+      pendingRun.run(table);
     }, SHOW_ORDER_CHECK);
     return () => clearInterval(timer);
-  }, [pendingRun, setPendingRun, bridge]);
+  }, [id, pendingRun, setPendingRun, tableFor]);
+}
+
+/** The Orders page, inside Sales: the merchant sales board's table, reset through the store when paired. */
+export function RiftDemoOrders() {
+  const { demo, bridge, pendingOrder, setPendingOrder } = useDemo();
+  const { setOpen } = useChatWidget();
+  usePendingRun("orders");
   const ask = useCallback(() => setOpen(true), [setOpen]);
 
   /* An order picked in search: the table shows it alone, and its row pulses. Waits for the table's rows. */
@@ -517,34 +599,20 @@ export function RiftDemoOrders() {
         onReset={demo.reset}
         figures={false}
         templateBarActions={false}
-        renderReset={(reset, changed) => <ResetDemoButton reset={reset} changed={changed} />}
-        actions={<ConnectButton />}
+        /* Reset and MCP live in the bar, on every page; the board draws neither. */
+        renderReset={() => null}
+        /* A table page opens with its four key figures, then the table (StatBand.tsx). */
         renderHead={(actions) => (
-          <DemoPageHeader
-            title="Orders"
-            description={`${ROW_COUNT.toLocaleString("en-US")} fictional orders. Change them here, ask the assistant, or connect an agent.`}
-            actions={actions}
-          />
+          <>
+            <DemoPageHeader
+              title="Orders"
+              description={`${ROW_COUNT.toLocaleString("en-US")} fictional orders. Change them here, ask the assistant, or connect an agent.`}
+              actions={actions}
+            />
+            <OrdersBand />
+          </>
         )}
       />
-    </>
-  );
-}
-
-/** The page head's actions on a dashboard: Reset (the orders, the store and the focus; no table to put back here) and Connect. */
-function DashboardActions() {
-  const { demo } = useDemo();
-  const { reset, edits } = useOrderEdits();
-  const { setFocus } = useChatFocus();
-  const resetDashboard = useCallback(() => {
-    reset();
-    demo.reset();
-    setFocus(null);
-  }, [reset, demo, setFocus]);
-  return (
-    <>
-      <ResetDemoButton reset={resetDashboard} changed={Object.keys(edits).length > 0} />
-      <ConnectButton />
     </>
   );
 }
@@ -552,23 +620,46 @@ function DashboardActions() {
 /**
  * A group's index page, one recipe for every group: the page head, the group's
  * content (a section's dashboard, a guide's overview), then every page in the group.
+ * A section's pages each bring their summary, under the page's name with a way in,
+ * as Home brings each section's; a guide's pages are a list of links.
  * Sales at /demo/sales, How it works at /demo/how-it-works.
  */
 export function RiftDemoGroup({ id, children }: { id: string; children?: React.ReactNode }) {
   const { bridge } = useDemo();
   const section = pageOf(id);
-  const { index: Index } = groupViews(id);
+  const { index: Index, pages } = groupViews(id);
   /* A highlight on a figure becomes the assistant's focus. */
   usePageFocus(bridge);
+  /* Each page's way in follows the rail's Density row. */
+  const density = useTemplateDensity();
+  if (pages) {
+    return (
+      <>
+        <DemoPageHeader title={section.title} description={section.description} />
+        {children ?? (Index ? <Index /> : null)}
+        {(section.children ?? []).map((child) => {
+          const Summary = pages[child.id];
+          if (!Summary) throw new Error(`The demo page "${child.id}" is in a section but has no summary in components/demos/sections.tsx.`);
+          return (
+            <Stack as="section" key={child.id} gap="500" aria-labelledby={`${id}-${child.id}`}>
+              <Stack direction="row" justify="between" align="center" gap="300">
+                <Heading level={2} tier="heading-3" id={`${id}-${child.id}`}>
+                  {child.title}
+                </Heading>
+                <Button variant="tertiary" size={density} href={child.path} linkComponent={Link} iconRight="arrow_forward" label={`All ${child.title.toLowerCase()}`} />
+              </Stack>
+              <Summary />
+            </Stack>
+          );
+        })}
+      </>
+    );
+  }
   return (
     <>
-      <DemoPageHeader
-        title={section.title}
-        description={section.description}
-        actions={section.kind === "data" ? <DashboardActions /> : undefined}
-      />
+      <DemoPageHeader title={section.title} description={section.description} />
       {children ?? (Index ? <Index /> : null)}
-      <Stack as="section" gap="400" aria-labelledby={`${id}-pages`}>
+      <Stack as="section" gap="500" aria-labelledby={`${id}-pages`}>
         <Heading level={2} tier="heading-3" id={`${id}-pages`}>
           {`In ${section.title}`}
         </Heading>
@@ -586,21 +677,21 @@ export function RiftDemoHome() {
   const { bridge } = useDemo();
   usePageFocus(bridge);
   const home = pageOf("home");
+  /* Each section's way in follows the rail's Density row. */
+  const density = useTemplateDensity();
   return (
     <>
-      <DemoPageHeader title={home.title} description={home.description} actions={<DashboardActions />} />
+      <DemoPageHeader title={home.title} description={home.description} />
       {demoSections(DEMO).map((section) => {
         const { summary: Summary } = groupViews(section.id);
         if (!Summary) throw new Error(`The demo section "${section.id}" feeds Home but has no summary in components/demos/sections.tsx.`);
         return (
-          <Stack as="section" key={section.id} gap="400" aria-labelledby={`home-${section.id}`}>
-            <Stack direction="row" justify="between" align="baseline" gap="300">
+          <Stack as="section" key={section.id} gap="500" aria-labelledby={`home-${section.id}`}>
+            <Stack direction="row" justify="between" align="center" gap="300">
               <Heading level={2} tier="heading-3" id={`home-${section.id}`}>
                 {section.title}
               </Heading>
-              <RiftLink /* density: compact by design, on a section heading's line */ href={section.path} variant="standalone" size="compact" iconRight="arrow_forward" linkComponent={Link}>
-                {`${section.title} dashboard`}
-              </RiftLink>
+              <Button variant="tertiary" size={density} href={section.path} linkComponent={Link} iconRight="arrow_forward" label={`${section.title} dashboard`} />
             </Stack>
             <Summary />
           </Stack>

@@ -68,6 +68,15 @@ const SOURCES = [
     budget: false,
   },
   {
+    /* The Rift demo's per-page pools, the welcome questions Rift AI opens with
+       on each page. Only `chatStarters`: the demo's own `starters` are prompts
+       a person copies into an agent, never chips. */
+    path: join('website', 'src', 'data', 'demos', 'registry.json'),
+    scope: /"chatStarters":\s*\[([\s\S]*?)\]/g,
+    pattern: BARE,
+    themed: true,
+  },
+  {
     /* The follow-ups' written fallbacks, offered when the generated set
        comes back empty. They render on the same chip row with no runtime
        filter in front of them — written copy, held here. */

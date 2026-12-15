@@ -51,6 +51,32 @@ export const CHAT_MODELS: ChatModelOption[] = [
   },
 ];
 
+/**
+ * The merchant assistant's allowlist (/api/merchant-chat, the merchant sales
+ * template and the Rift demo's Rift AI), one list for the route that serves it
+ * and the picker that offers it. Sonnet leads: the assistant plans changes to
+ * orders, which wants the depth; the route steps down to Haiku past the day's
+ * budget threshold, and the picker follows the route's reported offer.
+ */
+export const MERCHANT_CHAT_MODELS: ChatModelOption[] = [
+  {
+    value: "sonnet",
+    id: "claude-sonnet-5-5",
+    label: "Sonnet 5.5",
+    description: "Best for questions that join several figures.",
+    adaptiveThinking: true,
+  },
+  {
+    value: "haiku",
+    id: "claude-haiku-5-5",
+    label: "Haiku 5.5",
+    description: "Fast answers, the everyday pick.",
+    adaptiveThinking: true,
+  },
+];
+export const MERCHANT_DEFAULT_MODEL = "sonnet";
+export const MERCHANT_BUDGET_MODEL = "haiku";
+
 /** What serves when the budget has headroom and the visitor has not chosen. */
 export const DEFAULT_CHAT_MODEL = CHAT_MODELS[0];
 

@@ -52,7 +52,7 @@ export default function PrivacyPage() {
             30 days. Do not type anything private into it.
           </p>
           <p className={styles.body}>
-            The table command on the merchant sales template and the labs bench works the same way, with less
+            The table command (Describe) on the merchant sales template, the Rift demo&apos;s tables and the labs bench works the same way, with less
             kept: what you type and the table&apos;s current setup go to
             Anthropic, whose model picks the new setup. Its rate limit and
             budget share the chat&apos;s, and the commands themselves are not
@@ -106,9 +106,11 @@ export default function PrivacyPage() {
             assistant or an agent, by the name the agent gives), what your page
             shows (which page, the orders you have ticked, how the table is
             filtered and searched), and the previews an agent is waiting to
-            apply. It never keeps anything you type. The code is the only key
+            apply, under its name. It also keeps when your agent last called
+            and whether that call failed, so the page can show it at work. It
+            never keeps anything you type. The code is the only key
             to it, so anyone you give it to can see and change that store&apos;s
-            fictional orders. A store is deleted a day after its last change.
+            fictional orders. A store is deleted a day after it was last used.
             To keep the demo up for everyone, each request is counted against a
             limit using the same scrambled stand-in for your network address
             the chat uses, and those counts are kept for a day at most. What

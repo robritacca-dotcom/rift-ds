@@ -20,14 +20,14 @@ export type LedgerViewChange = {
   density: "default" | "compact" | null;
 };
 
-/** The current view with the change laid over it. */
-export function nextView(current: TableView, view: LedgerViewChange): TableView {
+/** The current view with the change laid over it. `keys` is every column the table has, the ledger's unless another table's are given. */
+export function nextView(current: TableView, view: LedgerViewChange, keys: readonly string[] = COLUMN_KEYS): TableView {
   const next: TableView = { ...current, version: 1 };
   if (view.search !== null) next.search = view.search;
   if (view.filters) next.filters = view.filters.map((filter, index) => ({ ...filter, id: `${filter.column}-${index + 1}`, value: isValuelessOperator(filter.operator) ? undefined : filter.value }));
   if (view.sorts) next.sorts = view.sorts;
   if (view.visibleColumns) {
-    next.hiddenColumns = COLUMN_KEYS.filter((key) => !view.visibleColumns!.includes(key));
+    next.hiddenColumns = keys.filter((key) => !view.visibleColumns!.includes(key));
     next.columnOrder = [...view.visibleColumns, ...next.hiddenColumns];
   }
   if (view.pinnedColumns) next.columnPinning = { start: view.pinnedColumns, end: current.columnPinning?.end ?? [] };

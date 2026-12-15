@@ -54,10 +54,13 @@ export default function Page() {
         </Heading>
         <Prose>
           <ol>
-            <li>On Home or Sales, choose Connect an agent at the top of the page, then Connect an agent in the panel it opens. The changes you have already made come with you.</li>
+            <li>On any page, choose MCP in the top bar, just before Agent, then Connect an agent in the panel it opens. The changes you have already made come with you.</li>
             <li>Copy the prompt it shows, which carries your page&apos;s code, and paste it into your agent.</li>
             <li>Keep the demo open beside the agent. Everything it changes shows there within a couple of seconds.</li>
           </ol>
+          <p>
+            Once your agent has been in touch, the MCP button wears its logo, with a ring for what the page can see of it: working while its requests come in, waiting while a change of its waits for your yes, a tick when one lands, and red when a request fails. What it thinks between requests stays in your agent, so the page never shows that.
+          </p>
           <p>
             You can also start from the agent: ask it to open the {demo.label}, and it gives you a link to the page that is already connected.
           </p>

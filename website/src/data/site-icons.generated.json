@@ -1,7 +1,7 @@
 {
   "$comment": "The icons in the website's cut of the icon font, and the fingerprints of what it was cut from. Written by scripts/generate-site-icons.mjs; never edited by hand.",
-  "from": "9863e52999e7e74d1ef41612a0def1892b645b05339d457412a36efd3a2c39d8",
-  "font": "f10efb02021353792a9fc9188485f96cd9a6c363f47499aeca6052c7ca249b73",
+  "from": "78af4b7381075cd963148e1ecbfaabf72791a5c92a3fafe6c4ba231d51c0ceb2",
+  "font": "2eaa0c7b9eacd9f5113fb4a7465f7b09fbc141488a2b73af85d2e7d26b134771",
   "icons": [
     "ac_unit",
     "access_time",
@@ -731,6 +731,7 @@
     "surfing",
     "swap_horiz",
     "swap_vert",
+    "sweep",
     "switch",
     "switch_account",
     "sync",

@@ -12,6 +12,7 @@
  */
 
 import { sanitiseConfirmation as checkConfirmation, sanitiseSelection, selectionLines, type ChatSelection } from "rift-ds/chat/server";
+import { DEMO_TABLES, DEMO_TABLE_IDS } from "@/lib/demos/tables";
 import { COLUMN_KEYS, ROW_COUNT, ledgerRows } from "@/data/order-ledger";
 import { MERCHANT_KPIS, chartFacts, computeCharts, computeKpis } from "@/data/merchant-sales";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, planAction, skippedText, withEdit, type OrderActionId } from "./order-actions";
@@ -186,6 +187,35 @@ const DEMO_PAGE_TITLES = new Set(allDemoPages(demoById("rift")!).map((page) => p
 /** The parts a page can report as on screen (lib/demos/engine/context.tsx): the Rift demo's, from its registry. A closed list. */
 const PART_IDS = new Set(demoById("rift")!.parts.map((part) => part.id));
 
+/* The other tables' setups, by id: each table's own column keys only, and short. */
+function sanitiseOtherTables(value: unknown): Record<string, unknown> | null {
+  if (typeof value !== "object" || value === null) return null;
+  const out: Record<string, unknown> = {};
+  for (const id of DEMO_TABLE_IDS) {
+    const setup = (value as Record<string, Record<string, unknown> | undefined>)[id];
+    if (typeof setup !== "object" || setup === null) continue;
+    const ownKeys = new Set(DEMO_TABLES[id].columns.map((col) => col.key));
+    const own = (key: unknown): key is string => typeof key === "string" && ownKeys.has(key);
+    const list = (raw: unknown) => (Array.isArray(raw) ? raw.filter(own) : []);
+    const hidden = new Set(list(setup.hiddenColumns));
+    out[id] = {
+      search: shortText(setup.search) ?? "",
+      filters: Array.isArray(setup.filters)
+        ? (setup.filters as Record<string, unknown>[]).slice(0, 20).flatMap((filter) => {
+            if (!own(filter?.column) || typeof filter.operator !== "string") return [];
+            const raw = filter.value;
+            const clean = typeof raw === "number" ? raw : Array.isArray(raw) ? raw.slice(0, 50).map(String).map((item) => item.slice(0, 200)) : shortText(raw);
+            return [{ column: filter.column, operator: filter.operator.slice(0, 30), value: clean ?? null }];
+          })
+        : [],
+      sorts: Array.isArray(setup.sorts) ? (setup.sorts as Record<string, unknown>[]).slice(0, 10).flatMap((sort) => (own(sort?.key) ? [{ key: sort.key, direction: sort.direction === "asc" ? "asc" : "desc" }] : [])) : [],
+      visibleColumns: (list(setup.columnOrder).length ? list(setup.columnOrder) : [...ownKeys]).filter((key) => !hidden.has(key)),
+      grouping: list(setup.grouping),
+    };
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 export function sanitiseTableContext(value: unknown): string | null {
   if (typeof value !== "string" || value.length > MAX_CONTEXT_CHARS) return null;
   let view: Record<string, unknown>;
@@ -220,6 +250,8 @@ export function sanitiseTableContext(value: unknown): string | null {
     visibleColumns: (keys(view.columnOrder) ?? COLUMN_KEYS).filter((key) => !hidden.has(key)),
     grouping: keys(view.grouping) ?? [],
     density: view.size === "compact" ? "compact" : "default",
+    /* The setups of the other tables drawn on screen (lib/demos/tables.ts), each held to its own columns. */
+    tables: sanitiseOtherTables(view.tables),
     focus: sanitiseFocus(view.focus),
     editedOrders: Object.keys(currentLedgerEdits()).length,
     /* The band as it now reads on the page, once the reader has changed anything: the same function draws it there. */

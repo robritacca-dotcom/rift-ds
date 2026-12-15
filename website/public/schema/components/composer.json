@@ -108,7 +108,7 @@
           "type": "ReactNode",
           "typeKind": "reference",
           "required": false,
-          "description": "Contextual note rendered as a full-width, non-interactive chip — the\n\"what the model is looking at\" line a chat host pins over the message\n(\"Looking at “Page name”\"). `contextPlacement` decides where it sits.\nOne line: a note too long for the shell truncates with an ellipsis.\nComposer owns the chip's chrome; the caller passes the text."
+          "description": "Contextual note rendered as a full-width, non-interactive chip — the\n\"what the model is looking at\" line a chat host pins over the message\n(\"Looking at “Page name”\"). `contextPlacement` decides where it sits.\nOne line: a note too long for the shell truncates with an ellipsis.\nComposer owns the chip's chrome; the caller passes the text. A string\nthat changes swaps in place, the old words rising out as the new rise\nin, and one shimmer passes across them; markup renders as it is."
         },
         {
           "name": "contextPlacement",
@@ -401,7 +401,7 @@
     "note": "Enter sends, Shift and Enter adds a line, and with a mention list open the arrow keys move through it, Enter or Tab writes the choice and Escape closes it."
   },
   "size": {
-    "gzip": 11788
+    "gzip": 12049
   },
   "alternatives": [
     {

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { DEMOS } from "@/data/demos";
+import { DEMOS, allDemoPages } from "@/data/demos";
+import { STARTER_COUNT } from "rift-ds/chat";
 import { ORDER_ACTION_IDS } from "@/lib/order-actions";
 import { AppManifestError, MANIFEST_BUDGET, defineAppManifest, manifestText, pagesShowing, type AppManifestInput } from "./engine/manifest";
 import { demoManifest } from "./manifest";
+import { MODEL_TABLE_IDS } from "@/lib/model-tables";
 import { defineAppAction, undoable } from "./engine/actions";
 import { ORDER_ACTIONS } from "@/lib/order-actions";
 
@@ -66,6 +68,25 @@ describe("every demo's manifest", () => {
     for (const control of manifest.controls) expect(text).toContain(control.label);
     for (const rule of manifest.instructions) expect(text).toContain(rule);
     for (const part of manifest.parts) expect(pagesShowing(manifest, part.id).length).toBeGreaterThan(0);
+  });
+
+  /* A page opens the chat with its own questions, drawn a few at a time from a pool larger than the draw, so the mix changes; one pool never stands for another page's. */
+  it.each(DEMOS.flatMap((demo) => allDemoPages(demo).map((page) => [`${demo.id}/${page.id}`, page] as const)))("%s has its own pool of chat starters", (_, page) => {
+    expect(page.chatStarters?.length ?? 0).toBeGreaterThan(STARTER_COUNT);
+    expect(new Set(page.chatStarters).size).toBe(page.chatStarters.length);
+  });
+
+  /* A table page opens with its four key figures, then the table, in one recipe (components/demos/StatBand.tsx): Orders, Customers and Products alike. */
+  it.each(DEMOS.flatMap((demo) => allDemoPages(demo).filter((page) => page.shows?.some((part) => part.endsWith("-table"))).map((page) => [`${demo.id}/${page.id}`, page] as const)))("%s opens with its band of key figures before its table", (_, page) => {
+    const shows = page.shows ?? [];
+    const band = shows.findIndex((part) => part.endsWith("-kpis"));
+    expect(band, "a table page shows a *-kpis band").toBeGreaterThanOrEqual(0);
+    expect(band).toBeLessThan(shows.findIndex((part) => part.endsWith("-table")));
+  });
+
+  /* Every table carries the standard bar with Describe, which only works over a table the table command's route can drive (lib/model-tables.ts): "orders-table" is "orders". */
+  it.each(DEMOS.flatMap((demo) => demo.parts.filter((part) => part.id.endsWith("-table")).map((part) => [`${demo.id}/${part.id}`, part.id] as const)))("%s is a table Describe can drive", (_, id) => {
+    expect(MODEL_TABLE_IDS as readonly string[]).toContain(id.slice(0, -"-table".length));
   });
 });
 

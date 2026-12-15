@@ -36,7 +36,7 @@ export default class MerchantChatProvider {
         }
       } else if (event.type === 'card') {
         const data = event.card.data ?? {};
-        cards.push({ kind: event.card.kind, action: data.action ?? null, count: Array.isArray(data.ids) ? data.ids.length : null, skipped: data.skipped ?? null, opens: data.open?.path ?? data.path ?? null });
+        cards.push({ kind: event.card.kind, action: data.action ?? null, count: Array.isArray(data.ids) ? data.ids.length : null, skipped: data.skipped ?? null, opens: data.open?.path ?? data.path ?? null, table: event.card.kind === 'table-view' ? (data.table ?? 'orders') : null });
       }
     }
     if (error) return { output: JSON.stringify({ text: `[error] ${error}`, cards, questions }) };

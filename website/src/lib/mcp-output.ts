@@ -79,6 +79,7 @@ export const MCP_OUTPUT = {
     parts: list.optional(),
     pages: list.optional(),
     entity: record.optional(),
+    tables: record.optional().describe("Every table demo_show can change, by id, with its columns"),
     controls: list.optional(),
     actions: list.optional(),
     workflows: list.optional(),

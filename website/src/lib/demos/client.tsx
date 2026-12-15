@@ -15,7 +15,9 @@
  * - the changes made elsewhere (an agent's) that one state brings are announced
  *   together through `onRemote`, net of any undone within it, and a
  *   view an agent asked for through `onShow`, applied once;
- * - the page reports what it shows (`report`), so an agent knows what "these" are.
+ * - the page reports what it shows (`report`), so an agent knows what "these" are;
+ * - the agent is read from each state (`agent`): the name it gave and whether a
+ *   preview of its waits, which the MCP button wears as the agent's mark.
  *
  * A refusal (a pause, a limit, Redis down) leaves the page on its own with what it
  * already had, and says why; nothing breaks.
@@ -38,7 +40,37 @@ const baseValues = (id: string) => (byId ??= new Map(ledgerRows().map((row) => [
 /** A change made elsewhere (an agent's), as the page announces it: its log entry and the orders it touched. */
 export type RemoteChange = ChangeLogEntry & { ids: string[] };
 
-type Snapshot = { version: number; events: ChangeEvent[]; log: ChangeLogEntry[]; page: PageState | null; show: ShowRequest | null };
+type Snapshot = { version: number; events: ChangeEvent[]; log: ChangeLogEntry[]; page: PageState | null; show: ShowRequest | null; waiting?: number; waitingClient?: string | null; agent?: { client: string | null; ago: number; failed: boolean } | null };
+
+/**
+ * The agent on the other end of a paired store, as far as the page can tell:
+ * the last name it gave, whether a preview of its is waiting to be applied,
+ * whether it called within AGENT_ACTIVE_MS (working) or that call failed, and
+ * how long until those two lapse. Thinking happens inside the agent, between
+ * its calls, so the page never sees it.
+ */
+export type ConnectedAgent = { client: string | null; waiting: boolean; working: boolean; failed: boolean; settlesIn: number };
+
+/** How long after an agent's call the page still shows it working, or its failure: long enough to span the gap between one call and the next. */
+export const AGENT_ACTIVE_MS = 10_000;
+
+const NO_AGENT: ConnectedAgent = { client: null, waiting: false, working: false, failed: false, settlesIn: 0 };
+
+const sameAgent = (a: ConnectedAgent, b: ConnectedAgent) => a.client === b.client && a.waiting === b.waiting && a.working === b.working && a.failed === b.failed;
+
+/** The agent a snapshot shows: the latest name an agent gave (a change it made, or a view it asked for) and whether it holds a preview. */
+export function agentOf(snapshot: Pick<Snapshot, "log" | "show" | "waiting" | "waitingClient" | "agent">): ConnectedAgent {
+  const fromLog = [...snapshot.log].reverse().find((entry) => entry.source === "mcp" && entry.client)?.client;
+  const beat = snapshot.agent;
+  const fresh = beat ? beat.ago < AGENT_ACTIVE_MS : false;
+  return {
+    client: beat?.client ?? snapshot.waitingClient ?? fromLog ?? snapshot.show?.client ?? null,
+    waiting: (snapshot.waiting ?? 0) > 0,
+    working: fresh && !beat!.failed,
+    failed: fresh && beat!.failed,
+    settlesIn: fresh ? AGENT_ACTIVE_MS - beat!.ago : 0,
+  };
+}
 
 export type DemoConnection =
   | { status: "local" }
@@ -93,6 +125,7 @@ export function useDemoStore(demo: string) {
   const showListeners = React.useRef(new Set<(request: ShowRequest) => void>());
   const shownIds = React.useRef(new Set<string>());
   const [page, setPage] = React.useState<PageState | null>(null);
+  const [agent, setAgent] = React.useState<ConnectedAgent>(NO_AGENT);
 
   /* A newer snapshot replaces the page's state; an older one (a poll that raced a write) is ignored. */
   const adopt = React.useCallback((snapshot: Snapshot) => {
@@ -101,6 +134,8 @@ export function useDemoStore(demo: string) {
     latest.current = snapshot;
     setPage(snapshot.page);
     const { edits, log } = replayChanges(snapshot.events, baseValues);
+    const next = agentOf({ log, show: snapshot.show, waiting: snapshot.waiting, waitingClient: snapshot.waitingClient, agent: snapshot.agent });
+    setAgent((current) => (sameAgent(current, next) ? current : next));
     for (const listener of listeners.current) listener({ edits, log, events: snapshot.events });
     /* Changes made elsewhere since the last snapshot: an agent's, announced so the page can show them. */
     if (previous) {
@@ -157,9 +192,17 @@ export function useDemoStore(demo: string) {
   );
 
   /** Stops following the store; the page keeps what it shows and goes on alone. */
+  /* Working and a failure lapse on their own once the agent has gone quiet, with no snapshot to say so. */
+  React.useEffect(() => {
+    if (!agent.settlesIn) return;
+    const timer = setTimeout(() => setAgent((current) => ({ ...current, working: false, failed: false, settlesIn: 0 })), agent.settlesIn);
+    return () => clearTimeout(timer);
+  }, [agent]);
+
   const leave = React.useCallback(() => {
     sessionStorage.removeItem(STORE_KEY);
     latest.current = null;
+    setAgent(NO_AGENT);
     setConnection({ status: "local" });
   }, []);
 
@@ -252,7 +295,7 @@ export function useDemoStore(demo: string) {
   const shown = React.useCallback((id: string) => send({ op: "shown", id }), [send]);
   const reset = React.useCallback(() => send({ op: "reset" }), [send]);
 
-  return { connection, code, store, open, join, leave, report, onRemote, onShow, shown, reset, page };
+  return { connection, code, store, open, join, leave, report, onRemote, onShow, shown, reset, page, agent };
 }
 
 async function fetchSnapshot(code: string, since: number): Promise<Snapshot> {

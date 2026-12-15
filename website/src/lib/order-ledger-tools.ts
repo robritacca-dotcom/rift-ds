@@ -8,7 +8,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
-import { COLUMN_KEYS, LEDGER_COLUMNS, ledgerRows } from "@/data/order-ledger";
+import { LEDGER_COLUMNS, ledgerRows } from "@/data/order-ledger";
 import type { LedgerViewChange } from "./order-ledger-view";
 import { withEdit, type OrderEdits } from "./order-actions";
 import type { DataTableColumnType as ColumnType, DataTableFilter as Filter, DataTableFilterOperator as FilterOperator } from "rift-ds/components/DataTable/DataTable";
@@ -21,8 +21,6 @@ import {
 } from "rift-ds/components/DataTable/filters";
 
 type LooseColumn = { key: string; header: string; type?: ColumnType; options?: { value: string }[]; groupable?: boolean };
-const COLUMNS = LEDGER_COLUMNS as readonly LooseColumn[];
-const BY_KEY = new Map(COLUMNS.map((col) => [col.key, col]));
 
 /* A request's page edits (lib/order-actions.ts): the merchant chat runs its tools inside
    withLedgerEdits, so its answers count what the reader changed; everything else reads
@@ -49,102 +47,7 @@ const operatorsFor = (col: LooseColumn): readonly FilterOperator[] =>
 
 const FILTER_KINDS: FilterKind[] = ["text", "number", "date", "enum", "tags", "boolean"];
 const ALL_OPERATORS = [...new Set(FILTER_KINDS.flatMap((kind) => dataTableFilterOperators(kind, { view: true })))];
-
-const FILTER_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: ["column", "operator", "value"],
-  properties: {
-    column: { type: "string", enum: COLUMN_KEYS },
-    operator: { type: "string", enum: [...new Set(ALL_OPERATORS)] },
-    value: {
-      description: "A string or number; a list of strings for set operators; a [low, high] list of strings for between; null for operators that take no value.",
-      anyOf: [{ type: "string" }, { type: "number" }, { type: "array", items: { type: "string" } }, { type: "null" }],
-    },
-  },
-} as const;
-
 const nullable = (schema: object) => ({ anyOf: [schema, { type: "null" }] });
-
-/** A table change as JSON schema: it can only name real columns. */
-export const VIEW_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: ["search", "filters", "sorts", "visibleColumns", "pinnedColumns", "grouping", "density"],
-  properties: {
-    search: nullable({ type: "string" }),
-    filters: nullable({ type: "array", items: FILTER_SCHEMA }),
-    sorts: nullable({
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["key", "direction"],
-        properties: { key: { type: "string", enum: COLUMN_KEYS }, direction: { type: "string", enum: ["asc", "desc"] } },
-      },
-    }),
-    visibleColumns: nullable({ type: "array", items: { type: "string", enum: COLUMN_KEYS } }),
-    pinnedColumns: nullable({ type: "array", items: { type: "string", enum: COLUMN_KEYS } }),
-    grouping: nullable({ type: "array", items: { type: "string", enum: COLUMN_KEYS } }),
-    density: nullable({ type: "string", enum: ["default", "compact"] }),
-  },
-};
-
-/** The ledger's columns as data, for an agent over MCP (lib/demos/mcp.ts): the same keys, types, operators and choices the system prompts list below. */
-export const ledgerColumnsForAgents = () =>
-  COLUMNS.map((col) => ({
-    key: col.key,
-    header: col.header,
-    type: col.type ?? "text",
-    operators: operatorsFor(col),
-    ...(col.options ? { choices: col.options.map((option) => option.value) } : {}),
-    ...(col.groupable ? { groupable: true } : {}),
-  }));
-
-/** The ledger's columns as the system prompts list them. */
-export const LEDGER_COLUMNS_TEXT = `Columns (key | header | type | filter operators | choices):
-${COLUMNS.map((col) =>
-  [col.key, col.header, col.type ?? "text", operatorsFor(col).join(","), col.options?.map((option) => option.value).join(", ") ?? ""].join(" | ") +
-  (col.groupable ? " | groupable" : ""),
-).join("\n")}`;
-
-/** The two lookups, as the model reads them. */
-export const LEDGER_TOOLS: Anthropic.Tool[] = [
-  {
-    name: "query_data",
-    description: "Runs a count or calculation over the ledger, optionally filtered, searched and grouped, and returns the top results. Filters use the same columns and operators as the table. margin_rate is the margin as a percentage of net revenue, taking no metric_column: use it for any margin figure over more than one order, never an average of marginPct.",
-    strict: true,
-    input_schema: {
-      type: "object",
-      additionalProperties: false,
-      required: ["filters", "search", "group_by", "metric", "metric_column", "order", "limit"],
-      properties: {
-        filters: { type: "array", items: FILTER_SCHEMA },
-        search: nullable({ type: "string" }),
-        group_by: nullable({ type: "string", enum: COLUMN_KEYS }),
-        metric: { type: "string", enum: ["count", "sum", "avg", "min", "max", "p50", "p90", "p95", "p99", "margin_rate"] },
-        metric_column: nullable({ type: "string", enum: COLUMN_KEYS }),
-        order: { type: "string", enum: ["asc", "desc"] },
-        limit: { type: "integer" },
-      },
-    } as unknown as Anthropic.Tool["input_schema"],
-  },
-  {
-    name: "column_values",
-    description: "Lists a column's distinct values with how many orders hold each, most common first, optionally only those containing some text. Use it to find exact names.",
-    strict: true,
-    input_schema: {
-      type: "object",
-      additionalProperties: false,
-      required: ["column", "contains", "limit"],
-      properties: {
-        column: { type: "string", enum: COLUMN_KEYS },
-        contains: nullable({ type: "string" }),
-        limit: { type: "integer" },
-      },
-    } as unknown as Anthropic.Tool["input_schema"],
-  },
-];
 
 /* The table's own search: any raw value on the row, displayed or not, case insensitive. */
 const searchRows = (rows: DataTableRow[], search?: string | null) => {
@@ -160,9 +63,6 @@ const filterRows = (rows: DataTableRow[], filters: Omit<Filter, "id">[]) =>
     : rows.filter((row) =>
         filters.every((filter) => matchesDataTableFilter(filter, row.values[filter.column] as Parameters<typeof matchesDataTableFilter>[1])),
       );
-
-/** The rows a set of filters and a search leave. */
-export const matchingRows = (filters: Omit<Filter, "id">[], search?: string | null) => searchRows(filterRows(currentRows(), filters), search);
 
 const calculate = (metric: string, values: number[]) => {
   if (metric === "count") return values.length;
@@ -186,67 +86,213 @@ const marginRate = (rows: DataTableRow[]) => {
 
 export type QueryInput = { filters: Omit<Filter, "id">[]; search?: string | null; group_by: string | null; metric: string; metric_column: string | null; order: "asc" | "desc"; limit: number };
 
-export function queryData(input: QueryInput) {
-  const problems = filterProblems(input.filters);
-  if (problems.length) return { error: problems.join(" ") };
-  if (input.metric !== "count" && input.metric !== "margin_rate" && !input.metric_column) return { error: `${input.metric} needs a metric_column.` };
-  const rows = matchingRows(input.filters, input.search);
-  const valueOf = (list: DataTableRow[]) => {
-    if (input.metric === "margin_rate") return marginRate(list);
-    const values = input.metric === "count" ? new Array<number>(list.length).fill(0) : list.map((row) => row.values[input.metric_column!]).filter((value): value is number => typeof value === "number");
-    return calculate(input.metric, values);
-  };
-  if (!input.group_by) return { matching_orders: rows.length, value: round(valueOf(rows)) };
-  const groups = new Map<string, DataTableRow[]>();
-  for (const row of rows) {
-    const raw = row.values[input.group_by];
-    const key = raw == null || raw === "" ? "(empty)" : String(raw);
-    const list = groups.get(key);
-    if (list) list.push(row);
-    else groups.set(key, [row]);
-  }
-  const results = [...groups].map(([group, list]) => ({ group, orders: list.length, value: round(valueOf(list)) }));
-  results.sort((a, b) => ((a.value ?? 0) - (b.value ?? 0)) * (input.order === "asc" ? 1 : -1));
-  return { matching_orders: rows.length, group_count: results.length, results: results.slice(0, Math.min(input.limit, 100)) };
-}
-
 export type ColumnValuesInput = { column: string; contains: string | null; limit: number };
 
-export function columnValues(input: ColumnValuesInput) {
-  const counts = new Map<string, number>();
-  const needle = input.contains?.toLowerCase();
-  for (const row of currentRows()) {
-    const raw = row.values[input.column];
-    for (const value of Array.isArray(raw) ? raw : [raw]) {
-      if (value == null || value === "") continue;
-      const text = String(value);
-      if (needle && !text.toLowerCase().includes(needle)) continue;
-      counts.set(text, (counts.get(text) ?? 0) + 1);
+/**
+ * One table the model can drive: its columns, the rows it reads and what one
+ * row is called. Orders is the ledger itself; the Rift demo's Customers and
+ * Products tables are rollups of it (lib/demos/rollups.ts). Every schema and
+ * tool below is built from the table's own columns, so an answer can only
+ * name a column that table has.
+ */
+export type ModelTable = {
+  columns: readonly LooseColumn[];
+  rows: () => DataTableRow[];
+  /** What one row is, plural ("orders", "customers"), in the tools' words. */
+  rowNoun: string;
+};
+
+/** The schemas, prompt text and lookups for one table. */
+export function tableTools(table: ModelTable) {
+  const COLUMNS = table.columns;
+  const KEYS = COLUMNS.map((col) => col.key);
+  const BY_KEY = new Map(COLUMNS.map((col) => [col.key, col]));
+  const noun = table.rowNoun;
+  /* Money over money needs the row's margin in dollars, which only the ledger carries. */
+  const hasMarginRate = BY_KEY.has("margin") && BY_KEY.has("netRevenue");
+
+  const FILTER_SCHEMA = {
+    type: "object",
+    additionalProperties: false,
+    required: ["column", "operator", "value"],
+    properties: {
+      column: { type: "string", enum: KEYS },
+      operator: { type: "string", enum: [...new Set(ALL_OPERATORS)] },
+      value: {
+        description: "A string or number; a list of strings for set operators; a [low, high] list of strings for between; null for operators that take no value.",
+        anyOf: [{ type: "string" }, { type: "number" }, { type: "array", items: { type: "string" } }, { type: "null" }],
+      },
+    },
+  } as const;
+
+  /** A table change as JSON schema: it can only name real columns. */
+  const VIEW_SCHEMA = {
+    type: "object",
+    additionalProperties: false,
+    required: ["search", "filters", "sorts", "visibleColumns", "pinnedColumns", "grouping", "density"],
+    properties: {
+      search: nullable({ type: "string" }),
+      filters: nullable({ type: "array", items: FILTER_SCHEMA }),
+      sorts: nullable({
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["key", "direction"],
+          properties: { key: { type: "string", enum: KEYS }, direction: { type: "string", enum: ["asc", "desc"] } },
+        },
+      }),
+      visibleColumns: nullable({ type: "array", items: { type: "string", enum: KEYS } }),
+      pinnedColumns: nullable({ type: "array", items: { type: "string", enum: KEYS } }),
+      grouping: nullable({ type: "array", items: { type: "string", enum: KEYS } }),
+      density: nullable({ type: "string", enum: ["default", "compact"] }),
+    },
+  };
+
+  /** The columns as data, for an agent over MCP: the same keys, types, operators and choices the prompts list. */
+  const columnsForAgents = () =>
+    COLUMNS.map((col) => ({
+      key: col.key,
+      header: col.header,
+      type: col.type ?? "text",
+      operators: operatorsFor(col),
+      ...(col.options ? { choices: col.options.map((option) => option.value) } : {}),
+      ...(col.groupable ? { groupable: true } : {}),
+    }));
+
+  /** The columns as the system prompts list them. */
+  const COLUMNS_TEXT = `Columns (key | header | type | filter operators | choices):
+${COLUMNS.map((col) =>
+  [col.key, col.header, col.type ?? "text", operatorsFor(col).join(","), col.options?.map((option) => option.value).join(", ") ?? ""].join(" | ") +
+  (col.groupable ? " | groupable" : ""),
+).join("\n")}`;
+
+  const metrics = ["count", "sum", "avg", "min", "max", "p50", "p90", "p95", "p99", ...(hasMarginRate ? ["margin_rate"] : [])];
+
+  /** The two lookups, as the model reads them. */
+  const TOOLS: Anthropic.Tool[] = [
+    {
+      name: "query_data",
+      description: `Runs a count or calculation over the ${noun}, optionally filtered, searched and grouped, and returns the top results. Filters use the same columns and operators as the table.${hasMarginRate ? " margin_rate is the margin as a percentage of net revenue, taking no metric_column: use it for any margin figure over more than one order, never an average of marginPct." : ""}`,
+      strict: true,
+      input_schema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["filters", "search", "group_by", "metric", "metric_column", "order", "limit"],
+        properties: {
+          filters: { type: "array", items: FILTER_SCHEMA },
+          search: nullable({ type: "string" }),
+          group_by: nullable({ type: "string", enum: KEYS }),
+          metric: { type: "string", enum: metrics },
+          metric_column: nullable({ type: "string", enum: KEYS }),
+          order: { type: "string", enum: ["asc", "desc"] },
+          limit: { type: "integer" },
+        },
+      } as unknown as Anthropic.Tool["input_schema"],
+    },
+    {
+      name: "column_values",
+      description: `Lists a column's distinct values with how many ${noun} hold each, most common first, optionally only those containing some text. Use it to find exact names.`,
+      strict: true,
+      input_schema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["column", "contains", "limit"],
+        properties: {
+          column: { type: "string", enum: KEYS },
+          contains: nullable({ type: "string" }),
+          limit: { type: "integer" },
+        },
+      } as unknown as Anthropic.Tool["input_schema"],
+    },
+  ];
+
+  /** What is wrong with a set of filters: a condition the column doesn't take, or a value of the wrong shape. */
+  function filterProblems(filters: Omit<Filter, "id">[]) {
+    const problems: string[] = [];
+    for (const filter of filters) {
+      const col = BY_KEY.get(filter.column);
+      if (!col) problems.push(`Unknown column ${filter.column}.`);
+      else if (!operatorsFor(col).includes(filter.operator)) problems.push(`${filter.column} does not take ${filter.operator}; it takes ${operatorsFor(col).join(", ")}.`);
+      else if (filter.operator === "between" && !(Array.isArray(filter.value) && filter.value.length === 2)) problems.push(`${filter.column} between needs a [low, high] list.`);
+      else if (["isAnyOf", "isNoneOf", "hasAnyOf", "hasAllOf", "hasNoneOf"].includes(filter.operator) && !Array.isArray(filter.value)) problems.push(`${filter.column} ${filter.operator} needs a list.`);
+      else if (!isValuelessOperator(filter.operator) && (filter.value == null || filter.value === "")) problems.push(`${filter.column} ${filter.operator} needs a value.`);
     }
+    return problems;
   }
-  return { distinct: counts.size, values: [...counts].sort((a, b) => b[1] - a[1]).slice(0, Math.min(input.limit, 100)).map(([value, orders]) => ({ value, orders })) };
+
+  /** What stops a table change being applied. */
+  function viewProblems(view: LedgerViewChange) {
+    const problems = filterProblems(view.filters ?? []);
+    for (const key of view.grouping ?? []) if (!BY_KEY.get(key)?.groupable) problems.push(`${key} cannot be grouped.`);
+    return problems;
+  }
+
+  /** The rows a set of filters and a search leave. */
+  const matchingRows = (filters: Omit<Filter, "id">[], search?: string | null) => searchRows(filterRows(table.rows(), filters), search);
+
+  function queryData(input: QueryInput) {
+    const problems = filterProblems(input.filters);
+    if (problems.length) return { error: problems.join(" ") };
+    if (input.metric === "margin_rate" && !hasMarginRate) return { error: "margin_rate is not available on this table." };
+    if (input.metric !== "count" && input.metric !== "margin_rate" && !input.metric_column) return { error: `${input.metric} needs a metric_column.` };
+    const rows = matchingRows(input.filters, input.search);
+    const valueOf = (list: DataTableRow[]) => {
+      if (input.metric === "margin_rate") return marginRate(list);
+      const values = input.metric === "count" ? new Array<number>(list.length).fill(0) : list.map((row) => row.values[input.metric_column!]).filter((value): value is number => typeof value === "number");
+      return calculate(input.metric, values);
+    };
+    if (!input.group_by) return { matching_orders: rows.length, value: round(valueOf(rows)) };
+    const groups = new Map<string, DataTableRow[]>();
+    for (const row of rows) {
+      const raw = row.values[input.group_by];
+      const key = raw == null || raw === "" ? "(empty)" : String(raw);
+      const list = groups.get(key);
+      if (list) list.push(row);
+      else groups.set(key, [row]);
+    }
+    const results = [...groups].map(([group, list]) => ({ group, orders: list.length, value: round(valueOf(list)) }));
+    results.sort((a, b) => ((a.value ?? 0) - (b.value ?? 0)) * (input.order === "asc" ? 1 : -1));
+    return { matching_orders: rows.length, group_count: results.length, results: results.slice(0, Math.min(input.limit, 100)) };
+  }
+
+  function columnValues(input: ColumnValuesInput) {
+    const counts = new Map<string, number>();
+    const needle = input.contains?.toLowerCase();
+    for (const row of table.rows()) {
+      const raw = row.values[input.column];
+      for (const value of Array.isArray(raw) ? raw : [raw]) {
+        if (value == null || value === "") continue;
+        const text = String(value);
+        if (needle && !text.toLowerCase().includes(needle)) continue;
+        counts.set(text, (counts.get(text) ?? 0) + 1);
+      }
+    }
+    return { distinct: counts.size, values: [...counts].sort((a, b) => b[1] - a[1]).slice(0, Math.min(input.limit, 100)).map(([value, orders]) => ({ value, orders })) };
+  }
+
+  return { KEYS, VIEW_SCHEMA, COLUMNS_TEXT, TOOLS, columnsForAgents, filterProblems, viewProblems, matchingRows, queryData, columnValues };
 }
 
-/** What is wrong with a set of filters: a condition the column doesn't take, or a value of the wrong shape. */
-export function filterProblems(filters: Omit<Filter, "id">[]) {
-  const problems: string[] = [];
-  for (const filter of filters) {
-    const col = BY_KEY.get(filter.column);
-    if (!col) problems.push(`Unknown column ${filter.column}.`);
-    else if (!operatorsFor(col).includes(filter.operator)) problems.push(`${filter.column} does not take ${filter.operator}; it takes ${operatorsFor(col).join(", ")}.`);
-    else if (filter.operator === "between" && !(Array.isArray(filter.value) && filter.value.length === 2)) problems.push(`${filter.column} between needs a [low, high] list.`);
-    else if (["isAnyOf", "isNoneOf", "hasAnyOf", "hasAllOf", "hasNoneOf"].includes(filter.operator) && !Array.isArray(filter.value)) problems.push(`${filter.column} ${filter.operator} needs a list.`);
-    else if (!isValuelessOperator(filter.operator) && (filter.value == null || filter.value === "")) problems.push(`${filter.column} ${filter.operator} needs a value.`);
-  }
-  return problems;
-}
+/* The order ledger, as the merchant chat, Rift AI, the MCP tools and the Orders table's command read it. */
+const orders = tableTools({ columns: LEDGER_COLUMNS as readonly LooseColumn[], rows: currentRows, rowNoun: "orders" });
 
-/** What stops a table change being applied. */
-export function viewProblems(view: LedgerViewChange) {
-  const problems = filterProblems(view.filters ?? []);
-  for (const key of view.grouping ?? []) if (!BY_KEY.get(key)?.groupable) problems.push(`${key} cannot be grouped.`);
-  return problems;
-}
+/** A table change over the ledger as JSON schema: it can only name real columns. */
+export const VIEW_SCHEMA = orders.VIEW_SCHEMA;
+/** The ledger's columns as data, for an agent over MCP (lib/demos/mcp.ts). */
+export const ledgerColumnsForAgents = orders.columnsForAgents;
+/** The ledger's columns as the system prompts list them. */
+export const LEDGER_COLUMNS_TEXT = orders.COLUMNS_TEXT;
+/** The two lookups over the ledger, as the model reads them. */
+export const LEDGER_TOOLS = orders.TOOLS;
+/** The ledger rows a set of filters and a search leave. */
+export const matchingRows = orders.matchingRows;
+export const queryData = orders.queryData;
+export const columnValues = orders.columnValues;
+/** What is wrong with a set of filters over the ledger. */
+export const filterProblems = orders.filterProblems;
+/** What stops a ledger table change being applied. */
+export const viewProblems = orders.viewProblems;
 
 export const describeQuery = (input: { filters: unknown[]; group_by: string | null; metric: string; metric_column: string | null }) =>
   `${input.metric}${input.metric_column ? ` of ${input.metric_column}` : ""}${input.group_by ? ` by ${input.group_by}` : ""}${input.filters.length ? ` (${input.filters.length} filters)` : ""}`;

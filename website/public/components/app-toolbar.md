@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.53.0. The same dat
 - Import: `import { AppToolbar } from 'rift-ds';`
 - Deep import: `import { AppToolbar } from 'rift-ds/components/AppToolbar/AppToolbar';`
 - Rendering: client component (declares 'use client')
-- Size: 20.5 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 20.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/app-toolbar
 - Schema: https://rift-ds.com/schema/components/app-toolbar.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -36,6 +36,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.53.0. The same dat
 | chatState | `AgentStatusState` | no | `'idle'` | What the agent behind the AI button is doing, in AgentStatus's vocabulary, so the button can show it working. |
 | chatExpanded | `boolean` | no |  | Whether the chat the AI button opens is open now, announced as the button's expanded state. |
 | primaryAction | `AppToolbarPrimaryAction` | no |  | The page's primary action, last in the row: a primary Button with a leading icon, the AI button's size, folded to its icon when the bar is narrow. |
+| secondaryAction | `AppToolbarSecondaryAction` | no |  | A secondary action before the AI button: a secondary Button with a leading icon, the AI button's size, folded to its icon when the bar is narrow, opening its `panel` when it has one. |
 | size | `"default" \| "compact"` | no | `'default'` | The size of every control in the bar, on the row-control scale: `default` is 40px, `compact` 32px. The search, the icon controls, the AI button and the primary action always share one height. Inside an AppLayout the bar takes the layout's `size` when it is given none, so the bar and the rail stay at one density. |
 | linkComponent | `LinkComponent` | no |  | The component the actions' links render with, such as Next.js's `Link`, so they navigate through the app's router. Wins over a LinkProvider's; a plain `<a>` when neither is set. |
 | toolbarLabel | `string` | no | `'App toolbar'` | The bar's accessible name. Default "App toolbar". |
@@ -106,6 +107,28 @@ interface AppToolbarPrimaryAction {
   icon: string | React.ReactNode;
   /** Runs the action. */
   onSelect?: () => void;
+}
+```
+
+### AppToolbarSecondaryAction
+
+The bar's one secondary action: a secondary Button with a leading icon,
+before the AI button, for a control the page offers beside its assistant
+(connecting an outside agent, say). With `panel` it opens that panel below
+it, as an icon control's does.
+
+```ts
+interface AppToolbarSecondaryAction {
+  /** What the action does: the button's label, and its name when the bar folds it to its icon. */
+  label: string;
+  /** Material Symbol name (string) or custom element, leading the label. */
+  icon: string | React.ReactNode;
+  /** Runs the action. */
+  onSelect?: () => void;
+  /** Content the button opens in a Popover below it, padded by the popover as any popover's content is (unlike an icon control's panel, which is a card that draws its own surface). */
+  panel?: React.ReactNode;
+  /** The panel's accessible name, when the button's label is too short to name it. Defaults to `label`. */
+  panelLabel?: string;
 }
 ```
 

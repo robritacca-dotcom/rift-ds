@@ -24,6 +24,7 @@ import { AreaChart, ComboChart } from "rift-ds/charts";
 import { Stat } from "rift-ds/components/Stat/Stat";
 import { Heading } from "rift-ds/components/Heading/Heading";
 import { Grid } from "rift-ds/components/Grid/Grid";
+import { Stack } from "rift-ds/components/Stack/Stack";
 import { Panel } from "rift-ds/components/Panel/Panel";
 import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
 import { useToast } from "rift-ds/components/Toast/Toast";
@@ -72,9 +73,12 @@ const MAX_HIGHLIGHT = 300;
  * definition, not as a bare number; anything else travels with what it sits
  * in (the package's describeSelection). A selection anywhere else, the chat's own
  * panel included, is not the page, so it leaves the focus alone; a click that
- * collapses a highlight on the page lets it go.
+ * collapses a highlight on the page lets it go. `orderRows: false` is for a page
+ * whose table rows are not orders (the Rift demo's Customers and Products): a
+ * highlight there names no order and no ledger column, and travels with its
+ * row and section as described text.
  */
-export function usePageFocus(bridge: React.RefObject<TableBridge | null>) {
+export function usePageFocus(bridge: React.RefObject<TableBridge | null>, { orderRows = true }: { orderRows?: boolean } = {}) {
   const { getFocus, setFocus } = useChatFocus();
 
   /* The page, never the chat's panel: TemplateShell draws it, so it is found once mounted. */
@@ -89,7 +93,7 @@ export function usePageFocus(bridge: React.RefObject<TableBridge | null>) {
       return;
     }
     const { holder } = selected;
-    const row = holder.closest<HTMLElement>("tbody tr[data-row]");
+    const row = orderRows ? holder.closest<HTMLElement>("tbody tr[data-row]") : null;
     const column = holder.closest<HTMLElement>("[data-col]")?.dataset.col;
     const focus: ChatFocus = {
       kind: "text",
@@ -121,6 +125,22 @@ export function usePageFocus(bridge: React.RefObject<TableBridge | null>) {
 
 /* The table's bridge, read at the moment of an event: a ref, so never during render. */
 const tableOf = (bridge: React.RefObject<TableBridge | null>) => bridge.current;
+
+/** Puts the orders table back how it opened, with nothing ticked: the board's Reset, and the Rift demo's from its bar while the table is on screen. */
+export function resetOrdersTable(table: TableBridge) {
+  table.setSelectedIds([]);
+  table.applyView(
+    nextView(table.view, {
+      search: "",
+      filters: [MERCHANT_OPENING_FILTER],
+      sorts: [MERCHANT_OPENING_SORT],
+      visibleColumns: MERCHANT_SHOWN_COLUMNS,
+      pinnedColumns: ["orderId"],
+      grouping: [],
+      density: "default",
+    }),
+  );
+}
 
 
 /* ---------------------------------------------------------------- board */
@@ -207,19 +227,7 @@ export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, render
     onReset?.();
     setFocus(null);
     const table = tableOf(bridge);
-    if (!table) return;
-    table.setSelectedIds([]);
-    table.applyView(
-      nextView(table.view, {
-        search: "",
-        filters: [MERCHANT_OPENING_FILTER],
-        sorts: [MERCHANT_OPENING_SORT],
-        visibleColumns: MERCHANT_SHOWN_COLUMNS,
-        pinnedColumns: ["orderId"],
-        grouping: [],
-        density: "default",
-      }),
-    );
+    if (table) resetOrdersTable(table);
   }, [reset, onReset, setFocus, bridge]);
   /* The dialog asks the question the reader would, in the action's own words (its verb and effect, beside its label): "Cancel 3 orders?", with what it does and what it leaves alone. */
   const pendingAction = pending ? ORDER_ACTIONS[pending.action] : null;
@@ -307,7 +315,8 @@ export function SalesFigures({ kpisOnly = false }: { /** Draws the KPI band alon
     </Panel>
   );
   return (
-    <>
+    /* One group, the band and the year's charts, held at the cards' own gap (Grid's --gap-500), so a page that spaces its blocks further apart keeps these together. */
+    <Stack gap="500">
       {/* The month: four cards in two pairs, so the band folds four across, then two by two, then one, never three and one. */}
       <Grid as="section" columns={2} minColumnWidth="26rem" aria-label="October against September">
         <Grid columns={2} minColumnWidth="12rem">{kpis.slice(0, 2).map(card)}</Grid>
@@ -351,6 +360,6 @@ export function SalesFigures({ kpisOnly = false }: { /** Draws the KPI band alon
           </Panel>
         </Grid>
       )}
-    </>
+    </Stack>
   );
 }

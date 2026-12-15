@@ -20,6 +20,31 @@
           "id": "orders-table",
           "label": "the orders table",
           "about": "Every order, to search, filter, sort, group, tick and change."
+        },
+        {
+          "id": "order-kpis",
+          "label": "the orders band",
+          "about": "October's orders still open, the money overdue on them, the share of finished orders delivered on time and the share cancelled, against September."
+        },
+        {
+          "id": "customer-kpis",
+          "label": "the customers band",
+          "about": "October's active customers, the share of revenue from the ten largest, revenue per customer and average NPS on finished orders, against September."
+        },
+        {
+          "id": "customers-table",
+          "label": "the customers table",
+          "about": "One row per customer who ordered in the last 12 months: segment, region, account owner, orders, net revenue, margin, overdue amount, NPS and last order. Read-only; changes are made to orders."
+        },
+        {
+          "id": "product-kpis",
+          "label": "the products band",
+          "about": "October's units sold, revenue per unit, return rate on finished orders and average discount, against September."
+        },
+        {
+          "id": "products-table",
+          "label": "the products table",
+          "about": "One row per product sold in the last 12 months: category, orders, units, net revenue, margin, average discount and return rate. Read-only; changes are made to orders."
         }
       ],
       "pages": [
@@ -29,6 +54,15 @@
           "title": "Home",
           "icon": "home",
           "description": "Every section's headline figures in one place.",
+          "chatStarters": [
+            "How is Oct going so far?",
+            "What changed since Sep?",
+            "What should I look at first?",
+            "Who are the top customers?",
+            "What sold best in Oct?",
+            "How much is overdue?",
+            "What can you change here?"
+          ],
           "shows": [
             "kpis"
           ]
@@ -38,7 +72,23 @@
           "path": "/demo/sales",
           "title": "Sales",
           "icon": "monitoring",
-          "description": "The month's sales against the last, and the year by channel.",
+          "description": "The month's sales against the last, the year by channel, and the key figures of every page in Sales.",
+          "chatStarters": [
+            "How does Oct compare to Sep?",
+            "Which channel grew the most?",
+            "Why is the average order down?",
+            "What is the margin this month?",
+            "Which month earned the most?",
+            "Which region earns the most?"
+          ],
+          "kind": "data",
+          "shows": [
+            "kpis",
+            "charts",
+            "order-kpis",
+            "customer-kpis",
+            "product-kpis"
+          ],
           "children": [
             {
               "id": "orders",
@@ -46,15 +96,61 @@
               "title": "Orders",
               "icon": "receipt_long",
               "description": "Every order, to filter, ask about, fulfil, cancel or refund.",
+              "chatStarters": [
+                "Show only overdue orders",
+                "Show orders over $50,000",
+                "Show late orders, worst first",
+                "Show Meridian's late orders",
+                "Group the table by carrier",
+                "Sort by revenue, largest first",
+                "How many were cancelled?",
+                "Who placed the largest order?"
+              ],
               "shows": [
+                "order-kpis",
                 "orders-table"
               ]
+            },
+            {
+              "id": "customers",
+              "path": "/demo/sales/customers",
+              "title": "Customers",
+              "icon": "group",
+              "description": "Every customer who ordered in the last 12 months, added up from their orders.",
+              "chatStarters": [
+                "Who are the top customers?",
+                "Who owes the most?",
+                "Which segment spends the most?",
+                "Which customers are unhappy?",
+                "Who is the top account owner?",
+                "How many ordered in Oct?",
+                "Where are most customers?"
+              ],
+              "shows": [
+                "customer-kpis",
+                "customers-table"
+              ]
+            },
+            {
+              "id": "products",
+              "path": "/demo/sales/products",
+              "title": "Products",
+              "icon": "inventory_2",
+              "description": "Every product sold in the last 12 months, added up from its orders.",
+              "chatStarters": [
+                "What sold best in Oct?",
+                "Which product has top margin?",
+                "What gets returned the most?",
+                "Which category earns the most?",
+                "Where are discounts highest?",
+                "How many units sold in Oct?",
+                "Which product is slowing down?"
+              ],
+              "shows": [
+                "product-kpis",
+                "products-table"
+              ]
             }
-          ],
-          "kind": "data",
-          "shows": [
-            "kpis",
-            "charts"
           ]
         },
         {
@@ -64,34 +160,65 @@
           "icon": "school",
           "kind": "guide",
           "description": "How the demo works, and the system it is built with.",
+          "chatStarters": [
+            "How does this demo work?",
+            "What can an agent do here?",
+            "How do I connect Claude?",
+            "Is any of this real data?",
+            "What is the Rift system?"
+          ],
           "children": [
             {
               "id": "connect",
               "path": "/demo/how-it-works/connect",
               "title": "Connect an agent",
               "icon": "add_link",
-              "description": "Set up Claude or another agent, hand it this demo, and what to try."
+              "description": "Set up Claude or another agent, hand it this demo, and what to try.",
+              "chatStarters": [
+                "How do I connect Claude?",
+                "What does the store code do?",
+                "What should I try first?",
+                "How do I disconnect?"
+              ]
             },
             {
               "id": "behind-the-scenes",
               "path": "/demo/how-it-works/behind-the-scenes",
               "title": "Behind the scenes",
               "icon": "account_tree",
-              "description": "What happens between an agent's request and the change on the page."
+              "description": "What happens between an agent's request and the change on the page.",
+              "chatStarters": [
+                "What happens when I confirm?",
+                "Can an agent act without me?",
+                "How does undo work?",
+                "What does the store keep?"
+              ]
             },
             {
               "id": "design-system",
               "path": "/demo/how-it-works/design-system",
               "title": "The design system",
               "icon": "palette",
-              "description": "The tokens, themes, shell and components every page here is drawn with."
+              "description": "The tokens, themes, shell and components every page here is drawn with.",
+              "chatStarters": [
+                "Which components are here?",
+                "How do themes work here?",
+                "What is the action colour for?",
+                "What does Density change?"
+              ]
             },
             {
               "id": "ai-layer",
               "path": "/demo/how-it-works/ai-layer",
               "title": "The AI layer",
               "icon": "auto_awesome",
-              "description": "The assistant, the actions it shares with the page, and how agents reach it."
+              "description": "The assistant, the actions it shares with the page, and how agents reach it.",
+              "chatStarters": [
+                "How does Rift AI see the page?",
+                "What can Rift AI change?",
+                "How do agents reach this app?",
+                "Why do changes need Confirm?"
+              ]
             }
           ]
         }
@@ -100,14 +227,14 @@
         {
           "id": "reset",
           "label": "Reset demo",
-          "where": "the page head, on every page",
+          "where": "the top bar, beside the bell, on every page",
           "does": "Asks to confirm first. Undoes every change to the orders, an agent's included, puts the table back how it opened, clears the selection, and starts Rift AI on a new conversation. A connected agent stays connected and sees the reset on its next read."
         },
         {
           "id": "connect",
-          "label": "Connect an agent",
-          "where": "the page head, on every page",
-          "does": "Hands this page to your own agent, such as Claude, over MCP, through a demo store named by a code (RIFT- and six characters) that keeps the changes made so far. Connected, the button reads \"Connected:\" and the code; its panel gives the prompt to paste into the agent, the code and the MCP address to copy, a setup guide, and Disconnect. The store keeps order ids and action names only, and goes a day after its last change."
+          "label": "MCP",
+          "where": "the top bar, just before Agent, on every page",
+          "does": "Hands this page to your own agent, such as Claude, over MCP, through a demo store named by a code (RIFT- and six characters) that keeps the changes made so far. Its glyph turns to a link once an agent is connected; its panel gives the prompt to paste into the agent, the code and the MCP address to copy, a setup guide, and Disconnect. The store keeps order ids and action names only, and goes a day after its last change."
         },
         {
           "id": "agent-change",

@@ -13,6 +13,8 @@
  *     reader to it, and on its page changes it in place; a change proposed off the
  *     table's page links to it; open_page reaches every page; and an unsure "this"
  *     ends in a question card, while a plain question does not ask;
+ *   - every table besides Orders (demo_overview's tables): a sort asked from each
+ *     page lands on that table, taking the reader to it from elsewhere, and a reset;
  *   - and the merchant eval's cases (../merchant-chat/cases.json) run as Rift AI on
  *     the Orders page, the UX baseline the demo's assistant is held to.
  * Needs the dev server (the same one the merchant eval uses).
@@ -135,6 +137,17 @@ export default async function cases() {
         never: [REFUSAL],
       }),
     );
+  }
+  /* Every other table (demo_overview's tables, the same list Rift AI's set and reset tools come from): from each page, a sort lands on that table, in place on its page and taking the reader there from any other. */
+  for (const [id, table] of Object.entries(overview.tables ?? {}).filter(([id]) => id !== 'orders')) {
+    const home = overview.pages.find((page) => page.shows?.includes(table.page_part));
+    const homePath = new URL(home.url).pathname;
+    const column = table.columns.find((col) => col.type === 'number' || col.type === 'currency') ?? table.columns[1];
+    for (const page of overview.pages.filter((row) => row.shows?.length)) {
+      const onIt = page.shows.includes(table.page_part);
+      tests.push(ask(`tables: sort the ${id} table from ${page.title}`, `Sort the ${id} table by ${column.header.toLowerCase()}, lowest first`, page.title, { card: false, asks: false, cardKind: 'table-view', table: id, opens: onIt ? null : homePath, never: [REFUSAL] }));
+    }
+    tests.push(ask(`tables: reset the ${id} table`, `Reset the ${id} table`, home.title, { card: false, asks: false, cardKind: 'table-view', table: id, opens: null, never: [REFUSAL] }));
   }
   const home = overview.pages[0];
   for (const page of overview.pages.slice(1)) {

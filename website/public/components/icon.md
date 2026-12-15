@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.53.0. The same dat
 - Import: `import { Icon } from 'rift-ds';`
 - Deep import: `import { Icon } from 'rift-ds/components/Icon/Icon';`
 - Rendering: server-renderable (no 'use client')
-- Size: 0.6 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 0.7 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/icon
 - Schema: https://rift-ds.com/schema/components/icon.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

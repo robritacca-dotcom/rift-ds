@@ -2,7 +2,33 @@
    library's AppLayout); everything else on the demo is a library
    component's. */
 
-/* AppLayout pads the page itself, so the board's own padding steps aside. */
-.content {
+/* AppLayout pads the page itself, so the board's own padding steps aside.
+   The page's blocks (its header, a band of figures, a table, a section) stand
+   a --gap-1000 apart, so every title has room under it; inside a section, its
+   heading sits --gap-500 over what it heads (RiftDemoGroup, RiftDemoHome).
+   Doubled, so it outranks the board's own .content, which loads after it. */
+.content.content {
   padding: 0;
+  gap: var(--gap-1000);
+}
+
+/* The connected agent's logo when its host has no icon here: a monogram, or a glyph before it has named itself (AgentLogo.tsx). */
+.agentMonogram rect {
+  fill: var(--color-bg-container-inverse);
+}
+
+.agentMonogram text {
+  fill: var(--color-text-on-inverse);
+  font-size: 13px; /* ds-allow(typography): a monogram drawn in its own 24-unit box */
+  font-weight: 600; /* ds-allow(typography): a monogram drawn in its own 24-unit box */
+}
+
+.agentGlyph {
+  --icon-size: var(--icon-size-500);
+  inline-size: 100%;
+  block-size: 100%;
+  display: grid;
+  place-items: center;
+  background: var(--color-bg-container-inverse);
+  color: var(--color-text-on-inverse);
 }

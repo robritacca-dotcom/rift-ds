@@ -215,3 +215,14 @@
     line-height: 36px;
   }
 }
+
+/* A stand-in for another agent's logo: the generic agent glyph on the inverse fill, filling the seat. */
+.sampleLogo {
+  --icon-size: var(--icon-size-500);
+  inline-size: 100%;
+  block-size: 100%;
+  display: grid;
+  place-items: center;
+  background: var(--color-bg-container-inverse);
+  color: var(--color-text-on-inverse);
+}

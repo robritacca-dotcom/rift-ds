@@ -57,6 +57,8 @@ export interface PageState {
 /** A view an agent asked the page to show; the page applies it once, by id. */
 export interface ShowRequest {
   id: string;
+  /** The table it is for: "orders", or an id of lib/demos/tables.ts. Absent on a request made before tables were named, which meant the orders table. */
+  table?: string;
   view: LedgerViewChange;
   client?: string;
   at: number;
@@ -68,8 +70,21 @@ export interface StoredPlan {
   ids: string[];
   skipped: Record<string, number>;
   at: number;
+  /** The name the agent gave when it previewed, so the page can show who is waiting. */
+  client?: string;
   /** A sequence's steps, in order, each with the orders it changes; the top-level action and ids are its first step's and every order it touches. */
   steps?: { action: string; ids: string[] }[];
+}
+
+/**
+ * An agent's latest call over MCP, so the page can show it at work: when it
+ * called, the last name it gave, and whether that call failed. A time, a name
+ * and a flag; never what it asked.
+ */
+export interface AgentBeat {
+  client?: string;
+  at: number;
+  failed?: boolean;
 }
 
 export interface DemoStoreRecord {
@@ -81,6 +96,8 @@ export interface DemoStoreRecord {
   page: PageState | null;
   show: ShowRequest | null;
   plans: Record<string, StoredPlan>;
+  /** The agent's latest call, when one has called. */
+  agent?: AgentBeat;
 }
 
 /** Why a store operation was refused, in words a person or an agent can act on. */

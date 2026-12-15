@@ -18,7 +18,7 @@
 import { DEMOS, demoById, demoByPrefix } from "@/data/demos";
 import { checkDemoCall } from "@/lib/demos/guardrails";
 import { pageChange, pageReport, pageShown, pageUndo, resetStore, sanitiseEvents, storeEdits } from "@/lib/demos/rift";
-import { DemoStoreError, codePrefix, createStore, normaliseCode, readStore, readVersion } from "@/lib/demos/store";
+import { DemoStoreError, PLAN_TTL_MS, codePrefix, createStore, normaliseCode, readStore, readVersion, type DemoStoreRecord } from "@/lib/demos/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,6 +40,21 @@ function codeOf(value: unknown) {
   return code;
 }
 
+/**
+ * What the page is sent of its store: the changes, the log, what it last
+ * reported, a view an agent asked for, and how many of an agent's previews are
+ * waiting to be applied and the name of the agent behind the newest, and how
+ * long ago an agent last called and whether that call failed, so the MCP button
+ * can show who is waiting on the person, working or stuck. Never what the
+ * previews say or what the agent asked. The age, not the time, so the page's
+ * clock never has to agree with the server's.
+ */
+function pageSnapshot(record: DemoStoreRecord) {
+  const { log } = storeEdits(record);
+  const live = Object.values(record.plans ?? {}).filter((plan) => Date.now() - plan.at <= PLAN_TTL_MS).sort((a, b) => b.at - a.at);
+  return { version: record.version, events: record.events, log, page: record.page, show: record.show, waiting: live.length, waitingClient: live.find((plan) => plan.client)?.client ?? null, agent: record.agent ? { client: record.agent.client ?? null, ago: Date.now() - record.agent.at, failed: Boolean(record.agent.failed) } : null };
+}
+
 export async function GET(request: Request): Promise<Response> {
   try {
     const url = new URL(request.url);
@@ -50,9 +65,7 @@ export async function GET(request: Request): Promise<Response> {
     const version = await readVersion(code);
     if (version === null) return json(404, { error: `No demo store ${code} is open. It may have expired after a day without changes.` });
     if (version === since) return json(200, { version });
-    const record = await readStore(code);
-    const { log } = storeEdits(record);
-    return json(200, { version: record.version, events: record.events, log, page: record.page, show: record.show });
+    return json(200, pageSnapshot(await readStore(code)));
   } catch (error) {
     return failure(error);
   }
@@ -85,9 +98,7 @@ export async function POST(request: Request): Promise<Response> {
     else if (op === "reset") await resetStore(code);
     else return json(400, { error: "Unknown operation." });
 
-    const record = await readStore(code);
-    const { log } = storeEdits(record);
-    return json(200, { version: record.version, events: record.events, log, page: record.page, show: record.show });
+    return json(200, pageSnapshot(await readStore(code)));
   } catch (error) {
     if (error instanceof SyntaxError) return json(400, { error: "That request is not JSON." });
     return failure(error);

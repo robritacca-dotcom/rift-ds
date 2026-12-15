@@ -7,6 +7,7 @@ import { agentStatusPatterns } from "rift-ds/components/AgentStatus/AgentStatusP
 import type { AgentStatusState } from "rift-ds/components/AgentStatus/AgentStatusPatterns";
 import { agentRingProps } from "rift-ds/components/AgentStatus/AgentRing";
 import { Button } from "rift-ds/components/Button/Button";
+import { Icon } from "rift-ds/components/Icon/Icon";
 import { Reasoning } from "rift-ds/components/Reasoning/Reasoning";
 import { Input } from "rift-ds/components/Input/Input";
 import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
@@ -42,6 +43,11 @@ const RING_STATES: { value: AgentStatusState; label: string; icon: string }[] = 
 ];
 
 /* The mark's states, in AgentStatus's order. */
+/** A stand-in for a connected agent's own mark: a generic agent glyph on the inverse fill. */
+function SampleAgentLogo() {
+  return <Icon name="smart_toy" className={styles.sampleLogo} />;
+}
+
 const MARK_STATES: { value: AgentStatusState; label: string }[] = [
   { value: "idle", label: "Idle" },
   { value: "thinking", label: "Thinking" },
@@ -221,6 +227,39 @@ export default function AgentStatusPage() {
           {MARK_STATES.map(({ value, label }) => (
             <span key={value} className={styles.markItem}>
               <AgentStatusMark state={value} />
+              <span>{label}</span>
+            </span>
+          ))}
+        </div>
+      </section>
+
+      {/* Another agent's logo */}
+      <section className={styles.section}>
+        <SectionTitle title="Another agent&rsquo;s logo" />
+        <p className={styles.demoText}>
+          When the agent at work is someone else&rsquo;s, one connected over
+          MCP for instance, <code className={styles.code}>logo</code> puts its
+          mark in the dots&rsquo; seat, drawn in a true circle, and the state
+          moves to a ring round it. Nothing else changes: the row&rsquo;s
+          height, the label&rsquo;s place, its colour and its sweep. Thinking
+          and working run an arc that stretches as it turns, waiting and error
+          close the ring and breathe the logo and ring together, and done
+          closes it in the positive colour. AgentStatusMark takes the same
+          prop at icon size, with the ring on the logo&rsquo;s rim inside
+          the icon box, so a button that shows a connected agent keeps a
+          glyph&rsquo;s footprint. Show only the states you can see: an agent
+          reached over MCP is seen when it calls, so a host may know it is
+          working or waiting, but never that it is thinking.
+        </p>
+        <div className={styles.stack}>
+          {MARK_STATES.map(({ value, label }) => (
+            <AgentStatus key={value} state={value} label={label} logo={<SampleAgentLogo />} />
+          ))}
+        </div>
+        <div className={styles.markStates}>
+          {MARK_STATES.map(({ value, label }) => (
+            <span key={value} className={styles.markItem}>
+              <AgentStatusMark state={value} logo={<SampleAgentLogo />} />
               <span>{label}</span>
             </span>
           ))}

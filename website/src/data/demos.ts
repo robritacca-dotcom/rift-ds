@@ -29,6 +29,16 @@ export interface DemoPage {
   kind?: "data" | "guide";
   /** The parts (`parts` on the demo) this page draws, so an assistant knows where each one is. */
   shows?: string[];
+  /**
+   * The chat's welcome questions on this page, a pool the package's seeded
+   * draw (`pickStarters`) shows a few of: a new mix on each load and each new
+   * chat, never reshuffled under the reader, and a different set on each page.
+   * Every page has one, larger than the draw so the mix changes
+   * (lib/demos/manifest.test.ts), and every label fits a chip
+   * (scripts/validate-chat-starters.mjs). Not `starters` on the demo: those are
+   * prompts a person copies into their own agent.
+   */
+  chatStarters: string[];
 }
 
 /** A part of the demo an assistant may be asked about, which a page draws and reports as on screen (lib/demos/engine/context.tsx). */

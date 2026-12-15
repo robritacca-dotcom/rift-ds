@@ -1,9 +1,12 @@
 "use client";
 
 /**
- * The Rift demo's Connect panel, opened from the page head: how to hand this page to
+ * The Rift demo's Connect panel, opened from the bar's MCP button: how to hand this page to
  * an agent such as Claude over MCP. On its own, the page offers to open a store for
- * it, carrying over the changes already made here; once paired, it shows the state,
+ * it, carrying over the changes already made here; once paired, it shows the state
+ * (Connected, then, once an agent shows itself, the words the MCP button wears,
+ * on a StatusDot in the state's colour: working in info, waiting in warning, a
+ * failure in error, connected and done in positive; the logo stays on the button, so the panel never repeats it),
  * the prompt to paste into the agent, the code and the MCP address, each copyable,
  * and the way to stop. Composed from the library alone (Stack, StatusDot, Text,
  * DescriptionList's copyable rows, Link, Button); every control does something.
@@ -21,6 +24,8 @@ import type { DemoConnection } from "@/lib/demos/client";
 
 export interface ConnectPanelProps {
   connection: DemoConnection;
+  /** The agent on the other end, once it has shown itself: the state and words the MCP button shows. */
+  agent?: { state: "idle" | "working" | "waiting" | "done" | "error"; label: string } | null;
   /** Opens a store seeded with the page's changes. */
   onOpen: () => void;
   /** Stops following the store. */
@@ -29,10 +34,13 @@ export interface ConnectPanelProps {
   howItWorks: string;
 }
 
+/** The dot's colour for each state the panel shows. */
+const DOT = { idle: "positive", working: "info", waiting: "warning", done: "positive", error: "error" } as const;
+
 /** The prompt that hands a store to an agent. */
 export const connectPrompt = (code: string) => `Open Rift demo store ${code}`;
 
-export function ConnectPanel({ connection, onOpen, onLeave, howItWorks }: ConnectPanelProps) {
+export function ConnectPanel({ connection, agent, onOpen, onLeave, howItWorks }: ConnectPanelProps) {
   /* The address this site answers MCP on: the page's own origin, so a local server names itself. */
   const [endpoint, setEndpoint] = useState("/api/mcp");
   useEffect(() => {
@@ -44,8 +52,14 @@ export function ConnectPanel({ connection, onOpen, onLeave, howItWorks }: Connec
     const prompt = connectPrompt(connection.code);
     return (
       <Stack gap="400">
-        <StatusDot variant="positive" label="Connected" pulse />
-        <Text tier="paragraph-sm">Paste the prompt into your agent, then ask it to look at or change your orders. Its changes show here as it makes them.</Text>
+        <StatusDot variant={DOT[agent?.state ?? "idle"]} label={agent?.label ?? "Connected"} pulse={agent?.state !== "done" && agent?.state !== "error"} />
+        <Text tier="paragraph-sm">
+          {agent?.state === "waiting"
+            ? "It has a change ready for you. Answer it in your agent: once you agree, it makes the change and the orders here move with it."
+            : agent?.state === "error"
+              ? "Its last request could not be done. Your agent has the reason, and can try again."
+              : "Paste the prompt into your agent, then ask it to look at or change your orders. Its changes show here as it makes them."}
+        </Text>
         <DescriptionList /* density: compact by design, inside the Connect popover */
           size="compact"
           termWidth="narrow"

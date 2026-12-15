@@ -43,6 +43,7 @@ import { ORDER_ACTIONS, planOrderSequence, readoutFor, skippedText, theseOrders,
 import { confirmSequence } from "rift-ds/chat/actions";
 import styles from "./MerchantSales.module.css";
 import { AppContextProvider, useAppContextReader } from "@/lib/demos/engine/context";
+import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
 
 /** Where a change lives when it is off the reader's screen: the page the route named, from the app's manifest. */
 type OpenTarget = { title: string; path: string };
@@ -52,7 +53,18 @@ type OpenTarget = { title: string; path: string };
  * something on it. The Rift demo gives it (its pages each draw different parts);
  * the template, one page with everything on it, has no need.
  */
-export type OpenPage = (path: string, run?: (table: TableBridge) => void) => void;
+/** Takes the reader to a page, then runs this on the named table once drawn: the orders table unless `table` names another. */
+export type OpenPage = (path: string, run?: (table: TableBridge) => void, table?: string) => void;
+
+/**
+ * The app's other tables besides the orders table (the Rift demo's Customers and
+ * Products, lib/demos/tables.ts), by id: `get` a drawn one, and `drawn` lists them
+ * for the request's context. A table change naming one lands on it, as on Orders.
+ */
+export type OtherTables = { get: (id: string) => TableBridge | null; drawn: () => [string, TableBridge][] };
+
+/* The setup of a table as a request carries it: what the reader can see changed, never widths. */
+const setupOf = (view: TableView) => ({ search: view.search, filters: view.filters, sorts: view.sorts, grouping: view.grouping, columnOrder: view.columnOrder, hiddenColumns: view.hiddenColumns });
 
 /* A table change as the route sent it, less where it lives. */
 function viewChange(data: unknown): LedgerViewChange {
@@ -447,7 +459,11 @@ const RENDERERS = {
   "action-readout": (data: unknown) => <ReadoutBlock readout={data as ActionReadout} />,
 };
 
-function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, openPage = null, children }: { bridge: BridgeRef; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; openPage?: OpenPage | null; children: React.ReactNode }) {
+function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openPage = null, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; openPage?: OpenPage | null; children: React.ReactNode }) {
+  /* A table by its id: the orders table, or one of the app's others. */
+  const tableFor = React.useCallback((id: string) => (id === "orders" ? bridge.current : (tables?.get(id) ?? null)), [bridge, tables]);
+  /* Which table each change in the thread was made on, for its Undo. */
+  const tableOfChange = React.useRef(new Map<string, string>());
   const { getFocus } = useChatFocus();
   /* What is on the reader's screen when a message goes: the parts that report themselves (engine/context.tsx). */
   const readOnScreen = useAppContextReader();
@@ -463,16 +479,18 @@ function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, openPage = nu
 
   const undo = React.useCallback(
     (id: string, before: TableView, open?: OpenTarget) => {
+      const tableId = tableOfChange.current.get(id) ?? "orders";
+      const table = tableFor(tableId);
       /* Off its page, the undo takes the reader back to the table it changes, as the change did. */
-      if (!bridge.current) {
-        if (open && openPage) openPage(open.path, (table) => applyToTable(table, before));
+      if (!table) {
+        if (open && openPage) openPage(open.path, (drawn) => applyToTable(drawn, before), tableId);
         else return;
-      } else applyToTable(bridge.current, before);
+      } else applyToTable(table, before);
       setUndone((current) => new Set(current).add(id));
       if (lastToast.current) dismiss(lastToast.current);
       lastToast.current = null;
     },
-    [bridge, dismiss, openPage],
+    [tableFor, dismiss, openPage],
   );
 
   const transport = React.useMemo<ChatTransport>(() => {
@@ -481,7 +499,7 @@ function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, openPage = nu
         /* The table's setup when the page has one; the rest (the focus, the edits, the changes, who the
            assistant is and the page) always, so a page without a table (the Rift demo's Home) still has it. */
         const view = bridge.current?.view;
-        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, page: pageTitle?.(), onScreen: readOnScreen?.() });
+        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, page: pageTitle?.(), onScreen: readOnScreen?.() });
       },
     });
     return async function* merchantTransport(messages, signal) {
@@ -498,17 +516,24 @@ function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, openPage = nu
       let words = "";
       try {
         for await (const event of inner(messages, signal)) {
-          const table = bridge.current;
+          /* A table change names its table; one that names none is for the orders table. */
+          const tableId = (event.type === "card" && event.card.kind === "table-view" ? (event.card.data as { table?: string } | null)?.table : undefined) ?? "orders";
+          const table = tableFor(tableId);
           if (event.type === "delta") words += event.text;
           const open = event.type === "card" ? (event.card.data as { open?: OpenTarget } | null)?.open : undefined;
           if (event.type === "card" && event.card.kind === "table-view" && !table && open && openPage) {
             /* The table is on another page: the reader asked to see it, so they are taken there, and the change lands once it is drawn. */
             const asked = viewChange(event.card.data);
             const id = `table-change-${Date.now()}-${Math.random()}`;
-            openPage(open.path, (drawn) => {
-              befores.current.set(id, drawn.view);
-              applyToTable(drawn, nextView(drawn.view, asked));
-            });
+            tableOfChange.current.set(id, tableId);
+            openPage(
+              open.path,
+              (drawn) => {
+                befores.current.set(id, drawn.view);
+                applyToTable(drawn, nextView(drawn.view, asked));
+              },
+              tableId,
+            );
             yield { type: "card", card: { kind: "table-view", data: { id, before: null, open } } };
           } else if (event.type === "card" && event.card.kind === "open-page" && openPage) {
             openPage((event.card.data as OpenTarget).path);
@@ -516,6 +541,7 @@ function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, openPage = nu
           } else if (event.type === "card" && event.card.kind === "table-view" && table) {
             const before = table.view;
             const id = `table-change-${Date.now()}-${Math.random()}`;
+            tableOfChange.current.set(id, tableId);
             /* Several in one reply share one toast, whose Undo goes back to the start of the reply. */
             change = change ? { id, before: change.before } : { id, before };
             const asked = viewChange(event.card.data);
@@ -545,7 +571,7 @@ function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, openPage = nu
         }
       }
     };
-  }, [bridge, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, pageTitle, readOnScreen, openPage]);
+  }, [bridge, tables, tableFor, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, pageTitle, readOnScreen, openPage]);
 
   const changes = React.useMemo(
     () => ({
@@ -586,15 +612,17 @@ function ChatWithToasts({ bridge, storeCode, assistant, pageTitle, openPage = nu
  * the orders' changes from that store. The template has none. `openPage`, also
  * the demo's, takes the reader to another of its pages: a "show" asked for off
  * the table's page goes there, and an off-screen change's card links to it.
+ * `tables`, also the demo's, are its tables besides Orders: a change the route
+ * names one of them for lands there, and each request carries their setups.
  * Inside, the parts on screen report themselves (engine/context.tsx), and each
  * request carries their ids, so the route knows what is in front of the reader.
  */
-export function MerchantChatProvider({ bridge, storeCode, assistant, pageTitle, openPage, children }: { bridge: BridgeRef; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; openPage?: OpenPage; children: React.ReactNode }) {
+export function MerchantChatProvider({ bridge, tables, storeCode, assistant, pageTitle, openPage, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; openPage?: OpenPage; children: React.ReactNode }) {
   return (
     <AppContextProvider>
       <ChatFocusProvider bridge={bridge}>
         <ToastProvider position="bottom-right">
-          <ChatWithToasts bridge={bridge} storeCode={storeCode} assistant={assistant} pageTitle={pageTitle} openPage={openPage}>{children}</ChatWithToasts>
+          <ChatWithToasts bridge={bridge} tables={tables} storeCode={storeCode} assistant={assistant} pageTitle={pageTitle} openPage={openPage}>{children}</ChatWithToasts>
         </ToastProvider>
       </ChatFocusProvider>
     </AppContextProvider>
@@ -607,13 +635,16 @@ export function MerchantChatProvider({ bridge, storeCode, assistant, pageTitle, 
  * otherwise) and the composer's context note, which names the page (`pageTitle`,
  * "Sales" by default) while nothing is focused. The template and the Rift demo hand
  * these to the library's ChatLauncher, which sets the responsive props itself.
+ * `poolKey` names the pool being drawn from, so a host with a pool per page (the
+ * Rift demo) draws a different mix on each, and the welcome re-reveals on a move.
+ * The model picker offers MERCHANT_CHAT_MODELS, the same allowlist the route serves.
  */
-export function useMerchantChatWidgetProps(starters: Starter[], pageTitle?: string, brand?: { title: MerchantAssistantName; logo: React.ReactNode }) {
+export function useMerchantChatWidgetProps(starters: Starter[], pageTitle?: string, brand?: { title: MerchantAssistantName; logo: React.ReactNode }, poolKey = "merchant-sales") {
   const { starterSeed, open, turns } = useChatWidget();
   const { focus, setFocus, pageView } = useChatFocus();
   const { label, note, icon } = focusLabel(focus, pageView, pageTitle);
   const generated = useFocusStarters(focus, open && turns.length === 0);
-  const shownStarters = generated.starters ?? pickStarters(starters, starterSeed, "merchant-sales");
+  const shownStarters = generated.starters ?? pickStarters(starters, starterSeed, poolKey);
   return {
     title: brand?.title ?? "Larkspur AI",
     /* The site chat's welcome (SiteChat/welcome.ts): the mark over a centred
@@ -627,8 +658,10 @@ export function useMerchantChatWidgetProps(starters: Starter[], pageTitle?: stri
     startersLayout: "list" as const,
     startersNumbered: true,
     placeholder: "Ask anything",
+    models: MERCHANT_CHAT_MODELS,
+    defaultModel: MERCHANT_DEFAULT_MODEL,
     starters: shownStarters,
-    startersKey: generated.key ? `merchant-sales-${generated.key}` : `merchant-sales-${starterSeed}`,
+    startersKey: generated.key ? `${poolKey}-${generated.key}` : `${poolKey}-${starterSeed}`,
     startersPending: generated.pending,
     context: {
       label,

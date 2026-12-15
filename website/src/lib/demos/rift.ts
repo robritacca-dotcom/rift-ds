@@ -202,8 +202,16 @@ function resolveTargets(record: DemoStoreRecord, edits: OrderEdits, targets: Tar
   return withLedgerEdits(edits, () => matchingRows(filters, targets.search ?? "").map((row) => row.id));
 }
 
+/** Records an agent's call on the store, keeping the last name it gave when this call gave none. */
+export async function noteAgentCall(code: string, client: string | undefined, failed: boolean) {
+  await updateStore(code, (record) => {
+    record.agent = { at: Date.now(), ...((client ?? record.agent?.client) ? { client: client ?? record.agent?.client } : {}), ...(failed ? { failed: true } : {}) };
+    return { record, result: null };
+  });
+}
+
 /** Plans an agent's change and holds it for apply. Changes nothing. */
-export async function previewAction(code: string, action: OrderActionId, targets: Targets) {
+export async function previewAction(code: string, action: OrderActionId, targets: Targets, client?: string) {
   if (!ORDER_ACTION_IDS.includes(action)) throw new DemoStoreError(`No action ${action}. The actions are ${ORDER_ACTION_IDS.join(", ")}.`);
   const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
     const { edits } = storeEdits(record);
@@ -214,7 +222,7 @@ export async function previewAction(code: string, action: OrderActionId, targets
       return { record, result: { plan_id: null, applies_to: 0, left_alone: skipped || "none", next: ids.length ? `None of these orders can be ${ORDER_ACTIONS[action].done}.` : "No orders matched." } };
     }
     const planId = randomUUID();
-    record.plans[planId] = { action, ids: plan.ids, skipped: plan.skipped, at: Date.now() };
+    record.plans[planId] = { action, ids: plan.ids, skipped: plan.skipped, at: Date.now(), ...(client ? { client } : {}) };
     return {
       record,
       result: {
@@ -240,7 +248,7 @@ export type SequenceTargets = Targets & { action: OrderActionId };
 export const MAX_SEQUENCE_STEPS = 4;
 
 /** Plans an agent's sequence over the store's orders, each step over the orders as the ones before leave them, and holds it for apply. Changes nothing. */
-export async function previewSequence(code: string, steps: SequenceTargets[]) {
+export async function previewSequence(code: string, steps: SequenceTargets[], client?: string) {
   if (steps.length < 2 || steps.length > MAX_SEQUENCE_STEPS) throw new DemoStoreError(`A sequence has 2 to ${MAX_SEQUENCE_STEPS} steps. For one change, give action instead of steps.`);
   for (const step of steps) if (!ORDER_ACTION_IDS.includes(step.action)) throw new DemoStoreError(`No action ${step.action}. The actions are ${ORDER_ACTION_IDS.join(", ")}.`);
   const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
@@ -250,7 +258,7 @@ export async function previewSequence(code: string, steps: SequenceTargets[]) {
     if (!plans.some((plan) => plan.ids.length)) return { record, result: { plan_id: null, steps: described, next: "None of the steps would change any order." } };
     const planId = randomUUID();
     const all = [...new Set(plans.flatMap((plan) => plan.ids))];
-    record.plans[planId] = { action: plans[0].action, ids: all, skipped: {}, at: Date.now(), steps: plans.map(({ action, ids }) => ({ action, ids })) };
+    record.plans[planId] = { action: plans[0].action, ids: all, skipped: {}, at: Date.now(), ...(client ? { client } : {}), steps: plans.map(({ action, ids }) => ({ action, ids })) };
     return {
       record,
       result: {
@@ -350,8 +358,8 @@ export async function undoLatest(code: string, client: string | undefined) {
 }
 
 /** Asks the page to show a view of its table; the page applies it once. */
-export async function requestView(code: string, view: LedgerViewChange, client: string | undefined) {
-  const show: ShowRequest = { id: randomUUID(), view, ...(client ? { client } : {}), at: Date.now() };
+export async function requestView(code: string, view: LedgerViewChange, client: string | undefined, table = "orders") {
+  const show: ShowRequest = { id: randomUUID(), table, view, ...(client ? { client } : {}), at: Date.now() };
   await updateStore(code, (record) => ({ record: { ...record, show }, result: null }));
   return { requested: true, next: "The page applies it within a few seconds, if it is open." };
 }

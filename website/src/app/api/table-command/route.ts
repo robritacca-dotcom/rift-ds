@@ -1,5 +1,7 @@
 /**
- * The table command's model route, for the merchant sales template and the labs bench: one sentence and the table's current
+ * The table command's model route, for the merchant sales template, the Rift
+ * demo's Orders, Customers and Products tables (`table` names which; the
+ * ledger when absent, lib/model-tables.ts) and the labs bench: one sentence and the table's current
  * setup in, a new setup and a one-line account out. Claude never sees the
  * rows wholesale. It reads the schema, asks the ledger questions through two
  * tools that run here over the same seeded rows the browser shows, and answers
@@ -11,8 +13,9 @@
 
 import Anthropic from '@anthropic-ai/sdk';
 import { guardrails } from '../chat/guardrails';
-import { LEDGER_TODAY, ROW_COUNT } from '@/data/order-ledger';
-import { LEDGER_COLUMNS_TEXT, LEDGER_TOOLS, VIEW_SCHEMA, columnValues, describeQuery, matchingRows, queryData, viewProblems, type ColumnValuesInput, type QueryInput } from '@/lib/order-ledger-tools';
+import { LEDGER_TODAY } from '@/data/order-ledger';
+import { describeQuery, type ColumnValuesInput, type QueryInput } from '@/lib/order-ledger-tools';
+import { MODEL_TABLE_IDS, modelTable, type ModelTableId } from '@/lib/model-tables';
 import { nextView, type LedgerViewChange } from '@/lib/order-ledger-view';
 import type { DataTableView as TableView } from 'rift-ds/components/DataTable/DataTable';
 
@@ -29,27 +32,27 @@ const MAX_BODY_CHARS = 16 * 1024;
 /* Up to six calls in a row share the function's minute, so one slow call must not take it all. */
 const client = new Anthropic({ timeout: 25_000, maxRetries: 1 });
 
-const ANSWER_SCHEMA = {
+const answerSchema = (view: object) => ({
   type: 'object',
   additionalProperties: false,
   required: ['message', 'view'],
   properties: {
     message: { type: 'string' },
-    view: VIEW_SCHEMA,
+    view,
   },
-};
+});
 
 type Answer = { message: string; view: LedgerViewChange };
 
-const SYSTEM = `You drive a data table for someone exploring an order ledger. They type one instruction; you set the table up to show what they asked for.
+const system = (table: ReturnType<typeof modelTable>) => `You drive a data table for someone exploring ${table.about}. They type one instruction; you set the table up to show what they asked for.
 
-The ledger has ${ROW_COUNT.toLocaleString('en-US')} orders. Today is ${LEDGER_TODAY}. Resolve relative dates against today into YYYY-MM-DD values.
+Today is ${LEDGER_TODAY}. Resolve relative dates against today into YYYY-MM-DD values.
 
-${LEDGER_COLUMNS_TEXT}
+${table.tools.COLUMNS_TEXT}
 
-Your answer sets the table's new state. For each field of view, null leaves it as it is and a value replaces it whole, so to add a filter send the existing filters plus the new one, and to clear filters send an empty list. visibleColumns is the complete ordered list of columns to show; keep orderId first unless told otherwise, and bring in the columns the instruction is about. Each table groups by one column at a time. Filters always combine with AND. Group rows show each column's built-in aggregate, and groups cannot be ordered by an aggregate.
+Your answer sets the table's new state. For each field of view, null leaves it as it is and a value replaces it whole, so to add a filter send the existing filters plus the new one, and to clear filters send an empty list. visibleColumns is the complete ordered list of columns to show; keep ${table.rowKey} first unless told otherwise, and bring in the columns the instruction is about. Each table groups by one column at a time. Filters always combine with AND. Group rows show each column's built-in aggregate, and groups cannot be ordered by an aggregate.
 
-Before answering, use query_data whenever the instruction depends on the data: a threshold ("unusually large", "above average"), a ranking of groups ("worst carrier", "top 10 customers"), or an exact name the person only half typed (column_values). Turn what you learn into filters, for example a top-10 becomes customer isAnyOf those ten names. Only cite numbers a tool gave you. The ledger never changes, so run a query once and never repeat one; as soon as you have what you need, answer.
+Before answering, use query_data whenever the instruction depends on the data: a threshold ("unusually large", "above average"), a ranking of groups ("worst carrier", "top 10 customers"), or an exact name the person only half typed (column_values). Turn what you learn into filters, for example a top-10 becomes customer isAnyOf those ten names. Only cite numbers a tool gave you. The data never changes, so run a query once and never repeat one; as soon as you have what you need, answer.
 
 message is one or two plain sentences saying what the table now shows and, if you looked anything up, what you found, with the figures. If part of the request can't be done with these controls (editing data, charts, totals footers), do what you can and say which part you left out. If the instruction has nothing to do with the table, leave every view field null and say so.`;
 
@@ -61,13 +64,17 @@ export async function POST(request: Request) {
   if (raw.length > MAX_BODY_CHARS) return Response.json({ error: 'That request is too large.' }, { status: 413 });
   let text: unknown;
   let view: TableView;
+  let tableId: unknown;
   try {
-    ({ text, view } = JSON.parse(raw) as { text: unknown; view: TableView });
+    ({ text, view, table: tableId } = JSON.parse(raw) as { text: unknown; view: TableView; table?: unknown });
   } catch {
     return Response.json({ error: 'That request could not be read.' }, { status: 400 });
   }
   if (typeof text !== 'string' || !text.trim() || !view || typeof view !== 'object')
     return Response.json({ error: 'That request could not be read.' }, { status: 400 });
+  if (tableId !== undefined && !MODEL_TABLE_IDS.includes(tableId as ModelTableId))
+    return Response.json({ error: 'That request could not be read.' }, { status: 400 });
+  const table = modelTable((tableId as ModelTableId | undefined) ?? 'orders');
   if (text.length > MAX_TEXT_CHARS)
     return Response.json({ error: `Keep it under ${MAX_TEXT_CHARS} characters.` }, { status: 413 });
   const verdict = (await guardrails.check?.(request)) ?? { allowed: true as const, tier: 'open' as const };
@@ -88,9 +95,9 @@ export async function POST(request: Request) {
           max_tokens: 16000,
           betas: ['server-side-fallback-2026-07-01'],
           fallbacks: 'default',
-          output_config: { effort: 'low', format: { type: 'json_schema', schema: ANSWER_SCHEMA } },
-          system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
-          tools: LEDGER_TOOLS,
+          output_config: { effort: 'low', format: { type: 'json_schema', schema: answerSchema(table.tools.VIEW_SCHEMA) } },
+          system: [{ type: 'text', text: system(table), cache_control: { type: 'ephemeral' } }],
+          tools: table.tools.TOOLS,
           tool_choice: { type: turn >= MAX_LOOKUP_TURNS ? 'none' : 'auto' },
           messages,
         } as unknown as Anthropic.Beta.Messages.MessageCreateParamsNonStreaming,
@@ -110,7 +117,7 @@ export async function POST(request: Request) {
         const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
         for (const block of response.content) {
           if (block.type !== 'tool_use') continue;
-          const output = block.name === 'query_data' ? queryData(block.input as QueryInput) : columnValues(block.input as ColumnValuesInput);
+          const output = block.name === 'query_data' ? table.tools.queryData(block.input as QueryInput) : table.tools.columnValues(block.input as ColumnValuesInput);
           steps.push(block.name === 'query_data' ? describeQuery(block.input as QueryInput) : `values of ${(block.input as { column: string }).column}`);
           results.push({ type: 'tool_result', tool_use_id: block.id, content: JSON.stringify(output), is_error: 'error' in output });
         }
@@ -126,7 +133,7 @@ export async function POST(request: Request) {
       } catch {
         return Response.json({ error: 'The model gave no answer. The table has not changed.' }, { status: 502 });
       }
-      const problems = viewProblems(answer.view);
+      const problems = table.tools.viewProblems(answer.view);
       if (problems.length) {
         steps.push('corrected its own filters');
         messages.push({ role: 'user', content: `That setup can't be applied: ${problems.join(' ')} Answer again.` });
@@ -136,8 +143,8 @@ export async function POST(request: Request) {
       let applied: ReturnType<typeof nextView>;
       let matching: number;
       try {
-        applied = nextView(view, answer.view);
-        matching = matchingRows(applied.filters ?? []).length;
+        applied = nextView(view, answer.view, table.tools.KEYS);
+        matching = table.tools.matchingRows(applied.filters ?? []).length;
       } catch {
         return Response.json({ error: 'That request could not be read.' }, { status: 400 });
       }

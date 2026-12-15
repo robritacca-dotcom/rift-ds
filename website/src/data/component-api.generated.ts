@@ -649,6 +649,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'inline'"
           },
           {
+            "name": "logo",
+            "type": "ReactNode",
+            "required": false,
+            "description": "Another agent's mark (its host's logo, an `<img>` or an `<svg>`) drawn in\nthe matrix's seat, for an agent the reader did not open here, such as one\nconnected over MCP. Everything else stays: the label, its shimmer and\ncolours, the size and the variant. The state moves to a ring round the\nlogo: `thinking` and `working` turn an arc, `waiting` and `error` fade the\nlogo and breathe it inside the warning or error ring, `done` closes the\npositive ring, and `idle` shows the logo alone. `pattern` does not apply.\nHidden from assistive technology: the label carries the state."
+          },
+          {
             "name": "action",
             "type": "ReactNode",
             "required": false,
@@ -689,6 +695,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "typeRefs": [
               "AgentStatusState"
             ]
+          },
+          {
+            "name": "logo",
+            "type": "ReactNode",
+            "required": false,
+            "description": "Another agent's mark (its host's logo, an `<img>` or an `<svg>`) in place of the dots, at the full icon size, with AgentStatus's `logo` ring round it carrying the state: `thinking` and `working` run the elastic arc, `waiting` and `error` close the warning or error ring and breathe logo and ring together, `done` closes the positive ring, `idle` shows the logo alone. `pattern` does not apply."
           },
           {
             "name": "pattern",
@@ -2137,6 +2149,15 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "The page's primary action, last in the row: a primary Button with a\nleading icon, the AI button's size, folded to its icon when the bar is\nnarrow.",
             "typeRefs": [
               "AppToolbarPrimaryAction"
+            ]
+          },
+          {
+            "name": "secondaryAction",
+            "type": "AppToolbarSecondaryAction",
+            "required": false,
+            "description": "A secondary action before the AI button: a secondary Button with a\nleading icon, the AI button's size, folded to its icon when the bar is\nnarrow, opening its `panel` when it has one.",
+            "typeRefs": [
+              "AppToolbarSecondaryAction"
             ]
           },
           {
@@ -6560,7 +6581,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "context",
             "type": "ReactNode",
             "required": false,
-            "description": "Contextual note rendered as a full-width, non-interactive chip — the\n\"what the model is looking at\" line a chat host pins over the message\n(\"Looking at “Page name”\"). `contextPlacement` decides where it sits.\nOne line: a note too long for the shell truncates with an ellipsis.\nComposer owns the chip's chrome; the caller passes the text."
+            "description": "Contextual note rendered as a full-width, non-interactive chip — the\n\"what the model is looking at\" line a chat host pins over the message\n(\"Looking at “Page name”\"). `contextPlacement` decides where it sits.\nOne line: a note too long for the shell truncates with an ellipsis.\nComposer owns the chip's chrome; the caller passes the text. A string\nthat changes swaps in place, the old words rising out as the new rise\nin, and one shimmer passes across them; markup renders as it is."
           },
           {
             "name": "contextPlacement",

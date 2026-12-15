@@ -69,7 +69,7 @@ export default function AiLayerPage() {
 
       <Part id="describe" title="Describe" links={[{ href: "/components/table-toolbar", label: "Table toolbar" }, { href: "/components/data-table", label: "Data table" }]}>
         <p>
-          Describe, above the orders table, turns a sentence such as &quot;overdue orders over $50,000, largest first&quot; into the table&apos;s own filters, sort and grouping, which you can then change by hand.
+          Describe, above every table, turns a sentence such as &quot;overdue orders over $50,000, largest first&quot; into the table&apos;s own filters, sort and grouping, which you can then change by hand. Each table is defined once, and that one definition is what Describe, Rift AI and a connected agent all change, so asking Rift AI or an agent to sort the customers from any page takes you there and sorts them.
         </p>
       </Part>
 

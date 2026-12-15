@@ -1,0 +1,81 @@
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1000);
+  max-width: 1080px; /* ds-allow(mockup): a lab's reading measure */
+  margin: 0 auto;
+  padding: var(--padding-1000) var(--padding-500);
+  color: var(--color-text-primary);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-300);
+}
+
+.head h1,
+.section h2 {
+  margin: 0;
+}
+
+.head p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-300);
+  padding: var(--padding-300) var(--padding-500);
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-600);
+  background: var(--color-bg-container-primary);
+}
+
+.barSpacer {
+  flex: 1;
+}
+
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); /* ds-allow(mockup): a lab's tile width */
+  gap: var(--gap-500);
+}
+
+.pair {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-300);
+  padding: var(--padding-500);
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-600);
+}
+
+.monogram rect {
+  fill: var(--color-bg-container-inverse);
+}
+
+.monogram text {
+  fill: var(--color-text-on-inverse);
+  font-size: 11px; /* ds-allow(typography): a monogram drawn in its own 24-unit box */
+  font-weight: 600; /* ds-allow(typography): a monogram drawn in its own 24-unit box */
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+  gap: var(--gap-300);
+}

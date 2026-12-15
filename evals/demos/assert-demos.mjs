@@ -22,6 +22,8 @@ export default function assertDemos(output, context) {
     const opens = carrier?.opens ?? null;
     if (carrier && opens !== expect.opens) problems.push(`the ${carrier.kind} card points at ${opens ?? 'no page'}, not ${expect.opens ?? 'no page'}`);
   }
+  /* table: the table-view card must change this table (the orders table unless named). */
+  if (expect.table && !cards.some((card) => card.kind === 'table-view' && card.table === expect.table)) problems.push(`no change to the ${expect.table} table`);
   const result = problems.length ? { pass: false, score: 0, reason: problems.join('; ') } : merchant;
   const about = expect.about;
   if (!about) return result;

@@ -53,6 +53,7 @@ import { ROW_COUNT } from "@/data/order-ledger";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS } from "@/lib/order-actions";
 import { MCP_OUTPUT, structured } from "@/lib/mcp-output";
 import { acceptedContent, inputRequired, inputResponse } from "@modelcontextprotocol/server";
+import { CHANGEABLE_TABLES } from "@/lib/demos/table-capabilities";
 import { confirmsNatively, demoConfirmQuestion, demoDeclined, demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
 
 /** The bare host, for prose that names the site rather than links it. */
@@ -365,10 +366,11 @@ const handler = createMcpHandler(
         outputSchema: MCP_OUTPUT.demo_show,
         title: "Change the page's table view",
         description:
-          "Sets the filters, search, sort or grouping of the orders table on the person's open page, so they see what you are talking about. " +
-          "Changes no data. The page applies it within a few seconds.",
+          "Sets the filters, search, sort or grouping of a table on the person's open page, so they see what you are talking about: the orders table, or another table demo_overview lists under tables, by its own columns. " +
+          "Off that table's page, the person is taken to it. Changes no data. The page applies it within a few seconds.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
+          table: z.enum(CHANGEABLE_TABLES).optional().describe("The table to change, as demo_overview lists them; omit for the orders table"),
           filters: filterSchema.optional().describe("The table's complete new filters; omit to keep them, an empty list to clear"),
           search: z.string().max(200).optional().describe("The table's new search; omit to keep it, empty to clear"),
           sorts: z.array(z.object({ key: z.string().max(40).describe("A column key"), direction: z.enum(["asc", "desc"]).describe("Sort direction") })).max(5).optional().describe("The new sort, first key first"),
@@ -411,6 +413,7 @@ const handler = createMcpHandler(
           filters: filterSchema.optional().describe("Every order meeting these conditions"),
           search: z.string().max(200).optional().describe("Every order matching this text, with the filters"),
           selected: z.boolean().optional().describe("True for the orders the person has ticked on the page"),
+          agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page while your preview waits for them"),
         }),
         annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
       },

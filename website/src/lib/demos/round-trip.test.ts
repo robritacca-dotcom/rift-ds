@@ -83,6 +83,8 @@ describe("demo round trip", () => {
         expect(ORDER_ACTIONS[action].skip(values)).not.toBeNull();
       }
       expect(after.log.at(-1)).toMatchObject({ action, count: 3, source: "mcp", client: "Test agent" });
+      expect((await readStore(store)).agent).toMatchObject({ client: "Test agent" });
+      expect((await readStore(store)).agent?.failed).toBeUndefined();
 
       const again = read(await demoApply({ store, plan_id: preview.body.plan_id }));
       expect(again.error).toBe(true);

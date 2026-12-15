@@ -87,7 +87,15 @@
       "js": 632000,
       "css": 192000
     },
+    "/demo/sales/customers": {
+      "js": 632000,
+      "css": 192000
+    },
     "/demo/sales/orders": {
+      "js": 632000,
+      "css": 192000
+    },
+    "/demo/sales/products": {
       "js": 632000,
       "css": 192000
     },

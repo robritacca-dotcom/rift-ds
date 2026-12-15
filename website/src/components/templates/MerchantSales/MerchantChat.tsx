@@ -34,7 +34,7 @@ import { Button } from "rift-ds/components/Button/Button";
 import { Icon } from "rift-ds/components/Icon/Icon";
 import { ToastProvider, useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS, MOTION_TABLE_COMMAND_SKELETON_MS } from "rift-ds/tokens/motion";
-import { describeViewChange, nextView, type LedgerViewChange } from "@/lib/order-ledger-view";
+import { nextView, viewChangeFacts, type LedgerViewChange } from "@/lib/order-ledger-view";
 import type { DataTableHandle, DataTableView as TableView } from "rift-ds/components/DataTable/DataTable";
 import { ChatFocusProvider, SentFocusChip, flashRows, focusForRequest, focusLabel, useFocusStarters, namedOrders, useChatFocus } from "./chatFocus";
 import { useOrderEdits } from "./orderEdits";
@@ -152,25 +152,37 @@ export function useToastsClearOfPanel() {
   }, [clear]);
 }
 
-/** A table change in the thread: what it did, in a line, and the way back. */
-function TableReceipt({ id, before: sent, open, summary }: { id: string; before: TableView | null; open?: OpenTarget; summary?: string }) {
+/**
+ * A table change in the thread: each setting it moved, before → after, and only
+ * the actions that help from where the reader is. On this page, Show table only
+ * while the chat covers the table; on another page the reader was taken there,
+ * so the card says which page from and to, and offers the way back. Undo while
+ * it stands.
+ */
+function TableReceipt({ id, before: sent, open, from, change, summary }: { id: string; before: TableView | null; open?: OpenTarget; from?: OpenTarget; change?: LedgerViewChange; summary?: string }) {
   const changes = React.useContext(ChangesContext);
   const { view, setView, setOpen } = useChatWidget();
   const docked = useDocked();
-  const undone = changes?.undone.has(id);
+  const undone = Boolean(changes?.undone.has(id));
   const covered = view === "full" || !docked;
   /* A change made on another page knows its before only once that page has drawn the table. */
   const before = sent ?? changes?.beforeOf(id) ?? null;
   const name = open ? `${open.title} table` : "Table";
+  const facts = [
+    ...(open && from ? [{ label: "Page", value: `${from.title} → ${open.title}` }] : []),
+    ...(change ? viewChangeFacts(before, change, { undone }) : []),
+  ];
 
   return (
     <ChatReceipt
       text={undone ? `${name} change undone` : `${name} updated`}
-      detail={undone ? `Reversed: ${summary ?? "the view this reply set"}` : (summary ?? "The table's view changed")}
+      /* A thread written before the change carried its settings has only its summary to say. */
+      detail={change ? undefined : summary}
       icon="table_view"
+      facts={facts}
     >
-      {open && changes?.openPage && (
-        <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path)} />
+      {open && from && changes?.openPage && (
+        <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="arrow_back" label={`Back to ${from.title}`} onClick={() => changes.openPage?.(from.path)} />
       )}
       {!open && covered && (
         <Button
@@ -204,7 +216,6 @@ function PageReceipt({ title, path, from }: OpenTarget & { from?: OpenTarget }) 
   return (
     <ChatReceipt
       text={`Opened ${title}`}
-      detail={`Took you to the ${title} page. This conversation stays open.`}
       icon="open_in_new"
       facts={back ? [{ label: "Page", value: `${back.title} → ${title}` }] : undefined}
     >
@@ -272,11 +283,11 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
   /* Confirmed off the reader's screen, the change never moves them: the card offers the way to the orders instead. */
   const openLink =
     open && confirmed && !record && changes?.openPage ? (
-      <ChatReceipt text={`Changed on ${open.title}`} detail={`The change was made on the ${open.title} page, not this one.`} icon="open_in_new">
+      <ChatReceipt text={`Changed on ${open.title}`} icon="open_in_new">
         <Button
           variant="primary"
           /* density: compact by design, an action on a chat card */ size="compact"
-          label={`Open ${open.title}`}
+          label={`Go to ${open.title}`}
           onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(ids))))}
         />
       </ChatReceipt>
@@ -423,8 +434,8 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
         }
       />
       {open && confirmed && changes?.openPage && (
-        <ChatReceipt text={`Changed on ${open.title}`} detail={`The change was made on the ${open.title} page, not this one.`} icon="open_in_new">
-          <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all))))} />
+        <ChatReceipt text={`Changed on ${open.title}`} icon="open_in_new">
+          <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" label={`Go to ${open.title}`} onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all))))} />
         </ChatReceipt>
       )}
     </>
@@ -433,8 +444,8 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
 
 const RENDERERS = {
   "table-view": (data: unknown) => {
-    const { id, before, open, summary } = data as { id: string; before: TableView | null; open?: OpenTarget; summary?: string };
-    return <TableReceipt id={id} before={before} open={open} summary={summary} />;
+    const { id, before, open, from, change, summary } = data as { id: string; before: TableView | null; open?: OpenTarget; from?: OpenTarget; change?: LedgerViewChange; summary?: string };
+    return <TableReceipt id={id} before={before} open={open} from={from} change={change} summary={summary} />;
   },
   "open-page": (data: unknown) => <PageReceipt {...(data as OpenTarget & { from?: OpenTarget })} />,
   "order-action": (data: unknown) => <OrderActionCard {...(data as OrderCardData & { open?: OpenTarget })} />,
@@ -510,6 +521,8 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
             const asked = viewChange(event.card.data);
             const id = `table-change-${Date.now()}-${Math.random()}`;
             tableOfChange.current.set(id, tableId);
+            /* The page the reader was on, read before the move, so the receipt can say where from and offer the way back. */
+            const from: OpenTarget | undefined = pageTitle && window.location.pathname !== open.path ? { title: pageTitle(), path: window.location.pathname } : undefined;
             openPage(
               open.path,
               (drawn) => {
@@ -518,7 +531,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
               },
               tableId,
             );
-            yield { type: "card", card: { kind: "table-view", data: { id, before: null, open, summary: describeViewChange(asked) } } };
+            yield { type: "card", card: { kind: "table-view", data: { id, before: null, open, from, change: asked } } };
           } else if (event.type === "card" && event.card.kind === "open-page" && openPage) {
             const to = event.card.data as OpenTarget;
             /* The page the reader was on, read before the move, so the receipt can say where from and offer the way back. */
@@ -534,7 +547,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
             const asked = viewChange(event.card.data);
             applyToTable(table, nextView(before, asked));
             landed = new Promise((resolve) => setTimeout(resolve, MOTION_TABLE_COMMAND_SKELETON_MS));
-            yield { type: "card", card: { kind: "table-view", data: { id, before, summary: describeViewChange(asked) } } };
+            yield { type: "card", card: { kind: "table-view", data: { id, before, change: asked } } };
           } else {
             yield event;
           }

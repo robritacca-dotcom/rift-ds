@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeViewChange, nextView, type LedgerViewChange } from "./order-ledger-view";
+import { describeViewChange, nextView, viewChangeFacts, type LedgerViewChange } from "./order-ledger-view";
 import { MODEL_TABLE_IDS, modelTable } from "./model-tables";
 import { DEMO_TABLE_IDS } from "./demos/tables";
 import { resetViewOf } from "./demos/table-capabilities";
@@ -52,5 +52,25 @@ describe("describeViewChange", () => {
 
   it("never comes back empty", () => {
     expect(describeViewChange(nothing)).toBe("The table's view changed");
+  });
+});
+
+describe("viewChangeFacts", () => {
+  const before = { version: 1 as const, columnOrder: ["status", "total", "customer"], hiddenColumns: [], sorts: [{ key: "total", direction: "desc" as const }] };
+  const change: LedgerViewChange = { ...nothing, filters: [{ column: "status", operator: "isAnyOf", value: ["Paid", "Refunded"] }], sorts: [{ key: "total", direction: "desc" }] };
+
+  it("says each setting the change moved, before → after, and leaves out one it left the same", () => {
+    expect(viewChangeFacts(before, change)).toEqual([{ label: "Filter", value: "None → status is Paid or Refunded" }]);
+  });
+
+  it("reads the other way once undone", () => {
+    expect(viewChangeFacts(before, change, { undone: true })).toEqual([{ label: "Filter", value: "status is Paid or Refunded → None" }]);
+  });
+
+  it("says only where it landed when the view before is not known", () => {
+    expect(viewChangeFacts(null, change)).toEqual([
+      { label: "Filter", value: "status is Paid or Refunded" },
+      { label: "Sort", value: "total, high to low" },
+    ]);
   });
 });

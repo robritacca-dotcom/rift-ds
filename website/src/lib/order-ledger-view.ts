@@ -74,3 +74,63 @@ export function describeViewChange(view: LedgerViewChange): string {
   if (view.density !== null) parts.push(view.density === "compact" ? "Compact rows" : "Roomy rows");
   return parts.length ? parts.join(" · ") : "The table's view changed";
 }
+
+/** An operator as a reader says it between a column and its value. */
+const OPERATOR_WORDS: Record<string, string> = {
+  is: "is", isNot: "is not", isAnyOf: "is", isNoneOf: "is not", contains: "contains", notContains: "doesn't contain",
+  startsWith: "starts with", endsWith: "ends with", isEmpty: "is empty", isNotEmpty: "isn't empty",
+  eq: "=", neq: "≠", lt: "<", lte: "≤", gt: ">", gte: "≥", between: "between", before: "before", after: "after",
+  hasAnyOf: "has", hasAllOf: "has all of", hasNoneOf: "has none of", isChecked: "is checked", isNotChecked: "isn't checked",
+};
+
+/** One filter as a reader says it: "status is Paid or Refunded", "total > 100". */
+function filterSaid(filter: Omit<Filter, "id">): string {
+  const words = OPERATOR_WORDS[filter.operator] ?? filter.operator;
+  const value = filter.value;
+  if (isValuelessOperator(filter.operator) || value === undefined || value === null) return `${said(filter.column)} ${words}`;
+  const shown = Array.isArray(value)
+    ? filter.operator === "between"
+      ? `${value[0] ?? "…"} and ${value[1] ?? "…"}`
+      : value.join(filter.operator === "hasAllOf" ? " and " : " or ")
+    : String(value);
+  return `${said(filter.column)} ${words} ${shown}`;
+}
+
+/** The settings a table's view and a change to it share, each as a reader says it; a field the view does not set reads as its default. */
+type Said = { search: string; filters: string; sorts: string; columns: string; pinned: string; grouping: string; density: string };
+
+function viewSaid(view: TableView): Said {
+  const order = view.columnOrder ?? [];
+  const hidden = view.hiddenColumns ?? [];
+  return {
+    search: view.search?.trim() ? `“${view.search.trim()}”` : "None",
+    filters: view.filters?.length ? view.filters.map(filterSaid).join(", ") : "None",
+    sorts: view.sorts?.length ? view.sorts.map((sort) => `${said(sort.key)}, ${sort.direction === "asc" ? "low to high" : "high to low"}`).join(", then ") : "Default",
+    columns: order.length ? `${order.length - hidden.filter((key) => order.includes(key)).length} shown` : "All shown",
+    pinned: view.columnPinning?.start?.length ? listed(view.columnPinning.start.map(said)) : "None",
+    grouping: view.grouping?.length ? listed(view.grouping.map(said)) : "None",
+    density: view.size === "compact" ? "Compact" : "Roomy",
+  };
+}
+
+const FACT_LABELS: Record<keyof Said, string> = { search: "Search", filters: "Filter", sorts: "Sort", columns: "Columns", pinned: "Pinned", grouping: "Group", density: "Rows" };
+const CHANGE_FIELDS: Record<keyof Said, keyof LedgerViewChange> = { search: "search", filters: "filters", sorts: "sorts", columns: "visibleColumns", pinned: "pinnedColumns", grouping: "grouping", density: "density" };
+
+/**
+ * What a table change did, as the chat cards' from-to facts: one line for each
+ * setting the change touched, "before → after" ("Filter: None → status is
+ * Paid"). Without the view before it (a change on a page not yet drawn), each
+ * line says only where it landed. `undone` reads the same lines the other way,
+ * back to where the table was.
+ */
+export function viewChangeFacts(before: TableView | null, change: LedgerViewChange, { undone = false } = {}): { label: string; value: string }[] {
+  const start = before ?? { version: 1 as const };
+  const from = viewSaid(start);
+  const to = viewSaid(nextView(start, change));
+  return (Object.keys(FACT_LABELS) as (keyof Said)[])
+    .filter((field) => change[CHANGE_FIELDS[field]] !== null && (!before || from[field] !== to[field]))
+    .map((field) => ({
+      label: FACT_LABELS[field],
+      value: !before ? to[field] : undone ? `${to[field]} → ${from[field]}` : `${from[field]} → ${to[field]}`,
+    }));
+}

@@ -56,18 +56,18 @@ No new pages, actions or tables until this phase is green. What the PC built on 
 
 **Every round, the same loop:**
 1. **Build** the round's change, reading this plan and `ai-layer.md` first.
-2. **Prove it:** the site's unit tests, lint and type-check, `eval:demos` and `eval:merchant` against a dev server (real calls), and the round's own check below.
+2. **Prove it** (never skipped: round 1 found Rift AI down on the live site because a change shipped without `eval:demos`): the site's unit tests, lint and type-check, `eval:demos` and `eval:merchant` against a dev server (real calls), and the round's own check below.
 3. **Push** to the branch. Each push makes a Vercel preview.
 4. **The owner tests for real,** following the round's script: in the page, in Rift AI, and from an agent over MCP (Claude Code against the local dev server's `/api/mcp`, or a hosted client against the preview once it can reach it).
 5. **Fix** what the test finds, then the next round.
 
 | Round | The change | Done when, and what the owner tests |
 |---|---|---|
-| 1 [x] | **`nextView` takes the table's own keys** (it hid columns by the ledger's keys on every table), with a test per table. On the branch. | Show and hide columns, then reset, on Orders, Customers and Products, from the toolbar, from Rift AI and from an agent: the same columns every time. |
+| 1 [x] | **`nextView` takes the table's own keys** (it hid columns by the ledger's keys on every table), with a test per table. Also: **Rift AI failed on every message** since Customers and Products reached `main` (2026-12-15), because their two strict set tools took the route to 31 nullable parameters against the API's limit of 16; they are no longer strict, and `execute` checks every field. On the branch. | Show and hide columns, then reset, on Orders, Customers and Products, from the toolbar, from Rift AI and from an agent: the same columns every time. |
 | 2 [ ] | **One table change for any table.** The table change (its type, `nextView`, the JSON schema from the columns, the check) moves out of `order-ledger-*` into one module keyed by columns, with the ledger as one caller. Orders becomes a row of `tables.ts` like Customers and Products, so `set_table` and `demo_show` have no orders branch. No visible change. | One script of asks (filter, sort, group, columns, reset) run on all three tables from Describe, Rift AI and an agent gives identical results, and a bad request is refused the same way by all three. |
 | 3 [ ] | **One context sanitiser for a table setup.** Orders and the other tables go through the same function, keyed by columns. Focus, the change log and undo stay app state. No visible change. | On each table: tick rows, filter, then ask Rift AI "what am I looking at?" and "what's ticked?"; ask an agent the same through `demo_overview`. Both answers match the screen. |
 | 4 [ ] | **The `new-demo` seams.** The chat route, its context and the MCP tools take the catalogue, the ledger and the manifest from the demo, never by name. No visible change. | The full regression: every action and a sequence on Orders, from the bar, Rift AI and an agent, each confirmed and undone from another surface; the toast, row pulses and Activity correct; the merchant template unchanged. |
-| 5 [ ] | **Bulletproof checks.** A round trip per table and per action through each surface (the page's path, Rift AI's tool, MCP) in one test file; the generated eval covering every table and action; a live `eval:demos` run with its failures fixed. | The test file and both evals green; the owner repeats round 4's script once more on the preview. |
+| 5 [ ] | **Bulletproof checks.** A round trip per table and per action through each surface (the page's path, Rift AI's tool, MCP) in one test file; a test that the strict tools each assistant gets stay under the API's limits (nullable parameters, grammar size), since only a live call finds them today; the generated eval covering every table and action; a live `eval:demos` run with its failures fixed. | The test file and both evals green; the owner repeats round 4's script once more on the preview. |
 | 6 [ ] | **The open demo items.** An agent's limits keyed on the store code (the address a looser second limit, since claude.ai users share one); two visitors at once kept apart; the kill switch and an automatic pause leaving the page working in the browser; after a confirm on Orders, Rift AI no longer says "it's on the Orders page". | Two browsers paired to two stores see only their own changes; `npm run demos -- pause` degrades the page without breaking it; the wording is fixed in `eval:demos`. Then the owner decides whether the phase goes to `main`. |
 
 ### Phase 2: publish the method as `rift-ds/app`
@@ -89,7 +89,7 @@ Once Phase 1 is green, this phase ships as one minor release.
   - **In the library:** `AgentStatusMark` already draws the state ring around a logo. It gains the fallbacks the demo draws in site CSS: a monogram from the agent's name, and a glyph before the agent has named itself.
   - **The connect control as a component:** the toolbar button wearing the agent's mark, and its panel (the status line, the prompt to paste, the code and MCP address to copy, disconnect, the how-it-works link). Every string is a prop, it has stories, a docs page and keyboard classification, and its words come from the same state as the mark, so the two never disagree.
   - **The state in `rift-ds/app`:** one hook turns the store's agent activity into `error`, `done` (a brief moment after a change lands), `waiting`, `working` or `idle`, most urgent first, with the agent's name.
-  - **Host logos:** the consumer supplies them through the `logo` slot, matched to the agent's self-reported name. Whether the package also ships a small set of host marks is an open decision (below).
+  - **Host logos:** the consumer supplies them through the `logo` slot, matched to the agent's self-reported name. The package also ships a small set of host marks (decision 8).
 - **The site's demo switches to the published imports** in the same change.
 - **Proof from outside:** scaffold a fresh app and drive it from its own chat and from Claude over its own MCP endpoint. Then size-budget rows, the API gate, docs, and the `release` skill.
 
@@ -155,7 +155,7 @@ Each page and action is a one-line ask through the recipes, on the published pac
 5. **Named workflows:** which ones the demo offers.
 6. **The business:** go, adjust or pivot on Northlight Prints. Needed before Phase 4.
 7. **Home's cards:** fixed or editable. Recommended: fixed.
-8. **Host logos in the package:** ship a small set of agent hosts' marks (Claude, ChatGPT, Cursor) with the connect control, or leave every logo to the consumer and show how in the docs. Recommended: leave them to the consumer; the package draws the monogram and glyph fallbacks. Needed before Phase 2.
+8. **Host logos in the package:** decided 2026-12-15 by the owner: **ship them.** The connect control ships a small set of agent hosts' marks (Claude, ChatGPT, Cursor), matched to the agent's self-reported name, each shown only beside that host's own name; any other agent gets the monogram, and a consumer can still pass their own through the `logo` slot.
 9. **The order document:** read-only or editable. Recommended: read-only first.
 
 ## Rules that hold throughout

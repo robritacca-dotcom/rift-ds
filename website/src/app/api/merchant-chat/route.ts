@@ -484,7 +484,7 @@ const OTHER_TABLE_TOOLS: ChatTool[] = TABLE_CAPABILITIES.flatMap((cap): ChatTool
     definition: {
       name: cap.setTool,
       description: `Changes the ${cap.id} table: its search, filters, sorts, columns, pinning, grouping and density, by its own columns. Returns how many ${cap.rowNoun} match, when you set filters or a search.`,
-      strict: true,
+      /* Not strict: each table's schema has 8 nullable fields, and the API refuses strict tools with more than 16 in all (the route's other strict tools already have 15). execute checks every field through tableViewProblems. Round 2 of the master plan folds every table into one tool. */
       input_schema: cap.schema as never,
     },
     execute: (args, tool) => {

@@ -20,8 +20,14 @@ export type LedgerViewChange = {
   density: "default" | "compact" | null;
 };
 
-/** The current view with the change laid over it. `keys` is every column the table has, the ledger's unless another table's are given. */
-export function nextView(current: TableView, view: LedgerViewChange, keys: readonly string[] = COLUMN_KEYS): TableView {
+/**
+ * The current view with the change laid over it. `keys` is every column the
+ * table has: by default the table's own, which its view always lists in full
+ * (DataTable's `columnOrder`), so a change to any table hides its own columns,
+ * never another table's. The ledger's keys stand in only for a view that names
+ * none (the server, before a table is drawn).
+ */
+export function nextView(current: TableView, view: LedgerViewChange, keys: readonly string[] = current.columnOrder?.length ? current.columnOrder : COLUMN_KEYS): TableView {
   const next: TableView = { ...current, version: 1 };
   if (view.search !== null) next.search = view.search;
   if (view.filters) next.filters = view.filters.map((filter, index) => ({ ...filter, id: `${filter.column}-${index + 1}`, value: isValuelessOperator(filter.operator) ? undefined : filter.value }));

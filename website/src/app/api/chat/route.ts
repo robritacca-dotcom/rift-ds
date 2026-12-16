@@ -9,9 +9,13 @@
  * file supplies is the site: the persona and the generated corpus as the
  * system prompt (the cache breakpoint on the corpus, with a 1-hour TTL that
  * matches how visitors arrive, so the guardrails' price table assumes 2x
- * cache writes), the model allowlist and its budget tiers, the two
- * deterministic lookup tools over the generated registries (shared with
- * /api/mcp through @/lib/site-tools), the package's ask_user tool switched
+ * cache writes), the model allowlist and its budget tiers, the
+ * deterministic lookup tools over the generated registries and pages
+ * (get_component and get_design_tokens shared with /api/mcp through
+ * @/lib/site-tools, and get_page), open_link (@/lib/site-open-link: a link
+ * opened as a click would), the package's web search scoped to Rift's own
+ * sources (@/lib/site-sources: the repository as the site was built, the
+ * npm package and the sites the site links to), the package's ask_user tool switched
  * on with the site's own rule for when to ask (ASK_VISITOR), the Upstash guardrails, and the
  * notice copy that points people at the docs, and the draft_feedback tool,
  * which draws a note on a card for the visitor to send and sends nothing
@@ -21,7 +25,8 @@
  * component prop API, the token registry, and the words of the component
  * pages. They return plain strings, no
  * cards, so a visitor sees them only as trace points; the tool loop is
- * bounded by maxModelCalls, whose last pass withholds the tools.
+ * bounded by maxModelCalls (four, so a search and a read still leave a pass
+ * to answer), whose last pass withholds the tools.
  */
 import { createChatHandler, type ChatTool } from "rift-ds/chat/server";
 

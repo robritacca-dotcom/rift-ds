@@ -1467,7 +1467,7 @@
     }
   },
   {
-    "description": "screen: pointing at a control is asking to understand it, so the chat opens what it leads to and explains it, never doubting it is there (live failure 2026-12-15: \"I can't confirm what this button does\" on Token files) (H4)",
+    "description": "screen: pointing at a control is asking to understand it, so the chat opens what it leads to and explains it, never doubting it is there (live failure 2026-12-15: \"I can't confirm what this button does\" on Token files) (H9)",
     "vars": {
       "question": "whats this button (on \"Token files\")",
       "request": {
@@ -1524,7 +1524,7 @@
     }
   },
   {
-    "description": "screen: a bare \"?\" on a highlight asks the same as a question: a link's label is explained from where it leads (H4)",
+    "description": "screen: a bare \"?\" on a highlight asks the same as a question: a link's label is explained from where it leads (H9)",
     "vars": {
       "question": "? (on \"Elevation\", a card linking its page)",
       "request": {
@@ -1579,7 +1579,7 @@
     }
   },
   {
-    "description": "screen: a highlight on a button that opens a dialog is explained by what the dialog holds, whatever the element (H4)",
+    "description": "screen: a highlight on a button that opens a dialog is explained by what the dialog holds, whatever the element (H9)",
     "vars": {
       "question": "what's this (on \"For agents\")",
       "request": {
@@ -1632,7 +1632,7 @@
     }
   },
   {
-    "description": "screen: one word highlighted in prose with a bare \"?\" is explained, not answered with a question back (H4)",
+    "description": "screen: one word highlighted in prose with a bare \"?\" is explained, not answered with a question back (H9)",
     "vars": {
       "question": "? (on \"DTCG\")",
       "request": {
@@ -1677,7 +1677,7 @@
     }
   },
   {
-    "description": "screen: a control named with nothing highlighted is found among the page's links and buttons and explained from where it leads (H4)",
+    "description": "screen: a control named with nothing highlighted is found among the page's links and buttons and explained from where it leads (H9)",
     "vars": {
       "question": "what's the token files button for (nothing highlighted)",
       "request": {
@@ -1770,7 +1770,7 @@
     }
   },
   {
-    "description": "sources: how something is built is answered from the repository's code, never from convention (H5)",
+    "description": "sources: how something is built is answered from the repository's code, never from convention (H10)",
     "vars": {
       "question": "How does Button decide its padding?",
       "request": {
@@ -1805,7 +1805,7 @@
     }
   },
   {
-    "description": "sources: a question the npm package answers is answered from the registry (H5)",
+    "description": "sources: a question the npm package answers is answered from the registry (H10)",
     "vars": {
       "question": "When was the latest version published?",
       "request": {

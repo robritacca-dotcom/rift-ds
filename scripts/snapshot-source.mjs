@@ -1,6 +1,6 @@
 /**
- * The repository as the site chat reads it: every tracked text file at the
- * commit being built, written to website/.source/repo.json for the chat
+ * The repository as the site chat reads it: every tracked text file as it
+ * stands in the tree being built (on Vercel, the commit itself), written to website/.source/repo.json for the chat
  * route's search_sources and open_link tools (website/src/lib/site-sources.ts).
  *
  * Tracked files only (`git ls-files`), so nothing the repository does not

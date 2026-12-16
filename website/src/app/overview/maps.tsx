@@ -162,7 +162,7 @@ export const chatExchangeMap: ArchMap = {
   id: "chat-exchange",
   title: "How the chat answers",
   label:
-    "A visitor's question passes the guardrails, Claude answers from the cached persona and site corpus and from the visitor's screen (the page they are on, the page of any component they name, the chat panel), and when the question needs prop or token specifics or another page, the model calls lookup tools that read the generated contracts and pages; the contract lookups are the same data the MCP endpoint serves to agents.",
+    "A visitor's question passes the guardrails, Claude answers from the cached persona and site corpus and from the visitor's screen (the page they are on, the page of any component they name, the chat panel), and when the question needs prop or token specifics or another page, the model calls lookup tools that read the generated contracts and pages; the contract lookups are the same data the MCP endpoint serves to agents. To find out what the site's pages do not say, it opens links and searches Rift's own sources: the repository as the site was built, the npm package and the sites the site links to.",
   width: 1720,
   height: 820,
   nodes: [
@@ -171,10 +171,10 @@ export const chatExchangeMap: ArchMap = {
     { id: "z-chat", x: 440, y: 70, w: 500, h: 680, kind: "zone", title: "/api/chat · one exchange", sub: "streams the whole way" },
     { id: "chat-guardrails", x: 480, y: 160, w: 420, h: 76, title: "Guardrails", sub: "per-visitor rate + daily budget · pick the model tier", icon: "verified_user", chip: "warning" },
     { id: "chat-context", x: 480, y: 300, w: 420, h: 90, title: "System context", sub: "persona + site corpus, cached 1h · the visitor's screen", icon: "menu_book", chip: "info" },
-    { id: "chat-tools", x: 480, y: 450, w: 420, h: 90, title: "Lookup tools", sub: "get_component · get_design_tokens · get_page", icon: "search", chip: "info" },
-    { id: "chat-contracts", x: 480, y: 610, w: 420, h: 76, title: "Generated contracts", sub: "prop API, token registry and values, page text · read from memory", icon: "storage", chip: "neutral" },
+    { id: "chat-tools", x: 480, y: 450, w: 420, h: 90, title: "Lookup tools", sub: "get_component · get_design_tokens · get_page · open_link · web_search · web_fetch", icon: "search", chip: "info" },
+    { id: "chat-contracts", x: 480, y: 610, w: 420, h: 76, title: "Generated contracts", sub: "prop API, tokens, page text · the repo snapshot, npm and the linked sites", icon: "storage", chip: "neutral" },
 
-    { id: "chat-anthropic", x: 1220, y: 300, w: 340, h: 100, title: "Anthropic API", sub: "Claude answers from the corpus, and asks for a lookup when contracts matter", kind: "external", logo: "/logos/Claude.svg" },
+    { id: "chat-anthropic", x: 1220, y: 300, w: 340, h: 100, title: "Anthropic API", sub: "Claude answers from the corpus, and looks things up when it needs to", kind: "external", logo: "/logos/Claude.svg" },
     { id: "chat-mcp", x: 1220, y: 600, w: 340, h: 76, title: "/api/mcp", sub: "the same lookups, served to agents", icon: "hub", chip: "info" },
   ],
   edges: [
@@ -194,7 +194,7 @@ export const runtimeMap: ArchMap = {
   id: "runtime",
   title: "The architecture at runtime",
   label:
-    "The visitor's browser fetches pages from Vercel and reports page views to Google Analytics; the chat route calls Anthropic and Redis, the MCP route serves generated data with no upstream calls, a fetch of the shadcn registry adds one to a daily tally in Redis, and a cron smokes production every four hours.",
+    "The visitor's browser fetches pages from Vercel and reports page views to Google Analytics; the chat route calls Anthropic and Redis and reads Rift's own sources when it searches, the MCP route serves generated data with no upstream calls, a fetch of the shadcn registry adds one to a daily tally in Redis, and a cron smokes production every four hours.",
   width: 1800,
   height: 900,
   nodes: [
@@ -213,6 +213,7 @@ export const runtimeMap: ArchMap = {
 
     { id: "anthropic", x: 1420, y: 310, w: 320, h: 76, title: "Anthropic API", sub: "Claude, with the corpus as context", kind: "external", logo: "/logos/Claude.svg" },
     { id: "redis", x: 1420, y: 150, w: 320, h: 76, title: "Redis", sub: "chat log (30d) · spend + rate counters · feedback · registry tally", kind: "external", icon: "memory" },
+    { id: "sources", x: 1420, y: 450, w: 320, h: 76, title: "Rift's own sources", sub: "npm and the sites the site links to, for the chat's web search", kind: "external", icon: "travel_explore" },
     { id: "github-api", x: 1420, y: 590, w: 320, h: 64, title: "Contributions API", sub: "public contribution counts · third party", kind: "external", logo: "/logos/Git.svg" },
   ],
   edges: [
@@ -223,6 +224,7 @@ export const runtimeMap: ArchMap = {
     { id: "agents-mcp", from: "agents", to: "api-mcp", label: "MCP tools" },
     { id: "cron-isr", from: "cron", to: "isr", label: "smokes production on a cron", kind: "external" },
     { id: "chat-anthropic", from: "api-chat", to: "anthropic", label: "model calls" },
+    { id: "chat-sources", from: "api-chat", to: "sources", label: "web search, cached an hour", kind: "external" },
     { id: "chat-redis", from: "api-chat", to: "redis", label: "log + budget + rate", bend: 30 },
     { id: "pages-redis", from: "pages", to: "redis", label: "counts registry fetches", kind: "external" },
     { id: "github-github", from: "api-github", to: "github-api", label: "polls" },

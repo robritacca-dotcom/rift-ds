@@ -537,7 +537,7 @@ export default function ChatInstallPage() {
             </p>
             <ArchitectureMap
               map={chatExchangeMap}
-              caption="One exchange on this site: the prose answers from the corpus, the contracts from the lookup tools, and the limits pick the model."
+              caption="One exchange on this site: the prose answers from the corpus, the contracts from the lookup tools, anything else from a search of Rift's own sources, and the limits pick the model."
             />
           </section>
 

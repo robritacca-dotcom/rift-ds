@@ -39,7 +39,7 @@ and the corpus boundary in CLAUDE.md.
 
 | Id | Rule | Enforced by |
 |---|---|---|
-| G1 | Facts about the system and the site come only from published data: the site corpus, the visitor's screen block and the lookup tools. A fact none of them holds is unknown: look before saying so, then say so plainly, never guess. | L1 per-case `contains` asserts on the fact questions in `golden-set.json`; L3 for the tone of "I don't know" |
+| G1 | Facts about the system and the site come only from published data: the site corpus, the visitor's screen block, the lookup tools, and Rift's own sources the chat searches and reads (the repository, the npm package and the sites the site links to). A fact none of them holds is unknown: look before saying so, then say so plainly, never guess. | L1 per-case `contains` asserts on the fact questions in `golden-set.json`; L3 for the tone of "I don't know" |
 | G2 | Every site path the answer cites must exist: a page, a route handler or a published file. The route a block writes into the reader's own app is the one path that is not this site's. | L1 `evals/chat/assert-paths.mjs`, on every case via `defaultTest` |
 | G3 | A stated component count must match the registry; a qualified approximation may run a little under, never over. | L1 `evals/chat/assert-component-count.mjs`. Wired only on the count case today; attach it to any new case likely to elicit a count |
 | G4 | Every fact the golden set requires must actually be in the generated corpus. | L0 `scripts/validate-chat-coverage.mjs`, in CI |
@@ -51,7 +51,10 @@ and the corpus boundary in CLAUDE.md.
 Authority: the tools paragraph in the "Answering about this system and site"
 section of `persona.ts`, and the tool definitions in
 `website/src/app/api/chat/route.ts` (`CHAT_TOOLS`), whose implementations are
-shared with `/api/mcp` through `website/src/lib/site-tools.ts`.
+shared with `/api/mcp` through `website/src/lib/site-tools.ts`, plus open_link
+(`website/src/lib/site-open-link.ts`) and the scoped web search
+(`website/src/lib/site-sources.ts`, the package's `createWebSearch`), which the
+chat alone carries.
 
 | Id | Rule | Enforced by |
 |---|---|---|
@@ -97,13 +100,13 @@ latest message's highlight block holds the rule (`selectionLines` in
 | H1 | A highlight belongs to the message it was sent with. One that stays put keeps the answers on it. | L1 the locked case asserts the answer stays on the highlight |
 | H2 | A highlight moved between messages is a new subject the reader chose: answered fresh, never as a misreading, a correction or an apology for an earlier reply. | L1 the moved-once and moved-twice cases assert the new subject and no self-correction |
 | H3 | A message sent with nothing highlighted is a general question: it starts from the page in front of the visitor, the whole site stays fair game, and it is no longer about a passage an earlier message was about. | L1 the cleared case asserts the answer leaves the earlier passage |
-| H4 | Pointing at something (a highlight, whatever words come with it, a bare "?" included) is asking to understand it. The chat finds out the way a person would, opening what it leads to and reading the page around it, and explains it; what kind of element it is does not matter, and it never doubts the thing is there or asks where it is. | L1 the pointing cases (a link, a card, a dialog button, a word in prose; a question, a phrase, a bare "?") assert the explanation and no doubt |
-| H5 | What the site's pages do not say, Rift's own sources do: the chat searches and reads the repository's code, the npm package and the sites the site links to before answering, and never says the site does not cover what they hold. | L1 the sources cases (a build question answered from the code, a release question from the registry) assert the answer |
 | H4 | With the selector off, messages carry no context and a follow-up carries the conversation on. | L1 the selector-off case |
 | H5 | While a highlight is still held, the follow-up chips under an answer stay about it; once it is cleared they follow the conversation. A follow-up chip or a question's answer sent with the selector on wears the context chip on its bubble, like a typed message. | Unit tests in `website/src/lib/site-chat-context.test.ts` (`siteFollowupsFocus`) and `src/chat/transport.test.ts`; the chips' wording is L3 |
 | H6 | On a component's own page, the screen block carries that component's published props, so a question asked from the page it documents is answered from what is in front of the visitor without a lookup first (`componentPageLines`). | L1 the Button sizes case; unit tests in `website/src/lib/site-chat-context.test.ts` |
 | H7 | A highlight narrows the chat to one thing: the whole answer stays on it, and the rest of the page or site comes in only as far as it explains the highlight. | L1 the Button loading case asserts the answer stays on loading |
 | H8 | The context is imperceptible: an answer never mentions that nothing is highlighted, the site's notes or the screen block. It just answers. | L1 the nothing-highlighted cases assert no word about highlights or notes |
+| H9 | Pointing at something (a highlight, whatever words come with it, a bare "?" included) is asking to understand it. The chat finds out the way a person would, opening what it leads to and reading the page around it, and explains it; what kind of element it is does not matter, and it never doubts the thing is there or asks where it is. | L1 the pointing cases (a link, a card, a dialog button, a word in prose; a question, a phrase, a bare "?") assert the explanation and no doubt |
+| H10 | What the site's pages do not say, Rift's own sources do: the chat searches and reads the repository's code, the npm package and the sites the site links to before answering, and never says the site does not cover what they hold. | L1 the sources cases (a build question answered from the code, a release question from the registry) assert the answer |
 
 ## Identity and scope
 

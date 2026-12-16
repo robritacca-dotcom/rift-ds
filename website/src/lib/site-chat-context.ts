@@ -39,8 +39,8 @@
  *   package) says where it leads, as the page wrote it. Nothing here says
  *   what any one control is: the model opens what it leads to with the
  *   open_link tool (lib/site-open-link.ts), as a person would click it, and
- *   infers the rest from the page, the way the persona's "What something
- *   is" asks of any element.
+ *   infers the rest from the page, as the persona's paragraph on what the
+ *   visitor points at (under "The visitor's screen") asks of any element.
  *
  * A plain path string (an older client) still reads as the page alone.
  */

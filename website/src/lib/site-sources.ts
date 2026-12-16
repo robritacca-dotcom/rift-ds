@@ -15,8 +15,10 @@
  * its feed, or its page). A source that cannot be read (one that refuses
  * automated fetches, such as the Figma Community) simply returns nothing.
  *
- * Every source is the owner's own published words or code, which keeps the
- * corpus boundary in CLAUDE.md: public, and owner-authored.
+ * Every source is public, read as it publishes itself to anyone, and its
+ * words reach the model as a tool result, quoted as data, which keeps the
+ * corpus boundary in CLAUDE.md. A community channel (Discord) yields only
+ * its public invite page.
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";

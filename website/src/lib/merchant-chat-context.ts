@@ -12,7 +12,7 @@
  */
 
 import { sanitiseConfirmation as checkConfirmation, sanitiseSelection, selectionLines, type ChatSelection } from "rift-ds/chat/server";
-import { DEMO_TABLES, DEMO_TABLE_IDS } from "@/lib/demos/tables";
+import { DEMO_TABLES, VIEW_TABLE_IDS } from "@/lib/demos/tables";
 import { COLUMN_KEYS, ROW_COUNT, ledgerRows } from "@/data/order-ledger";
 import { MERCHANT_KPIS, chartFacts, computeCharts, computeKpis } from "@/data/merchant-sales";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, planAction, skippedText, withEdit, type OrderActionId } from "./order-actions";
@@ -217,7 +217,7 @@ function sanitiseSetup(setup: Record<string, unknown>, ownKeys: readonly string[
 function sanitiseOtherTables(value: unknown): Record<string, unknown> | null {
   if (typeof value !== "object" || value === null) return null;
   const out: Record<string, unknown> = {};
-  for (const id of DEMO_TABLE_IDS) {
+  for (const id of VIEW_TABLE_IDS) {
     const setup = (value as Record<string, Record<string, unknown> | undefined>)[id];
     if (typeof setup !== "object" || setup === null) continue;
     out[id] = sanitiseSetup(setup, DEMO_TABLES[id].columns.map((col) => col.key));

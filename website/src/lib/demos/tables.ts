@@ -1,17 +1,21 @@
 /**
- * The Rift demo's tables besides the order ledger, one row each: the one place
- * a table is defined, so it is AI-ready the moment its page draws it. The page
- * draws its DataTable from the row (RollupPages.tsx); the table command's route
- * drives it from the row (lib/model-tables.ts); Rift AI gets a set and a reset
- * tool for it, and reads its setup in every request, from the row
- * (app/api/merchant-chat); an agent over MCP points demo_show at it by its id
- * (lib/demos/mcp.ts); and the page hands each one to the chat by its id
- * (RiftDemo.tsx). lib/demos/manifest.test.ts holds the registry's table parts
- * to this list and the ledger, so a page that draws a table without a row here
- * fails the build. Client-safe: columns and a function of the ledger rows only.
+ * The Rift demo's tables, one row each, the order ledger first: the one place a
+ * table is defined, so it is AI-ready the moment its page draws it. A rollup's
+ * page draws its DataTable from the row (RollupPages.tsx); the orders table is
+ * the ledger's own (`drawnBy: "ledger"`, OrdersTable). The table command's
+ * route drives every table from its row (lib/model-tables.ts); Rift AI's one
+ * set_table and reset_table take a row's id, and it reads each table's setup in
+ * every request (app/api/merchant-chat); an agent over MCP points demo_show at
+ * one by its id (lib/demos/mcp.ts); and the page hands each one to the chat by
+ * its id (RiftDemo.tsx). lib/demos/table-capabilities.test.ts holds the
+ * registry's table parts to this list, so a page that draws a table without a
+ * row here fails the build. Client-safe: columns and a function of the ledger
+ * rows only.
  */
 
 import type { DataTableColumn, DataTableRow } from "rift-ds/components/DataTable/DataTable";
+import { LEDGER_COLUMNS, ROW_COUNT } from "@/data/order-ledger";
+import { MERCHANT_OPENING_SORT, MERCHANT_SHOWN_COLUMNS } from "@/data/merchant-sales";
 import { CUSTOMER_COLUMNS, PRODUCT_COLUMNS, customerRows, productRows } from "./rollups";
 
 type Row = DataTableRow;
@@ -34,9 +38,30 @@ export interface DemoTable {
   describePlaceholder: string;
   /** A totals row under the table. */
   totals?: boolean;
+  /** What a reset restores, where it is more than every column sorted by `sortKey`, most first. */
+  opening?: { sorts: { key: string; direction: "asc" | "desc" }[]; visibleColumns: string[]; pinnedColumns: string[] };
+  /** Who draws it: `ledger`, the orders table's own (OrdersTable), rather than the rollups' DemoTableView. */
+  drawnBy?: "ledger";
 }
 
 export const DEMO_TABLES = {
+  orders: {
+    rowNoun: "orders",
+    rowKey: "orderId",
+    about: `an order ledger of ${ROW_COUNT.toLocaleString("en-US")} orders`,
+    columns: LEDGER_COLUMNS as unknown as DataTableColumn[],
+    rows: (ledger) => [...ledger],
+    sortKey: MERCHANT_OPENING_SORT.key,
+    caption: "Orders",
+    searchPlaceholder: "Search",
+    describePlaceholder: "Paid orders over $5,000, most first",
+    opening: {
+      sorts: [MERCHANT_OPENING_SORT],
+      visibleColumns: MERCHANT_SHOWN_COLUMNS,
+      pinnedColumns: LEDGER_COLUMNS.filter((col) => "pin" in col && col.pin === "start").map((col) => col.key),
+    },
+    drawnBy: "ledger",
+  },
   customers: {
     rowNoun: "customers",
     rowKey: "customer",
@@ -64,6 +89,9 @@ export const DEMO_TABLES = {
 
 export type DemoTableId = keyof typeof DEMO_TABLES;
 export const DEMO_TABLE_IDS = Object.keys(DEMO_TABLES) as DemoTableId[];
+
+/** The tables a page draws through DemoTableView (every one but the ledger's own). */
+export const VIEW_TABLE_IDS = DEMO_TABLE_IDS.filter((id) => !("drawnBy" in DEMO_TABLES[id]));
 
 /** Whether a value names one of these tables. */
 export const isDemoTable = (value: unknown): value is DemoTableId => typeof value === "string" && value in DEMO_TABLES;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { describeViewChange, nextView, viewChangeFacts, type TableViewChange } from "./table-view";
 import { MODEL_TABLE_IDS, modelTable } from "./model-tables";
-import { DEMO_TABLE_IDS } from "./demos/tables";
+import { VIEW_TABLE_IDS } from "./demos/tables";
 import { resetViewOf } from "./demos/table-capabilities";
 
 const nothing: TableViewChange = { search: null, filters: null, sorts: null, visibleColumns: null, pinnedColumns: null, grouping: null, density: null };
@@ -19,7 +19,7 @@ describe("nextView", () => {
     expect([...next.columnOrder!].sort()).toEqual([...keys].sort());
   });
 
-  it.each(DEMO_TABLE_IDS)("resets the %s table to every one of its columns, none hidden", (id) => {
+  it.each(VIEW_TABLE_IDS)("resets the %s table to every one of its columns, none hidden", (id) => {
     const keys = modelTable(id).columns.map((col) => col.key);
     const next = nextView({ ...drawn(keys), hiddenColumns: keys.slice(1) }, resetViewOf(id));
     expect(next.hiddenColumns).toEqual([]);

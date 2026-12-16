@@ -44,7 +44,7 @@ import { allDemoPages, demoById } from "@/data/demos";
 import { storeEdits } from "@/lib/demos/rift";
 import { demoManifest } from "@/lib/demos/manifest";
 import { manifestText, pagesShowing } from "@/lib/demos/engine/manifest";
-import { TABLE_CAPABILITIES, TABLES_PROMPT, resetViewOf, tableViewProblems } from "@/lib/demos/table-capabilities";
+import { RESET_TABLE_SCHEMA, SET_TABLE_SCHEMA, TABLE_CAPABILITIES, TABLES_PROMPT, resetViewOf, tableViewProblems } from "@/lib/demos/table-capabilities";
 import { modelTable } from "@/lib/model-tables";
 import { lookupComponent, searchSite } from "@/lib/site-tools";
 
@@ -243,16 +243,8 @@ const SET_TABLE: ChatTool = {
   tracePoint: () => "Changed the table",
 };
 
-/* Every part of the setup, named outright, so nothing the visitor changed can survive a reset. */
-const RESET_VIEW: TableViewChange = {
-  search: "",
-  filters: [],
-  sorts: [MERCHANT_OPENING_SORT],
-  visibleColumns: MERCHANT_SHOWN_COLUMNS,
-  pinnedColumns: LEDGER_COLUMNS.filter((col) => "pin" in col && col.pin === "start").map((col) => col.key),
-  grouping: [],
-  density: "default",
-};
+/* Every part of the setup, named outright, so nothing the visitor changed can survive a reset: the orders row's opening view (lib/demos/tables.ts). */
+const RESET_VIEW: TableViewChange = resetViewOf("orders");
 
 const RESET_TABLE: ChatTool = {
   definition: {
@@ -475,58 +467,67 @@ const TOOLS: ChatTool[] = [
 
 /* The Rift demo's assistant also answers about the design system it is drawn with; the template's keeps exactly the tools it had. */
 /*
- * A set and a reset for each of the demo's other tables, from the one list an
- * agent's demo_show also reads (lib/demos/table-capabilities.ts), with the same
- * check: Rift AI and an agent over MCP can change the same tables the same way.
+ * Rift AI's one set_table and one reset_table, each naming its table, from the
+ * one list an agent's demo_show also reads (lib/demos/table-capabilities.ts),
+ * with the same check: Rift AI and an agent over MCP can change the same tables
+ * the same way. The orders table takes the template's own path (its scratch
+ * view, its counts); every other table its row's. One tool for every table
+ * keeps the schema strict, however many tables there are.
  */
-const OTHER_TABLE_TOOLS: ChatTool[] = TABLE_CAPABILITIES.flatMap((cap): ChatTool[] => [
-  {
-    definition: {
-      name: cap.setTool,
-      description: `Changes the ${cap.id} table: its search, filters, sorts, columns, pinning, grouping and density, by its own columns. Returns how many ${cap.rowNoun} match, when you set filters or a search.`,
-      /* Not strict: each table's schema has 8 nullable fields, and the API refuses strict tools with more than 16 in all (the route's other strict tools already have 15). execute checks every field through tableViewProblems. One tool for every table would remove the limit. */
-      input_schema: cap.schema as never,
-    },
-    execute: (args, tool) => {
-      const asked = args as unknown as TableViewChange;
-      const view = { ...asked, search: asked.search === null ? null : asked.search.trim().replace(/^["']+|["']+$/g, "") };
-      const problems = tableViewProblems(cap.id, view);
-      if (problems.length) return `That can't be applied: ${problems.join(" ")} Try again.`;
-      const setup = (contextOf(tool) as { tables?: Record<string, { filters?: Filters; search?: string }> }).tables?.[cap.id];
-      const filters = view.filters ?? setup?.filters ?? [];
-      const search = view.search ?? setup?.search ?? "";
-      const matching = view.filters || view.search !== null ? { [`matching_${cap.rowNoun}`]: modelTable(cap.id).tools.matchingRows(filters, search).length } : {};
-      const open = offScreen(tool, cap.part);
-      return {
-        text: JSON.stringify({
-          applied: true,
-          ...matching,
-          next: open ? `The ${cap.id} table is not on the reader's screen, so they are being taken to the ${open.title} page, where it now shows this. Say in a sentence what it shows there.` : `Say in a sentence what the ${cap.id} table now shows.`,
-        }),
-        card: { kind: "table-view", data: { ...view, table: cap.id, ...(open ? { open } : {}) } },
-      };
-    },
-    tracePoint: () => `Changed the ${cap.id} table`,
+const ANY_SET_TABLE: ChatTool = {
+  definition: {
+    name: "set_table",
+    description: "Changes one of the app's tables, named by `table`: its search, filters, sorts, columns, pinning, grouping and density, by that table's own columns. Returns how many rows match, when you set filters or a search.",
+    strict: true,
+    input_schema: SET_TABLE_SCHEMA as never,
   },
-  {
-    definition: {
-      name: cap.resetTool,
-      description: `Resets the ${cap.id} table: clears every filter and the search, and restores its opening columns, sort, grouping and density.`,
-      strict: true,
-      input_schema: { type: "object", additionalProperties: false, properties: {}, required: [] },
-    },
-    execute: (_args, tool) => {
-      const open = offScreen(tool, cap.part);
-      return {
-        text: JSON.stringify({ applied: true, next: open ? `Say in a sentence that the reader is being taken to ${open.title}, where the ${cap.id} table is reset.` : `Say in a sentence that the ${cap.id} table is reset, showing every one of its ${cap.rowNoun}.` }),
-        card: { kind: "table-view", data: { ...resetViewOf(cap.id), table: cap.id, ...(open ? { open } : {}) } },
-      };
-    },
-    tracePoint: () => `Reset the ${cap.id} table`,
+  execute: (args, tool) => {
+    const { table, ...asked } = args as unknown as TableViewChange & { table: string };
+    if (table === "orders") return SET_TABLE.execute(asked as never, tool);
+    const cap = TABLE_CAPABILITIES.find((entry) => entry.id === table);
+    if (!cap) return `There is no ${table} table. The tables are ${TABLE_CAPABILITIES.map((entry) => entry.id).join(", ")}.`;
+    const view = { ...asked, search: asked.search === null ? null : asked.search.trim().replace(/^["']+|["']+$/g, "") };
+    const problems = tableViewProblems(cap.id, view);
+    if (problems.length) return `That can't be applied: ${problems.join(" ")} Try again.`;
+    const setup = (contextOf(tool) as { tables?: Record<string, { filters?: Filters; search?: string }> }).tables?.[cap.id];
+    const filters = view.filters ?? setup?.filters ?? [];
+    const search = view.search ?? setup?.search ?? "";
+    const matching = view.filters || view.search !== null ? { [`matching_${cap.rowNoun}`]: modelTable(cap.id).tools.matchingRows(filters, search).length } : {};
+    const open = offScreen(tool, cap.part);
+    return {
+      text: JSON.stringify({
+        applied: true,
+        ...matching,
+        next: open ? `The ${cap.id} table is not on the reader's screen, so they are being taken to the ${open.title} page, where it now shows this. Say in a sentence what it shows there.` : `Say in a sentence what the ${cap.id} table now shows.`,
+      }),
+      card: { kind: "table-view", data: { ...view, table: cap.id, ...(open ? { open } : {}) } },
+    };
   },
-]);
+  tracePoint: (args) => `Changed the ${(args as { table?: string }).table ?? "orders"} table`,
+};
 
-const RIFT_TOOLS: ChatTool[] = [...TOOLS, ...OTHER_TABLE_TOOLS, PROPOSE_ORDER_SEQUENCE, OPEN_PAGE, SEARCH_DOCS, GET_COMPONENT];
+const ANY_RESET_TABLE: ChatTool = {
+  definition: {
+    name: "reset_table",
+    description: "Resets one of the app's tables, named by `table`: clears every filter and the search, and restores its opening columns, sort, grouping and density. Use it whenever asked to reset, clear or start a table over.",
+    strict: true,
+    input_schema: RESET_TABLE_SCHEMA as never,
+  },
+  execute: (args, tool) => {
+    const { table } = args as { table: string };
+    if (table === "orders") return RESET_TABLE.execute({}, tool);
+    const cap = TABLE_CAPABILITIES.find((entry) => entry.id === table);
+    if (!cap) return `There is no ${table} table. The tables are ${TABLE_CAPABILITIES.map((entry) => entry.id).join(", ")}.`;
+    const open = offScreen(tool, cap.part);
+    return {
+      text: JSON.stringify({ applied: true, next: open ? `Say in a sentence that the reader is being taken to ${open.title}, where the ${cap.id} table is reset.` : `Say in a sentence that the ${cap.id} table is reset, showing every one of its ${cap.rowNoun}.` }),
+      card: { kind: "table-view", data: { ...resetViewOf(cap.id), table: cap.id, ...(open ? { open } : {}) } },
+    };
+  },
+  tracePoint: (args) => `Reset the ${(args as { table?: string }).table ?? "orders"} table`,
+};
+
+const RIFT_TOOLS: ChatTool[] = [...TOOLS.filter((tool) => tool !== SET_TABLE && tool !== RESET_TABLE), ANY_SET_TABLE, ANY_RESET_TABLE, PROPOSE_ORDER_SEQUENCE, OPEN_PAGE, SEARCH_DOCS, GET_COMPONENT];
 
 /* One handler per assistant, alike but for their tools: the page names its assistant from a closed list (MERCHANT_ASSISTANT_NAMES). */
 const handlerWith = (tools: ChatTool[]) => createChatHandler({

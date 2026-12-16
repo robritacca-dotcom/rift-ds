@@ -24,6 +24,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { ASK_USER_INPUT_SCHEMA, sanitizeQuestionSet } from './questions';
 import { SUGGESTION_MAX_CHARS, fitsChip } from './suggestions';
+import { createWebSearch, type WebSearch, type WebSearchOptions } from './webSearch';
 import type { ChatCard, ChatEvent, ChatFeedbackVerdict, ChatModelOption, ChatPageAction, ChatTransportMessage } from './types';
 
 /* ============================================
@@ -57,7 +58,8 @@ export {
   type ContextValues,
   type ContextSchema,
 } from './actions';
-export { sanitiseSelection, selectionLines, DEFAULT_SELECTION_LIMITS, type ChatSelection, type SelectionKind, type SelectionLimits, type SelectionLinesOptions } from './selectionContext';
+export { createWebSearch, siteSource, npmSource, filesSource, githubSource, htmlToText, type WebSearch, type WebSearchOptions, type WebSource, type WebDocument, type SiteSourceOptions, type NpmSourceOptions, type FilesSourceOptions } from './webSearch';
+export { sanitiseSelection, selectionLines, sanitisePageControls, pageControlLines, DEFAULT_PAGE_CONTROL_LIMIT, DEFAULT_SELECTION_LIMITS, type ChatSelection, type SelectionControl, type SelectionPopup, type PageControl, type SelectionKind, type SelectionLimits, type SelectionLinesOptions } from './selectionContext';
 export interface ChatToolResult {
   /** The tool result the model reads. */
   text: string;
@@ -278,6 +280,14 @@ export interface ChatHandlerOptions {
   budgetModel?: string;
   tools?: ChatTool[];
   /**
+   * Web search, so the model can find out what it does not hold: `true` for
+   * the open web (Anthropic's web search and fetch, run on Anthropic's
+   * side), or `{ sources }` to search and read only the sources named (a
+   * website, an npm package, files you hold), run here (rift-ds/chat/server's
+   * `siteSource`, `npmSource`, `githubSource`, `filesSource`). Off by default.
+   */
+  webSearch?: boolean | WebSearchOptions | WebSearch;
+  /**
    * Give the model the built-in `ask_user` tool, through which a reply can
    * end in questions the widget draws as answers to pick. Pass an object to
    * replace the guidance the model reads. Off by default. Calling it ends
@@ -461,7 +471,15 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
   const limits = { ...DEFAULT_CHAT_LIMITS, ...options.limits };
   const copy = { ...DEFAULT_CHAT_COPY, ...options.copy };
   const sanitise = options.sanitiseContext ?? sanitisePath;
-  const tools = options.tools ?? [];
+  const search: WebSearch | null =
+    options.webSearch === true
+      ? createWebSearch()
+      : options.webSearch && 'serverTools' in options.webSearch
+        ? options.webSearch
+        : options.webSearch
+          ? createWebSearch(options.webSearch)
+          : null;
+  const tools = [...(options.tools ?? []), ...(search?.tools ?? [])];
   const askUserDefinition: Anthropic.Messages.Tool | null = options.askUser
     ? {
         name: ASK_USER_TOOL_NAME,
@@ -471,9 +489,10 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
         input_schema: ASK_USER_INPUT_SCHEMA as unknown as Anthropic.Messages.Tool.InputSchema,
       }
     : null;
-  const toolDefinitions = [
+  const toolDefinitions: Anthropic.Messages.ToolUnion[] = [
     ...tools.map((tool) => tool.definition),
     ...(askUserDefinition ? [askUserDefinition] : []),
+    ...(search?.serverTools ?? []),
   ];
   const toolByName = new Map(tools.map((tool) => [tool.definition.name, tool]));
   const maxModelCalls = options.maxModelCalls ?? 3;
@@ -661,6 +680,12 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
 
             for await (const event of stream) {
               if (upstream.signal.aborted) break;
+              /* A tool Anthropic runs (the open web's search and fetch) shows in the trace as it starts. */
+              if (event.type === 'content_block_start' && event.content_block.type === 'server_tool_use') {
+                const name = event.content_block.name;
+                send({ type: 'status', label: copy.lookingUp, point: name === 'web_fetch' ? 'Read a page' : name === 'web_search' ? 'Searched the web' : `Used ${name}` });
+                continue;
+              }
               if (event.type !== 'content_block_delta') continue;
               if (event.delta.type === 'text_delta') {
                 if (!streamedText) {
@@ -686,6 +711,11 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
             // exchange, tool rounds included.
             await guardrails.onUsage?.(final.usage, serving.id).catch(() => {});
 
+            /* A long turn of Anthropic's own tools pauses; it is resumed by sending it back as it stands. */
+            if (final.stop_reason === 'pause_turn' && !lastCall && !upstream.signal.aborted) {
+              working.push({ role: 'assistant', content: final.content as Anthropic.Messages.ContentBlockParam[] });
+              continue;
+            }
             if (final.stop_reason !== 'tool_use' || lastCall || upstream.signal.aborted) break;
 
             const toolUses = final.content.filter(

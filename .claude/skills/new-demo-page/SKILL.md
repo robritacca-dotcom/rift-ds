@@ -25,7 +25,7 @@ A demo page is a registry row and a route. Lean and real: the row lands with the
 
 ## What follows with no edit
 
-The rail, its panel and the trail; the page's chat welcome, drawn from its `chatStarters`; the demo's search; the chromeless list (`website/src/config/chromeless.ts`) and the corpus exclusion (`scripts/lib/demo-pages.mjs` reads the registry); Rift AI's pages, `open_page` and what it knows is on screen; `demo_overview`'s pages; `eval:demos`'s page and screen cases; and for a table drawn through `DemoTableView`, Rift AI's `set_<id>_table` and `reset_<id>_table`, `demo_show`'s `table` and `demo_overview`'s `tables`, and `eval:demos`'s table cases.
+The rail, its panel and the trail; the page's chat welcome, drawn from its `chatStarters`; the demo's search; the chromeless list (`website/src/config/chromeless.ts`) and the corpus exclusion (`scripts/lib/demo-pages.mjs` reads the registry); Rift AI's pages, `open_page` and what it knows is on screen; `demo_overview`'s pages; `eval:demos`'s page and screen cases; and for a table drawn through `DemoTableView`, Rift AI's `set_table` and `reset_table` (naming the table), `demo_show`'s `table` and `demo_overview`'s `tables`, and `eval:demos`'s table cases; and every control the page draws through `useAppControl` (the library's own register themselves) in Rift AI's `use_control`, `demo_show`'s `controls` and `demo_overview`'s `page.controls`.
 
 ## Check
 

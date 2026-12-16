@@ -96,7 +96,9 @@ export default function PrivacyPage() {
             agent, the changes you make to them live in your browser tab and
             nowhere else, and its assistant works as the merchant sales
             template&apos;s does: your messages go to Anthropic and are not
-            stored.
+            stored. With your messages it sends the settings of the
+            page&apos;s controls (such as its theme, its density and which
+            panels are open), which are not stored either.
           </p>
           <p className={styles.body}>
             Connecting an agent opens a store for your page on this site, named

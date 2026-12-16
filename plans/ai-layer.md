@@ -107,6 +107,16 @@ No tool per feature. Three generic groups:
 - **Change the view:** set and reset a table, `open_page`; `demo_show` for agents.
 - **Change data:** generated from the catalogue. Rift AI proposes on a card; an agent calls `demo_preview`, then `demo_apply`. A new action or workflow row is a new capability for both, with no route, tool or prompt change.
 
+### 4. Controls: AI-ready by construction (proposed 2026-12-15, awaiting the owner)
+
+The owner's direction: a new action, button, control, table or flow (adding a product, say) is AI-ready the moment it is built, never catalogued afterwards. Live context already works this way for what is on screen; controls get the same shape.
+- **A control registers itself as it mounts** (`useAppControl`): its id, label, what it does, its values (a closed list, or a checked shape such as a page number or an order id list), its current value, a setter, and whether the person confirms it first. It joins the live snapshot, so both readers see every control on screen now, with no prompt, manifest row or tool written for it.
+- **One way to use any of them.** Rift AI's one strict `use_control` (control, value) and an agent's `demo_show` `controls` reach every registered control by id; the page checks the value against the registration and applies it through the control's own setter. The receipt, the toast and Undo come from the registration (from its value before to the value set), so principle 8 holds by construction. A control marked to confirm opens its own confirm, which the person presses.
+- **The library's own controls register themselves** inside an app provider, and do nothing outside one: DataTable (page, rows per page, pins, groups, totals, widths, selection), AppToolbar's panels, ChatLauncher (open, model, placement, view, and a message to send), AppSidebar (collapsed, the phone drawer), the Appearance rows. An app built from the library is AI-ready with no code of its own, which is the recipe's point (goal 3).
+- **Changing data stays the catalogue's.** A flow that creates something (add a product) is an action row with an input schema; its form is drawn from that schema, so the form, Rift AI's card and an agent's preview share one definition. New: actions that take input, not only ids.
+- **The check:** a page whose interactive element has no registration, and no exception the owner agreed to (principle 9), fails a test.
+- Round 2 built `set_appearance` and the bell's count as one-offs before this; they move onto `useAppControl` as its first rows.
+
 ## The engine
 
 `website/src/lib/demos/engine/` while it incubates, written in the package's shape: it imports only public `rift-ds` exports and its names are the package's names, so publishing is a move, not a rewrite. Phase 1 of the master plan removes the last places that name orders and the ledger.

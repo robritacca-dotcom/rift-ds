@@ -1455,7 +1455,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "toolbar",
             "type": "ReactNode",
             "required": false,
-            "description": "The app's bar: a search trigger, a few icon buttons, the account's\navatar. In `floating` and `inset` it sits at the top of the content\ncolumn, held there while the page scrolls, at the width the content\nruns (`width`). In `flush` it is an app bar: a fixed band above the\npage from the rail to a docked chat, as tall as the rail's brand row\nwith its padding, with one hairline under the brand row, the side\npanel's title and the bar. On a phone, below the mobile breakpoint,\nevery mode draws it as the bar pinned at the top of the page beside the\nrail's drawer button; flush does it in CSS, so the server and the\nbrowser draw the same bar at every width. Lay its items out yourself,\nfor example with an AppToolbar or a flex row; the slot only seats and\npins them."
+            "description": "The app's bar: a search trigger, a few icon buttons, the account's\navatar. In `floating` it sits at the top of the content column, held\nthere while the page scrolls, at the width the content runs (`width`).\nIn `inset` it runs across the whole raised surface, above the content\ncolumn, glass over the page unless `glass={false}`. In `flush` it is an\napp bar: a fixed band above the\npage from the rail to a docked chat, as tall as the rail's brand row\nwith its padding, with one hairline under the brand row, the side\npanel's title and the bar. On a phone, below the mobile breakpoint,\nevery mode draws it as the bar pinned at the top of the page beside the\nrail's drawer button; flush does it in CSS, so the server and the\nbrowser draw the same bar at every width. Lay its items out yourself,\nfor example with an AppToolbar or a flex row; the slot only seats and\npins them."
           },
           {
             "name": "toolbarOverPanel",
@@ -1468,7 +1468,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "glass",
             "type": "boolean",
             "required": false,
-            "description": "Draws the bar and an open side panel as glass in `flush` and `inset`:\na thinned surface fill with a blur, and the page runs on under both,\nso what scrolls under the bar and what reaches under the panel shows\nthrough, softened. Pass `false` for the solid bar and panel. Floating\nkeeps its own progressive blur either way.",
+            "description": "Draws the bar and an open side panel as glass in `flush` and `inset`:\na thinned surface fill with a blur. The page runs on under both in\neither case; `glass` decides whether what scrolls under the bar and\nwhat reaches under the panel shows through, softened. Pass `false` for\nthe solid bar and panel. Floating keeps its own progressive blur\neither way.",
             "defaultValue": "true"
           },
           {

@@ -76,7 +76,7 @@ No new pages, actions or tables until this phase is green. What the PC built on 
 - Opening a panel: Activity, Connect, the search palette, the chat itself, the phone drawer; collapsing the rail.
 - Links that leave the demo (Back to Rift, Make your own, the How it works pages' docs links): `open_page` covers demo pages only.
 - Owner's call, person-only or not: Connect and Disconnect, Reset demo, the chat's model picker, its placement, size and drag, the copy buttons, and the reader's highlighted focus.
-- The check that holds it: each control row in the manifest names its route for Rift AI and for an agent, or the reason only a person can use it, and the manifest test fails on a control with neither.
+- All of the above, the owner's call included (every control targetable, an agent may even open the chat and send it a message), is now `rift-ds/behaviors/AppControls`: controls register themselves where they are drawn (ai-layer.md, The architecture, 4). The one-by-one list is superseded.
 
 **Alongside the rounds, 2026-12-15: the agent's button and the chat's cards** (shipped by `full-send` as `6b945d473`, live). Judged in two hidden labs, `/labs/mcp-button` and `/labs/chat-cards`, then folded into the library and the demo:
 - **The MCP button** is an AiButton: the agent's logo fills its icon seat as a true circle in every state, and the state is the button's own ring in the host's colour (`ringColor`), still on a neutral hairline at idle; an agent with no logo wears the Connect panel's status dot. AppToolbar's secondary action draws it through `agent`. StatusDot is always a true circle.

@@ -65,6 +65,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.53.0. The same dat
 | defaultGrouping | `string[]` | no |  | The grouping to start with, for uncontrolled use. |
 | onGroupingChange | `((grouping: string[]) => void)` | no |  | Fires with the new grouping, from a header menu or a TableToolbar. |
 | totalsRow | `boolean` | no | `false` | Adds a totals row to the table's foot, sticky at its bottom edge: each cell a menu picking its calculation over every matching row. |
+| controlId | `string` | no |  | The name the table's controls register under inside an AppControlsProvider (`orders` gives `orders.page`, `orders.selection`), so an app's assistant can set its page, rows per page, groups, totals, end pins, widths and selection. Defaults to the caption, written as a slug, else `table`. |
 | totals | `Record<string, Total>` | no |  | Each column's footer calculation, by key, for controlled use. A column left out shows its `aggregate`, or nothing. Pair with `onTotalsChange`. |
 | defaultTotals | `Record<string, Total>` | no |  | The footer calculations to start with, for uncontrolled use. |
 | onTotalsChange | `((totals: Record<string, Total>) => void)` | no |  | Fires with every footer calculation after one is picked. |

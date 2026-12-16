@@ -105,10 +105,15 @@ export default function PrivacyPage() {
             orders, which action, when, and whether it came from the page, the
             assistant or an agent, by the name the agent gives), what your page
             shows (which page, the orders you have ticked, how the table is
-            filtered and searched), and the previews an agent is waiting to
-            apply, under its name. It also keeps when your agent last called
-            and whether that call failed, so the page can show it at work. It
-            never keeps anything you type. The code is the only key
+            filtered and searched, and the settings of the page&apos;s controls,
+            such as its theme, its density and whether a panel is open), and
+            the previews an agent is waiting to apply, under its name. It also
+            keeps when your agent last called and whether that call failed, so
+            the page can show it at work. It never keeps anything you type.
+            When your agent asks the page for something (a table view, a
+            setting, or a message for the page&apos;s assistant to answer), the
+            store holds that request until your page takes it, then deletes
+            it. The code is the only key
             to it, so anyone you give it to can see and change that store&apos;s
             fictional orders. A store is deleted a day after it was last used.
             To keep the demo up for everyone, each request is counted against a

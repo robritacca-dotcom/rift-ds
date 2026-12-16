@@ -107,7 +107,7 @@ No tool per feature. Three generic groups:
 - **Change the view:** set and reset a table, `open_page`; `demo_show` for agents.
 - **Change data:** generated from the catalogue. Rift AI proposes on a card; an agent calls `demo_preview`, then `demo_apply`. A new action or workflow row is a new capability for both, with no route, tool or prompt change.
 
-### 4. Controls: AI-ready by construction (proposed 2026-12-15, awaiting the owner)
+### 4. Controls: AI-ready by construction (owner's call 2026-12-15: the library registers; built on `claude/round-2`)
 
 The owner's direction: a new action, button, control, table or flow (adding a product, say) is AI-ready the moment it is built, never catalogued afterwards. Live context already works this way for what is on screen; controls get the same shape.
 - **A control registers itself as it mounts** (`useAppControl`): its id, label, what it does, its values (a closed list, or a checked shape such as a page number or an order id list), its current value, a setter, and whether the person confirms it first. It joins the live snapshot, so both readers see every control on screen now, with no prompt, manifest row or tool written for it.
@@ -115,7 +115,8 @@ The owner's direction: a new action, button, control, table or flow (adding a pr
 - **The library's own controls register themselves** inside an app provider, and do nothing outside one: DataTable (page, rows per page, pins, groups, totals, widths, selection), AppToolbar's panels, ChatLauncher (open, model, placement, view, and a message to send), AppSidebar (collapsed, the phone drawer), the Appearance rows. An app built from the library is AI-ready with no code of its own, which is the recipe's point (goal 3).
 - **Changing data stays the catalogue's.** A flow that creates something (add a product) is an action row with an input schema; its form is drawn from that schema, so the form, Rift AI's card and an agent's preview share one definition. New: actions that take input, not only ids.
 - **The check:** a page whose interactive element has no registration, and no exception the owner agreed to (principle 9), fails a test.
-- Round 2 built `set_appearance` and the bell's count as one-offs before this; they move onto `useAppControl` as its first rows.
+- Built: `rift-ds/behaviors/AppControls` and `appControlValues` (published); DataTable, AppToolbar, the chat and AppSidebar register themselves; the demo registers the Appearance rows, the bell's count, mark all seen, the agent's connection and code, search and the page to open. Rift AI's one strict `use_control` reads the controls from its context; an agent sets them through `demo_show` `controls` and reads them in `demo_overview` `page.controls`; both land through `controlChange.tsx` with the same toast and Undo. Round 2's `set_appearance` one-off is gone. The owner's rule on change: nothing lists a control, so adding columns, choices or controls updates both assistants on the next render (the Foundations, App controls story holds it).
+- Still open: the check that fails on an unregistered control (a served-page walk, which needs a decision on where it runs, given CI stays lean); actions that take input (adding a product), so a create flow's form and its AI card share one schema.
 
 ## The engine
 

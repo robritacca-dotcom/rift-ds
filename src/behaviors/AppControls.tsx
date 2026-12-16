@@ -124,7 +124,7 @@ export function useAppControls(): { list: () => AppControlSnapshot[]; use: (id: 
           .map((entry) => entry.control.current)
           .filter((control): control is AppControl => Boolean(control))
           .map(snapshotOf)
-          .sort((a, b) => a.id.localeCompare(b.id)),
+          .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
       use: (id: string, value: string): AppControlResult => {
         const control = controlOf(id);
         if (!control) return { ok: false, problem: `No control ${id} is on the screen now.` };

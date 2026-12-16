@@ -2272,6 +2272,12 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     grouping: groupingState,
     setGrouping: setGroupingState,
     setAllGroupsOpen: (open: boolean) => setCollapsedGroups(open ? [] : (groups ?? []).map((group) => group.key)),
+    allGroupsOpen: collapsedGroups.length === 0,
+    page: Math.min(page, pageCount),
+    pageCount,
+    setPage: (next: number) => setPage(Math.max(1, Math.min(pageCount, Math.floor(next)))),
+    totals: totalsState,
+    setTotals,
     view: currentView,
     applyView,
     viewMatches: (view: DataTableView) => viewKey(fullView(view)) === currentKey,
@@ -4039,6 +4045,22 @@ export interface DataTableHandle {
   setSelectedIds: (ids: string[]) => void;
   /** Draws skeleton rows in the body while something the reader asked for is on its way (an answer about to change the view), and puts the rows back when it is set false. */
   setPending: (pending: boolean) => void;
+  /** The page shown, from 1 (with `pageSize`; 1 otherwise). */
+  page: number;
+  /** How many pages the matching rows fill. */
+  pageCount: number;
+  /** Shows a page, held between 1 and `pageCount`, firing `onPageChange` as the pager would. */
+  setPage: (page: number) => void;
+  /** Whether every group is open, with `grouping`. */
+  allGroupsOpen: boolean;
+  /** Opens or closes every group at once, as the group header's menu does. */
+  setAllGroupsOpen: (open: boolean) => void;
+  /** The totals row's calculation per column (with `totalsRow`). */
+  totals: Record<string, DataTableTotal>;
+  /** Sets the totals row's calculations, firing `onTotalsChange` as its menu would. */
+  setTotals: (totals: Record<string, DataTableTotal>) => void;
+  /** In manual mode, selects every matching row as a query (true) or clears it; absent otherwise. */
+  setAllMatching?: (on: boolean) => void;
 }
 
 /**
@@ -4060,6 +4082,14 @@ export function useDataTable(): DataTableHandle | null {
         selectedIds: table.selectedIds,
         setSelectedIds: table.setSelectedIds,
         setPending: table.setCommandLanding,
+        page: table.page,
+        pageCount: table.pageCount,
+        setPage: table.setPage,
+        allGroupsOpen: table.allGroupsOpen,
+        setAllGroupsOpen: table.setAllGroupsOpen,
+        totals: table.totals,
+        setTotals: table.setTotals,
+        setAllMatching: table.setAllMatching,
       },
     [table],
   );

@@ -3,6 +3,9 @@
 
 .page {
   position: relative;
+  /* The page fills the screen up to its measure, never sized to its widest content. */
+  box-sizing: border-box;
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--gap-1000);
@@ -14,6 +17,7 @@
 
 .head,
 .section {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--gap-400);
@@ -34,6 +38,7 @@
 
 .titleRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--gap-300);
@@ -52,6 +57,7 @@
 }
 
 .state {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--gap-200);
@@ -65,7 +71,7 @@
 /* Light and dark, each at a chat column's width. */
 .pair {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); /* ds-allow(mockup): a chat column's narrowest width */
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); /* ds-allow(mockup): a chat column's narrowest width, never wider than a phone */
   gap: var(--gap-300);
 }
 
@@ -73,6 +79,7 @@
    card's glow or shadow paints over it. */
 .cell {
   isolation: isolate;
+  min-width: 0;
   padding: var(--padding-500);
   border: var(--border-025) solid var(--color-bg-container-border);
   border-radius: var(--radius-600);
@@ -98,4 +105,35 @@
 .list {
   margin: 0;
   padding-inline-start: var(--padding-500);
+}
+
+/* A long path or prop name breaks rather than widening the page on a phone. */
+.page code {
+  overflow-wrap: anywhere;
+}
+
+/* The table of kinds scrolls on its own on a narrow screen, never the page. */
+.tableScroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+/* A control wider than a phone (the colour-mode strip, a picker) scrolls in its
+   own box rather than widening the page. */
+.scrollX {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* On a phone the bench gives each card the width the chat gives it there, so
+   what breaks here breaks in a real conversation, not under the bench's own
+   padding. */
+@media (max-width: 600px) {
+  .page {
+    padding-inline: var(--padding-300);
+  }
+
+  .cell {
+    padding: var(--padding-200);
+  }
 }

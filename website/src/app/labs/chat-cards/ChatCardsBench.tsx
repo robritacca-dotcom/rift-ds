@@ -588,7 +588,9 @@ export function ChatCardsBench() {
       <header className={styles.head}>
         <div className={styles.titleRow}>
           <h1>Chat cards</h1>
-          <ThemeToggle />
+          <span className={styles.scrollX}>
+            <ThemeToggle />
+          </span>
         </div>
         <p>
           Every card a chat reply can carry today: the library&apos;s chat card family (the components drawn from
@@ -633,6 +635,7 @@ export function ChatCardsBench() {
           chat around them (the reader&apos;s orders, the chat&apos;s send), so they are shown above through the card they
           draw.
         </p>
+        <div className={styles.tableScroll}>
         <Table
           bordered
           columns={[
@@ -642,6 +645,7 @@ export function ChatCardsBench() {
           ]}
           rows={SITE_KINDS.map((row) => ({ id: `${row.chat}-${row.kind}`, cells: row }))}
         />
+        </div>
       </section>
     </main>
   );

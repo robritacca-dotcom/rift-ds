@@ -5,6 +5,9 @@
 
 .page {
   position: relative;
+  /* The page fills the screen up to its measure, never sized to its widest content. */
+  box-sizing: border-box;
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--gap-1000);
@@ -16,6 +19,7 @@
 
 .head,
 .section {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--gap-400);
@@ -35,6 +39,7 @@
 
 .titleRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--gap-300);
@@ -48,11 +53,12 @@
 
 .players {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); /* ds-allow(mockup): a lab's tile width */
+  grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); /* ds-allow(mockup): a lab's tile width, never wider than a phone */
   gap: var(--gap-500);
 }
 
 .player {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--gap-300);
@@ -63,6 +69,8 @@
 .bar {
   isolation: isolate;
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
   align-items: center;
   gap: var(--gap-300);
   padding: var(--padding-300) var(--padding-500);
@@ -91,6 +99,14 @@
   align-items: stretch;
 }
 
+/* On a phone or a small tablet the two modes stack under each row's state,
+   so a cell's buttons keep their width. */
+@media (max-width: 959px) {
+  .matrix {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .colHead,
 .rowHead {
   color: var(--color-text-secondary);
@@ -109,6 +125,7 @@
 /* Each cell carries its own data-theme, so light and dark sit side by side. */
 .cell {
   isolation: isolate;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--gap-300);
@@ -125,7 +142,7 @@
 
 .cellLine {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--gap-300);
 }
@@ -281,5 +298,23 @@
 @media (prefers-reduced-motion: reduce) {
   .waiting::after {
     animation: none;
+  }
+}
+
+/* A long path or prop name breaks rather than widening the page on a phone. */
+.page code {
+  overflow-wrap: anywhere;
+}
+
+/* A control wider than a phone (the colour-mode strip, a picker) scrolls in its
+   own box rather than widening the page. */
+.scrollX {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding-inline: var(--padding-300);
   }
 }

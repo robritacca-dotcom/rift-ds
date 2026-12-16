@@ -145,7 +145,9 @@ export function McpButtonBench() {
       <header className={styles.head}>
         <div className={styles.titleRow}>
           <h1>MCP button</h1>
-          <ThemeToggle />
+          <span className={styles.scrollX}>
+            <ThemeToggle />
+          </span>
         </div>
         <p>
           The demo&apos;s MCP button drawn as the real AiButton: the outside agent&apos;s logo at the full icon size in every
@@ -167,7 +169,9 @@ export function McpButtonBench() {
           />
         </div>
         <div className={styles.controls}>
-          <SegmentedControl aria-label="Agent" segments={HOSTS.map(({ id, label }) => ({ value: id, label }))} value={hostId} onValueChange={setHostId} />
+          <span className={styles.scrollX}>
+            <SegmentedControl aria-label="Agent" segments={HOSTS.map(({ id, label }) => ({ value: id, label }))} value={hostId} onValueChange={setHostId} />
+          </span>
           <SegmentedControl
             aria-label="Size"
             segments={[

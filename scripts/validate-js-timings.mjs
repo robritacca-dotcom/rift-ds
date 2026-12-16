@@ -28,6 +28,8 @@ import { blankJsComments, lineOf } from './lib/text.mjs';
 const SANCTIONED = {
   'src/chat/followups.ts#FOLLOWUPS_TIMEOUT_MS': 'a network timeout on the follow-ups request, not a motion timing',
   'src/chat/transport.ts#FIRST_BYTE_TIMEOUT_MS': 'a network timeout on the first streamed byte, not a motion timing',
+  'src/chat/webSearch.ts#FETCH_TIMEOUT_MS': 'a network timeout on one web search source, not a motion timing',
+  'src/chat/webSearch.ts#SOURCE_CACHE_MS': "how long a web search source's documents are cached, not a motion timing",
 };
 
 /** Library source, without stories and tests. */

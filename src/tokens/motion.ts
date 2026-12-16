@@ -114,9 +114,3 @@ export const MOTION_DEADLINE_TICK_MS = 30000;
 
 /** How long a finger rests on a schedule's event or empty time before it lifts to drag, past a tap and short of the platform's own long-press menu. A schedule timing. */
 export const MOTION_HOLD_DELAY_MS = 450;
-
-/** How long a chat's scoped web search waits on one source's page before going on without it (src/chat/webSearch.ts). */
-export const MOTION_WEB_FETCH_TIMEOUT_MS = 6000;
-
-/** How long a chat's scoped web search keeps a source's documents before reading it again (src/chat/webSearch.ts). */
-export const MOTION_WEB_SOURCE_CACHE_MS = 3_600_000;

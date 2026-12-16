@@ -26,7 +26,6 @@
 
 import type Anthropic from '@anthropic-ai/sdk';
 import type { ChatTool } from './server';
-import { MOTION_WEB_FETCH_TIMEOUT_MS, MOTION_WEB_SOURCE_CACHE_MS } from '../tokens/motion';
 
 /** One readable thing a source holds: a page, a post, a file. */
 export interface WebDocument {
@@ -65,7 +64,27 @@ export interface WebSearchOptions {
   maxResults?: number;
   /** For sources: how much of a document web_fetch returns, in characters. Default 12,000. */
   maxFetchChars?: number;
+  /** For sources: the trace points the reader sees while the tools run, in your words. */
+  labels?: Partial<WebSearchLabels>;
 }
+
+/** The trace points the scoped tools show, from what they were given. */
+export interface WebSearchLabels {
+  /** While a search runs. Default "Searched for <query>". */
+  searchedFor: (query: string) => string;
+  /** While a page is read. Default "Read <url>". */
+  read: (url: string) => string;
+  /** When the model gave neither. Default "Searched" and "Read a page". */
+  searched: string;
+  readPage: string;
+}
+
+export const DEFAULT_WEB_SEARCH_LABELS: WebSearchLabels = {
+  searchedFor: (query) => `Searched for ${query}`,
+  read: (url) => `Read ${url}`,
+  searched: 'Searched',
+  readPage: 'Read a page',
+};
 
 /** What `createWebSearch` hands the chat handler: tools it runs, and tools Anthropic runs. */
 export interface WebSearch {
@@ -73,6 +92,10 @@ export interface WebSearch {
   serverTools: Anthropic.Messages.ToolUnion[];
 }
 
+/** How long one source's page may take before the search goes on without it: a network timeout, not motion. */
+const FETCH_TIMEOUT_MS = 6000;
+/** How long a source's documents are kept before they are read again: a cache lifetime, not motion. */
+const SOURCE_CACHE_MS = 3_600_000;
 const MAX_PAGE_BYTES = 2_000_000;
 /** How many lines of a document a result shows around its matches. */
 const LINES_PER_RESULT = 3;
@@ -97,7 +120,7 @@ export function createWebSearch(options: WebSearchOptions = {}): WebSearch {
    ------------------------------------------------------------ */
 
 function sourceTools(sources: WebSource[], options: WebSearchOptions): ChatTool[] {
-  const cacheMs = options.cacheMs ?? MOTION_WEB_SOURCE_CACHE_MS;
+  const cacheMs = options.cacheMs ?? SOURCE_CACHE_MS;
   const maxResults = options.maxResults ?? 8;
   const maxFetch = options.maxFetchChars ?? 12_000;
   const cache = new Map<string, { at: number; docs: Promise<WebDocument[]> }>();
@@ -109,6 +132,7 @@ function sourceTools(sources: WebSource[], options: WebSearchOptions): ChatTool[
     return docs;
   };
   const list = sources.map((source) => `${source.id} (${source.label})`).join('; ');
+  const labels = { ...DEFAULT_WEB_SEARCH_LABELS, ...options.labels };
 
   const search: ChatTool = {
     definition: {
@@ -140,7 +164,7 @@ function sourceTools(sources: WebSource[], options: WebSearchOptions): ChatTool[
         .map(({ doc, lines, source }) => [`[${source.id}] ${doc.title}`, doc.url, ...lines.map((line) => `  ${line}`)].join('\n'))
         .join('\n\n');
     },
-    tracePoint: (args) => (typeof args.query === 'string' && args.query.trim() ? `Searched for ${args.query.trim()}` : 'Searched'),
+    tracePoint: (args) => (typeof args.query === 'string' && args.query.trim() ? labels.searchedFor(args.query.trim()) : labels.searched),
   };
 
   const fetchTool: ChatTool = {
@@ -169,7 +193,7 @@ function sourceTools(sources: WebSource[], options: WebSearchOptions): ChatTool[
       const cut = text.length > maxFetch;
       return [`${doc.title} (${source.id}), ${doc.url}${cut ? `; the first ${maxFetch} of ${text.length} characters` : ''}:`, cut ? text.slice(0, maxFetch) : text].join('\n');
     },
-    tracePoint: (args) => (typeof args.url === 'string' && args.url.trim() ? `Read ${args.url.trim()}` : 'Read a page'),
+    tracePoint: (args) => (typeof args.url === 'string' && args.url.trim() ? labels.read(args.url.trim()) : labels.readPage),
   };
 
   return [search, fetchTool];
@@ -222,7 +246,7 @@ export function rank(docs: readonly WebDocument[], query: string): { doc: WebDoc
 
 async function fetchText(url: string): Promise<{ text: string; type: string } | null> {
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(MOTION_WEB_FETCH_TIMEOUT_MS), headers: { accept: 'text/html,application/xhtml+xml,application/xml,application/json,text/plain;q=0.9' } });
+    const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { accept: 'text/html,application/xhtml+xml,application/xml,application/json,text/plain;q=0.9' } });
     if (!response.ok) return null;
     const text = await response.text();
     return { text: text.slice(0, MAX_PAGE_BYTES), type: response.headers.get('content-type') ?? '' };

@@ -58,7 +58,7 @@ export {
   type ContextValues,
   type ContextSchema,
 } from './actions';
-export { createWebSearch, siteSource, npmSource, filesSource, githubSource, htmlToText, type WebSearch, type WebSearchOptions, type WebSource, type WebDocument, type SiteSourceOptions, type NpmSourceOptions, type FilesSourceOptions } from './webSearch';
+export { createWebSearch, siteSource, npmSource, filesSource, githubSource, htmlToText, DEFAULT_WEB_SEARCH_LABELS, type WebSearchLabels, type WebSearch, type WebSearchOptions, type WebSource, type WebDocument, type SiteSourceOptions, type NpmSourceOptions, type FilesSourceOptions } from './webSearch';
 export { sanitiseSelection, selectionLines, sanitisePageControls, pageControlLines, DEFAULT_PAGE_CONTROL_LIMIT, DEFAULT_SELECTION_LIMITS, type ChatSelection, type SelectionControl, type SelectionPopup, type PageControl, type SelectionKind, type SelectionLimits, type SelectionLinesOptions } from './selectionContext';
 export interface ChatToolResult {
   /** The tool result the model reads. */
@@ -224,6 +224,10 @@ export interface ChatHandlerCopy {
   unauthorised: string;
   /** The error for anything else before the first text. */
   failed: string;
+  /** The trace point while the open web's search runs (`webSearch: true`). */
+  searchedWeb: string;
+  /** The trace point while the open web's fetch reads a page (`webSearch: true`). */
+  readPage: string;
 }
 
 export const DEFAULT_CHAT_COPY: ChatHandlerCopy = {
@@ -238,6 +242,8 @@ export const DEFAULT_CHAT_COPY: ChatHandlerCopy = {
   busy: 'The model is busy right now. Give it a moment and ask again.',
   unauthorised: 'This chat is not configured correctly at the moment.',
   failed: 'Something went wrong reaching the model. Try that again in a moment.',
+  searchedWeb: 'Searched the web',
+  readPage: 'Read a page',
 };
 
 export type SystemBlocks = Anthropic.Messages.TextBlockParam[];
@@ -700,7 +706,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
                   /* A tool Anthropic runs (the open web's search and fetch) shows in the trace as it starts. */
                   if (event.type === 'content_block_start' && event.content_block.type === 'server_tool_use') {
                     const name = event.content_block.name;
-                    send({ type: 'status', label: copy.lookingUp, point: name === 'web_fetch' ? 'Read a page' : name === 'web_search' ? 'Searched the web' : `Used ${name}` });
+                    send({ type: 'status', label: copy.lookingUp, point: name === 'web_fetch' ? copy.readPage : name === 'web_search' ? copy.searchedWeb : `Used ${name}` });
                     continue;
                   }
                   if (event.type !== 'content_block_delta') continue;

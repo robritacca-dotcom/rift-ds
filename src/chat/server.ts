@@ -464,6 +464,16 @@ function friendlyError(error: unknown, copy: ChatHandlerCopy): string {
 const toBlocks = (system: string | SystemBlocks): SystemBlocks =>
   typeof system === 'string' ? [{ type: 'text', text: system }] : system;
 
+/** How many times a model pass that fails before writing a word is tried again. */
+const PASS_RETRIES = 1;
+
+/* A failure worth one more try: the connection dropped or timed out, or the API was busy or briefly broken. */
+function isTransient(error: unknown): boolean {
+  if (error instanceof Anthropic.APIConnectionError) return true;
+  const status = error instanceof Anthropic.APIError ? error.status : undefined;
+  return status === 408 || status === 409 || status === 429 || (typeof status === 'number' && status >= 500);
+}
+
 /**
  * The chat handler: `(request) => Response`, streaming NDJSON `ChatEvent`s.
  */
@@ -658,55 +668,68 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
           for (let call = 0; ; call += 1) {
             const lastCall = call === maxModelCalls - 1;
             let passWroteText = false;
-            const stream = client.messages.stream(
-              {
-                model: serving.id,
-                max_tokens: maxTokens,
-                // A model that predates adaptive thinking and the effort dial
-                // rejects both, so it gets a plain request.
-                ...(serving.adaptiveThinking
-                  ? {
-                      thinking: { type: 'adaptive' as const, display: 'summarized' as const },
-                      output_config: { effort },
-                    }
-                  : {}),
-                ...(toolDefinitions.length > 0 ? { tools: toolDefinitions } : {}),
-                ...(lastCall && toolDefinitions.length > 0 ? { tool_choice: { type: 'none' as const } } : {}),
-                system,
-                messages: working,
-              },
-              { signal: upstream.signal }
-            );
+            /* One quiet retry for a pass that fails before it wrote a word: nothing
+               of it reached the visitor, so trying again costs them nothing, where
+               a dropped connection (a kept-alive socket the API already closed) or
+               an overloaded moment would otherwise end the reply in an error. The
+               SDK's own retries stop once a stream has begun, which is where these land. */
+            for (let attempt = 0; ; attempt += 1) {
+              try {
+                const stream = client.messages.stream(
+                  {
+                    model: serving.id,
+                    max_tokens: maxTokens,
+                    // A model that predates adaptive thinking and the effort dial
+                    // rejects both, so it gets a plain request.
+                    ...(serving.adaptiveThinking
+                      ? {
+                          thinking: { type: 'adaptive' as const, display: 'summarized' as const },
+                          output_config: { effort },
+                        }
+                      : {}),
+                    ...(toolDefinitions.length > 0 ? { tools: toolDefinitions } : {}),
+                    ...(lastCall && toolDefinitions.length > 0 ? { tool_choice: { type: 'none' as const } } : {}),
+                    system,
+                    messages: working,
+                  },
+                  { signal: upstream.signal }
+                );
 
-            for await (const event of stream) {
-              if (upstream.signal.aborted) break;
-              /* A tool Anthropic runs (the open web's search and fetch) shows in the trace as it starts. */
-              if (event.type === 'content_block_start' && event.content_block.type === 'server_tool_use') {
-                const name = event.content_block.name;
-                send({ type: 'status', label: copy.lookingUp, point: name === 'web_fetch' ? 'Read a page' : name === 'web_search' ? 'Searched the web' : `Used ${name}` });
-                continue;
-              }
-              if (event.type !== 'content_block_delta') continue;
-              if (event.delta.type === 'text_delta') {
-                if (!streamedText) {
-                  reasoning.close();
-                  streamedText = true;
-                  firstTextMs = Date.now() - startedAt;
-                } else if (!passWroteText && answerText !== '') {
-                  // Each pass writes on its own: without a break, the words
-                  // around a tool round run together on one line.
-                  answerText += '\n\n';
-                  send({ type: 'delta', text: '\n\n' });
+                for await (const event of stream) {
+                  if (upstream.signal.aborted) break;
+                  /* A tool Anthropic runs (the open web's search and fetch) shows in the trace as it starts. */
+                  if (event.type === 'content_block_start' && event.content_block.type === 'server_tool_use') {
+                    const name = event.content_block.name;
+                    send({ type: 'status', label: copy.lookingUp, point: name === 'web_fetch' ? 'Read a page' : name === 'web_search' ? 'Searched the web' : `Used ${name}` });
+                    continue;
+                  }
+                  if (event.type !== 'content_block_delta') continue;
+                  if (event.delta.type === 'text_delta') {
+                    if (!streamedText) {
+                      reasoning.close();
+                      streamedText = true;
+                      firstTextMs = Date.now() - startedAt;
+                    } else if (!passWroteText && answerText !== '') {
+                      // Each pass writes on its own: without a break, the words
+                      // around a tool round run together on one line.
+                      answerText += '\n\n';
+                      send({ type: 'delta', text: '\n\n' });
+                    }
+                    passWroteText = true;
+                    answerText += event.delta.text;
+                    send({ type: 'delta', text: event.delta.text });
+                  } else if (event.delta.type === 'thinking_delta') {
+                    reasoning.push(event.delta.thinking);
+                  }
                 }
-                passWroteText = true;
-                answerText += event.delta.text;
-                send({ type: 'delta', text: event.delta.text });
-              } else if (event.delta.type === 'thinking_delta') {
-                reasoning.push(event.delta.thinking);
+
+                final = await stream.finalMessage();
+                break;
+              } catch (error) {
+                if (passWroteText || attempt >= PASS_RETRIES || upstream.signal.aborted || !isTransient(error)) throw error;
+                console.warn('[chat] retrying a pass that failed before any text:', error);
               }
             }
-
-            final = await stream.finalMessage();
             // Real token counts per call, so a daily breaker tracks the whole
             // exchange, tool rounds included.
             await guardrails.onUsage?.(final.usage, serving.id).catch(() => {});

@@ -11,7 +11,7 @@ describe('web search', () => {
   it('is the open web through Anthropic when no source is named', () => {
     const search = createWebSearch();
     expect(search.tools).toEqual([]);
-    expect(search.serverTools.map((tool) => tool.name)).toEqual(['web_search', 'web_fetch']);
+    expect(search.serverTools.map((tool) => (tool as { name: string }).name)).toEqual(['web_search', 'web_fetch']);
   });
 
   it('searches the sources named and finds the line that matches', async () => {

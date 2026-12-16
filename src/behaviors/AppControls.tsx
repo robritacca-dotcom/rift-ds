@@ -8,9 +8,7 @@
  * A control calls `useAppControl` while it is mounted: its id, its label,
  * what it does, its values (`appControlValues.ts`), its value now, and its
  * setter (none for a reading, such as a count). The library's own controls
- * register themselves (DataTable's page, groups, totals and selection;
- * AppToolbar's panels; the chat's open state, model, placement, view and a
- * message to send; AppSidebar's rail), so an app built from them is ready
+ * register themselves (design.md's App controls paragraph lists them), so an app built from them is ready
  * with no code of its own, and an app registers its own controls the same
  * way. Outside an `AppControlsProvider` the hook does nothing, so every
  * component registers in any host at no cost.
@@ -25,6 +23,7 @@
 
 import React, { createContext, useContext, useEffect, useMemo, useRef } from 'react';
 import { checkControlValue, describeControlValues, type AppControlValues } from './appControlValues';
+import { warnOnce } from './devWarning';
 
 /** One control as the thing that draws it registers it. */
 export interface AppControl {
@@ -65,8 +64,8 @@ export type AppControlResult =
   | { ok: true; control: AppControlSnapshot; before: string; beforeLabel: string; afterLabel: string; confirm: boolean }
   | { ok: false; problem: string };
 
-type Entry = { control: React.RefObject<AppControl>; count: number };
-type Registry = Map<string, Entry>;
+/* Every registration of an id, latest last: the last mounted one answers, and an unmount takes away only its own. */
+type Registry = Map<string, React.RefObject<AppControl | null>[]>;
 
 const AppControlsContext = createContext<Registry | null>(null);
 
@@ -88,14 +87,13 @@ export function useAppControl(control: AppControl | null) {
   const id = control?.id ?? null;
   useEffect(() => {
     if (!registry || !id) return;
-    const entry = registry.get(id);
-    if (entry) entry.count += 1;
-    else registry.set(id, { control: latest as React.RefObject<AppControl>, count: 1 });
+    const refs = registry.get(id) ?? [];
+    if (refs.length) warnOnce(`useAppControl: the control id "${id}" is registered twice; the one mounted last answers. Give each its own id (DataTable's controlId, say).`);
+    registry.set(id, [...refs, latest]);
     return () => {
-      const current = registry.get(id);
-      if (!current) return;
-      current.count -= 1;
-      if (current.count <= 0) registry.delete(id);
+      const left = (registry.get(id) ?? []).filter((ref) => ref !== latest);
+      if (left.length) registry.set(id, left);
+      else registry.delete(id);
     };
   }, [registry, id]);
 }
@@ -117,11 +115,11 @@ export function useAppControls(): { list: () => AppControlSnapshot[]; use: (id: 
   const registry = useContext(AppControlsContext);
   return useMemo(() => {
     if (!registry) return null;
-    const controlOf = (id: string) => registry.get(id)?.control.current ?? null;
+    const controlOf = (id: string) => registry.get(id)?.at(-1)?.current ?? null;
     return {
       list: () =>
         [...registry.values()]
-          .map((entry) => entry.control.current)
+          .map((refs) => refs.at(-1)?.current)
           .filter((control): control is AppControl => Boolean(control))
           .map(snapshotOf)
           .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),

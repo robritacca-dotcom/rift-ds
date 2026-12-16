@@ -57,6 +57,7 @@ import { NUMERIC_TOTALS, TOTALS, calculate, type Aggregate, type Result, type To
 import { useLinkComponent, type LinkComponent } from '../../behaviors/LinkProvider';
 import { useAppControl } from '../../behaviors/AppControls';
 import { listItems } from '../../behaviors/appControlValues';
+import { headingSlug } from '../../behaviors/headingSlug';
 import { EDITOR_MIN_WIDTH, LIVE_KINDS, TYPED_KINDS, type CellEditorKind, type CellValue } from './editorKinds';
 import { EmptyState, type EmptyStateProps } from '../EmptyState/EmptyState';
 import { Banner } from '../Banner/Banner';
@@ -2290,7 +2291,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   };
 
   /* Every control the table draws, registered for an app's assistant (AppControls.tsx): the same setters its pager, menus and checkboxes call. */
-  const controlId = controlIdProp ?? (typeof caption === 'string' && caption.trim() ? caption.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : 'table');
+  const controlId = controlIdProp ?? ((typeof caption === 'string' && headingSlug(caption)) || 'table');
   const tableName = typeof caption === 'string' && caption.trim() ? caption.trim() : 'Table';
   const allColumnKeys = toolbarColumns.map((col) => col.key);
   const totalChoices = allColumnKeys.flatMap((key) => TOTALS.map((total) => `${key}:${total}`));
@@ -2343,8 +2344,10 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
           ...Object.fromEntries(
             listItems(value).flatMap((item) => {
               const [key, width] = item.split(':');
-              const px = Math.round(Number(width));
-              return allColumnKeys.includes(key) && Number.isFinite(px) ? [[key, Math.max(48, Math.min(800, px))]] : [];
+              const col = byKey.get(key);
+              const px = Number(width);
+              /* Held to the same limits the resize grip is. */
+              return col && Number.isFinite(px) ? [[key, clampWidth(col, px)]] : [];
             }),
           ),
         },
@@ -2356,8 +2359,9 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
           id: `${controlId}.selection`,
           label: `${tableName} table: ticked rows`,
           does: manual ? 'Ticks these rows by id, all-matching for every match, or none.' : 'Ticks these rows by id, or none.',
-          values: { kind: 'list', max: 500 },
-          value: currentSelection.length > 50 ? `${currentSelection.slice(0, 50).join(',')},…` : currentSelection.join(','),
+          values: { kind: 'list', max: Math.max(1, rows.length) },
+          /* The whole selection, so an Undo that sets it back restores every tick; every match selected as a query reads all-matching. */
+          value: manual && allMatching ? 'all-matching' : currentSelection.join(','),
           set: (value) => {
             if (value === 'all-matching' && manual && setAllMatching) return setAllMatching(true);
             setSelection(value === 'none' ? [] : listItems(value).filter((id) => matchingIds.includes(id)));

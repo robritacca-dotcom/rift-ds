@@ -13,6 +13,7 @@ import type { Shortcut } from '../../behaviors/shortcut-keys';
 import type { LinkComponent } from '../../behaviors/LinkProvider';
 import { useAppShellSize } from '../../behaviors/AppShellSize';
 import { useAppControl } from '../../behaviors/AppControls';
+import { headingSlug } from '../../behaviors/headingSlug';
 import '../../behaviors/direction.css';
 import '../../behaviors/visually-hidden.css';
 import './AppToolbar.css';
@@ -301,23 +302,7 @@ function useSearchFit(
   return { barRef, searchFit, leadingToPage };
 }
 
-/**
- * AppToolbar — the bar along the top of an app's page, always in one order:
- * any leading content (a page's trail), the search (at the start, or held
- * at the middle with `searchPlacement="center"`, or just before the icon
- * controls with `searchPlacement="end"`), then space, then the borderless icon controls,
- * the AI button and the primary action at the end. The account lives in the
- * app's rail, so the bar does not repeat it. It measures its own width and
- * folds in steps: the AI button and the primary action to their icons, then
- * the search (to an icon at the start of the icon controls), then the icon
- * controls after the first into a More menu. Beside a long `leading` trail it
- * measures the trail too, and folds the search as soon as the two would meet. Seat
- * it in AppLayout's `toolbar` slot to pin it over the page; it draws no
- * surface of its own.
- *
- * The ref and any unrecognised props reach the bar, a named group.
- */
-const slug = (text: string) => text.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'action';
+const slug = (text: string) => headingSlug(text) || 'action';
 
 /**
  * One of the bar's controls, registered for an app's assistant (AppControls.tsx):
@@ -340,6 +325,22 @@ function ToolbarControl({ id, label, open, onOpen, onPress, badge }: { id: strin
   return null;
 }
 
+/**
+ * AppToolbar — the bar along the top of an app's page, always in one order:
+ * any leading content (a page's trail), the search (at the start, or held
+ * at the middle with `searchPlacement="center"`, or just before the icon
+ * controls with `searchPlacement="end"`), then space, then the borderless icon controls,
+ * the AI button and the primary action at the end. The account lives in the
+ * app's rail, so the bar does not repeat it. It measures its own width and
+ * folds in steps: the AI button and the primary action to their icons, then
+ * the search (to an icon at the start of the icon controls), then the icon
+ * controls after the first into a More menu. Beside a long `leading` trail it
+ * measures the trail too, and folds the search as soon as the two would meet. Seat
+ * it in AppLayout's `toolbar` slot to pin it over the page; it draws no
+ * surface of its own.
+ *
+ * The ref and any unrecognised props reach the bar, a named group.
+ */
 export function AppToolbar({
   leading,
   searchPlacement = 'start',

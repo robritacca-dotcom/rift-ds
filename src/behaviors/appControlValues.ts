@@ -12,7 +12,7 @@ export type AppControlValues =
   | { kind: 'text'; maxLength: number }
   | { kind: 'list'; max: number; of?: readonly string[] };
 
-/** The longest text or list any control may carry, whatever it declares. */
+/** The longest text or choice any control may carry, whatever it declares. A list is bounded by its `max` items instead, so a selection of every row can be set back. */
 export const APP_CONTROL_MAX_VALUE = 2000;
 
 /** The items of a list value, trimmed, empties dropped. */
@@ -25,7 +25,8 @@ export const listItems = (value: string) =>
 /** Why a value does not fit a control's values, or null when it does. */
 export function checkControlValue(values: AppControlValues, value: unknown): string | null {
   if (typeof value !== 'string') return 'The value must be text.';
-  if (value.length > APP_CONTROL_MAX_VALUE) return `The value is over ${APP_CONTROL_MAX_VALUE} characters.`;
+  const isList = !Array.isArray(values) && (values as { kind: string }).kind === 'list';
+  if (!isList && value.length > APP_CONTROL_MAX_VALUE) return `The value is over ${APP_CONTROL_MAX_VALUE} characters.`;
   if (Array.isArray(values)) return values.includes(value) ? null : `Choose one of: ${values.join(', ')}.`;
   const shape = values as Exclude<AppControlValues, readonly string[]>;
   if (shape.kind === 'number') {

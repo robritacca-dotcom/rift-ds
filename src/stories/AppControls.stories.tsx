@@ -31,7 +31,7 @@ function Reader() {
   return (
     <div>
       <Button variant="secondary" label="Read controls" onClick={() => setList(controls?.list() ?? [])} />
-      <Button variant="secondary" label="Go to page 2" onClick={() => controls?.use('rows.page', '2')} />
+      <Button variant="secondary" label="Go to page 2" onClick={() => controls?.set('rows.page', '2')} />
       <pre data-testid="controls">{list.map((control) => `${control.id}=${control.value} [${control.accepts}]`).join('\n')}</pre>
     </div>
   );

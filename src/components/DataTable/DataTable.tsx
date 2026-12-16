@@ -720,8 +720,8 @@ type DataTableOwnProps<R extends DataTableRow = DataTableRow> = {
   onGroupingChange?: (grouping: string[]) => void;
   /** Adds a totals row to the table's foot, sticky at its bottom edge: each cell a menu picking its calculation over every matching row. */
   totalsRow?: boolean;
-  /** The name the table's controls register under inside an AppControlsProvider (`orders` gives `orders.page`, `orders.selection`), so an app's assistant can set its page, rows per page, groups, totals, end pins, widths and selection. Defaults to the caption, written as a slug, else `table`. */
-  controlId?: string;
+  /** The name the table's app controls register under inside an AppControlsProvider (`orders` gives `orders.page`, `orders.selection`), so an app's assistant can set its page, rows per page, groups, totals, end pins, widths and selection. Defaults to the caption, written as a slug, else `table`. */
+  appControlsId?: string;
   /** Each column's footer calculation, by key, for controlled use. A column left out shows its `aggregate`, or nothing. Pair with `onTotalsChange`. */
   totals?: Record<string, DataTableTotal>;
   /** The footer calculations to start with, for uncontrolled use. */
@@ -994,7 +994,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   defaultGrouping,
   onGroupingChange,
   totalsRow = false,
-  controlId: controlIdProp,
+  appControlsId: appControlsIdProp,
   totals: totalsProp,
   defaultTotals,
   onTotalsChange,
@@ -2291,7 +2291,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   };
 
   /* Every control the table draws, registered for an app's assistant (AppControls.tsx): the same setters its pager, menus and checkboxes call. */
-  const controlId = controlIdProp ?? ((typeof caption === 'string' && headingSlug(caption)) || 'table');
+  const controlId = appControlsIdProp ?? ((typeof caption === 'string' && headingSlug(caption)) || 'table');
   const tableName = typeof caption === 'string' && caption.trim() ? caption.trim() : 'Table';
   const allColumnKeys = toolbarColumns.map((col) => col.key);
   const totalChoices = allColumnKeys.flatMap((key) => TOTALS.map((total) => `${key}:${total}`));
@@ -4145,6 +4145,8 @@ export interface DataTableHandle {
   totals: Record<string, DataTableTotal>;
   /** Sets the totals row's calculations, firing `onTotalsChange` as its menu would. */
   setTotals: (totals: Record<string, DataTableTotal>) => void;
+  /** In manual mode, whether every matching row is selected as a query; absent otherwise. */
+  allMatching?: boolean;
   /** In manual mode, selects every matching row as a query (true) or clears it; absent otherwise. */
   setAllMatching?: (on: boolean) => void;
 }
@@ -4175,6 +4177,7 @@ export function useDataTable(): DataTableHandle | null {
         setAllGroupsOpen: table.setAllGroupsOpen,
         totals: table.totals,
         setTotals: table.setTotals,
+        allMatching: table.allMatching,
         setAllMatching: table.setAllMatching,
       },
     [table],

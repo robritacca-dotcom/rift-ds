@@ -11,11 +11,13 @@
  * register themselves (design.md's App controls paragraph lists them), so an app built from them is ready
  * with no code of its own, and an app registers its own controls the same
  * way. Outside an `AppControlsProvider` the hook does nothing, so every
- * component registers in any host at no cost.
+ * component registers in any host at no cost. DataTable takes a name for its
+ * controls (`appControlsId`); AppSidebar's (`rail.*`), the chat's (`chat.*`)
+ * and AppToolbar's (`toolbar.*`) are one per app.
  *
  * `useAppControls()` reads what is registered now (`list`) and sets one by id
- * (`use`), checked against its values and applied through its own setter;
- * the result carries the value before, for an Undo that is `use(id, before)`.
+ * (`set`), checked against its values and applied through its own setter;
+ * the result carries the value before, for an Undo that is `set(id, before)`.
  * A control marked `confirm` opens its own confirmation when set, and the
  * person presses it. Its snapshot is plain data: ids, labels and values, so a
  * host sends it to its assistant as data, never instructions.
@@ -29,7 +31,7 @@ import { warnOnce } from './devWarning';
 export interface AppControl {
   /** Unique on the screen, dotted from its owner: `orders.page`, `chat.model`, `appearance.density`. */
   id: string;
-  /** Its name as a person reads it: "Orders table: page". */
+  /** Its name, written for an assistant and read back to a person in a receipt or a toast: "Orders table: page". The library's own are English for now. */
   label: string;
   /** What setting it does, in a sentence, for a model. */
   does: string;
@@ -69,8 +71,14 @@ type Registry = Map<string, React.RefObject<AppControl | null>[]>;
 
 const AppControlsContext = createContext<Registry | null>(null);
 
+/** AppControlsProvider's props. */
+export interface AppControlsProviderProps {
+  /** The app, whose controls register here. */
+  children?: React.ReactNode;
+}
+
 /** Holds the screen's controls. Mount it once, around the app. */
-export function AppControlsProvider({ children }: { children?: React.ReactNode }) {
+export function AppControlsProvider({ children }: AppControlsProviderProps) {
   const registry = useMemo<Registry>(() => new Map(), []);
   return <AppControlsContext.Provider value={registry}>{children}</AppControlsContext.Provider>;
 }
@@ -88,7 +96,7 @@ export function useAppControl(control: AppControl | null) {
   useEffect(() => {
     if (!registry || !id) return;
     const refs = registry.get(id) ?? [];
-    if (refs.length) warnOnce(`useAppControl: the control id "${id}" is registered twice; the one mounted last answers. Give each its own id (DataTable's controlId, say).`);
+    if (refs.length) warnOnce(`useAppControl: the control id "${id}" is registered twice; the one mounted last answers. Give each its own id (DataTable's appControlsId, say).`);
     registry.set(id, [...refs, latest]);
     return () => {
       const left = (registry.get(id) ?? []).filter((ref) => ref !== latest);
@@ -111,7 +119,7 @@ const snapshotOf = (control: AppControl): AppControlSnapshot => ({
 
 /** The screen's controls, to read and to set; null outside a provider. */
 // eslint-disable-next-line react-refresh/only-export-components
-export function useAppControls(): { list: () => AppControlSnapshot[]; use: (id: string, value: string) => AppControlResult } | null {
+export function useAppControls(): { list: () => AppControlSnapshot[]; set: (id: string, value: string) => AppControlResult } | null {
   const registry = useContext(AppControlsContext);
   return useMemo(() => {
     if (!registry) return null;
@@ -123,7 +131,7 @@ export function useAppControls(): { list: () => AppControlSnapshot[]; use: (id: 
           .filter((control): control is AppControl => Boolean(control))
           .map(snapshotOf)
           .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
-      use: (id: string, value: string): AppControlResult => {
+      set: (id: string, value: string): AppControlResult => {
         const control = controlOf(id);
         if (!control) return { ok: false, problem: `No control ${id} is on the screen now.` };
         if (!control.set) return { ok: false, problem: `${control.label} can only be read.` };

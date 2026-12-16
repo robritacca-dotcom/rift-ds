@@ -385,11 +385,11 @@
           "default": false
         },
         {
-          "name": "controlId",
+          "name": "appControlsId",
           "type": "string",
           "typeKind": "primitive",
           "required": false,
-          "description": "The name the table's controls register under inside an AppControlsProvider (`orders` gives `orders.page`, `orders.selection`), so an app's assistant can set its page, rows per page, groups, totals, end pins, widths and selection. Defaults to the caption, written as a slug, else `table`."
+          "description": "The name the table's app controls register under inside an AppControlsProvider (`orders` gives `orders.page`, `orders.selection`), so an app's assistant can set its page, rows per page, groups, totals, end pins, widths and selection. Defaults to the caption, written as a slug, else `table`."
         },
         {
           "name": "totals",

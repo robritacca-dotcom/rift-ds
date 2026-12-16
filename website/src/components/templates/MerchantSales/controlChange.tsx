@@ -31,7 +31,7 @@ export function useControlChange() {
   const apply = useCallback(
     (id: string, value: string, options: { who?: string; key?: string; holdWhileAway?: boolean } = {}): AppControlResult => {
       if (!controls) return { ok: false, problem: "This page has no controls to set." };
-      const result = controls.use(id, value);
+      const result = controls.set(id, value);
       if (!result.ok || result.confirm) return result;
       const fact = controlFact(result);
       /* A press has nothing to go back to; a setting does. */
@@ -40,7 +40,7 @@ export function useControlChange() {
         key: options.key,
         description: `${options.who ? `${options.who} set ` : ""}${fact.label}: ${fact.value}.`,
         holdWhileAway: options.holdWhileAway,
-        onUndo: reversible ? () => controls.use(id, result.before) : undefined,
+        onUndo: reversible ? () => controls.set(id, result.before) : undefined,
       });
       return result;
     },
@@ -49,7 +49,7 @@ export function useControlChange() {
   const undo = useCallback(
     (id: string, before: string, key?: string) => {
       if (key) withdraw(key);
-      return controls?.use(id, before) ?? ({ ok: false, problem: "This page has no controls to set." } as AppControlResult);
+      return controls?.set(id, before) ?? ({ ok: false, problem: "This page has no controls to set." } as AppControlResult);
     },
     [controls, withdraw],
   );

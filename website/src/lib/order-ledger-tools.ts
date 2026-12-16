@@ -9,7 +9,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
 import { LEDGER_COLUMNS, ledgerRows } from "@/data/order-ledger";
-import type { LedgerViewChange } from "./order-ledger-view";
+import type { TableChange } from "./demos/engine/table-change";
 import { withEdit, type OrderEdits } from "./order-actions";
 import type { DataTableColumnType as ColumnType, DataTableFilter as Filter, DataTableFilterOperator as FilterOperator } from "rift-ds/components/DataTable/DataTable";
 import {
@@ -102,15 +102,13 @@ export type ModelTable = {
   rowNoun: string;
 };
 
-/** The schemas, prompt text and lookups for one table. */
-export function tableTools(table: ModelTable) {
-  const COLUMNS = table.columns;
-  const KEYS = COLUMNS.map((col) => col.key);
-  const BY_KEY = new Map(COLUMNS.map((col) => [col.key, col]));
-  const noun = table.rowNoun;
-  /* Money over money needs the row's margin in dollars, which only the ledger carries. */
-  const hasMarginRate = BY_KEY.has("margin") && BY_KEY.has("netRevenue");
-
+/**
+ * A filter and a table change as JSON schema, over these column keys: it can
+ * only name them. One table's tools pass that table's keys; Rift AI's one
+ * set_table passes every table's, and its execute holds the change to the
+ * named table's own (viewProblems).
+ */
+export function viewSchemaFor(KEYS: readonly string[]) {
   const FILTER_SCHEMA = {
     type: "object",
     additionalProperties: false,
@@ -148,6 +146,19 @@ export function tableTools(table: ModelTable) {
       density: nullable({ type: "string", enum: ["default", "compact"] }),
     },
   };
+  return { FILTER_SCHEMA, VIEW_SCHEMA };
+}
+
+/** The schemas, prompt text and lookups for one table. */
+export function tableTools(table: ModelTable) {
+  const COLUMNS = table.columns;
+  const KEYS = COLUMNS.map((col) => col.key);
+  const BY_KEY = new Map(COLUMNS.map((col) => [col.key, col]));
+  const noun = table.rowNoun;
+  /* Money over money needs the row's margin in dollars, which only the ledger carries. */
+  const hasMarginRate = BY_KEY.has("margin") && BY_KEY.has("netRevenue");
+
+  const { FILTER_SCHEMA, VIEW_SCHEMA } = viewSchemaFor(KEYS);
 
   /** The columns as data, for an agent over MCP: the same keys, types, operators and choices the prompts list. */
   const columnsForAgents = () =>
@@ -221,9 +232,8 @@ ${COLUMNS.map((col) =>
     return problems;
   }
 
-  /** What stops a table change being applied. */
   /** What stops a change to this table being applied: the one check for every table, whoever asks (Rift AI, Larkspur, the table command, an agent's demo_show). */
-  function viewProblems(view: LedgerViewChange) {
+  function viewProblems(view: TableChange) {
     const problems = filterProblems(view.filters ?? []);
     for (const key of [...(view.sorts ?? []).map((sort) => sort.key), ...(view.visibleColumns ?? []), ...(view.pinnedColumns ?? []), ...(view.grouping ?? [])]) {
       if (!BY_KEY.has(key)) problems.push(`The ${table.rowNoun} table has no column ${key}.`);

@@ -34,7 +34,7 @@ import { Button } from "rift-ds/components/Button/Button";
 import { Icon } from "rift-ds/components/Icon/Icon";
 import { ToastProvider, useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS, MOTION_TABLE_COMMAND_SKELETON_MS } from "rift-ds/tokens/motion";
-import { nextView, type LedgerViewChange } from "@/lib/order-ledger-view";
+import { nextView, type TableChange } from "@/lib/demos/engine/table-change";
 import type { DataTableHandle, DataTableView as TableView } from "rift-ds/components/DataTable/DataTable";
 import { ChatFocusProvider, SentFocusChip, flashRows, focusForRequest, focusLabel, useFocusStarters, namedOrders, useChatFocus } from "./chatFocus";
 import { useOrderEdits } from "./orderEdits";
@@ -67,14 +67,14 @@ export type OtherTables = { get: (id: string) => TableBridge | null; drawn: () =
 const setupOf = (view: TableView) => ({ search: view.search, filters: view.filters, sorts: view.sorts, grouping: view.grouping, columnOrder: view.columnOrder, hiddenColumns: view.hiddenColumns });
 
 /* A table change as the route sent it, less where it lives. */
-function viewChange(data: unknown): LedgerViewChange {
-  const change = { ...(data as LedgerViewChange & { open?: OpenTarget }) };
+function viewChange(data: unknown): TableChange {
+  const change = { ...(data as TableChange & { open?: OpenTarget }) };
   delete change.open;
   return change;
 }
 
 /* A filter to these orders alone, as the table's own view change. */
-const onlyOrders = (ids: string[]): LedgerViewChange => ({
+const onlyOrders = (ids: string[]): TableChange => ({
   search: "",
   filters: [{ column: "orderId", operator: "isAnyOf", value: ids }],
   sorts: null,

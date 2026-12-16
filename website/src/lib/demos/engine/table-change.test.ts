@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { nextView, type LedgerViewChange } from "./order-ledger-view";
-import { MODEL_TABLE_IDS, modelTable } from "./model-tables";
-import { DEMO_TABLE_IDS } from "./demos/tables";
-import { resetViewOf } from "./demos/table-capabilities";
-
-const nothing: LedgerViewChange = { search: null, filters: null, sorts: null, visibleColumns: null, pinnedColumns: null, grouping: null, density: null };
+import { NO_TABLE_CHANGE as nothing, nextView } from "./table-change";
+import { MODEL_TABLE_IDS, modelTable } from "../../model-tables";
+import { resetViewOf } from "../table-capabilities";
 
 /* A table's view as DataTable reports it: every one of its columns, in order. */
 const drawn = (keys: string[]) => ({ version: 1 as const, columnOrder: keys, hiddenColumns: [] });
@@ -19,13 +16,20 @@ describe("nextView", () => {
     expect([...next.columnOrder!].sort()).toEqual([...keys].sort());
   });
 
-  it.each(DEMO_TABLE_IDS)("resets the %s table to every one of its columns, none hidden", (id) => {
+  it.each(MODEL_TABLE_IDS)("resets the %s table to its opening columns, the rest hidden", (id) => {
     const keys = modelTable(id).columns.map((col) => col.key);
-    const next = nextView({ ...drawn(keys), hiddenColumns: keys.slice(1) }, resetViewOf(id));
-    expect(next.hiddenColumns).toEqual([]);
-    expect(next.columnOrder).toEqual(keys);
+    const reset = resetViewOf(id);
+    const next = nextView({ ...drawn(keys), hiddenColumns: keys.slice(1) }, reset);
+    expect(next.columnOrder).toEqual([...reset.visibleColumns!, ...keys.filter((key) => !reset.visibleColumns!.includes(key))]);
+    expect(next.hiddenColumns).toEqual(keys.filter((key) => !reset.visibleColumns!.includes(key)));
     expect(next.filters).toEqual([]);
     expect(next.search).toBe("");
+  });
+
+  it("takes the table's keys when it has no drawn view", () => {
+    const keys = modelTable("products").columns.map((col) => col.key);
+    const next = nextView({ version: 1 }, { ...nothing, visibleColumns: keys.slice(0, 1) }, keys);
+    expect(next.hiddenColumns).toEqual(keys.slice(1));
   });
 
   it("leaves what a change does not name", () => {

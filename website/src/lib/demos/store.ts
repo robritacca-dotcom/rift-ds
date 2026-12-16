@@ -28,7 +28,7 @@
 
 import { Redis } from "@upstash/redis";
 import type { ChangeEvent } from "@/lib/order-actions";
-import type { LedgerViewChange } from "@/lib/order-ledger-view";
+import type { TableChange } from "@/lib/demos/engine/table-change";
 
 /** A day after the last write, a store is gone. */
 export const STORE_TTL_SECONDS = 60 * 60 * 24;
@@ -59,7 +59,7 @@ export interface ShowRequest {
   id: string;
   /** The table it is for: "orders", or an id of lib/demos/tables.ts. Absent on a request made before tables were named, which meant the orders table. */
   table?: string;
-  view: LedgerViewChange;
+  view: TableChange;
   client?: string;
   at: number;
 }

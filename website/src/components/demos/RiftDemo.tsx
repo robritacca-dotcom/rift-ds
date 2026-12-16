@@ -56,7 +56,7 @@ import { ROW_COUNT } from "@/data/order-ledger";
 import { demoById, type DemoPage } from "@/data/demos";
 import { useDemoStore } from "@/lib/demos/client";
 import { ORDER_ACTIONS } from "@/lib/order-actions";
-import { nextView } from "@/lib/order-ledger-view";
+import { nextView } from "@/lib/demos/engine/table-change";
 import { ConnectPanel } from "./ConnectPanel";
 import { DemoSearch } from "./DemoSearch";
 import { ActivityPanel, useActivity } from "./ActivityPanel";

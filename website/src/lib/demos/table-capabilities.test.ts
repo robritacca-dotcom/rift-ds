@@ -2,8 +2,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { CHANGEABLE_TABLES, TABLE_CAPABILITIES, resetViewOf, tableViewProblems, tablesForAgents } from "./table-capabilities";
-import { DEMO_TABLE_IDS, tablePart } from "./tables";
+import { CHANGEABLE_TABLES, RESET_TABLE_SCHEMA, SET_TABLE_SCHEMA, TABLE_CAPABILITIES, resetViewOf, tableViewProblems, tablesForAgents } from "./table-capabilities";
+import { DEMO_TABLE_IDS, DRAWN_TABLE_IDS, tablePart } from "./tables";
+import { modelTable } from "../model-tables";
 import { demoManifest } from "./manifest";
 import { pagesShowing } from "./engine/manifest";
 
@@ -16,8 +17,9 @@ describe("the demo's table capabilities", () => {
   const manifest = demoManifest("rift");
 
   it("covers every table of lib/demos/tables.ts, for Rift AI and for an agent alike", () => {
+    expect(DEMO_TABLE_IDS[0]).toBe("orders");
     expect(TABLE_CAPABILITIES.map((cap) => cap.id)).toEqual(DEMO_TABLE_IDS);
-    expect([...CHANGEABLE_TABLES]).toEqual(["orders", ...DEMO_TABLE_IDS]);
+    expect([...CHANGEABLE_TABLES]).toEqual(DEMO_TABLE_IDS);
     expect(Object.keys(tablesForAgents())).toEqual([...CHANGEABLE_TABLES]);
   });
 
@@ -37,15 +39,16 @@ describe("the demo's table capabilities", () => {
 
   it("holds a change to the table's own columns", () => {
     const view = { search: null, filters: null, sorts: [{ key: "orderId", direction: "asc" as const }], visibleColumns: null, pinnedColumns: null, grouping: null, density: null };
-    for (const id of DEMO_TABLE_IDS) expect(tableViewProblems(id, view).join(" ")).toMatch(/no column orderId/);
+    for (const id of DRAWN_TABLE_IDS) expect(tableViewProblems(id, view).join(" ")).toMatch(/no column orderId/);
     expect(tableViewProblems("orders", view)).toEqual([]);
   });
 
-  it("names a set and a reset tool for each table, Rift AI's side of demo_show", () => {
-    for (const cap of TABLE_CAPABILITIES) {
-      expect(cap.setTool).toBe(`set_${cap.id}_table`);
-      expect(cap.resetTool).toBe(`reset_${cap.id}_table`);
-    }
+  it("gives Rift AI one set_table and one reset_table that name any table, by every table's columns", () => {
+    expect(SET_TABLE_SCHEMA.properties.table.enum).toEqual([...CHANGEABLE_TABLES]);
+    expect(RESET_TABLE_SCHEMA.properties.table.enum).toEqual([...CHANGEABLE_TABLES]);
+    expect(SET_TABLE_SCHEMA.required).toEqual(["table", ...modelTable("orders").tools.VIEW_SCHEMA.required]);
+    const keys = (SET_TABLE_SCHEMA.properties.sorts.anyOf[0] as { items: { properties: { key: { enum: string[] } } } }).items.properties.key.enum;
+    for (const id of DEMO_TABLE_IDS) for (const key of modelTable(id).tools.KEYS) expect(keys).toContain(key);
   });
 
   /* A demo page draws a DataTable only through DemoTableView (or the orders board), so a new table cannot skip the list. */

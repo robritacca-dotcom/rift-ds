@@ -34,7 +34,7 @@ import { BRAND_NAME } from "@/config/brand.generated";
 import { COLUMN_KEYS, LEDGER_COLUMNS, LEDGER_TODAY, ROW_COUNT, ledgerRows } from "@/data/order-ledger";
 import { MERCHANT_CHARTS, MERCHANT_KPIS, MERCHANT_OPENING_SORT, MERCHANT_SHOWN_COLUMNS, chartFacts } from "@/data/merchant-sales";
 import { LEDGER_COLUMNS_TEXT, LEDGER_TOOLS, VIEW_SCHEMA, columnValues, describeQuery, matchingRows, queryData, viewProblems, withLedgerEdits, type ColumnValuesInput, type QueryInput } from "@/lib/order-ledger-tools";
-import type { LedgerViewChange } from "@/lib/order-ledger-view";
+import type { TableViewChange } from "@/lib/table-view";
 import { randomUUID } from "node:crypto";
 import { currentOrder, focusLine, isRealOrder, nextStepsLine, sanitiseTableContext } from "@/lib/merchant-chat-context";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, planAction, planOrderSequence, sanitiseEdits, skippedText, type OrderActionId } from "@/lib/order-actions";
@@ -220,7 +220,7 @@ const SET_TABLE: ChatTool = {
     input_schema: VIEW_SCHEMA as never,
   },
   execute: (args, tool) => {
-    const asked = args as unknown as LedgerViewChange;
+    const asked = args as unknown as TableViewChange;
     /* A cleared search can arrive as a pair of quotes, which would search for them and match nothing. */
     const view = { ...asked, search: asked.search === null ? null : asked.search.trim().replace(/^["']+|["']+$/g, "") };
     const problems = viewProblems(view);
@@ -244,7 +244,7 @@ const SET_TABLE: ChatTool = {
 };
 
 /* Every part of the setup, named outright, so nothing the visitor changed can survive a reset. */
-const RESET_VIEW: LedgerViewChange = {
+const RESET_VIEW: TableViewChange = {
   search: "",
   filters: [],
   sorts: [MERCHANT_OPENING_SORT],
@@ -488,7 +488,7 @@ const OTHER_TABLE_TOOLS: ChatTool[] = TABLE_CAPABILITIES.flatMap((cap): ChatTool
       input_schema: cap.schema as never,
     },
     execute: (args, tool) => {
-      const asked = args as unknown as LedgerViewChange;
+      const asked = args as unknown as TableViewChange;
       const view = { ...asked, search: asked.search === null ? null : asked.search.trim().replace(/^["']+|["']+$/g, "") };
       const problems = tableViewProblems(cap.id, view);
       if (problems.length) return `That can't be applied: ${problems.join(" ")} Try again.`;

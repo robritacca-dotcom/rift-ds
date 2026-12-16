@@ -48,7 +48,7 @@ import {
   computeCharts,
   computeKpis,
 } from "@/data/merchant-sales";
-import { nextView } from "@/lib/order-ledger-view";
+import { nextView } from "@/lib/table-view";
 import { COLUMN_KEYS, ledgerRows } from "@/data/order-ledger";
 import OrdersTable from "./OrdersTable";
 import { useAppContext } from "@/lib/demos/engine/context";

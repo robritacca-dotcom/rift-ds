@@ -9,7 +9,7 @@
  * Server only.
  */
 
-import type { LedgerViewChange } from "@/lib/order-ledger-view";
+import type { TableViewChange } from "@/lib/table-view";
 import { MODEL_TABLE_IDS, modelTable, type ModelTableId } from "@/lib/model-tables";
 import { DEMO_TABLES, DEMO_TABLE_IDS, tablePart, type DemoTableId } from "./tables";
 
@@ -17,10 +17,10 @@ import { DEMO_TABLES, DEMO_TABLE_IDS, tablePart, type DemoTableId } from "./tabl
 export const CHANGEABLE_TABLES = MODEL_TABLE_IDS;
 
 /** What stops a change to this table being applied: that table's one check (order-ledger-tools.ts), the same for Rift AI and for an agent. */
-export const tableViewProblems = (table: ModelTableId, view: LedgerViewChange): string[] => modelTable(table).tools.viewProblems(view);
+export const tableViewProblems = (table: ModelTableId, view: TableViewChange): string[] => modelTable(table).tools.viewProblems(view);
 
 /** A table's opening setup, named in full so nothing the visitor changed survives a reset. */
-export function resetViewOf(id: DemoTableId): LedgerViewChange {
+export function resetViewOf(id: DemoTableId): TableViewChange {
   const table = DEMO_TABLES[id];
   return {
     search: "",

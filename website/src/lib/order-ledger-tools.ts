@@ -1,7 +1,7 @@
 /**
  * The model's tools over the order ledger, shared by the table command's route
  * and the merchant sales chat so the two can never disagree about the data. They
- * run on the server over the same seeded rows the browser shows, take only real
+ * run on the server over the same rows the browser shows (the seeded ledger with the visit's edits laid on it), take only real
  * columns and return only what the rows hold. Nothing here writes anything.
  */
 

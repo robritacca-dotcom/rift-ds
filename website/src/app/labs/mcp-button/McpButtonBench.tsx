@@ -227,25 +227,25 @@ export function McpButtonBench() {
         </section>
       ))}
 
-      <section className={styles.section} aria-label="What a real change needs">
-        <h2>What a real change needs, whichever ring wins</h2>
+      <section className={styles.section} aria-label="What shipped">
+        <h2>What shipping the host colour took</h2>
         <ul className={styles.list}>
           <li>
-            <strong>AiButton:</strong> <code>logo</code> (unreleased, so free to change) stops drawing AgentStatusMark: the
-            logo stays at the full icon size in every state and the state moves to the ring, as here. Waiting gets a ring
-            treatment of its own (held still, glow breathing) instead of the prompt glyph. The ring style becomes a prop or a
-            token set, and <code>state</code> keeps its announcer and <code>aria-busy</code>, which this lab skips by naming
-            the modifiers itself.
+            <strong>AiButton:</strong> <code>logo</code> stopped drawing AgentStatusMark: the
+            logo stays at the full icon size in every state and the state moves to the ring, as here. Waiting got a ring
+            treatment of its own (held still, glow breathing) instead of the prompt glyph, the ring&apos;s colour became
+            <code>ringColor</code>, and <code>state</code> keeps its announcer and <code>aria-busy</code>, which this lab skips by
+            naming the modifiers itself.
           </li>
           <li>
-            <strong>AppToolbar:</strong> the secondary action can draw as an AiButton (say an <code>agent</code> field with
-            the logo and state), keeping its Popover and its wide and narrow forms. Today it is always a neutral Button.
+            <strong>AppToolbar:</strong> the secondary action draws as an AiButton through its <code>agent</code> field (the
+            logo, the state and the ring colour), keeping its Popover and its wide and narrow forms.
           </li>
           <li>
             <strong>The demo:</strong> <code>useConnectAction</code> passes the logo and state there, and AgentLogo
-            drops its PixelAvatar: an agent with no host logo wears the Connect panel&apos;s StatusDot, so the button and
-            the panel show one mark. StatusDot is now a true circle in every
-            theme (on this branch, in its own commit), so the dot here and the panel&apos;s are the same circle.
+            dropped its PixelAvatar: an agent with no host logo wears the Connect panel&apos;s StatusDot, so the button and
+            the panel show one mark. StatusDot is a true circle in every
+            theme, so the dot here and the panel&apos;s are the same circle.
           </li>
           <li>
             <strong>design.md:</strong> the AiButton spec says which ring is first party and which is an outside agent&apos;s,

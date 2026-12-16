@@ -246,8 +246,8 @@ type OrderCardData = ActionPlan & { id: string };
  * readout of what it will do over Confirm, planned against the page as it is
  * now, so a change made in between is counted. Confirming runs it through the
  * same action the selection bar uses, sends the reader's confirmation as their
- * message, and stages the record for the reply it gets: this card settles to
- * one row, and the reply opens with the same card as the readout of what was
+ * message, and stages the record for the reply it gets: this card keeps its
+ * facts and its foot reads Confirmed, and the reply opens with the same card as the readout of what was
  * done (`record`), a lead card standing under the thinking line, so nothing
  * moves it while the model works out its sentence. Undo is the record's, and waits for that sentence,
  * which describes the change it would reverse. Undo follows the same recipe as Confirm: the change is

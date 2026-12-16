@@ -300,11 +300,7 @@ function AgentEffects() {
 
 /**
  * The Connect control: the bar's MCP button, a secondary one just before Agent, whose
- * panel pairs the page with an outside agent. Its glyph says whether one is connected;
- * the panel names the code.
- */
-/**
- * The MCP button. Not connected, it wears the connect glyph; paired, the link
+ * panel pairs the page with an outside agent and names the code. Not connected, it wears the connect glyph; paired, the link
  * glyph until an agent joins or calls, then an AiButton wearing that agent's
  * mark (its host's logo, or the Connect panel's status dot, AgentLogo.tsx) with
  * every state the page can see over MCP on its ring, in the host's colour, most

@@ -823,7 +823,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "state",
             "type": "AgentStatusState",
             "required": false,
-            "description": "What the agent behind the button is doing, in AgentStatus's vocabulary.\nThe label never changes; the icon carries the state. `thinking` and\n`working` show AgentStatusMark and spin the ring faster, `waiting` shows\nthe mark's prompt glyph in the warning colour with the ring at rest, and `done` and\n`error` turn the button to their status colours with the mark drawing a\ntick or a cross in the status colour, then return to the resting look after a\nbeat. The button stays clickable throughout, unlike Button's\n`loading`, so a click can open the conversation to watch the work.",
+            "description": "What the agent behind the button is doing, in AgentStatus's vocabulary.\nThe label never changes; the icon carries the state, unless `logo` is\nset, when the logo holds its seat and the state moves to the button's\nring (see `logo`). `thinking` and\n`working` show AgentStatusMark and spin the ring faster, `waiting` shows\nthe mark's prompt glyph in the warning colour with the ring at rest, and `done` and\n`error` turn the button to their status colours with the mark drawing a\ntick or a cross in the status colour, then return to the resting look after a\nbeat. The button stays clickable throughout, unlike Button's\n`loading`, so a click can open the conversation to watch the work.",
             "values": [
               "done",
               "error",
@@ -2040,7 +2040,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "App toolbar",
     "slug": "app-toolbar",
     "category": "layout",
-    "description": "The bar along the top of an app’s page: the page’s trail, the search, icon controls, the AI button and a primary action, folding in steps as it narrows.",
+    "description": "The bar along the top of an app’s page: its trail, the search, icon controls, a secondary action, the AI button and a primary action, folding as it narrows.",
     "client": true,
     "importPath": "rift-ds/components/AppToolbar/AppToolbar",
     "barrel": "main",

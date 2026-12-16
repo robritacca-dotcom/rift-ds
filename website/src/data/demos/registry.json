@@ -234,13 +234,13 @@
           "id": "connect",
           "label": "MCP",
           "where": "the top bar, just before Agent, on every page",
-          "does": "Hands this page to your own agent, such as Claude, over MCP, through a demo store named by a code (RIFT- and six characters) that keeps the changes made so far. Its glyph turns to a link once an agent is connected; its panel gives the prompt to paste into the agent, the code and the MCP address to copy, a setup guide, and Disconnect. The store keeps order ids and action names only, and goes a day after its last change."
+          "does": "Hands this page to your own agent, such as Claude, over MCP, through a demo store named by a code (RIFT- and six characters) that keeps the changes made so far. Once an agent joins, it wears the agent's logo (or a status dot) and shows what the agent is doing on its ring; its panel gives the prompt to paste into the agent, the code and the MCP address to copy, a setup guide, and Disconnect. The store keeps order ids and action names only, and goes a day after its last change."
         },
         {
           "id": "agent-change",
           "label": "An agent's change",
           "where": "a notice at the bottom of the page",
-          "does": "Appears when a connected agent changes orders, naming the agent and what changed, with an Undo."
+          "does": "Appears when a connected agent changes orders, naming the agent and what changed, with Show to see the orders it changed and an Undo; a table view an agent sets gets the same notice."
         },
         {
           "id": "assistant",
@@ -276,7 +276,7 @@
           "id": "selection-bar",
           "label": "The selection bar",
           "where": "the Orders table, once orders are ticked",
-          "does": "Fulfils, cancels or refunds the ticked orders directly, each with an Undo.",
+          "does": "Fulfils, cancels or refunds the ticked orders directly, each with the same notice an agent's change gets: Show, then Undo.",
           "actions": [
             "fulfil",
             "cancel",

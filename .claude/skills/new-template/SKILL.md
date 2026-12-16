@@ -33,9 +33,8 @@ The live implementations under `website/src/components/templates/` are the sourc
 
 - A data view (table or board as the stage), or a dashboard of KPI tiles and charts over one — merchant sales, which is also the exemplar of a live assistant and of the entity switcher
 - A timeline or scheduling stage — the roadmap planner; a full calendar app (every Scheduler view, a calendar sidebar that becomes a Drawer, `fill="screen"`) — the workspace
-- A stage behind a scrolling grid (a map under the first screen, no KPI band, a Describe interpreter that bills no model) — the analytics template
 - An assistant home (the real chat as the page, a board of tiles under the composer) — the chat home
-- A stage behind the page with two projections of one dataset (a map or a globe, flipped beside the page name) — the analytics template
+- A stage behind the page with two projections of one dataset (a map or a globe, flipped beside the page name), under a scrolling grid with no KPI band and a Describe interpreter that bills no model — the analytics template
 - A phone-only app screen (platform chrome, drawn as a framed device on the dotted stage at wider widths) — the mobile dashboard
 - A single centred form with no app shell — the sign-in screen
 - A marketing page with no app shell (a hero, sections and a footer, a hamburger drawer at narrow widths and a bottom tab bar on a phone) — the landing page

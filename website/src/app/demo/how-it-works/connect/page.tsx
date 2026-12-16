@@ -59,7 +59,7 @@ export default function Page() {
             <li>Keep the demo open beside the agent. Everything it changes shows there within a couple of seconds.</li>
           </ol>
           <p>
-            Once your agent has been in touch, the MCP button wears its logo, with a ring for what the page can see of it: working while its requests come in, waiting while a change of its waits for your yes, a tick when one lands, and red when a request fails. What it thinks between requests stays in your agent, so the page never shows that.
+            Once your agent has been in touch, the MCP button wears its logo (or a status dot, for an agent with none), and its ring shows what the page can see of it: still while it rests, turning while its requests come in, holding and glowing while a change of its waits for your yes, green when one lands, and red when a request fails. What it thinks between requests stays in your agent, so the page never shows that.
           </p>
           <p>
             You can also start from the agent: ask it to open the {demo.label}, and it gives you a link to the page that is already connected.
@@ -82,7 +82,7 @@ export default function Page() {
             For a change, the agent first previews it: which orders it would touch, which it would leave alone and why, and what they would become. Nothing changes until you agree and it applies the preview. Your agent may also ask your permission before it applies anything; that is your agent&apos;s own check, on top of this one.
           </p>
           <p>
-            When it applies a change, the demo shows a notice naming the agent, with an Undo. The page&apos;s own assistant sees the change too, so you can ask it what just happened.
+            When it applies a change, the demo shows a notice naming the agent, with Show to see the orders it changed and an Undo; a table view it sets gets the same notice. The page&apos;s own assistant sees the change too, so you can ask it what just happened.
           </p>
         </Prose>
       </Stack>

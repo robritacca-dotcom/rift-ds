@@ -7,10 +7,10 @@
  * through every state an MCP agent can be seen in, at both sizes and in both
  * modes, so the owner can pick one.
  *
- * Nothing in the library changes: the lab passes the logo as AiButton's
- * `icon`, sets the ring's stops through the `--ds-ai-button-ring-*` hook, and
- * names the busy, done and error modifiers itself. The page lists what a real
- * change would need.
+ * The lab draws its options by passing the logo as AiButton's `icon`, setting
+ * the ring's stops through the `--ds-ai-button-ring-*` hook and naming the
+ * modifiers itself. The owner picked the host colour, and it shipped as
+ * AiButton's own `logo` and `ringColor`; the page lists what that took.
  *
  * This route is noindex, chromeless, and excluded from the chat corpus
  * (see EXCLUDED_ROUTES in generate-site-corpus.mjs).

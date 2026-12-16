@@ -72,7 +72,9 @@ type AiButtonOwnProps = {
   disabled?: boolean;
   /**
    * What the agent behind the button is doing, in AgentStatus's vocabulary.
-   * The label never changes; the icon carries the state. `thinking` and
+   * The label never changes; the icon carries the state, unless `logo` is
+   * set, when the logo holds its seat and the state moves to the button's
+   * ring (see `logo`). `thinking` and
    * `working` show AgentStatusMark and spin the ring faster, `waiting` shows
    * the mark's prompt glyph in the warning colour with the ring at rest, and `done` and
    * `error` turn the button to their status colours with the mark drawing a

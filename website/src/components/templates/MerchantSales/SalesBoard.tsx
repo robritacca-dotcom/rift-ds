@@ -247,7 +247,8 @@ export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, render
           {/* The table sits directly on the page: the DataTable brings its own
               bordered chrome, so a panel around it would double-box it. Its
               title wears the third heading tier, a step under the page's. */}
-          <section className={styles.tableSection} aria-label="Orders">
+          {/* The step of space apart, like the title, belongs only under the figures; alone on a page the table takes the page's own gap, as every other table page does. */}
+          <section className={figures ? `${styles.tableSection} ${styles.tableSectionUnderFigures}` : styles.tableSection} aria-label="Orders">
             {/* Its own title only under the figures: alone on a page, the page's title already names it. */}
             {figures && <Heading level={2} tier="heading-3">Orders</Heading>}
             <OrdersTable bridge={bridge} onSelectionChange={onRowSelection} onPageView={setPageView} onAsk={onAsk} edits={edits} onAction={onAction} showTemplateBarActions={templateBarActions} />

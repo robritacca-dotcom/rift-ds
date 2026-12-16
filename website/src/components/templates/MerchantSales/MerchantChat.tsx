@@ -511,6 +511,20 @@ const RENDERERS = {
   "action-readout": (data: unknown) => <ReadoutBlock readout={data as ActionReadout} />,
 };
 
+/** The controls Rift AI set in a conversation, oldest first, with whether each was undone, for the context it reads next. */
+function createControlLog() {
+  let entries: { key: string; label: string; change: string; undone: boolean }[] = [];
+  return {
+    push: (entry: { key: string; label: string; change: string }) => {
+      entries = [...entries, { ...entry, undone: false }];
+    },
+    markUndone: (key: string) => {
+      entries = entries.map((entry) => (entry.key === key ? { ...entry, undone: true } : entry));
+    },
+    recent: (count: number) => entries.slice(-count).map(({ label, change, undone }) => ({ label, change, undone })),
+  };
+}
+
 function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openPage = null, showChange, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; openPage?: OpenPage | null; showChange?: (ids: string[]) => void; children: React.ReactNode }) {
   /* A table by its id: the orders table, or one of the app's others. */
   const tableFor = React.useCallback((id: string) => (id === "orders" ? bridge.current : (tables?.get(id) ?? null)), [bridge, tables]);
@@ -526,12 +540,15 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
   const [undone, setUndone] = React.useState<ReadonlySet<string>>(new Set());
   /* Any control on screen, set by its registration with the same toast and Undo an agent's gets (controlChange.tsx). */
   const controlChange = useControlChange();
+  /* The controls changed in this conversation, oldest first, so the assistant knows a value it reads now is one it set (and one undone). */
+  const controlLog = React.useMemo(() => createControlLog(), []);
   const undoControl = React.useCallback(
     (key: string, control: string, before: string) => {
       controlChange.undo(control, before, key);
       setUndone((current) => new Set(current).add(key));
+      controlLog.markUndone(key);
     },
-    [controlChange],
+    [controlChange, controlLog],
   );
   const lastToast = React.useRef<string | null>(null);
   const tableCoveredRef = React.useRef(false);
@@ -560,7 +577,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
         /* The table's setup when the page has one; the rest (the focus, the edits, the changes, who the
            assistant is and the page) always, so a page without a table (the Rift demo's Home) still has it. */
         const view = bridge.current?.view;
-        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })) });
+        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED) });
       },
     });
     return async function* merchantTransport(messages, signal) {
@@ -603,6 +620,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
             const { control, value } = (event.card.data ?? {}) as { control: string; value: string };
             const id = `control-${Date.now()}-${Math.random()}`;
             const result = controlChange.apply(control, value, { key: id });
+            if (result.ok) controlLog.push({ key: id, label: result.control.label, change: controlFact(result).value });
             yield {
               type: "card",
               card: {
@@ -651,7 +669,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
         }
       }
     };
-  }, [bridge, tables, tableFor, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, pageTitle, readOnScreen, openPage, controlChange]);
+  }, [bridge, tables, tableFor, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, pageTitle, readOnScreen, openPage, controlChange, controlLog]);
 
   const changes = React.useMemo(
     () => ({

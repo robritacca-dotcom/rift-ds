@@ -44,13 +44,14 @@ describe("the demo's table capabilities", () => {
   });
 
   /* Rift AI's side of demo_show: one set_table and one reset_table naming any table, so a new table adds no tool and the schema stays strict. */
-  it("gives Rift AI one set_table and one reset_table that name any table and any table's columns", () => {
+  it("gives Rift AI one set_table and one reset_table that name any table", () => {
     const set = SET_TABLE_SCHEMA as { required: string[]; properties: { table: { enum: string[] }; sorts: { anyOf: { items?: { properties: { key: { enum: string[] } } } }[] } } };
     expect(set.required[0]).toBe("table");
     expect(set.properties.table.enum).toEqual([...DEMO_TABLE_IDS]);
     expect((RESET_TABLE_SCHEMA as { properties: { table: { enum: string[] } } }).properties.table.enum).toEqual([...DEMO_TABLE_IDS]);
-    const sortKeys = set.properties.sorts.anyOf.find((branch) => branch.items)!.items!.properties.key.enum;
-    for (const id of DEMO_TABLE_IDS) for (const key of modelTable(id).tools.KEYS) expect(sortKeys).toContain(key);
+    /* No column list in the schema: it would grow the strict grammar past the API's limit. execute holds each column to its table. */
+    expect(JSON.stringify(set)).not.toContain(JSON.stringify(modelTable("orders").tools.KEYS));
+    expect(tableViewProblems("customers", { search: null, filters: null, sorts: [{ key: "orderId", direction: "asc" }], visibleColumns: null, pinnedColumns: null, grouping: null, density: null }).join(" ")).toMatch(/no column orderId/);
   });
 
   /* A demo page draws a DataTable only through DemoTableView (or the orders board), so a new table cannot skip the list. */

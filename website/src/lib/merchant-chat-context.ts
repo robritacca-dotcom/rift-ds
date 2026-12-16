@@ -258,6 +258,10 @@ export function sanitiseTableContext(value: unknown): string | null {
     undo: sanitiseUndo(view.undo),
     /* Every control on the reader's screen and its value now, as its registration reports it (lib/demos/controls.ts); null from a page without them (the template). */
     controls: sanitiseControls(view.controls),
+    /* The controls Rift AI set in this conversation, oldest first, each by its label and its from-to. */
+    controlChanges: Array.isArray(view.controlChanges)
+      ? (view.controlChanges as Record<string, unknown>[]).slice(-20).flatMap((entry) => (typeof entry?.label === "string" && typeof entry.change === "string" ? [{ label: entry.label.slice(0, 80), change: entry.change.slice(0, 160), undone: entry.undone === true }] : []))
+      : [],
   });
 }
 

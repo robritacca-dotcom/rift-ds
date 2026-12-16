@@ -54,24 +54,27 @@ export const TABLE_CAPABILITIES: TableCapability[] = DEMO_TABLE_IDS.map((id) => 
   columnsText: modelTable(id).tools.COLUMNS_TEXT,
 }));
 
-/** Every column key any table has, once each. */
-const ANY_KEY = [...new Set(DEMO_TABLE_IDS.flatMap((id) => modelTable(id).tools.KEYS))];
-
 /**
  * set_table's input: the table it changes, then one view change. The column
- * lists name any table's columns, and execute checks the change against the
- * named table's own (tableViewProblems), so one strict schema serves every table.
+ * fields are plain strings rather than a list of every table's keys: that list
+ * made the strict tools' grammar too large for the API. execute holds each
+ * column to the named table's own (tableViewProblems), and the prompt lists
+ * them, so a change still names only real columns, and the schema stays the
+ * same size however many tables or columns there are.
  */
 export const SET_TABLE_SCHEMA: object = (() => {
   const view = JSON.parse(JSON.stringify(modelTable("orders").tools.VIEW_SCHEMA)) as { required: string[]; properties: Record<string, unknown> };
   const ordersKeys = JSON.stringify(modelTable("orders").tools.KEYS);
-  const widen = (node: unknown): unknown => {
-    if (Array.isArray(node)) return JSON.stringify(node) === ordersKeys ? ANY_KEY : node.map(widen);
-    if (node && typeof node === "object") return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, widen(value)]));
+  const loosen = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(loosen);
+    if (node && typeof node === "object") {
+      const entries = Object.entries(node).filter(([key, value]) => !(key === "enum" && JSON.stringify(value) === ordersKeys));
+      return Object.fromEntries(entries.map(([key, value]) => [key, loosen(value)]));
+    }
     return node;
   };
-  const widened = widen(view) as typeof view;
-  return { ...widened, required: ["table", ...widened.required], properties: { table: { type: "string", enum: [...DEMO_TABLE_IDS] }, ...widened.properties } };
+  const loose = loosen(view) as typeof view;
+  return { ...loose, required: ["table", ...loose.required], properties: { table: { type: "string", enum: [...DEMO_TABLE_IDS] }, ...loose.properties } };
 })();
 
 /** reset_table's input: the table it resets. */

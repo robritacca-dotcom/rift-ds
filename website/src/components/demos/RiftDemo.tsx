@@ -35,6 +35,7 @@ import { PageHeader, type PageHeaderProps } from "rift-ds/components/PageHeader/
 import { useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS, MOTION_FEEDBACK_RESET_MS } from "rift-ds/tokens/motion";
 import { agentMark } from "./AgentLogo";
+import { useOrderChangeToast } from "@/components/templates/MerchantSales/orderToast";
 import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
 import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
 import TemplateToolbar from "@/components/templates/TemplateShell/TemplateToolbar";
@@ -191,7 +192,7 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
   return (
     <DemoContext.Provider value={value}>
       <OrderEditsProvider store={demo.store ?? undefined}>
-        <MerchantChatProvider bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage}>
+        <MerchantChatProvider bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage} showChange={showChange}>
           <AgentEffects />
           {children}
         </MerchantChatProvider>
@@ -204,6 +205,7 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
 function AgentEffects() {
   const { demo, bridge, tableFor, openPage, showChange } = useDemo();
   const { toast, dismiss } = useToast();
+  const { show: showOrderToast } = useOrderChangeToast();
   const { store, onRemote, onShow, shown, report, connection } = demo;
 
   /* What an agent changed lands as one toast per arrival, however many steps: who, what, a Show to the orders it touched and one Undo for all of it.
@@ -217,45 +219,20 @@ function AgentEffects() {
         const undid = batch.filter((entry) => entry.undone);
         const ids = [...new Set(batch.flatMap((entry) => entry.ids))];
         const description = [made.length ? `${who} changed this page: ${made.map(say).join(", then ")}.` : "", undid.length ? `${who} undid: ${undid.map(say).join(", then ")}.` : ""].filter(Boolean).join(" ");
-        const toastId = toast({
-          variant: made.length ? "positive" : "info",
+        /* The same toast the bar's and Rift AI's order changes land with: Show, then Undo for all of it. */
+        showOrderToast({
           description,
-          duration: MOTION_ACTION_DISMISS_MS,
+          variant: made.length ? "positive" : "info",
           holdWhileAway: true,
-          action: (
-            <Stack direction="row" gap="200">
-              {ids.length ? (
-                <Button
-                  /* density: compact by design, a toast's action */
-                  variant="secondary"
-                  tone="neutral"
-                  size="compact"
-                  label="Show"
-                  onClick={() => {
-                    showChange(ids);
-                    dismiss(toastId);
-                  }}
-                />
-              ) : null}
-              {made.length ? (
-                <Button
-                  /* density: compact by design, a toast's action */
-                  variant="secondary"
-                  tone="neutral"
-                  size="compact"
-                  iconLeft="undo"
-                  label="Undo"
-                  onClick={() => {
-                    for (const entry of [...made].reverse()) if (entry.id) store?.undo(entry.id, "bar");
-                    dismiss(toastId);
-                  }}
-                />
-              ) : null}
-            </Stack>
-          ),
+          onShow: ids.length ? () => showChange(ids) : undefined,
+          onUndo: made.length
+            ? () => {
+                for (const entry of [...made].reverse()) if (entry.id) store?.undo(entry.id, "bar");
+              }
+            : undefined,
         });
       }),
-    [onRemote, toast, dismiss, store, showChange],
+    [onRemote, showOrderToast, store, showChange],
   );
 
   /* A view an agent asked for is applied to the table once; off the table's page, the reader is taken to it first, as the assistant's own "show" does.

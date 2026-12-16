@@ -42,6 +42,7 @@ import type { MerchantAssistantName } from "@/lib/merchant-chat-context";
 import { ORDER_ACTIONS, planOrderSequence, readoutFor, skippedText, theseOrders, undoReadoutFor, type ActionPlan, type ActionReadout, type OrderActionId } from "@/lib/order-actions";
 import { confirmSequence } from "rift-ds/chat/actions";
 import { ChatReceipt } from "./ChatReceipt";
+import { showOrdersIn, useOrderChangeToast } from "./orderToast";
 import { AppContextProvider, useAppContextReader } from "@/lib/demos/engine/context";
 import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
 
@@ -106,6 +107,8 @@ const ChangesContext = React.createContext<{
   stageReadout: (readout: ActionReadout) => void;
   /** Turns the table to these orders alone, so a change shows its result rather than a filter it emptied. */
   showOrders: (ids: string[]) => void;
+  /** A toast's Show: these orders on the Orders table, filtered and pulsed, taking the reader there where the app has pages. */
+  showChange: (ids: string[]) => void;
   /** Takes the reader to a page, then runs this on its table; null where the app has one page. */
   openPage: OpenPage | null;
   /** The table's setup before a change applied on another page, once that page has drawn it. */
@@ -268,6 +271,7 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
     send(text);
   }, [streaming, send]);
   const changes = React.useContext(ChangesContext);
+  const { show: showOrderToast, withdraw: withdrawOrderToast } = useOrderChangeToast();
   const state = cards[id] as (typeof cards)[string] | undefined;
   const definition = ORDER_ACTIONS[action];
   const count = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "order" : "orders"}`;
@@ -317,6 +321,20 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
         /* The request says this message was confirmed on its card; a typed "yes" never is. */
         markConfirmation({ action, count: now.ids.length, ids: now.ids.slice(0, MAX_CONFIRMED_IDS) });
         say(definition.confirm(theseOrders(now.ids.length)));
+        /* The same toast the bar's and an agent's order changes land with (ai-layer principle 8): Show, then Undo, which takes the card's own Undo path. */
+        showOrderToast({
+          key: id,
+          description: `${readout.title}.`,
+          onShow: () => changes?.showChange(now.ids),
+          onUndo: () => {
+            const before = now.ids.map((orderId) => valuesOf(orderId) ?? {});
+            undo();
+            setCard(id, { status: "undone" });
+            changes?.stageReadout(undoReadoutFor(before, now.ids.map((orderId) => valuesOf(orderId) ?? {})));
+            markUndo({ action, count: now.ids.length });
+            say("Undo that change");
+          },
+        });
       }}
       onDismiss={() => {
         setCard(id, { status: "cancelled" });
@@ -331,6 +349,8 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
               const before = ids.map((orderId) => valuesOf(orderId) ?? {});
               confirmed.undo();
               setCard(id, { status: "undone" });
+              /* Undone here, its toast offers no second way back. */
+              withdrawOrderToast(id);
               changes?.stageReadout(undoReadoutFor(before, ids.map((orderId) => valuesOf(orderId) ?? {})));
               /* Undo takes Confirm's path: the press is the reader's own message, marked on the request it
                  sends, and the reply answers it under its own status line. */
@@ -369,6 +389,7 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
     send(text);
   }, [streaming, send]);
   const changes = React.useContext(ChangesContext);
+  const { show: showOrderToast, withdraw: withdrawOrderToast } = useOrderChangeToast();
   const state = cards[id] as (typeof cards)[string] | undefined;
   const status = state?.status === "cancelled" ? "dismissed" : (state?.status ?? "proposed");
   useTurnAwaiting(status === "proposed", id);
@@ -420,6 +441,19 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
             const words = ORDER_ACTIONS[plan.action].confirm(theseOrders(plan.ids.length));
             return index === 0 ? words : words.replace(/^Yes, /, "");
           }).join(", then "));
+          /* The same toast as every order change: Show, then Undo, by the card's own Undo path. */
+          const touched = [...new Set(now.flatMap((plan) => plan.ids))];
+          showOrderToast({
+            key: id,
+            description: `${now.map((plan) => `${count(plan.ids.length)} ${ORDER_ACTIONS[plan.action].done}`).join(", then ")}.`,
+            onShow: () => changes?.showChange(touched),
+            onUndo: () => {
+              [...undos].reverse().forEach((undo) => undo());
+              setCard(id, { status: "undone" });
+              markUndo({ action: steps[0].action, count: all.length });
+              say("Undo those changes");
+            },
+          });
         }}
         onDismiss={() => {
           setCard(id, { status: "cancelled" });
@@ -431,6 +465,7 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
             ? () => {
                 confirmed.undo();
                 setCard(id, { status: "undone" });
+                withdrawOrderToast(id);
                 markUndo({ action: steps[0].action, count: all.length });
                 say("Undo those changes");
               }
@@ -453,7 +488,7 @@ const RENDERERS = {
   "action-readout": (data: unknown) => <ReadoutBlock readout={data as ActionReadout} />,
 };
 
-function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openPage = null, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; openPage?: OpenPage | null; children: React.ReactNode }) {
+function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openPage = null, showChange, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; openPage?: OpenPage | null; showChange?: (ids: string[]) => void; children: React.ReactNode }) {
   /* A table by its id: the orders table, or one of the app's others. */
   const tableFor = React.useCallback((id: string) => (id === "orders" ? bridge.current : (tables?.get(id) ?? null)), [bridge, tables]);
   /* Which table each change in the thread was made on, for its Undo. */
@@ -590,10 +625,15 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
         if (!bridge.current) return;
         applyToTable(bridge.current, nextView(bridge.current.view, onlyOrders(ids)));
       },
+      /* The app's own way to the orders (the demo opens the Orders page first); on one page, the table here. */
+      showChange: (ids: string[]) => {
+        if (showChange) showChange(ids);
+        else if (bridge.current) showOrdersIn(bridge.current, ids);
+      },
       openPage,
       beforeOf: (id: string) => befores.current.get(id),
     }),
-    [undone, undo, bridge, openPage],
+    [undone, undo, bridge, openPage, showChange],
   );
 
   return (
@@ -616,12 +656,12 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
  * Inside, the parts on screen report themselves (engine/context.tsx), and each
  * request carries their ids, so the route knows what is in front of the reader.
  */
-export function MerchantChatProvider({ bridge, tables, storeCode, assistant, pageTitle, openPage, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; openPage?: OpenPage; children: React.ReactNode }) {
+export function MerchantChatProvider({ bridge, tables, storeCode, assistant, pageTitle, openPage, showChange, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; openPage?: OpenPage; showChange?: (ids: string[]) => void; children: React.ReactNode }) {
   return (
     <AppContextProvider>
       <ChatFocusProvider bridge={bridge}>
         <ToastProvider position="bottom-right">
-          <ChatWithToasts bridge={bridge} tables={tables} storeCode={storeCode} assistant={assistant} pageTitle={pageTitle} openPage={openPage}>{children}</ChatWithToasts>
+          <ChatWithToasts bridge={bridge} tables={tables} storeCode={storeCode} assistant={assistant} pageTitle={pageTitle} openPage={openPage} showChange={showChange}>{children}</ChatWithToasts>
         </ToastProvider>
       </ChatFocusProvider>
     </AppContextProvider>

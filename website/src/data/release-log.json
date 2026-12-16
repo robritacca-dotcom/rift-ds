@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.55.0",
+      "date": "2026-12-16",
+      "title": "Glass app chrome",
+      "body": [
+        "AppLayout's bar and side panel are glass in flush and inset: the layout's own surface thinned under a blur, with the page running on under both, padded clear at rest, so what scrolls under the bar and what reaches under an open panel shows through, softened. In inset the scroller now runs up under the bar. Floating keeps its own progressive blur.",
+        "`glass` is a new AppLayout prop, on by default; `glass={false}` keeps the solid bar and side panel of earlier releases. The shell recipe gains `--ds-shell-chrome-fill` and `--ds-shell-chrome-filter`. Nothing is removed or renamed."
+      ]
+    },
+    {
       "version": "1.54.0",
       "date": "2026-12-16",
       "title": "An AI that can reach every control, and find out what it does not know",

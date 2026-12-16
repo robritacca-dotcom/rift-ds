@@ -27,7 +27,11 @@
      on it). Blur says the chat rests above
      something, so it is the chat's alone: an
      app layout or a template is always the
-     floor of its page and stays solid.
+     floor of its page. Its bar and side panel
+     are glass over that page (THE GLASS
+     CHROME, below), which is a different
+     thing: they blur the app's own page as it
+     runs under them, never what lies behind.
    - floating: the rail is a card of the crisp
      app surface held off the edges by the float
      gap, set apart by the lighter divider
@@ -177,6 +181,19 @@
   --ds-shell-bar-inset: var(--padding-400);
   --ds-shell-bar-row: calc(var(--ds-shell-bar-inset) * 2 + 24px);
   --ds-shell-bar-line-position: 0 calc(var(--ds-shell-bar-row) - var(--border-025));
+}
+
+/* THE GLASS CHROME: in flush and inset the app bar and the side panel are
+   glass over the app's own page rather than solid, so what scrolls under
+   the bar and what reaches under the panel shows through, blurred. The fill
+   is the mode's own surface, thinned, so at rest over an empty page it
+   reads as the solid one did. A host reads both with its solid value as the
+   fallback, so a host that opts out (AppLayout's glass={false}) resets them
+   to initial and is drawn solid. Floating has a progressive blur of its own
+   on its bar and keeps its rail a card. */
+:where([data-ds-shell='flush'], [data-ds-shell='inset']) {
+  --ds-shell-chrome-fill: color-mix(in srgb, var(--ds-shell-surface) 40%, transparent);
+  --ds-shell-chrome-filter: blur(32px) saturate(1.6);
 }
 
 /* Blur, a chat's alone: the plane is the glass over what lies behind, so

@@ -62,6 +62,15 @@ type AppLayoutOwnProps = {
    */
   toolbarOverPanel?: boolean;
   /**
+   * Draws the bar and an open side panel as glass in `flush` and `inset`:
+   * a thinned surface fill with a blur, and the page runs on under both,
+   * so what scrolls under the bar and what reaches under the panel shows
+   * through, softened. Pass `false` for the solid bar and panel. Floating
+   * keeps its own progressive blur either way.
+   * @default true
+   */
+  glass?: boolean;
+  /**
    * How the rail and the content meet the page, one of the three app shell
    * modes. `flush` runs the rail edge to edge on the shell
    * colour behind a hairline, the content centred beside it on the crisp
@@ -180,6 +189,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       children,
       toolbar,
       toolbarOverPanel = false,
+      glass = true,
       layout = 'inset',
       width = 'contained',
       height = 'page',
@@ -304,6 +314,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       insetBar ? `${baseClass}--inset-bar` : '',
       toolbarOverPanel && (appBar || insetBar) ? `${baseClass}--toolbar-over-panel` : '',
       height === 'viewport' ? `${baseClass}--height-viewport` : '',
+      glass ? '' : `${baseClass}--solid`,
       size !== 'default' ? `${baseClass}--${size}` : '',
       className,
     ]
@@ -321,7 +332,8 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
         {...(theme === 'dark' ? { 'data-theme': 'dark' } : {})}
         // The shell recipe's marker (src/behaviors/shell.css): the mode.
         // An app layout is the floor of the page, never over anything, so
-        // it takes no backdrop; the blur is the chat's alone.
+        // it takes no backdrop; its glass is the bar's and the side panel's
+        // over its own page (`glass`), never a blur of what lies behind it.
         data-ds-shell={layout}
         // Its size, which sets the flush band's height.
         data-ds-shell-size={size === 'compact' ? 'compact' : undefined}

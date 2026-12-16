@@ -25,7 +25,6 @@
  * people will type it in. MCP clients negotiate with their own Accept
  * headers and never see it.
  */
-import { SHELL_SETTINGS, SHELL_SETTING_KEYS } from "@/lib/demos/shell";
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
 
@@ -370,10 +369,10 @@ const handler = createMcpHandler(
       "demo_show",
       {
         outputSchema: MCP_OUTPUT.demo_show,
-        title: "Change the page's table view or appearance",
+        title: "Change the page's table view or any control on it",
         description:
           "Sets the filters, search, sort or grouping of a table on the person's open page, so they see what you are talking about: the orders table, or another table demo_overview lists under tables, by its own columns. " +
-          "Off that table's page, the person is taken to it. With appearance, it also sets the side rail's Appearance rows (theme, mode, shell, density, content width), which demo_overview lists with their choices. Changes no data. The page applies it within a few seconds.",
+          "Off that table's page, the person is taken to it. With controls, it also sets any control on their screen by its id, as demo_overview's page.controls lists them: whatever the person can set, an agent can. Changes no data. The page applies it within a few seconds.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
           table: z.enum(CHANGEABLE_TABLES).optional().describe("The table to change, as demo_overview lists them; omit for the orders table"),
@@ -381,10 +380,11 @@ const handler = createMcpHandler(
           search: z.string().max(200).optional().describe("The table's new search; omit to keep it, empty to clear"),
           sorts: z.array(z.object({ key: z.string().max(40).describe("A column key"), direction: z.enum(["asc", "desc"]).describe("Sort direction") })).max(5).optional().describe("The new sort, first key first"),
           grouping: z.array(z.string().max(40)).max(1).optional().describe("One column key to group by, or an empty list to ungroup"),
-          appearance: z
-            .object(Object.fromEntries(SHELL_SETTING_KEYS.map((key) => [key, z.enum(SHELL_SETTINGS[key].choices.map((choice) => choice.value) as [string, ...string[]]).optional().describe(`${SHELL_SETTINGS[key].label}: ${SHELL_SETTINGS[key].choices.map((choice) => `${choice.value} (${choice.label})`).join(", ")}`)])))
+          controls: z
+            .array(z.object({ control: z.string().max(60).describe("A control's id, as demo_overview's page.controls lists it"), value: z.string().max(500).describe("The value to set, as the control's accepts says") }))
+            .max(10)
             .optional()
-            .describe("The side rail's Appearance rows to set, each optional: theme, mode, shell, density (for every control) and content width; omit to keep them"),
+            .describe("Controls on the person's screen to set, each by its id: anything they can set themselves (the Appearance rows, the table's page, rows per page and ticked rows, the panels, the chat, its model, a message to send it, and the rest). demo_overview's page.controls lists them with their values now"),
           agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page beside your change"),
         }),
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },

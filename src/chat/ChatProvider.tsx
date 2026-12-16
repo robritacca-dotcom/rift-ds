@@ -28,6 +28,7 @@ import type { ChatArtifact, ChatFeedbackVerdict, ChatPageAction, ChatTransport }
 import { warnOnce } from '../behaviors/devWarning';
 import { DEFAULT_PLACEHOLDER_COPY, useChat, type ChatPlaceholderCopy } from './useChat';
 import { useLinkComponent } from '../behaviors/LinkProvider';
+import { useAppControl } from '../behaviors/AppControls';
 
 /* The default answer link renders through the app's router when a
    LinkProvider sets one, the same link the library's own components use,
@@ -372,6 +373,26 @@ export function ChatProvider({
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
   const toggleOpen = useCallback(() => setOpen(!open), [open, setOpen]);
+
+  /* The chat's own controls, registered for an app's assistant and an agent (behaviors/AppControls.tsx): the same setters its launcher, header menu and composer call. ChatWidget registers the model, from the models it offers. */
+  useAppControl({ id: 'chat.open', label: 'Chat panel', does: 'Opens or closes the chat panel.', values: ['open', 'closed'], value: open ? 'open' : 'closed', set: (next) => setOpen(next === 'open') });
+  useAppControl({ id: 'chat.view', label: 'Chat view', does: 'Shows the chat as a panel beside the page, or full over it.', values: ['panel', 'full'], value: view, set: (next) => setView(next as ChatView) });
+  useAppControl(
+    placements.length > 1
+      ? { id: 'chat.placement', label: 'Chat placement', does: 'Docks the chat on a side, or floats it.', values: placements, value: seat, set: (next) => setPlacement(next as ChatPlacement) }
+      : null
+  );
+  useAppControl({
+    id: 'chat.message',
+    label: 'Chat message',
+    does: 'Opens the chat and sends this message to its assistant, as if the person typed it.',
+    values: { kind: 'text', maxLength: 500 },
+    value: '',
+    set: (text) => {
+      setOpen(true);
+      void chat.send(text);
+    },
+  });
 
   const renderersValue = useMemo(() => renderers ?? {}, [renderers]);
   const artifactRenderersValue = useMemo(() => artifactRenderers ?? {}, [artifactRenderers]);

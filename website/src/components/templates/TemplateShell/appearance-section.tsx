@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useAppControl } from "rift-ds/behaviors/AppControls";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
 import { themeSegments, useThemeSetting } from "@/components/ThemeToggle/ThemeToggle";
 import { themeTiles } from "@/lib/theme/theme-tiles.generated";
@@ -94,6 +95,35 @@ export function useAppearanceRailSection({ scope = "templates", menus = false }:
      column (TemplateShell marks it), so the panel prints the number the
      page runs at. */
   const containedWidth = useSyncExternalStore(subscribeColumn, readContainedWidth, () => "");
+
+  /* The rows as controls, registered for an app's assistant and an agent (rift-ds/behaviors/AppControls): the same setters the rows' picks call. */
+  const label = (options: readonly { value: string; label: string }[]) => (value: string) => options.find((option) => option.value === value)?.label ?? value;
+  useAppControl({
+    id: "appearance.theme",
+    label: "Theme",
+    does: "Picks the app's theme, its colours and type.",
+    values: tiles.map((t) => String(t.value)),
+    value: custom ? "custom" : brand,
+    set: (value) => applyBrand(value),
+    valueLabel: (value) => (value === "custom" ? "Custom" : label(tiles.map((t) => ({ value: String(t.value), label: String(t.label) })))(value)),
+  });
+  useAppControl({ id: "appearance.mode", label: "Mode", does: "Picks light or dark, or follows the device.", values: themeSegments.map((segment) => segment.value), value: setting, set: setSetting, valueLabel: label(themeSegments) });
+  useAppControl({ id: "appearance.shell", label: "Shell", does: "Picks the app shell's layout: Classic edge to edge, Modern with a raised page, or Floating.", values: TEMPLATE_LAYOUTS.map((option) => option.value), value: layout, set: (value) => setTemplateLayout(value as TemplateLayout, scope), valueLabel: label(TEMPLATE_LAYOUTS) });
+  useAppControl(
+    scope === "templates"
+      ? { id: "appearance.density", label: "Density", does: "Sizes every control and table row in the app: Compact or Default.", values: TEMPLATE_DENSITIES.map((option) => option.value), value: density, set: (value) => setTemplateDensity(value as TemplateDensity), valueLabel: label(TEMPLATE_DENSITIES) }
+      : null,
+  );
+  useAppControl(
+    scope === "templates"
+      ? { id: "appearance.content", label: "Content width", does: "Sets how wide the page's content runs.", values: TEMPLATE_WIDTHS.map((option) => option.value), value: width, set: (value) => setTemplateWidth(value as TemplateWidth), valueLabel: label(TEMPLATE_WIDTHS) }
+      : null,
+  );
+  useAppControl(
+    scope !== "templates"
+      ? { id: "appearance.backdrop", label: "Backdrop", does: "Sets what the chat sits on: solid, or glass over what lies behind.", values: CHAT_BACKDROPS.map((option) => option.value), value: backdrop, set: (value) => setChatBackdrop(value as ChatBackdrop), valueLabel: label(CHAT_BACKDROPS) }
+      : null,
+  );
 
   const section: AppSidebarSection = {
     category: "Appearance",

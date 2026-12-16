@@ -13,7 +13,7 @@
 
 import { sanitiseConfirmation as checkConfirmation, sanitiseSelection, selectionLines, type ChatSelection } from "rift-ds/chat/server";
 import { DEMO_TABLES, VIEW_TABLE_IDS } from "@/lib/demos/tables";
-import { sanitiseShell } from "@/lib/demos/shell";
+import { sanitiseControls } from "@/lib/demos/controls";
 import { COLUMN_KEYS, ROW_COUNT, ledgerRows } from "@/data/order-ledger";
 import { MERCHANT_KPIS, chartFacts, computeCharts, computeKpis } from "@/data/merchant-sales";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, planAction, skippedText, withEdit, type OrderActionId } from "./order-actions";
@@ -256,8 +256,8 @@ export function sanitiseTableContext(value: unknown): string | null {
     changes: sanitiseChanges(view.changes),
     confirmation: sanitiseConfirmation(view.confirmation),
     undo: sanitiseUndo(view.undo),
-    /* The rail's Appearance rows and the bell's count, closed values only (lib/demos/shell.ts); null from a page without them (the template). */
-    shell: sanitiseShell(view.shell),
+    /* Every control on the reader's screen and its value now, as its registration reports it (lib/demos/controls.ts); null from a page without them (the template). */
+    controls: sanitiseControls(view.controls),
   });
 }
 

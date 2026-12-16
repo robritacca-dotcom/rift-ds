@@ -1,0 +1,141 @@
+'use client';
+
+/**
+ * App controls: every control on an app's screen, registered by the thing
+ * that draws it, so an assistant (an app's own, or an agent over MCP) can
+ * read and set anything a person can, with nothing catalogued afterwards.
+ *
+ * A control calls `useAppControl` while it is mounted: its id, its label,
+ * what it does, its values (`appControlValues.ts`), its value now, and its
+ * setter (none for a reading, such as a count). The library's own controls
+ * register themselves (DataTable's page, groups, totals and selection;
+ * AppToolbar's panels; the chat's open state, model, placement, view and a
+ * message to send; AppSidebar's rail), so an app built from them is ready
+ * with no code of its own, and an app registers its own controls the same
+ * way. Outside an `AppControlsProvider` the hook does nothing, so every
+ * component registers in any host at no cost.
+ *
+ * `useAppControls()` reads what is registered now (`list`) and sets one by id
+ * (`use`), checked against its values and applied through its own setter;
+ * the result carries the value before, for an Undo that is `use(id, before)`.
+ * A control marked `confirm` opens its own confirmation when set, and the
+ * person presses it. Its snapshot is plain data: ids, labels and values, so a
+ * host sends it to its assistant as data, never instructions.
+ */
+
+import React, { createContext, useContext, useEffect, useMemo, useRef } from 'react';
+import { checkControlValue, describeControlValues, type AppControlValues } from './appControlValues';
+
+/** One control as the thing that draws it registers it. */
+export interface AppControl {
+  /** Unique on the screen, dotted from its owner: `orders.page`, `chat.model`, `appearance.density`. */
+  id: string;
+  /** Its name as a person reads it: "Orders table: page". */
+  label: string;
+  /** What setting it does, in a sentence, for a model. */
+  does: string;
+  /** What it accepts. */
+  values: AppControlValues;
+  /** Its value now, as text. */
+  value: string;
+  /** Applies a value through the control's own setter. Absent for a reading. */
+  set?: (value: string) => void;
+  /** Setting it only opens its confirmation, which the person presses. */
+  confirm?: boolean;
+  /** How a value reads to a person ("compact" as "Compact"); the value itself by default. */
+  valueLabel?: (value: string) => string;
+}
+
+/** A control as a reader sees it: plain data. */
+export interface AppControlSnapshot {
+  id: string;
+  label: string;
+  does: string;
+  values: AppControlValues;
+  /** The values in a line, for a model. */
+  accepts: string;
+  value: string;
+  /** Whether it can be set, or only read. */
+  settable: boolean;
+  confirm: boolean;
+}
+
+/** What setting a control did. */
+export type AppControlResult =
+  | { ok: true; control: AppControlSnapshot; before: string; beforeLabel: string; afterLabel: string; confirm: boolean }
+  | { ok: false; problem: string };
+
+type Entry = { control: React.RefObject<AppControl>; count: number };
+type Registry = Map<string, Entry>;
+
+const AppControlsContext = createContext<Registry | null>(null);
+
+/** Holds the screen's controls. Mount it once, around the app. */
+export function AppControlsProvider({ children }: { children?: React.ReactNode }) {
+  const registry = useMemo<Registry>(() => new Map(), []);
+  return <AppControlsContext.Provider value={registry}>{children}</AppControlsContext.Provider>;
+}
+
+/** Registers a control while the calling component is mounted, its latest props always read. Pass null to register nothing. */
+// The hook shares the provider's private context, so the two live in one module.
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAppControl(control: AppControl | null) {
+  const registry = useContext(AppControlsContext);
+  const latest = useRef<AppControl | null>(control);
+  useEffect(() => {
+    latest.current = control;
+  });
+  const id = control?.id ?? null;
+  useEffect(() => {
+    if (!registry || !id) return;
+    const entry = registry.get(id);
+    if (entry) entry.count += 1;
+    else registry.set(id, { control: latest as React.RefObject<AppControl>, count: 1 });
+    return () => {
+      const current = registry.get(id);
+      if (!current) return;
+      current.count -= 1;
+      if (current.count <= 0) registry.delete(id);
+    };
+  }, [registry, id]);
+}
+
+const snapshotOf = (control: AppControl): AppControlSnapshot => ({
+  id: control.id,
+  label: control.label,
+  does: control.does,
+  values: control.values,
+  accepts: describeControlValues(control.values),
+  value: control.value,
+  settable: Boolean(control.set),
+  confirm: Boolean(control.confirm),
+});
+
+/** The screen's controls, to read and to set; null outside a provider. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAppControls(): { list: () => AppControlSnapshot[]; use: (id: string, value: string) => AppControlResult } | null {
+  const registry = useContext(AppControlsContext);
+  return useMemo(() => {
+    if (!registry) return null;
+    const controlOf = (id: string) => registry.get(id)?.control.current ?? null;
+    return {
+      list: () =>
+        [...registry.values()]
+          .map((entry) => entry.control.current)
+          .filter((control): control is AppControl => Boolean(control))
+          .map(snapshotOf)
+          .sort((a, b) => a.id.localeCompare(b.id)),
+      use: (id: string, value: string): AppControlResult => {
+        const control = controlOf(id);
+        if (!control) return { ok: false, problem: `No control ${id} is on the screen now.` };
+        if (!control.set) return { ok: false, problem: `${control.label} can only be read.` };
+        const problem = checkControlValue(control.values, value);
+        if (problem) return { ok: false, problem: `${control.label}: ${problem}` };
+        const before = control.value;
+        const label = control.valueLabel ?? ((text: string) => text);
+        control.set(value);
+        return { ok: true, control: snapshotOf(control), before, beforeLabel: label(before), afterLabel: label(value), confirm: Boolean(control.confirm) };
+      },
+    };
+  }, [registry]);
+}

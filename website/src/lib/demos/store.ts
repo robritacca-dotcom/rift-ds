@@ -26,7 +26,7 @@
  * store opens, the tools say so, and the page carries on by itself.
  */
 
-import type { ShellChange, ShellState } from "./shell";
+import type { ControlReading, ControlRequest } from "./controls";
 import { Redis } from "@upstash/redis";
 import type { ChangeEvent } from "@/lib/order-actions";
 import type { TableViewChange } from "@/lib/table-view";
@@ -52,8 +52,8 @@ export interface PageState {
   /** The table's filters picked from a column's choices or measures, never typed words, so "the orders I'm looking at" means the same to an agent; with `matching`, how many the table shows. */
   filters: unknown[];
   matching: number;
-  /** The rail's Appearance rows and the bell's count, closed values only (lib/demos/shell.ts); absent from a page that did not say. */
-  shell?: ShellState;
+  /** Every control on the page and its value now, as its registration reports it (lib/demos/controls.ts); absent from a page that did not say. */
+  controls?: ControlReading[];
   at: number;
 }
 
@@ -63,8 +63,8 @@ export interface ShowRequest {
   /** The table it is for: "orders", or an id of lib/demos/tables.ts. Absent on a request made before tables were named, which meant the orders table. */
   table?: string;
   view: TableViewChange;
-  /** A change to the rail's Appearance rows the agent asked for beside (or instead of) the view, closed values only. */
-  shell?: ShellChange;
+  /** Controls the agent asked to set, by id, beside (or instead of) the view; the page checks each against its registration. Cleared once the page takes it, a message to the chat included. */
+  controls?: ControlRequest[];
   client?: string;
   at: number;
 }

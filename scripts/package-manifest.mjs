@@ -113,6 +113,15 @@ const SUBPATHS = [
   // composes the parts itself mounts it, so it is published; design.md's
   // AppLayout / AppSidebar spec owns the contract.
   { key: './behaviors/AppShellSize', srcJs: './src/behaviors/AppShellSize.tsx', dist: './behaviors/AppShellSize' },
+  // App controls: every control on an app's screen registered by what draws
+  // it (the library's own components register themselves inside the
+  // provider), so an app's assistant and an agent read and set anything a
+  // person can. The provider and hook are a client module; the values and
+  // their check are a plain one a route imports too. Published, since an
+  // app mounts the provider and registers its own controls; design.md's
+  // App controls paragraph owns the contract.
+  { key: './behaviors/AppControls', srcJs: './src/behaviors/AppControls.tsx', dist: './behaviors/AppControls' },
+  { key: './behaviors/appControlValues', srcJs: './src/behaviors/appControlValues.ts', dist: './behaviors/appControlValues' },
   // The chat widget: the composed chat as one installable thing, in five
   // subpaths so the main barrel never pulls a peer a consumer did not ask
   // for. `./chat` needs react-markdown and remark-gfm, `./chat/server` the

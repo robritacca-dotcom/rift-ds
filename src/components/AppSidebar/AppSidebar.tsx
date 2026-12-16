@@ -7,6 +7,7 @@ import { useFocusScope } from '../../behaviors/useFocusScope';
 import { useFoldedSections } from '../../behaviors/useFoldedSections';
 import { useScrollLock } from '../../behaviors/useScrollLock';
 import { useAppShellSize, type AppShellSize } from '../../behaviors/AppShellSize';
+import { useAppControl } from '../../behaviors/AppControls';
 import { BREAKPOINT_MOBILE_PX, BREAKPOINT_TABLET_PX, mediaAbove, mediaBelow } from '../../tokens/breakpoints';
 import { Avatar } from '../Avatar/Avatar';
 import { Kbd } from '../Kbd/Kbd';
@@ -883,6 +884,31 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
   /* The toggle's one name, spoken and shown: closing the drawer on a phone,
      otherwise collapsing or expanding the rail. */
   const toggleLabel = mobileOpen ? closeLabel : isExpanded ? collapseLabel : expandLabel;
+  /* The rail's own controls, registered for an app's assistant and an agent (behaviors/AppControls.tsx): its toggle's two jobs, as the toggle sets them. */
+  useAppControl(
+    collapsible
+      ? {
+          id: 'rail.expanded',
+          label: 'Side rail',
+          does: 'Expands the side rail to its labels, or collapses it to icons, on a wide screen.',
+          values: ['expanded', 'collapsed'],
+          value: isExpanded ? 'expanded' : 'collapsed',
+          set: (next) => {
+            const expanded = next === 'expanded';
+            setInternalExpanded(expanded);
+            if (expanded !== isExpanded) onExpandedChange?.(expanded);
+          },
+        }
+      : null,
+  );
+  useAppControl({
+    id: 'rail.drawer',
+    label: 'Side rail drawer',
+    does: 'Opens or closes the side rail as a drawer, on a narrow screen.',
+    values: ['open', 'closed'],
+    value: drawerOpenState ? 'open' : 'closed',
+    set: (next) => setMobileOpen(next === 'open'),
+  });
   const drawerRef = useRef<HTMLElement | null>(null);
   /* The top block scrolls when the rows outgrow the rail (a long nav, or a
      roomier theme's taller rows), and fades out at whichever end has more

@@ -60,9 +60,8 @@ import { describeViewChange, nextView } from "@/lib/table-view";
 import { ConnectPanel } from "./ConnectPanel";
 import { DemoSearch } from "./DemoSearch";
 import { ActivityPanel, useActivity } from "./ActivityPanel";
-import { applyShell, readShell } from "./shellControls";
-import { shellSentence } from "@/lib/demos/shell";
-import type { ShellBridge } from "@/components/templates/MerchantSales/MerchantChat";
+import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControls";
+import { useControlChange } from "@/components/templates/MerchantSales/controlChange";
 import { flashRows } from "@/components/templates/MerchantSales/chatFocus";
 import { usePathname, useRouter } from "next/navigation";
 import type { CommandPaletteCommand } from "rift-ds/components/CommandPalette/CommandPalette";
@@ -147,8 +146,6 @@ type DemoValue = {
   /** When the reader last marked the activity seen: the bell counts what came after, and Rift AI and an agent read that count. */
   seenAt: number;
   setSeenAt: (at: number) => void;
-  /** The bell's count now, kept by AgentEffects, for the shell's reading. */
-  unseenRef: React.RefObject<number>;
 };
 
 type PendingRun = { table: string; run: (table: TableBridge) => void };
@@ -194,35 +191,32 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
     [openPage],
   );
   const [seenAt, setSeenAt] = React.useState(0);
-  const unseenRef = useRef(0);
-  /* The rail's Appearance rows and the bell's count, as Rift AI reads and sets them (lib/demos/shell.ts). */
-  const shell = useMemo<ShellBridge>(() => ({ read: () => readShell(unseenRef.current), apply: (change) => applyShell(change) }), []);
   const value = useMemo(
-    () => ({ demo, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange, seenAt, setSeenAt, unseenRef }),
+    () => ({ demo, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange, seenAt, setSeenAt }),
     [demo, tableFor, pendingOrder, pendingRun, openPage, showChange, seenAt],
   );
   return (
     <DemoContext.Provider value={value}>
+      {/* Every control on screen registers itself here, the library's own included, for Rift AI and an agent (rift-ds/behaviors/AppControls). */}
+      <AppControlsProvider>
       <OrderEditsProvider store={demo.store ?? undefined}>
-        <MerchantChatProvider bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage} showChange={showChange} shell={shell}>
+        <MerchantChatProvider bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage} showChange={showChange}>
           <AgentEffects />
           {children}
         </MerchantChatProvider>
       </OrderEditsProvider>
+      </AppControlsProvider>
     </DemoContext.Provider>
   );
 }
 
 /** What reaches the page from an agent while paired: its changes, the views it asks for, and the page's report back. */
 function AgentEffects() {
-  const { demo, bridge, tableFor, openPage, showChange, seenAt, unseenRef } = useDemo();
+  const { demo, bridge, tableFor, openPage, showChange } = useDemo();
   const { toast, dismiss } = useToast();
   const { show: showOrderToast } = useOrderChangeToast();
-  /* The bell's count, kept where the shell's reading finds it. */
-  const { unread } = useActivity(seenAt);
-  useEffect(() => {
-    unseenRef.current = unread;
-  }, [unseenRef, unread]);
+  /* Any control on screen, set as Rift AI's use_control sets it, with the same toast and Undo. */
+  const controlChange = useControlChange();
   const { store, onRemote, onShow, shown, report, connection } = demo;
 
   /* What an agent changed lands as one toast per arrival, however many steps: who, what, a Show to the orders it touched and one Undo for all of it.
@@ -260,13 +254,9 @@ function AgentEffects() {
       onShow((request) => {
         const id = request.table ?? "orders";
         const who = request.client ?? "Your agent";
-        /* The rail's Appearance rows, set through their own setters, with the toast the reader's own picks would match: what moved, and Undo. */
-        if (request.shell) {
-          const before = readShell(unseenRef.current);
-          const replaced = applyShell(request.shell);
-          if (Object.keys(replaced).length) showOrderToast({ description: `${who} changed the appearance: ${shellSentence(before, request.shell)}.`, holdWhileAway: true, onUndo: () => applyShell(replaced) });
-        }
-        /* A request that only set the appearance leaves the tables alone. */
+        /* Any control on screen, by its registration: each lands with its own toast, naming the agent, with Undo. A value that no longer fits is skipped; the agent sees the page's controls again on its next read. */
+        for (const { control, value } of request.controls ?? []) controlChange.apply(control, value, { who, holdWhileAway: true });
+        /* A request that only set controls leaves the tables alone. */
         if (Object.values(request.view).every((value) => value === null)) {
           shown(request.id);
           return;
@@ -304,7 +294,7 @@ function AgentEffects() {
         else openPage(page.path, land, id);
         shown(request.id);
       }),
-    [onShow, shown, tableFor, openPage, toast, dismiss, showOrderToast, unseenRef],
+    [onShow, shown, tableFor, openPage, toast, dismiss, controlChange],
   );
 
   /* While paired, the page says what it shows, so an agent's "these" means what the person sees. */
@@ -318,12 +308,12 @@ function AgentEffects() {
         filters: table ? (table.view.filters ?? []).map(({ column, operator, value }) => ({ column, operator, value })) : [],
         /* Never the table's search: the store keeps no words a visitor typed. */
         matching: table?.matchingCount ?? 0,
-        /* The rail's Appearance rows and the bell's count: closed values only. */
-        shell: readShell(unseenRef.current),
+        /* Every control on screen and its value now, the library's own included: what the agent can set, and read. */
+        controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })),
       });
     }, REPORT_EVERY);
     return () => clearInterval(timer);
-  }, [connection.status, report, bridge, unseenRef]);
+  }, [connection.status, report, bridge, controlChange]);
 
   return null;
 }
@@ -454,6 +444,29 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   const agentState = useChatAgentState();
   /* The bell counts what came after the reader last marked the activity seen, kept by the providers so Rift AI and an agent read the same count. */
   const activity = useActivity(seenAt);
+  /* The demo's own controls, registered as the library's register theirs (rift-ds/behaviors/AppControls), so Rift AI and an agent read and set them too. */
+  useAppControl({ id: "activity.unseen", label: "Activity: changes not seen", does: "How many changes to the orders the reader has not yet seen in the Activity panel: the bell's count.", values: { kind: "number", min: 0, max: 100000 }, value: String(activity.unread) });
+  useAppControl({ id: "activity.seen", label: "Activity: mark all seen", does: "Marks every change in the Activity panel seen, which clears the bell's count.", values: ["mark-all-seen"], value: "", set: () => setSeenAt(Date.now()) });
+  useAppControl({
+    id: "agent.connection",
+    label: "Outside agent",
+    does: "Connects an outside agent over MCP, which gives the page a code the agent joins with, or disconnects it.",
+    values: ["connected", "disconnected"],
+    value: paired ? "connected" : "disconnected",
+    set: (next) => (next === "connected" ? void demo.open(getEvents()) : demo.leave()),
+  });
+  useAppControl(demo.code ? { id: "agent.code", label: "Outside agent: code", does: "The code an outside agent joins this page with, as the Connect panel shows it.", values: { kind: "text", maxLength: 20 }, value: demo.code } : null);
+  useAppControl({ id: "search.open", label: "Search", does: "Opens or closes the search palette, which finds orders, pages and actions.", values: ["open", "closed"], value: searching ? "open" : "closed", set: (next) => setSearching(next === "open") });
+  useAppControl({
+    id: "page.open",
+    label: "Page",
+    does: "Opens a page by its path: one of the demo's own, or any page of the Rift site, such as / or /components/button.",
+    values: { kind: "text", maxLength: 120 },
+    value: pathname,
+    set: (path) => {
+      if (/^\/[a-z0-9-/]*$/.test(path)) router.push(path);
+    },
+  });
   const sections = useMemo(() => sectionsFor(DEMO.pages), []);
   /* The chat docks in the shell's own mode. */
   const layout = useTemplateLayout();

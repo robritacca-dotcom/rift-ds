@@ -55,6 +55,8 @@ import { TypedCell } from './TypedCell';
 import { reconcileView, slotStartingView, type TableView } from './views';
 import { NUMERIC_TOTALS, TOTALS, calculate, type Aggregate, type Result, type Total } from './aggregates';
 import { useLinkComponent, type LinkComponent } from '../../behaviors/LinkProvider';
+import { useAppControl } from '../../behaviors/AppControls';
+import { listItems } from '../../behaviors/appControlValues';
 import { EDITOR_MIN_WIDTH, LIVE_KINDS, TYPED_KINDS, type CellEditorKind, type CellValue } from './editorKinds';
 import { EmptyState, type EmptyStateProps } from '../EmptyState/EmptyState';
 import { Banner } from '../Banner/Banner';
@@ -717,6 +719,8 @@ type DataTableOwnProps<R extends DataTableRow = DataTableRow> = {
   onGroupingChange?: (grouping: string[]) => void;
   /** Adds a totals row to the table's foot, sticky at its bottom edge: each cell a menu picking its calculation over every matching row. */
   totalsRow?: boolean;
+  /** The name the table's controls register under inside an AppControlsProvider (`orders` gives `orders.page`, `orders.selection`), so an app's assistant can set its page, rows per page, groups, totals, end pins, widths and selection. Defaults to the caption, written as a slug, else `table`. */
+  controlId?: string;
   /** Each column's footer calculation, by key, for controlled use. A column left out shows its `aggregate`, or nothing. Pair with `onTotalsChange`. */
   totals?: Record<string, DataTableTotal>;
   /** The footer calculations to start with, for uncontrolled use. */
@@ -989,6 +993,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   defaultGrouping,
   onGroupingChange,
   totalsRow = false,
+  controlId: controlIdProp,
   totals: totalsProp,
   defaultTotals,
   onTotalsChange,
@@ -2283,6 +2288,83 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     viewMatches: (view: DataTableView) => viewKey(fullView(view)) === currentKey,
     setCommandLanding,
   };
+
+  /* Every control the table draws, registered for an app's assistant (AppControls.tsx): the same setters its pager, menus and checkboxes call. */
+  const controlId = controlIdProp ?? (typeof caption === 'string' && caption.trim() ? caption.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : 'table');
+  const tableName = typeof caption === 'string' && caption.trim() ? caption.trim() : 'Table';
+  const allColumnKeys = toolbarColumns.map((col) => col.key);
+  const totalChoices = allColumnKeys.flatMap((key) => TOTALS.map((total) => `${key}:${total}`));
+  useAppControl(
+    pageSize !== undefined
+      ? { id: `${controlId}.page`, label: `${tableName} table: page`, does: 'Shows a page of the matching rows.', values: { kind: 'number', min: 1, max: pageCount }, value: String(Math.min(page, pageCount)), set: (value) => tableContext.setPage(Number(value)) }
+      : null,
+  );
+  useAppControl(
+    pageSize !== undefined && pageSizeOptions?.length
+      ? { id: `${controlId}.rows-per-page`, label: `${tableName} table: rows per page`, does: 'Sets how many rows a page shows.', values: pageSizeOptions.map(String), value: String(pageSize), set: (value) => applyView({ ...currentView, pageSize: Number(value) }) }
+      : null,
+  );
+  useAppControl(
+    groupingState.length
+      ? { id: `${controlId}.groups`, label: `${tableName} table: groups`, does: 'Opens or closes every group of rows.', values: ['open', 'closed'], value: collapsedGroups.length ? 'closed' : 'open', set: (value) => tableContext.setAllGroupsOpen(value === 'open') }
+      : null,
+  );
+  useAppControl(
+    totalsRow
+      ? {
+          id: `${controlId}.totals`,
+          label: `${tableName} table: totals row`,
+          does: "Sets the totals row's calculation per column, as column:calculation (none clears one).",
+          values: { kind: 'list', max: allColumnKeys.length, of: totalChoices },
+          value: Object.entries(totalsState).map(([key, total]) => `${key}:${total}`).join(','),
+          set: (value) => setTotals({ ...totalsState, ...Object.fromEntries(listItems(value).map((item) => item.split(':') as [string, Total])) }),
+        }
+      : null,
+  );
+  useAppControl({
+    id: `${controlId}.pin-end`,
+    label: `${tableName} table: columns pinned to the end`,
+    does: 'Pins these columns to the end edge, in order; an empty value unpins them.',
+    values: { kind: 'list', max: allColumnKeys.length, of: allColumnKeys },
+    value: (currentView.columnPinning?.end ?? []).join(','),
+    set: (value) => applyView({ ...currentView, columnPinning: { start: currentView.columnPinning?.start ?? [], end: listItems(value) } }),
+  });
+  useAppControl({
+    id: `${controlId}.column-widths`,
+    label: `${tableName} table: column widths`,
+    does: 'Sets columns to a width in pixels, as column:pixels.',
+    values: { kind: 'list', max: allColumnKeys.length },
+    value: Object.entries(currentView.columnWidths ?? {}).map(([key, width]) => `${key}:${width}`).join(','),
+    set: (value) =>
+      applyView({
+        ...currentView,
+        columnWidths: {
+          ...currentView.columnWidths,
+          ...Object.fromEntries(
+            listItems(value).flatMap((item) => {
+              const [key, width] = item.split(':');
+              const px = Math.round(Number(width));
+              return allColumnKeys.includes(key) && Number.isFinite(px) ? [[key, Math.max(48, Math.min(800, px))]] : [];
+            }),
+          ),
+        },
+      }),
+  });
+  useAppControl(
+    selectable
+      ? {
+          id: `${controlId}.selection`,
+          label: `${tableName} table: ticked rows`,
+          does: manual ? 'Ticks these rows by id, all-matching for every match, or none.' : 'Ticks these rows by id, or none.',
+          values: { kind: 'list', max: 500 },
+          value: currentSelection.length > 50 ? `${currentSelection.slice(0, 50).join(',')},…` : currentSelection.join(','),
+          set: (value) => {
+            if (value === 'all-matching' && manual && setAllMatching) return setAllMatching(true);
+            setSelection(value === 'none' ? [] : listItems(value).filter((id) => matchingIds.includes(id)));
+          },
+        }
+      : null,
+  );
 
   const [menuKey, setMenuKey] = useState<string | null>(null);
   const menuItems = (key: string): DropdownMenuEntry[] => {

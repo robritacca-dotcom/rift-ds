@@ -84,6 +84,8 @@ export default defineConfig({
         'behaviors/deferComponent': 'src/behaviors/deferComponent.ts',
         'behaviors/VisuallyHidden': 'src/behaviors/VisuallyHidden.tsx',
         'behaviors/AppShellSize': 'src/behaviors/AppShellSize.tsx',
+        'behaviors/AppControls': 'src/behaviors/AppControls.tsx',
+        'behaviors/appControlValues': 'src/behaviors/appControlValues.ts',
         // The chat widget's subpaths (scripts/package-manifest.mjs owns
         // the list; each carries its own optional peers, externalised below).
         'chat/index': 'src/chat/index.ts',

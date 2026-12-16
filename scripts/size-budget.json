@@ -30,6 +30,8 @@
     "./behaviors/LocaleProvider": 700,
     "./behaviors/VisuallyHidden": 500,
     "./behaviors/AppShellSize": 500,
+    "./behaviors/AppControls": 1500,
+    "./behaviors/appControlValues": 700,
     "./behaviors/shortcuts": 2800,
     "./behaviors/useScrollLock": 900,
     "./charts": 13000,

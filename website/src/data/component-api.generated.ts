@@ -1465,6 +1465,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "false"
           },
           {
+            "name": "glass",
+            "type": "boolean",
+            "required": false,
+            "description": "Draws the bar and an open side panel as glass in `flush` and `inset`:\na thinned surface fill with a blur, and the page runs on under both,\nso what scrolls under the bar and what reaches under the panel shows\nthrough, softened. Pass `false` for the solid bar and panel. Floating\nkeeps its own progressive blur either way.",
+            "defaultValue": "true"
+          },
+          {
             "name": "layout",
             "type": "AppSidebarLayout",
             "required": false,

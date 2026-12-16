@@ -18,7 +18,7 @@ import { Button } from "rift-ds/components/Button/Button";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS } from "rift-ds/tokens/motion";
-import { nextView } from "@/lib/table-view";
+import { nextView } from "@/lib/demos/engine/table-change";
 import { flashRows } from "./chatFocus";
 import type { TableBridge } from "./MerchantChat";
 

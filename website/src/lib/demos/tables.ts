@@ -2,7 +2,7 @@
  * The Rift demo's tables, one row each, the order ledger first: the one place a
  * table is defined, so it is AI-ready the moment its page draws it. A rollup's
  * page draws its DataTable from the row (RollupPages.tsx); the orders table is
- * the ledger's own (`drawnBy: "ledger"`, OrdersTable). The table command's
+ * the ledger's own (OrdersTable), so it alone carries no `drawn`. The table command's
  * route drives every table from its row (lib/model-tables.ts); Rift AI's one
  * set_table and reset_table take a row's id, and it reads each table's setup in
  * every request (app/api/merchant-chat); an agent over MCP points demo_show at
@@ -30,18 +30,21 @@ export interface DemoTable {
   columns: DataTableColumn[];
   /** The table's rows, worked out from the ledger's (with the page's edits laid on it). */
   rows: (ledger: readonly Row[]) => DataTableRow[];
-  /** The opening sort, most first. */
-  sortKey: string;
-  /** The table's accessible caption. */
-  caption: string;
-  searchPlaceholder: string;
-  describePlaceholder: string;
-  /** A totals row under the table. */
-  totals?: boolean;
-  /** What a reset restores, where it is more than every column sorted by `sortKey`, most first. */
-  opening?: { sorts: { key: string; direction: "asc" | "desc" }[]; visibleColumns: string[]; pinnedColumns: string[] };
-  /** Who draws it: `ledger`, the orders table's own (OrdersTable), rather than the rollups' DemoTableView. */
-  drawnBy?: "ledger";
+  /** The opening sort, which a reset restores. */
+  sort: { key: string; direction: "asc" | "desc" };
+  /** The columns a reset shows, in order; every column when absent. */
+  shownColumns?: string[];
+  /** The columns a reset pins to the start; none when absent. */
+  pinnedColumns?: string[];
+  /** How DemoTableView draws it; absent for a table its own page draws (Orders, the ledger's own OrdersTable). */
+  drawn?: {
+    /** The table's accessible caption. */
+    caption: string;
+    searchPlaceholder: string;
+    describePlaceholder: string;
+    /** A totals row under the table. */
+    totals?: boolean;
+  };
 }
 
 export const DEMO_TABLES = {
@@ -51,16 +54,9 @@ export const DEMO_TABLES = {
     about: `an order ledger of ${ROW_COUNT.toLocaleString("en-US")} orders`,
     columns: LEDGER_COLUMNS as unknown as DataTableColumn[],
     rows: (ledger) => [...ledger],
-    sortKey: MERCHANT_OPENING_SORT.key,
-    caption: "Orders",
-    searchPlaceholder: "Search",
-    describePlaceholder: "Paid orders over $5,000, most first",
-    opening: {
-      sorts: [MERCHANT_OPENING_SORT],
-      visibleColumns: MERCHANT_SHOWN_COLUMNS,
-      pinnedColumns: LEDGER_COLUMNS.filter((col) => "pin" in col && col.pin === "start").map((col) => col.key),
-    },
-    drawnBy: "ledger",
+    sort: MERCHANT_OPENING_SORT,
+    shownColumns: MERCHANT_SHOWN_COLUMNS,
+    pinnedColumns: LEDGER_COLUMNS.filter((col) => "pin" in col && col.pin === "start").map((col) => col.key),
   },
   customers: {
     rowNoun: "customers",
@@ -68,10 +64,12 @@ export const DEMO_TABLES = {
     about: "a table of every customer who ordered in the last twelve months, one row each, added up from their orders",
     columns: CUSTOMER_COLUMNS,
     rows: customerRows,
-    sortKey: "netRevenue",
-    caption: "Customers, last 12 months",
-    searchPlaceholder: "Search customers",
-    describePlaceholder: "Enterprise customers with money overdue, most first",
+    sort: { key: "netRevenue", direction: "desc" },
+    drawn: {
+      caption: "Customers, last 12 months",
+      searchPlaceholder: "Search customers",
+      describePlaceholder: "Enterprise customers with money overdue, most first",
+    },
   },
   products: {
     rowNoun: "products",
@@ -79,19 +77,23 @@ export const DEMO_TABLES = {
     about: "a table of every product sold in the last twelve months, one row each, added up from its orders",
     columns: PRODUCT_COLUMNS,
     rows: productRows,
-    sortKey: "netRevenue",
-    caption: "Products, last 12 months",
-    searchPlaceholder: "Search products",
-    describePlaceholder: "Products returned most often, by category",
-    totals: true,
+    sort: { key: "netRevenue", direction: "desc" },
+    drawn: {
+      caption: "Products, last 12 months",
+      searchPlaceholder: "Search products",
+      describePlaceholder: "Products returned most often, by category",
+      totals: true,
+    },
   },
 } satisfies Record<string, DemoTable>;
 
 export type DemoTableId = keyof typeof DEMO_TABLES;
+/** Every table, Orders first. */
 export const DEMO_TABLE_IDS = Object.keys(DEMO_TABLES) as DemoTableId[];
 
-/** The tables a page draws through DemoTableView (every one but the ledger's own). */
-export const VIEW_TABLE_IDS = DEMO_TABLE_IDS.filter((id) => !("drawnBy" in DEMO_TABLES[id]));
+/** The tables DemoTableView draws: every one but Orders, which the ledger draws itself. */
+export type DrawnTableId = Exclude<DemoTableId, "orders">;
+export const DRAWN_TABLE_IDS = DEMO_TABLE_IDS.filter((id): id is DrawnTableId => id !== "orders");
 
 /** Whether a value names one of these tables. */
 export const isDemoTable = (value: unknown): value is DemoTableId => typeof value === "string" && value in DEMO_TABLES;

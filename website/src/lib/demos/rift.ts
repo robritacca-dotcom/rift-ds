@@ -37,7 +37,7 @@ import {
 import { filterProblems, ledgerColumnsForAgents, matchingRows, withLedgerEdits } from "@/lib/order-ledger-tools";
 import { DemoStoreError, PLAN_TTL_MS, readStore, updateStore, type DemoStoreRecord, type PageState, type ShowRequest } from "./store";
 import type { DataTableFilter as Filter } from "rift-ds/components/DataTable/DataTable";
-import type { TableViewChange } from "@/lib/table-view";
+import type { TableChange } from "@/lib/demos/engine/table-change";
 
 type Values = Record<string, unknown>;
 
@@ -360,7 +360,7 @@ export async function undoLatest(code: string, client: string | undefined) {
 }
 
 /** Asks the page to show a view of its table; the page applies it once. */
-export async function requestView(code: string, view: TableViewChange, client: string | undefined, table = "orders", controls: ControlRequest[] = []) {
+export async function requestView(code: string, view: TableChange, client: string | undefined, table = "orders", controls: ControlRequest[] = []) {
   const show: ShowRequest = { id: randomUUID(), table, view, ...(controls.length ? { controls } : {}), ...(client ? { client } : {}), at: Date.now() };
   await updateStore(code, (record) => ({ record: { ...record, show }, result: null }));
   return { requested: true, next: "The page applies it within a few seconds, if it is open." };

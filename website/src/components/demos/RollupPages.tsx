@@ -18,7 +18,7 @@ import { DataTable, useDataTable } from "rift-ds/components/DataTable/DataTable"
 import { TableToolbar } from "rift-ds/components/TableToolbar/TableToolbar";
 import { askTable } from "@/lib/order-ledger-command";
 import { useAppContext } from "@/lib/demos/engine/context";
-import { DEMO_TABLES, tablePart, type DemoTable, type DemoTableId } from "@/lib/demos/tables";
+import { DEMO_TABLES, tablePart, type DrawnTableId } from "@/lib/demos/tables";
 import { useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { DemoPageHeader, useDemo, usePendingRun } from "./RiftDemo";
 import { usePageFocus } from "@/components/templates/MerchantSales/SalesBoard";
@@ -26,7 +26,7 @@ import { useEditedRows } from "./StatBand";
 import { CustomersBand, ProductsBand } from "./sections";
 
 /* Hands the chat and the agent's show this table while it is drawn, by its id: it renders nothing, and sits in the toolbar slot because that is inside the table's context. */
-function TableSeat({ id }: { id: DemoTableId }) {
+function TableSeat({ id }: { id: DrawnTableId }) {
   const table = useDataTable();
   const { tables } = useDemo();
   useEffect(() => {
@@ -43,8 +43,9 @@ function TableSeat({ id }: { id: DemoTableId }) {
  * one, so the table reports itself on screen, Describe drives it, and Rift AI
  * and an agent over MCP can set and reset it, with nothing else written.
  */
-export function DemoTableView({ id }: { id: DemoTableId }) {
-  const spec: DemoTable = DEMO_TABLES[id];
+export function DemoTableView({ id }: { id: DrawnTableId }) {
+  const spec = DEMO_TABLES[id];
+  const { drawn } = spec;
   useAppContext(tablePart(id));
   const edited = useEditedRows();
   const rows = useMemo(() => spec.rows(edited), [spec, edited]);
@@ -53,14 +54,14 @@ export function DemoTableView({ id }: { id: DemoTableId }) {
     <DataTable
       columns={spec.columns}
       rows={rows}
-      caption={spec.caption}
-      defaultSort={{ key: spec.sortKey, direction: "desc" }}
+      caption={drawn.caption}
+      defaultSort={spec.sort}
       defaultPageSize={25}
       multiSort
       columnMenu
       resizableColumns
       reorderableColumns
-      totalsRow={spec.totals}
+      totalsRow={"totals" in drawn ? drawn.totals : undefined}
       phoneLayout="stack"
       size={size}
       onSizeChange={setSize}
@@ -76,7 +77,7 @@ export function DemoTableView({ id }: { id: DemoTableId }) {
                 return { view, message };
               },
             }}
-            labels={{ search: spec.searchPlaceholder, commandPlaceholder: spec.describePlaceholder }}
+            labels={{ search: drawn.searchPlaceholder, commandPlaceholder: drawn.describePlaceholder }}
           />
         </>
       }

@@ -9,7 +9,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
 import { LEDGER_COLUMNS, ledgerRows } from "@/data/order-ledger";
-import type { TableViewChange } from "./table-view";
+import type { TableChange } from "./demos/engine/table-change";
 import { withEdit, type OrderEdits } from "./order-actions";
 import type { DataTableColumnType as ColumnType, DataTableFilter as Filter, DataTableFilterOperator as FilterOperator } from "rift-ds/components/DataTable/DataTable";
 import {
@@ -223,7 +223,7 @@ ${COLUMNS.map((col) =>
 
   /** What stops a table change being applied. */
   /** What stops a change to this table being applied: the one check for every table, whoever asks (Rift AI, Larkspur, the table command, an agent's demo_show). */
-  function viewProblems(view: TableViewChange) {
+  function viewProblems(view: TableChange) {
     const problems = filterProblems(view.filters ?? []);
     for (const key of [...(view.sorts ?? []).map((sort) => sort.key), ...(view.visibleColumns ?? []), ...(view.pinnedColumns ?? []), ...(view.grouping ?? [])]) {
       if (!BY_KEY.has(key)) problems.push(`The ${table.rowNoun} table has no column ${key}.`);

@@ -1,23 +1,26 @@
 /**
- * The tables the table command's route and Rift AI can drive, by id: every
- * row of lib/demos/tables.ts, the order ledger first, worked out here over the
- * same seeded rows the browser starts from (the ledger with the visit's edits
- * laid on it). Server only: the rows are built on first use and kept.
+ * The tables the model can drive, by id: every row of lib/demos/tables.ts, the
+ * order ledger and the Rift demo's rollups of it, worked out here over the
+ * ledger as the current request sees it (the visit's edits laid on the seeded
+ * rows, lib/order-ledger-tools.ts). The table command's route, Rift AI's
+ * set_table and an agent's demo_show all reach a table through here. Server
+ * only: a rollup of the seeded rows is built on first use and kept.
  */
 
 import { DEMO_TABLES, DEMO_TABLE_IDS, type DemoTable, type DemoTableId } from "@/lib/demos/tables";
 import { ledgerRows } from "@/data/order-ledger";
-import { currentRows, ledgerTools, tableTools, type ModelTable } from "./order-ledger-tools";
+import { currentLedgerEdits, currentRows, ledgerTools, tableTools, type ModelTable } from "./order-ledger-tools";
 import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
 
 /** The ids a request may name, the ledger's first; a request that names none drives the ledger. */
 export const MODEL_TABLE_IDS = DEMO_TABLE_IDS;
 export type ModelTableId = DemoTableId;
 
-const once = (build: () => DataTableRow[]) => {
-  let rows: DataTableRow[] | null = null;
-  return () => (rows ??= build());
-};
+/* A rollup follows the request's edits; with none, the rollup of the seeded rows is built once and kept. */
+function rowsOf(table: DemoTable): () => DataTableRow[] {
+  let seeded: DataTableRow[] | null = null;
+  return () => (Object.keys(currentLedgerEdits()).length ? table.rows(currentRows()) : (seeded ??= table.rows(ledgerRows())));
+}
 
 type TableSpec = ModelTable & {
   /** The prompt's opening line about the data. */
@@ -27,12 +30,11 @@ type TableSpec = ModelTable & {
 };
 
 /* Every table from its one row in lib/demos/tables.ts. The ledger's rows are the
-   current ones, with the visit's edits laid on them; a rollup's are worked out
-   from the seed once. */
+   current ones, with the visit's edits laid on them, and a rollup follows them. */
 const SPECS = Object.fromEntries(
   DEMO_TABLE_IDS.map((id) => {
     const table: DemoTable = DEMO_TABLES[id];
-    const rows = table.drawnBy === "ledger" ? currentRows : once(() => table.rows(ledgerRows()));
+    const rows = id === "orders" ? currentRows : rowsOf(table);
     return [id, { columns: table.columns as unknown as ModelTable["columns"], rows, rowNoun: table.rowNoun, about: table.about, rowKey: table.rowKey }];
   }),
 ) as Record<ModelTableId, TableSpec>;

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { CHANGEABLE_TABLES, RESET_TABLE_SCHEMA, SET_TABLE_SCHEMA, TABLE_CAPABILITIES, resetViewOf, tableViewProblems, tablesForAgents } from "./table-capabilities";
 import { modelTable } from "@/lib/model-tables";
-import { DEMO_TABLE_IDS, VIEW_TABLE_IDS, tablePart } from "./tables";
+import { DEMO_TABLE_IDS, DRAWN_TABLE_IDS, tablePart } from "./tables";
 import { demoManifest } from "./manifest";
 import { pagesShowing } from "./engine/manifest";
 
@@ -39,7 +39,7 @@ describe("the demo's table capabilities", () => {
 
   it("holds a change to the table's own columns", () => {
     const view = { search: null, filters: null, sorts: [{ key: "orderId", direction: "asc" as const }], visibleColumns: null, pinnedColumns: null, grouping: null, density: null };
-    for (const id of VIEW_TABLE_IDS) expect(tableViewProblems(id, view).join(" ")).toMatch(/no column orderId/);
+    for (const id of DRAWN_TABLE_IDS) expect(tableViewProblems(id, view).join(" ")).toMatch(/no column orderId/);
     expect(tableViewProblems("orders", view)).toEqual([]);
   });
 

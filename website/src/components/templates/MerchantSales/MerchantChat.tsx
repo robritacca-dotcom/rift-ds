@@ -34,7 +34,7 @@ import { Button } from "rift-ds/components/Button/Button";
 import { Icon } from "rift-ds/components/Icon/Icon";
 import { ToastProvider, useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS, MOTION_TABLE_COMMAND_SKELETON_MS } from "rift-ds/tokens/motion";
-import { nextView, viewChangeFacts, type TableViewChange } from "@/lib/table-view";
+import { nextView, viewChangeFacts, type TableChange } from "@/lib/demos/engine/table-change";
 import type { DataTableHandle, DataTableView as TableView } from "rift-ds/components/DataTable/DataTable";
 import { ChatFocusProvider, SentFocusChip, flashRows, focusForRequest, focusLabel, useFocusStarters, namedOrders, useChatFocus } from "./chatFocus";
 import { useOrderEdits } from "./orderEdits";
@@ -69,14 +69,14 @@ export type OtherTables = { get: (id: string) => TableBridge | null; drawn: () =
 const setupOf = (view: TableView) => ({ search: view.search, filters: view.filters, sorts: view.sorts, grouping: view.grouping, columnOrder: view.columnOrder, hiddenColumns: view.hiddenColumns });
 
 /* A table change as the route sent it, less where it lives. */
-function viewChange(data: unknown): TableViewChange {
-  const change = { ...(data as TableViewChange & { open?: OpenTarget }) };
+function viewChange(data: unknown): TableChange {
+  const change = { ...(data as TableChange & { open?: OpenTarget }) };
   delete change.open;
   return change;
 }
 
 /* A filter to these orders alone, as the table's own view change. */
-const onlyOrders = (ids: string[]): TableViewChange => ({
+const onlyOrders = (ids: string[]): TableChange => ({
   search: "",
   filters: [{ column: "orderId", operator: "isAnyOf", value: ids }],
   sorts: null,
@@ -166,7 +166,7 @@ export function useToastsClearOfPanel() {
  * so the card says which page from and to, and offers the way back. Undo while
  * it stands.
  */
-function TableReceipt({ id, before: sent, open, from, change, summary }: { id: string; before: TableView | null; open?: OpenTarget; from?: OpenTarget; change?: TableViewChange; summary?: string }) {
+function TableReceipt({ id, before: sent, open, from, change, summary }: { id: string; before: TableView | null; open?: OpenTarget; from?: OpenTarget; change?: TableChange; summary?: string }) {
   const changes = React.useContext(ChangesContext);
   const { view, setView, setOpen } = useChatWidget();
   const docked = useDocked();
@@ -500,7 +500,7 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
 
 const RENDERERS = {
   "table-view": (data: unknown) => {
-    const { id, before, open, from, change, summary } = data as { id: string; before: TableView | null; open?: OpenTarget; from?: OpenTarget; change?: TableViewChange; summary?: string };
+    const { id, before, open, from, change, summary } = data as { id: string; before: TableView | null; open?: OpenTarget; from?: OpenTarget; change?: TableChange; summary?: string };
     return <TableReceipt id={id} before={before} open={open} from={from} change={change} summary={summary} />;
   },
   control: (data: unknown) => <ControlReceipt {...(data as React.ComponentProps<typeof ControlReceipt>)} />,

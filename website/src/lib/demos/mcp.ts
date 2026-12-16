@@ -18,7 +18,7 @@ import { DEMOS, DEMO_COUNT, allDemoPages, demoById, demoByPrefix } from "@/data/
 import { LEDGER_TODAY } from "@/data/order-ledger";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, type OrderActionId } from "@/lib/order-actions";
 import { matchingRows, queryData, withLedgerEdits, type QueryInput } from "@/lib/order-ledger-tools";
-import type { TableViewChange } from "@/lib/table-view";
+import type { TableChange } from "@/lib/demos/engine/table-change";
 import { MERCHANT_SHOWN_COLUMNS } from "@/data/merchant-sales";
 import { checkDemoCall, type DemoCallKind } from "./guardrails";
 import { demoManifest } from "./manifest";
@@ -187,10 +187,10 @@ export const demoQuery = (input: QueryArgs) =>
     });
   }, agentName(input.agent_name));
 
-export const demoShow = (input: { store: string; table?: ModelTableId; filters?: TableViewChange["filters"]; search?: string; sorts?: TableViewChange["sorts"]; grouping?: string[]; controls?: unknown; agent_name?: string }) =>
+export const demoShow = (input: { store: string; table?: ModelTableId; filters?: TableChange["filters"]; search?: string; sorts?: TableChange["sorts"]; grouping?: string[]; controls?: unknown; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
     const code = codeOf(input.store);
-    const view: TableViewChange = {
+    const view: TableChange = {
       search: input.search ?? null,
       filters: input.filters ?? null,
       sorts: input.sorts ?? null,

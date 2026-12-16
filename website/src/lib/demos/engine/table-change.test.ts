@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { describeViewChange, nextView, viewChangeFacts, type TableViewChange } from "./table-view";
-import { MODEL_TABLE_IDS, modelTable } from "./model-tables";
-import { VIEW_TABLE_IDS } from "./demos/tables";
-import { resetViewOf } from "./demos/table-capabilities";
-
-const nothing: TableViewChange = { search: null, filters: null, sorts: null, visibleColumns: null, pinnedColumns: null, grouping: null, density: null };
+import { NO_TABLE_CHANGE as nothing, describeViewChange, nextView, viewChangeFacts, type TableChange } from "./table-change";
+import { MODEL_TABLE_IDS, modelTable } from "../../model-tables";
+import { DRAWN_TABLE_IDS } from "../tables";
+import { resetViewOf } from "../table-capabilities";
 
 /* A table's view as DataTable reports it: every one of its columns, in order. */
 const drawn = (keys: string[]) => ({ version: 1 as const, columnOrder: keys, hiddenColumns: [] });
@@ -19,7 +17,7 @@ describe("nextView", () => {
     expect([...next.columnOrder!].sort()).toEqual([...keys].sort());
   });
 
-  it.each(VIEW_TABLE_IDS)("resets the %s table to every one of its columns, none hidden", (id) => {
+  it.each(DRAWN_TABLE_IDS)("resets the %s table to every one of its columns, none hidden", (id) => {
     const keys = modelTable(id).columns.map((col) => col.key);
     const next = nextView({ ...drawn(keys), hiddenColumns: keys.slice(1) }, resetViewOf(id));
     expect(next.hiddenColumns).toEqual([]);
@@ -57,7 +55,7 @@ describe("describeViewChange", () => {
 
 describe("viewChangeFacts", () => {
   const before = { version: 1 as const, columnOrder: ["status", "total", "customer"], hiddenColumns: [], sorts: [{ key: "total", direction: "desc" as const }] };
-  const change: TableViewChange = { ...nothing, filters: [{ column: "status", operator: "isAnyOf", value: ["Paid", "Refunded"] }], sorts: [{ key: "total", direction: "desc" }] };
+  const change: TableChange = { ...nothing, filters: [{ column: "status", operator: "isAnyOf", value: ["Paid", "Refunded"] }], sorts: [{ key: "total", direction: "desc" }] };
 
   it("says each setting the change moved, before → after, and leaves out one it left the same", () => {
     expect(viewChangeFacts(before, change)).toEqual([{ label: "Filter", value: "None → status is Paid or Refunded" }]);

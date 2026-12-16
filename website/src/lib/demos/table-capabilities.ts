@@ -11,7 +11,7 @@
  * surfaces to this list. Server only.
  */
 
-import type { TableViewChange } from "@/lib/table-view";
+import type { TableChange } from "@/lib/demos/engine/table-change";
 import { modelTable, type ModelTableId } from "@/lib/model-tables";
 import { DEMO_TABLES, DEMO_TABLE_IDS, tablePart, type DemoTableId } from "./tables";
 
@@ -19,18 +19,17 @@ import { DEMO_TABLES, DEMO_TABLE_IDS, tablePart, type DemoTableId } from "./tabl
 export const CHANGEABLE_TABLES = DEMO_TABLE_IDS;
 
 /** What stops a change to this table being applied: that table's one check (order-ledger-tools.ts), the same for Rift AI and for an agent. */
-export const tableViewProblems = (table: ModelTableId, view: TableViewChange): string[] => modelTable(table).tools.viewProblems(view);
+export const tableViewProblems = (table: ModelTableId, view: TableChange): string[] => modelTable(table).tools.viewProblems(view);
 
-/** A table's opening setup, named in full so nothing the visitor changed survives a reset. */
-export function resetViewOf(id: DemoTableId): TableViewChange {
+/** A table's opening setup with nothing filtered, named in full so nothing the visitor changed survives a reset. */
+export function resetViewOf(id: DemoTableId): TableChange {
   const table = DEMO_TABLES[id];
-  const opening = "opening" in table ? table.opening : null;
   return {
     search: "",
     filters: [],
-    sorts: opening ? [...opening.sorts] : [{ key: table.sortKey, direction: "desc" }],
-    visibleColumns: opening ? [...opening.visibleColumns] : table.columns.map((col) => col.key),
-    pinnedColumns: opening ? [...opening.pinnedColumns] : null,
+    sorts: [table.sort],
+    visibleColumns: "shownColumns" in table ? [...table.shownColumns] : table.columns.map((col) => col.key),
+    pinnedColumns: "pinnedColumns" in table ? [...table.pinnedColumns] : null,
     grouping: [],
     density: "default",
   };

@@ -1,18 +1,20 @@
 /**
- * What a change to any table is, and how it lands: the shape the models and
- * agents answer in, the pure step that lays one over a table's setup, and the
- * words a receipt or a toast says it in. It names no table: each table checks a
- * change against its own columns (lib/order-ledger-tools.ts's viewProblems,
- * through lib/model-tables.ts). No rows and no model here, so the browser can
- * import it too: the table command's route runs it on the server, and the
- * merchant sales chat and the Rift demo run it in the page.
+ * What a change to a table's view is, and how it lands: the shape every
+ * assistant answers in (Rift AI's and Larkspur's set_table, the table command,
+ * an agent's demo_show), the pure step that lays one over a table's setup, and
+ * the words a receipt or a toast says it in. It names no table: each table's
+ * own check (`viewProblems` in lib/order-ledger-tools.ts, through
+ * lib/model-tables.ts) holds a change to its columns before it gets here. No
+ * rows, no model and no import from the website, so the browser and the server
+ * both run it, and it moves to the package (the plan's `rift-ds/app`) as a
+ * move, not a rewrite.
  */
 
 import type { DataTableFilter as Filter, DataTableView as TableView } from "rift-ds/components/DataTable/DataTable";
 import { isValuelessOperator } from "rift-ds/components/DataTable/filters";
 
 /** A change to a table. For each field, null leaves it as it is and a value replaces it whole. */
-export type TableViewChange = {
+export type TableChange = {
   search: string | null;
   filters: Omit<Filter, "id">[] | null;
   sorts: { key: string; direction: "asc" | "desc" }[] | null;
@@ -22,20 +24,26 @@ export type TableViewChange = {
   density: "default" | "compact" | null;
 };
 
+/** A change that changes nothing, to spread a few fields over. */
+export const NO_TABLE_CHANGE: TableChange = { search: null, filters: null, sorts: null, visibleColumns: null, pinnedColumns: null, grouping: null, density: null };
+
 /**
  * The current view with the change laid over it. `keys` is every column the
  * table has: by default the table's own, which a drawn table's view always
  * lists in full (DataTable's `columnOrder`), so a change to any table hides its
- * own columns, never another table's. A caller with no drawn view (the server)
- * passes the table's keys.
+ * own columns, never another table's. A caller with no drawn view (the table
+ * command's route) passes the table's keys. A column already hidden, or one the
+ * change shows, is kept in the order even when `keys` missed it, so no column
+ * drops out of the table's setup.
  */
-export function nextView(current: TableView, view: TableViewChange, keys: readonly string[] = current.columnOrder ?? []): TableView {
+export function nextView(current: TableView, view: TableChange, keys: readonly string[] = current.columnOrder ?? []): TableView {
   const next: TableView = { ...current, version: 1 };
   if (view.search !== null) next.search = view.search;
   if (view.filters) next.filters = view.filters.map((filter, index) => ({ ...filter, id: `${filter.column}-${index + 1}`, value: isValuelessOperator(filter.operator) ? undefined : filter.value }));
   if (view.sorts) next.sorts = view.sorts;
   if (view.visibleColumns) {
-    next.hiddenColumns = keys.filter((key) => !view.visibleColumns!.includes(key));
+    const all = [...new Set([...keys, ...(current.hiddenColumns ?? []), ...view.visibleColumns])];
+    next.hiddenColumns = all.filter((key) => !view.visibleColumns!.includes(key));
     next.columnOrder = [...view.visibleColumns, ...next.hiddenColumns];
   }
   if (view.pinnedColumns) next.columnPinning = { start: view.pinnedColumns, end: current.columnPinning?.end ?? [] };
@@ -56,7 +64,7 @@ const listed = (words: string[]) => (words.length < 2 ? (words[0] ?? "") : `${wo
  * leaves alone says nothing; one it clears says so. A change that touches
  * nothing (it never should) reads as the table's view, updated.
  */
-export function describeViewChange(view: TableViewChange): string {
+export function describeViewChange(view: TableChange): string {
   const parts: string[] = [];
   if (view.search !== null) parts.push(view.search.trim() ? `Searching “${view.search.trim()}”` : "Search cleared");
   if (view.filters !== null) {
@@ -116,7 +124,7 @@ function viewSaid(view: TableView): Said {
 }
 
 const FACT_LABELS: Record<keyof Said, string> = { search: "Search", filters: "Filter", sorts: "Sort", columns: "Columns", pinned: "Pinned", grouping: "Group", density: "Rows" };
-const CHANGE_FIELDS: Record<keyof Said, keyof TableViewChange> = { search: "search", filters: "filters", sorts: "sorts", columns: "visibleColumns", pinned: "pinnedColumns", grouping: "grouping", density: "density" };
+const CHANGE_FIELDS: Record<keyof Said, keyof TableChange> = { search: "search", filters: "filters", sorts: "sorts", columns: "visibleColumns", pinned: "pinnedColumns", grouping: "grouping", density: "density" };
 
 /**
  * What a table change did, as the chat cards' from-to facts: one line for each
@@ -125,7 +133,7 @@ const CHANGE_FIELDS: Record<keyof Said, keyof TableViewChange> = { search: "sear
  * line says only where it landed. `undone` reads the same lines the other way,
  * back to where the table was.
  */
-export function viewChangeFacts(before: TableView | null, change: TableViewChange, { undone = false } = {}): { label: string; value: string }[] {
+export function viewChangeFacts(before: TableView | null, change: TableChange, { undone = false } = {}): { label: string; value: string }[] {
   const start = before ?? { version: 1 as const };
   const from = viewSaid(start);
   const to = viewSaid(nextView(start, change));

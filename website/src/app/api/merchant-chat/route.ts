@@ -34,7 +34,7 @@ import { BRAND_NAME } from "@/config/brand.generated";
 import { COLUMN_KEYS, LEDGER_TODAY, ROW_COUNT, ledgerRows } from "@/data/order-ledger";
 import { MERCHANT_CHARTS, MERCHANT_KPIS, MERCHANT_SHOWN_COLUMNS, chartFacts } from "@/data/merchant-sales";
 import { LEDGER_COLUMNS_TEXT, LEDGER_TOOLS, VIEW_SCHEMA, columnValues, describeQuery, matchingRows, queryData, viewProblems, withLedgerEdits, type ColumnValuesInput, type QueryInput } from "@/lib/order-ledger-tools";
-import type { TableViewChange } from "@/lib/table-view";
+import type { TableChange } from "@/lib/demos/engine/table-change";
 import { randomUUID } from "node:crypto";
 import { currentOrder, focusLine, isRealOrder, nextStepsLine, sanitiseTableContext } from "@/lib/merchant-chat-context";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, planAction, planOrderSequence, sanitiseEdits, skippedText, type OrderActionId } from "@/lib/order-actions";
@@ -221,7 +221,7 @@ const SET_TABLE: ChatTool = {
     input_schema: VIEW_SCHEMA as never,
   },
   execute: (args, tool) => {
-    const asked = args as unknown as TableViewChange;
+    const asked = args as unknown as TableChange;
     /* A cleared search can arrive as a pair of quotes, which would search for them and match nothing. */
     const view = { ...asked, search: asked.search === null ? null : asked.search.trim().replace(/^["']+|["']+$/g, "") };
     const problems = viewProblems(view);
@@ -245,7 +245,7 @@ const SET_TABLE: ChatTool = {
 };
 
 /* Every part of the setup, named outright, so nothing the visitor changed can survive a reset: the orders row's opening view (lib/demos/tables.ts). */
-const RESET_VIEW: TableViewChange = resetViewOf("orders");
+const RESET_VIEW: TableChange = resetViewOf("orders");
 
 const RESET_TABLE: ChatTool = {
   definition: {
@@ -483,7 +483,7 @@ const ANY_SET_TABLE: ChatTool = {
     input_schema: SET_TABLE_SCHEMA as never,
   },
   execute: (args, tool) => {
-    const { table, ...asked } = args as unknown as TableViewChange & { table: string };
+    const { table, ...asked } = args as unknown as TableChange & { table: string };
     if (table === "orders") return SET_TABLE.execute(asked as never, tool);
     const cap = TABLE_CAPABILITIES.find((entry) => entry.id === table);
     if (!cap) return `There is no ${table} table. The tables are ${TABLE_CAPABILITIES.map((entry) => entry.id).join(", ")}.`;

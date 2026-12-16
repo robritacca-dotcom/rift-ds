@@ -39,9 +39,11 @@ type AppLayoutOwnProps = {
   children: React.ReactNode;
   /**
    * The app's bar: a search trigger, a few icon buttons, the account's
-   * avatar. In `floating` and `inset` it sits at the top of the content
-   * column, held there while the page scrolls, at the width the content
-   * runs (`width`). In `flush` it is an app bar: a fixed band above the
+   * avatar. In `floating` it sits at the top of the content column, held
+   * there while the page scrolls, at the width the content runs (`width`).
+   * In `inset` it runs across the whole raised surface, above the content
+   * column, glass over the page unless `glass={false}`. In `flush` it is an
+   * app bar: a fixed band above the
    * page from the rail to a docked chat, as tall as the rail's brand row
    * with its padding, with one hairline under the brand row, the side
    * panel's title and the bar. On a phone, below the mobile breakpoint,
@@ -63,10 +65,11 @@ type AppLayoutOwnProps = {
   toolbarOverPanel?: boolean;
   /**
    * Draws the bar and an open side panel as glass in `flush` and `inset`:
-   * a thinned surface fill with a blur, and the page runs on under both,
-   * so what scrolls under the bar and what reaches under the panel shows
-   * through, softened. Pass `false` for the solid bar and panel. Floating
-   * keeps its own progressive blur either way.
+   * a thinned surface fill with a blur. The page runs on under both in
+   * either case; `glass` decides whether what scrolls under the bar and
+   * what reaches under the panel shows through, softened. Pass `false` for
+   * the solid bar and panel. Floating keeps its own progressive blur
+   * either way.
    * @default true
    */
   glass?: boolean;

@@ -228,20 +228,35 @@ const longContent = (
 );
 
 /** `toolbar` seats a bar at the top of the page, held while the content
-    scrolls. Inset, the default, runs it across the whole raised surface,
-    above the scroller, so the scrollbar starts under its line; floating
-    keeps it pinned in the column. */
+    scrolls. Inset, the default, runs it across the whole raised surface as
+    glass over the page: the scroller runs on under it, its content padded
+    clear of the bar's line at rest; floating keeps it pinned in the column. */
 export const WithToolbar: Story = {
   args: { toolbar: sampleToolbar, children: longContent },
   play: async ({ canvasElement }) => {
     const bar = canvasElement.querySelector<HTMLElement>('.ds-app-layout__toolbar');
     await expect(bar).not.toBeNull();
-    // The bar stands in the surface, outside the scroller, which starts
-    // under its line.
+    // The bar stands in the surface, outside the scroller, which runs on
+    // under it (the glass chrome) with its content clear of the bar's line
+    // at rest.
     await expect(bar!.parentElement).toHaveClass('ds-app-layout__surface');
     const scroller = canvasElement.querySelector<HTMLElement>('.ds-app-layout__scroller')!;
     await expect(scroller.contains(bar)).toBe(false);
-    await expect(scroller.getBoundingClientRect().top).toBeGreaterThanOrEqual(bar!.getBoundingClientRect().bottom - 1);
+    const content = scroller.firstElementChild as HTMLElement;
+    await expect(content.getBoundingClientRect().top).toBeGreaterThanOrEqual(bar!.getBoundingClientRect().bottom - 1);
+  },
+};
+
+/** `glass={false}`: the bar and an open side panel solid, on the mode's own
+    surface, with no blur of the page under them. */
+export const SolidChrome: Story = {
+  args: { toolbar: sampleToolbar, children: longContent, glass: false },
+  play: async ({ canvasElement }) => {
+    const layout = canvasElement.querySelector<HTMLElement>('.ds-app-layout')!;
+    await expect(layout).toHaveClass('ds-app-layout--solid');
+    const bar = canvasElement.querySelector<HTMLElement>('.ds-app-layout__toolbar')!;
+    const surface = bar.parentElement!;
+    await expect(getComputedStyle(surface, '::before').backdropFilter).toBe('none');
   },
 };
 

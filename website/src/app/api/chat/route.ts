@@ -28,6 +28,8 @@ import { createChatHandler, type ChatTool } from "rift-ds/chat/server";
 import { siteCorpus } from "@/data/site-corpus.generated";
 import { BUDGET_CHAT_MODEL, CHAT_MODELS, DEFAULT_CHAT_MODEL } from "@/lib/chat-model";
 import { lookupComponent, lookupTokens } from "@/lib/site-tools";
+import { openLink } from "@/lib/site-open-link";
+import { siteWebSearch } from "@/lib/site-sources";
 import { FEEDBACK_DRAFT_CARD, buildFeedbackDraft } from "@/lib/feedback-draft";
 import { FEEDBACK_RATING_MAX } from "@/lib/site-feedback";
 
@@ -105,6 +107,32 @@ const CHAT_TOOLS: ChatTool[] = [
     },
     tracePoint: (args) =>
       typeof args.path === "string" && args.path.trim() ? `Read the ${args.path.trim()} page` : "Read a page",
+  },
+  {
+    /* Opening a link behind the scenes, as a visitor would click it to see
+       what a thing is (lib/site-open-link.ts): a page of this site, or a file
+       it publishes, read from the live site; nothing off the site is fetched. */
+    definition: {
+      name: "open_link",
+      description:
+        "Open a link the way the visitor would by clicking it, and read what it leads to: " +
+        "a page of this site (as get_page reads it), a file the site publishes (a schema, " +
+        "a token file, a component's markdown), or, for a link off the site, where it goes. " +
+        "Use it whenever what something on the screen is depends on where it leads, before " +
+        "answering what it is.",
+      input_schema: {
+        type: "object",
+        properties: {
+          href: {
+            type: "string",
+            description: "The link as the page wrote it, e.g. /schema/tokens/index.json or /docs/get-started",
+          },
+        },
+        required: ["href"],
+      },
+    },
+    execute: (args) => openLink(String(args.href ?? "")),
+    tracePoint: (args) => (typeof args.href === "string" && args.href.trim() ? `Opened ${args.href.trim()}` : "Opened a link"),
   },
   {
     definition: {
@@ -261,13 +289,18 @@ const handler = createChatHandler({
   defaultModel: DEFAULT_CHAT_MODEL.value,
   budgetModel: BUDGET_CHAT_MODEL.value,
   tools: CHAT_TOOLS,
+  // Web search, scoped to Rift's own sources: the repository, the package and the
+  // sites the site links out to (lib/site-sources.ts), never the open web.
+  webSearch: siteWebSearch,
   /* The package's built-in ask_user tool: a reply can end in answers to pick
      (which framework, which parts of the system) when the next step depends
      on them. Its guidance lives in the tool description, which sits before
      the cached system blocks and never changes per request, so the corpus
      cache is untouched. Asking ends the exchange with no further call. */
   askUser: { description: ASK_VISITOR },
-  maxModelCalls: 3,
+  // Four: finding out takes a search and a read before the answer, and a
+  // question it can settle that way should never run out of calls first.
+  maxModelCalls: 4,
   maxTokens: 3000,
   effort: EFFORT,
   guardrails,

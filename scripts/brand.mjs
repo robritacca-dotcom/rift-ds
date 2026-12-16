@@ -64,6 +64,14 @@ export const AUTHOR_NAME = 'Robert Ritacca';
 export const AUTHOR_URL = 'https://robertritacca.com';
 
 /**
+ * The author's writing, which the site does not link today. Its one use is
+ * as a source the site chat reads (website/src/lib/site-sources.ts), beside
+ * the portfolio and the project's own homes, so a question the writing
+ * answers is answered from it.
+ */
+export const AUTHOR_WRITING_URL = 'https://robertritacca1.substack.com';
+
+/**
  * The published npm package. Also the specifier every import in this
  * repo uses (the workspace consumes the real package name). Renaming it
  * is mechanised: edit this constant, move the old name into

@@ -119,6 +119,9 @@ if (RETIRED.length > 0) {
     // its stragglers are not this branch's to report (and the sweep
     // deliberately does not enter it either).
     'worktrees',
+    // The site chat's snapshot of the tracked files (scripts/snapshot-source.mjs):
+    // a gitignored copy of what this scan already reads, brand.mjs's lists included.
+    '.source',
   ]);
   // brand.mjs holds the lists. HISTORY.md (local and gitignored, so absent in CI) is the
   // archived record of the predecessor package and its build journal, so naming the

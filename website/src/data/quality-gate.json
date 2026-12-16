@@ -65,6 +65,7 @@
     "generate-theme-tiles": { "group": "generators", "text": "Writes the header theme switcher's tiles from the presets, so no page loads every preset to draw them." },
     "generate-site-icons": { "group": "generators", "text": "Cuts the website's icon font down to the icons the source names, from the full font the package ships." },
     "generate-quality-gate": { "group": "generators", "text": "Writes this page's list from scripts/chain.mjs, package.json and the CI workflow." },
+    "snapshot-source": { "group": "generators", "text": "Takes a snapshot of the repository's tracked files for the site chat, which searches and reads the code the site was built from." },
 
     "validate-generated-files": { "group": "freshness", "text": "Every generated file whose generator exports its surface matches what that generator builds, with nothing left behind in a folder a generator owns." },
     "validate-site-corpus": { "group": "freshness", "text": "The chat corpus carries no leaked contact details, no dropped values and no empty-state copy." },

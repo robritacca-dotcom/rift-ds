@@ -22,6 +22,7 @@ export default function PageTokenLink() {
       variant="tertiary"
       size="compact"
       iconLeft="data_object"
+      iconRight="open_in_new"
       href="/schema/tokens/index.json"
       linkComponent="a"
       target="_blank"

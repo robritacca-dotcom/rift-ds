@@ -55,6 +55,7 @@ export const CHAIN = [
   ['generate-a11y-coverage', 'dev'],
   ['generate-site-icons', 'dev'],
   ['generate-quality-gate', 'dev'],
+  ['snapshot-source', 'dev'],
   ['validate-generated-files', 'build'],
   ['validate-component-registry', 'build'],
   ['validate-keyboard-patterns', 'build'],

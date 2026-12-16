@@ -104,6 +104,23 @@ const handler = createChatHandler({
 
 export const POST = (request: Request) => handler(request);`;
 
+const WEB_SEARCH_SNIPPET = `import { createChatHandler, githubSource, npmSource, siteSource } from '${PACKAGE_NAME}/chat/server';
+
+// The open web, through Anthropic's own search and fetch:
+createChatHandler({ ...options, webSearch: true });
+
+// Or only your own sources, searched and read in your route:
+createChatHandler({
+  ...options,
+  webSearch: {
+    sources: [
+      siteSource('https://example.com', { id: 'site', label: 'our website' }),
+      npmSource('example-ui'),
+      githubSource('https://github.com/example/example-ui', { files: loadSnapshot }),
+    ],
+  },
+});`;
+
 const UI_INSTALL_SNIPPET = `npm install ${PACKAGE_NAME} ${(chatWidget.peers["./chat"] ?? []).join(" ")}`;
 
 const LOCALE_SNIPPET = `<ChatLauncher
@@ -645,6 +662,23 @@ export default function ChatInstallPage() {
             </p>
             <CodeBlock code={TRANSPORT_SNIPPET} language="ts" showCopy />
 
+            <h3 className={s.propsHeading}>Web search</h3>
+            <p className={s.sectionNote}>
+              <code>webSearch</code> lets the model find out what its prompt does not hold, by
+              searching and then reading a result, the way a person would. <code>true</code> gives
+              it the open web through Anthropic&apos;s own search and fetch, with nothing to host.
+              Pass <code>sources</code> instead and the same two tools, <code>web_search</code> and{" "}
+              <code>web_fetch</code>, search and read only what you name, in your route: any
+              website through <code>siteSource</code> (its sitemap, else its feed, else the page),
+              an npm package through <code>npmSource</code>, and files you hold, such as a
+              snapshot of a repository, through <code>githubSource</code> or{" "}
+              <code>filesSource</code>. A link outside every source is never read, and the
+              visitor&apos;s words never leave your route. This site&apos;s chat searches its own
+              repository, its package and the sites it links to, so a question about how something
+              is built is answered from the code.
+            </p>
+            <CodeBlock code={WEB_SEARCH_SNIPPET} language="ts" showCopy />
+
             <h3 className={s.propsHeading}>Drive it from anywhere</h3>
             <p className={s.sectionNote}>
               Under a provider, any component can open the chat, fill the draft, send, or stage a
@@ -683,7 +717,9 @@ export default function ChatInstallPage() {
               <code>data-chat-source</code> says what it came from. A word alone rarely says
               enough, so <code>describeSelection</code> reads what it sits in from the page&apos;s
               structure: a heading brings its section, words their paragraph, a piece of code the
-              whole example, a table cell its column and row. Typing moves the browser&apos;s
+              whole example, a table cell its column and row, and words on a link or a button the
+              control itself, where it leads and what it opens, so the model can find out what it
+              is. Typing moves the browser&apos;s
               selection into the composer, so <code>useHeldHighlight</code> keeps the passage
               painted in the note&apos;s own fill; its style comes with the import, so your
               stylesheet needs no rule for it. <code>ChatProvider</code>&apos;s{" "}

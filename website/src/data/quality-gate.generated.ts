@@ -112,6 +112,10 @@ export const QUALITY_GATE: QualityGateGroup[] = [
       {
         "name": "generate-quality-gate",
         "text": "Writes this page's list from scripts/chain.mjs, package.json and the CI workflow."
+      },
+      {
+        "name": "snapshot-source",
+        "text": "Takes a snapshot of the repository's tracked files for the site chat, which searches and reads the code the site was built from."
       }
     ]
   },

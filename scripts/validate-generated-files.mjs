@@ -41,6 +41,7 @@ const UNCHECKED = {
   'generate-readme-content': 'rewrites marked regions of README.md in place as it loads; CI\'s drift guard holds it',
   'generate-library-barrel': 'writes the barrels as it loads, with no builder to call; CI\'s drift guard holds it',
   'sync-blueprints': 'copies the files in its FILES list; validate-website-surfaces holds that list, and CI\'s drift guard the copies',
+  'snapshot-source': 'writes a gitignored build artifact (the tracked files at the commit being built), never committed, so there is nothing on disk to compare',
   'generate-token-registry':
     'validate-token-registry compares the categories it derives, which is the part of registry.json the generator owns',
 };

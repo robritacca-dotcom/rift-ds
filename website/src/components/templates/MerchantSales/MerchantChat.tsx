@@ -44,6 +44,7 @@ import { confirmSequence } from "rift-ds/chat/actions";
 import { ChatReceipt } from "./ChatReceipt";
 import { showOrdersIn, useOrderChangeToast } from "./orderToast";
 import { AppContextProvider, useAppContextReader } from "@/lib/demos/engine/context";
+import { SHELL_SETTING_KEYS, shellFacts, shellSentence, type ShellChange, type ShellState } from "@/lib/demos/shell";
 import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
 
 /** Where a change lives when it is off the reader's screen: the page the route named, from the app's manifest. */
@@ -96,6 +97,14 @@ const MAX_LOGGED = 10;
 export type TableBridge = DataTableHandle;
 type BridgeRef = React.RefObject<TableBridge | null>;
 
+/**
+ * The app's shell settings as the chat reads and sets them (lib/demos/shell.ts):
+ * the Rift demo hands one in, so Rift AI sees the rail's Appearance rows and the
+ * bell's count with every message, and a change it makes lands through the rows'
+ * own setters. `apply` returns what the change replaced, for its Undo.
+ */
+export type ShellBridge = { read: () => ShellState; apply: (change: ShellChange) => ShellChange };
+
 /* A change is undone from its receipt or its toast, so the two share the record. */
 const ChangesContext = React.createContext<{
   reportCovered: (covered: boolean) => void;
@@ -113,6 +122,8 @@ const ChangesContext = React.createContext<{
   openPage: OpenPage | null;
   /** The table's setup before a change applied on another page, once that page has drawn it. */
   beforeOf: (id: string) => TableView | undefined;
+  /** Puts the shell's settings back as an appearance change found them. */
+  undoShell: (id: string, before: ShellChange) => void;
 } | null>(null);
 
 const subscribeDock = (onChange: () => void) => {
@@ -207,6 +218,24 @@ function TableReceipt({ id, before: sent, open, from, change, summary }: { id: s
           iconLeft="undo"
           onClick={() => changes?.undo(id, before, open)}
         />
+      )}
+    </ChatReceipt>
+  );
+}
+
+/** The settings an appearance change replaced, read off its before: what its Undo puts back. */
+const replacedBy = (before: Partial<ShellState>, change: ShellChange): ShellChange =>
+  Object.fromEntries(SHELL_SETTING_KEYS.flatMap((key) => (change[key] !== undefined && before[key] !== undefined && before[key] !== change[key] ? [[key, before[key]]] : [])));
+
+/** An appearance change in the thread: each setting it moved, before → after, and Undo while it stands. The rail is in view, so it needs no Show. */
+function AppearanceReceipt({ id, before, change }: { id: string; before: Partial<ShellState>; change: ShellChange }) {
+  const changes = React.useContext(ChangesContext);
+  const undone = Boolean(changes?.undone.has(id));
+  const facts = shellFacts(before, change);
+  return (
+    <ChatReceipt text={undone ? "Appearance change undone" : "Appearance changed"} detail={facts.length ? undefined : "Already set that way"} icon="palette" facts={facts}>
+      {!undone && facts.length > 0 && changes && (
+        <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label="Undo" iconLeft="undo" onClick={() => changes.undoShell(id, replacedBy(before, change))} />
       )}
     </ChatReceipt>
   );
@@ -481,6 +510,7 @@ const RENDERERS = {
     const { id, before, open, from, change, summary } = data as { id: string; before: TableView | null; open?: OpenTarget; from?: OpenTarget; change?: TableViewChange; summary?: string };
     return <TableReceipt id={id} before={before} open={open} from={from} change={change} summary={summary} />;
   },
+  appearance: (data: unknown) => <AppearanceReceipt {...(data as { id: string; before: Partial<ShellState>; change: ShellChange })} />,
   "open-page": (data: unknown) => <PageReceipt {...(data as OpenTarget & { from?: OpenTarget })} />,
   "order-action": (data: unknown) => <OrderActionCard {...(data as OrderCardData & { open?: OpenTarget })} />,
   "order-sequence": (data: unknown) => <OrderSequenceCard {...(data as SequenceCardData)} />,
@@ -488,7 +518,7 @@ const RENDERERS = {
   "action-readout": (data: unknown) => <ReadoutBlock readout={data as ActionReadout} />,
 };
 
-function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openPage = null, showChange, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; openPage?: OpenPage | null; showChange?: (ids: string[]) => void; children: React.ReactNode }) {
+function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openPage = null, showChange, shell, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; openPage?: OpenPage | null; showChange?: (ids: string[]) => void; shell?: ShellBridge; children: React.ReactNode }) {
   /* A table by its id: the orders table, or one of the app's others. */
   const tableFor = React.useCallback((id: string) => (id === "orders" ? bridge.current : (tables?.get(id) ?? null)), [bridge, tables]);
   /* Which table each change in the thread was made on, for its Undo. */
@@ -501,6 +531,17 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
   const { getEdits, getLog, takeConfirmation, takeUndo } = useOrderEdits();
   const { toast, dismiss } = useToast();
   const [undone, setUndone] = React.useState<ReadonlySet<string>>(new Set());
+  const { show: showChangeToast, withdraw: withdrawChangeToast } = useOrderChangeToast();
+  /* An appearance change is undone from its receipt or its toast, which share it by id. */
+  const undoShell = React.useCallback(
+    (id: string, before: ShellChange) => {
+      if (!shell) return;
+      shell.apply(before);
+      setUndone((current) => new Set(current).add(id));
+      withdrawChangeToast(id);
+    },
+    [shell, withdrawChangeToast],
+  );
   const lastToast = React.useRef<string | null>(null);
   const tableCoveredRef = React.useRef(false);
   const stagedRecord = React.useRef<OrderCardData | null>(null);
@@ -528,7 +569,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
         /* The table's setup when the page has one; the rest (the focus, the edits, the changes, who the
            assistant is and the page) always, so a page without a table (the Rift demo's Home) still has it. */
         const view = bridge.current?.view;
-        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, page: pageTitle?.(), onScreen: readOnScreen?.() });
+        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, page: pageTitle?.(), onScreen: readOnScreen?.(), shell: shell?.read() });
       },
     });
     return async function* merchantTransport(messages, signal) {
@@ -566,6 +607,15 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
               tableId,
             );
             yield { type: "card", card: { kind: "table-view", data: { id, before: null, open, from, change: asked } } };
+          } else if (event.type === "card" && event.card.kind === "appearance" && shell) {
+            /* The shell's settings, set through the rail's own setters: the receipt says from and to, and the toast matches the reader's own picks. */
+            const before = shell.read();
+            const asked = ((event.card.data as { change?: ShellChange } | null)?.change ?? {}) as ShellChange;
+            const id = `appearance-${Date.now()}-${Math.random()}`;
+            const replaced = shell.apply(asked);
+            if (Object.keys(replaced).length)
+              showChangeToast({ key: id, description: `Appearance changed: ${shellSentence(before, asked)}.`, onUndo: () => undoShell(id, replaced) });
+            yield { type: "card", card: { kind: "appearance", data: { id, before, change: asked } } };
           } else if (event.type === "card" && event.card.kind === "open-page" && openPage) {
             const to = event.card.data as OpenTarget;
             /* The page the reader was on, read before the move, so the receipt can say where from and offer the way back. */
@@ -605,7 +655,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
         }
       }
     };
-  }, [bridge, tables, tableFor, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, pageTitle, readOnScreen, openPage]);
+  }, [bridge, tables, tableFor, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, pageTitle, readOnScreen, openPage, shell, showChangeToast, undoShell]);
 
   const changes = React.useMemo(
     () => ({
@@ -632,8 +682,9 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
       },
       openPage,
       beforeOf: (id: string) => befores.current.get(id),
+      undoShell,
     }),
-    [undone, undo, bridge, openPage, showChange],
+    [undone, undo, bridge, openPage, showChange, undoShell],
   );
 
   return (
@@ -656,12 +707,12 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
  * Inside, the parts on screen report themselves (engine/context.tsx), and each
  * request carries their ids, so the route knows what is in front of the reader.
  */
-export function MerchantChatProvider({ bridge, tables, storeCode, assistant, pageTitle, openPage, showChange, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; openPage?: OpenPage; showChange?: (ids: string[]) => void; children: React.ReactNode }) {
+export function MerchantChatProvider({ bridge, tables, storeCode, assistant, pageTitle, openPage, showChange, shell, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; openPage?: OpenPage; showChange?: (ids: string[]) => void; shell?: ShellBridge; children: React.ReactNode }) {
   return (
     <AppContextProvider>
       <ChatFocusProvider bridge={bridge}>
         <ToastProvider position="bottom-right">
-          <ChatWithToasts bridge={bridge} tables={tables} storeCode={storeCode} assistant={assistant} pageTitle={pageTitle} openPage={openPage} showChange={showChange}>{children}</ChatWithToasts>
+          <ChatWithToasts bridge={bridge} tables={tables} storeCode={storeCode} assistant={assistant} pageTitle={pageTitle} openPage={openPage} showChange={showChange} shell={shell}>{children}</ChatWithToasts>
         </ToastProvider>
       </ChatFocusProvider>
     </AppContextProvider>

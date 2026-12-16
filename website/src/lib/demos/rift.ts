@@ -14,6 +14,7 @@
  * so what was confirmed is what runs.
  */
 
+import { sanitiseShell, type ShellChange } from "./shell";
 import { randomUUID } from "node:crypto";
 import { ROW_COUNT, ledgerRows } from "@/data/order-ledger";
 import {
@@ -172,6 +173,7 @@ export async function pageReport(code: string, input: Record<string, unknown>) {
     selected,
     filters: clean,
     matching: typeof input.matching === "number" ? Math.max(0, Math.min(ROW_COUNT, Math.floor(input.matching))) : 0,
+    ...(sanitiseShell(input.shell) ? { shell: sanitiseShell(input.shell)! } : {}),
     at: Date.now(),
   };
   return updateStore(code, (record) => ({ record: { ...record, page }, result: null }));
@@ -358,8 +360,8 @@ export async function undoLatest(code: string, client: string | undefined) {
 }
 
 /** Asks the page to show a view of its table; the page applies it once. */
-export async function requestView(code: string, view: TableViewChange, client: string | undefined, table = "orders") {
-  const show: ShowRequest = { id: randomUUID(), table, view, ...(client ? { client } : {}), at: Date.now() };
+export async function requestView(code: string, view: TableViewChange, client: string | undefined, table = "orders", shell?: ShellChange) {
+  const show: ShowRequest = { id: randomUUID(), table, view, ...(shell && Object.keys(shell).length ? { shell } : {}), ...(client ? { client } : {}), at: Date.now() };
   await updateStore(code, (record) => ({ record: { ...record, show }, result: null }));
   return { requested: true, next: "The page applies it within a few seconds, if it is open." };
 }

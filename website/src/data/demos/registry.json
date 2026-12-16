@@ -258,7 +258,13 @@
           "id": "activity",
           "label": "Activity",
           "where": "the bell in the top bar",
-          "does": "Lists every change to the orders, newest first, with who made it (you from the selection bar, you on Rift AI's card, or an agent over MCP) and an Undo on each. A count shows the changes you haven't seen."
+          "does": "Lists every change to the orders, newest first, with who made it (you from the selection bar, you on Rift AI's card, or an agent over MCP) and an Undo on each. A count shows the changes you haven't seen, which Rift AI and a connected agent can read too."
+        },
+        {
+          "id": "appearance",
+          "label": "Appearance",
+          "where": "the foot of the side rail, on every page",
+          "does": "Five rows that each show their setting and open its choices: Theme (the look), Mode (System, Light or Dark), Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content (the page's width). A pick applies at once and lasts the visit. Rift AI and a connected agent can read and set each one, with the same notice and Undo."
         },
         {
           "id": "help",

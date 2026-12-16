@@ -60,6 +60,9 @@ import { describeViewChange, nextView } from "@/lib/table-view";
 import { ConnectPanel } from "./ConnectPanel";
 import { DemoSearch } from "./DemoSearch";
 import { ActivityPanel, useActivity } from "./ActivityPanel";
+import { applyShell, readShell } from "./shellControls";
+import { shellSentence } from "@/lib/demos/shell";
+import type { ShellBridge } from "@/components/templates/MerchantSales/MerchantChat";
 import { flashRows } from "@/components/templates/MerchantSales/chatFocus";
 import { usePathname, useRouter } from "next/navigation";
 import type { CommandPaletteCommand } from "rift-ds/components/CommandPalette/CommandPalette";
@@ -141,6 +144,11 @@ type DemoValue = {
   openPage: OpenPage;
   /** Takes the reader to these orders: the Orders page, filtered to them, the rows pulsing. */
   showChange: (ids: string[]) => void;
+  /** When the reader last marked the activity seen: the bell counts what came after, and Rift AI and an agent read that count. */
+  seenAt: number;
+  setSeenAt: (at: number) => void;
+  /** The bell's count now, kept by AgentEffects, for the shell's reading. */
+  unseenRef: React.RefObject<number>;
 };
 
 type PendingRun = { table: string; run: (table: TableBridge) => void };
@@ -185,14 +193,18 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
       }),
     [openPage],
   );
+  const [seenAt, setSeenAt] = React.useState(0);
+  const unseenRef = useRef(0);
+  /* The rail's Appearance rows and the bell's count, as Rift AI reads and sets them (lib/demos/shell.ts). */
+  const shell = useMemo<ShellBridge>(() => ({ read: () => readShell(unseenRef.current), apply: (change) => applyShell(change) }), []);
   const value = useMemo(
-    () => ({ demo, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange }),
-    [demo, tableFor, pendingOrder, pendingRun, openPage, showChange],
+    () => ({ demo, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange, seenAt, setSeenAt, unseenRef }),
+    [demo, tableFor, pendingOrder, pendingRun, openPage, showChange, seenAt],
   );
   return (
     <DemoContext.Provider value={value}>
       <OrderEditsProvider store={demo.store ?? undefined}>
-        <MerchantChatProvider bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage} showChange={showChange}>
+        <MerchantChatProvider bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage} showChange={showChange} shell={shell}>
           <AgentEffects />
           {children}
         </MerchantChatProvider>
@@ -203,9 +215,14 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
 
 /** What reaches the page from an agent while paired: its changes, the views it asks for, and the page's report back. */
 function AgentEffects() {
-  const { demo, bridge, tableFor, openPage, showChange } = useDemo();
+  const { demo, bridge, tableFor, openPage, showChange, seenAt, unseenRef } = useDemo();
   const { toast, dismiss } = useToast();
   const { show: showOrderToast } = useOrderChangeToast();
+  /* The bell's count, kept where the shell's reading finds it. */
+  const { unread } = useActivity(seenAt);
+  useEffect(() => {
+    unseenRef.current = unread;
+  }, [unseenRef, unread]);
   const { store, onRemote, onShow, shown, report, connection } = demo;
 
   /* What an agent changed lands as one toast per arrival, however many steps: who, what, a Show to the orders it touched and one Undo for all of it.
@@ -243,6 +260,17 @@ function AgentEffects() {
       onShow((request) => {
         const id = request.table ?? "orders";
         const who = request.client ?? "Your agent";
+        /* The rail's Appearance rows, set through their own setters, with the toast the reader's own picks would match: what moved, and Undo. */
+        if (request.shell) {
+          const before = readShell(unseenRef.current);
+          const replaced = applyShell(request.shell);
+          if (Object.keys(replaced).length) showOrderToast({ description: `${who} changed the appearance: ${shellSentence(before, request.shell)}.`, holdWhileAway: true, onUndo: () => applyShell(replaced) });
+        }
+        /* A request that only set the appearance leaves the tables alone. */
+        if (Object.values(request.view).every((value) => value === null)) {
+          shown(request.id);
+          return;
+        }
         const page = tablePageOf(id);
         const announce = (table: TableBridge, before: TableBridge["view"]) => {
           const toastId = toast({
@@ -276,7 +304,7 @@ function AgentEffects() {
         else openPage(page.path, land, id);
         shown(request.id);
       }),
-    [onShow, shown, tableFor, openPage, toast, dismiss],
+    [onShow, shown, tableFor, openPage, toast, dismiss, showOrderToast, unseenRef],
   );
 
   /* While paired, the page says what it shows, so an agent's "these" means what the person sees. */
@@ -290,10 +318,12 @@ function AgentEffects() {
         filters: table ? (table.view.filters ?? []).map(({ column, operator, value }) => ({ column, operator, value })) : [],
         /* Never the table's search: the store keeps no words a visitor typed. */
         matching: table?.matchingCount ?? 0,
+        /* The rail's Appearance rows and the bell's count: closed values only. */
+        shell: readShell(unseenRef.current),
       });
     }, REPORT_EVERY);
     return () => clearInterval(timer);
-  }, [connection.status, report, bridge]);
+  }, [connection.status, report, bridge, unseenRef]);
 
   return null;
 }
@@ -376,7 +406,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   /* In a section, the rail marks the section and the page in its panel (the dashboard is the section's own page). */
   const activeKey = section?.id ?? active;
   const activeSubKey = inSection ? (active === section!.id ? `${active}-index` : active) : undefined;
-  const { demo, bridge, setPendingOrder, showChange } = useDemo();
+  const { demo, bridge, setPendingOrder, showChange, seenAt, setSeenAt } = useDemo();
   const { edits, getEvents, reset: resetEdits } = useOrderEdits();
   const router = useRouter();
   const [searching, setSearching] = React.useState(false);
@@ -422,8 +452,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     [active, router, setPendingOrder],
   );
   const agentState = useChatAgentState();
-  /* When the reader last marked the activity seen: the bell counts what came after. */
-  const [seenAt, setSeenAt] = React.useState(0);
+  /* The bell counts what came after the reader last marked the activity seen, kept by the providers so Rift AI and an agent read the same count. */
   const activity = useActivity(seenAt);
   const sections = useMemo(() => sectionsFor(DEMO.pages), []);
   /* The chat docks in the shell's own mode. */

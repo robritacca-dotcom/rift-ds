@@ -25,6 +25,7 @@ import { demoManifest } from "./manifest";
 import { structured } from "@/lib/mcp-output";
 import { applyPlan, describeStore, noteAgentCall, planSummary, previewAction, previewSequence, requestView, undoLatest, type SequenceTargets, type Targets } from "./rift";
 import { DemoStoreError, codePrefix, createStore, normaliseCode, readStore } from "./store";
+import { shellChangeOf, shellLine, SHELL_SETTINGS, SHELL_SETTING_KEYS } from "./shell";
 
 const mcpRequest = new AsyncLocalStorage<Request>();
 
@@ -140,12 +141,20 @@ export const demoOverview = (input: { store: string; agent_name?: string }) =>
       ...(manifest.workflows.length ? { workflows: manifest.workflows } : {}),
       rules: manifest.instructions,
       page: record.page
-        ? { open_on: record.page.path, selected_orders: record.page.selected, table_filters: record.page.filters, matching_orders: record.page.matching, reported_seconds_ago: Math.round((Date.now() - record.page.at) / 1000) }
+        ? {
+            open_on: record.page.path,
+            selected_orders: record.page.selected,
+            table_filters: record.page.filters,
+            matching_orders: record.page.matching,
+            ...(record.page.shell ? { appearance: shellLine(record.page.shell), unseen_activity: record.page.shell.unseen } : {}),
+            reported_seconds_ago: Math.round((Date.now() - record.page.at) / 1000),
+          }
         : "The page has not reported yet: it may not be open.",
       orders_changed: Object.keys(edits).length,
       recent_changes: log.slice(-10).map((entry) => ({ change: `${entry.count} ${entry.count === 1 ? "order" : "orders"} ${ORDER_ACTIONS[entry.action].done}`, by: entry.source === "mcp" ? (entry.client ?? "an agent") : entry.source === "chat" ? "the page's chat" : "the person", undone: Boolean(entry.undone) })),
-      how: "Read with demo_query. Change orders in two steps: demo_preview (changes nothing; show the person what it will do), then demo_apply once they agree. For several changes in order, give demo_preview steps instead of action: they apply together and demo_undo takes them all back. demo_undo reverses the latest change. demo_show changes a table's view on the person's page: the orders table, or another table named in tables (its columns are there); off that table's page, the person is taken to it.",
+      how: "Read with demo_query. Change orders in two steps: demo_preview (changes nothing; show the person what it will do), then demo_apply once they agree. For several changes in order, give demo_preview steps instead of action: they apply together and demo_undo takes them all back. demo_undo reverses the latest change. demo_show changes a table's view on the person's page: the orders table, or another table named in tables (its columns are there); off that table's page, the person is taken to it. demo_show's appearance sets the side rail's Appearance rows (the choices are in appearance); the page's appearance and unseen_activity (the bell's count of changes they have not seen) are under page.",
       tables: tablesForAgents(),
+      appearance: Object.fromEntries(SHELL_SETTING_KEYS.map((key) => [key, SHELL_SETTINGS[key].choices.map((choice) => choice.value)])),
     };
   }, agentName(input.agent_name));
 
@@ -179,7 +188,7 @@ export const demoQuery = (input: QueryArgs) =>
     });
   }, agentName(input.agent_name));
 
-export const demoShow = (input: { store: string; table?: ModelTableId; filters?: TableViewChange["filters"]; search?: string; sorts?: TableViewChange["sorts"]; grouping?: string[]; agent_name?: string }) =>
+export const demoShow = (input: { store: string; table?: ModelTableId; filters?: TableViewChange["filters"]; search?: string; sorts?: TableViewChange["sorts"]; grouping?: string[]; appearance?: Record<string, unknown>; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
     const code = codeOf(input.store);
     const view: TableViewChange = {
@@ -196,7 +205,10 @@ export const demoShow = (input: { store: string; table?: ModelTableId; filters?:
     if (!(CHANGEABLE_TABLES as readonly string[]).includes(table)) throw new DemoStoreError(`No table ${table}. The tables are ${CHANGEABLE_TABLES.join(", ")}.`);
     const problems = tableViewProblems(table, view);
     if (problems.length) throw new DemoStoreError(problems.join(" "));
-    return requestView(code, view, agentName(input.agent_name), table);
+    /* The rail's Appearance rows, by the same closed choices Rift AI's set_appearance takes (lib/demos/shell.ts). */
+    const { change: shell, problems: shellProblems } = shellChangeOf(input.appearance ?? {});
+    if (shellProblems.length) throw new DemoStoreError(shellProblems.join(" "));
+    return requestView(code, view, agentName(input.agent_name), table, shell);
   }, agentName(input.agent_name));
 
 export const demoPreview = (input: { store: string; action?: string; steps?: SequenceTargets[]; agent_name?: string } & Targets) =>

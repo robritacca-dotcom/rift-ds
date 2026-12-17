@@ -2,7 +2,7 @@
 
 ## Overview
 
-This design system is a themeable component library and documentation website. The atmosphere is built from roles, not colours: a **page floor** (`--color-bg-page-primary`) carrying **containers** (`--color-bg-container-primary`) that step through a neutral hierarchy, where the point is the contrast between floor and container, not its direction (a theme may set light containers on a deeper floor or the reverse), and a single **action colour** (`--color-action-primary-bg`) that carries all of the brand's voltage. The action colour is deliberately split between light and dark mode: one colour rarely clears 3:1 against both a light page and a near-black one while also carrying a 4.5:1 label, so each mode pairs its own fill with its own label, and the build holds every pairing to contrast in every theme.
+This design system is a themeable component library and documentation website. The atmosphere is built from roles, not colours: a **page floor** (`--color-bg-page-primary`) carrying **containers** (`--color-bg-container-primary`) that step through a neutral hierarchy, where the point is the contrast between floor and container, not its direction (a theme may set light containers on a deeper floor or the reverse), and a single **action colour** (`--color-action-primary-bg`) that carries all of the brand's voltage. The action colour is deliberately split between light and dark mode: one colour rarely clears 3:1 against both a light page and a charcoal one while also carrying a 4.5:1 label, so each mode pairs its own fill with its own label, and the build holds every pairing to contrast in every theme.
 
 **This spec is theme-agnostic.** The library ships several complete themes (see Preset themes below), and every statement here is meant to stay true under all of them. Rules are therefore written in token roles: "the action colour", "the page floor", "the primary family", never the colour or face one theme gives them. Two looks have a special standing, and neither is named here because each has one authoritative home: the **base theme** is what the raw token files in `src/tokens/` carry, which a package consumer gets with no `data-brand` attribute (`DEFAULT_THEME_LABEL` in `website/src/lib/theme/presets.ts` names it), and the **served theme** is the `data-brand` the website's root layout renders on `<html>`. Colour values are never stated in this document: `/foundations/colour-mode` lists every colour token with a chip that paints the live value under whichever theme is applied, beside the base theme's wiring, and `/foundations/themes` shows each theme whole, with a specimen page per theme beside its generated DESIGN.md; the same values are data in `rift-ds/tokens/values` and in the DTCG files under `/schema/tokens/` (see /docs/schemas). Where a dimension appears — a px radius, a ms duration, a font weight, a type size — it is the base theme's position, given for orientation, and the density, type, motion and radius levers can move it per theme. "Theme" in this document means a preset; light and dark are **modes** of every theme.
 
@@ -76,7 +76,7 @@ The action roles are the one token family that splits per mode by design (see Ov
 
 ### Surfaces
 - **Page primary** (`--color-bg-page-primary`): The floor of every screen.
-- **Container primary** (`--color-bg-container-primary`): First elevation above page — sidebars, section bands, card fills. What makes it read as a surface is its contrast with the floor, not which of the two is lighter: a theme may set it lighter or deeper than the page, and the two modes may go opposite ways.
+- **Container primary** (`--color-bg-container-primary`): First elevation above page — sidebars, section bands, card fills. What makes it read as a surface is its contrast with the floor, not which of the two is lighter: a theme may set it lighter or deeper than the page, and the two modes may go opposite ways. In the base theme's light mode the two are the same white, and a card parts from the page on its `--color-bg-container-border` hairline alone; dark mode keeps the step.
 - **Container secondary** (`--color-bg-container-secondary`): Second elevation — nested containers, divider fills.
 - **Container tertiary** (`--color-bg-container-tertiary`): Third elevation — pressed states, control tracks (Slider, ProgressBar, Meter, Spinner, Gauge), deepest nesting.
 - **Container border** (`--color-bg-container-border`): Hairline borders on containers. It stays quiet, the softest line that still edges a card.
@@ -119,7 +119,7 @@ The calendar views' day cells and event fills (the schedule views', and the depr
 - **Event border** (`--color-calendar-event-border` — `--primitive-neutral-04` light / `--primitive-neutral-06` dark): The hover-only hairline ring on the pill under the pointer — an obvious mid-grey that reads against both cell states, while resting pills carry a transparent border so the ring appears with no layout shift. Its own role because the container border colour sinks into the dark cell fill.
 
 ### Overlay & Controls
-- **Scrim** (`--color-scrim`): Modal backdrop behind Dialog, AlertDialog, Drawer and CommandPalette. Darker in dark mode so the modal still separates from the near-black floor.
+- **Scrim** (`--color-scrim`): Modal backdrop behind Dialog, AlertDialog, Drawer and CommandPalette. Darker in dark mode so the modal still separates from the charcoal floor.
 - **Control thumb** (`--color-control-thumb` — chains to `--color-action-primary-text` in both modes): The circular thumb inside a toggle switch that is on (SwitchIndicator, the track ToggleSwitch, InspectorToggleSwitch and SelectionCard's toggle mode all draw); off, the thumb takes `--color-input-bg-primary`, as the ToggleSwitch spec says. Riding the on-action ink means every theme's AA-held action pairing keeps the thumb legible on its track — a light dark-mode action fill (Smoke, Volt) gets a dark thumb automatically, where a fixed near-white value vanished into it.
 
 ### Text
@@ -557,7 +557,7 @@ The system uses **color-block first, shadow rare** philosophy. Depth is communic
 | Input | `--color-input-bg-primary` with `--color-input-border-primary` hairline | Text inputs, textareas, dropdowns |
 | Status containers | Colored bg + colored border per variant | Alerts, toasts, badges |
 
-Standard containers never carry shadows. The only shadows in the system are four semantic elevation tokens, defined per mode (stronger opacity in dark mode so they read against the near-black floor) and per theme: the elevation lever can deepen them, soften them, or take them to `none`, in which case the hairline borders carry the depth alone. The values below are the base theme's:
+Standard containers never carry shadows. The only shadows in the system are four semantic elevation tokens, defined per mode (stronger opacity in dark mode so they read against the charcoal floor) and per theme: the elevation lever can deepen them, soften them, or take them to `none`, in which case the hairline borders carry the depth alone. The values below are the base theme's:
 
 - **`--shadow-floating`** (`0 4px 16px rgba(0,0,0,0.12)` light / `0.55` dark) — anchored floating surfaces: menus, popovers, pickers, floating panels, chart tooltips, toasts. Any component that floats over the page without a scrim takes this token; grep `--shadow-floating` for the current set rather than trusting a list here.
 - **`--shadow-modal`** (`0 8px 32px rgba(0,0,0,0.2)` light / `0.6` dark) — modal surfaces: Dialog, AlertDialog, and flush Drawer panels and Lightbox's media, paired with the `--color-scrim` backdrop (a flush Drawer with `modal={false}` keeps it without the scrim; a floating Drawer takes `--shadow-floating`).
@@ -1879,7 +1879,7 @@ Five groups fit four columns because Site and Design system share the first one 
 The theme is activated by `data-theme="dark"` on the HTML root element. The `tokens-light.css` applies under `[data-theme="light"], :root`. The `tokens-dark.css` applies under `[data-theme="dark"]`.
 
 **Tokens that invert:**
-- `--color-bg-page-primary` (light floor → near-black floor)
+- `--color-bg-page-primary` (light floor → charcoal floor)
 - `--color-bg-container-*` (light neutral steps → dark neutral steps)
 - `--color-text-primary` (near-black → near-white)
 - `--color-text-secondary`, `--color-text-tertiary` (dark grays → light grays)

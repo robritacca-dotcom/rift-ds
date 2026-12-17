@@ -113,7 +113,7 @@ export const viewport: Viewport = {
   // keeps clear of them with env(safe-area-inset-*), which reads 0 without
   // this.
   viewportFit: "cover",
-  // Matches the white-floor UI: pure white in light, near-black in dark.
+  // Matches the white-floor UI: pure white in light, the charcoal floor in dark.
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
     { media: "(prefers-color-scheme: dark)", color: "#1A1A1A" },

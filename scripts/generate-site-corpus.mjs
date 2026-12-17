@@ -1266,12 +1266,12 @@ function coveredElsewhere() {
  * Routes deliberately absent from the corpus. Every entry needs a reason a
  * stranger could audit; the coverage validator fails on stale entries.
  */
-/* The Rift demo stands apart from the site by the owner's call: nothing on the
-   site presents it, the site chat included, so none of its pages reach the
+/* The demos stand apart from the site by the owner's call: nothing on the
+   site presents them, the site chat included, so none of their pages reach the
    corpus (or the MCP search index and page screens built from it). An agent
-   finds it through the MCP's demo tools, which describe it themselves. */
+   finds them through the MCP's demo tools, which describe them themselves. */
 const DEMO_EXCLUDED =
-  "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a " +
+  "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a " +
   "guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead";
 
 const EXCLUDED_ROUTES = new Map([
@@ -1317,8 +1317,8 @@ const EXCLUDED_ROUTES = new Map([
     'the raceway chat lab: a chat-first construction platform over a generated MEP model drawn with xeokit, a noindex surface experiment whose prose is fictional demo data'],
   /* Every page of every demo, from the demo registry, so a page a demo adds is kept out with no line here. */
   ...demoPagePaths(repoRoot).map((path) => [path, DEMO_EXCLUDED]),
-  /* And a record page a demo draws at a path of its own (an invoice's), since every route under /demo is a demo's. */
-  ...siteRoutes().filter((route) => route.startsWith('/demo/') && route.split('/').some(isDynamicSegment)).map((route) => [route, DEMO_EXCLUDED]),
+  /* And every other route under /demo (a record's page, a new invoice's editor), since every route there is a demo's. */
+  ...siteRoutes().filter((route) => route.startsWith('/demo/') && !demoPagePaths(repoRoot).includes(route)).map((route) => [route, DEMO_EXCLUDED]),
   ['/templates/analytics',
     'the analytics template rendered full viewport — its prose is fictional demo data; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
   ['/templates/chat-home',

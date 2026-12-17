@@ -1,8 +1,8 @@
 ---
 name: new-demo
-description: Start a second demo beside the Rift demo (another business over fictional data that a person, its assistant and an agent over MCP can change). Use when asked to start a new demo. Reads the seams that are still Rift-specific and fixes them in the engine before the new demo's rows go in.
+description: Start another demo beside the Rift demo and Fernwork Studio (another business over fictional data that a person, its assistant and an agent over MCP can change). Use when asked to start a new demo. Follows the engine Fernwork Studio proved: a registry row, a catalogue row, an app row and pages.
 icon: add_box
-displayDescription: "Starts another demo from a registry row and its own catalogue. Today the engine has a few Rift-specific seams; the recipe names them and fixes them in the engine first, so the second demo, and every one after it, is rows, not plumbing."
+displayDescription: "Starts another demo from a registry row and its own catalogue. The engine takes everything from the demo a request names, so a new demo is rows, not plumbing."
 invoke: ["start a new demo for [X]","add a second demo","new demo"]
 category: build
 metadata:
@@ -15,10 +15,9 @@ metadata:
 
 A demo is a registry row (`website/src/data/demos/registry.json`), its catalogue and record types (`website/src/lib/demos/catalogues.ts`), its working parts (`website/src/lib/demos/apps.ts`: its reads and its store's operations) and its pages. The chat route (`website/src/app/api/merchant-chat/route.ts`), its context (`website/src/lib/merchant-chat-context.ts`), the manifest (`website/src/lib/demos/manifest.ts`) and the MCP demo tools (`website/src/lib/demos/mcp.ts`) take all of it from the demo a request names (the store code's prefix, or the context's `demo`), and `scripts/validate-template-density.mjs` reads the demos' page folders from the registry. `website/src/lib/demos/apps.test.ts` fails a registry row without its catalogue and app row.
 
-## The seams still open
+## Where the engine stands
 
-Read `plans/studio-demo.md` (Phase 1) for where they stand. Until round A2 lands:
-- The store's operations (`website/src/lib/demos/rift.ts`) and the chat's proposal tools plan over one ledger of orders. A demo with other records needs records and several linked record types in the engine first (round A2), and actions with inputs (round A3).
+The seams are closed (`plans/studio-demo.md`, rounds A1 to A3): a demo holds records of several linked entities, with created ids (`website/src/lib/demos/engine/records.ts`), and its actions take closed params (`website/src/lib/demos/engine/params.ts`). Fernwork Studio (`website/src/lib/demos/studio/`) is the reference for a demo beyond orders. Round A4 (the checks for both demos) is still open.
 
 ## Then the rows
 

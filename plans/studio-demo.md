@@ -1,6 +1,6 @@
 # Studio demo: Fernwork Studio
 
-Status: 2026-12-16. This is the plan for the second Rift demo. It stands beside [`master-plan.md`](master-plan.md) and [`ai-layer.md`](ai-layer.md), which it doesn't change. ai-layer.md's design holds here word for word: one declaration of the app, one capability written once and shared by Rift AI and an agent over MCP, and every change proposed on a card, confirmed, toasted and undoable. This file owns this demo's order of work, its status and its open decisions. Read all three before working on it.
+Status: 2026-12-17. This is the plan for the second Rift demo. It stands beside [`master-plan.md`](master-plan.md) and [`ai-layer.md`](ai-layer.md), which it doesn't change. ai-layer.md's design holds here word for word: one declaration of the app, one capability written once and shared by Rift AI and an agent over MCP, and every change proposed on a card, confirmed, toasted and undoable. This file owns this demo's order of work, its status and its open decisions. Read all three before working on it.
 
 ## The goal
 

@@ -2,16 +2,19 @@
  * Fernwork Studio's actions (plans/studio-demo.md, Phase 3): each one an app
  * action row (lib/demos/engine/actions.ts), written once and read by every
  * surface, the invoice page's buttons and their form, Rift AI's proposal card,
- * and an agent's demo_preview and demo_apply alike. A row says which invoices it
- * applies to and why it leaves the rest, what it takes (closed params,
+ * and an agent's demo_preview and demo_apply alike. A row says which records of
+ * its entity (invoices, estimates, projects, clients or expenses) it applies to
+ * and why it leaves the rest, what it takes (closed params,
  * lib/demos/engine/params.ts), and what it writes; lib/demos/studio/records.ts
  * plans, replays and words it.
  *
- * Two kinds of change: one that edits the invoices it acts on (send, remind),
- * and one that creates a record from the invoice it is about (`creates`: record
- * a payment adds a payment, and the invoice's paid, balance and status follow
- * from its payments). Nothing leaves the demo: "send" changes an invoice's state
- * and says so, no message goes anywhere.
+ * Three kinds of change: one that edits the records it acts on (send, remind,
+ * categorise); one that creates a record from the record it is about
+ * (`creates`: a payment, whose invoice's paid, balance and status follow from
+ * its payments; a time entry; a document drafted from a client or an
+ * estimate); and one on no record at all (`standalone`: add an expense).
+ * Nothing leaves the demo: "send" changes an invoice's state and says so, no
+ * message goes anywhere.
  *
  * Client-safe: the page's form and the server's tools import the same rows.
  */

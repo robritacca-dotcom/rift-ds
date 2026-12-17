@@ -556,12 +556,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.9451,
-          0.9451,
-          0.9451
+          0.9608,
+          0.9608,
+          0.9608
         ],
         "alpha": 1,
-        "hex": "#f1f1f1"
+        "hex": "#f5f5f5"
       }
     },
     "neutral-01-a01": {
@@ -569,12 +569,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.9451,
-          0.9451,
-          0.9451
+          0.9608,
+          0.9608,
+          0.9608
         ],
         "alpha": 0.01,
-        "hex": "#f1f1f1"
+        "hex": "#f5f5f5"
       }
     },
     "neutral-01-a60": {
@@ -582,12 +582,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.9451,
-          0.9451,
-          0.9451
+          0.9608,
+          0.9608,
+          0.9608
         ],
         "alpha": 0.6,
-        "hex": "#f1f1f1"
+        "hex": "#f5f5f5"
       }
     },
     "neutral-01-a82": {
@@ -595,12 +595,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.9451,
-          0.9451,
-          0.9451
+          0.9608,
+          0.9608,
+          0.9608
         ],
         "alpha": 0.82,
-        "hex": "#f1f1f1"
+        "hex": "#f5f5f5"
       }
     },
     "neutral-02": {
@@ -608,12 +608,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.8392,
-          0.8392,
-          0.8392
+          0.9176,
+          0.9176,
+          0.9176
         ],
         "alpha": 1,
-        "hex": "#d6d6d6"
+        "hex": "#eaeaea"
       }
     },
     "neutral-02-a50": {
@@ -621,12 +621,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.8392,
-          0.8392,
-          0.8392
+          0.9176,
+          0.9176,
+          0.9176
         ],
         "alpha": 0.5,
-        "hex": "#d6d6d6"
+        "hex": "#eaeaea"
       }
     },
     "neutral-02-a80": {
@@ -634,12 +634,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.8392,
-          0.8392,
-          0.8392
+          0.9176,
+          0.9176,
+          0.9176
         ],
         "alpha": 0.8,
-        "hex": "#d6d6d6"
+        "hex": "#eaeaea"
       }
     },
     "neutral-03": {
@@ -647,12 +647,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.7373,
-          0.7373,
-          0.7373
+          0.8392,
+          0.8392,
+          0.8392
         ],
         "alpha": 1,
-        "hex": "#bcbcbc"
+        "hex": "#d6d6d6"
       }
     },
     "neutral-03-a80": {
@@ -660,12 +660,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.7373,
-          0.7373,
-          0.7373
+          0.8392,
+          0.8392,
+          0.8392
         ],
         "alpha": 0.8,
-        "hex": "#bcbcbc"
+        "hex": "#d6d6d6"
       }
     },
     "neutral-04": {
@@ -2155,27 +2155,27 @@
     },
     "bg-container-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-00}",
+      "$value": "{primitive.neutral-01}",
       "$description": "The first surface above the page: sidebars, section bands and card fills. It reads as a surface by its contrast with the floor, whichever is lighter."
     },
     "bg-container-primary-semi": {
       "$type": "color",
-      "$value": "{primitive.neutral-00-a90}",
+      "$value": "{primitive.neutral-01-a82}",
       "$description": "The first container step, slightly translucent: a card or a field that lets a shader or a pattern behind it show through."
     },
     "bg-container-primary-transparent": {
       "$type": "color",
-      "$value": "{primitive.neutral-00-a01}",
+      "$value": "{primitive.neutral-01-a01}",
       "$description": "The first container step at near-zero opacity: the clear end of a fade into the container, such as a Timeline connector or Reasoning’s edge."
     },
     "bg-container-secondary": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}",
+      "$value": "{primitive.neutral-02}",
       "$description": "The second surface step: nested containers and divider fills."
     },
     "bg-container-tertiary": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}",
+      "$value": "{primitive.neutral-03}",
       "$description": "The third surface step: pressed states, control tracks (Slider, ProgressBar, Meter, Spinner, Gauge) and the deepest nesting."
     },
     "bg-glass": {
@@ -2454,7 +2454,7 @@
     },
     "divider": {
       "$type": "color",
-      "$value": "{primitive.neutral-03}",
+      "$value": "{primitive.neutral-02}",
       "$description": "A rule between sections, horizontal or vertical."
     },
     "file-document": {
@@ -2479,7 +2479,7 @@
     },
     "icon-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}",
+      "$value": "{primitive.neutral-02}",
       "$description": "The neutral disc behind an icon in the icon tile pattern. A fill for a small mark, outside the container ramp."
     },
     "icon-primary": {
@@ -2514,7 +2514,7 @@
     },
     "input-border-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}",
+      "$value": "{primitive.neutral-03}",
       "$description": "A field’s resting hairline, kept quiet because the field’s own surface marks it out."
     },
     "input-border-selected": {
@@ -2549,7 +2549,7 @@
     },
     "label-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}",
+      "$value": "{primitive.neutral-02}",
       "$description": "The neutral fill behind a small data label, LegendTile’s tile."
     },
     "pixel-ink-1": {
@@ -2634,7 +2634,7 @@
     },
     "status-neutral-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}",
+      "$value": "{primitive.neutral-02}",
       "$description": "The pale fill of a neutral status surface: Badge, Alert, Banner, Toast."
     },
     "status-neutral-border": {
@@ -2699,7 +2699,7 @@
     },
     "table-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-02-a80}",
+      "$value": "{primitive.neutral-02}",
       "$description": "The outline of a bordered table."
     },
     "table-cell-failed": {
@@ -2709,12 +2709,12 @@
     },
     "table-divider": {
       "$type": "color",
-      "$value": "{primitive.neutral-02-a80}",
+      "$value": "{primitive.neutral-02}",
       "$description": "The line between table rows and under the header."
     },
     "table-header-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-01-a60}",
+      "$value": "{primitive.neutral-02-a50}",
       "$description": "The fill of a table’s header row, a half step off the body in both modes."
     },
     "table-row-hover-bg": {

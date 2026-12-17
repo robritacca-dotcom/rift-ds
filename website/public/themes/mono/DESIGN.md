@@ -7,13 +7,13 @@ colors:
   primary: "#232323"
   primary-hover: "#0e0e0e"
   primary-active: "#050505"
-  on-primary: "#d6d6d6"
+  on-primary: "#eaeaea"
   primary-dark: "#f1f1f1"
   canvas-light: "#ffffff"
-  canvas-dark: "#050505"
-  surface: "#ffffff"
-  surface-dark: "rgba(14, 14, 14, 0.8)"
-  surface-soft: "#f1f1f1"
+  canvas-dark: "#1b1b1b"
+  surface: "#f5f5f5"
+  surface-dark: "rgba(34, 34, 34, 0.8)"
+  surface-soft: "#eaeaea"
   ink: "#050505"
   ink-dark: "#f1f1f1"
   display: "#050505"
@@ -26,7 +26,7 @@ colors:
   logo-end-dark: "#bcbcbc"
   text-secondary: "#303030"
   text-tertiary: "#6d6d6d"
-  border: "#d6d6d6"
+  border: "#eaeaea"
   input: "#ffffff"
   error: "#b61131"
   success: "#0a7553"
@@ -172,10 +172,10 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `primary` | `#232323` | `#f1f1f1` | `--color-action-primary-bg` |
 | `primary-hover` | `#0e0e0e` | `#d6d6d6` | `--color-action-primary-bg-hover` |
 | `primary-active` | `#050505` | `#bcbcbc` | `--color-action-primary-bg-active` |
-| `on-primary` | `#d6d6d6` | `#303030` | `--color-action-primary-text` |
-| `canvas-light` | `#ffffff` | `#050505` | `--color-bg-page-primary` |
-| `surface` | `#ffffff` | `rgba(14, 14, 14, 0.8)` | `--color-bg-container-primary` |
-| `surface-soft` | `#f1f1f1` | `#303030` | `--color-bg-container-secondary` |
+| `on-primary` | `#eaeaea` | `#303030` | `--color-action-primary-text` |
+| `canvas-light` | `#ffffff` | `#1b1b1b` | `--color-bg-page-primary` |
+| `surface` | `#f5f5f5` | `rgba(34, 34, 34, 0.8)` | `--color-bg-container-primary` |
+| `surface-soft` | `#eaeaea` | `#303030` | `--color-bg-container-secondary` |
 | `ink` | `#050505` | `#f1f1f1` | `--color-text-primary` |
 | `display` | `#050505` | `#f1f1f1` | `--color-text-display` |
 | `heading` | `#050505` | `#f1f1f1` | `--color-text-heading` |
@@ -183,8 +183,8 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `logo-end` | `#050505` | `#bcbcbc` | `--color-brand-mark-end` |
 | `text-secondary` | `#303030` | `#bcbcbc` | `--color-text-secondary` |
 | `text-tertiary` | `#6d6d6d` | `#a2a2a2` | `--color-text-tertiary` |
-| `border` | `#d6d6d6` | `#232323` | `--color-bg-container-border` |
-| `input` | `#ffffff` | `#050505` | `--color-input-bg-primary` |
+| `border` | `#eaeaea` | `#2b2b2b` | `--color-bg-container-border` |
+| `input` | `#ffffff` | `#1b1b1b` | `--color-input-bg-primary` |
 | `error` | `#b61131` | `#f0607c` | `--color-status-error-icon` |
 | `success` | `#0a7553` | `#12c98e` | `--color-status-positive-icon` |
 | `warning` | `#a53e08` | `#f57a3a` | `--color-status-warning-icon` |

@@ -109,19 +109,19 @@ Each round ships through `send` and runs the master plan's loop: build, prove (u
 
 ### Phase 0: the critical component gaps, first (owner, 2026-12-16)
 
-**Only what the demo can't be drawn without.** Every new piece is **assembled from existing primitives** where that makes sense. A new component composes the library's own parts and goes through the `new-component` contract (its registry row with keys, alternatives and families, page, stories, design.md, size budget), with public exports only. In order:
+**Only what the demo can't be drawn without** (owner, 2026-12-16: treat it like a real product: not everything is a component, and plenty is assembled; critical gaps only, be selective). Each gap is first checked against extending or assembling what exists, and only what cannot be is built in the library, through the `new-component` contract where a component changes, with public exports only. Built 2026-12-16 on `claude/plan-studio-demo-52ee3b`:
 
 | Round | The change | Assembled from | Done when, and what the owner tests |
 |---|---|---|---|
-| P1 [ ] | **A body slot on `ActionCard`**: `children`, between its facts and its foot (ai-layer principle 7 already names it), held to `chat-card.css`. A proposal can then carry a draft invoice or a reminder's rendered message. | ActionCard as it is; the body takes any library content | `/labs/chat-cards` shows the body in every state; the props contract and focus contract pass. |
-| P2 [ ] | **Document totals as pure maths** in `rift-ds/format`: line amounts, a percent or fixed discount, tax per line rate, total, paid and balance, as decimal strings with one rounding rule. Also duration parse and format ("1:30", "1.5h" and "90m" are all 90 minutes). | `addDecimal`, `multiplyDecimal`, `sumDecimal`, `compareDecimal` | Unit tests cover rounding, zero-rated lines, a discount ahead of tax, part payments, and each duration form. |
-| P3 [ ] | **The billing document** (working name `BillingDocument`, decision 1): a read-only invoice, estimate or order. It has from and to, number and dates, a status, line items, then subtotal, discount, tax, total, paid and balance, then notes and terms, plus print styles. Every string is a prop, and money is written in the resolved locale. It is also the order document (master plan decision 9). | `Heading`, `Text`, `Badge`, `DescriptionList` (parties, dates, totals), `Table` `bordered` (lines), `Divider`; totals from P2 | Its page and stories in both themes; it prints as one clean page; an order and an invoice both render through it. |
-| P4 [ ] | **Line items and time in `DataTable`**: `currency` and `duration` editor kinds; adding a row and removing one, as controlled and uncontrolled pairs, announced and registered as app controls. | `CurrencyInput`, `Input` with P2's duration parser, the existing editor and row-menu machinery | A story edits a five-line invoice, and another a week of time, by keyboard alone; the keyboard and focus contracts pass. |
+| P1 [x] | **A body slot on `ActionCard`**: `children`, between its facts and its foot (ai-layer principle 7 already names it), held to `chat-card.css`. A proposal can then carry a draft invoice or a reminder's rendered message. | ActionCard as it is; the body takes any library content | `/labs/chat-cards` shows the body in every state; the props contract and focus contract pass. |
+| P2 [x] | **Document totals as pure maths** in `rift-ds/format` (`documentTotals`, `parseDuration`, `formatDuration`): line amounts, a percent or fixed discount, tax per line rate, total, paid and balance, as decimal strings with one rounding rule. Also duration parse and format ("1:30", "1.5h" and "90m" are all 90 minutes). | `addDecimal`, `multiplyDecimal`, `sumDecimal`, `compareDecimal` | Unit tests cover rounding, zero-rated lines, a discount ahead of tax, part payments, and each duration form. |
+| P3 [x] | **The billing document is assembled, not a component** (owner, 2026-12-16). A `BillingDocument` component was built and removed: the demo puts the invoice, estimate and order together from `Heading`, `DescriptionList`, `Table` (its `total` rows for the totals) and P2's `documentTotals`. Nothing new in the package. | the demo's own composition | The demo's invoice page and Rift AI's draft card draw it; the order document (master plan decision 9) can follow the same assembly. |
+| P4 [x] | **Line items and time in `DataTable`**: `currency` editor (CurrencyInput, now the default for a `currency` column, which also holds decimal strings, drawn as money and sorted by amount), a `duration` column type and editor (whole minutes, typed `1:30`, `1.5h` or `90m`, written and totalled as `1:30`), and `onRowAdd` with an Add row button that moves focus to the new row. Removing a row is a host `rowActions` entry: nothing new. | `CurrencyInput`, `Input`, P2's duration parser, the existing row actions | `LineItems` and `Timesheet` stories, by keyboard; the full story suite passes. |
 
 **Assembled in the demo, with no new library piece** (each one is pulled into the library later, only if a second user needs it):
 - **The record page**: `PageHeader` (previous and next in its `actions` slot), a state `Banner`, the body, and a `Timeline` of the change log.
 - **The send/remind dialog**: `Dialog`, `SegmentedControl` for the template, and `Prose` for the rendered message.
-- **The client's view and its pay step**: `Banner`, the billing document, and a `Dialog` with `CurrencyInput` and `PaymentCard` (no card fields).
+- **The client's view and its pay step**: `Banner`, the assembled invoice, and a `Dialog` with `CurrencyInput` and `PaymentCard` (no card fields).
 - **The expense receipt**: `AttachmentDropZone`, `FileRow`, `DocumentViewer`.
 - **The weekly timesheet**: a `DataTable` configured with P4's editors.
 - **The running timer**: a `Button` and the elapsed time from one clock, through the demo's own control registration.
@@ -155,7 +155,7 @@ The master plan's Phase 4 quality bar on every page (no console errors, every th
 
 ## Decisions waiting on the owner
 
-1. **Names** of the new package pieces (`BillingDocument`, the `currency` and `duration` editor kinds, the add/remove row props, the totals and duration helpers, `params`), permanent once published. Needed before P2.
+1. **Names** of the new package pieces (the `currency` and `duration` editor kinds, the `duration` column type, `onRowAdd` and `addRowLabel`, `documentTotals`, `parseDuration`, `formatDuration`, ActionCard's `children`; later `params`), permanent once published. Built under these working names; they become permanent at the next release.
 2. **Currency and tax**: one currency and one tax rate (recommended), or several.
 3. **Dates**: seeded relative to today so aging stays live (recommended), or fixed.
 4. **The route**: where the demo lives (`/demo/studio` under the Rift demo's shell, or a route of its own) and its assistant's name (recommended: Rift AI in both).

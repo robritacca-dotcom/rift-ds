@@ -119,6 +119,14 @@
   margin-block-start: var(--ds-chat-card-gap-text);
 }
 
+/* The body: whatever the change needs shown before it is confirmed (a draft,
+   a message as it will read), the card's width, a text gap off what is above. */
+.ds-action-card__body {
+  align-self: stretch;
+  min-width: 0;
+  margin-block-start: var(--ds-chat-card-gap-text);
+}
+
 .ds-action-card__actions {
   margin-block-start: var(--ds-chat-card-gap-block);
   display: inline-flex;

@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.55.0. The same dat
 - Import: `import { DataTable } from 'rift-ds';`
 - Deep import: `import { DataTable } from 'rift-ds/components/DataTable/DataTable';`
 - Rendering: client component (declares 'use client')
-- Size: 73.6 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 77.3 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/data-table
 - Schema: https://rift-ds.com/schema/components/data-table.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -119,6 +119,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.55.0. The same dat
 | editMode | `"cell" \| "row"` | no | `'cell'` | How editable cells edit: `cell` (the default) edits one cell at a time, started with Enter, F2, a typed character or a double click; `row` adds an Edit button to each row that opens every editable cell of the row at once, with Save and Cancel. |
 | onCellEdit | `((edit: DataTableCellEdit<R>) => void \| Promise<unknown>)` | no |  | Saves one edited cell. Rows stay the record: update them from here. Return a promise to have the cell show the new value as pending until it settles; a rejection rolls the cell back and announces the failure. |
 | onRowEdit | `((edit: DataTableRowEdit<R>) => void \| Promise<unknown>)` | no |  | Saves one edited row with `editMode="row"`, its changed values together. Without it, each changed cell goes to `onCellEdit`. |
+| onRowAdd | `(() => string \| void \| Promise<string \| void>)` | no |  | Adds a row: shows an Add row button under the table, which calls this. Rows stay the record, so add the new row to `rows` from here, and return its id (or a promise of it) to move focus to the new row's first editable cell (its Edit button with `editMode="row"`), on the page it lands on. |
+| addRowLabel | `string` | no | `'Add row'` | The Add row button's words. Defaults to "Add row". |
 | filters | `Filter[]` | no |  | The filters, for controlled use: conditions on columns, joined with AND. Set from the header menus (with `columnMenu`) or a TableToolbar. |
 | defaultFilters | `Filter[]` | no |  | Starting filters, for uncontrolled use. |
 | onFiltersChange | `((filters: Filter[]) => void)` | no |  | Fires with every filter after one is added, changed or removed. |
@@ -155,6 +157,8 @@ type CellEditorKind =
   | 'text'
   | 'textarea'
   | 'number'
+  | 'currency'
+  | 'duration'
   | 'select'
   | 'multiselect'
   | 'combobox'
@@ -196,7 +200,17 @@ The types a column can be.
 
 ```ts
 type ColumnType =
-  'text' | 'number' | 'currency' | 'date' | 'status' | 'person' | 'tags' | 'progress' | 'checkbox' | 'link';
+  | 'text'
+  | 'number'
+  | 'currency'
+  | 'duration'
+  | 'date'
+  | 'status'
+  | 'person'
+  | 'tags'
+  | 'progress'
+  | 'checkbox'
+  | 'link';
 ```
 
 ### DataTableAggregate
@@ -288,8 +302,9 @@ interface DataTableColumn<R extends DataTableRow = DataTableRow> {
   cellText?: DataTableCellText;
   /**
    * Makes the column's cells editable, with one of the library's fields
-   * (`text`, `textarea`, `number`, `select`, `multiselect`, `combobox`,
-   * `tags`, `date`, `time`, `checkbox`, `switch`) or a function that renders
+   * (`text`, `textarea`, `number`, `currency`, `duration`, `select`,
+   * `multiselect`, `combobox`, `tags`, `date`, `time`, `checkbox`, `switch`)
+   * or a function that renders
    * your own editor. A cell reads as text until it is edited; `checkbox` and
    * `switch` are live controls in the cell, saved as they toggle.
    */
@@ -306,7 +321,9 @@ interface DataTableColumn<R extends DataTableRow = DataTableRow> {
    * What the column holds, which sets everything the column does not set
    * itself: how a cell is drawn (`render` still wins), its alignment, its
    * sort, its filter's conditions, and the editor it opens when `editable`
-   * is set. `text`, `number`, `currency`, `date` (a `YYYY-MM-DD` value),
+   * is set. `text`, `number`, `currency` (a number or a decimal string,
+   * edited in a CurrencyInput), `duration` (whole minutes, read and written
+   * as `1:30`), `date` (a `YYYY-MM-DD` value),
    * `status` (a Badge in the option's `status` role, sorted in the options'
    * order), `person` (an Avatar and the name, or a stack for a list),
    * `tags` (a list, the first two shown), `progress` (0 to 100),
@@ -441,6 +458,8 @@ interface DataTableColumnLabels {
   cancelRow: (rowName: string) => string;
   /** Announced, assertively, when a save fails and the value rolls back, given the column's header and the row's name. */
   saveFailed: (header: string, rowName: string) => string;
+  /** The message a `duration` editor shows when what was typed is not a duration, given the column's header. */
+  invalidDuration: (header: string) => string;
 }
 ```
 

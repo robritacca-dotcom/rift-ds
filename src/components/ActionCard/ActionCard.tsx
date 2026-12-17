@@ -31,6 +31,8 @@ type ActionCardOwnProps = {
   onDismiss?: () => void;
   /** Called by Undo, in a confirmed card's foot beside the read-out, shown only when this is set. The host reverses the change and sets `status` to `undone`. */
   onUndo?: () => void;
+  /** The card's body, between its facts and its foot: any of the library's content a change needs shown before it is confirmed (a draft document, a message as it will read, a small table). Kept by the confirmed card; a dismissed or undone card is one row and shows none. */
+  children?: React.ReactNode;
   /** More actions for the foot, after Confirm and Dismiss, or after the read-out and before Undo, which is always last: the way to the page a change landed on, for instance. Compact Buttons, which the host words and wires. A dismissed or undone card is one row and shows none. */
   actions?: React.ReactNode;
   /** The Confirm button's words. Defaults to "Confirm". */
@@ -77,6 +79,7 @@ export function ActionCard({
   onDismiss,
   onUndo,
   actions,
+  children,
   confirmLabel = 'Confirm',
   dismissLabel = 'Dismiss',
   undoLabel = 'Undo',
@@ -103,6 +106,8 @@ export function ActionCard({
     </dl>
   ) : null;
 
+  const body = children ? <div className={`${baseClass}__body`}>{children}</div> : null;
+
   /* A confirmed card keeps the proposal's shape: the receipt in the title tier with the
      action's icon at its end, the facts under it, and one row of actions at the foot, where
      Confirm stood a read-out of the decision in the positive status, with Undo beside it.
@@ -116,6 +121,7 @@ export function ActionCard({
           <span role="status">{receipt ?? title}</span>
         </span>
         {factList}
+        {body}
         <span className={`${baseClass}__actions`}>
           <span className={`ds-chat-card-readout ds-chat-card-readout--positive ${baseClass}__readout`}>
             <span className={`ds-chat-card-readout__icon ${baseClass}__readout-icon material-symbols-rounded`} aria-hidden="true">
@@ -153,6 +159,7 @@ export function ActionCard({
       </span>
       {detail && <span className={`${baseClass}__detail`}>{detail}</span>}
       {factList}
+      {body}
       <span className={`${baseClass}__actions`}>
         <Button variant="primary" tone={tone} size="compact" label={confirmLabel} onClick={onConfirm} />
         <Button variant="secondary" tone="neutral" size="compact" label={dismissLabel} onClick={onDismiss} />

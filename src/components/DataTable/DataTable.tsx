@@ -58,6 +58,7 @@ import { useLinkComponent, type LinkComponent } from '../../behaviors/LinkProvid
 import { useAppControl } from '../../behaviors/AppControls';
 import { listItems } from '../../behaviors/appControlValues';
 import { headingSlug } from '../../behaviors/headingSlug';
+import { parseDuration } from '../../format/duration';
 import { EDITOR_MIN_WIDTH, LIVE_KINDS, TYPED_KINDS, type CellEditorKind, type CellValue } from './editorKinds';
 import { EmptyState, type EmptyStateProps } from '../EmptyState/EmptyState';
 import { Banner } from '../Banner/Banner';
@@ -121,8 +122,9 @@ export interface DataTableColumn<R extends DataTableRow = DataTableRow> {
   cellText?: DataTableCellText;
   /**
    * Makes the column's cells editable, with one of the library's fields
-   * (`text`, `textarea`, `number`, `select`, `multiselect`, `combobox`,
-   * `tags`, `date`, `time`, `checkbox`, `switch`) or a function that renders
+   * (`text`, `textarea`, `number`, `currency`, `duration`, `select`,
+   * `multiselect`, `combobox`, `tags`, `date`, `time`, `checkbox`, `switch`)
+   * or a function that renders
    * your own editor. A cell reads as text until it is edited; `checkbox` and
    * `switch` are live controls in the cell, saved as they toggle.
    */
@@ -139,7 +141,9 @@ export interface DataTableColumn<R extends DataTableRow = DataTableRow> {
    * What the column holds, which sets everything the column does not set
    * itself: how a cell is drawn (`render` still wins), its alignment, its
    * sort, its filter's conditions, and the editor it opens when `editable`
-   * is set. `text`, `number`, `currency`, `date` (a `YYYY-MM-DD` value),
+   * is set. `text`, `number`, `currency` (a number or a decimal string,
+   * edited in a CurrencyInput), `duration` (whole minutes, read and written
+   * as `1:30`), `date` (a `YYYY-MM-DD` value),
    * `status` (a Badge in the option's `status` role, sorted in the options'
    * order), `person` (an Avatar and the name, or a stack for a list),
    * `tags` (a list, the first two shown), `progress` (0 to 100),
@@ -405,6 +409,8 @@ export interface DataTableColumnLabels {
   cancelRow: (rowName: string) => string;
   /** Announced, assertively, when a save fails and the value rolls back, given the column's header and the row's name. */
   saveFailed: (header: string, rowName: string) => string;
+  /** The message a `duration` editor shows when what was typed is not a duration, given the column's header. */
+  invalidDuration: (header: string) => string;
 }
 
 const DEFAULT_COLUMN_LABELS: DataTableColumnLabels = {
@@ -467,6 +473,7 @@ const DEFAULT_COLUMN_LABELS: DataTableColumnLabels = {
   saveRow: (rowName) => `Save ${rowName}`,
   cancelRow: (rowName) => `Cancel editing ${rowName}`,
   saveFailed: (header, rowName) => `${header} for ${rowName} was not saved. The value is back to what it was.`,
+  invalidDuration: (header) => `Enter ${header.toLowerCase()} as hours and minutes, such as 1:30 or 1.5`,
 };
 
 /** The width of the selection and row-grip columns: the control height of a compact row plus its padding. */
@@ -895,6 +902,15 @@ type DataTableOwnProps<R extends DataTableRow = DataTableRow> = {
   onCellEdit?: (edit: DataTableCellEdit<R>) => void | Promise<unknown>;
   /** Saves one edited row with `editMode="row"`, its changed values together. Without it, each changed cell goes to `onCellEdit`. */
   onRowEdit?: (edit: DataTableRowEdit<R>) => void | Promise<unknown>;
+  /**
+   * Adds a row: shows an Add row button under the table, which calls this.
+   * Rows stay the record, so add the new row to `rows` from here, and return
+   * its id (or a promise of it) to move focus to the new row's first editable
+   * cell (its Edit button with `editMode="row"`), on the page it lands on.
+   */
+  onRowAdd?: () => string | void | Promise<string | void>;
+  /** The Add row button's words. Defaults to "Add row". */
+  addRowLabel?: string;
   /** The filters, for controlled use: conditions on columns, joined with AND. Set from the header menus (with `columnMenu`) or a TableToolbar. */
   filters?: DataTableFilter[];
   /** Starting filters, for uncontrolled use. */
@@ -1067,6 +1083,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   editMode = 'cell',
   onCellEdit,
   onRowEdit,
+  onRowAdd,
+  addRowLabel = 'Add row',
   manual = false,
   rowCount: rowCountProp,
   loading = false,
@@ -2612,6 +2630,22 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     });
   };
 
+  /* Add row: the host adds the row to `rows` and returns its id, and focus
+     moves to the new row's first editable cell, where Enter, F2 or a typed
+     character edits it. The focus request waits for the row to render. */
+  const addRow = () => {
+    const result = onRowAdd?.();
+    const key = visibleKeys.find((k) => {
+      const col = byKey.get(k);
+      return Boolean(col?.editor) && !col?.compute && col?.editable !== false && !isLive(col);
+    });
+    const take = (id: unknown) => {
+      if (typeof id === 'string') setPendingFocus({ row: id, col: editMode === 'row' ? 'ds-data-table-actions' : (key ?? visibleKeys[0]) });
+    };
+    if (isThenable(result)) void result.then(take);
+    else take(result);
+  };
+
   const setDraft = (key: string, value: DataTableValue) =>
     setEditing((current) => {
       if (!current) return current;
@@ -2637,14 +2671,33 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
       setEditing(null);
       return;
     }
-    const draft = override ? { ...editing.draft, [override.key]: override.value } : editing.draft;
+    const typed = override ? { ...editing.draft, [override.key]: override.value } : editing.draft;
     const errors: Record<string, string> = {};
+    /* What an editor holds while it edits becomes the column's value: the
+       text of a duration its minutes, and the decimal string of a currency
+       field a number again where the column holds numbers. */
+    const draft = Object.fromEntries(
+      Object.entries(typed).map(([key, value]) => {
+        const col = byKey.get(key);
+        const kind = kindOf(col);
+        if (kind === 'duration' && typeof value === 'string') {
+          if (value.trim() === '') return [key, null];
+          const minutes = parseDuration(value);
+          if (minutes === null) errors[key] = labels.invalidDuration(headerText(col ?? { key, header: key }));
+          return [key, minutes ?? value];
+        }
+        if (kind === 'currency' && typeof value === 'string' && typeof row.values[key] === 'number')
+          return [key, value === '' ? null : Number(value)];
+        return [key, value];
+      }),
+    );
     for (const [key, value] of Object.entries(draft)) {
+      if (errors[key]) continue;
       const message = byKey.get(key)?.validate?.(value, row);
       if (message) errors[key] = message;
     }
     if (Object.keys(errors).length > 0) {
-      setEditing({ ...editing, draft, errors });
+      setEditing({ ...editing, draft: typed, errors });
       return;
     }
     save(row, Object.fromEntries(Object.entries(draft).filter(([key, value]) => !sameValue(value, valueOf(row, key)))));
@@ -2726,6 +2779,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   const numericColumn = (col: DataTableColumn<R>) =>
     col.type === 'number' ||
     col.type === 'currency' ||
+    col.type === 'duration' ||
     col.type === 'progress' ||
     (!col.type &&
       rows.some((row) => typeof row.values[col.key] === 'number') &&
@@ -2734,7 +2788,11 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   const resultText = (col: DataTableColumn<R>, result: Result): string => {
     if (!result) return '';
     const amount = (value: number) =>
-      formatNumber(col.type === 'currency' || col.type === 'progress' ? col.type : 'number', value, col.format);
+      formatNumber(
+        col.type === 'currency' || col.type === 'duration' || col.type === 'progress' ? col.type : 'number',
+        value,
+        col.format,
+      );
     if (result.kind === 'amount') return amount(result.value);
     if (result.kind === 'pair') return `${amount(result.value[0])}–${amount(result.value[1])}`;
     if (result.kind === 'percent') return formatPercent(result.value, col.format?.locale ?? locale);
@@ -3628,6 +3686,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
                           value={editing.draft[key]}
                           label={fieldLabel}
                           options={col.options}
+                          currency={col.format?.currency}
+                          locale={col.format?.locale}
                           error={Boolean(editing.errors[key])}
                           open={editMode === 'cell'}
                           onValueChange={(value) => setDraft(key, value)}
@@ -4026,6 +4086,12 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
               size="compact"
             />
           ))
+        )}
+
+        {onRowAdd && (
+          <div className={`${baseClass}__add-row`}>
+            <Button variant="tertiary" size="compact" iconLeft="add" label={addRowLabel} onClick={addRow} />
+          </div>
         )}
 
         {(pageSize !== undefined || selectable) && (

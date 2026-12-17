@@ -55,9 +55,10 @@ export function TypedCell({ type, value, format, options, words, link: Link }: T
   switch (type) {
     case 'number':
     case 'currency':
+    case 'duration':
       return (
         <span className={`${base}-number`}>
-          {typeof value === 'number' ? formatNumber(type, value, format) : String(value)}
+          {typeof value === 'number' || typeof value === 'string' ? formatNumber(type, value, format) : String(value)}
         </span>
       );
     case 'progress': {

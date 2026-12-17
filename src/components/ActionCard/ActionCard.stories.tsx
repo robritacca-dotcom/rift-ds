@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { ActionCard, type ActionCardStatus } from './ActionCard';
 import { Button } from '../Button/Button';
+import { Prose } from '../Prose/Prose';
 
 /* All content here is fictional set dressing. */
 
@@ -81,6 +82,23 @@ export const ConfirmedWithFacts: Story = {
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('status')).toHaveTextContent('12 projects archived');
     await expect(within(canvasElement).getByText('Owners')).toBeVisible();
+  },
+};
+
+/** With a body (`children`): what the change needs seen before it is confirmed, here a reminder as it will read. The confirmed card keeps it. */
+export const WithBody: Story = {
+  args: {
+    title: 'Send reminder: INV-0142',
+    detail: 'Firm template, to the client contact',
+    icon: 'mail',
+    children: (
+      <Prose size="sm">
+        <p>Hello Mira, invoice INV-0142 for $4,200.00 was due on Nov 30 and is now 16 days overdue. Could you let us know when we can expect payment?</p>
+      </Prose>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(/16 days overdue/)).toBeVisible();
   },
 };
 

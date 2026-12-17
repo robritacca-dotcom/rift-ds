@@ -259,6 +259,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "Called by Undo, in a confirmed card's foot beside the read-out, shown only when this is set. The host reverses the change and sets `status` to `undone`."
           },
           {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "description": "The card's body, between its facts and its foot: any of the library's content a change needs shown before it is confirmed (a draft document, a message as it will read, a small table). Kept by the confirmed card; a dismissed or undone card is one row and shows none."
+          },
+          {
             "name": "actions",
             "type": "ReactNode",
             "required": false,
@@ -8193,6 +8199,19 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "typeRefs": [
               "DataTableRowEdit"
             ]
+          },
+          {
+            "name": "onRowAdd",
+            "type": "(() => string | void | Promise<string | void>)",
+            "required": false,
+            "description": "Adds a row: shows an Add row button under the table, which calls this.\nRows stay the record, so add the new row to `rows` from here, and return\nits id (or a promise of it) to move focus to the new row's first editable\ncell (its Edit button with `editMode=\"row\"`), on the page it lands on."
+          },
+          {
+            "name": "addRowLabel",
+            "type": "string",
+            "required": false,
+            "description": "The Add row button's words. Defaults to \"Add row\".",
+            "defaultValue": "'Add row'"
           },
           {
             "name": "filters",

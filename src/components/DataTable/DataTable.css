@@ -574,6 +574,12 @@
    FOOTER
    ============================================ */
 
+/* Add row: one compact tertiary button under the rows, at the reading start. */
+.ds-data-table__add-row {
+  display: flex;
+  justify-content: flex-start;
+}
+
 .ds-data-table__footer {
   display: flex;
   align-items: center;

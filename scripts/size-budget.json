@@ -9,7 +9,7 @@
     "AttachmentViewer": 13000,
     "BentoTile": 14000,
     "Composer": 13200,
-    "DataTable": 77000,
+    "DataTable": 78000,
     "NotificationCenter": 16000,
     "ScheduleEventForm": 14600,
     "ScheduleEventPanel": 16900,
@@ -24,7 +24,7 @@
     "WorldMap": 117000
   },
   "subpaths": {
-    ".": 411000,
+    ".": 415000,
     "./behaviors/LinkProvider": 600,
     "./behaviors/deferComponent": 800,
     "./behaviors/LocaleProvider": 700,
@@ -48,7 +48,7 @@
     "./components/ShaderField/useShaderField": 6400,
     "./components/StreamingText/useStreamReveal": 1100,
     "./components/registry": 23900,
-    "./format": 3000,
+    "./format": 3800,
     "./schedule": 7500,
     "./code": 500,
     "./code/highlight": 700,

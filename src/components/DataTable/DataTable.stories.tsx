@@ -588,6 +588,148 @@ export const WeekGrid: Story = {
   },
 };
 
+const lineColumns: DataTableColumn[] = [
+  {
+    key: 'service',
+    header: 'Service',
+    rowHeader: true,
+    editor: 'select',
+    options: [
+      { value: 'Design', label: 'Design' },
+      { value: 'Development', label: 'Development' },
+      { value: 'Workshop', label: 'Workshop' },
+    ],
+  },
+  { key: 'quantity', header: 'Qty', type: 'number', editable: true, width: '96px' },
+  { key: 'rate', header: 'Rate', type: 'currency', format: { currency: 'CAD', locale: 'en-CA' }, editable: true },
+  {
+    key: 'amount',
+    header: 'Amount',
+    type: 'currency',
+    format: { currency: 'CAD', locale: 'en-CA' },
+    compute: (values) => Number(values.quantity ?? 0) * Number(values.rate ?? 0),
+  },
+];
+
+/** An invoice's line items: the rows live in the host, Add row appends one and focuses it, and Remove is a row action. */
+function LineItemsTable() {
+  const [data, setData] = useState<DataTableRow[]>([
+    { id: 'l1', values: { service: 'Design', quantity: 12, rate: 120 } },
+    { id: 'l2', values: { service: 'Development', quantity: 18.5, rate: 140 } },
+  ]);
+  const [next, setNext] = useState(3);
+  return (
+    <DataTable
+      columns={lineColumns}
+      rows={data}
+      caption="Line items"
+      onCellEdit={({ row, key, value }) =>
+        setData((current) =>
+          current.map((r) => (r.id === row.id ? { ...r, values: { ...r.values, [key]: value } } : r)),
+        )
+      }
+      onRowAdd={() => {
+        const id = `l${next}`;
+        setNext(next + 1);
+        setData((current) => [...current, { id, values: { service: 'Workshop', quantity: 1, rate: 0 } }]);
+        return id;
+      }}
+      rowActions={(row) => [
+        {
+          id: 'remove',
+          label: 'Remove',
+          icon: 'delete',
+          inline: true,
+          destructive: true,
+          onSelect: () => setData((current) => current.filter((r) => r.id !== row.id)),
+        },
+      ]}
+    />
+  );
+}
+
+/** Line items: a currency editor for the rate, Add row to append a line (focus moves to its first editable cell), and Remove as a row action. */
+export const LineItems: Story = {
+  render: () => <LineItemsTable />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Add row' }));
+    // Focus moves to the new line's first editable cell.
+    await waitFor(() => expect(cell(canvasElement, 'l3', 'service')).toHaveFocus());
+    cell(canvasElement, 'l3', 'rate').focus();
+    await userEvent.keyboard('{Enter}');
+    const rate = await canvas.findByRole('textbox', { name: /Rate, / });
+    await userEvent.clear(rate);
+    await userEvent.type(rate, '850{Enter}');
+    await waitFor(() => expect(cell(canvasElement, 'l3', 'amount')).toHaveTextContent('$850.00'));
+    await userEvent.click(within(canvasElement.querySelector('tbody tr[data-row="l1"]')!).getByRole('button', { name: /Remove/ }));
+    await waitFor(() => expect(canvasElement.querySelector('tbody tr[data-row="l1"]')).toBeNull());
+  },
+};
+
+const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri'] as const;
+const timeColumns: DataTableColumn[] = [
+  { key: 'project', header: 'Project', rowHeader: true, width: '180px' },
+  ...DAYS.map((day) => ({
+    key: day,
+    header: day.charAt(0).toUpperCase() + day.slice(1),
+    type: 'duration' as const,
+    editable: true,
+    width: '96px',
+    aggregate: 'sum' as const,
+  })),
+  {
+    key: 'total',
+    header: 'Total',
+    type: 'duration' as const,
+    width: '96px',
+    aggregate: 'sum' as const,
+    compute: (values) => DAYS.reduce((sum, day) => sum + Number(values[day] ?? 0), 0),
+  },
+];
+
+/** A week of time: each cell whole minutes, typed as 1:30, 1.5, 1.5h or 90m and written back as 1:30. */
+function TimesheetTable() {
+  const [data, setData] = useState<DataTableRow[]>([
+    { id: 't1', values: { project: 'Atlas site', mon: 240, tue: 180, wed: 0, thu: 300, fri: 120 } },
+    { id: 't2', values: { project: 'Brand refresh', mon: 120, tue: 210, wed: 360, thu: 0, fri: 90 } },
+  ]);
+  return (
+    <DataTable
+      columns={timeColumns}
+      rows={data}
+      caption="Time this week"
+      totalsRow
+      defaultTotals={Object.fromEntries([...DAYS, 'total'].map((day) => [day, 'sum']))}
+      onCellEdit={({ row, key, value }) =>
+        setData((current) =>
+          current.map((r) => (r.id === row.id ? { ...r, values: { ...r.values, [key]: value } } : r)),
+        )
+      }
+    />
+  );
+}
+
+/** Durations: a typed duration in any common form saves as minutes; one that is not a duration keeps the editor open with the message read out. */
+export const Timesheet: Story = {
+  render: () => <TimesheetTable />,
+  play: async ({ canvasElement }) => {
+    await expect(cell(canvasElement, 't1', 'total')).toHaveTextContent('14:00');
+    cell(canvasElement, 't1', 'wed').focus();
+    await userEvent.keyboard('{Enter}');
+    const field = await within(canvasElement).findByRole('textbox', { name: /Wed, Atlas site/ });
+    await userEvent.clear(field);
+    await userEvent.type(field, 'soon{Enter}');
+    await expect(await within(canvasElement).findByRole('alert')).toHaveTextContent('1:30');
+    await userEvent.clear(field);
+    await userEvent.type(field, '2.5h{Enter}');
+    await waitFor(() => expect(cell(canvasElement, 't1', 'wed')).toHaveTextContent('2:30'));
+    await expect(cell(canvasElement, 't1', 'total')).toHaveTextContent('16:30');
+    // The totals row writes its sums as durations too.
+    await expect(canvasElement.querySelector('tfoot')).toHaveTextContent('8:30');
+  },
+};
+
 const cell = (root: HTMLElement, row: string, col: string) =>
   root.querySelector<HTMLElement>(`tbody tr[data-row="${row}"] [data-col="${col}"]`)!;
 

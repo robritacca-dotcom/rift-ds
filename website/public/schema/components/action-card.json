@@ -105,6 +105,13 @@
           "description": "Called by Undo, in a confirmed card's foot beside the read-out, shown only when this is set. The host reverses the change and sets `status` to `undone`."
         },
         {
+          "name": "children",
+          "type": "ReactNode",
+          "typeKind": "reference",
+          "required": false,
+          "description": "The card's body, between its facts and its foot: any of the library's content a change needs shown before it is confirmed (a draft document, a message as it will read, a small table). Kept by the confirmed card; a dismissed or undone card is one row and shows none."
+        },
+        {
           "name": "actions",
           "type": "ReactNode",
           "typeKind": "reference",
@@ -208,7 +215,7 @@
     }
   ],
   "size": {
-    "gzip": 2346
+    "gzip": 2334
   },
   "alternatives": [
     {

@@ -152,7 +152,7 @@ export const PieChart = React.forwardRef<HTMLDivElement, PieChartProps>(({
     .filter(Boolean)
     .join(' ');
   const defaultColors = getChartSeriesColors();
-  const textSecondary = getCSSVar('--color-text-secondary', '#303030');
+  const textSecondary = getCSSVar('--color-text-secondary', '#383838');
   // Ticks and legend read the caption type token, so a theme's type scale
   // reaches them. recharts sizes text through an SVG attribute, which cannot
   // hold var(), so the resolved number is read at render.

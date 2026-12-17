@@ -24,7 +24,7 @@ colors:
   logo-dark: "#8ae86e"
   logo-end: "#233b1c"
   logo-end-dark: "#a7ee92"
-  text-secondary: "#2f302e"
+  text-secondary: "#373836"
   text-tertiary: "#6a6b69"
   border: "rgba(206, 207, 205, 0.5)"
   input: "#fdfdfc"
@@ -175,13 +175,13 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `on-primary` | `#8ae86e` | `#233b1c` | `--color-action-primary-text` |
 | `canvas-light` | `#fdfdfc` | `#1a1b19` | `--color-bg-page-primary` |
 | `surface` | `#fdfdfc` | `rgba(33, 34, 32, 0.8)` | `--color-bg-container-primary` |
-| `surface-soft` | `#efefef` | `#2f302e` | `--color-bg-container-secondary` |
+| `surface-soft` | `#efefef` | `#373836` | `--color-bg-container-secondary` |
 | `ink` | `#1a1b19` | `#e8e9e7` | `--color-text-primary` |
 | `display` | `#233b1c` | `#e8e9e7` | `--color-text-display` |
 | `heading` | `#1a1b19` | `#e8e9e7` | `--color-text-heading` |
 | `logo` | `#233b1c` | `#8ae86e` | `--color-brand-mark` |
 | `logo-end` | `#233b1c` | `#a7ee92` | `--color-brand-mark-end` |
-| `text-secondary` | `#2f302e` | `#b5b7b4` | `--color-text-secondary` |
+| `text-secondary` | `#373836` | `#b5b7b4` | `--color-text-secondary` |
 | `text-tertiary` | `#6a6b69` | `#9c9e9c` | `--color-text-tertiary` |
 | `border` | `rgba(206, 207, 205, 0.5)` | `#292a28` | `--color-bg-container-border` |
 | `input` | `#fdfdfc` | `#1a1b19` | `--color-input-bg-primary` |

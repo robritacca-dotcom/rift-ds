@@ -218,7 +218,7 @@
     --color-action-primary-border-tertiary: var(--primitive-neutral-01);
     --color-action-primary-text: var(--primitive-neutral-08);
     --color-action-primary-text-active: var(--primitive-neutral-08);
-    --color-action-primary-text-secondary: var(--primitive-neutral-06);
+    --color-action-primary-text-secondary: var(--primitive-neutral-07);
     --color-action-primary-text-tertiary: var(--primitive-neutral-01);
     --color-ai-gradient-end: var(--primitive-neutral-03);
     --color-ambient-5: #F6F6F6;
@@ -230,7 +230,7 @@
     --color-core-ui-secondary: var(--primitive-neutral-05);
     --color-divider: var(--primitive-neutral-08);
     --color-input-border-hover: var(--primitive-neutral-03);
-    --color-input-border-primary: var(--primitive-neutral-08);
+    --color-input-border-primary: var(--primitive-neutral-07);
     --color-input-border-selected: var(--primitive-neutral-03);
     --color-status-error-text: var(--primitive-red-03);
     --color-status-info-text: var(--primitive-blue-03);
@@ -264,7 +264,7 @@
     --color-action-primary-border-tertiary: var(--primitive-neutral-01);
     --color-action-primary-text: var(--primitive-neutral-08);
     --color-action-primary-text-active: var(--primitive-neutral-08);
-    --color-action-primary-text-secondary: var(--primitive-neutral-06);
+    --color-action-primary-text-secondary: var(--primitive-neutral-07);
     --color-action-primary-text-tertiary: var(--primitive-neutral-01);
     --color-ai-gradient-end: var(--primitive-neutral-03);
     --color-ambient-1: #C9C9C9;
@@ -293,7 +293,7 @@
     --color-core-ui-secondary: var(--primitive-neutral-05);
     --color-divider: var(--primitive-neutral-08);
     --color-input-border-hover: var(--primitive-neutral-03);
-    --color-input-border-primary: var(--primitive-neutral-08);
+    --color-input-border-primary: var(--primitive-neutral-07);
     --color-input-border-selected: var(--primitive-neutral-03);
     --color-status-error-text: var(--primitive-red-03);
     --color-status-info-text: var(--primitive-blue-03);

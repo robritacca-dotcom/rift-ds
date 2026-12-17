@@ -1886,7 +1886,7 @@
     },
     "action-neutral-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-08}",
+      "$value": "{primitive.neutral-06}",
       "$description": "The outline of a secondary-emphasis button in the neutral tone, matching a SegmentedControl beside it."
     },
     "action-neutral-text": {
@@ -2514,7 +2514,7 @@
     },
     "input-border-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-07}",
+      "$value": "{primitive.neutral-06}",
       "$description": "A field’s resting hairline, kept quiet because the field’s own surface marks it out."
     },
     "input-border-selected": {

@@ -149,7 +149,7 @@ const containerColours: SwatchData[] = [
   },
   {
     label: "Secondary", cssVar: "--color-bg-container-secondary",
-    dark: { primitive: "--neutral--07--", hex: "#303030", rgb: "48 / 48 / 48" },
+    dark: { primitive: "--neutral--07--", hex: "#383838", rgb: "56 / 56 / 56" },
     light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
   },
   {
@@ -226,7 +226,7 @@ const fileTypeColours: SwatchData[] = [
 const chatSurfaceColours: SwatchData[] = [
   {
     label: "Sent bg", cssVar: "--color-chat-bubble-sent-bg",
-    dark: { primitive: "--neutral--07--", hex: "#303030", rgb: "48 / 48 / 48" },
+    dark: { primitive: "--neutral--07--", hex: "#383838", rgb: "56 / 56 / 56" },
     light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
   },
   {
@@ -236,7 +236,7 @@ const chatSurfaceColours: SwatchData[] = [
   },
   {
     label: "Received bg", cssVar: "--color-chat-bubble-received-bg",
-    dark: { primitive: "--neutral--07--", hex: "#303030", rgb: "48 / 48 / 48" },
+    dark: { primitive: "--neutral--07--", hex: "#383838", rgb: "56 / 56 / 56" },
     light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
   },
   {
@@ -265,7 +265,7 @@ const calendarSurfaceColours: SwatchData[] = [
   },
   {
     label: "Cell bg hover", cssVar: "--color-calendar-cell-bg-hover",
-    dark: { primitive: "--neutral--07-a80--", hex: "rgba(48,48,48,0.8)", rgb: "48 / 48 / 48" },
+    dark: { primitive: "--neutral--07-a80--", hex: "rgba(56,56,56,0.8)", rgb: "56 / 56 / 56" },
     light: { primitive: "--neutral--02-a80--", hex: "rgba(214,214,214,0.8)", rgb: "214 / 214 / 214" },
   },
   {
@@ -295,7 +295,7 @@ const textColours: SwatchData[] = [
   {
     label: "Secondary", cssVar: "--color-text-secondary",
     dark: { primitive: "--neutral--03--", hex: "#BCBCBC", rgb: "188 / 188 / 188" },
-    light: { primitive: "--neutral--07--", hex: "#303030", rgb: "48 / 48 / 48" },
+    light: { primitive: "--neutral--07--", hex: "#383838", rgb: "56 / 56 / 56" },
   },
   {
     label: "Tertiary", cssVar: "--color-text-tertiary",
@@ -304,7 +304,7 @@ const textColours: SwatchData[] = [
   },
   {
     label: "Inverse", cssVar: "--color-text-inverse",
-    dark: { primitive: "--neutral--07--", hex: "#303030", rgb: "48 / 48 / 48" },
+    dark: { primitive: "--neutral--07--", hex: "#383838", rgb: "56 / 56 / 56" },
     light: { primitive: "--neutral--04--", hex: "#A2A2A2", rgb: "162 / 162 / 162" },
   },
   {
@@ -393,7 +393,7 @@ const iconColours: SwatchData[] = [
   {
     label: "Primary", cssVar: "--color-icon-primary",
     dark: { primitive: "--neutral--02--", hex: "#D6D6D6", rgb: "214 / 214 / 214" },
-    light: { primitive: "--neutral--07--", hex: "#303030", rgb: "48 / 48 / 48" },
+    light: { primitive: "--neutral--07--", hex: "#383838", rgb: "56 / 56 / 56" },
   },
   {
     label: "Secondary", cssVar: "--color-icon-secondary",
@@ -532,7 +532,7 @@ const actionNeutralColours: SwatchData[] = [
   },
   {
     label: "Background Hover", cssVar: "--color-action-neutral-bg-hover",
-    dark: { primitive: "--neutral--07--", hex: "#303030", rgb: "48 / 48 / 48" },
+    dark: { primitive: "--neutral--07--", hex: "#383838", rgb: "56 / 56 / 56" },
     light: { primitive: "--neutral--03--", hex: "#BCBCBC", rgb: "188 / 188 / 188" },
   },
   {
@@ -547,7 +547,7 @@ const actionNeutralColours: SwatchData[] = [
   },
   {
     label: "Border", cssVar: "--color-action-neutral-border",
-    dark: { primitive: "--neutral--08--", hex: "#2A2A2A", rgb: "42 / 42 / 42" },
+    dark: { primitive: "--neutral--07--", hex: "#383838", rgb: "56 / 56 / 56" },
     light: { primitive: "--neutral--02--", hex: "#D6D6D6", rgb: "214 / 214 / 214" },
   },
 ];
@@ -600,7 +600,7 @@ const inputColours: SwatchData[] = [
   },
   {
     label: "Border Default", cssVar: "--color-input-border-primary",
-    dark: { primitive: "--neutral--08--", hex: "#2A2A2A", rgb: "42 / 42 / 42" },
+    dark: { primitive: "--neutral--07--", hex: "#383838", rgb: "56 / 56 / 56" },
     light: { primitive: "--neutral--02--", hex: "#D6D6D6", rgb: "214 / 214 / 214" },
   },
   {
@@ -635,12 +635,12 @@ const inputColours: SwatchData[] = [
   },
   {
     label: "Text Disabled", cssVar: "--color-input-text-disabled",
-    dark: { primitive: "--neutral--07--", hex: "#303030", rgb: "48 / 48 / 48" },
+    dark: { primitive: "--neutral--07--", hex: "#383838", rgb: "56 / 56 / 56" },
     light: { primitive: "--neutral--04--", hex: "#A2A2A2", rgb: "162 / 162 / 162" },
   },
   {
     label: "Text Inverse", cssVar: "--color-input-text-inverse",
-    dark: { primitive: "--neutral--07--", hex: "#303030", rgb: "48 / 48 / 48" },
+    dark: { primitive: "--neutral--07--", hex: "#383838", rgb: "56 / 56 / 56" },
     light: { primitive: "--neutral--04--", hex: "#A2A2A2", rgb: "162 / 162 / 162" },
   },
 ];
@@ -699,7 +699,7 @@ const statusTextColours: SwatchData[] = [
   {
     label: "Neutral text", cssVar: "--color-status-neutral-text",
     dark: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
-    light: { primitive: "--neutral--07--", hex: "#303030", rgb: "48 / 48 / 48" },
+    light: { primitive: "--neutral--07--", hex: "#383838", rgb: "56 / 56 / 56" },
   },
 ];
 

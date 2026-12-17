@@ -410,7 +410,7 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-bg-page-primary": "var(--primitive-neutral-10)",
       "--color-bg-container-tertiary": "var(--primitive-neutral-08)",
       "--color-bg-container-border": "var(--primitive-neutral-08)",
-      "--color-input-border-primary": "var(--primitive-neutral-08)",
+      "--color-input-border-primary": "var(--primitive-neutral-07)",
       "--color-divider": "var(--primitive-neutral-08)",
       "--color-table-header-bg": "var(--primitive-neutral-08-a50)",
       "--color-table-divider": "var(--primitive-neutral-08)",
@@ -862,7 +862,10 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-table-divider": "var(--primitive-neutral-07)",
       "--color-table-border": "var(--primitive-neutral-07)",
       "--color-input-bg-primary": "var(--primitive-neutral-08)",
-      "--color-input-border-primary": "var(--primitive-neutral-07)",
+      // A field and an outline button edge a card block in the slate
+      // above the hairline's, so they hold on the lifted card.
+      "--color-input-border-primary": "var(--primitive-neutral-06)",
+      "--color-action-neutral-border": "var(--primitive-neutral-06)",
       // Small fills on a card (an icon tile, a legend label, a neutral
       // badge) take the nested slate, a step off the card block.
       "--color-icon-bg": "var(--primitive-neutral-07)",

@@ -110,7 +110,7 @@ export const ACTION_COLOR_PRESETS: ReadonlyArray<{
   { label: "Teal 07", hex: "#118AB2" },
   { label: "Blue 07", hex: "#1E47B0" },
   { label: "Purple 07", hex: "#9E47EF" },
-  { label: "Neutral 07", hex: "#303030", labelDark: "Neutral 01", hexDark: "#F1F1F1" },
+  { label: "Neutral 07", hex: "#383838", labelDark: "Neutral 01", hexDark: "#F1F1F1" },
   { label: "Red 08", hex: "#C93A5C" },
   { label: "Orange 08", hex: "#C65E33" },
   { label: "Yellow 08", hex: "#C49A3E" },
@@ -442,7 +442,7 @@ const NEUTRALS: NeutralDef[] = [
   { step: "04", hex: "#A2A2A2" },
   { step: "05", hex: "#888888" },
   { step: "06", hex: "#6D6D6D" },
-  { step: "07", hex: "#303030", alphas: { "-a80": 0.8 } },
+  { step: "07", hex: "#383838", alphas: { "-a80": 0.8 } },
   { step: "08", hex: "#2A2A2A", alphas: { "-a50": 0.5, "-a80": 0.8 } },
   {
     step: "09",

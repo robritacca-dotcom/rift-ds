@@ -712,12 +712,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.2118,
-          0.1922,
-          0.2275
+          0.2392,
+          0.2235,
+          0.2549
         ],
         "alpha": 1,
-        "hex": "#36313a"
+        "hex": "#3d3941"
       }
     },
     "neutral-07-a80": {
@@ -725,12 +725,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.2118,
-          0.1922,
-          0.2275
+          0.2392,
+          0.2235,
+          0.2549
         ],
         "alpha": 0.8,
-        "hex": "#36313a"
+        "hex": "#3d3941"
       }
     },
     "neutral-08": {
@@ -1886,7 +1886,7 @@
     },
     "action-neutral-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-08}",
+      "$value": "{primitive.neutral-07}",
       "$description": "The outline of a secondary-emphasis button in the neutral tone, matching a SegmentedControl beside it."
     },
     "action-neutral-text": {
@@ -2514,7 +2514,7 @@
     },
     "input-border-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-08}",
+      "$value": "{primitive.neutral-07}",
       "$description": "A field’s resting hairline, kept quiet because the field’s own surface marks it out."
     },
     "input-border-selected": {

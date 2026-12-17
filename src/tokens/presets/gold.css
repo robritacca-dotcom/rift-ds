@@ -240,6 +240,7 @@
   }
 
   html[data-brand="gold"][data-theme="dark"], html[data-brand="volt"][data-theme="dark"] {
+    --color-action-neutral-border: var(--primitive-neutral-06);
     --color-action-primary-bg: var(--primitive-yellow-07);
     --color-action-primary-bg-active: var(--primitive-yellow-03);
     --color-action-primary-bg-hover: var(--primitive-yellow-04);
@@ -257,7 +258,7 @@
     --color-divider: var(--primitive-neutral-07);
     --color-icon-bg: var(--primitive-neutral-07);
     --color-input-bg-primary: var(--primitive-neutral-08);
-    --color-input-border-primary: var(--primitive-neutral-07);
+    --color-input-border-primary: var(--primitive-neutral-06);
     --color-input-border-selected: var(--primitive-yellow-08);
     --color-label-bg: var(--primitive-neutral-07);
     --color-status-neutral-bg: var(--primitive-neutral-07);
@@ -291,6 +292,7 @@
   }
 
   html[data-brand="gold"] [data-theme="dark"], html[data-brand="volt"] [data-theme="dark"] {
+    --color-action-neutral-border: var(--primitive-neutral-06);
     --color-action-primary-bg: var(--primitive-yellow-07);
     --color-action-primary-bg-active: var(--primitive-yellow-03);
     --color-action-primary-bg-hover: var(--primitive-yellow-04);
@@ -329,7 +331,7 @@
     --color-icon-bg: var(--primitive-neutral-07);
     --color-input-bg-primary: var(--primitive-neutral-08);
     --color-input-border-hover: var(--primitive-yellow-08);
-    --color-input-border-primary: var(--primitive-neutral-07);
+    --color-input-border-primary: var(--primitive-neutral-06);
     --color-input-border-selected: var(--primitive-yellow-08);
     --color-label-bg: var(--primitive-neutral-07);
     --color-status-neutral-bg: var(--primitive-neutral-07);

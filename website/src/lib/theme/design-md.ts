@@ -1135,7 +1135,10 @@ function fitAction(
         states,
         shades,
         described: ctx.described,
-        pages: { light: neutralHex("01"), dark: darkNeutralHex("10") },
+        pages: {
+          light: neutralHex(ctx.neutralExtras?.["--color-bg-page-primary"] ? "01" : "00"),
+          dark: darkNeutralHex("10"),
+        },
         neutral: neutralHex,
       });
   const extra = imported ? imported.anchors.length - 1 : 0;
@@ -1268,6 +1271,17 @@ const TEXT_STEP_SIBLING: Record<"light" | "dark", Record<string, string>> = {
   dark: { "03": "04", "04": "03" },
 };
 
+/** The steps the importer anchors a file's greys on. A file models its
+    light page as a soft grey a step below its white cards, so the light
+    page anchors on 01 under the cards' 00, though rift's own light page is
+    the white 00. When a file names that soft page, the theme paints its
+    page on 01 (PAGE_ON_STEP_01), and dark mode keeps its own floor. */
+const IMPORT_ROLE_STEPS = NEUTRAL_ROLE_STEPS.map((role) =>
+  role.cssVar === "--color-bg-page-primary" ? { ...role, step: "01" } : role
+);
+const PAGE_ON_STEP_01: Overrides = { "--color-bg-page-primary": "var(--primitive-neutral-01)" };
+const PAGE_DARK_FLOOR: Overrides = { "--color-bg-page-primary": "var(--primitive-neutral-10)" };
+
 const withinBand = (hex: string, step: string) => {
   const shipped = shippedNeutralHex(step);
   return shipped !== null && Math.abs(lightnessOf(hex) - lightnessOf(shipped)) <= NEUTRAL_ANCHOR_BAND;
@@ -1287,7 +1301,7 @@ function fitNeutrals(colours: Array<[string, string]>, report: MatchRow[]) {
     const named: string[] = [];
     const claimed = new Set<string>();
     const used = new Set<string>();
-    for (const { cssVar, step: lightStep, darkStep } of NEUTRAL_ROLE_STEPS) {
+    for (const { cssVar, step: lightStep, darkStep } of IMPORT_ROLE_STEPS) {
       const rule = NEUTRAL_ROLE_KEYS[cssVar];
       let step = mode === "light" ? lightStep : darkStep;
       let hit: [string, string] | undefined;
@@ -1354,9 +1368,11 @@ function fitNeutrals(colours: Array<[string, string]>, report: MatchRow[]) {
         status: "matched",
         note: `The file names surfaces for both modes: light mode is rebuilt through its ${usedIn(light, rebuiltLight).join(", ")} and dark mode through its ${usedIn(dark, rebuiltDark).join(", ")}, each on the step that paints its role; greys too far from any step's depth keep rift's.`,
       });
+      const softPage = light.page;
       return {
-        neutralExtras: rebuiltLight.overrides,
-        neutralExtrasDark: Object.keys(darkOnly).length > 0 ? darkOnly : undefined,
+        neutralExtras: { ...rebuiltLight.overrides, ...(softPage ? PAGE_ON_STEP_01 : {}) },
+        neutralExtrasDark:
+          softPage || Object.keys(darkOnly).length > 0 ? { ...darkOnly, ...(softPage ? PAGE_DARK_FLOOR : {}) } : undefined,
         darkFirst: false,
       };
     }
@@ -1406,7 +1422,12 @@ function fitNeutrals(colours: Array<[string, string]>, report: MatchRow[]) {
      for dark. */
   return darkFirst
     ? { neutralExtras: { ...rebuilt.overrides, ...muted }, neutralExtrasDark: mutedAny ? exact : undefined, darkFirst }
-    : { neutralExtras: rebuilt.overrides, neutralExtrasDark: mutedAny ? muted : undefined, darkFirst };
+    : {
+        neutralExtras: { ...rebuilt.overrides, ...(light.page ? PAGE_ON_STEP_01 : {}) },
+        neutralExtrasDark:
+          mutedAny || light.page ? { ...(mutedAny ? muted : {}), ...(light.page ? PAGE_DARK_FLOOR : {}) } : undefined,
+        darkFirst,
+      };
 }
 
 /** The most saturation an undescribed mode's surface step keeps. A navy

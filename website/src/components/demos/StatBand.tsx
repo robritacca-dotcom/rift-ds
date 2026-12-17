@@ -40,8 +40,8 @@ export type BandFigure = { icon: string; label: string; value: string; delta?: s
  * pairs, reported to the assistant as the registry part it is.
  */
 export function StatBandView({ part, label, figures, caption }: {
-  /** The registry part the band is, reported to the assistant as on screen. */
-  part: string;
+  /** The registry part the band is, reported to the assistant as on screen; null for a band on a record's page, which is no registry page. */
+  part: string | null;
   /** The band's accessible name. */
   label: string;
   figures: BandFigure[];

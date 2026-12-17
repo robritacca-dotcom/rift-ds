@@ -348,6 +348,66 @@
           "id": "invoices-table",
           "label": "the invoices table",
           "about": "Every invoice over eighteen months, one row each: client, project, status, issued and due dates, days overdue, total and balance."
+        },
+        {
+          "id": "client-kpis",
+          "label": "the client figures",
+          "about": "How many clients there are, how many owe money or pay late, and what they owe in all."
+        },
+        {
+          "id": "clients-table",
+          "label": "the clients table",
+          "about": "Every client, one row each: contact, city, terms, projects, invoices, what each was billed, owes and has overdue."
+        },
+        {
+          "id": "project-kpis",
+          "label": "the project figures",
+          "about": "Active projects, hours logged in the last four weeks, unbilled hours and what is outstanding."
+        },
+        {
+          "id": "projects-table",
+          "label": "the projects table",
+          "about": "Every project, one row each: its client, status, hours in the last twelve weeks, unbilled hours, what it billed and is owed."
+        },
+        {
+          "id": "timesheet-kpis",
+          "label": "the week's figures",
+          "about": "Hours logged this week, how many people and projects logged time, and the hours not yet billed."
+        },
+        {
+          "id": "timesheet-table",
+          "label": "the timesheet",
+          "about": "This week's time, one row per person and project, a duration for each weekday and a total."
+        },
+        {
+          "id": "estimate-kpis",
+          "label": "the estimate figures",
+          "about": "How many estimates there are, how many are out and what they are worth, and the share accepted."
+        },
+        {
+          "id": "estimates-table",
+          "label": "the estimates table",
+          "about": "Every estimate over eighteen months: client, project, status (expired when past its valid-until date), dates and total."
+        },
+        {
+          "id": "payment-kpis",
+          "label": "the payment figures",
+          "about": "What arrived in the last 30 days and the last year, how many payments, and the average days from issue to paid."
+        },
+        {
+          "id": "payments-table",
+          "label": "the payments table",
+          "about": "Every payment received: the day, the client, the invoice it paid, the method and the amount."
+        },
+        {
+          "id": "expense-kpis",
+          "label": "the expense figures",
+          "about": "What was spent in the last 30 days and the last year, how many expenses have no receipt, and the biggest category."
+        },
+        {
+          "id": "expenses-table",
+          "label": "the expenses table",
+          "about": "Every expense over the last year: the day, what it was, its category, its project where it had one, whether a receipt is on file, and the amount."
         }
       ],
       "pages": [
@@ -374,6 +434,90 @@
           ]
         },
         {
+          "id": "clients",
+          "path": "/demo/studio/clients",
+          "title": "Clients",
+          "icon": "groups",
+          "description": "Every client, with what each owes and how late.",
+          "shows": [
+            "client-kpis",
+            "clients-table"
+          ],
+          "chatStarters": [
+            "Who owes us the most?",
+            "Which clients pay late?",
+            "Who did we bill most?",
+            "Group clients by city",
+            "Show clients on net 45",
+            "Who has no open invoices?",
+            "Sort by overdue, most first",
+            "How many clients owe us?"
+          ]
+        },
+        {
+          "id": "projects",
+          "path": "/demo/studio/projects",
+          "title": "Projects",
+          "icon": "folder_open",
+          "description": "Every project, with its time, its unbilled hours and its money.",
+          "shows": [
+            "project-kpis",
+            "projects-table"
+          ],
+          "chatStarters": [
+            "Which projects are active?",
+            "Where is time unbilled?",
+            "Which project billed most?",
+            "Group projects by client",
+            "Show complete projects",
+            "Most hours, last 12 weeks",
+            "What is owed on Atlas?",
+            "Hide complete projects"
+          ]
+        },
+        {
+          "id": "timesheet",
+          "path": "/demo/studio/timesheet",
+          "title": "Timesheet",
+          "icon": "timer",
+          "description": "This week's time, by person and project, day by day.",
+          "shows": [
+            "timesheet-kpis",
+            "timesheet-table"
+          ],
+          "chatStarters": [
+            "Who logged most this week?",
+            "Group by person",
+            "Which project took most time?",
+            "Show Fri's time",
+            "How many hours this week?",
+            "Show Ana's time",
+            "Sort by total, least first",
+            "What is still unbilled?"
+          ]
+        },
+        {
+          "id": "estimates",
+          "path": "/demo/studio/estimates",
+          "title": "Estimates",
+          "icon": "request_quote",
+          "description": "Every estimate, with its status and its total.",
+          "shows": [
+            "estimate-kpis",
+            "estimates-table"
+          ],
+          "chatStarters": [
+            "Which estimates are out?",
+            "What is our win rate?",
+            "Show the expired ones",
+            "Largest estimates first",
+            "Group estimates by client",
+            "Which were declined?",
+            "Show this year's estimates",
+            "What is out, in value?"
+          ]
+        },
+        {
           "id": "invoices",
           "path": "/demo/studio/invoices",
           "title": "Invoices",
@@ -392,6 +536,48 @@
             "Show this year's drafts",
             "Hide paid invoices",
             "Who has most open invoices?"
+          ]
+        },
+        {
+          "id": "payments",
+          "path": "/demo/studio/payments",
+          "title": "Payments",
+          "icon": "payments",
+          "description": "Every payment received, with the invoice it paid.",
+          "shows": [
+            "payment-kpis",
+            "payments-table"
+          ],
+          "chatStarters": [
+            "What came in this month?",
+            "Who pays by card?",
+            "Largest payments first",
+            "Group payments by client",
+            "Show payments this year",
+            "How long do clients take?",
+            "Group by method",
+            "What did Lumen pay?"
+          ]
+        },
+        {
+          "id": "expenses",
+          "path": "/demo/studio/expenses",
+          "title": "Expenses",
+          "icon": "shopping_cart",
+          "description": "Every expense, with its category and its receipt.",
+          "shows": [
+            "expense-kpis",
+            "expenses-table"
+          ],
+          "chatStarters": [
+            "What did we spend this month?",
+            "Which have no receipt?",
+            "Group by category",
+            "Largest expenses first",
+            "What went on software?",
+            "Show contractor costs",
+            "Spending by project",
+            "Hide expenses with receipts"
           ]
         }
       ],

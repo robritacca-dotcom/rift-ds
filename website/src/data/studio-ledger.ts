@@ -79,6 +79,49 @@ export interface StudioPayment {
   method: "transfer" | "card" | "cheque";
 }
 
+/** Where an estimate stands. `expired` is never stored: a sent estimate past its valid-until date has expired (estimateStatus). */
+export type StudioEstimateState = "draft" | "sent" | "accepted" | "declined";
+export type StudioEstimateStatus = StudioEstimateState | "expired";
+
+export interface StudioEstimate {
+  id: string;
+  client: string;
+  project: string;
+  issued: string;
+  validUntil: string;
+  state: StudioEstimateState;
+  lines: StudioLine[];
+  total: string;
+}
+
+/** The studio's three people, who log the time. */
+export const STUDIO_PEOPLE = ["Ana Ferreira", "Kofi Mensah", "Sasha Lindgren"] as const;
+
+export interface StudioTimeEntry {
+  id: string;
+  person: (typeof STUDIO_PEOPLE)[number];
+  project: string;
+  client: string;
+  service: string;
+  date: string;
+  minutes: number;
+  billed: boolean;
+}
+
+export const EXPENSE_CATEGORIES = ["Software", "Hardware", "Travel", "Meals", "Office", "Contractors"] as const;
+
+export interface StudioExpense {
+  id: string;
+  date: string;
+  vendor: string;
+  category: (typeof EXPENSE_CATEGORIES)[number];
+  /** The project it was spent on, when it was spent on one. */
+  project: string | null;
+  amount: string;
+  /** Whether a receipt is on file. */
+  receipt: boolean;
+}
+
 export interface StudioLedger {
   today: string;
   clients: StudioClient[];
@@ -86,7 +129,20 @@ export interface StudioLedger {
   projects: StudioProject[];
   invoices: StudioInvoice[];
   payments: StudioPayment[];
+  estimates: StudioEstimate[];
+  time: StudioTimeEntry[];
+  expenses: StudioExpense[];
 }
+
+/* The vendors an expense is paid to, by category: generic, invented names. */
+const VENDORS: Record<(typeof EXPENSE_CATEGORIES)[number], { names: string[]; range: [number, number] }> = {
+  Software: { names: ["Design tools licence", "Code hosting", "Font licence", "Stock photo plan", "Prototyping tool"], range: [12, 220] },
+  Hardware: { names: ["Monitor", "Laptop", "Drawing tablet", "Keyboard and mouse", "External drive"], range: [80, 2400] },
+  Travel: { names: ["Rail fare", "Taxi", "Parking", "Mileage"], range: [9, 180] },
+  Meals: { names: ["Client lunch", "Workshop catering", "Team dinner"], range: [24, 320] },
+  Office: { names: ["Co-working desk", "Printing", "Postage", "Stationery"], range: [6, 640] },
+  Contractors: { names: ["Copywriting", "Illustration", "Accessibility review", "Photography"], range: [300, 3200] },
+};
 
 export const STUDIO_SERVICES: StudioService[] = [
   { id: "design", name: "Design", unit: "hour", rate: "120" },
@@ -177,6 +233,26 @@ export function studioLedger(today: string): StudioLedger {
   const next = random(20261216);
   const pick = <T,>(list: readonly T[]) => list[Math.floor(next() * list.length)];
 
+  /* A document's line items, for a project: one to three, the first an hourly service. */
+  const linesFor = (project: StudioProject, scale = 1): StudioLine[] => {
+    const lines: StudioLine[] = [];
+    const lineCount = 1 + Math.floor(next() * 3);
+    for (let l = 0; l < lineCount; l++) {
+      const service = l === 0 ? pick(STUDIO_SERVICES.slice(0, 3)) : pick(STUDIO_SERVICES);
+      const quantity = service.unit === "hour" ? String(Math.round((4 + next() * 36) * scale * 2) / 2) : service.id === "hosting" ? String(1 + Math.floor(next() * 3)) : "1";
+      lines.push({
+        id: `L${l + 1}`,
+        service: service.id,
+        description: service.unit === "hour" ? `${service.name}, ${project.name.toLowerCase()}` : service.id === "hosting" ? `Hosting, ${quantity === "1" ? "one month" : `${quantity} months`}` : `${service.name}, half day`,
+        quantity,
+        rate: service.rate,
+      });
+    }
+    return lines;
+  };
+  const totalOf = (lines: StudioLine[]) =>
+    documentTotals({ lines: lines.map((line) => ({ quantity: line.quantity, rate: line.rate, taxRate: STUDIO_TAX_RATE })), currency: STUDIO_CURRENCY }).total;
+
   const projects: StudioProject[] = [];
   STUDIO_CLIENTS.forEach((client, index) => {
     const count = 1 + Math.floor(next() * 2);
@@ -201,20 +277,8 @@ export function studioLedger(today: string): StudioLedger {
     const client = STUDIO_CLIENTS.find((row) => row.id === project.client)!;
     const due = addDays(issued, client.terms);
 
-    const lines: StudioLine[] = [];
-    const lineCount = 1 + Math.floor(next() * 3);
-    for (let l = 0; l < lineCount; l++) {
-      const service = l === 0 ? pick(STUDIO_SERVICES.slice(0, 3)) : pick(STUDIO_SERVICES);
-      const quantity = service.unit === "hour" ? String(Math.round((4 + next() * 36) * 2) / 2) : service.id === "hosting" ? String(1 + Math.floor(next() * 3)) : "1";
-      lines.push({
-        id: `L${l + 1}`,
-        service: service.id,
-        description: service.unit === "hour" ? `${service.name}, ${project.name.toLowerCase()}` : service.id === "hosting" ? `Hosting, ${quantity === "1" ? "one month" : `${quantity} months`}` : `${service.name}, half day`,
-        quantity,
-        rate: service.rate,
-      });
-    }
-    const total = documentTotals({ lines: lines.map((line) => ({ quantity: line.quantity, rate: line.rate, taxRate: STUDIO_TAX_RATE })), currency: STUDIO_CURRENCY }).total;
+    const lines = linesFor(project);
+    const total = totalOf(lines);
 
     /* Its state from its age: old ones settled, a few late or part paid, recent ones out. */
     const roll = next();
@@ -250,7 +314,66 @@ export function studioLedger(today: string): StudioLedger {
     });
   }
 
-  const ledger: StudioLedger = { today, clients: STUDIO_CLIENTS, services: STUDIO_SERVICES, projects, invoices, payments };
+  /* Estimates: about thirty, each before work on a project, most accepted, a few declined or left to expire, the latest out or drafted. */
+  const estimates: StudioEstimate[] = [];
+  const ESTIMATES = 30;
+  for (let n = 0; n < ESTIMATES; n++) {
+    /* The last five in the past month, so some are still out; the rest spread over the year and a half before. */
+    const recent = ESTIMATES - 1 - n;
+    const age = recent < 5 ? recent * 6 + 2 + Math.floor(next() * 3) : Math.round((recent / (ESTIMATES - 1)) * 520 + next() * 6) + 2;
+    const project = pick(projects);
+    const issued = addDays(today, -age);
+    const lines = linesFor(project, 1.6);
+    const roll = next();
+    const state: StudioEstimateState = age <= 6 && roll < 0.5 ? "draft" : age <= 28 ? (roll < 0.75 ? "sent" : "accepted") : age <= 45 ? (roll < 0.55 ? "sent" : roll < 0.85 ? "accepted" : "declined") : roll < 0.72 ? "accepted" : roll < 0.88 ? "declined" : "sent";
+    estimates.push({ id: `EST-${pad(n + 1)}`, client: project.client, project: project.id, issued, validUntil: addDays(issued, 30), state, lines, total: totalOf(lines) });
+  }
+
+  /* Time: twelve weeks of weekdays, each person on one or two active projects a day; anything logged before the last two weeks is billed. */
+  const time: StudioTimeEntry[] = [];
+  const active = projects.filter((project) => project.status === "active");
+  for (let day = 84; day >= 0; day--) {
+    const date = addDays(today, -day);
+    const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+    if (weekday === 0 || weekday === 6) continue;
+    for (const person of STUDIO_PEOPLE) {
+      const entries = 1 + Math.floor(next() * 2);
+      for (let e = 0; e < entries; e++) {
+        const project = pick(active);
+        time.push({
+          id: `T-${pad(time.length + 1, 5)}`,
+          person,
+          project: project.id,
+          client: project.client,
+          service: pick(["design", "design", "development", "development", "research"]),
+          date,
+          minutes: 30 + Math.floor(next() * 16) * 15,
+          billed: day > 14 && next() < 0.97,
+        });
+      }
+    }
+  }
+
+  /* Expenses: about a hundred over the last twelve months, some on a project, most with a receipt on file. */
+  const expenses: StudioExpense[] = [];
+  const EXPENSES = 100;
+  for (let n = 0; n < EXPENSES; n++) {
+    const age = Math.round(((EXPENSES - 1 - n) / (EXPENSES - 1)) * 360 + next() * 3);
+    const category = pick(EXPENSE_CATEGORIES);
+    const { names, range } = VENDORS[category];
+    const amount = (range[0] + next() * (range[1] - range[0])).toFixed(2);
+    expenses.push({
+      id: `EXP-${pad(n + 1)}`,
+      date: addDays(today, -age),
+      vendor: pick(names),
+      category,
+      project: category === "Contractors" || category === "Travel" || (category === "Meals" && next() < 0.5) ? pick(projects).id : null,
+      amount,
+      receipt: next() < 0.9,
+    });
+  }
+
+  const ledger: StudioLedger = { today, clients: STUDIO_CLIENTS, services: STUDIO_SERVICES, projects, invoices, payments, estimates, time, expenses };
   cache.set(today, ledger);
   return ledger;
 }
@@ -282,3 +405,11 @@ export function aging(ledger: StudioLedger): { bucket: (typeof AGING_BUCKETS)[nu
   }
   return totals.map(({ bucket, amounts }) => ({ bucket, amount: sumDecimal(amounts), count: amounts.length }));
 }
+
+/** An estimate's status as a reader sees it: a sent estimate past its valid-until date has expired. */
+export function estimateStatus(estimate: Pick<StudioEstimate, "state" | "validUntil">, today: string): StudioEstimateStatus {
+  return estimate.state === "sent" && estimate.validUntil < today ? "expired" : estimate.state;
+}
+
+/** Minutes of time not yet billed. */
+export const unbilledMinutes = (ledger: StudioLedger) => ledger.time.filter((entry) => !entry.billed).reduce((total, entry) => total + entry.minutes, 0);

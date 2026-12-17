@@ -1,7 +1,7 @@
 {
   "$comment": "The icons in the website's cut of the icon font, and the fingerprints of what it was cut from. Written by scripts/generate-site-icons.mjs; never edited by hand.",
-  "from": "1527327cf6a93686ba71ee8745e6468e6276c8d245b9300ffda977fb57657fd2",
-  "font": "e91e3c6ce53268b903173c2a83e1a744e734a520439b8e2aebe3a6c0969ca497",
+  "from": "7e0a751139207a4ba54f0db1e2b706f0b97cc25fe955e14a6988104bd46310dc",
+  "font": "3d511ae97b7def6f72c184aa0d3723df492ea688f1dc56568f36d4cda9476ac1",
   "icons": [
     "ac_unit",
     "access_time",
@@ -371,6 +371,7 @@
     "host",
     "hourglass_empty",
     "hourglass_full",
+    "hourglass_top",
     "house",
     "html",
     "http",
@@ -513,6 +514,7 @@
     "orbit",
     "orders",
     "outbox",
+    "outgoing_mail",
     "outlined_flag",
     "overview",
     "package",
@@ -757,6 +759,7 @@
     "thumb_up",
     "thumbs_up_down",
     "thunderstorm",
+    "timelapse",
     "timeline",
     "timer",
     "tips_and_updates",

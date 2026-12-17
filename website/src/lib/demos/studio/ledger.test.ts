@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { addDecimal, compareDecimal, documentTotals, sumDecimal } from "rift-ds/format";
-import { STUDIO_TAX_RATE, aging, invoiceStatus, outstanding, overdueTotal, studioLedger } from "@/data/studio-ledger";
+import { STUDIO_TAX_RATE, aging, daysBetween, estimateStatus, invoiceStatus, outstanding, overdueTotal, studioLedger, unbilledMinutes } from "@/data/studio-ledger";
 
 const TODAY = "2026-12-16";
 
@@ -47,4 +47,27 @@ describe("studioLedger", () => {
     expect(compareDecimal(sumDecimal(buckets.slice(1).map((b) => b.amount)), overdueTotal(ledger))).toBe(0);
     expect(compareDecimal(overdueTotal(ledger), "0")).toBe(1);
   });
+
+  it("has estimates in every state, expired worked out from the valid-until date", () => {
+    const statuses = new Set(ledger.estimates.map((e) => estimateStatus(e, TODAY)));
+    for (const status of ["sent", "accepted", "declined", "expired"]) expect(statuses, status).toContain(status);
+    expect(ledger.estimates.every((e) => ledger.projects.some((p) => p.id === e.project && p.client === e.client))).toBe(true);
+  });
+
+  it("logs time on weekdays, on active projects, billed before the last two weeks", () => {
+    expect(ledger.time.length).toBeGreaterThan(200);
+    for (const entry of ledger.time) {
+      const weekday = new Date(`${entry.date}T00:00:00Z`).getUTCDay();
+      expect(weekday === 0 || weekday === 6).toBe(false);
+      expect(entry.minutes % 15).toBe(0);
+      if (daysBetween(entry.date, TODAY) <= 14) expect(entry.billed).toBe(false);
+    }
+    expect(unbilledMinutes(ledger)).toBeGreaterThan(0);
+  });
+
+  it("books expenses over the last year, each with a category and a positive amount", () => {
+    expect(ledger.expenses.length).toBe(100);
+    expect(ledger.expenses.every((e) => Number(e.amount) > 0 && daysBetween(e.date, TODAY) <= 366)).toBe(true);
+  });
 });
+

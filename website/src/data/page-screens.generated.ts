@@ -686,10 +686,37 @@ export const pageScreens: Record<string, PageScreen> = {
   "/demo/studio": {
     "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
+  "/demo/studio/clients": {
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/studio/clients/[id]": {
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/studio/estimates": {
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/studio/expenses": {
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/studio/expenses/[id]": {
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
   "/demo/studio/invoices": {
     "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
   "/demo/studio/invoices/[id]": {
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/studio/payments": {
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/studio/projects": {
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/studio/projects/[id]": {
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/studio/timesheet": {
     "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
   "/docs": {

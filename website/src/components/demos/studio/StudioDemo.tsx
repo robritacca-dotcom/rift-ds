@@ -22,8 +22,11 @@ import { Badge } from "rift-ds/components/Badge/Badge";
 import { Banner } from "rift-ds/components/Banner/Banner";
 import { BarChart } from "rift-ds/components/Chart/BarChart";
 import { Button } from "rift-ds/components/Button/Button";
-import { DataTable, type DataTableColumn } from "rift-ds/components/DataTable/DataTable";
+import { DataTable, type DataTableColumn, type DataTableRow } from "rift-ds/components/DataTable/DataTable";
 import { DescriptionList } from "rift-ds/components/DescriptionList/DescriptionList";
+import { DocumentViewer } from "rift-ds/components/DocumentViewer/DocumentViewer";
+import { EmptyState } from "rift-ds/components/EmptyState/EmptyState";
+import { RECEIPT } from "@/lib/attachment-demo";
 import { Grid } from "rift-ds/components/Grid/Grid";
 import { Heading } from "rift-ds/components/Heading/Heading";
 import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
@@ -34,7 +37,7 @@ import { Text } from "rift-ds/components/Text/Text";
 import { Timeline, type TimelineItem } from "rift-ds/components/Timeline/Timeline";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
 import type { BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
-import { documentTotals, formatMoney } from "rift-ds/format";
+import { documentTotals, formatMoney, sumDecimal } from "rift-ds/format";
 import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
 import TemplateToolbar from "@/components/templates/TemplateShell/TemplateToolbar";
 import { useTemplateDensity, useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
@@ -52,11 +55,15 @@ import {
   outstanding,
   overdueTotal,
   paidWithin,
+  STUDIO_PEOPLE,
+  estimateStatus,
   studioLedger,
+  unbilledMinutes,
+  type StudioLedger,
   type StudioInvoice,
   type StudioInvoiceStatus,
 } from "@/data/studio-ledger";
-import { INVOICE_STATUS_OPTIONS, STUDIO_TABLES } from "@/lib/demos/studio/tables";
+import { INVOICE_STATUS_OPTIONS, STUDIO_TABLES, weekOf, type StudioTable, type StudioTableId } from "@/lib/demos/studio/tables";
 import { askTable } from "@/lib/order-ledger-command";
 import { StatBandView, type BandFigure } from "../StatBand";
 import salesStyles from "@/components/templates/MerchantSales/MerchantSales.module.css";
@@ -69,7 +76,8 @@ const money = (value: string | number) => formatMoney(String(value), { currency:
 const dateText = (date: string) => new Intl.DateTimeFormat(STUDIO_LOCALE, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 const statusLabel = (status: StudioInvoiceStatus) => INVOICE_STATUS_OPTIONS.find((option) => option.value === status)!.label;
 const statusTone = (status: StudioInvoiceStatus) => INVOICE_STATUS_OPTIONS.find((option) => option.value === status)!.status;
-const invoicePath = (id: string) => `${pageOf("invoices").path}/${id}`;
+const recordPath = (page: (typeof RECORD_PAGES)[number], id: string) => `${pageOf(page).path}/${id}`;
+const invoicePath = (id: string) => recordPath("invoices", id);
 
 /* ------------------------------------------------------------ today */
 
@@ -97,11 +105,25 @@ export function StudioDemoProviders({ today, children }: { today: string; childr
 
 /* ------------------------------------------------------------ the frame */
 
-/** The page a path shows (an invoice's page belongs to Invoices) and the trail to it. */
-function placeOf(pathname: string): { active: string; trail: BreadcrumbItem[] } {
-  const invoices = pageOf("invoices");
-  if (pathname.startsWith(`${invoices.path}/`)) {
-    return { active: "invoices", trail: [{ label: invoices.title, href: invoices.path }, { label: decodeURIComponent(pathname.slice(invoices.path.length + 1)) }] };
+/** The pages whose records have pages of their own, at `<page path>/<id>`. */
+const RECORD_PAGES = ["invoices", "clients", "projects", "expenses"] as const;
+
+/** A record's name in the trail: an invoice by its id, a client or a project by its name. */
+function recordLabel(page: string, id: string, today: string): string {
+  const ledger = studioLedger(today);
+  if (page === "clients") return ledger.clients.find((client) => client.id === id)?.name ?? id;
+  if (page === "projects") return ledger.projects.find((project) => project.id === id)?.name ?? id;
+  return id;
+}
+
+/** The page a path shows (a record's page belongs to its list) and the trail to it. */
+function placeOf(pathname: string, today: string): { active: string; trail: BreadcrumbItem[] } {
+  for (const id of RECORD_PAGES) {
+    const list = pageOf(id);
+    if (pathname.startsWith(`${list.path}/`)) {
+      const record = decodeURIComponent(pathname.slice(list.path.length + 1));
+      return { active: id, trail: [{ label: list.title, href: list.path }, { label: recordLabel(id, record, today) }] };
+    }
   }
   const page = allDemoPages(STUDIO).find((candidate) => candidate.path === pathname) ?? pageOf("home");
   return { active: page.id, trail: [{ label: page.title }] };
@@ -122,7 +144,7 @@ function StudioMark() {
 }
 
 export function StudioDemoFrame({ children }: { children: React.ReactNode }) {
-  const { active, trail } = placeOf(usePathname());
+  const { active, trail } = placeOf(usePathname(), useStudioToday());
   const sections = useMemo(() => sectionsFor(STUDIO.pages), []);
   return (
     <TemplateShell
@@ -146,7 +168,7 @@ export function StudioDemoFrame({ children }: { children: React.ReactNode }) {
 
 /** A studio page's header, with its trail shown in the page only while the bar has given it up. */
 function StudioPageHeader(props: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode }) {
-  const { trail } = placeOf(usePathname());
+  const { trail } = placeOf(usePathname(), useStudioToday());
   return <PageHeader {...props} breadcrumb={trail} breadcrumbFromBar={useTrailInBar()} linkComponent={Link} />;
 }
 
@@ -230,34 +252,27 @@ function OverdueList({ size }: { size: "default" | "compact" }) {
   );
 }
 
-/* ------------------------------------------------------------ Invoices */
+/* ------------------------------------------------------------ the list pages */
 
-export function StudioInvoices() {
-  const ledger = useStudioLedger();
-  const open = ledger.invoices.filter((invoice) => ["sent", "viewed", "partly paid"].includes(invoice.state));
-  const figures: BandFigure[] = [
-    { icon: "receipt_long", label: "Invoices", value: ledger.invoices.length.toLocaleString(STUDIO_LOCALE), caption: "Last 18 months" },
-    { icon: "pending_actions", label: "Open", value: open.length.toLocaleString(STUDIO_LOCALE), caption: "Sent, not yet paid" },
-    { icon: "account_balance_wallet", label: "Outstanding", value: money(outstanding(ledger)), caption: "On open invoices" },
-    { icon: "schedule", label: "Overdue", value: money(overdueTotal(ledger)), caption: "Past its due date" },
-  ];
-  return (
-    <>
-      <StudioPageHeader title="Invoices" description={pageOf("invoices").description} />
-      <StatBandView part="invoice-kpis" label="The invoices in figures" figures={figures} />
-      <InvoicesTable />
-    </>
-  );
-}
-
-function InvoicesTable() {
-  useAppContext("invoices-table");
+/**
+ * A studio table, drawn from its row (lib/demos/studio/tables.ts), as every list
+ * page draws one: the standard bar with Describe (driven through the table
+ * command's route), search, filters, columns and density. `links` turns a
+ * column's value into a link to the record it names.
+ */
+function StudioTableView({ id, links = {} }: { id: StudioTableId; links?: Record<string, (row: DataTableRow) => string> }) {
+  useAppContext(`${id}-table`);
   const today = useStudioToday();
-  const spec = STUDIO_TABLES.invoices;
+  const spec: StudioTable = STUDIO_TABLES[id];
   const rows = useMemo(() => spec.rows(today), [spec, today]);
-  /* The invoice column opens the invoice's own page. */
   const columns = useMemo<DataTableColumn[]>(
-    () => spec.columns.map((col) => (col.key === "invoice" ? { ...col, render: (row) => <Link href={invoicePath(String(row.values.invoice))}>{String(row.values.invoice)}</Link> } : col)),
+    () =>
+      spec.columns.map((col) => {
+        const link = links[col.key];
+        return link ? { ...col, render: (row: DataTableRow) => (row.values[col.key] == null ? null : <Link href={link(row)}>{String(row.values[col.key])}</Link>) } : col;
+      }),
+    // The links are written inline by each page; the spec is what changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [spec],
   );
   const [size, setSize] = useTemplateTableSize();
@@ -281,13 +296,180 @@ function InvoicesTable() {
           /* density: follows its DataTable */
           command={{
             onSubmit: async (request) => {
-              const { view, message } = await askTable("invoices", request);
+              const { view, message } = await askTable(id, request);
               return { view, message };
             },
           }}
           labels={{ search: spec.drawn.searchPlaceholder, commandPlaceholder: spec.drawn.describePlaceholder }}
         />
       }
+    />
+  );
+}
+
+/** Each list page's band, as the registry names it: one of a page's records, then "-kpis". */
+const BAND_PART: Record<string, string> = { invoices: "invoice", clients: "client", projects: "project", estimates: "estimate", payments: "payment", expenses: "expense", timesheet: "timesheet" };
+
+/** A list page: its header, its band of four figures, then its table. */
+function StudioListPage({ page, figures, label, links }: { page: string; figures: BandFigure[]; label: string; links?: Record<string, (row: DataTableRow) => string> }) {
+  return (
+    <>
+      <StudioPageHeader title={pageOf(page).title} description={pageOf(page).description} />
+      <StatBandView part={`${BAND_PART[page]}-kpis`} label={label} figures={figures} />
+      <StudioTableView id={page as StudioTableId} links={links} />
+    </>
+  );
+}
+
+const count = (n: number) => n.toLocaleString(STUDIO_LOCALE);
+const hours = (minutes: number) => `${(Math.round((minutes / 60) * 10) / 10).toLocaleString(STUDIO_LOCALE)} h`;
+const isOpen = (state: string) => state === "sent" || state === "viewed" || state === "partly paid";
+const clientLink = (ledger: StudioLedger) => {
+  const byName = new Map(ledger.clients.map((client) => [client.name, client.id]));
+  return (row: DataTableRow) => recordPath("clients", byName.get(String(row.values.client)) ?? "");
+};
+
+export function StudioInvoices() {
+  const ledger = useStudioLedger();
+  const open = ledger.invoices.filter((invoice) => isOpen(invoice.state));
+  return (
+    <StudioListPage
+      page="invoices"
+      label="The invoices in figures"
+      figures={[
+        { icon: "receipt_long", label: "Invoices", value: count(ledger.invoices.length), caption: "Last 18 months" },
+        { icon: "pending_actions", label: "Open", value: count(open.length), caption: "Sent, not yet paid" },
+        { icon: "account_balance_wallet", label: "Outstanding", value: money(outstanding(ledger)), caption: "On open invoices" },
+        { icon: "schedule", label: "Overdue", value: money(overdueTotal(ledger)), caption: "Past its due date" },
+      ]}
+      links={{ invoice: (row) => invoicePath(String(row.values.invoice)), client: clientLink(ledger) }}
+    />
+  );
+}
+
+export function StudioClients() {
+  const ledger = useStudioLedger();
+  const owing = new Set(ledger.invoices.filter((invoice) => isOpen(invoice.state)).map((invoice) => invoice.client));
+  const late = new Set(ledger.invoices.filter((invoice) => invoiceStatus(invoice, ledger.today) === "overdue").map((invoice) => invoice.client));
+  return (
+    <StudioListPage
+      page="clients"
+      label="The clients in figures"
+      figures={[
+        { icon: "groups", label: "Clients", value: count(ledger.clients.length), caption: "On the books" },
+        { icon: "pending_actions", label: "Owing", value: count(owing.size), caption: "With an open invoice" },
+        { icon: "schedule", label: "Paying late", value: count(late.size), caption: "With an overdue invoice" },
+        { icon: "account_balance_wallet", label: "Outstanding", value: money(outstanding(ledger)), caption: "Across every client" },
+      ]}
+      links={{ client: clientLink(ledger) }}
+    />
+  );
+}
+
+export function StudioProjects() {
+  const ledger = useStudioLedger();
+  const byName = new Map(ledger.projects.map((project) => [`${project.client}:${project.name}`, project.id]));
+  const clientId = new Map(ledger.clients.map((client) => [client.name, client.id]));
+  const active = ledger.projects.filter((project) => project.status === "active");
+  const unbilled = unbilledMinutes(ledger);
+  const recent = ledger.time.filter((entry) => daysBetween(entry.date, ledger.today) < 28).reduce((total, entry) => total + entry.minutes, 0);
+  return (
+    <StudioListPage
+      page="projects"
+      label="The projects in figures"
+      figures={[
+        { icon: "folder_open", label: "Active projects", value: count(active.length), caption: `Of ${count(ledger.projects.length)}` },
+        { icon: "timer", label: "Logged", value: hours(recent), caption: "Last 4 weeks" },
+        { icon: "hourglass_top", label: "Unbilled", value: hours(unbilled), caption: "Time not yet invoiced" },
+        { icon: "account_balance_wallet", label: "Outstanding", value: money(outstanding(ledger)), caption: "On open invoices" },
+      ]}
+      links={{
+        project: (row) => recordPath("projects", byName.get(`${clientId.get(String(row.values.client))}:${row.values.project}`) ?? ""),
+        client: clientLink(ledger),
+      }}
+    />
+  );
+}
+
+export function StudioEstimates() {
+  const ledger = useStudioLedger();
+  const statuses = ledger.estimates.map((estimate) => estimateStatus(estimate, ledger.today));
+  const out = ledger.estimates.filter((_, i) => statuses[i] === "sent");
+  const decided = statuses.filter((status) => status === "accepted" || status === "declined");
+  const accepted = statuses.filter((status) => status === "accepted").length;
+  return (
+    <StudioListPage
+      page="estimates"
+      label="The estimates in figures"
+      figures={[
+        { icon: "request_quote", label: "Estimates", value: count(ledger.estimates.length), caption: "Last 18 months" },
+        { icon: "outgoing_mail", label: "Out now", value: count(out.length), caption: "Sent, still valid" },
+        { icon: "payments", label: "Out, in value", value: money(sumDecimal(out.map((estimate) => estimate.total))), caption: "Including HST" },
+        { icon: "handshake", label: "Win rate", value: `${Math.round((accepted / Math.max(1, decided.length)) * 100)}%`, caption: "Of those decided" },
+      ]}
+      links={{ client: clientLink(ledger) }}
+    />
+  );
+}
+
+export function StudioPayments() {
+  const ledger = useStudioLedger();
+  const year = ledger.payments.filter((payment) => daysBetween(payment.paidOn, ledger.today) < 365);
+  const paidInvoices = ledger.invoices.filter((invoice) => invoice.state === "paid");
+  const lastPaid = new Map(ledger.payments.map((payment) => [payment.invoice, payment.paidOn]));
+  const days = paidInvoices.map((invoice) => daysBetween(invoice.issued, lastPaid.get(invoice.id) ?? invoice.issued));
+  return (
+    <StudioListPage
+      page="payments"
+      label="The payments in figures"
+      figures={[
+        { icon: "payments", label: "Received", value: money(paidWithin(ledger, 30)), caption: "Last 30 days" },
+        { icon: "calendar_month", label: "This year", value: money(sumDecimal(year.map((payment) => payment.amount))), caption: "Last 12 months" },
+        { icon: "receipt", label: "Payments", value: count(year.length), caption: "Last 12 months" },
+        { icon: "timelapse", label: "Days to pay", value: count(Math.round(days.reduce((a, b) => a + b, 0) / Math.max(1, days.length))), caption: "On average, issue to paid" },
+      ]}
+      links={{ invoice: (row) => invoicePath(String(row.values.invoice)), client: clientLink(ledger) }}
+    />
+  );
+}
+
+export function StudioExpenses() {
+  const ledger = useStudioLedger();
+  const within = (days: number) => ledger.expenses.filter((expense) => daysBetween(expense.date, ledger.today) < days);
+  const byCategory = new Map<string, number>();
+  for (const expense of ledger.expenses) byCategory.set(expense.category, (byCategory.get(expense.category) ?? 0) + Number(expense.amount));
+  const [top] = [...byCategory].sort((a, b) => b[1] - a[1]);
+  return (
+    <StudioListPage
+      page="expenses"
+      label="The expenses in figures"
+      figures={[
+        { icon: "shopping_cart", label: "Spent", value: money(sumDecimal(within(30).map((expense) => expense.amount))), caption: "Last 30 days" },
+        { icon: "calendar_month", label: "This year", value: money(sumDecimal(ledger.expenses.map((expense) => expense.amount))), caption: "Last 12 months" },
+        { icon: "receipt", label: "No receipt", value: count(ledger.expenses.filter((expense) => !expense.receipt).length), caption: "To find and file" },
+        { icon: "category", label: "Biggest category", value: top[0], caption: money(top[1].toFixed(2)) },
+      ]}
+      links={{ expense: (row) => recordPath("expenses", String(row.values.expense)) }}
+    />
+  );
+}
+
+export function StudioTimesheet() {
+  const ledger = useStudioLedger();
+  const days = weekOf(ledger.today);
+  const week = ledger.time.filter((entry) => days.includes(entry.date));
+  const perPerson = new Map<string, number>();
+  for (const entry of week) perPerson.set(entry.person, (perPerson.get(entry.person) ?? 0) + entry.minutes);
+  return (
+    <StudioListPage
+      page="timesheet"
+      label="This week's time in figures"
+      figures={[
+        { icon: "timer", label: "This week", value: hours(week.reduce((total, entry) => total + entry.minutes, 0)), caption: `From ${dateText(days[0])}` },
+        { icon: "group", label: "People logging", value: count(perPerson.size), caption: `Of ${count(STUDIO_PEOPLE.length)}` },
+        { icon: "folder_open", label: "Projects", value: count(new Set(week.map((entry) => entry.project)).size), caption: "With time this week" },
+        { icon: "hourglass_top", label: "Unbilled", value: hours(unbilledMinutes(ledger)), caption: "Time not yet invoiced" },
+      ]}
     />
   );
 }
@@ -425,6 +607,215 @@ export function StudioInvoice({ id }: { id: string }) {
             History
           </Heading>
           <Timeline items={history} />
+        </Panel>
+      </Grid>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------ a client, a project */
+
+/** Previous and next in a list, as the record pages share them. */
+function PreviousNext({ page, ids, at, noun }: { page: (typeof RECORD_PAGES)[number]; ids: string[]; at: number; noun: string }) {
+  const density = useTemplateDensity();
+  const previous = ids[at - 1];
+  const next = ids[at + 1];
+  return (
+    <>
+      <Button size={density} variant="secondary" tone="neutral" iconOnly iconLeft="chevron_left" label={`Previous ${noun}`} href={previous ? recordPath(page, previous) : undefined} disabled={!previous} linkComponent={Link} />
+      <Button size={density} variant="secondary" tone="neutral" iconOnly iconLeft="chevron_right" label={`Next ${noun}`} href={next ? recordPath(page, next) : undefined} disabled={!next} linkComponent={Link} />
+    </>
+  );
+}
+
+/** A short list of invoices in a panel, each linking to its page. */
+function InvoiceList({ title, invoices, size, today }: { title: string; invoices: StudioInvoice[]; size: "default" | "compact"; today: string }) {
+  const rows: TableRow[] = invoices.map((invoice) => {
+    const status = invoiceStatus(invoice, today);
+    return {
+      id: invoice.id,
+      cells: {
+        invoice: <Link href={invoicePath(invoice.id)}>{invoice.id}</Link>,
+        issued: dateText(invoice.issued),
+        status: <Badge variant={statusTone(status)} label={statusLabel(status)} />,
+        total: money(invoice.total),
+        balance: money(invoice.balance),
+      },
+    };
+  });
+  return (
+    <Panel bordered>
+      <Heading level={2} tier="title-body">
+        {title}
+      </Heading>
+      <Table
+        size={size}
+        frameless
+        caption={title}
+        captionHidden
+        columns={[
+          { key: "invoice", header: "Invoice", rowHeader: true },
+          { key: "issued", header: "Issued" },
+          { key: "status", header: "Status" },
+          { key: "total", header: "Total", align: "end" },
+          { key: "balance", header: "Balance", align: "end" },
+        ]}
+        rows={rows}
+      />
+    </Panel>
+  );
+}
+
+export function StudioClient({ id }: { id: string }) {
+  const ledger = useStudioLedger();
+  const density = useTemplateDensity();
+  const at = ledger.clients.findIndex((client) => client.id === id);
+  const client = ledger.clients[at];
+  const invoices = ledger.invoices.filter((invoice) => invoice.client === id && invoice.state !== "draft").reverse();
+  const projects = ledger.projects.filter((project) => project.client === id);
+  const owed = sumDecimal(invoices.filter((invoice) => isOpen(invoice.state)).map((invoice) => invoice.balance));
+  const late = sumDecimal(invoices.filter((invoice) => invoiceStatus(invoice, ledger.today) === "overdue").map((invoice) => invoice.balance));
+  const billed = sumDecimal(invoices.filter((invoice) => invoice.state !== "void").map((invoice) => invoice.total));
+  return (
+    <>
+      <StudioPageHeader title={client.name} description={`${client.contact}, ${client.city}`} actions={<PreviousNext page="clients" ids={ledger.clients.map((row) => row.id)} at={at} noun="client" />} />
+      <StatBandView
+        part={null}
+        label={`${client.name} in figures`}
+        figures={[
+          { icon: "receipt_long", label: "Billed", value: money(billed), caption: "Last 18 months" },
+          { icon: "account_balance_wallet", label: "Outstanding", value: money(owed), caption: "On open invoices" },
+          { icon: "schedule", label: "Overdue", value: money(late), caption: "Past its due date" },
+          { icon: "folder_open", label: "Projects", value: count(projects.length), caption: `${count(projects.filter((project) => project.status === "active").length)} active` },
+        ]}
+      />
+      <Grid columns={2} minColumnWidth="20rem" className={studioStyles.invoiceGrid}>
+        <InvoiceList title="Invoices" invoices={invoices} size={density} today={ledger.today} />
+        <Panel bordered>
+          <Heading level={2} tier="title-body">
+            Details
+          </Heading>
+          <DescriptionList
+            size={density}
+            items={[
+              { term: "Contact", details: client.contact },
+              { term: "Email", details: client.email },
+              { term: "City", details: client.city },
+              { term: "Terms", details: `Net ${client.terms}` },
+              { term: "Projects", details: <>{projects.map((project, i) => <React.Fragment key={project.id}>{i > 0 && ", "}<Link href={recordPath("projects", project.id)}>{project.name}</Link></React.Fragment>)}</> },
+            ]}
+          />
+        </Panel>
+      </Grid>
+    </>
+  );
+}
+
+export function StudioProject({ id }: { id: string }) {
+  const ledger = useStudioLedger();
+  const density = useTemplateDensity();
+  const at = ledger.projects.findIndex((project) => project.id === id);
+  const project = ledger.projects[at];
+  const client = ledger.clients.find((row) => row.id === project.client)!;
+  const invoices = ledger.invoices.filter((invoice) => invoice.project === id && invoice.state !== "draft").reverse();
+  const time = ledger.time.filter((entry) => entry.project === id);
+  const minutes = (entries: typeof time) => entries.reduce((total, entry) => total + entry.minutes, 0);
+  const perPerson = STUDIO_PEOPLE.map((person) => {
+    const theirs = time.filter((entry) => entry.person === person);
+    return { id: person, cells: { person, logged: hours(minutes(theirs)), unbilled: hours(minutes(theirs.filter((entry) => !entry.billed))) } };
+  }).filter((row) => row.cells.logged !== hours(0));
+  return (
+    <>
+      <StudioPageHeader
+        title={project.name}
+        description={<Link href={recordPath("clients", client.id)}>{client.name}</Link>}
+        actions={<PreviousNext page="projects" ids={ledger.projects.map((row) => row.id)} at={at} noun="project" />}
+      />
+      <StatBandView
+        part={null}
+        label={`${project.name} in figures`}
+        figures={[
+          { icon: "flag", label: "Status", value: project.status === "active" ? "Active" : "Complete", caption: client.name },
+          { icon: "timer", label: "Logged", value: hours(minutes(time)), caption: "Last 12 weeks" },
+          { icon: "hourglass_top", label: "Unbilled", value: hours(minutes(time.filter((entry) => !entry.billed))), caption: "Time not yet invoiced" },
+          { icon: "account_balance_wallet", label: "Outstanding", value: money(sumDecimal(invoices.filter((invoice) => isOpen(invoice.state)).map((invoice) => invoice.balance))), caption: "On open invoices" },
+        ]}
+      />
+      <Grid columns={2} minColumnWidth="20rem" className={studioStyles.invoiceGrid}>
+        <InvoiceList title="Invoices" invoices={invoices} size={density} today={ledger.today} />
+        <Panel bordered>
+          <Heading level={2} tier="title-body">
+            Time, last 12 weeks
+          </Heading>
+          <Table
+            size={density}
+            frameless
+            caption="Time by person"
+            captionHidden
+            columns={[
+              { key: "person", header: "Person", rowHeader: true },
+              { key: "logged", header: "Logged", align: "end" },
+              { key: "unbilled", header: "Unbilled", align: "end" },
+            ]}
+            rows={perPerson}
+          />
+        </Panel>
+      </Grid>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------ an expense */
+
+export function StudioExpense({ id }: { id: string }) {
+  const ledger = useStudioLedger();
+  const density = useTemplateDensity();
+  const at = ledger.expenses.findIndex((expense) => expense.id === id);
+  const expense = ledger.expenses[at];
+  const project = expense.project ? ledger.projects.find((row) => row.id === expense.project) : undefined;
+  return (
+    <>
+      <StudioPageHeader
+        title={`${expense.vendor}, ${money(expense.amount)}`}
+        description={`${expense.id}, ${dateText(expense.date)}`}
+        actions={<PreviousNext page="expenses" ids={ledger.expenses.map((row) => row.id)} at={at} noun="expense" />}
+      />
+      {!expense.receipt && (
+        <Banner variant="warning" title="No receipt on file.">
+          Find the receipt for this expense and file it, so it can be claimed.
+        </Banner>
+      )}
+      <Grid columns={2} minColumnWidth="20rem" className={studioStyles.invoiceGrid}>
+        <Panel bordered>
+          <Heading level={2} tier="title-body">
+            Receipt
+          </Heading>
+          {expense.receipt ? (
+            /* The sample set's receipt stands in for every expense's: the demo keeps no file of its own (plans/studio-demo.md). */
+            <>
+              <Text tier="paragraph-sm" tone="neutral">
+                An example receipt: the demo keeps no files, so every expense shows the same one.
+              </Text>
+              <DocumentViewer src={RECEIPT} title={`Example receipt for ${expense.id}`} kind="image" fileName="example-receipt.jpg" height="tall" />
+            </>
+          ) : (
+            <EmptyState icon="receipt" title="No receipt yet" description="This expense has no receipt on file." size={density} />
+          )}
+        </Panel>
+        <Panel bordered>
+          <Heading level={2} tier="title-body">
+            Details
+          </Heading>
+          <DescriptionList
+            size={density}
+            items={[
+              { term: "What", details: expense.vendor },
+              { term: "Category", details: expense.category },
+              { term: "Date", details: dateText(expense.date) },
+              { term: "Amount", details: money(expense.amount) },
+              { term: "Project", details: project ? <Link href={recordPath("projects", project.id)}>{project.name}</Link> : "None" },
+            ]}
+          />
         </Panel>
       </Grid>
     </>

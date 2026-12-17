@@ -41,6 +41,8 @@ export type RecordEvent =
       /** The entity it changes; absent means the first entity. */
       entity?: string;
       ids: string[];
+      /** The action's params as the validator left them (lib/demos/engine/params.ts): structured values only. */
+      params?: Record<string, unknown>;
       source: ChangeSource;
       client?: string;
       at: number;
@@ -68,8 +70,8 @@ export interface RecordModel {
   entities: readonly string[];
   /** A seeded record's values, or undefined for an id the seed lacks. */
   valuesOf: (entity: string, id: string) => RecordValues | undefined;
-  /** What an action writes to one record, given its values as they stand. */
-  apply: (action: string, values: RecordValues) => RecordEdit;
+  /** What an action writes to one record, given its values as they stand and the change's validated params. */
+  apply: (action: string, values: RecordValues, params?: Record<string, unknown>) => RecordEdit;
   /** Each entity's link fields: the field, and the entity whose id it holds ("invoice" on a payment names an invoice). */
   links?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
@@ -160,7 +162,7 @@ export function replayRecords(events: readonly RecordEvent[], model: RecordModel
         const values = currentValues(model, state, entity, id);
         if (!values) continue;
         before[id] = edits[id] ?? null;
-        written[id] = { ...edits[id], ...model.apply(event.action, values) };
+        written[id] = { ...edits[id], ...model.apply(event.action, values, event.params) };
         edits[id] = written[id];
       }
       applied.set(event.id, { kind: "change", entity, written, before });
@@ -227,7 +229,7 @@ export type StepTargets = { ids: string[] } | { fromStep: number } | { query: (r
 
 /** One step of a sequence: change records of an entity, or create one. */
 export type SequenceStep =
-  | { kind: "change"; action: string; entity?: string; targets: StepTargets; skip?: (values: RecordValues) => string | null }
+  | { kind: "change"; action: string; entity?: string; targets: StepTargets; params?: Record<string, unknown>; skip?: (values: RecordValues) => string | null }
   | { kind: "create"; action: string; entity: string; prefix: string; build: (previous: PlannedStep[], state: RecordState) => RecordValues };
 
 /** A step as planned: the records it will change or the one it will create, and why it skips the rest. */
@@ -286,7 +288,7 @@ export function planRecordSequence(
       }
       planned.push({ kind: "change", action: step.action, entity, ids, skipped });
       if (ids.length)
-        out.push({ kind: "change", id: meta.newId(), action: step.action, entity, ids, source: meta.source, ...(meta.client ? { client: meta.client } : {}), at: meta.at, group: meta.group });
+        out.push({ kind: "change", id: meta.newId(), action: step.action, entity, ids, ...(step.params ? { params: step.params } : {}), source: meta.source, ...(meta.client ? { client: meta.client } : {}), at: meta.at, group: meta.group });
     }
     /* The next step plans over the records as this one leaves them. */
     state = replayRecords([...events, ...out], model).state;

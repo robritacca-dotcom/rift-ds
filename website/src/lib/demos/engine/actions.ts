@@ -18,13 +18,18 @@
  */
 
 import { defineAction, type ChatAction } from "rift-ds/chat/actions";
+import { checkParamSpec, type ParamSpec, type ParamValues } from "./params";
 
 export type ActionRisk = "safe" | "destructive";
 
 /** How a change is taken back: by undoing its edit, or not at all, for the reason given. */
 export type ActionUndo = "revert" | { irreversible: string };
 
-export interface AppActionInput<Values, Edit> extends Omit<ChatAction<Values, Edit>, "description" | "destructive"> {
+export interface AppActionInput<Values, Edit> extends Omit<ChatAction<Values, Edit>, "description" | "destructive" | "apply"> {
+  /** The edit, given the record's values and the action's validated params (none for an action that takes none). */
+  apply: (values: Values, params?: ParamValues) => Edit;
+  /** What the action takes beyond its targets (lib/demos/engine/params.ts): closed kinds, validated the same way for every caller. Leave it out for an action that takes nothing. */
+  params?: ParamSpec;
   /** When to use it, written for a model or an agent choosing among actions. */
   description: string;
   /** The kind of record it acts on, as the app's manifest names it ("orders"). */
@@ -40,7 +45,8 @@ export type AppActionRow<Values, Edit> = ChatAction<Values, Edit> & AppActionInp
 export function defineAppAction<Values, Edit = Partial<Values>>(input: AppActionInput<Values, Edit>): AppActionRow<Values, Edit> {
   if (!input.description.trim()) throw new Error(`The action "${input.id}" has no description.`);
   if (typeof input.undo === "object" && !input.undo.irreversible.trim()) throw new Error(`The action "${input.id}" cannot be undone but gives no reason.`);
-  return { ...defineAction<Values, Edit>({ ...input, destructive: input.risk === "destructive" }), entity: input.entity, risk: input.risk, undo: input.undo, description: input.description, destructive: input.risk === "destructive" };
+  if (input.params) checkParamSpec(input.id, input.params);
+  return { ...defineAction<Values, Edit>({ ...input, destructive: input.risk === "destructive" }), entity: input.entity, risk: input.risk, undo: input.undo, description: input.description, destructive: input.risk === "destructive", apply: input.apply, ...(input.params ? { params: input.params } : {}) };
 }
 
 /** Whether a row's change can be taken back. */

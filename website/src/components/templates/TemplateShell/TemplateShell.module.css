@@ -30,9 +30,17 @@
 
 /* A stored choice other than the default, waiting for hydration
    (TemplateShell.tsx's pre-paint script): the shell stays unseen rather
-   than flash the default. */
+   than flash the default, and takes the stored choice without animating
+   into it once it arrives. */
 :global(html[data-shell-pending]) .shell {
   visibility: hidden;
+}
+
+:global(html[data-shell-pending]) .shell,
+:global(html[data-shell-pending]) .shell *,
+:global(html[data-shell-pending]) .shell *::before,
+:global(html[data-shell-pending]) .shell *::after {
+  transition: none;
 }
 
 /* The template's column. AppLayout pads the page and sets its width, so the

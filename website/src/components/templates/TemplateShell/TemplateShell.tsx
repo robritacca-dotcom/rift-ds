@@ -27,7 +27,9 @@
  * stored layout, width or density differs sees nothing until the page has
  * hydrated with theirs, rather than the defaults flashing first (AppLayout's
  * markup follows the layout, so a class swap cannot do it); visitors on the
- * defaults never wait.
+ * defaults never wait. The hold also keeps the shell's transitions off, and
+ * lets go only once the stored choices are laid out, so the rail is first seen
+ * at its stored size rather than shrinking or growing into it.
  */
 
 import React from "react";
@@ -135,9 +137,16 @@ export default function TemplateShell({
   /* A phone screen has no rail, so the app frame takes the plain column. */
   const layout: TemplateLayout = appFrame ? "floating" : (layoutProp ?? storedLayout);
 
-  /* Hydrated with the visitor's own choices: the pre-paint hold lets go. */
+  /* Hydrated with the visitor's own choices: the pre-paint hold lets go. The
+     size is read first, while the hold still has transitions off, so the
+     stored choices are settled styles by the time transitions come back;
+     without that read the browser sees both changes at once and animates the
+     rail from the default size. */
   React.useLayoutEffect(() => {
-    if (hydrated) document.documentElement.removeAttribute(PENDING_ATTR);
+    const root = document.documentElement;
+    if (!hydrated || !root.hasAttribute(PENDING_ATTR)) return;
+    root.getBoundingClientRect();
+    root.removeAttribute(PENDING_ATTR);
   }, [hydrated]);
 
   /* The switcher's choice is held here so the rail's menu and the phone

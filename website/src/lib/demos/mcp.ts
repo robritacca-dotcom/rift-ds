@@ -12,18 +12,15 @@
  */
 
 import { AsyncLocalStorage } from "node:async_hooks";
-import { CHANGEABLE_TABLES, tableViewProblems, tablesForAgents } from "./table-capabilities";
 import type { ModelTableId } from "@/lib/model-tables";
 import { DEMOS, DEMO_COUNT, allDemoPages, demoById, demoByPrefix } from "@/data/demos";
-import { LEDGER_TODAY } from "@/data/order-ledger";
-import { ORDER_ACTIONS, ORDER_ACTION_IDS, type OrderActionId } from "@/lib/order-actions";
-import { matchingRows, queryData, withLedgerEdits, type QueryInput } from "@/lib/order-ledger-tools";
+import type { QueryInput } from "@/lib/order-ledger-tools";
 import type { TableChange } from "@/lib/demos/engine/table-change";
-import { MERCHANT_SHOWN_COLUMNS } from "@/data/merchant-sales";
 import { checkDemoCall, type DemoCallKind } from "./guardrails";
 import { demoManifest } from "./manifest";
 import { structured } from "@/lib/mcp-output";
-import { applyPlan, describeStore, noteAgentCall, planSummary, previewAction, previewSequence, requestView, undoLatest, type SequenceTargets, type Targets } from "./rift";
+import type { SequenceTargets, Targets } from "./rift";
+import { demoApp, type DemoApp } from "./apps";
 import { DemoStoreError, codePrefix, createStore, normaliseCode, readStore } from "./store";
 import { controlRequestsOf } from "./controls";
 
@@ -67,7 +64,8 @@ async function guarded(kind: DemoCallKind, code: string | undefined, work: () =>
   }
   const note = async (failed: boolean) => {
     const store = kind === "agent" && code ? normaliseCode(code) : null;
-    if (store) await noteAgentCall(store, client, failed).catch(() => undefined);
+    const app = store ? appFor(store) : undefined;
+    if (store && app) await app.store.noteAgentCall(store, client, failed).catch(() => undefined);
   };
   try {
     const result = await work();
@@ -81,11 +79,23 @@ async function guarded(kind: DemoCallKind, code: string | undefined, work: () =>
   }
 }
 
+/** The working parts of the demo a store code belongs to (lib/demos/apps.ts), from its prefix. */
+const appFor = (code: string): DemoApp | undefined => {
+  const demo = demoByPrefix(codePrefix(code));
+  return demo ? demoApp(demo.id) : undefined;
+};
+
 /** A store code an agent passed, for a demo that exists. */
 function codeOf(value: string) {
   const code = normaliseCode(value);
-  if (!code || !demoByPrefix(codePrefix(code))) throw new DemoStoreError(`${value} is not a demo store code. Codes look like RIFT-KX7Q2A; demo_start opens one.`);
+  if (!code || !appFor(code)) throw new DemoStoreError(`${value} is not a demo store code. Codes look like RIFT-KX7Q2A; demo_start opens one.`);
   return code;
+}
+
+/** A store code and its demo's working parts, for every tool that acts on a store. */
+function storeOf(value: string) {
+  const code = codeOf(value);
+  return { code, app: appFor(code)! };
 }
 
 const pageLink = (path: string, code: string) => `${originOf()}${path}?store=${code}`;
@@ -102,17 +112,19 @@ export const demoList = () =>
 export const demoStart = (input: { demo?: string; code?: string; agent_name?: string }) =>
   guarded(input.code ? "poll" : "open", input.code ? normaliseCode(input.code) ?? undefined : undefined, async () => {
     if (input.code) {
-      const code = codeOf(input.code);
+      const { code, app } = storeOf(input.code);
       const record = await readStore(code);
       /* Joining is an agent arriving: the person's page shows its mark from now, named when it gave its name. */
-      await noteAgentCall(code, agentName(input.agent_name), false).catch(() => undefined);
+      await app.store.noteAgentCall(code, agentName(input.agent_name), false).catch(() => undefined);
       const demo = demoById(record.demo)!;
       return { store: code, demo: demo.label, joined: true, page: pageLink(demo.pages[0].path, code), next: "Joined. The person's page shows every change you make. demo_overview says what is on it." };
     }
-    const demo = demoById(input.demo ?? "rift");
-    if (!demo) throw new DemoStoreError(`No demo ${input.demo}. demo_list names them.`);
+    /* No demo named: the first listed one. */
+    const demo = input.demo ? demoById(input.demo) : DEMOS.find((row) => row.listed);
+    const app = demo ? demoApp(demo.id) : undefined;
+    if (!demo || !app) throw new DemoStoreError(`No demo ${input.demo}. demo_list names them.`);
     const record = await createStore(demo.id, demo.codePrefix);
-    await noteAgentCall(record.code, agentName(input.agent_name), false).catch(() => undefined);
+    await app.store.noteAgentCall(record.code, agentName(input.agent_name), false).catch(() => undefined);
     return {
       store: record.code,
       demo: demo.label,
@@ -123,8 +135,8 @@ export const demoStart = (input: { demo?: string; code?: string; agent_name?: st
 
 export const demoOverview = (input: { store: string; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
-    const code = codeOf(input.store);
-    const { record, log, edits } = await describeStore(code);
+    const { code, app } = storeOf(input.store);
+    const { record, log, edits } = await app.store.describe(code);
     /* What the demo is comes from its app manifest (lib/demos/manifest.ts), the same one its own assistant reads. */
     const manifest = demoManifest(record.demo);
     const [orders] = manifest.entities;
@@ -132,10 +144,10 @@ export const demoOverview = (input: { store: string; agent_name?: string }) =>
       store: code,
       demo: manifest.name,
       about: manifest.summary,
-      today: LEDGER_TODAY,
+      today: app.today,
       parts: manifest.parts,
       pages: manifest.pages.map((page) => ({ id: page.id, title: page.title, about: page.description, url: pageLink(page.path, code), ...(page.shows?.length ? { shows: page.shows } : {}) })),
-      entity: { name: orders.name, count: orders.count, columns: orders.columns, shown_on_page: MERCHANT_SHOWN_COLUMNS, filtering: "Each filter names a column, one of that column's operators, and a value: a choice column (such as status) takes isAnyOf or isNoneOf with a list of its choices; dates are YYYY-MM-DD." },
+      entity: { name: orders.name, count: orders.count, columns: orders.columns, shown_on_page: app.shownColumns, filtering: "Each filter names a column, one of that column's operators, and a value: a choice column (such as status) takes isAnyOf or isNoneOf with a list of its choices; dates are YYYY-MM-DD." },
       controls: manifest.controls.map(({ label, where, does, actions }) => ({ label, where, does, ...(actions ? { actions } : {}) })),
       actions: manifest.actions,
       ...(manifest.workflows.length ? { workflows: manifest.workflows } : {}),
@@ -150,10 +162,10 @@ export const demoOverview = (input: { store: string; agent_name?: string }) =>
             reported_seconds_ago: Math.round((Date.now() - record.page.at) / 1000),
           }
         : "The page has not reported yet: it may not be open.",
-      orders_changed: Object.keys(edits).length,
-      recent_changes: log.slice(-10).map((entry) => ({ change: `${entry.count} ${entry.count === 1 ? "order" : "orders"} ${ORDER_ACTIONS[entry.action].done}`, by: entry.source === "mcp" ? (entry.client ?? "an agent") : entry.source === "chat" ? "the page's chat" : "the person", undone: Boolean(entry.undone) })),
+      orders_changed: Object.keys(edits as object).length,
+      recent_changes: log.slice(-10).map((entry) => ({ change: `${app.noun(entry.count)} ${app.action(entry.action)?.done ?? entry.action}`, by: entry.source === "mcp" ? (entry.client ?? "an agent") : entry.source === "chat" ? "the page's chat" : "the person", undone: Boolean(entry.undone) })),
       how: "Read with demo_query. Change orders in two steps: demo_preview (changes nothing; show the person what it will do), then demo_apply once they agree. For several changes in order, give demo_preview steps instead of action: they apply together and demo_undo takes them all back. demo_undo reverses the latest change. demo_show changes a table's view on the person's page: the orders table, or another table named in tables (its columns are there); off that table's page, the person is taken to it. Every control on the person's screen is listed under page.controls with its value now and what it accepts (the side rail's Appearance rows, the bell's count, the table's page and selection, the chat, the panels and the rest); demo_show's controls sets any settable one by its id, with the same notice and Undo the person's own pick gets. Setting chat.message opens Rift AI, the page's own assistant, and sends it that message.",
-      tables: tablesForAgents(),
+      tables: app.tables.forAgents(),
     };
   }, agentName(input.agent_name));
 
@@ -161,35 +173,28 @@ type QueryArgs = { store: string; agent_name?: string; filters?: QueryInput["fil
 
 export const demoQuery = (input: QueryArgs) =>
   guarded("agent", input.store, async () => {
-    const { edits } = await describeStore(codeOf(input.store));
-    return withLedgerEdits(edits, () => {
-      if (input.list_orders) {
-        const rows = matchingRows(input.filters ?? [], input.search ?? "");
-        const key = input.sort_by ?? "placedOn";
-        const sign = input.order === "asc" ? 1 : -1;
-        const sorted = [...rows].sort((a, b) => {
-          const [x, y] = [a.values[key], b.values[key]];
-          return (typeof x === "number" && typeof y === "number" ? x - y : String(x ?? "").localeCompare(String(y ?? ""))) * sign;
-        });
-        return { matching_orders: rows.length, orders: sorted.slice(0, Math.min(input.limit ?? 10, MAX_ROWS)).map((row) => Object.fromEntries(MERCHANT_SHOWN_COLUMNS.map((column) => [column, row.values[column]]))) };
-      }
-      const result = queryData({
-        filters: input.filters ?? [],
-        search: input.search ?? null,
-        group_by: input.group_by ?? null,
-        metric: input.metric ?? "count",
-        metric_column: input.metric_column ?? null,
-        order: input.order ?? "desc",
-        limit: input.limit ?? 10,
-      });
-      if ("error" in result) throw new DemoStoreError(String(result.error));
-      return result;
-    });
+    const { code, app } = storeOf(input.store);
+    const { edits } = await app.store.describe(code);
+    if (input.list_orders) {
+      const { matching, rows } = app.reads.list(edits, { filters: input.filters ?? [], search: input.search ?? "", sortBy: input.sort_by, order: input.order ?? "desc", limit: Math.min(input.limit ?? 10, MAX_ROWS) });
+      return { matching_orders: matching, orders: rows };
+    }
+    const result = app.reads.query(edits, {
+      filters: input.filters ?? [],
+      search: input.search ?? null,
+      group_by: input.group_by ?? null,
+      metric: input.metric ?? "count",
+      metric_column: input.metric_column ?? null,
+      order: input.order ?? "desc",
+      limit: input.limit ?? 10,
+    }) as Record<string, unknown>;
+    if ("error" in result) throw new DemoStoreError(String(result.error));
+    return result;
   }, agentName(input.agent_name));
 
 export const demoShow = (input: { store: string; table?: ModelTableId; filters?: TableChange["filters"]; search?: string; sorts?: TableChange["sorts"]; grouping?: string[]; controls?: unknown; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
-    const code = codeOf(input.store);
+    const { code, app } = storeOf(input.store);
     const view: TableChange = {
       search: input.search ?? null,
       filters: input.filters ?? null,
@@ -200,32 +205,37 @@ export const demoShow = (input: { store: string; table?: ModelTableId; filters?:
       density: null,
     };
     /* The same check Rift AI's table tools run (lib/demos/table-capabilities.ts). */
-    const table = input.table ?? "orders";
-    if (!(CHANGEABLE_TABLES as readonly string[]).includes(table)) throw new DemoStoreError(`No table ${table}. The tables are ${CHANGEABLE_TABLES.join(", ")}.`);
-    const problems = tableViewProblems(table, view);
+    const table = input.table ?? app.tables.ids[0];
+    if (!app.tables.ids.includes(table)) throw new DemoStoreError(`No table ${table}. The tables are ${app.tables.ids.join(", ")}.`);
+    const problems = app.tables.problems(table, view);
     if (problems.length) throw new DemoStoreError(problems.join(" "));
     /* Any control on the page, by the id its page reported (page.controls in demo_overview); the page checks each value against the control's own registration. */
     const { requests, problems: controlProblems } = controlRequestsOf(input.controls);
     if (controlProblems.length) throw new DemoStoreError(controlProblems.join(" "));
-    return requestView(code, view, agentName(input.agent_name), table, requests);
+    return app.store.requestView(code, view, agentName(input.agent_name), table, requests);
   }, agentName(input.agent_name));
 
 export const demoPreview = (input: { store: string; action?: string; steps?: SequenceTargets[]; agent_name?: string } & Targets) =>
   guarded("agent", input.store, async () => {
     /* Several changes in order, planned and applied as one. */
-    if (input.steps?.length) return previewSequence(codeOf(input.store), input.steps, agentName(input.agent_name));
+    const { code, app } = storeOf(input.store);
+    if (input.steps?.length) return app.store.previewSequence(code, input.steps, agentName(input.agent_name));
     if (!input.action) throw new DemoStoreError("Give action for one change, or steps for several in order.");
-    if (!ORDER_ACTION_IDS.includes(input.action as OrderActionId)) throw new DemoStoreError(`No action ${input.action}. The actions are ${ORDER_ACTION_IDS.join(", ")}.`);
-    return previewAction(codeOf(input.store), input.action as OrderActionId, { order_ids: input.order_ids, filters: input.filters, search: input.search, selected: input.selected }, agentName(input.agent_name));
+    if (!app.actionIds.includes(input.action)) throw new DemoStoreError(`No action ${input.action}. The actions are ${app.actionIds.join(", ")}.`);
+    return app.store.preview(code, input.action, { order_ids: input.order_ids, filters: input.filters, search: input.search, selected: input.selected }, agentName(input.agent_name));
   }, agentName(input.agent_name));
 
 export const demoApply = (input: { store: string; plan_id: string; agent_name?: string }) =>
-  guarded("agent", input.store, async () => applyPlan(codeOf(input.store), input.plan_id, agentName(input.agent_name)), agentName(input.agent_name));
+  guarded("agent", input.store, async () => {
+    const { code, app } = storeOf(input.store);
+    return app.store.apply(code, input.plan_id, agentName(input.agent_name));
+  }, agentName(input.agent_name));
 
 /** The question a client that can confirm natively shows the person before demo_apply runs: what the plan will do. */
 export const demoConfirmQuestion = (input: { store: string; plan_id: string }) =>
   guarded("agent", input.store, async () => {
-    const question = await planSummary(codeOf(input.store), input.plan_id);
+    const { code, app } = storeOf(input.store);
+    const question = await app.store.planSummary(code, input.plan_id);
     if (!question) throw new DemoStoreError("That preview has expired or was already applied. Preview the change again.", 410);
     return { question };
   });
@@ -247,4 +257,7 @@ export function confirmsNatively(envelope: Record<string, unknown> | undefined):
 }
 
 export const demoUndo = (input: { store: string; agent_name?: string }) =>
-  guarded("agent", input.store, async () => undoLatest(codeOf(input.store), agentName(input.agent_name)), agentName(input.agent_name));
+  guarded("agent", input.store, async () => {
+    const { code, app } = storeOf(input.store);
+    return app.store.undo(code, agentName(input.agent_name));
+  }, agentName(input.agent_name));

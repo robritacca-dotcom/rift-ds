@@ -41,6 +41,9 @@ import type { TableChange } from "@/lib/demos/engine/table-change";
 
 type Values = Record<string, unknown>;
 
+/** The store's edits, as replayChanges rebuilds them. */
+export type StoreEdits = OrderEdits;
+
 /** The id of the one demo today; its prefix is the registry's. */
 export const RIFT_DEMO_ID = "rift";
 

@@ -18,7 +18,7 @@ import { COLUMN_KEYS, ROW_COUNT, ledgerRows } from "@/data/order-ledger";
 import { MERCHANT_KPIS, chartFacts, computeCharts, computeKpis } from "@/data/merchant-sales";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, planAction, skippedText, withEdit, type OrderActionId } from "./order-actions";
 import { currentLedgerEdits, currentRows } from "./order-ledger-tools";
-import { allDemoPages, demoById } from "@/data/demos";
+import { DEMOS, allDemoPages, demoById, type Demo } from "@/data/demos";
 
 /* Sized for the page's edits, which ride the same string: every other field is cut to length on its own below. */
 const MAX_CONTEXT_CHARS = 2_000_000;
@@ -181,11 +181,17 @@ export type MerchantAssistantName = (typeof MERCHANT_ASSISTANT_NAMES)[number];
 const isAssistantName = (value: unknown): value is MerchantAssistantName =>
   typeof value === "string" && (MERCHANT_ASSISTANT_NAMES as readonly string[]).includes(value);
 
-/** The pages a reader can be on when the chat speaks: the Rift demo's, from its registry. A closed list, so a page can only name one of them. */
-const DEMO_PAGE_TITLES = new Set(allDemoPages(demoById("rift")!).map((page) => page.title));
+/**
+ * The demo the chat speaks in: one the registry lists, named by the page, or the
+ * Rift demo for its assistant when a page names none. The template (Larkspur AI)
+ * is in no demo. A closed list, so a page can only name a demo that exists.
+ */
+const demoOf = (view: Record<string, unknown>, assistant: MerchantAssistantName): Demo | null =>
+  (typeof view.demo === "string" ? (DEMOS.find((demo) => demo.id === view.demo) ?? null) : null) ?? (assistant === "Rift AI" ? (demoById("rift") ?? null) : null);
 
-/** The parts a page can report as on screen (lib/demos/engine/context.tsx): the Rift demo's, from its registry. A closed list. */
-const PART_IDS = new Set(demoById("rift")!.parts.map((part) => part.id));
+/** The pages a reader can be on when the chat speaks, and the parts a page can report as on screen (lib/demos/engine/context.tsx): the demo's own, from its registry. Closed lists. */
+const pageTitlesOf = (demo: Demo | null) => new Set(demo ? allDemoPages(demo).map((page) => page.title) : []);
+const partIdsOf = (demo: Demo | null) => new Set(demo ? demo.parts.map((part) => part.id) : []);
 
 /**
  * One table's setup as the page reports it, held to that table's own columns
@@ -235,11 +241,17 @@ export function sanitiseTableContext(value: unknown): string | null {
     return null;
   }
   if (typeof view !== "object" || view === null) return null;
+  const assistant = isAssistantName(view.assistant) ? view.assistant : MERCHANT_ASSISTANT_NAMES[0];
+  const demo = demoOf(view, assistant);
+  const pageTitles = pageTitlesOf(demo);
+  const partIds = partIdsOf(demo);
   return JSON.stringify({
-    assistant: isAssistantName(view.assistant) ? view.assistant : MERCHANT_ASSISTANT_NAMES[0],
-    page: typeof view.page === "string" && DEMO_PAGE_TITLES.has(view.page) ? view.page : null,
+    assistant,
+    /* The demo the chat speaks in, by its registry id; null on the template. */
+    demo: demo?.id ?? null,
+    page: typeof view.page === "string" && pageTitles.has(view.page) ? view.page : null,
     /* The parts on the reader's screen, as the page's components report them; null from a page that does not say. */
-    onScreen: Array.isArray(view.onScreen) ? [...new Set(view.onScreen.filter((id): id is string => typeof id === "string" && PART_IDS.has(id)))] : null,
+    onScreen: Array.isArray(view.onScreen) ? [...new Set(view.onScreen.filter((id): id is string => typeof id === "string" && partIds.has(id)))] : null,
     /* Whether the page sends a demo store's code, so the Rift demo's assistant can say if an agent is connected. Its shape only (lib/demos/store.ts owns it), since this module also runs in the browser. */
     connected: typeof view.store === "string" && /^[A-Za-z]{2,12}-[A-Za-z0-9]{4,12}$/.test(view.store.trim()),
     /* The orders table's setup, by the same sanitiser as every other table. */

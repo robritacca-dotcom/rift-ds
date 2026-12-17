@@ -19,7 +19,8 @@
  * (the folder imports "../TemplateShell/TemplateShell"; the shell's own
  * folder is the chrome and is sized by AppLayout), and in the Rift demo's
  * folders (`DEMO_FOLDERS`: its shell mounts TemplateShell from outside the
- * templates folder, and its pages render inside that shell), each JSX element of a
+ * templates folder, and its pages render inside that shell; the folders come from
+ * the demo registry), each JSX element of a
  * library component whose `size` union holds `'default'` and `'compact'`
  * (read from the component's own file in src/components or src/chat,
  * imported from its rift-ds subpath) must carry one of:
@@ -52,8 +53,11 @@ const SIZED = /\bsize\?:\s*(?=[^;]*'default')(?=[^;]*'compact')[^;]*;/;
 const isSource = (name) => /\.tsx$/.test(name) && !/\.(stories|test)\.tsx$/.test(name);
 const SHELL_IMPORT = '../TemplateShell/TemplateShell';
 const TEMPLATES = fromRoot('website', 'src', 'components', 'templates');
-/* The Rift demo: a TemplateShell screen (components/demos/RiftDemo.tsx) whose pages live under app/demo. */
-const DEMO_FOLDERS = [fromRoot('website', 'src', 'components', 'demos'), fromRoot('website', 'src', 'app', 'demo')];
+/* The demos: TemplateShell screens (components/demos, shared by every demo) whose pages live under
+   app/<the demo's first path segment>, read from the demo registry, so a second demo's pages are held too. */
+const demoRegistry = JSON.parse(read(fromRoot('website', 'src', 'data', 'demos', 'registry.json')));
+const demoRoots = [...new Set(demoRegistry.demos.flatMap((demo) => demo.pages.map((page) => page.path.split('/')[1]).filter(Boolean)))];
+const DEMO_FOLDERS = [fromRoot('website', 'src', 'components', 'demos'), ...demoRoots.map((root) => fromRoot('website', 'src', 'app', root))];
 
 /* The library components whose size is the row-control scale. */
 const sized = new Set();

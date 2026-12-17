@@ -55,15 +55,15 @@
 
   /* Icon */
   /** The default icon colour: tertiary buttons, field icons and navigation icons. */
-  --color-icon-primary: var(--primitive-neutral-06);
+  --color-icon-primary: var(--primitive-neutral-07);
   /** A de-emphasised icon, a step quieter than the default. */
   --color-icon-secondary: var(--primitive-neutral-04);
   /** The neutral disc behind an icon in the icon tile pattern. A fill for a small mark, outside the container ramp. */
-  --color-icon-bg: var(--primitive-neutral-02-a50);
+  --color-icon-bg: var(--primitive-neutral-01);
 
   /* Label */
   /** The neutral fill behind a small data label, LegendTile’s tile. */
-  --color-label-bg: var(--primitive-neutral-02-a50);
+  --color-label-bg: var(--primitive-neutral-01);
 
   /* Background - Page */
   /** The floor of every screen: the page background everything else sits on. */
@@ -88,18 +88,17 @@
 
   /* Background - Container */
   /** The first surface above the page: sidebars, section bands and card fills. It reads as a surface by its contrast with the floor, whichever is lighter. */
-  --color-bg-container-primary: var(--primitive-neutral-01);
+  --color-bg-container-primary: var(--primitive-neutral-00);
   /** The first container step at near-zero opacity: the clear end of a fade into the container, such as a Timeline connector or Reasoning’s edge. */
-  --color-bg-container-primary-transparent: var(--primitive-neutral-01-a01);
-  /* Light surfaces part on fill, not lines: the page and an app's content
-     plane are white, a container is the off-white 01 step on them, and the
-     borders and rules are the 02 grey at half strength, a quiet hairline.
-     The semi surface is that fill at 82%, so the ambient background only
-     whispers through. */
+  --color-bg-container-primary-transparent: var(--primitive-neutral-00-a01);
+  /* Light surfaces are crisp white: the page, an app's content plane and
+     a container alike, parted by a quiet hairline, the 02 grey at half
+     strength. The semi surface rides the glass-strength white, not the 60%
+     one, so the ambient background only whispers through. */
   /** The first container step, slightly translucent: a card or a field that lets a shader or a pattern behind it show through. */
-  --color-bg-container-primary-semi: var(--primitive-neutral-01-a82);
+  --color-bg-container-primary-semi: var(--primitive-neutral-00-a90);
   /** The second surface step: nested containers and divider fills. */
-  --color-bg-container-secondary: var(--primitive-neutral-02-a50);
+  --color-bg-container-secondary: var(--primitive-neutral-01);
   /** The third surface step: pressed states, control tracks (Slider, ProgressBar, Meter, Spinner, Gauge) and the deepest nesting. */
   --color-bg-container-tertiary: var(--primitive-neutral-02);
   /** A high-contrast inverted surface, such as ImageCompare’s handle label and the calendar’s today marker. Always paired with the on-inverse text. */
@@ -119,19 +118,18 @@
 
   /* Tables: one family every table reads (Table, DataTable, Prose's
      markdown tables, the blueprints pages), so a docs table and a UI table
-     are drawn alike. A table's rows are read on white, the content plane,
-     even inside a filled card, with the header a half step down from them,
-     the 02 grey at half strength. The hover and stripe fills alias
-     container roles, so a theme that retunes the container ramp retunes
-     them with it. */
+     are drawn alike. A table's rows sit on the card white, with the header
+     a half step down from them, the 02 grey at half strength. Each aliases
+     a container role, so a theme that retunes the container ramp retunes
+     its tables with it. */
   /** The fill behind a table’s body rows. */
-  --color-table-body-bg: var(--primitive-neutral-00);
+  --color-table-body-bg: var(--color-bg-container-primary);
   /** The fill of a table’s header row, a half step off the body in both modes. */
   --color-table-header-bg: var(--primitive-neutral-02-a50);
   /** A table row under the pointer, kept apart from the header so a hovered row never reads as a second header. */
-  --color-table-row-hover-bg: var(--color-bg-container-primary);
+  --color-table-row-hover-bg: var(--color-bg-container-secondary);
   /** Every other row of a striped table. */
-  --color-table-row-stripe-bg: var(--color-bg-container-primary);
+  --color-table-row-stripe-bg: var(--color-bg-container-secondary);
   /** A selected table row, held while its checkbox is on. */
   --color-table-row-selected-bg: var(--color-bg-container-tertiary);
   /** The line between table rows and under the header. */
@@ -389,7 +387,7 @@
 
   /* Status - Neutral */
   /** The pale fill of a neutral status surface: Badge, Alert, Banner, Toast. */
-  --color-status-neutral-bg: var(--primitive-neutral-02-a50);
+  --color-status-neutral-bg: var(--primitive-neutral-01);
   /** The neutral status role’s key colour: an edge, a Meter fill, a StatusDot. */
   --color-status-neutral-border: var(--primitive-neutral-07);
   /** Text on the neutral status fill, readable on it. */

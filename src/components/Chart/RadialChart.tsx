@@ -166,7 +166,7 @@ export const RadialChart = React.forwardRef<HTMLDivElement, RadialChartProps>(({
   // reaches them. recharts sizes text through an SVG attribute, which cannot
   // hold var(), so the resolved number is read at render.
   const textSize = readTokenPx('--font-caption-size', '12px');
-  const bgColor = getCSSVar('--color-bg-container-primary', '#F1F1F1');
+  const bgColor = getCSSVar('--color-bg-container-primary', '#FFFFFF');
 
   /* Recharts RadialBarChart needs fill on each data item */
   const chartData = data.map((item, i) => ({

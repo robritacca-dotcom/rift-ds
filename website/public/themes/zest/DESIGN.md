@@ -11,9 +11,9 @@ colors:
   primary-dark: "#8ae86e"
   canvas-light: "#fdfdfc"
   canvas-dark: "#1a1b19"
-  surface: "#efefef"
+  surface: "#fdfdfc"
   surface-dark: "rgba(33, 34, 32, 0.8)"
-  surface-soft: "rgba(206, 207, 205, 0.5)"
+  surface-soft: "#efefef"
   ink: "#1a1b19"
   ink-dark: "#e8e9e7"
   display: "#233b1c"
@@ -174,8 +174,8 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `primary-active` | `#182a13` | `#a7ee92` | `--color-action-primary-bg-active` |
 | `on-primary` | `#8ae86e` | `#233b1c` | `--color-action-primary-text` |
 | `canvas-light` | `#fdfdfc` | `#1a1b19` | `--color-bg-page-primary` |
-| `surface` | `#efefef` | `rgba(33, 34, 32, 0.8)` | `--color-bg-container-primary` |
-| `surface-soft` | `rgba(206, 207, 205, 0.5)` | `#2f302e` | `--color-bg-container-secondary` |
+| `surface` | `#fdfdfc` | `rgba(33, 34, 32, 0.8)` | `--color-bg-container-primary` |
+| `surface-soft` | `#efefef` | `#2f302e` | `--color-bg-container-secondary` |
 | `ink` | `#1a1b19` | `#e8e9e7` | `--color-text-primary` |
 | `display` | `#233b1c` | `#e8e9e7` | `--color-text-display` |
 | `heading` | `#1a1b19` | `#e8e9e7` | `--color-text-heading` |

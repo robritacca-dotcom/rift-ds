@@ -201,7 +201,7 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(({
   // hold var(), so the resolved number is read at render.
   const textSize = readTokenPx('--font-caption-size', '12px');
   const gridColor = getCSSVar('--color-divider', 'rgba(214, 214, 214, 0.5)');
-  const cursorColor = getCSSVar('--color-bg-container-secondary', 'rgba(214, 214, 214, 0.5)');
+  const cursorColor = getCSSVar('--color-bg-container-secondary', '#F1F1F1');
 
   const renderTooltip = useCallback(
     /* eslint-disable-next-line @typescript-eslint/no-explicit-any */

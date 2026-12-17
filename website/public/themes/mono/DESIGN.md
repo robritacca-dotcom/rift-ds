@@ -11,9 +11,9 @@ colors:
   primary-dark: "#f1f1f1"
   canvas-light: "#ffffff"
   canvas-dark: "#1b1b1b"
-  surface: "#f5f5f5"
+  surface: "#ffffff"
   surface-dark: "rgba(34, 34, 34, 0.8)"
-  surface-soft: "#eaeaea"
+  surface-soft: "#f5f5f5"
   ink: "#1a1a1a"
   ink-dark: "#f1f1f1"
   display: "#1a1a1a"
@@ -26,7 +26,7 @@ colors:
   logo-end-dark: "#bcbcbc"
   text-secondary: "#303030"
   text-tertiary: "#6d6d6d"
-  border: "rgba(234, 234, 234, 0.5)"
+  border: "#eaeaea"
   input: "#ffffff"
   error: "#b61131"
   success: "#0a7553"
@@ -174,8 +174,8 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `primary-active` | `#161616` | `#bcbcbc` | `--color-action-primary-bg-active` |
 | `on-primary` | `#eaeaea` | `#2b2b2b` | `--color-action-primary-text` |
 | `canvas-light` | `#ffffff` | `#1b1b1b` | `--color-bg-page-primary` |
-| `surface` | `#f5f5f5` | `rgba(34, 34, 34, 0.8)` | `--color-bg-container-primary` |
-| `surface-soft` | `#eaeaea` | `#303030` | `--color-bg-container-secondary` |
+| `surface` | `#ffffff` | `rgba(34, 34, 34, 0.8)` | `--color-bg-container-primary` |
+| `surface-soft` | `#f5f5f5` | `#303030` | `--color-bg-container-secondary` |
 | `ink` | `#1a1a1a` | `#f1f1f1` | `--color-text-primary` |
 | `display` | `#1a1a1a` | `#f1f1f1` | `--color-text-display` |
 | `heading` | `#1a1a1a` | `#f1f1f1` | `--color-text-heading` |
@@ -183,7 +183,7 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `logo-end` | `#161616` | `#bcbcbc` | `--color-brand-mark-end` |
 | `text-secondary` | `#303030` | `#bcbcbc` | `--color-text-secondary` |
 | `text-tertiary` | `#6d6d6d` | `#a2a2a2` | `--color-text-tertiary` |
-| `border` | `rgba(234, 234, 234, 0.5)` | `#2b2b2b` | `--color-bg-container-border` |
+| `border` | `#eaeaea` | `#2b2b2b` | `--color-bg-container-border` |
 | `input` | `#ffffff` | `#1b1b1b` | `--color-input-bg-primary` |
 | `error` | `#b61131` | `#f0607c` | `--color-status-error-icon` |
 | `success` | `#0a7553` | `#12c98e` | `--color-status-positive-icon` |

@@ -2101,22 +2101,22 @@
     },
     "bg-container-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}",
+      "$value": "{primitive.neutral-00}",
       "$description": "The first surface above the page: sidebars, section bands and card fills. It reads as a surface by its contrast with the floor, whichever is lighter."
     },
     "bg-container-primary-semi": {
       "$type": "color",
-      "$value": "{primitive.neutral-01-a82}",
+      "$value": "{primitive.neutral-00-a90}",
       "$description": "The first container step, slightly translucent: a card or a field that lets a shader or a pattern behind it show through."
     },
     "bg-container-primary-transparent": {
       "$type": "color",
-      "$value": "{primitive.neutral-01-a01}",
+      "$value": "{primitive.neutral-00-a01}",
       "$description": "The first container step at near-zero opacity: the clear end of a fade into the container, such as a Timeline connector or Reasoning’s edge."
     },
     "bg-container-secondary": {
       "$type": "color",
-      "$value": "{primitive.neutral-02-a50}",
+      "$value": "{primitive.neutral-01}",
       "$description": "The second surface step: nested containers and divider fills."
     },
     "bg-container-tertiary": {
@@ -2371,12 +2371,12 @@
     },
     "icon-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-02-a50}",
+      "$value": "{primitive.neutral-01}",
       "$description": "The neutral disc behind an icon in the icon tile pattern. A fill for a small mark, outside the container ramp."
     },
     "icon-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-06}",
+      "$value": "{primitive.neutral-07}",
       "$description": "The default icon colour: tertiary buttons, field icons and navigation icons."
     },
     "icon-secondary": {
@@ -2441,7 +2441,7 @@
     },
     "label-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-02-a50}",
+      "$value": "{primitive.neutral-01}",
       "$description": "The neutral fill behind a small data label, LegendTile’s tile."
     },
     "pixel-ink-1": {
@@ -2526,7 +2526,7 @@
     },
     "status-neutral-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-02-a50}",
+      "$value": "{primitive.neutral-01}",
       "$description": "The pale fill of a neutral status surface: Badge, Alert, Banner, Toast."
     },
     "status-neutral-border": {
@@ -2586,7 +2586,7 @@
     },
     "table-body-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-00}",
+      "$value": "{color.bg-container-primary}",
       "$description": "The fill behind a table’s body rows."
     },
     "table-border": {
@@ -2611,7 +2611,7 @@
     },
     "table-row-hover-bg": {
       "$type": "color",
-      "$value": "{color.bg-container-primary}",
+      "$value": "{color.bg-container-secondary}",
       "$description": "A table row under the pointer, kept apart from the header so a hovered row never reads as a second header."
     },
     "table-row-selected-bg": {
@@ -2621,7 +2621,7 @@
     },
     "table-row-stripe-bg": {
       "$type": "color",
-      "$value": "{color.bg-container-primary}",
+      "$value": "{color.bg-container-secondary}",
       "$description": "Every other row of a striped table."
     },
     "text-display": {

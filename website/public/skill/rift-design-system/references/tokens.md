@@ -71,10 +71,10 @@ Prefix: `--color-*`.
 | `--color-bg-app-surface` | `#FFFFFF` (`--primitive-neutral-00`) | `#161616` (`--primitive-neutral-11`) |
 | `--color-bg-container-border` | `rgba(214, 214, 214, 0.5)` (`--primitive-neutral-02-a50`) | `#2A2A2A` (`--primitive-neutral-08`) |
 | `--color-bg-container-inverse` | `#212121` (`--primitive-neutral-09`) | `#F1F1F1` (`--primitive-neutral-01`) |
-| `--color-bg-container-primary` | `#F1F1F1` (`--primitive-neutral-01`) | `rgba(33, 33, 33, 0.8)` (`--primitive-neutral-09-a80`) |
-| `--color-bg-container-primary-semi` | `rgba(241, 241, 241, 0.82)` (`--primitive-neutral-01-a82`) | `rgba(33, 33, 33, 0.6)` (`--primitive-neutral-09-a60`) |
-| `--color-bg-container-primary-transparent` | `rgba(241, 241, 241, 0.01)` (`--primitive-neutral-01-a01`) | `rgba(33, 33, 33, 0.01)` (`--primitive-neutral-09-a01`) |
-| `--color-bg-container-secondary` | `rgba(214, 214, 214, 0.5)` (`--primitive-neutral-02-a50`) | `#303030` (`--primitive-neutral-07`) |
+| `--color-bg-container-primary` | `#FFFFFF` (`--primitive-neutral-00`) | `rgba(33, 33, 33, 0.8)` (`--primitive-neutral-09-a80`) |
+| `--color-bg-container-primary-semi` | `rgba(255, 255, 255, 0.9)` (`--primitive-neutral-00-a90`) | `rgba(33, 33, 33, 0.6)` (`--primitive-neutral-09-a60`) |
+| `--color-bg-container-primary-transparent` | `rgba(255, 255, 255, 0.01)` (`--primitive-neutral-00-a01`) | `rgba(33, 33, 33, 0.01)` (`--primitive-neutral-09-a01`) |
+| `--color-bg-container-secondary` | `#F1F1F1` (`--primitive-neutral-01`) | `#303030` (`--primitive-neutral-07`) |
 | `--color-bg-container-tertiary` | `#D6D6D6` (`--primitive-neutral-02`) | `#2A2A2A` (`--primitive-neutral-08`) |
 | `--color-bg-glass` | `rgba(255, 255, 255, 0.9)` (`--primitive-neutral-00-a90`) | `rgba(33, 33, 33, 0.66)` (`--primitive-neutral-09-a66`) |
 | `--color-bg-page-inverse` | `#1A1A1A` (`--primitive-neutral-10`) | `#F1F1F1` (`--primitive-neutral-01`) |
@@ -83,10 +83,10 @@ Prefix: `--color-*`.
 | `--color-brand-mark-end` | `#052F3E` (`--primitive-teal-10`) | `#9ED4E5` (`--primitive-teal-03`) |
 | `--color-calendar-cell-bg` | `#F1F1F1` (`--primitive-neutral-01`) | `rgba(42, 42, 42, 0.8)` (`--primitive-neutral-08-a80`) |
 | `--color-calendar-cell-bg-hover` | `rgba(214, 214, 214, 0.8)` (`--primitive-neutral-02-a80`) | `rgba(48, 48, 48, 0.8)` (`--primitive-neutral-07-a80`) |
-| `--color-calendar-event-bg` | `#F1F1F1` (`--primitive-neutral-01`) | `rgba(33, 33, 33, 0.8)` (`--primitive-neutral-09-a80`) |
+| `--color-calendar-event-bg` | `#FFFFFF` (`--primitive-neutral-00`) | `rgba(33, 33, 33, 0.8)` (`--primitive-neutral-09-a80`) |
 | `--color-calendar-event-bg-hover` | `#F1F1F1` (`--primitive-neutral-01`) | `rgba(42, 42, 42, 0.8)` (`--primitive-neutral-08-a80`) |
 | `--color-calendar-event-border` | `#A2A2A2` (`--primitive-neutral-04`) | `#6D6D6D` (`--primitive-neutral-06`) |
-| `--color-chart-contribution-0` | `#F1F1F1` (`--primitive-neutral-01`) | `#2A2A2A` (`--primitive-neutral-08`) |
+| `--color-chart-contribution-0` | `#FFFFFF` (`--primitive-neutral-00`) | `#2A2A2A` (`--primitive-neutral-08`) |
 | `--color-chart-contribution-1` | `#CEF6E8` (`--primitive-green-02`) | `#024336` (`--primitive-green-10`) |
 | `--color-chart-contribution-2` | `#6DE0C0` (`--primitive-green-04`) | `#03765A` (`--primitive-green-09`) |
 | `--color-chart-contribution-3` | `#06D6A0` (`--primitive-green-07`) | `#05A67C` (`--primitive-green-08`) |
@@ -98,9 +98,9 @@ Prefix: `--color-*`.
 | `--color-chart-series-5` | `#9E47EF` (`--primitive-purple-07`) | `#9E47EF` (`--primitive-purple-07`) |
 | `--color-chart-series-6` | `#EF8247` (`--primitive-orange-07`) | `#EF8247` (`--primitive-orange-07`) |
 | `--color-chart-series-7` | `#1E47B0` (`--primitive-blue-07`) | `#1E47B0` (`--primitive-blue-07`) |
-| `--color-chat-bubble-received-bg` | `rgba(214, 214, 214, 0.5)` (`--primitive-neutral-02-a50`) | `#303030` (`--primitive-neutral-07`) |
+| `--color-chat-bubble-received-bg` | `#F1F1F1` (`--primitive-neutral-01`) | `#303030` (`--primitive-neutral-07`) |
 | `--color-chat-bubble-received-text` | `#1A1A1A` (`--primitive-neutral-10`) | `#F1F1F1` (`--primitive-neutral-01`) |
-| `--color-chat-bubble-sent-bg` | `rgba(214, 214, 214, 0.5)` (`--primitive-neutral-02-a50`) | `#303030` (`--primitive-neutral-07`) |
+| `--color-chat-bubble-sent-bg` | `#F1F1F1` (`--primitive-neutral-01`) | `#303030` (`--primitive-neutral-07`) |
 | `--color-chat-bubble-sent-text` | `#1A1A1A` (`--primitive-neutral-10`) | `#F1F1F1` (`--primitive-neutral-01`) |
 | `--color-chat-card-bg` | `#FFFFFF` (`--primitive-neutral-00`) | `#1A1A1A` (`--primitive-neutral-10`) |
 | `--color-chat-context-bg` | `#F1F1F1` (`--primitive-neutral-01`) | `#212121` (`--primitive-neutral-09`) |
@@ -125,8 +125,8 @@ Prefix: `--color-*`.
 | `--color-file-pdf` | `#FF2116` (`--primitive-file-pdf`) | `#FF2116` (`--primitive-file-pdf`) |
 | `--color-file-presentation` | `#FFBA00` (`--primitive-file-presentation`) | `#FFBA00` (`--primitive-file-presentation`) |
 | `--color-file-spreadsheet` | `#00AC47` (`--primitive-file-spreadsheet`) | `#00AC47` (`--primitive-file-spreadsheet`) |
-| `--color-icon-bg` | `rgba(214, 214, 214, 0.5)` (`--primitive-neutral-02-a50`) | `#2A2A2A` (`--primitive-neutral-08`) |
-| `--color-icon-primary` | `#6D6D6D` (`--primitive-neutral-06`) | `#D6D6D6` (`--primitive-neutral-02`) |
+| `--color-icon-bg` | `#F1F1F1` (`--primitive-neutral-01`) | `#2A2A2A` (`--primitive-neutral-08`) |
+| `--color-icon-primary` | `#303030` (`--primitive-neutral-07`) | `#D6D6D6` (`--primitive-neutral-02`) |
 | `--color-icon-secondary` | `#A2A2A2` (`--primitive-neutral-04`) | `#A2A2A2` (`--primitive-neutral-04`) |
 | `--color-input-bg-disabled` | `#D6D6D6` (`--primitive-neutral-02`) | `#212121` (`--primitive-neutral-09`) |
 | `--color-input-bg-primary` | `#FFFFFF` (`--primitive-neutral-00`) | `#1A1A1A` (`--primitive-neutral-10`) |
@@ -139,7 +139,7 @@ Prefix: `--color-*`.
 | `--color-input-text-inverse` | `#A2A2A2` (`--primitive-neutral-04`) | `#303030` (`--primitive-neutral-07`) |
 | `--color-input-text-placeholder` | `#6D6D6D` (`--primitive-neutral-06`) | `#A2A2A2` (`--primitive-neutral-04`) |
 | `--color-input-text-primary` | `#1A1A1A` (`--primitive-neutral-10`) | `#F1F1F1` (`--primitive-neutral-01`) |
-| `--color-label-bg` | `rgba(214, 214, 214, 0.5)` (`--primitive-neutral-02-a50`) | `#2A2A2A` (`--primitive-neutral-08`) |
+| `--color-label-bg` | `#F1F1F1` (`--primitive-neutral-01`) | `#2A2A2A` (`--primitive-neutral-08`) |
 | `--color-pixel-ink-1` | `#C93A5C` (`--primitive-red-08`) | `#F37F9B` (`--primitive-red-05`) |
 | `--color-pixel-ink-2` | `#C65E33` (`--primitive-orange-08`) | `#F09263` (`--primitive-orange-05`) |
 | `--color-pixel-ink-3` | `#8A6B2A` (`--primitive-yellow-09`) | `#FFD677` (`--primitive-yellow-05`) |
@@ -156,7 +156,7 @@ Prefix: `--color-*`.
 | `--color-status-info-border` | `#1E47B0` (`--primitive-blue-07`) | `#1E47B0` (`--primitive-blue-07`) |
 | `--color-status-info-icon` | `#345AC4` (`--primitive-blue-06`) | `#5475D4` (`--primitive-blue-05`) |
 | `--color-status-info-text` | `#163789` (`--primitive-blue-08`) | `#EEF3FD` (`--primitive-blue-01`) |
-| `--color-status-neutral-bg` | `rgba(214, 214, 214, 0.5)` (`--primitive-neutral-02-a50`) | `#2A2A2A` (`--primitive-neutral-08`) |
+| `--color-status-neutral-bg` | `#F1F1F1` (`--primitive-neutral-01`) | `#2A2A2A` (`--primitive-neutral-08`) |
 | `--color-status-neutral-border` | `#303030` (`--primitive-neutral-07`) | `#6D6D6D` (`--primitive-neutral-06`) |
 | `--color-status-neutral-icon` | `#6D6D6D` (`--primitive-neutral-06`) | `#A2A2A2` (`--primitive-neutral-04`) |
 | `--color-status-neutral-text` | `#303030` (`--primitive-neutral-07`) | `#F1F1F1` (`--primitive-neutral-01`) |

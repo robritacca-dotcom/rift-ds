@@ -307,10 +307,10 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     // globals.css that re-points these roles at the accents on their band
     // alone.
     ambient: ["#C9C9C9", "#ADADAD", "#8F8F8F", "#5C5C5C", "#707070", "#A7A7A7"],
-    // A white ground in light mode with off-white cards on it: surfaces
-    // part on fill, the hairlines stay quiet, and the app shell keeps its
-    // off-grey, so a rail still reads a step off the page. Dark mode runs
-    // on soft charcoals rather than black.
+    // A crisp white ground in light mode, cards white on it and parted by
+    // quiet hairlines; the app shell keeps its off-grey, so a rail still
+    // reads a step off the page. Dark mode runs on soft charcoals rather
+    // than black.
     //
     // Colour: the spectral ramps keep their bright 07 keys, but their deep
     // steps (08 to 11) are rebuilt at the key's own hue and saturation
@@ -319,12 +319,11 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     // as colour, not mud; 08 is the brightest step that holds AA on its
     // own 02 wash. The chart leads on the blue ramp rather than the black key.
     extraOverrides: {
-      // Soft surfaces: separation comes from fill, not lines. The light
-      // greys are re-keyed gentler (01 an off-white floor, 02 a quiet
-      // hairline, 03 the old 02, so a field keeps its edge), cards take
-      // the off-white fill on the white content plane, and every rule
-      // drops to the quiet hairline. Dark mode restores these three steps
-      // below, since its text reads them.
+      // Soft surfaces: the light greys are re-keyed gentler (01 an
+      // off-white floor, 02 a quiet hairline, 03 the old 02, so a field
+      // keeps its edge); cards stay crisp white on the white content plane
+      // and every rule drops to the quiet hairline. Dark mode restores
+      // these three steps below, since its text reads them.
       "--primitive-neutral-01": "#F5F5F5",
       "--primitive-neutral-01-a01": "rgba(245, 245, 245, 0.01)",
       "--primitive-neutral-01-a60": "rgba(245, 245, 245, 0.6)",
@@ -340,21 +339,10 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--primitive-neutral-08-a50": "rgba(35, 35, 35, 0.5)",
       "--primitive-neutral-08-a80": "rgba(35, 35, 35, 0.8)",
       "--color-bg-page-primary": "var(--primitive-neutral-00)",
-      "--color-bg-container-primary": "var(--primitive-neutral-01)",
-      "--color-bg-container-primary-transparent": "var(--primitive-neutral-01-a01)",
-      "--color-bg-container-primary-semi": "var(--primitive-neutral-01-a82)",
-      "--color-bg-container-secondary": "var(--primitive-neutral-02)",
       "--color-bg-container-tertiary": "var(--primitive-neutral-03)",
+      "--color-bg-container-border": "var(--primitive-neutral-02)",
       "--color-input-border-primary": "var(--primitive-neutral-03)",
-      // Small fills that sat on white (an icon tile, a legend label, a
-      // neutral badge) step to 02, so they still read on the card fill.
-      "--color-icon-bg": "var(--primitive-neutral-02)",
-      "--color-label-bg": "var(--primitive-neutral-02)",
-      "--color-status-neutral-bg": "var(--primitive-neutral-02)",
       "--color-divider": "var(--primitive-neutral-02)",
-      // A table keeps the white surface its rows are read on; only the
-      // cards around it take the fill.
-      "--color-table-body-bg": "var(--primitive-neutral-00)",
       "--color-table-header-bg": "var(--primitive-neutral-02-a50)",
       "--color-table-divider": "var(--primitive-neutral-02)",
       "--color-table-border": "var(--primitive-neutral-02)",
@@ -431,19 +419,12 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       // light mode's re-pointing above is undone here, and the rules
       // drop to the hairline.
       "--color-bg-page-primary": "var(--primitive-neutral-10)",
-      "--color-bg-container-primary": "var(--primitive-neutral-09-a80)",
-      "--color-bg-container-primary-transparent": "var(--primitive-neutral-09-a01)",
-      "--color-bg-container-primary-semi": "var(--primitive-neutral-09-a60)",
-      "--color-bg-container-secondary": "var(--primitive-neutral-07)",
       "--color-bg-container-tertiary": "var(--primitive-neutral-08)",
+      "--color-bg-container-border": "var(--primitive-neutral-08)",
       "--color-input-border-primary": "var(--primitive-neutral-08)",
-      "--color-icon-bg": "var(--primitive-neutral-08)",
-      "--color-label-bg": "var(--primitive-neutral-08)",
-      "--color-status-neutral-bg": "var(--primitive-neutral-08)",
       // The AI entry points sit on the inset charcoal, not true black.
       "--color-ai-button-bg": "var(--primitive-neutral-11)",
       "--color-divider": "var(--primitive-neutral-08)",
-      "--color-table-body-bg": "var(--color-bg-page-primary)",
       "--color-table-header-bg": "var(--primitive-neutral-08-a50)",
       "--color-table-divider": "var(--primitive-neutral-08)",
       "--color-table-border": "var(--primitive-neutral-08)",

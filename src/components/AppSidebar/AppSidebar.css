@@ -1923,19 +1923,20 @@
    otherwise override inheritance and detach the icon from the state
    colours this component sets on its parents.
 
-   The consumer slots (top, footer and the footer action) are carved
-   out, because inside them the rule
+   The consumer slots (top, footer and the footer action) and the tabs
+   strip are carved out, because inside them the rule
    does the very damage it exists to prevent: a component mounted in a
    slot sets its own icon colours through single-class selectors, and a
    two-class descendant rule outranks every one of them. A SegmentedControl
    in the footer slot lost its active segment's on-action colour that way
    and painted a black glyph on a near-black pill, and a primary Button
    as the footer action drew its arrow in the rail's text colour beside an
-   on-action label. :where() keeps the
+   on-action label; the tabs strip's selected icon went the same way once
+   the strip took the action pill. :where() keeps the
    selector at its original specificity, so nothing else in the cascade
    moves. */
 .ds-app-sidebar
-  .material-symbols-rounded:not(:where(.ds-app-sidebar__top-slot *, .ds-app-sidebar__footer-slot *, .ds-app-sidebar__footer-action *, .ds-app-sidebar__footer-button *)) {
+  .material-symbols-rounded:not(:where(.ds-app-sidebar__top-slot *, .ds-app-sidebar__footer-slot *, .ds-app-sidebar__footer-action *, .ds-app-sidebar__footer-button *, .ds-app-sidebar__tabs *)) {
   color: inherit;
 }
 

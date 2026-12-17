@@ -1230,7 +1230,7 @@ export function importedActionColours(opts: {
 export const NEUTRAL_ROLE_STEPS: ReadonlyArray<{ cssVar: string; step: string; darkStep: string }> = [
   { cssVar: "--color-bg-page-primary", step: "00", darkStep: "10" },
   { cssVar: "--color-text-primary", step: "10", darkStep: "01" },
-  { cssVar: "--color-bg-container-primary", step: "01", darkStep: "09" },
+  { cssVar: "--color-bg-container-primary", step: "00", darkStep: "09" },
   { cssVar: "--color-bg-container-border", step: "02", darkStep: "08" },
   { cssVar: "--color-text-secondary", step: "07", darkStep: "03" },
   { cssVar: "--color-text-tertiary", step: "06", darkStep: "04" },

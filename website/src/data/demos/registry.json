@@ -583,6 +583,12 @@
       ],
       "controls": [
         {
+          "id": "reset",
+          "label": "Reset demo",
+          "where": "the top bar, beside MCP, on every page",
+          "does": "Asks to confirm first. Undoes every change to the invoices and estimates, an agent's included, and starts Rift AI over. A connected agent stays connected."
+        },
+        {
           "id": "connect",
           "label": "MCP",
           "where": "the top bar, just before Agent, on every page",
@@ -610,22 +616,36 @@
           "id": "invoice-actions",
           "label": "An invoice's actions",
           "where": "the head of an invoice's page",
-          "does": "Offers what the invoice can take as it stands: Send invoice for a draft, then Send reminder and Record payment while it is open. Each opens a form of what it takes (a note or a tone, a date, an amount and a method) with what it will change, and lands with a notice: Show, then Undo. Nothing leaves the demo: no email is sent.",
+          "does": "Offers what the invoice can take as it stands: Send invoice for a draft, Send reminder and Record payment while it is open, and Void invoice while nothing is paid on it. Each opens a form of what it takes (a note or a tone, a date, an amount and a method, a reason) with what it will change, and lands with a notice: Show, then Undo. Nothing leaves the demo: no email is sent.",
           "actions": [
             "send",
             "remind",
-            "record-payment"
+            "record-payment",
+            "void"
+          ]
+        },
+        {
+          "id": "estimate-actions",
+          "label": "An estimate's actions",
+          "where": "the head of an estimate's page",
+          "does": "Offers what a sent estimate can take: Accept estimate, which marks it accepted and drafts an invoice from its lines ready to send, and Decline estimate. Each lands with a notice: Show, then Undo, which takes back the drafted invoice too.",
+          "actions": [
+            "accept-estimate",
+            "decline-estimate"
           ]
         },
         {
           "id": "rift-ai-card",
           "label": "Rift AI's proposal card",
           "where": "in Rift AI's replies",
-          "does": "Shows what a change to invoices would do and what it leaves alone. Nothing changes until you press Confirm; Dismiss puts it away, and after Confirm the card offers Undo.",
+          "does": "Shows what a change to invoices or estimates would do and what it leaves alone. Nothing changes until you press Confirm; Dismiss puts it away, and after Confirm the card offers Undo.",
           "actions": [
             "send",
             "remind",
-            "record-payment"
+            "record-payment",
+            "void",
+            "accept-estimate",
+            "decline-estimate"
           ]
         },
         {

@@ -695,6 +695,9 @@ export const pageScreens: Record<string, PageScreen> = {
   "/demo/studio/estimates": {
     "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
+  "/demo/studio/estimates/[id]": {
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
   "/demo/studio/expenses": {
     "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },

@@ -19,6 +19,7 @@ import React from "react";
 import { useChatWidget, useTurnAwaiting } from "rift-ds/chat";
 import { ActionCard } from "rift-ds/components/ActionCard/ActionCard";
 import { ActionReadout } from "rift-ds/components/ActionReadout/ActionReadout";
+import { Banner } from "rift-ds/components/Banner/Banner";
 import { Button } from "rift-ds/components/Button/Button";
 import { Dialog } from "rift-ds/components/Dialog/Dialog";
 import { Stack } from "rift-ds/components/Stack/Stack";
@@ -34,21 +35,24 @@ import { ParamForm } from "../ParamForm";
 import { useStudioRecords, type StudioCardState } from "./records";
 
 export const STUDIO_PATH = "/demo/studio";
-const invoicePath = (id: string) => `${STUDIO_PATH}/invoices/${id}`;
 
-/** "this invoice" or "these 3 invoices", for the reader's confirmation. */
-export const theseInvoices = (count: number) => (count === 1 ? "this invoice" : `these ${count} invoices`);
-const named = (ids: string[]) => (ids.length === 1 ? ids[0] : `${ids.length} invoices`);
+/* Invoices and estimates, by their ids' prefix: the page, the table and the word for each. */
+const kindOf = (id: string) => (id.startsWith("EST-") ? { page: "estimates", column: "estimate", noun: "estimate" } : { page: "invoices", column: "invoice", noun: "invoice" });
+
+/** "this invoice" or "these 3 estimates", for the reader's confirmation. */
+export const theseRecords = (ids: string[]) => (ids.length === 1 ? `this ${kindOf(ids[0]).noun}` : `these ${ids.length} ${kindOf(ids[0] ?? "").noun}s`);
+const named = (ids: string[]) => (ids.length === 1 ? ids[0] : `${ids.length} ${kindOf(ids[0] ?? "").noun}s`);
 const factsOf = (readout: StudioReadout) => readout.facts.map(([label, value]) => ({ label, value }));
 
-/* The invoices a change touched: one opens its own page; several, the Invoices table filtered to them. */
-function showInvoices(openPage: OpenPage | null | undefined, ids: string[]) {
+/* The records a change touched: one opens its own page; several, their table filtered to them. */
+function showRecords(openPage: OpenPage | null | undefined, ids: string[]) {
   if (!openPage || !ids.length) return;
-  if (ids.length === 1) return openPage(invoicePath(ids[0]));
+  const { page, column } = kindOf(ids[0]);
+  if (ids.length === 1) return openPage(`${STUDIO_PATH}/${page}/${ids[0]}`);
   openPage(
-    `${STUDIO_PATH}/invoices`,
-    (table) => table.applyView(nextView(table.view, { search: "", filters: [{ column: "invoice", operator: "isAnyOf", value: ids }], sorts: null, visibleColumns: null, pinnedColumns: null, grouping: [], density: null })),
-    "invoices",
+    `${STUDIO_PATH}/${page}`,
+    (table) => table.applyView(nextView(table.view, { search: "", filters: [{ column, operator: "isAnyOf", value: ids }], sorts: null, visibleColumns: null, pinnedColumns: null, grouping: [], density: null })),
+    page,
   );
 }
 
@@ -59,11 +63,13 @@ function showInvoices(openPage: OpenPage | null | undefined, ids: string[]) {
 export function useStudioChangeToast(openPage?: OpenPage | null) {
   const { show, withdraw } = useOrderChangeToast();
   const notify = React.useCallback(
-    ({ key, description, ids, onUndo, holdWhileAway }: { key?: string; description: string; ids: string[]; onUndo?: () => void; holdWhileAway?: boolean }) =>
-      show({ key, description, holdWhileAway, onShow: openPage ? () => showInvoices(openPage, ids) : undefined, onUndo }),
+    ({ key, description, ids, onUndo, holdWhileAway, variant }: { key?: string; description: string; ids: string[]; onUndo?: () => void; holdWhileAway?: boolean; variant?: "positive" | "info" }) =>
+      show({ key, description, holdWhileAway, variant, onShow: openPage && ids.length ? () => showRecords(openPage, ids) : undefined, onUndo }),
     [show, openPage],
   );
-  return { show: notify, withdraw };
+  /* An undo refused (a payment stands on an invoice the change drafted) says why, and offers no second way back. */
+  const refused = React.useCallback((problem: string) => show({ description: problem, variant: "info" }), [show]);
+  return { show: notify, withdraw, refused };
 }
 
 /* ------------------------------------------------------------ the page */
@@ -76,18 +82,28 @@ export function useStudioChangeToast(openPage?: OpenPage | null) {
 export function StudioActionDialog({ action, ids, open, onOpenChange, openPage, size = "default" }: { action: StudioActionId; ids: string[]; open: boolean; onOpenChange: (open: boolean) => void; openPage?: OpenPage | null; size?: "default" | "compact" }) {
   const { today, ledger, propose, run } = useStudioRecords();
   const row = STUDIO_ACTIONS[action];
-  const first = ledger.invoices.find((invoice) => invoice.id === ids[0]);
+  const first = ledger.invoices.find((invoice) => invoice.id === ids[0]) ?? ledger.estimates.find((estimate) => estimate.id === ids[0]);
   const [values, setValues] = React.useState<ParamValues>(() => (first ? row.defaults(actionValues(first, today), today) : {}));
   const toast = useStudioChangeToast(openPage);
   const proposal = propose(action, ids, values);
   const problems = proposal.ok ? [] : proposal.problems;
   const ready = proposal.ok && proposal.ids.length > 0;
+  const fieldLabels = Object.values(row.params ?? {}).map((kind) => `${kind.label} `);
+  const loose = problems.filter((problem) => !fieldLabels.some((label) => problem.startsWith(label)));
 
   const confirm = () => {
     const made = run(action, ids, values, "bar");
     if ("problems" in made) return;
     onOpenChange(false);
-    toast.show({ key: made.change, description: `${made.readout.title}.`, ids: made.ids, onUndo: () => made.undo("bar") });
+    toast.show({
+      key: made.change,
+      description: `${made.readout.title}.`,
+      ids: made.ids,
+      onUndo: () => {
+        const undone = made.undo("bar");
+        if (!undone.ok) toast.refused(undone.problem);
+      },
+    });
   };
 
   return (
@@ -107,6 +123,8 @@ export function StudioActionDialog({ action, ids, open, onOpenChange, openPage, 
         {row.params ? <ParamForm spec={row.params} values={values} onValuesChange={setValues} problems={problems} currency={STUDIO_CURRENCY} locale={STUDIO_LOCALE} size={size} /> : null}
         {proposal.ok && proposal.ids.length ? <ActionReadout title={proposal.readout.title} facts={factsOf(proposal.readout)} /> : null}
         {proposal.ok && !proposal.ids.length ? <Text tier="paragraph-sm" tone="neutral">Nothing here can be changed this way now.</Text> : null}
+        {/* A refusal no field owns (too many records for an action that takes one) is said here, not lost. */}
+        {loose.length ? <Banner variant="error" title={loose.join(" ")} /> : null}
       </Stack>
     </Dialog>
   );
@@ -153,17 +171,19 @@ export function StudioActionCard({ id, action, ids, params, record = false, open
   const stale = proposal && (!proposal.ok ? proposal.problems.join(" ") : !proposal.ids.length ? "These invoices have changed since, so nothing here would change now." : null);
 
   const undo = (made: { change: string }, ways: { withdrawToast: boolean }) => {
-    const readout = records.undoChange(made.change, "chat");
+    const undone = records.undoChange(made.change, "chat");
+    /* Refused, nothing went back: the card stays confirmed and says nothing it cannot keep. */
+    if (!undone.ok) return toast.refused(undone.problem);
     setCard(id, { status: "undone" });
     if (ways.withdrawToast) toast.withdraw(id);
-    if (readout) chat?.stageCard({ kind: "studio-readout", data: readout });
+    chat?.stageCard({ kind: "studio-readout", data: undone.readout });
     markUndo({ action, count: ids.length });
     say("Undo that change");
   };
 
   const goTo =
     open && confirmed && !record && chat?.openPage ? (
-      <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" label={`Go to ${open.title}`} onClick={() => showInvoices(chat.openPage, ids)} />
+      <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" label={`Go to ${open.title}`} onClick={() => showRecords(chat.openPage, ids)} />
     ) : undefined;
 
   return (
@@ -186,14 +206,14 @@ export function StudioActionCard({ id, action, ids, params, record = false, open
               /* The confirmation is the reader's own message: the reply opens with the record, and the request says it came from the card. */
               chat?.stageCard({ kind: "studio-record", data: { id, action, ids: made.ids, params } satisfies StudioCardData });
               markConfirmation({ action, count: made.ids.length, ids: made.ids });
-              say(row.confirm(theseInvoices(made.ids.length)));
+              say(row.confirm(theseRecords(made.ids)));
               toast.show({ key: id, description: `${made.readout.title}.`, ids: made.ids, onUndo: () => undo(made, { withdrawToast: false }) });
             }
       }
       onDismiss={() => {
         setCard(id, { status: "cancelled" });
         markUndo({ action, count: ids.length, dismissed: true });
-        say(`No, leave ${theseInvoices(ids.length)} as ${ids.length === 1 ? "it is" : "they are"}`);
+        say(`No, leave ${theseRecords(ids)} as ${ids.length === 1 ? "it is" : "they are"}`);
       }}
       onUndo={record && confirmed && !streaming ? () => undo(confirmed, { withdrawToast: true }) : undefined}
     />

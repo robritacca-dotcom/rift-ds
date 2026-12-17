@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.55.0. The same dat
 - Import: `import { DataTable } from 'rift-ds';`
 - Deep import: `import { DataTable } from 'rift-ds/components/DataTable/DataTable';`
 - Rendering: client component (declares 'use client')
-- Size: 77.3 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 78.0 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/data-table
 - Schema: https://rift-ds.com/schema/components/data-table.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -91,7 +91,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.55.0. The same dat
 | reorderableColumns | `boolean` | no | `false` | Lets every column be moved by dragging its header, from its menu, or Ctrl+Shift+Left and Ctrl+Shift+Right on a focused header. A column's own `reorderable` wins. |
 | columnMenu | `boolean` | no | `false` | Adds a menu to every header: sort, pin, move, hide, fit and reset, as each column allows. Opened from the header's options button, Alt+Down, Shift+F10 or a right-click. |
 | reorderableRows | `boolean` | no | `false` | Adds a grip at each row's start to drag it up or down, or move it with Alt+Up and Alt+Down. Off while a sort is active, since the sort owns the order. |
-| stickyHeader | `boolean` | no | `false` | Keeps the header in view while the body scrolls. Takes effect with `maxHeight`, inside the table's own scroll frame. |
+| stickyHeader | `boolean` | no | `true` | Keeps the header in view while the rows scroll past it. In a table with a frame of its own (`maxHeight`, or a virtualised table) it holds at the frame's top; otherwise it holds against the page's scroll, under whatever the host pins over the page (AppLayout's app bar, through `--ds-sticky-top`), and never further than the table's last row. On by default; stacked phone cards have no header to hold. |
+| stickyFooter | `boolean` | no | `false` | Keeps the table's foot (the totals row) in view at the bottom of the screen while the table runs past it, against the page's scroll, and never above the table's first row. A table with a frame of its own already holds its totals at the frame's foot. |
 | maxHeight | `string \| number` | no |  | The table's tallest height before its body scrolls inside its frame (any CSS length, or pixels). |
 | navigation | `"table" \| "grid"` | no |  | How the keyboard moves through the table. `table` keeps every control in the Tab order, as a reading table does; `grid` makes the table one Tab stop with arrow-key focus across its cells. Defaults to `grid` when any column or row control is on, else `table`. |
 | columnWidths | `Record<string, number>` | no |  | Column widths in pixels, by key, for controlled use. Fires `onColumnWidthsChange` once per resize, on release. |
@@ -450,6 +451,8 @@ interface DataTableColumnLabels {
   totalsValue: (header: string, calculation: string, value: string) => string;
   /** Each calculation's name, as the footer's menu and its caption read it. */
   totals: Record<DataTableTotal, string>;
+  /** The word that leads a totals row whose cells all use one calculation, at the row's start: "Total" for a sum, else the calculation's name. */
+  totalsLead: (calculation: DataTableTotal, name: string) => string;
   /** Accessible name of a row's Edit button, with `editMode="row"`, given the row's name. */
   editRow: (rowName: string) => string;
   /** Accessible name of a row's Save button while it edits, given the row's name. */

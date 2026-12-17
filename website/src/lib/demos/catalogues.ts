@@ -66,7 +66,13 @@ const STUDIO_CATALOGUE: DemoCatalogue = {
       return { id, label, description, destructive, entity, undo, ...(params ? { params: paramsSchema(params) } : {}) };
     }),
   action: (id) => (isStudioAction(id) ? STUDIO_ACTIONS[id] : undefined),
-  entities: () => [{ name: "invoices", count: studioLedger(utcToday()).invoices.length, columns: modelTable("invoices").tools.columnsForAgents() }],
+  entities: () => {
+    const ledger = studioLedger(utcToday());
+    return [
+      { name: "invoices", count: ledger.invoices.length, columns: modelTable("invoices").tools.columnsForAgents() },
+      { name: "estimates", count: ledger.estimates.length, columns: modelTable("estimates").tools.columnsForAgents() },
+    ];
+  },
   recordWord: (count) => (count === 1 ? "invoice" : "invoices"),
   noun: (count) => `${count.toLocaleString("en-US")} ${count === 1 ? "invoice" : "invoices"}`,
 };

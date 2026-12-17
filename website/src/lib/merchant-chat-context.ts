@@ -156,7 +156,7 @@ const MAX_STUDIO_COUNT = 1_000;
 /* Each demo's actions and record ids, for the marks a card's Confirm, Undo or Dismiss sets: the orders' everywhere but the studio. */
 const marksOf = (demo: string | undefined) =>
   demo === "studio"
-    ? { actions: STUDIO_ACTION_IDS as readonly string[], isId: isInvoiceId, maxCount: MAX_STUDIO_COUNT }
+    ? { actions: STUDIO_ACTION_IDS as readonly string[], isId: (value: unknown): value is string => isInvoiceId(value) || (typeof value === "string" && /^EST-\d{4}$/.test(value)), maxCount: MAX_STUDIO_COUNT }
     : { actions: ORDER_ACTION_IDS as readonly string[], isId: isOrderId, maxCount: ROW_COUNT };
 
 const sanitiseConfirmation = (value: unknown, demo?: string) => {
@@ -173,10 +173,20 @@ function sanitiseUndo(value: unknown, demo?: string) {
 }
 
 /* The record whose own page the reader is on, for a demo with record pages: its kind from a closed list and an id of that kind's shape. */
+/* The rows the reader ticked on a studio table: the table from the studio's own, the ids of the records it holds. */
+function sanitiseTicked(value: unknown, demo: string | undefined) {
+  if (demo !== "studio") return null;
+  const { table, ids } = (value ?? {}) as Record<string, unknown>;
+  if (typeof table !== "string" || !(STUDIO_TABLE_IDS as readonly string[]).includes(table) || !Array.isArray(ids)) return null;
+  const clean = [...new Set(ids.filter((id): id is string => typeof id === "string" && /^[A-Z]{2,4}-\d{2,5}$/.test(id)))].slice(0, MAX_FOCUS_IDS);
+  return clean.length ? { table, ids: clean } : null;
+}
+
 function sanitiseRecord(value: unknown, demo: string | undefined) {
   const { kind, id } = (value ?? {}) as Record<string, unknown>;
   if (demo !== "studio") return null;
   if (kind === "invoice" && isInvoiceId(id)) return { kind, id };
+  if (kind === "estimate" && typeof id === "string" && /^EST-\d{4}$/.test(id)) return { kind, id };
   if (kind === "client" && typeof id === "string" && /^CL-\d{2}$/.test(id)) return { kind, id };
   if (kind === "project" && typeof id === "string" && /^PR-\d{2}$/.test(id)) return { kind, id };
   if (kind === "expense" && typeof id === "string" && /^EXP-\d{4}$/.test(id)) return { kind, id };
@@ -303,6 +313,8 @@ export function sanitiseTableContext(value: unknown): string | null {
     undo: sanitiseUndo(view.undo, demo?.id),
     /* The record whose own page the reader is on (an invoice, a client), so "this invoice" has a referent; null elsewhere. */
     record: sanitiseRecord(view.record, demo?.id),
+    /* The rows the reader ticked on a studio table, so "these" has a referent; null elsewhere. */
+    ticked: sanitiseTicked(view.ticked, demo?.id),
     /* Every control on the reader's screen and its value now, as its registration reports it (lib/demos/controls.ts); null from a page without them (the template). */
     controls: sanitiseControls(view.controls),
     /* The controls Rift AI set in this conversation, oldest first, each by its label and its from-to. */

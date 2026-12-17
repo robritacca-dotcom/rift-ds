@@ -464,6 +464,7 @@
     --ds-table-edge: transparent;
     --ds-table-line-size: 100%;
     --ds-table-line-at: bottom;
+    --ds-table-line-weight: var(--border-025);
     --ds-table-side: 0 0 transparent;
 
     border: 0;
@@ -476,7 +477,7 @@
       linear-gradient(var(--ds-table-line), var(--ds-table-line)),
       linear-gradient(var(--ds-table-fill), var(--ds-table-fill));
     background-size:
-      var(--ds-table-line-size) var(--border-025),
+      var(--ds-table-line-size) var(--ds-table-line-weight),
       100% 100%;
     background-position:
       var(--ds-table-line-at),
@@ -528,10 +529,30 @@
     --ds-table-line: transparent;
   }
 
-  /* A total row keeps its heavier rule, and the line above it gives way so
-     the two never stack. */
+  /* A total row keeps its heavier rule, painted like every other row's line
+     rather than as a border: at its top, heavier, and cut at the content at
+     its ends. A border would follow the end cells' rounding (the hover
+     tile's) into a curve and run into the bleed. The line above it gives way
+     so the two never stack. */
   .ds-table.ds-table--frameless .ds-table__body .ds-table__row--total > .ds-table__cell {
-    border-top: var(--border-050) solid var(--color-table-divider);
+    --ds-table-line-weight: var(--border-050);
+    --ds-table-line-at: top;
+  }
+
+  .ds-table.ds-table--frameless .ds-table__body .ds-table__row--total > .ds-table__cell:first-child {
+    --ds-table-line-at: top right; /* ds-allow(physical): the rule is cut at the start side; flipped for rtl below */
+  }
+
+  .ds-table.ds-table--frameless .ds-table__body .ds-table__row--total > .ds-table__cell:last-child {
+    --ds-table-line-at: top left; /* ds-allow(physical): the rule is cut at the end side; flipped for rtl below */
+  }
+
+  .ds-table.ds-table--frameless:dir(rtl) .ds-table__body .ds-table__row--total > .ds-table__cell:first-child {
+    --ds-table-line-at: top left; /* ds-allow(physical): the start side in rtl */
+  }
+
+  .ds-table.ds-table--frameless:dir(rtl) .ds-table__body .ds-table__row--total > .ds-table__cell:last-child {
+    --ds-table-line-at: top right; /* ds-allow(physical): the end side in rtl */
   }
 
   .ds-table.ds-table--frameless .ds-table__body .ds-table__row:has(+ .ds-table__row--total) > .ds-table__cell {

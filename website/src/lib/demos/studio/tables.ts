@@ -28,6 +28,46 @@ export interface StudioTable {
 
 const money = { currency: STUDIO_CURRENCY, locale: STUDIO_LOCALE };
 
+/**
+ * Column widths by what a column holds, so a two-digit count is not given a
+ * name's room and a name never wraps: every column is sized to its content.
+ */
+const WIDTH = {
+  /** A table's main name, pinned at its start: a client's or a project's, the longest words in a row. */
+  lead: "14.5rem",
+  /** A record's id: INV-0140. */
+  id: "6.5rem",
+  /** A person's or a company's name beside the table's main one. */
+  name: "10rem",
+  /** A short place or category word. */
+  word: "7.5rem",
+  /** A status badge. */
+  status: "7rem",
+  /** A date written short: Nov 29, 2026. */
+  date: "7rem",
+  /** Money up to tens of thousands: $10,124.80. */
+  money: "7.5rem",
+  /** A count or a few digits. */
+  count: "5rem",
+  /** Hours with a decimal, under a longer header. */
+  hours: "8rem",
+} as const;
+
+/*
+ * A column's width and floor: what its content needs, or what its header
+ * needs (its label beside its sort glyph and menu button, about 90px of
+ * controls and padding), whichever is wider. The floor is set too, since by
+ * default it is the header's controls with two letters of label, which would
+ * hold every small column at one width.
+ */
+const REM = 16;
+const HEADER_CONTROLS = 94;
+const LABEL_CHAR = 8.6;
+const sized = (role: keyof typeof WIDTH, header: string) => {
+  const px = Math.max(Math.round(parseFloat(WIDTH[role]) * REM), Math.ceil(header.length * LABEL_CHAR) + HEADER_CONTROLS);
+  return { width: `${px}px`, minWidth: px };
+};
+
 /** An invoice's status as a Badge reads it, in the order its lifecycle runs. */
 export const INVOICE_STATUS_OPTIONS = [
   { value: "draft", label: "Draft", status: "neutral" },
@@ -40,15 +80,15 @@ export const INVOICE_STATUS_OPTIONS = [
 ] as const;
 
 export const INVOICE_COLUMNS: DataTableColumn[] = [
-  { key: "invoice", header: "Invoice", rowHeader: true, sortable: true, width: "120px", pin: "start" },
-  { key: "client", header: "Client", type: "text", sortable: true, groupable: true },
-  { key: "project", header: "Project", type: "text", sortable: true, groupable: true, defaultHidden: true },
-  { key: "status", header: "Status", type: "status", sortable: true, groupable: true, options: [...INVOICE_STATUS_OPTIONS] },
-  { key: "issued", header: "Issued", type: "date", sortable: true, format: { locale: STUDIO_LOCALE } },
-  { key: "due", header: "Due", type: "date", sortable: true, format: { locale: STUDIO_LOCALE } },
-  { key: "daysOverdue", header: "Days overdue", type: "number", sortable: true },
-  { key: "total", header: "Total", type: "currency", sortable: true, format: money, aggregate: "sum" },
-  { key: "balance", header: "Balance", type: "currency", sortable: true, format: money, aggregate: "sum" },
+  { key: "invoice", header: "Invoice", rowHeader: true, sortable: true, pin: "start", ...sized("id", "Invoice") },
+  { key: "client", header: "Client", type: "text", sortable: true, groupable: true, ...sized("lead", "Client") },
+  { key: "project", header: "Project", type: "text", sortable: true, groupable: true, defaultHidden: true, ...sized("name", "Project") },
+  { key: "status", header: "Status", type: "status", sortable: true, groupable: true, options: [...INVOICE_STATUS_OPTIONS], ...sized("status", "Status") },
+  { key: "issued", header: "Issued", type: "date", sortable: true, format: { locale: STUDIO_LOCALE }, defaultHidden: true, ...sized("date", "Issued") },
+  { key: "due", header: "Due", type: "date", sortable: true, format: { locale: STUDIO_LOCALE }, ...sized("date", "Due") },
+  { key: "daysOverdue", header: "Days late", type: "number", sortable: true, ...sized("count", "Days late") },
+  { key: "total", header: "Total", type: "currency", sortable: true, format: money, aggregate: "sum", ...sized("money", "Total") },
+  { key: "balance", header: "Balance", type: "currency", sortable: true, format: money, aggregate: "sum", ...sized("money", "Balance"), pin: "end" },
 ];
 
 /** Every invoice as a row: its client and project by name, its status as the reader sees it (overdue worked out from today). */
@@ -83,15 +123,15 @@ const names = (ledger: StudioLedger) => {
 const open = (state: string) => state === "sent" || state === "viewed" || state === "partly paid";
 
 export const CLIENT_COLUMNS: DataTableColumn[] = [
-  { key: "client", header: "Client", rowHeader: true, sortable: true, pin: "start" },
-  { key: "contact", header: "Contact", type: "text", sortable: true },
-  { key: "city", header: "City", type: "text", sortable: true, groupable: true },
-  { key: "terms", header: "Terms (days)", type: "number", sortable: true, groupable: true },
-  { key: "projects", header: "Projects", type: "number", sortable: true },
-  { key: "invoices", header: "Invoices", type: "number", sortable: true },
-  { key: "billed", header: "Billed", type: "currency", sortable: true, format: money, aggregate: "sum" },
-  { key: "outstanding", header: "Outstanding", type: "currency", sortable: true, format: money, aggregate: "sum" },
-  { key: "overdue", header: "Overdue", type: "currency", sortable: true, format: money, aggregate: "sum" },
+  { key: "client", header: "Client", rowHeader: true, sortable: true, pin: "start", ...sized("lead", "Client") },
+  { key: "contact", header: "Contact", type: "text", sortable: true, ...sized("name", "Contact") },
+  { key: "city", header: "City", type: "text", sortable: true, groupable: true, ...sized("word", "City"), defaultHidden: true },
+  { key: "terms", header: "Terms, days", type: "number", sortable: true, groupable: true, ...sized("count", "Terms, days") },
+  { key: "projects", header: "Projects", type: "number", sortable: true, ...sized("count", "Projects"), defaultHidden: true },
+  { key: "invoices", header: "Invoices", type: "number", sortable: true, ...sized("count", "Invoices") },
+  { key: "billed", header: "Billed", type: "currency", sortable: true, format: money, aggregate: "sum", ...sized("money", "Billed") },
+  { key: "outstanding", header: "Outstanding", type: "currency", sortable: true, format: money, aggregate: "sum", ...sized("money", "Outstanding"), pin: "end" },
+  { key: "overdue", header: "Overdue", type: "currency", sortable: true, format: money, aggregate: "sum", ...sized("money", "Overdue") },
 ];
 
 /** Every client with what it has been billed, what it owes and what of that is overdue, from its invoices. */
@@ -118,13 +158,13 @@ export function clientRows(ledger: StudioLedger): DataTableRow[] {
 }
 
 export const PROJECT_COLUMNS: DataTableColumn[] = [
-  { key: "project", header: "Project", rowHeader: true, sortable: true, pin: "start" },
-  { key: "client", header: "Client", type: "text", sortable: true, groupable: true },
-  { key: "status", header: "Status", type: "status", sortable: true, groupable: true, options: [{ value: "active", label: "Active", status: "info" }, { value: "complete", label: "Complete", status: "positive" }] },
-  { key: "hours", header: "Hours, last 12 weeks", type: "number", sortable: true, format: { fractionDigits: 1 }, aggregate: "sum" },
-  { key: "unbilled", header: "Unbilled hours", type: "number", sortable: true, format: { fractionDigits: 1 }, aggregate: "sum" },
-  { key: "billed", header: "Billed", type: "currency", sortable: true, format: money, aggregate: "sum" },
-  { key: "outstanding", header: "Outstanding", type: "currency", sortable: true, format: money, aggregate: "sum" },
+  { key: "project", header: "Project", rowHeader: true, sortable: true, pin: "start", ...sized("lead", "Project") },
+  { key: "client", header: "Client", type: "text", sortable: true, groupable: true, ...sized("lead", "Client") },
+  { key: "status", header: "Status", type: "status", sortable: true, groupable: true, options: [{ value: "active", label: "Active", status: "info" }, { value: "complete", label: "Complete", status: "positive" }], ...sized("status", "Status") },
+  { key: "hours", header: "Hours logged", type: "number", sortable: true, format: { fractionDigits: 1 }, aggregate: "sum", ...sized("hours", "Hours logged") },
+  { key: "unbilled", header: "Unbilled hours", type: "number", sortable: true, format: { fractionDigits: 1 }, aggregate: "sum", ...sized("hours", "Unbilled hours") },
+  { key: "billed", header: "Billed", type: "currency", sortable: true, format: money, aggregate: "sum", ...sized("money", "Billed") },
+  { key: "outstanding", header: "Outstanding", type: "currency", sortable: true, format: money, aggregate: "sum", ...sized("money", "Outstanding"), pin: "end" },
 ];
 
 /** Every project with its time and its money. */
@@ -158,13 +198,13 @@ export const ESTIMATE_STATUS_OPTIONS = [
 ] as const;
 
 export const ESTIMATE_COLUMNS: DataTableColumn[] = [
-  { key: "estimate", header: "Estimate", rowHeader: true, sortable: true, width: "120px", pin: "start" },
-  { key: "client", header: "Client", type: "text", sortable: true, groupable: true },
-  { key: "project", header: "Project", type: "text", sortable: true, groupable: true },
-  { key: "status", header: "Status", type: "status", sortable: true, groupable: true, options: [...ESTIMATE_STATUS_OPTIONS] },
-  { key: "issued", header: "Issued", type: "date", sortable: true, format: { locale: STUDIO_LOCALE } },
-  { key: "validUntil", header: "Valid until", type: "date", sortable: true, format: { locale: STUDIO_LOCALE } },
-  { key: "total", header: "Total", type: "currency", sortable: true, format: money, aggregate: "sum" },
+  { key: "estimate", header: "Estimate", rowHeader: true, sortable: true, pin: "start", ...sized("id", "Estimate") },
+  { key: "client", header: "Client", type: "text", sortable: true, groupable: true, ...sized("lead", "Client") },
+  { key: "project", header: "Project", type: "text", sortable: true, groupable: true, ...sized("name", "Project") },
+  { key: "status", header: "Status", type: "status", sortable: true, groupable: true, options: [...ESTIMATE_STATUS_OPTIONS], ...sized("status", "Status") },
+  { key: "issued", header: "Issued", type: "date", sortable: true, format: { locale: STUDIO_LOCALE }, defaultHidden: true, ...sized("date", "Issued") },
+  { key: "validUntil", header: "Valid until", type: "date", sortable: true, format: { locale: STUDIO_LOCALE }, defaultHidden: true, ...sized("date", "Valid until") },
+  { key: "total", header: "Total", type: "currency", sortable: true, format: money, aggregate: "sum", ...sized("money", "Total"), pin: "end" },
 ];
 
 export function estimateRows(ledger: StudioLedger): DataTableRow[] {
@@ -187,12 +227,12 @@ export function estimateRows(ledger: StudioLedger): DataTableRow[] {
 export const PAYMENT_METHOD_LABELS = { transfer: "Bank transfer", card: "Card", cheque: "Cheque" } as const;
 
 export const PAYMENT_COLUMNS: DataTableColumn[] = [
-  { key: "payment", header: "Payment", rowHeader: true, sortable: true, width: "120px", pin: "start" },
-  { key: "paidOn", header: "Paid on", type: "date", sortable: true, format: { locale: STUDIO_LOCALE } },
-  { key: "client", header: "Client", type: "text", sortable: true, groupable: true },
-  { key: "invoice", header: "Invoice", type: "text", sortable: true },
-  { key: "method", header: "Method", type: "status", sortable: true, groupable: true, options: Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) => ({ value, label, status: "neutral" as const })) },
-  { key: "amount", header: "Amount", type: "currency", sortable: true, format: money, aggregate: "sum" },
+  { key: "payment", header: "Payment", rowHeader: true, sortable: true, pin: "start", ...sized("id", "Payment") },
+  { key: "paidOn", header: "Paid on", type: "date", sortable: true, format: { locale: STUDIO_LOCALE }, ...sized("date", "Paid on") },
+  { key: "client", header: "Client", type: "text", sortable: true, groupable: true, ...sized("lead", "Client") },
+  { key: "invoice", header: "Invoice", type: "text", sortable: true, ...sized("id", "Invoice") },
+  { key: "method", header: "Method", type: "status", sortable: true, groupable: true, options: Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) => ({ value, label, status: "neutral" as const })), ...sized("word", "Method") },
+  { key: "amount", header: "Amount", type: "currency", sortable: true, format: money, aggregate: "sum", ...sized("money", "Amount"), pin: "end" },
 ];
 
 export function paymentRows(ledger: StudioLedger): DataTableRow[] {
@@ -204,13 +244,13 @@ export function paymentRows(ledger: StudioLedger): DataTableRow[] {
 }
 
 export const EXPENSE_COLUMNS: DataTableColumn[] = [
-  { key: "expense", header: "Expense", rowHeader: true, sortable: true, width: "120px", pin: "start" },
-  { key: "date", header: "Date", type: "date", sortable: true, format: { locale: STUDIO_LOCALE } },
-  { key: "vendor", header: "What", type: "text", sortable: true },
-  { key: "category", header: "Category", type: "status", sortable: true, groupable: true, options: EXPENSE_CATEGORIES.map((category) => ({ value: category, label: category, status: "neutral" as const })) },
-  { key: "project", header: "Project", type: "text", sortable: true, groupable: true },
-  { key: "receipt", header: "Receipt", type: "checkbox", sortable: true },
-  { key: "amount", header: "Amount", type: "currency", sortable: true, format: money, aggregate: "sum" },
+  { key: "expense", header: "Expense", rowHeader: true, sortable: true, pin: "start", ...sized("id", "Expense") },
+  { key: "date", header: "Date", type: "date", sortable: true, format: { locale: STUDIO_LOCALE }, ...sized("date", "Date") },
+  { key: "vendor", header: "What", type: "text", sortable: true, ...sized("lead", "What") },
+  { key: "category", header: "Category", type: "status", sortable: true, groupable: true, options: EXPENSE_CATEGORIES.map((category) => ({ value: category, label: category, status: "neutral" as const })), ...sized("word", "Category") },
+  { key: "project", header: "Project", type: "text", sortable: true, groupable: true, ...sized("name", "Project") },
+  { key: "receipt", header: "Receipt", type: "checkbox", sortable: true, ...sized("count", "Receipt") },
+  { key: "amount", header: "Amount", type: "currency", sortable: true, format: money, aggregate: "sum", ...sized("money", "Amount"), pin: "end" },
 ];
 
 export function expenseRows(ledger: StudioLedger): DataTableRow[] {
@@ -231,9 +271,9 @@ export function weekOf(today: string): string[] {
 export const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri"] as const;
 
 export const TIMESHEET_COLUMNS: DataTableColumn[] = [
-  { key: "project", header: "Project", rowHeader: true, sortable: true, pin: "start" },
-  { key: "person", header: "Person", type: "text", sortable: true, groupable: true },
-  { key: "client", header: "Client", type: "text", sortable: true, groupable: true, defaultHidden: true },
+  { key: "project", header: "Project", rowHeader: true, sortable: true, pin: "start", ...sized("lead", "Project") },
+  { key: "person", header: "Person", type: "text", sortable: true, groupable: true, ...sized("name", "Person") },
+  { key: "client", header: "Client", type: "text", sortable: true, groupable: true, defaultHidden: true, ...sized("lead", "Client") },
   ...DAY_KEYS.map((key) => ({ key, header: key[0].toUpperCase() + key.slice(1), type: "duration" as const, sortable: true, aggregate: "sum" as const, width: "88px" })),
   { key: "total", header: "Total", type: "duration", sortable: true, aggregate: "sum", width: "96px" },
 ];

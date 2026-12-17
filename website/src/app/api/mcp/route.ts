@@ -412,7 +412,7 @@ const handler = createMcpHandler(
                 order_ids: z.array(z.string().max(20)).max(ROW_COUNT).optional().describe("The step's order ids"),
                 filters: filterSchema.optional().describe("The step's orders, by conditions"),
                 search: z.string().max(200).optional().describe("The step's orders, by text, with its filters"),
-                selected: z.boolean().optional().describe("True for the orders the person has ticked on the page"),
+                selected: z.boolean().optional().describe("True for the records the person has ticked on the page (orders, or a studio's invoices or estimates)"),
               }),
             )
             .min(2)
@@ -420,11 +420,11 @@ const handler = createMcpHandler(
             .optional()
             .describe("Several changes in order, in place of action: 2 to 4 steps"),
           order_ids: z.array(z.string().max(20)).max(ROW_COUNT).optional().describe("Order ids, e.g. ORD-0001234"),
-          record_ids: z.array(z.string().max(20)).max(200).optional().describe("In a demo of other records, their ids, e.g. INV-0142 in Fernwork Studio"),
+          record_ids: z.array(z.string().max(20)).max(200).optional().describe("In a demo of other records, their ids, e.g. INV-0142 or EST-0028 in Fernwork Studio"),
           params: z.record(z.string().max(30), z.union([z.string().max(40), z.number()])).optional().describe("What the action takes beyond its records, by name, as demo_overview lists them under actions (an amount as \"250.00\", a date as YYYY-MM-DD, a choice by its value); leave one out for its default"),
           filters: filterSchema.optional().describe("Every order meeting these conditions"),
           search: z.string().max(200).optional().describe("Every order matching this text, with the filters"),
-          selected: z.boolean().optional().describe("True for the orders the person has ticked on the page"),
+          selected: z.boolean().optional().describe("True for the records the person has ticked on the page (orders, or a studio's invoices or estimates)"),
           agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page while your preview waits for them"),
         }),
         annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },

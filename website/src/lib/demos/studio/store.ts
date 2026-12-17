@@ -19,14 +19,13 @@
 
 import { randomUUID } from "node:crypto";
 import { utcToday } from "@/data/studio-ledger";
-import { replayRecords, type ChangeSource, type RecordEvent } from "@/lib/demos/engine/records";
+import type { ChangeSource, RecordEvent } from "@/lib/demos/engine/records";
 import { modelTable } from "@/lib/model-tables";
 import { skippedText } from "rift-ds/chat/actions";
 import type { DataTableFilter as Filter } from "rift-ds/components/DataTable/DataTable";
 import { STUDIO_ACTIONS, isStudioAction, type StudioActionId } from "./actions";
 import { withStudioEvents } from "./current";
-import { proposeStudio, sanitiseStudioEvents, studioLedgerAt, studioLog, studioModel, studioReadout, studioUndoReadout, touchedBy, type StudioReadout } from "./records";
-import { studioLedger } from "@/data/studio-ledger";
+import { proposeStudio, sanitiseStudioEvents, standingChanges, studioLedgerAt, studioLog, studioReadout, studioUndoReadout, undoStudioChange, type StudioReadout } from "./records";
 import { DemoStoreError, PLAN_TTL_MS, readStore, updateStore, type DemoStoreRecord } from "../store";
 
 const eventsOf = (record: DemoStoreRecord) => record.events as RecordEvent[];
@@ -42,7 +41,7 @@ export async function describeStudioStore(code: string) {
 }
 
 const readoutText = (value: StudioReadout) => ({ title: value.title, facts: Object.fromEntries(value.facts) });
-const named = (ids: string[]) => (ids.length === 1 ? ids[0] : `${ids.length} invoices`);
+const named = (ids: string[]) => (ids.length === 1 ? ids[0] : `${ids.length} ${ids[0]?.startsWith("EST-") ? "estimates" : "invoices"}`);
 
 /* ------------------------------------------------------------ the page */
 
@@ -66,12 +65,12 @@ export async function studioPageChange(code: string, input: Record<string, unkno
   });
 }
 
-/** An undo made on the page, of the change with this id, if it still stands. */
+/** An undo made on the page, of the change with this id, whole, if it still stands and nothing stands on what it made. */
 export async function studioPageUndo(code: string, input: Record<string, unknown>) {
   if (typeof input.id !== "string" || !CHANGE_ID.test(input.id)) throw new DemoStoreError("That undo names no valid change.");
   return updateStore(code, (record) => {
-    const { applied } = replayRecords(eventsOf(record), studioModel(studioLedger(utcToday())));
-    if (applied.has(input.id as string)) record.events.push({ kind: "undo", id: randomUUID(), change: input.id as string, source: pageSource(input.source), at: Date.now() });
+    const undone = undoStudioChange(utcToday(), eventsOf(record), input.id as string, { source: pageSource(input.source), at: Date.now(), newId: randomUUID });
+    if (undone.ok) record.events.push(...undone.events);
     return { record, result: null };
   });
 }
@@ -81,13 +80,21 @@ export async function studioPageUndo(code: string, input: Record<string, unknown
 /** The invoices an agent means: ids it named, or every invoice matching filters and a search on the Invoices table. */
 export type StudioTargets = { record_ids?: string[]; order_ids?: string[]; filters?: Omit<Filter, "id">[]; search?: string; selected?: boolean; params?: Record<string, unknown> };
 
-function resolveTargets(events: RecordEvent[], targets: StudioTargets): string[] {
-  if (targets.order_ids?.length) throw new DemoStoreError("Fernwork Studio has invoices, not orders: name them in record_ids, as INV-0142.");
+function resolveTargets(events: RecordEvent[], action: StudioActionId, targets: StudioTargets, page: DemoStoreRecord["page"]): string[] {
+  /* The table of the records the action acts on: invoices or estimates. */
+  const table = STUDIO_ACTIONS[action].entity as "invoices" | "estimates";
+  const example = table === "estimates" ? "EST-0028" : "INV-0142";
+  if (targets.order_ids?.length) throw new DemoStoreError(`Fernwork Studio has invoices and estimates, not orders: name them in record_ids, as ${example}.`);
   if (targets.record_ids?.length) return [...new Set(targets.record_ids.filter((id) => typeof id === "string"))];
-  if (targets.selected) throw new DemoStoreError("The studio's tables have no ticked rows: name the invoices in record_ids, or by filters and a search.");
+  if (targets.selected) {
+    /* The rows the person ticked, as the page last reported them, of the action's own kind. */
+    const ticked = (page?.selected ?? []).filter((id) => id.startsWith(table === "estimates" ? "EST-" : "INV-"));
+    if (!ticked.length) throw new DemoStoreError(`No ${table} are ticked on the person's page: name them in record_ids, or by filters and a search.`);
+    return ticked;
+  }
   const filters = targets.filters ?? [];
-  if (!filters.length && !targets.search) throw new DemoStoreError("Name the invoices: record_ids, or filters and a search on the invoices table.");
-  const tools = modelTable("invoices").tools;
+  if (!filters.length && !targets.search) throw new DemoStoreError(`Name the ${table}: record_ids, or filters and a search on the ${table} table.`);
+  const tools = modelTable(table).tools;
   const problems = tools.filterProblems(filters);
   if (problems.length) throw new DemoStoreError(problems.join(" "));
   return withStudioEvents(events, () => tools.matchingRows(filters, targets.search ?? "").map((row) => row.id));
@@ -98,13 +105,13 @@ export async function previewStudio(code: string, action: string, targets: Studi
   if (!isStudioAction(action)) throw new DemoStoreError(`No action ${action}.`);
   const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
     const events = eventsOf(record);
-    const ids = resolveTargets(events, targets);
-    if (!ids.length) return { record, result: { plan_id: null, applies_to: 0, left_alone: "none", next: "No invoices matched." } };
+    const ids = resolveTargets(events, action, targets, record.page);
+    if (!ids.length) return { record, result: { plan_id: null, applies_to: 0, left_alone: "none", next: "Nothing matched." } };
     const proposal = proposeStudio(utcToday(), events, action, ids, targets.params ?? {}, { source: "mcp", ...(client ? { client } : {}), at: Date.now(), newId: randomUUID });
     if (!proposal.ok) throw new DemoStoreError(proposal.problems.join(" "));
     const row = STUDIO_ACTIONS[action];
     const left = skippedText(proposal.skipped);
-    if (!proposal.ids.length) return { record, result: { plan_id: null, applies_to: 0, left_alone: left || "none", next: `None of these invoices can be ${row.done}.` } };
+    if (!proposal.ids.length) return { record, result: { plan_id: null, applies_to: 0, left_alone: left || "none", next: `None of these can be ${row.done}.` } };
     const planId = randomUUID();
     record.plans[planId] = { action, ids: proposal.ids, skipped: proposal.skipped, params: proposal.params, at: Date.now(), ...(client ? { client } : {}) };
     return {
@@ -117,7 +124,7 @@ export async function previewStudio(code: string, action: string, targets: Studi
         effect: row.effect?.(proposal.ids.length) ?? null,
         destructive: row.destructive,
         will: readoutText(proposal.readout),
-        invoice_ids: proposal.ids.slice(0, 50),
+        record_ids: proposal.ids.slice(0, 50),
         params: proposal.params,
         next: "Nothing has changed. Show the person what will change; demo_apply with this plan_id makes it once they agree.",
       },
@@ -146,7 +153,7 @@ export async function applyStudio(code: string, planId: string, client: string |
     const before = studioLedgerAt(utcToday(), events);
     const proposal = proposeStudio(utcToday(), events, held.action, held.ids, held.params ?? {}, { source: "mcp", ...(client ? { client } : {}), at: Date.now(), newId: randomUUID });
     delete record.plans[planId];
-    if (!proposal.ok || proposal.ids.length !== held.ids.length) throw new DemoStoreError("These invoices changed since the preview, so nothing was applied. Preview the change again.", 409);
+    if (!proposal.ok || proposal.ids.length !== held.ids.length) throw new DemoStoreError("These records changed since the preview, so nothing was applied. Preview the change again.", 409);
     record.events.push(...proposal.events);
     return {
       record,
@@ -161,23 +168,20 @@ export async function applyStudio(code: string, planId: string, client: string |
   return result;
 }
 
-/** Undoes the store's latest change that still stands, whoever made it; a step of a sequence takes its whole sequence back. */
+/** Undoes the store's latest change that still stands, whoever made it, whole (an accepted estimate and the invoice it drafted go back together). */
 export async function undoStudio(code: string, client: string | undefined) {
   const { result } = await updateStore(code, (record) => {
     const events = eventsOf(record);
-    const { applied } = replayRecords(events, studioModel(studioLedger(utcToday())));
-    type Made = Exclude<RecordEvent, { kind: "undo" }>;
-    const standing = (event: RecordEvent): event is Made => event.kind !== "undo" && applied.has(event.id);
-    const latest = [...events].reverse().find(standing);
+    const latest = standingChanges(utcToday(), events).at(-1);
     if (!latest) throw new DemoStoreError("There is no change to undo.", 409);
-    const undone: Made[] = latest.group ? events.filter(standing).filter((event) => event.group === latest.group).reverse() : [latest];
-    const ids = [...new Set(undone.flatMap(touchedBy))];
+    const undone = undoStudioChange(utcToday(), events, latest.id, { source: "mcp", ...(client ? { client } : {}), at: Date.now(), newId: randomUUID });
+    if (!undone.ok) throw new DemoStoreError(undone.problem, 409);
     const before = studioLedgerAt(utcToday(), events);
-    for (const event of undone) record.events.push({ kind: "undo", id: randomUUID(), change: event.id, source: "mcp", ...(client ? { client } : {}), at: Date.now() });
+    record.events.push(...undone.events);
     const after = studioLedgerAt(utcToday(), eventsOf(record));
     const madeBy = latest.source === "mcp" ? (latest.client ?? "an agent") : latest.source === "chat" ? "the person, on Rift AI's card" : "the person, on the page";
-    const change = undone.map((event) => `${named(touchedBy(event))} ${STUDIO_ACTIONS[event.action as StudioActionId]?.done ?? event.action}`).reverse().join(", then ");
-    return { record, result: { undone: true, change, made_by: madeBy, now: readoutText(studioUndoReadout(ids, before, after)) } };
+    const change = `${named(undone.ids)} ${STUDIO_ACTIONS[latest.action as StudioActionId]?.done ?? latest.action}`;
+    return { record, result: { undone: true, change, made_by: madeBy, now: readoutText(studioUndoReadout(undone.ids, before, after)) } };
   });
   return result;
 }

@@ -260,6 +260,17 @@ html[data-chat-resizing] .ds-app-layout__scroller {
   padding-block-start: calc(var(--ds-shell-bar-row) + var(--padding-500));
 }
 
+/* Where the page's visible top is, under what the layout pins over it, for
+   anything that holds itself in view as the page scrolls (DataTable's sticky
+   header): the app band's height, or the pinned toolbar's. */
+.ds-app-layout--app-bar {
+  --ds-sticky-top: var(--ds-shell-bar-row);
+}
+
+.ds-app-layout:not(.ds-app-layout--app-bar):has(.ds-app-layout__toolbar) {
+  --ds-sticky-top: calc(var(--ds-app-layout-control) + var(--padding-400) * 2);
+}
+
 /* The hairline runs on across the rail under its brand row, and across
    the side panel under its title row, which sit on the band's line (the
    rail keeps its divider on its inner edge). */

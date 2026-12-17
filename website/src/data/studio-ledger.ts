@@ -73,6 +73,10 @@ export interface StudioInvoice {
   /** The latest reminder: the day it went and its tone's template id, once a visit has sent one. */
   remindedOn?: string;
   reminder?: string;
+  /** Why it was voided, by its reason's id, once a visit has voided it. */
+  voidReason?: string;
+  /** The estimate it was drafted from, for an invoice a visit made by accepting one. */
+  estimate?: string;
 }
 
 export interface StudioPayment {
@@ -97,6 +101,8 @@ export interface StudioEstimate {
   state: StudioEstimateState;
   lines: StudioLine[];
   total: string;
+  /** The day its client accepted it, once a visit has marked it accepted. */
+  acceptedOn?: string;
 }
 
 /** The studio's three people, who log the time. */

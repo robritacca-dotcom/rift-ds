@@ -305,6 +305,92 @@
   z-index: 4;
 }
 
+/* With no frame of its own, the header and the foot hold against the page's
+   scroll: pageSticky.ts writes how far each is shifted to stay on screen,
+   and they ride over the rows they pass, above the body's pinned cells. */
+.ds-data-table__grid--page-head .ds-table__head {
+  position: relative;
+  z-index: 5;
+  transform: translateY(var(--ds-dt-head-shift, 0px));
+}
+
+.ds-data-table__grid--page-foot .ds-data-table__totals {
+  position: relative;
+  z-index: 5;
+  transform: translateY(var(--ds-dt-foot-shift, 0px));
+}
+
+/* Where the browser runs animations on a scroll timeline, the shift is the
+   scroll's own: the page's scroller names its timeline and each part moves
+   across the stretch of scroll pageSticky.ts measured, in the same frame as
+   the scroll, so it never trails it. */
+.ds-data-table__grid--page-head[data-sticky-timeline] .ds-table__head {
+  /* ds-allow(motion): a scroll-driven hold, its progress the scroll's own: no duration or easing curve applies */
+  animation: ds-data-table-head-hold linear both;
+  animation-timeline: --ds-data-table-page;
+  animation-range: var(--ds-dt-head-from, 0px) var(--ds-dt-head-to, 0px);
+}
+
+.ds-data-table__grid--page-foot[data-sticky-timeline] .ds-data-table__totals {
+  /* ds-allow(motion): a scroll-driven hold, its progress the scroll's own: no duration or easing curve applies */
+  animation: ds-data-table-foot-hold linear both;
+  animation-timeline: --ds-data-table-page;
+  animation-range: var(--ds-dt-foot-from, 0px) var(--ds-dt-foot-to, 0px);
+}
+
+@keyframes ds-data-table-head-hold {
+  from {
+    transform: translateY(var(--ds-dt-head-start, 0px));
+  }
+
+  to {
+    transform: translateY(var(--ds-dt-room, 0px));
+  }
+}
+
+@keyframes ds-data-table-foot-hold {
+  from {
+    transform: translateY(var(--ds-dt-foot-start, 0px));
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Held over the rows, the header casts the pinned columns' shadow on the
+   rows beneath it and the foot on the rows above it, as a pinned column does
+   on the cells scrolling under it: each cell's shadow clipped to the side it
+   falls on, so cell joins cell in one edge. */
+/* ds-allow(spacing): the clip reaches past the cell by the shadow's blur, not a layout step */
+.ds-data-table__grid--page-head[data-head-stuck] .ds-table__head .ds-table__header-cell {
+  /* Square while held: an end cell's rounding is the row tile's, and the shadow would follow it into a curve. */
+  border-radius: 0;
+  box-shadow:
+    inset 0 calc(var(--border-025) * -1) 0 var(--color-table-divider),
+    var(--shadow-table-pinned);
+  clip-path: inset(calc(var(--ds-dt-head-cover, 0px) * -1) 0 -24px 0);
+}
+
+/* The surface the header paints up to the page's top while held, under the
+   host's bar (pageSticky.ts sets how far), so nothing scrolls between them. */
+.ds-data-table__grid--page-head[data-head-stuck] .ds-table__head .ds-table__header-cell::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  block-size: var(--ds-dt-head-cover, 0px);
+  background-color: var(--ds-table-base, var(--color-table-body-bg));
+  pointer-events: none;
+}
+
+/* ds-allow(spacing): the clip reaches past the cell by the shadow's blur, not a layout step */
+.ds-data-table__grid--page-foot[data-foot-stuck] .ds-data-table__totals .ds-table__cell {
+  border-radius: 0;
+  box-shadow: var(--shadow-table-pinned);
+  clip-path: inset(-24px 0 0 0);
+}
+
 /* Header cells are positioned for their resize grip. A pinned or sticky
    header cell is already positioned (sticky), so this only reaches the
    rest; written low-specificity so it never outranks the sticky rules. */
@@ -1190,6 +1276,44 @@
   z-index: 4;
 }
 
+/* A frameless table rounds a row's end cells for its hover tile; the totals
+   row is no tile, and its rule would follow the rounding into a curve. */
+.ds-table--frameless .ds-data-table__totals .ds-table__cell {
+  border-radius: 0;
+}
+
+/* The row's one calculation named once, at the row's start, where a
+   statement's last line puts its word; the cell's own menu shows in its
+   place on hover and focus. */
+.ds-data-table__totals-lead {
+  font-weight: var(--font-title-body-weight);
+  pointer-events: none;
+}
+
+/* The word and the cell's own menu share the cell's start: the menu folds
+   to no width until the pointer or focus asks for it (still a Tab stop), and
+   then takes the word's place. */
+.ds-data-table__totals-lead-cell .ds-data-table__total--empty {
+  max-inline-size: 0;
+  overflow: hidden;
+}
+
+.ds-data-table__totals-lead-cell:hover .ds-data-table__totals-lead,
+.ds-data-table__totals-lead-cell:focus-within .ds-data-table__totals-lead {
+  display: none;
+}
+
+.ds-data-table__totals-lead-cell:hover .ds-data-table__total--empty,
+.ds-data-table__totals-lead-cell:focus-within .ds-data-table__total--empty {
+  max-inline-size: none;
+  overflow: visible;
+}
+
+/* As tall as the body's rows (pageSticky.ts measures them), so the foot reads as one more row. */
+.ds-data-table__totals .ds-table__row {
+  block-size: var(--ds-dt-body-row-height, auto);
+}
+
 .ds-data-table__total {
   display: inline-flex;
   align-items: baseline;
@@ -1224,6 +1348,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
+  /* A total reads as one at a glance: in the title weight, so a row whose calculation is not named in each cell still reads as the totals. */
+  font-weight: var(--font-title-body-weight);
 }
 
 /* An unpicked footer cell offers Calculate only while the footer is hovered
@@ -1234,7 +1360,9 @@
   transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.ds-data-table__totals:hover .ds-data-table__total--empty,
+/* An empty total offers its calculation on the cell under the pointer, not
+   across the whole row at once. */
+.ds-data-table__totals .ds-table__cell:hover .ds-data-table__total--empty,
 .ds-data-table__total--empty:focus-visible,
 .ds-data-table__total--empty[aria-expanded='true'] {
   opacity: 1;
@@ -1485,12 +1613,22 @@
 }
 
 /* The first row's tile draws its top edge on the header's line, one pixel
-   above the row, where an opaque pinned header cell stacks over it. So
-   while that row is lifted, a pinned header cell at either end runs its
-   own line on to where the tile's corner starts, and the edge reads
-   unbroken across the pinned column. */
-.ds-table.ds-table--frameless:has(.ds-table__body .ds-table__row:first-child:is(:hover, :has(:focus-visible))) .ds-table__head .ds-table__row > :is(:first-child, :last-child).ds-data-table__cell--pinned {
+   above the row, where an opaque header cell (a sticky header's, or a
+   pinned column's) stacks over it. So while that row is lifted, the header
+   cell at either end runs its own line on to where the tile's corner
+   starts, and the edge reads unbroken to the corners. */
+.ds-table.ds-table--frameless:has(.ds-table__body .ds-table__row:first-child:hover, .ds-table__body .ds-table__row:first-child :focus-visible) .ds-table__head .ds-table__row > :where(td, th):is(:first-child, :last-child) {
   --ds-table-line-size: calc(100% - var(--ds-table-radius));
+}
+
+/* With the outer control, the control's header cell draws no line of its
+   own (Table's outer control rule), so while the first row is lifted it
+   lends the tile its edge there too, or the edge breaks over the control.
+   A selected row has no edge, so it lends none. (Focus is named as a
+   descendant: a :has() cannot sit inside another, and a nested one is
+   dropped without a word.) */
+.ds-table.ds-table--frameless.ds-table--outer-control:has(.ds-table__body .ds-table__row:first-child:not(.ds-table__row--selected):hover, .ds-table__body .ds-table__row:first-child:not(.ds-table__row--selected) :focus-visible) .ds-table__head .ds-table__row > :where(td, th):first-child {
+  --ds-table-line: var(--color-table-divider);
 }
 
 } /* @layer rift.components */

@@ -35,7 +35,7 @@ import {
   type OrderEdits,
 } from "@/lib/order-actions";
 import { filterProblems, ledgerColumnsForAgents, matchingRows, withLedgerEdits } from "@/lib/order-ledger-tools";
-import { DemoStoreError, PLAN_TTL_MS, readStore, updateStore, type DemoStoreRecord, type PageState, type ShowRequest } from "./store";
+import { DemoStoreError, PLAN_TTL_MS, codePrefix, readStore, updateStore, type DemoStoreRecord, type PageState, type ShowRequest } from "./store";
 import type { DataTableFilter as Filter } from "rift-ds/components/DataTable/DataTable";
 import type { TableChange } from "@/lib/demos/engine/table-change";
 
@@ -171,7 +171,9 @@ function pickedFilters(filters: unknown[]): unknown[] {
  * filters picked from a column's choices or measures (pickedFilters).
  */
 export async function pageReport(code: string, input: Record<string, unknown>) {
-  const selected = Array.isArray(input.selected) ? input.selected.slice(0, MAX_SELECTED).filter(isOrder) : [];
+  /* The ticked rows are the demo's own records: orders on the Rift demo, invoices and estimates in Fernwork Studio, by their ids' shape. */
+  const isRecord = codePrefix(code) === "RIFT" ? isOrder : (value: unknown): value is string => typeof value === "string" && /^(INV|EST)-\d{4}$/.test(value);
+  const selected = Array.isArray(input.selected) ? input.selected.slice(0, MAX_SELECTED).filter(isRecord) : [];
   const filters = pickedFilters(Array.isArray(input.filters) ? input.filters.slice(0, MAX_FILTERS) : []);
   const clean = filterProblems(filters as Omit<Filter, "id">[]).length ? [] : filters;
   const page: PageState = {

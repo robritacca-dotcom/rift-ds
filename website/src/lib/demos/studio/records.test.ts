@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { compareDecimal, subtractDecimal } from "rift-ds/format";
 import { addDays, invoiceStatus, studioLedger } from "@/data/studio-ledger";
 import type { RecordEvent } from "@/lib/demos/engine/records";
-import { proposeStudio, sanitiseStudioEvents, studioLedgerAt, studioLog } from "./records";
+import { proposeStudio, sanitiseStudioEvents, standingChanges, studioLedgerAt, studioLog, undoStudioChange } from "./records";
 
 const TODAY = "2026-12-16";
 const seed = studioLedger(TODAY);
@@ -115,5 +115,61 @@ describe("a log from a browser", () => {
     const proposal = applied(proposeStudio(TODAY, [], "send", [draft.id], {}, meta()));
     const kept = sanitiseStudioEvents([...proposal.events, { kind: "undo", id: "undo-0003", change: proposal.events[0].id, source: "chat" }, { kind: "undo", id: "undo-0004", change: "never-made-it", source: "chat" }], TODAY);
     expect(kept.map((event) => event.kind)).toEqual(["change", "undo"]);
+  });
+});
+
+describe("void", () => {
+  it("voids an unpaid invoice and owes nothing; skips one with a payment", () => {
+    const partly = seed.invoices.find((invoice) => invoice.state === "partly paid")!;
+    const proposal = applied(proposeStudio(TODAY, [], "void", [open.id, partly.id], { reason: "duplicate" }, meta()));
+    expect(proposal.ids).toEqual([open.id]);
+    expect(proposal.skipped).toEqual({ "has a payment": 1 });
+    expect(find(proposal.after, open.id)).toMatchObject({ state: "void", balance: "0.00", voidReason: "duplicate" });
+  });
+});
+
+describe("estimates", () => {
+  const sent = seed.estimates.find((estimate) => estimate.state === "sent" && estimate.validUntil >= TODAY)!;
+  const accepted = seed.estimates.find((estimate) => estimate.state === "accepted")!;
+  const estimateIn = (ledger: ReturnType<typeof studioLedger>, id: string) => ledger.estimates.find((estimate) => estimate.id === id)!;
+
+  it("accepting marks it accepted and drafts an invoice from its lines, as one change", () => {
+    const proposal = applied(proposeStudio(TODAY, [], "accept-estimate", [sent.id], {}, meta()));
+    expect(proposal.events.map((event) => event.kind)).toEqual(["change", "create"]);
+    expect(new Set(proposal.events.map((event) => (event.kind === "undo" ? null : event.group)))).toEqual(new Set([proposal.events[0].id]));
+    expect(estimateIn(proposal.after, sent.id).state).toBe("accepted");
+    const drafted = proposal.after.invoices.at(-1)!;
+    expect(drafted).toMatchObject({ id: `INV-${String(seed.invoices.length + 1).padStart(4, "0")}`, state: "draft", total: sent.total, balance: sent.total, estimate: sent.id, issued: TODAY });
+    expect(proposal.readout.facts.find(([label]) => label === "Invoice")?.[1]).toContain(drafted.id);
+  });
+
+  it("undoes whole, and not while a payment stands on the drafted invoice", () => {
+    const accept = applied(proposeStudio(TODAY, [], "accept-estimate", [sent.id], {}, meta()));
+    const back = undoStudioChange(TODAY, accept.events, accept.events[0].id, meta());
+    if (!back.ok) throw new Error(back.problem);
+    const restored = studioLedgerAt(TODAY, [...accept.events, ...back.events]);
+    expect(estimateIn(restored, sent.id)).toEqual(sent);
+    expect(restored.invoices).toHaveLength(seed.invoices.length);
+
+    const drafted = accept.after.invoices.at(-1)!.id;
+    const send = applied(proposeStudio(TODAY, accept.events, "send", [drafted], {}, meta()));
+    const pay = applied(proposeStudio(TODAY, [...accept.events, ...send.events], "record-payment", [drafted], { amount: "10.00" }, meta()));
+    const log = [...accept.events, ...send.events, ...pay.events];
+    expect(undoStudioChange(TODAY, log, accept.events[0].id, meta())).toEqual({ ok: false, problem: `${drafted} has a payment on it now, so this change cannot be undone until that payment is.` });
+    expect(standingChanges(TODAY, log).map((event) => event.id)).toEqual([accept.events[0].id, send.events[0].id, pay.events[0].id]);
+  });
+
+  it("declines sent ones and leaves accepted ones alone", () => {
+    const proposal = applied(proposeStudio(TODAY, [], "decline-estimate", [sent.id, accepted.id], {}, meta()));
+    expect(proposal.ids).toEqual([sent.id]);
+    expect(proposal.skipped).toEqual({ "already accepted": 1 });
+    expect(estimateIn(proposal.after, sent.id).state).toBe("declined");
+  });
+
+  it("an accepted estimate's log from a browser is rebuilt once, under the ids it sent", () => {
+    const accept = applied(proposeStudio(TODAY, [], "accept-estimate", [sent.id], {}, meta()));
+    const kept = sanitiseStudioEvents(accept.events, TODAY);
+    expect(kept.map((event) => event.id)).toEqual(accept.events.map((event) => event.id));
+    expect(studioLedgerAt(TODAY, kept).invoices).toHaveLength(seed.invoices.length + 1);
   });
 });

@@ -244,6 +244,8 @@ const INTERNAL_MODULES = new Map([
     'the entrance hook every chart in the set spreads into its series; the charts are the public surface, and the contract it keeps (animate on mount and on new data, never on a resize) is design.md\'s chart spec'],
   ['src/components/DataTable/dragGesture.ts',
     'the one pointer drag every DataTable grip runs (capture, a frame per move, a commit on release); the table is the public surface, and the helper carries the gesture rule for it alone'],
+  ['src/components/DataTable/pageSticky.ts',
+    'holds a DataTable\'s header and foot in view against the page\'s scroll, a frame at a time; `stickyHeader` and `stickyFooter` are the public surface, and the host\'s `--ds-sticky-top` the contract'],
   ['src/components/DataTable/filterModel.ts',
     'the filter model DataTable and TableToolbar share: kinds, operators, matching and the English words; the public names are DataTableFilter, DataTableFilterOperator and DataTableFilterLabels'],
   ['src/components/DataTable/tableContext.ts',

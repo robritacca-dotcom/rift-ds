@@ -71,6 +71,7 @@ import '../../fonts/material-symbols.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { isRtl, logicalArrowKey } from '../../behaviors/direction';
 import { formatPercent } from '../../behaviors/locale';
+import { useFootRowHeight, usePageSticky } from './pageSticky';
 
 export interface DataTableColumn<R extends DataTableRow = DataTableRow> {
   /** Unique column identifier, used as the key into each row's values. */
@@ -401,6 +402,8 @@ export interface DataTableColumnLabels {
   totalsValue: (header: string, calculation: string, value: string) => string;
   /** Each calculation's name, as the footer's menu and its caption read it. */
   totals: Record<DataTableTotal, string>;
+  /** The word that leads a totals row whose cells all use one calculation, at the row's start: "Total" for a sum, else the calculation's name. */
+  totalsLead: (calculation: DataTableTotal, name: string) => string;
   /** Accessible name of a row's Edit button, with `editMode="row"`, given the row's name. */
   editRow: (rowName: string) => string;
   /** Accessible name of a row's Save button while it edits, given the row's name. */
@@ -456,6 +459,7 @@ const DEFAULT_COLUMN_LABELS: DataTableColumnLabels = {
   calculate: 'Calculate',
   totalsMenu: (header) => `Calculate ${header}`,
   totalsValue: (header, calculation, value) => `${header}, ${calculation} ${value}`,
+  totalsLead: (calculation, name) => (calculation === 'sum' ? 'Total' : name),
   totals: {
     none: 'None',
     count: 'Count',
@@ -475,6 +479,9 @@ const DEFAULT_COLUMN_LABELS: DataTableColumnLabels = {
   saveFailed: (header, rowName) => `${header} for ${rowName} was not saved. The value is back to what it was.`,
   invalidDuration: (header) => `Enter ${header.toLowerCase()} as hours and minutes, such as 1:30 or 1.5`,
 };
+
+/** The key a row's filler cell is drawn under, among its columns' keys: never a column's own. */
+const FILLER_KEY = '\u0000ds-data-table-filler';
 
 /** The width of the selection and row-grip columns: the control height of a compact row plus its padding. */
 const UTILITY_COLUMN_WIDTH = 40;
@@ -814,8 +821,22 @@ type DataTableOwnProps<R extends DataTableRow = DataTableRow> = {
   columnMenu?: boolean;
   /** Adds a grip at each row's start to drag it up or down, or move it with Alt+Up and Alt+Down. Off while a sort is active, since the sort owns the order. */
   reorderableRows?: boolean;
-  /** Keeps the header in view while the body scrolls. Takes effect with `maxHeight`, inside the table's own scroll frame. */
+  /**
+   * Keeps the header in view while the rows scroll past it. In a table with a
+   * frame of its own (`maxHeight`, or a virtualised table) it holds at the
+   * frame's top; otherwise it holds against the page's scroll, under whatever
+   * the host pins over the page (AppLayout's app bar, through
+   * `--ds-sticky-top`), and never further than the table's last row. On by
+   * default; stacked phone cards have no header to hold.
+   */
   stickyHeader?: boolean;
+  /**
+   * Keeps the table's foot (the totals row) in view at the bottom of the
+   * screen while the table runs past it, against the page's scroll, and never
+   * above the table's first row. A table with a frame of its own already holds
+   * its totals at the frame's foot.
+   */
+  stickyFooter?: boolean;
   /** The table's tallest height before its body scrolls inside its frame (any CSS length, or pixels). */
   maxHeight?: number | string;
   /**
@@ -1054,7 +1075,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   reorderableColumns = false,
   columnMenu = false,
   reorderableRows = false,
-  stickyHeader = false,
+  stickyHeader = true,
+  stickyFooter = false,
   maxHeight,
   navigation,
   columnWidths,
@@ -1727,6 +1749,16 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
      and the content would leave the page's edge. Empty, it takes nothing
      when some column has no width. */
   const withFiller = layoutReady || outer;
+  /* The columns in the order a row draws them, with the filler that takes the
+     space a narrower table leaves placed before the columns pinned to the end
+     edge, so those sit at the edge and the space opens between the columns
+     that flow, never between an end column and the row's actions. */
+  const firstEnd = visibleKeys.findIndex((key) => regionOf(key) === 'end');
+  const cellKeys = !withFiller
+    ? visibleKeys
+    : firstEnd < 0
+      ? [...visibleKeys, FILLER_KEY]
+      : [...visibleKeys.slice(0, firstEnd), FILLER_KEY, ...visibleKeys.slice(firstEnd)];
 
   /* A column never gets narrower than its header needs: its padding, a
        little of its label, and the controls it carries, so a resize can
@@ -3215,6 +3247,9 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   const rowCount = visibleRows.length;
   const pageRowSet = new Set(pageRows);
   const scrollsInFrame = virtual || maxHeight !== undefined;
+  /* With no frame to scroll in, the header and the foot hold against the page's scroll (pageSticky.ts). */
+  usePageSticky(stacked || scrollsInFrame ? null : tableEl, { head: stickyHeader, foot: stickyFooter && totalsRow });
+  useFootRowHeight(stacked ? null : tableEl, totalsRow);
   useEffect(() => {
     const node = loadingRef.current;
     if (!node || !hasMore) return;
@@ -3278,7 +3313,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
             </td>
           );
         })}
-        {visibleKeys.map((key, index) => {
+        {cellKeys.map((key, index) => {
+          if (key === FILLER_KEY) return <td key={FILLER_KEY} className={`ds-table__cell ${baseClass}__filler`} role="presentation" aria-hidden="true" />;
           const col = byKey.get(key)!;
           if (index === 0)
             return (
@@ -3338,7 +3374,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
             </td>
           );
         })}
-        {withFiller && <td className={`ds-table__cell ${baseClass}__filler`} role="presentation" aria-hidden="true" />}
+
         {showActions && (
           <td
             className={`ds-table__cell ${baseClass}__actions ${baseClass}__cell--pinned ${baseClass}__cell--pinned-end${actionsEdge}`}
@@ -3351,8 +3387,17 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
 
   /* The totals footer: one cell per column, each a menu picking its
      calculation over every matching row, its result in the column's terms
-     beside the calculation's name. */
-  const totalsFooter = () => (
+     beside the calculation's name. When every total in the row is the same
+     calculation, its name would only repeat in each cell, so the cells show
+     their values alone (the name stays in each one's accessible name); a row
+     that mixes calculations names each. */
+  const totalsFooter = () => {
+    const picks = new Set(visibleKeys.map((key) => totalPick(byKey.get(key)!)).filter((pick) => pick !== 'none'));
+    const oneCalculation = picks.size === 1;
+    /* One calculation is named once, at the row's start, in the first column when it totals nothing itself. */
+    const leadKey = oneCalculation && visibleKeys.length > 0 && totalPick(byKey.get(visibleKeys[0])!) === 'none' ? visibleKeys[0] : null;
+    const shared = oneCalculation ? ([...picks][0] as DataTableTotal) : null;
+    return (
     <tfoot className={`${baseClass}__totals`}>
       <tr className="ds-table__row">
         {utilityKeys.map((key) => {
@@ -3361,7 +3406,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
           const pinnedCls = utilityPinned ? ` ${baseClass}__cell--pinned ${baseClass}__cell--pinned-start` : '';
           return <td key={key} className={`ds-table__cell ${baseClass}__utility${pinnedCls}`} style={style} />;
         })}
-        {visibleKeys.map((key) => {
+        {cellKeys.map((key) => {
+          if (key === FILLER_KEY) return <td key={FILLER_KEY} className={`ds-table__cell ${baseClass}__filler`} role="presentation" aria-hidden="true" />;
           const col = byKey.get(key)!;
           const pick = totalPick(col);
           const values = pick === 'none' ? [] : sortedRows.map((row) => row.values[key]);
@@ -3375,10 +3421,16 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
           return (
             <td
               key={key}
-              className={`ds-table__cell${pinClass(key)}`}
+              className={`ds-table__cell${pinClass(key)}${key === leadKey ? ` ${baseClass}__totals-lead-cell` : ''}`}
               style={layoutReady || regionOf(key) !== 'center' ? cellStyle(key) : undefined}
             >
+              {/* The row's one calculation, named once at its start; the cell's own menu takes its place on hover and focus. Each total's own name still says it. */}
               <div className="ds-table__cell-content" style={{ justifyContent: justify(col.align) }}>
+                {key === leadKey && shared ? (
+                  <span className={`${baseClass}__totals-lead`} aria-hidden="true">
+                    {labels.totalsLead(shared, labels.totals[shared])}
+                  </span>
+                ) : null}
                 <DropdownMenu
                   size="compact"
                   align={alignsEnd(col.align) ? 'end' : 'start'}
@@ -3402,7 +3454,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
                         <span className={`${baseClass}__total-name`}>{labels.calculate}</span>
                       ) : (
                         <>
-                          <span className={`${baseClass}__total-name`}>{labels.totals[pick]}</span>
+                          {oneCalculation ? null : <span className={`${baseClass}__total-name`}>{labels.totals[pick]}</span>}
                           <span className={`${baseClass}__total-value`}>{text}</span>
                         </>
                       )}
@@ -3413,7 +3465,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
             </td>
           );
         })}
-        {withFiller && <td className={`ds-table__cell ${baseClass}__filler`} role="presentation" aria-hidden="true" />}
+
         {showActions && (
           <td
             className={`ds-table__cell ${baseClass}__actions ${baseClass}__cell--pinned ${baseClass}__cell--pinned-end${actionsEdge}`}
@@ -3422,7 +3474,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
         )}
       </tr>
     </tfoot>
-  );
+    );
+  };
 
   /* Every column a row draws, for a cell that spans them all. */
   const columnCount = utilityKeys.length + visibleKeys.length + (layoutReady ? 1 : 0) + (showActions ? 1 : 0);
@@ -3517,7 +3570,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
             </td>
           );
         })}
-        {visibleKeys.map((key) => {
+        {cellKeys.map((key) => {
+          if (key === FILLER_KEY) return <td key={FILLER_KEY} className={`ds-table__cell ${baseClass}__filler`} role="presentation" aria-hidden="true" />;
           const col = byKey.get(key)!;
           const Cell = col.rowHeader ? 'th' : 'td';
           const kind = kindOf(col);
@@ -3701,7 +3755,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
             </Cell>
           );
         })}
-        {withFiller && <td className={`ds-table__cell ${baseClass}__filler`} role="presentation" aria-hidden="true" />}
+
         {showActions && (
           <td
             data-col="ds-data-table-actions"
@@ -3878,14 +3932,17 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
       {utilityKeys.map((key) => (
         <td key={key} className="ds-table__cell" />
       ))}
-      {visibleKeys.map((key) => (
-        <td key={key} className="ds-table__cell">
-          <div className={`${baseClass}__skeleton`}>
-            <Skeleton variant="text" />
-          </div>
-        </td>
-      ))}
-      {withFiller && <td className={`ds-table__cell ${baseClass}__filler`} />}
+      {cellKeys.map((key) =>
+        key === FILLER_KEY ? (
+          <td key={key} className={`ds-table__cell ${baseClass}__filler`} />
+        ) : (
+          <td key={key} className="ds-table__cell">
+            <div className={`${baseClass}__skeleton`}>
+              <Skeleton variant="text" />
+            </div>
+          </td>
+        ),
+      )}
       {showActions && <td className="ds-table__cell" />}
     </tr>
   ));
@@ -3909,6 +3966,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     columnDividers && !frameless && !stacked ? 'ds-table--column-dividers' : '',
     layoutReady ? `${baseClass}__grid--fixed` : '',
     stickyHeader || virtual ? `${baseClass}__grid--sticky` : '',
+    !virtual && maxHeight === undefined && !stacked && stickyHeader ? `${baseClass}__grid--page-head` : '',
+    !virtual && maxHeight === undefined && !stacked && stickyFooter && totalsRow ? `${baseClass}__grid--page-foot` : '',
     stacked ? `${baseClass}__grid--stacked` : '',
     showActions && rowActionsVisibility === 'hover' ? `${baseClass}__grid--actions-hover` : '',
   ]
@@ -3999,13 +4058,12 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
               <thead className={stacked ? 'ds-table__head ds-visually-hidden' : 'ds-table__head'}>
                 <tr className="ds-table__row ds-table__row--header">
                   {utilityKeys.map(utilityHeader)}
-                  {visibleKeys.map(header)}
-                  {withFiller && (
-                    <th
-                      className={`ds-table__header-cell ${baseClass}__filler`}
-                      role="presentation"
-                      aria-hidden="true"
-                    />
+                  {cellKeys.map((key) =>
+                    key === FILLER_KEY ? (
+                      <th key={key} className={`ds-table__header-cell ${baseClass}__filler`} role="presentation" aria-hidden="true" />
+                    ) : (
+                      header(key)
+                    ),
                   )}
                   {showActions && (
                     <th

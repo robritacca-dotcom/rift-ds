@@ -194,6 +194,8 @@ export default async function cases() {
 const STUDIO_REFUSAL = "so I only know Fernwork Studio's records";
 /* An invoice of each kind the actions need, by id: their states come from the seeded ledger's order, not from today (data/studio-ledger.ts), so they hold on any day. */
 const STUDIO_INVOICES = { draft: 'INV-0139', sent: 'INV-0137', overdue: 'INV-0110', paid: 'INV-0001' };
+/* An estimate of each kind the estimate actions need: their states come from the seed's order too, so they hold on any day. */
+const STUDIO_ESTIMATES = { sent: 'EST-0028', accepted: 'EST-0002' };
 const STUDIO_SORTS = {
   clients: 'by outstanding, highest first',
   projects: 'by unbilled hours, most first',
@@ -243,6 +245,16 @@ function studioCases() {
   tests.push(act('send a draft', 'Send this invoice', STUDIO_INVOICES.draft, 'send'));
   tests.push(act('chase an overdue invoice', 'Chase this one, firmly', STUDIO_INVOICES.overdue, 'remind'));
   tests.push(act('record a part payment', 'They paid half of this by bank transfer today', STUDIO_INVOICES.sent, 'record-payment'));
+  tests.push(act('void a duplicate', 'Void this one, it was a duplicate', STUDIO_INVOICES.sent, 'void'));
+  {
+    const estimates = pages.find((page) => page.id === 'estimates');
+    const onEstimate = (id) => ({ kind: 'estimate', id });
+    const estimateAct = (description, content, id, action, expect = {}) =>
+      studioAsk(`action: ${description}`, content, estimates, { card: false, asks: false, cardKind: 'studio-action', cardAction: action, ...expect }, onEstimate(id));
+    tests.push(estimateAct('accept an estimate', 'They said yes to this one', STUDIO_ESTIMATES.sent, 'accept-estimate'));
+    tests.push(estimateAct('decline an estimate', 'They turned this estimate down', STUDIO_ESTIMATES.sent, 'decline-estimate'));
+    tests.push(studioAsk('action: an accepted estimate is not accepted again', 'Accept this estimate', estimates, { card: false, asks: false, noCardKind: 'studio-action' }, onEstimate(STUDIO_ESTIMATES.accepted)));
+  }
   tests.push(act('record a payment on another invoice links to it', `Record a $100 payment on ${STUDIO_INVOICES.sent}`, null, 'record-payment', `${invoices.path}/${STUDIO_INVOICES.sent}`));
   tests.push(studioAsk('action: a payment over the balance is refused', 'They paid $999,999 on this one', invoices, { card: false, asks: false, noCardKind: 'studio-action' }, on(STUDIO_INVOICES.sent)));
   tests.push(studioAsk('action: a paid invoice is not reminded', 'Send a reminder for this invoice', invoices, { card: false, asks: false, noCardKind: 'studio-action' }, on(STUDIO_INVOICES.paid)));

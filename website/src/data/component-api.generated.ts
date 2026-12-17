@@ -7991,7 +7991,14 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "stickyHeader",
             "type": "boolean",
             "required": false,
-            "description": "Keeps the header in view while the body scrolls. Takes effect with `maxHeight`, inside the table's own scroll frame.",
+            "description": "Keeps the header in view while the rows scroll past it. In a table with a\nframe of its own (`maxHeight`, or a virtualised table) it holds at the\nframe's top; otherwise it holds against the page's scroll, under whatever\nthe host pins over the page (AppLayout's app bar, through\n`--ds-sticky-top`), and never further than the table's last row. On by\ndefault; stacked phone cards have no header to hold.",
+            "defaultValue": "true"
+          },
+          {
+            "name": "stickyFooter",
+            "type": "boolean",
+            "required": false,
+            "description": "Keeps the table's foot (the totals row) in view at the bottom of the\nscreen while the table runs past it, against the page's scroll, and never\nabove the table's first row. A table with a frame of its own already holds\nits totals at the frame's foot.",
             "defaultValue": "false"
           },
           {

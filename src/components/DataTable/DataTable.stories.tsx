@@ -1018,6 +1018,34 @@ export const PhoneStack: Story = {
   },
 };
 
+/** Many rows on the page, no frame of their own: the header holds at the page's top as the rows scroll past (`stickyHeader`, on by default), and the totals at the screen's foot until the table's end comes up (`stickyFooter`). */
+export const StickyHeaderAndFooter: Story = {
+  args: {
+    columns: columns.map((col) => (col.key === 'name' ? { ...col, rowHeader: true } : col.key === 'price' ? { ...col, type: 'currency' as const, aggregate: 'sum' as const } : col)),
+    rows: Array.from({ length: 8 }, (_, round) => rows.map((row) => ({ ...row, id: `${row.id}-${round}` }))).flat(),
+    totalsRow: true,
+    stickyFooter: true,
+    defaultPageSize: 100,
+    caption: 'Orders',
+  },
+  play: async ({ canvasElement }) => {
+    const table = canvasElement.querySelector('table')!;
+    const near = (a: number, b: number) => Math.abs(a - b) <= 2;
+    // At the top of the page the table runs past the screen: its totals sit at the screen's foot, over the rows.
+    await waitFor(() => expect(table).toHaveAttribute('data-foot-stuck'));
+    await waitFor(() => expect(near(table.tFoot!.getBoundingClientRect().bottom, window.innerHeight)).toBe(true));
+    // Scrolled into the rows, the header holds at the top, over them.
+    window.scrollTo(0, table.getBoundingClientRect().top + window.scrollY + 300);
+    await waitFor(() => expect(table).toHaveAttribute('data-head-stuck'));
+    await waitFor(() => expect(near(table.tHead!.getBoundingClientRect().top, 0)).toBe(true));
+    // At the table's end the totals sit under the last row again.
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    await waitFor(() => expect(table).not.toHaveAttribute('data-foot-stuck'));
+    await waitFor(() => expect(near(table.tFoot!.getBoundingClientRect().bottom, table.getBoundingClientRect().bottom)).toBe(true));
+    window.scrollTo(0, 0);
+  },
+};
+
 /** Grouped by status: each group a body led by its group row (the value, the count, the column totals), folding on its chevron; `totalsRow` adds a footer whose cells each pick a calculation. */
 export const Grouped: Story = {
   args: {
@@ -1048,7 +1076,10 @@ export const Grouped: Story = {
     ]);
     // Each group sums its prices; the footer sums them all.
     await expect(canvas.getByText('$4,354.00')).toBeInTheDocument();
-    await expect(canvasElement.querySelector('tfoot')).toHaveTextContent('Sum$20,262.00');
+    // One calculation in the row, so its name is not repeated in the cell; the cell's name still says it.
+    await expect(canvasElement.querySelector('tfoot')).toHaveTextContent('$20,262.00');
+    await expect(canvasElement.querySelector('tfoot')).not.toHaveTextContent('Sum');
+    await expect(canvas.getByRole('button', { name: /Sum \$20,262\.00/ })).toBeInTheDocument();
     // In grid mode the group rows and the footer sit outside the arrows' reach, so each control is its own Tab stop.
     await expect(canvas.getByRole('grid')).toBeInTheDocument();
     await expect(toggles()[0]).toHaveAttribute('tabindex', '0');
@@ -1762,6 +1793,14 @@ export const FramelessSelectable: Story = {
       await expect(getComputedStyle(firstCellControl(canvasElement, 3)).opacity).toBe('0');
     }
     const boxes = within(canvasElement).getAllByRole('checkbox');
+    // The first row lifted, its tile's top edge runs on across the control: the control's header cell lends its line.
+    // Keyboard focus lifts the row as hover does (a synthetic hover never sets :hover).
+    const controlHeader = canvasElement.querySelector<HTMLElement>('thead tr > :first-child')!;
+    await expect(getComputedStyle(controlHeader).getPropertyValue('--ds-table-line').trim()).toBe('transparent');
+    await userEvent.keyboard('{Shift}');
+    boxes[1].focus();
+    await waitFor(() => expect(getComputedStyle(controlHeader).getPropertyValue('--ds-table-line').trim()).not.toBe('transparent'));
+    boxes[1].blur();
     await userEvent.click(boxes[1]);
     await userEvent.click(boxes[2]);
     await expect(table).toHaveAttribute('data-selecting');

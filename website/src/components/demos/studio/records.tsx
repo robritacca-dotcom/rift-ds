@@ -21,7 +21,7 @@
 
 import React from "react";
 import { createConfirmationMark, type ActionConfirmation } from "rift-ds/chat/actions";
-import { proposeStudio, studioLedgerAt, studioLog, studioReadout, studioUndoReadout, touchedBy, type StudioProposal, type StudioReadout } from "@/lib/demos/studio/records";
+import { proposeStudio, studioLedgerAt, studioLog, studioReadout, studioUndoReadout, undoStudioChange, type StudioProposal, type StudioReadout } from "@/lib/demos/studio/records";
 import type { StudioActionId } from "@/lib/demos/studio/actions";
 import type { ChangeSource, RecordEvent } from "@/lib/demos/engine/records";
 import type { ParamValues } from "@/lib/demos/engine/params";
@@ -43,8 +43,11 @@ export type StudioConfirmation = ActionConfirmation<StudioActionId>;
 export type StudioUndoMark = { action: StudioActionId; count: number; dismissed?: boolean };
 export type StudioCardState = { status: "confirmed"; change: string; readout: StudioReadout } | { status: "cancelled" } | { status: "undone" };
 
+/** An undo made, with what it put back in words, or refused, with why. */
+export type StudioUndone = { ok: true; readout: StudioReadout } | { ok: false; problem: string };
+
 /** A change made: its log id, what it did, and its undo. */
-export type StudioRun = { change: string; readout: StudioReadout; ids: string[]; undo: (source: ChangeSource) => StudioReadout | null };
+export type StudioRun = { change: string; readout: StudioReadout; ids: string[]; undo: (source: ChangeSource) => StudioUndone };
 
 type RecordsValue = {
   today: string;
@@ -56,7 +59,7 @@ type RecordsValue = {
   /** Makes the change, if it still plans to change something, and returns what it did and its undo. */
   run: (action: StudioActionId, ids: string[], params: unknown, source: ChangeSource) => StudioRun | { problems: string[] };
   /** Undoes the change with this id, if it still stands: what it put back, in words. */
-  undoChange: (id: string, source: ChangeSource) => StudioReadout | null;
+  undoChange: (id: string, source: ChangeSource) => StudioUndone;
   markConfirmation: (confirmation: StudioConfirmation) => void;
   takeConfirmation: () => StudioConfirmation | null;
   markUndo: (undo: StudioUndoMark) => void;
@@ -98,19 +101,18 @@ export function StudioRecordsProvider({ today, store, children }: { today: strin
   );
 
   const undoChange = React.useCallback(
-    (id: string, source: ChangeSource): StudioReadout | null => {
+    (id: string, source: ChangeSource): StudioUndone => {
       const current = latest.current;
-      const made = current.find((event) => event.id === id && event.kind !== "undo");
-      if (!made || current.some((event) => event.kind === "undo" && event.change === id)) return null;
-      const undo: RecordEvent = { kind: "undo", id: newId(), change: id, source, at: Date.now() };
-      const next = [...current, undo];
-      const ids = touchedBy(made);
+      /* The change whole: every event of its group, latest first, or a refusal in words when something stands on what it made. */
+      const undone = undoStudioChange(today, current, id, { source, at: Date.now(), newId });
+      if (!undone.ok) return undone;
+      const next = [...current, ...undone.events];
       const before = studioLedgerAt(today, current);
       const after = studioLedgerAt(today, next);
       latest.current = next;
       setEvents(next);
       store?.undo(id, source);
-      return studioUndoReadout(ids, before, after);
+      return { ok: true, readout: studioUndoReadout(undone.ids, before, after) };
     },
     [today, store],
   );
@@ -118,7 +120,9 @@ export function StudioRecordsProvider({ today, store, children }: { today: strin
   const run = React.useCallback(
     (action: StudioActionId, ids: string[], params: unknown, source: ChangeSource): StudioRun | { problems: string[] } => {
       const id = newId();
-      const proposal = proposeStudio(today, latest.current, action, ids, params, { source, at: Date.now(), newId: () => id });
+      /* The change is named by its first event's id, the one the page sends a store; any more get fresh ids. */
+      let first = true;
+      const proposal = proposeStudio(today, latest.current, action, ids, params, { source, at: Date.now(), newId: () => (first ? ((first = false), id) : newId()) });
       if (!proposal.ok) return { problems: proposal.problems };
       if (!proposal.ids.length) return { problems: ["Nothing here can be changed this way any more."] };
       const before = studioLedgerAt(today, latest.current);

@@ -19,7 +19,7 @@
 import { defineAppAction, type AppActionRow } from "@/lib/demos/engine/actions";
 import type { ParamValues } from "@/lib/demos/engine/params";
 import { compareDecimal } from "rift-ds/format";
-import { STUDIO_CLIENTS, addDays, type StudioInvoiceStatus } from "@/data/studio-ledger";
+import { STUDIO_CLIENTS, addDays, type StudioEstimateStatus, type StudioInvoiceStatus } from "@/data/studio-ledger";
 
 type Values = Record<string, unknown>;
 
@@ -42,11 +42,18 @@ export const PAYMENT_METHODS = [
   { value: "cheque", label: "Cheque" },
 ] as const;
 
-export type StudioActionId = "send" | "remind" | "record-payment";
+/** Why an invoice is voided, picked from a list. */
+export const VOID_REASONS = [
+  { value: "error", label: "Issued in error" },
+  { value: "duplicate", label: "Duplicate" },
+  { value: "cancelled", label: "Work cancelled" },
+] as const;
+
+export type StudioActionId = "send" | "remind" | "record-payment" | "void" | "accept-estimate" | "decline-estimate";
 
 /** A record an action makes from the one it acts on: the entity, its ids' prefix, and its values from the source and the params. */
 export interface StudioCreates {
-  entity: "payments";
+  entity: "payments" | "invoices";
   prefix: string;
   build: (source: Values, params: ParamValues) => Values;
 }
@@ -62,6 +69,7 @@ export type StudioAction = AppActionRow<Values, Values> & {
 };
 
 const statusOf = (values: Values) => values.status as StudioInvoiceStatus;
+const estimateStatusOf = (values: Values) => values.status as StudioEstimateStatus;
 const OPEN = new Set<StudioInvoiceStatus>(["sent", "viewed", "partly paid", "overdue"]);
 const termsOf = (client: unknown) => STUDIO_CLIENTS.find((row) => row.id === client)?.terms ?? 30;
 
@@ -149,6 +157,81 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       build: (invoice, params) => ({ invoice: invoice.id, client: invoice.client, amount: params.amount, paidOn: params.paidOn, method: params.method }),
     },
     defaults: (values, today) => ({ amount: String(values.balance), paidOn: today, method: "transfer" }),
+  },
+  void: {
+    ...defineAppAction<Values, Values>({
+      id: "void",
+      description:
+        "Voids invoices that were issued but nothing has been paid on (drafts, sent, viewed or overdue), with a reason picked from a list: each becomes Void and owes nothing. Skips invoices with a payment on them (record a refund outside the demo first), and ones already void.",
+      label: "Void invoice",
+      done: "voided",
+      confirm: (these) => `Yes, void ${these}`,
+      verb: "Void",
+      effect: (count) => (count === 1 ? "It becomes Void and nothing is owed on it." : "They become Void and nothing is owed on them."),
+      icon: "block",
+      entity: "invoices",
+      risk: "destructive",
+      undo: "revert",
+      params: {
+        reason: { kind: "choice", label: "Reason", description: "Why it is voided.", options: VOID_REASONS },
+      },
+      skip: (values) =>
+        statusOf(values) === "void" ? "already void" : statusOf(values) === "paid" ? "already paid" : statusOf(values) === "partly paid" || compareDecimal(String(values.paid ?? "0"), "0") > 0 ? "has a payment" : null,
+      apply: (_values, params) => ({ state: "void", balance: "0.00", voidReason: params?.reason }),
+    }),
+    id: "void",
+    defaults: () => ({ reason: "error" }),
+  },
+  "accept-estimate": {
+    ...defineAppAction<Values, Values>({
+      id: "accept-estimate",
+      description:
+        "Marks a sent estimate as accepted by its client, on the day given (today unless told otherwise), and drafts an invoice from its lines, issued that day and due after the client's terms, ready to send. Skips drafts, expired estimates and ones already accepted or declined.",
+      label: "Accept estimate",
+      done: "accepted",
+      confirm: (these) => `Yes, accept ${these}`,
+      verb: "Accept",
+      effect: () => "It becomes Accepted, and a draft invoice is made from its lines, ready to send.",
+      icon: "task_alt",
+      entity: "estimates",
+      risk: "safe",
+      undo: "revert",
+      params: {
+        acceptedOn: { kind: "date", label: "Accepted on", description: "The day the client accepted it, from its issue date to today. Today unless the person names another day.", min: (values) => String(values.issued), max: (values) => String(values.today) },
+      },
+      skip: (values) => (estimateStatusOf(values) === "sent" ? null : estimateStatusOf(values) === "draft" ? "not sent yet" : estimateStatusOf(values) === "expired" ? "expired" : `already ${estimateStatusOf(values)}`),
+      apply: (_values, params) => ({ state: "accepted", acceptedOn: params?.acceptedOn }),
+    }),
+    id: "accept-estimate",
+    single: true,
+    creates: {
+      entity: "invoices",
+      prefix: "INV-",
+      build: (estimate, params) => {
+        const issued = String(params.acceptedOn);
+        return { client: estimate.client, project: estimate.project, issued, due: addDays(issued, termsOf(estimate.client)), state: "draft", lines: estimate.lines, total: estimate.total, paid: "0.00", balance: estimate.total, estimate: estimate.id };
+      },
+    },
+    defaults: (_values, today) => ({ acceptedOn: today }),
+  },
+  "decline-estimate": {
+    ...defineAppAction<Values, Values>({
+      id: "decline-estimate",
+      description: "Marks sent or expired estimates as declined by their clients. Skips drafts and ones already accepted or declined.",
+      label: "Decline estimate",
+      done: "declined",
+      confirm: (these) => `Yes, mark ${these} declined`,
+      verb: "Decline",
+      effect: (count) => (count === 1 ? "It becomes Declined." : "They become Declined."),
+      icon: "do_not_disturb_on",
+      entity: "estimates",
+      risk: "safe",
+      undo: "revert",
+      skip: (values) => (estimateStatusOf(values) === "sent" || estimateStatusOf(values) === "expired" ? null : estimateStatusOf(values) === "draft" ? "not sent yet" : `already ${estimateStatusOf(values)}`),
+      apply: () => ({ state: "declined" }),
+    }),
+    id: "decline-estimate",
+    defaults: () => ({}),
   },
 };
 

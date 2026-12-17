@@ -1282,9 +1282,16 @@ const IMPORT_ROLE_STEPS = NEUTRAL_ROLE_STEPS.map((role) =>
 const PAGE_ON_STEP_01: Overrides = { "--color-bg-page-primary": "var(--primitive-neutral-01)" };
 const PAGE_DARK_FLOOR: Overrides = { "--color-bg-page-primary": "var(--primitive-neutral-10)" };
 
-const withinBand = (hex: string, step: string) => {
+/** A hairline's own, tighter band. A border grey well off the border step
+    is a line, not a hairline: on a dark file it would edge every card and
+    panel in the grey the file keeps for its buttons (Spotify's #4d4d4d),
+    where the source draws its cards with no visible border. A true
+    hairline sits within this of the step. */
+const HAIRLINE_ANCHOR_BAND = 0.1;
+
+const withinBand = (hex: string, step: string, band = NEUTRAL_ANCHOR_BAND) => {
   const shipped = shippedNeutralHex(step);
-  return shipped !== null && Math.abs(lightnessOf(hex) - lightnessOf(shipped)) <= NEUTRAL_ANCHOR_BAND;
+  return shipped !== null && Math.abs(lightnessOf(hex) - lightnessOf(shipped)) <= band;
 };
 
 /** The neutral scale, rebuilt through the greys the file names for rift's
@@ -1319,7 +1326,8 @@ function fitNeutrals(colours: Array<[string, string]>, report: MatchRow[]) {
         );
         if (hit) break;
       }
-      if (hit && !withinBand(hit[1], step)) {
+      const band = cssVar === "--color-bg-container-border" ? HAIRLINE_ANCHOR_BAND : NEUTRAL_ANCHOR_BAND;
+      if (hit && !withinBand(hit[1], step, band)) {
         /* Too far from the step's depth for its other job. A text grey may
            take the neighbouring text step; anything else is left out. */
         const sibling = TEXT_STEP_SIBLING[mode][step];

@@ -1,0 +1,188 @@
+"use client";
+
+/**
+ * A demo page's half of an outside agent, for every demo: the Rift demo and
+ * Fernwork Studio alike, so an agent over MCP meets one behaviour wherever it
+ * pairs. Each demo hands in what is its own (how to find a table and its page,
+ * what is ticked, how a store opens); the rest is here once:
+ * - `useAgentViewRequests`: a view or a control an agent asked for (demo_show)
+ *   lands once, off its table's page after taking the reader there, with the
+ *   same toast and Undo as Rift AI's own changes;
+ * - `useAgentPageReport`: while paired, the page says what it shows, so an
+ *   agent's "these" means what the person sees;
+ * - `useConnectAction`: the bar's MCP button and its Connect panel, wearing the
+ *   agent's mark and its state.
+ * A demo's own changes to its records (the Rift demo's orders) land through its
+ * own toast, beside these.
+ */
+
+import React, { useEffect } from "react";
+import { Button } from "rift-ds/components/Button/Button";
+import type { AppToolbarSecondaryAction } from "rift-ds/components/AppToolbar/AppToolbar";
+import { useToast } from "rift-ds/components/Toast/Toast";
+import { MOTION_ACTION_DISMISS_MS, MOTION_FEEDBACK_RESET_MS } from "rift-ds/tokens/motion";
+import { useControlChange } from "@/components/templates/MerchantSales/controlChange";
+import type { OpenPage, TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
+import { describeViewChange, nextView } from "@/lib/demos/engine/table-change";
+import type { useDemoStore } from "@/lib/demos/client";
+import { agentMark } from "./AgentLogo";
+import { ConnectPanel } from "./ConnectPanel";
+
+/** A demo's store, as useDemoStore gives it. */
+export type DemoStoreHandle = ReturnType<typeof useDemoStore>;
+
+/** How often a paired page reports what it shows. */
+const REPORT_EVERY = 1000;
+
+/**
+ * Applies what an agent asked of the page: each control by its registration,
+ * with its own toast and Undo; then a table's view, on its page, taking the
+ * reader there first when it is not drawn, announced with who changed which
+ * table and Undo back to the view before it. Toasts hold while the reader is
+ * away, so they are there when they look back from the agent's reply.
+ */
+export function useAgentViewRequests({
+  demo,
+  tableFor,
+  openPage,
+  pageOfTable,
+  defaultTable,
+}: {
+  demo: DemoStoreHandle;
+  /** A drawn table's handle, by its id, or null when it is not on screen. */
+  tableFor: (id: string) => TableBridge | null;
+  openPage: OpenPage;
+  /** The page a table is drawn on. */
+  pageOfTable: (id: string) => { title: string; path: string };
+  /** The table a request that names none means. */
+  defaultTable: string;
+}) {
+  const { toast, dismiss } = useToast();
+  const controlChange = useControlChange();
+  const { onShow, shown } = demo;
+  useEffect(
+    () =>
+      onShow((request) => {
+        const id = request.table ?? defaultTable;
+        const who = request.client ?? "Your agent";
+        /* Any control on screen, by its registration. A value that no longer fits is skipped; the agent sees the page's controls again on its next read. */
+        for (const { control, value } of request.controls ?? []) controlChange.apply(control, value, { who, holdWhileAway: true });
+        /* A request that only set controls leaves the tables alone. */
+        if (Object.values(request.view).every((value) => value === null)) {
+          shown(request.id);
+          return;
+        }
+        const page = pageOfTable(id);
+        const land = (table: TableBridge) => {
+          const before = table.view;
+          table.applyView(nextView(before, request.view));
+          const toastId = toast({
+            variant: "positive",
+            description: `${who} changed the ${page.title} table: ${describeViewChange(request.view)}.`,
+            duration: MOTION_ACTION_DISMISS_MS,
+            holdWhileAway: true,
+            action: (
+              <Button
+                /* density: compact by design, a toast's action */
+                variant="secondary"
+                tone="neutral"
+                size="compact"
+                iconLeft="undo"
+                label="Undo"
+                onClick={() => {
+                  table.applyView(before);
+                  dismiss(toastId);
+                }}
+              />
+            ),
+          });
+        };
+        const table = tableFor(id);
+        if (table) land(table);
+        else openPage(page.path, land, id);
+        shown(request.id);
+      }),
+    [onShow, shown, tableFor, openPage, pageOfTable, defaultTable, toast, dismiss, controlChange],
+  );
+}
+
+/**
+ * While paired, the page says what it shows each second: its path, what is
+ * ticked and filtered where the demo has a selection, and every control on
+ * screen with its value now. Never a search: the store keeps no words a
+ * visitor typed.
+ */
+export function useAgentPageReport({
+  demo,
+  selection,
+}: {
+  demo: DemoStoreHandle;
+  /** The demo's ticked records, the main table's filters and how many it shows; none for a demo whose pages tick nothing. */
+  selection?: () => { selected: string[]; filters: unknown[]; matching: number };
+}) {
+  const controlChange = useControlChange();
+  const { connection, report } = demo;
+  useEffect(() => {
+    if (connection.status !== "paired") return;
+    const timer = setInterval(() => {
+      const picked = selection?.() ?? { selected: [], filters: [], matching: 0 };
+      report({
+        path: window.location.pathname,
+        ...picked,
+        controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })),
+      } as Parameters<typeof report>[0]);
+    }, REPORT_EVERY);
+    return () => clearInterval(timer);
+  }, [connection.status, report, selection, controlChange]);
+}
+
+/**
+ * The Connect control: the bar's MCP button, a secondary one just before Agent,
+ * whose panel pairs the page with an outside agent and names the code. Not
+ * connected, it wears the connect glyph; paired, the link glyph until an agent
+ * joins or calls, then an AiButton wearing that agent's mark (its host's logo,
+ * or the Connect panel's status dot, AgentLogo.tsx) with every state the page can
+ * see over MCP on its ring, most urgent first: `error` for a beat after a call of
+ * its fails, `done` for a beat after a change of its lands, `waiting` while a
+ * preview of its waits, `working` while its calls are coming in, `idle`
+ * otherwise. Thinking happens in the agent's own app, so the page never sees it.
+ */
+export function useConnectAction({ demo, onOpen, howItWorks, intro }: { demo: DemoStoreHandle; onOpen: () => void; howItWorks?: string; intro?: string }): AppToolbarSecondaryAction {
+  const paired = demo.connection.status === "paired";
+  const { client, present, waiting, working, failed } = demo.agent;
+  /* A change of the agent's just landed: done, for the feedback beat. */
+  const [acted, setActed] = React.useState(false);
+  const { onRemote } = demo;
+  React.useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = onRemote((batch) => {
+      if (!batch.some((change) => change.source === "mcp")) return;
+      setActed(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => setActed(false), MOTION_FEEDBACK_RESET_MS);
+    });
+    return () => {
+      stop();
+      clearTimeout(timer);
+    };
+  }, [onRemote]);
+  /* Any agent that has joined or called shows its mark: its host's logo once it names itself, the status dot until then. */
+  const shown = paired && (present || client !== null || waiting || working || failed);
+  const state = failed ? "error" : acted ? "done" : waiting ? "waiting" : working ? "working" : "idle";
+  const who = client ?? "An agent";
+  /* The words the panel's status line and the button's name share, so the two never disagree. */
+  const status = {
+    error: `${who} hit a problem`,
+    done: `${who} made a change`,
+    waiting: `${who} is waiting for you`,
+    working: `${who} is working`,
+    idle: `${who} is connected`,
+  }[state];
+  return {
+    label: "MCP",
+    icon: !paired ? "add_link" : "link",
+    agent: shown ? { ...agentMark(client, state), state } : undefined,
+    panelLabel: !paired ? "Connect an agent over MCP" : shown ? `${status} over MCP: ${demo.code}` : `Connected over MCP: ${demo.code}`,
+    panel: <ConnectPanel connection={demo.connection} agent={shown ? { state, label: status } : null} onOpen={onOpen} onLeave={demo.leave} howItWorks={howItWorks} intro={intro} />,
+  };
+}

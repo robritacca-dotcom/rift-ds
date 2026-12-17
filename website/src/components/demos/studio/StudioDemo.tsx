@@ -45,6 +45,8 @@ import { useTemplateDensity, useTemplateLayout, useTemplateTableSize } from "@/c
 import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
 import { OrderEditsProvider } from "@/components/templates/MerchantSales/orderEdits";
 import BrandMark from "@/components/BrandMark/BrandMark";
+import { useDemoStore } from "@/lib/demos/client";
+import { useAgentPageReport, useAgentViewRequests, useConnectAction, type DemoStoreHandle } from "../agent";
 import { useTrailInBar } from "@/components/templates/TemplateShell/context";
 import { AppContextProvider, useAppContext } from "@/lib/demos/engine/context";
 import { allDemoPages, demoById, type DemoPage } from "@/data/demos";
@@ -100,6 +102,8 @@ export const useStudioLedger = () => studioLedger(useStudioToday());
 /** The studio's tables on screen, by id, for the chat to steer; and a change asked for off a table's page, run once the table is drawn there. */
 type StudioValue = {
   tables: React.RefObject<Map<string, TableBridge>>;
+  demo: DemoStoreHandle;
+  openPage: OpenPage;
   pendingRun: { table: string; run: (table: TableBridge) => void } | null;
   setPendingRun: (run: { table: string; run: (table: TableBridge) => void } | null) => void;
 };
@@ -136,14 +140,19 @@ export function StudioDemoProviders({ today, children }: { today: string; childr
     },
     [pathname, router],
   );
-  const value = useMemo(() => ({ tables, pendingRun, setPendingRun }), [pendingRun]);
+  /* The studio's store, once someone connects an agent (lib/demos/client.tsx): it holds no record changes yet, only what the page reports and what an agent asks it to show. */
+  const demo = useDemoStore("studio");
+  const code = demo.code;
+  const storeCode = React.useCallback(() => code, [code]);
+  const value = useMemo(() => ({ tables, pendingRun, setPendingRun, demo, openPage }), [pendingRun, demo, openPage]);
   return (
     <TodayContext.Provider value={today}>
       <StudioContext.Provider value={value}>
         <AppContextProvider>
           <AppControlsProvider>
             <OrderEditsProvider>
-              <MerchantChatProvider bridge={ordersBridge} tables={otherTables} assistant="Rift AI" demo="studio" pageTitle={pageTitle} openPage={openPage}>
+              <MerchantChatProvider bridge={ordersBridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" demo="studio" pageTitle={pageTitle} openPage={openPage}>
+                <StudioAgentEffects />
                 {children}
               </MerchantChatProvider>
             </OrderEditsProvider>
@@ -152,6 +161,18 @@ export function StudioDemoProviders({ today, children }: { today: string; childr
       </StudioContext.Provider>
     </TodayContext.Provider>
   );
+}
+
+/** A table's page: the one whose registry row shows it. */
+const pageOfTable = (id: string) => allDemoPages(STUDIO).find((page) => page.shows?.includes(`${id}-table`)) ?? pageOf("invoices");
+
+/** What reaches the page from an agent while paired, as on the Rift demo (components/demos/agent.tsx): the views and controls it asks for, and the page's report back. The studio's records do not change yet, so there are no record changes to announce. */
+function StudioAgentEffects() {
+  const { demo, tables, openPage } = useStudio();
+  const tableFor = React.useCallback((id: string) => tables.current.get(id) ?? null, [tables]);
+  useAgentViewRequests({ demo, tableFor, openPage, pageOfTable, defaultTable: "invoices" });
+  useAgentPageReport({ demo });
+  return null;
 }
 
 /** A drawn table's seat: hands its handle to the chat, and runs what was asked of it from another page once its rows are there. */
@@ -234,6 +255,13 @@ export function StudioDemoFrame({ children }: { children: React.ReactNode }) {
   const sections = useMemo(() => sectionsFor(STUDIO.pages), []);
   const { open, setOpen, returnFocusRef } = useChatWidget();
   const agentState = useChatAgentState();
+  const { demo } = useStudio();
+  /* The bar's MCP button, as on the Rift demo; the studio has no How it works page yet, and nothing for an agent to change. */
+  const connectAction = useConnectAction({
+    demo,
+    onOpen: () => void demo.open([]),
+    intro: "Let an agent such as Claude read these records over MCP and change how the tables show them, while you watch. This demo changes no records yet.",
+  });
   const layout = useTemplateLayout();
   /* Closing hands focus back to whatever opened it. */
   useEffect(() => {
@@ -256,6 +284,7 @@ export function StudioDemoFrame({ children }: { children: React.ReactNode }) {
       toolbar={
         <TemplateToolbar
           actions={[]}
+          secondaryAction={connectAction}
           chatLabel="Agent"
           chatIcon={<BrandMark />}
           chatState={agentState}

@@ -53,7 +53,6 @@ import { ROW_COUNT } from "@/data/order-ledger";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS } from "@/lib/order-actions";
 import { MCP_OUTPUT, structured } from "@/lib/mcp-output";
 import { acceptedContent, inputRequired, inputResponse } from "@modelcontextprotocol/server";
-import { CHANGEABLE_TABLES } from "@/lib/demos/table-capabilities";
 import { confirmsNatively, demoConfirmQuestion, demoDeclined, demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
 
 /** The bare host, for prose that names the site rather than links it. */
@@ -349,6 +348,7 @@ const handler = createMcpHandler(
           "optionally grouped by a column; or, with list_orders, the matching orders themselves (at most 25).",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
+          table: z.string().max(30).optional().describe("The table to read, as demo_overview lists them under tables; omit for the demo's main one (the orders in the Rift demo)"),
           filters: filterSchema.optional().describe("Conditions every order must meet; none for all orders"),
           search: z.string().max(200).optional().describe("Free text matched against every column"),
           group_by: z.string().max(40).optional().describe("A column key to group the result by"),
@@ -375,7 +375,7 @@ const handler = createMcpHandler(
           "Off that table's page, the person is taken to it. With controls, it also sets any control on their screen by its id, as demo_overview's page.controls lists them: whatever the person can set, an agent can. Changes no data. The page applies it within a few seconds.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
-          table: z.enum(CHANGEABLE_TABLES).optional().describe("The table to change, as demo_overview lists them; omit for the orders table"),
+          table: z.string().max(30).optional().describe("The table to change, as demo_overview lists them; omit for the demo's main one (the orders in the Rift demo)"),
           filters: filterSchema.optional().describe("The table's complete new filters; omit to keep them, an empty list to clear"),
           search: z.string().max(200).optional().describe("The table's new search; omit to keep it, empty to clear"),
           sorts: z.array(z.object({ key: z.string().max(40).describe("A column key"), direction: z.enum(["asc", "desc"]).describe("Sort direction") })).max(5).optional().describe("The new sort, first key first"),

@@ -124,11 +124,15 @@ export default function PrivacyPage() {
             you say to your agent stays with your agent and its provider.
           </p>
           <p className={styles.body}>
-            Fernwork Studio, a second demo beside it, is read-only for now: its
-            clients, invoices and other records are fictional and generated, it
-            keeps nothing about your visit, and its assistant works as the Rift
-            demo&apos;s does: your messages, the page you are on and its
-            tables&apos; settings go to Anthropic and are not stored.
+            Fernwork Studio, a second demo beside it, changes no records yet:
+            its clients, invoices and other records are fictional and
+            generated, and its assistant works as the Rift demo&apos;s does:
+            your messages, the page you are on and its tables&apos; settings go
+            to Anthropic and are not stored. Until you connect an agent it
+            keeps nothing; once you do, its store holds what the Rift
+            demo&apos;s does (the page you are on, its tables&apos; views and
+            controls, and the agent&apos;s name and last call), for a day after
+            its last use.
           </p>
         </div>
 

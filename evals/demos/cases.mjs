@@ -181,14 +181,14 @@ export default async function cases() {
 
 /*
  * Fernwork Studio (plans/studio-demo.md): Rift AI over the studio's own records,
- * read-only. Generated from the studio's registry row, since the studio does not
- * pair with an agent yet and so has no demo_overview to read: every page and
+ * read-only. Generated from the studio's registry row: every page and
  * control explained, "what am I looking at" and open_page on every page, each
  * table sorted on its own page and from Home (which takes the reader there) and
  * reset, a change to a record declined as not yet possible, and an off-topic
  * refusal. No case asserts a figure: the studio's dates, and so its figures,
  * move with today. STUDIO_SORTS names a column per table in words; it goes once
- * the studio pairs and its tables' columns come from demo_overview, as Rift's do.
+ * these cases read the studio's tables from demo_overview, as Rift's do (the
+ * studio pairs now, so they can).
  */
 const STUDIO_REFUSAL = "so I only know Fernwork Studio's records";
 const STUDIO_SORTS = {

@@ -31,9 +31,9 @@ import { modelTable } from "@/lib/model-tables";
 /** A demo's records read through a store's edits, for an agent's questions. */
 export interface DemoAppReads {
   /** Records matching filters and a search, sorted and cut to a limit, with only the columns its page shows. */
-  list(edits: unknown, input: { filters: QueryInput["filters"]; search: string; sortBy?: string; order: "asc" | "desc"; limit: number }): { matching: number; rows: Record<string, unknown>[] };
-  /** A count, sum or average, grouped or not, as the chat's query tool answers it. */
-  query(edits: unknown, input: QueryInput): unknown;
+  list(edits: unknown, input: { filters: QueryInput["filters"]; search: string; sortBy?: string; order: "asc" | "desc"; limit: number }, table?: string): { matching: number; rows: Record<string, unknown>[] };
+  /** A count, sum or average, grouped or not, as the chat's query tool answers it, over the named table (the main one when none). */
+  query(edits: unknown, input: QueryInput, table?: string): unknown;
 }
 
 /** What a demo's store does when a page, its chat or an agent changes it (lib/demos/rift.ts is the Rift demo's). */
@@ -60,10 +60,25 @@ export interface DemoApp extends DemoCatalogue {
   today: string;
   /** The columns a record's row shows on its page, for an agent's list. */
   shownColumns: readonly string[];
+  /** How an agent works with this demo, as demo_overview tells it: which tools read, which change, and what they reach. */
+  agentGuide: string;
   /** The tables a view can be set on, the one check for a view, and the tables as an agent reads them. */
   tables: { ids: readonly string[]; problems: (table: string, view: TableChange) => string[]; forAgents: () => unknown };
   reads: DemoAppReads;
   store: DemoAppStore;
+}
+
+/* A table's rows matching filters and a search, sorted and cut to a limit: the one listing every demo's other tables share. */
+function listTable(id: ModelTableId, { filters, search, sortBy, order, limit }: { filters: QueryInput["filters"]; search: string; sortBy?: string; order: "asc" | "desc"; limit: number }) {
+  const rows = modelTable(id).tools.matchingRows(filters, search);
+  const sign = order === "asc" ? 1 : -1;
+  const sorted = sortBy
+    ? [...rows].sort((a, b) => {
+        const [x, y] = [a.values[sortBy], b.values[sortBy]];
+        return (typeof x === "number" && typeof y === "number" ? x - y : String(x ?? "").localeCompare(String(y ?? ""))) * sign;
+      })
+    : rows;
+  return { matching: rows.length, rows: sorted.slice(0, limit).map((row) => row.values) };
 }
 
 const riftApp: DemoApp = {
@@ -77,9 +92,12 @@ const riftApp: DemoApp = {
     problems: (table, view) => tableViewProblems(table as ModelTableId, view),
     forAgents: tablesForAgents,
   },
+  agentGuide:
+    "Read with demo_query. Change orders in two steps: demo_preview (changes nothing; show the person what it will do), then demo_apply once they agree. For several changes in order, give demo_preview steps instead of action: they apply together and demo_undo takes them all back. demo_undo reverses the latest change. demo_show changes a table's view on the person's page: the orders table, or another table named in tables (its columns are there); off that table's page, the person is taken to it. Every control on the person's screen is listed under page.controls with its value now and what it accepts (the side rail's Appearance rows, the bell's count, the table's page and selection, the chat, the panels and the rest); demo_show's controls sets any settable one by its id, with the same notice and Undo the person's own pick gets. Setting chat.message opens Rift AI, the page's own assistant, and sends it that message.",
   reads: {
-    list: (edits, { filters, search, sortBy = "placedOn", order, limit }) =>
-      withLedgerEdits(edits as rift.StoreEdits, () => {
+    list: (edits, input, table) =>
+      table && table !== "orders" ? withLedgerEdits(edits as rift.StoreEdits, () => listTable(table as ModelTableId, input)) : withLedgerEdits(edits as rift.StoreEdits, () => {
+        const { filters, search, sortBy = "placedOn", order, limit } = input;
         const rows = matchingRows(filters, search);
         const sign = order === "asc" ? 1 : -1;
         const sorted = [...rows].sort((a, b) => {
@@ -91,7 +109,7 @@ const riftApp: DemoApp = {
           rows: sorted.slice(0, limit).map((row) => Object.fromEntries(MERCHANT_SHOWN_COLUMNS.map((column) => [column, row.values[column]]))),
         };
       }),
-    query: (edits, input) => withLedgerEdits(edits as rift.StoreEdits, () => queryData(input)),
+    query: (edits, input, table) => withLedgerEdits(edits as rift.StoreEdits, () => (table && table !== "orders" ? modelTable(table as ModelTableId).tools.queryData(input) : queryData(input))),
   },
   store: {
     describe: rift.describeStore,
@@ -106,9 +124,9 @@ const riftApp: DemoApp = {
   },
 };
 
-/* Fernwork Studio's store cannot pair with an agent yet: its reads work, and every store operation says so plainly (plans/studio-demo.md, Phase 2). */
-const notYet = (): never => {
-  throw new DemoStoreError("Fernwork Studio does not pair with an agent yet. demo_list names the demos that do.", 409);
+/* Fernwork Studio changes no records yet (plans/studio-demo.md, Phase 3), so an agent can pair, read and show, and every change is refused in words it can pass on. */
+const noChangesYet = (): never => {
+  throw new DemoStoreError("Fernwork Studio changes no records yet: an agent can read it and change how its tables show them, with demo_query and demo_show.", 409);
 };
 
 const studioApp: DemoApp = {
@@ -119,33 +137,28 @@ const studioApp: DemoApp = {
     return utcToday();
   },
   shownColumns: STUDIO_TABLES.invoices.columns.map((col) => col.key),
+  agentGuide:
+    "Read with demo_query, naming a table (clients, projects, timesheet, estimates, invoices, payments or expenses; invoices when none), by that table's own columns as tables lists them; with list_orders it returns the matching rows. demo_show changes a table's view on the person's page, naming the table; off its page, the person is taken to it. Every control on the person's screen is listed under page.controls with its value now and what it accepts; demo_show's controls sets any settable one by its id. This demo changes no records yet: demo_preview, demo_apply and demo_undo say so. Money is CAD, invoice and estimate totals include 13% HST, and dates move with today.",
   tables: {
     ids: STUDIO_TABLE_IDS,
     problems: (table, view) => tableViewProblems(table as ModelTableId, view),
     forAgents: () => Object.fromEntries(STUDIO_TABLE_IDS.map((id) => [id, { columns: modelTable(id).tools.columnsForAgents(), page_part: `${id}-table` }])),
   },
   reads: {
-    list: (_edits, { filters, search, sortBy = "issued", order, limit }) => {
-      const rows = modelTable("invoices").tools.matchingRows(filters, search);
-      const sign = order === "asc" ? 1 : -1;
-      const sorted = [...rows].sort((a, b) => {
-        const [x, y] = [a.values[sortBy], b.values[sortBy]];
-        return (typeof x === "number" && typeof y === "number" ? x - y : String(x ?? "").localeCompare(String(y ?? ""))) * sign;
-      });
-      return { matching: rows.length, rows: sorted.slice(0, limit).map((row) => row.values) };
-    },
-    query: (_edits, input) => modelTable("invoices").tools.queryData(input),
+    list: (_edits, input, table) => listTable((table ?? "invoices") as ModelTableId, { ...input, sortBy: input.sortBy }),
+    query: (_edits, input, table) => modelTable((table ?? "invoices") as ModelTableId).tools.queryData(input),
   },
   store: {
-    describe: notYet,
+    /* The store holds no changes yet: its record, an empty log and no edits. */
+    describe: rift.describeStore,
     edits: () => ({}),
-    preview: notYet,
-    previewSequence: notYet,
-    planSummary: notYet,
-    apply: notYet,
-    undo: notYet,
-    requestView: notYet,
-    noteAgentCall: async () => undefined,
+    preview: noChangesYet,
+    previewSequence: noChangesYet,
+    planSummary: async () => null,
+    apply: noChangesYet,
+    undo: noChangesYet,
+    requestView: rift.requestView,
+    noteAgentCall: rift.noteAgentCall,
   },
 };
 

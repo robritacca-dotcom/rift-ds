@@ -12,7 +12,6 @@
  */
 
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { ModelTableId } from "@/lib/model-tables";
 import { DEMOS, DEMO_COUNT, allDemoPages, demoById, demoByPrefix } from "@/data/demos";
 import type { QueryInput } from "@/lib/order-ledger-tools";
 import type { TableChange } from "@/lib/demos/engine/table-change";
@@ -164,20 +163,23 @@ export const demoOverview = (input: { store: string; agent_name?: string }) =>
         : "The page has not reported yet: it may not be open.",
       orders_changed: Object.keys(edits as object).length,
       recent_changes: log.slice(-10).map((entry) => ({ change: `${app.noun(entry.count)} ${app.action(entry.action)?.done ?? entry.action}`, by: entry.source === "mcp" ? (entry.client ?? "an agent") : entry.source === "chat" ? "the page's chat" : "the person", undone: Boolean(entry.undone) })),
-      how: "Read with demo_query. Change orders in two steps: demo_preview (changes nothing; show the person what it will do), then demo_apply once they agree. For several changes in order, give demo_preview steps instead of action: they apply together and demo_undo takes them all back. demo_undo reverses the latest change. demo_show changes a table's view on the person's page: the orders table, or another table named in tables (its columns are there); off that table's page, the person is taken to it. Every control on the person's screen is listed under page.controls with its value now and what it accepts (the side rail's Appearance rows, the bell's count, the table's page and selection, the chat, the panels and the rest); demo_show's controls sets any settable one by its id, with the same notice and Undo the person's own pick gets. Setting chat.message opens Rift AI, the page's own assistant, and sends it that message.",
+      how: app.agentGuide,
       tables: app.tables.forAgents(),
     };
   }, agentName(input.agent_name));
 
-type QueryArgs = { store: string; agent_name?: string; filters?: QueryInput["filters"]; search?: string; group_by?: string; metric?: string; metric_column?: string; order?: "asc" | "desc"; limit?: number; list_orders?: boolean; sort_by?: string };
+type QueryArgs = { store: string; agent_name?: string; table?: string; filters?: QueryInput["filters"]; search?: string; group_by?: string; metric?: string; metric_column?: string; order?: "asc" | "desc"; limit?: number; list_orders?: boolean; sort_by?: string };
 
 export const demoQuery = (input: QueryArgs) =>
   guarded("agent", input.store, async () => {
     const { code, app } = storeOf(input.store);
     const { edits } = await app.store.describe(code);
+    const table = input.table ?? undefined;
+    if (table !== undefined && !app.tables.ids.includes(table)) throw new DemoStoreError(`No table ${table}. The tables are ${app.tables.ids.join(", ")}.`);
     if (input.list_orders) {
-      const { matching, rows } = app.reads.list(edits, { filters: input.filters ?? [], search: input.search ?? "", sortBy: input.sort_by, order: input.order ?? "desc", limit: Math.min(input.limit ?? 10, MAX_ROWS) });
-      return { matching_orders: matching, orders: rows };
+      const { matching, rows } = app.reads.list(edits, { filters: input.filters ?? [], search: input.search ?? "", sortBy: input.sort_by, order: input.order ?? "desc", limit: Math.min(input.limit ?? 10, MAX_ROWS) }, table);
+      /* The orders keep their own keys; any other table's rows are rows. */
+      return !table || table === "orders" ? (app.tables.ids.includes("orders") ? { matching_orders: matching, orders: rows } : { matching, rows }) : { matching, rows };
     }
     const result = app.reads.query(edits, {
       filters: input.filters ?? [],
@@ -187,12 +189,12 @@ export const demoQuery = (input: QueryArgs) =>
       metric_column: input.metric_column ?? null,
       order: input.order ?? "desc",
       limit: input.limit ?? 10,
-    }) as Record<string, unknown>;
+    }, table) as Record<string, unknown>;
     if ("error" in result) throw new DemoStoreError(String(result.error));
     return result;
   }, agentName(input.agent_name));
 
-export const demoShow = (input: { store: string; table?: ModelTableId; filters?: TableChange["filters"]; search?: string; sorts?: TableChange["sorts"]; grouping?: string[]; controls?: unknown; agent_name?: string }) =>
+export const demoShow = (input: { store: string; table?: string; filters?: TableChange["filters"]; search?: string; sorts?: TableChange["sorts"]; grouping?: string[]; controls?: unknown; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
     const { code, app } = storeOf(input.store);
     const view: TableChange = {
@@ -219,6 +221,8 @@ export const demoPreview = (input: { store: string; action?: string; steps?: Seq
   guarded("agent", input.store, async () => {
     /* Several changes in order, planned and applied as one. */
     const { code, app } = storeOf(input.store);
+    /* A demo with no actions yet says so in its own words (its store's refusal), rather than listing none. */
+    if (!app.actionIds.length) return app.store.preview(code, input.action ?? "", {}, agentName(input.agent_name));
     if (input.steps?.length) return app.store.previewSequence(code, input.steps, agentName(input.agent_name));
     if (!input.action) throw new DemoStoreError("Give action for one change, or steps for several in order.");
     if (!app.actionIds.includes(input.action)) throw new DemoStoreError(`No action ${input.action}. The actions are ${app.actionIds.join(", ")}.`);

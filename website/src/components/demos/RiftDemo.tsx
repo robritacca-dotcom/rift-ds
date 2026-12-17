@@ -32,9 +32,6 @@ import { Button } from "rift-ds/components/Button/Button";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
 import { PageHeader, type PageHeaderProps } from "rift-ds/components/PageHeader/PageHeader";
-import { useToast } from "rift-ds/components/Toast/Toast";
-import { MOTION_ACTION_DISMISS_MS, MOTION_FEEDBACK_RESET_MS } from "rift-ds/tokens/motion";
-import { agentMark } from "./AgentLogo";
 import { useOrderChangeToast } from "@/components/templates/MerchantSales/orderToast";
 import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
 import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
@@ -56,12 +53,11 @@ import { ROW_COUNT } from "@/data/order-ledger";
 import { demoById, type DemoPage } from "@/data/demos";
 import { useDemoStore } from "@/lib/demos/client";
 import { ORDER_ACTIONS } from "@/lib/order-actions";
-import { describeViewChange, nextView } from "@/lib/demos/engine/table-change";
-import { ConnectPanel } from "./ConnectPanel";
+import { nextView } from "@/lib/demos/engine/table-change";
+import { useAgentPageReport, useAgentViewRequests, useConnectAction as useSharedConnectAction } from "./agent";
 import { DemoSearch } from "./DemoSearch";
 import { ActivityPanel, useActivity } from "./ActivityPanel";
 import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControls";
-import { useControlChange } from "@/components/templates/MerchantSales/controlChange";
 import { flashRows } from "@/components/templates/MerchantSales/chatFocus";
 import { usePathname, useRouter } from "next/navigation";
 import type { CommandPaletteCommand } from "rift-ds/components/CommandPalette/CommandPalette";
@@ -119,7 +115,6 @@ const sectionsFor = (pages: DemoPage[]): AppSidebarSection[] => [
 ];
 
 /** How often the page reports what it shows, while paired: compared first, sent only when it moved. */
-const REPORT_EVERY = 1000;
 /** How often a picked order checks whether the Sales table has its rows yet. */
 const SHOW_ORDER_CHECK = 100;
 
@@ -213,11 +208,8 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
 /** What reaches the page from an agent while paired: its changes, the views it asks for, and the page's report back. */
 function AgentEffects() {
   const { demo, bridge, tableFor, openPage, showChange } = useDemo();
-  const { toast, dismiss } = useToast();
   const { show: showOrderToast } = useOrderChangeToast();
-  /* Any control on screen, set as Rift AI's use_control sets it, with the same toast and Undo. */
-  const controlChange = useControlChange();
-  const { store, onRemote, onShow, shown, report, connection } = demo;
+  const { store, onRemote } = demo;
 
   /* What an agent changed lands as one toast per arrival, however many steps: who, what, a Show to the orders it touched and one Undo for all of it.
      Its timer holds while the reader is away (holdWhileAway), so it is there when they look back from the agent's reply. */
@@ -246,74 +238,17 @@ function AgentEffects() {
     [onRemote, showOrderToast, store, showChange],
   );
 
-  /* A view an agent asked for is applied to the table once; off the table's page, the reader is taken to it first, as the assistant's own "show" does.
-     Then it lands as a toast, as Rift AI's own table changes do: who changed which table, what it now shows, and Undo back to the view before it.
-     Its timer holds while the reader is away, so it is there when they look back from the agent's reply. */
-  useEffect(
-    () =>
-      onShow((request) => {
-        const id = request.table ?? "orders";
-        const who = request.client ?? "Your agent";
-        /* Any control on screen, by its registration: each lands with its own toast, naming the agent, with Undo. A value that no longer fits is skipped; the agent sees the page's controls again on its next read. */
-        for (const { control, value } of request.controls ?? []) controlChange.apply(control, value, { who, holdWhileAway: true });
-        /* A request that only set controls leaves the tables alone. */
-        if (Object.values(request.view).every((value) => value === null)) {
-          shown(request.id);
-          return;
-        }
-        const page = tablePageOf(id);
-        const announce = (table: TableBridge, before: TableBridge["view"]) => {
-          const toastId = toast({
-            variant: "positive",
-            description: `${who} changed the ${page.title} table: ${describeViewChange(request.view)}.`,
-            duration: MOTION_ACTION_DISMISS_MS,
-            holdWhileAway: true,
-            action: (
-              <Button
-                /* density: compact by design, a toast's action */
-                variant="secondary"
-                tone="neutral"
-                size="compact"
-                iconLeft="undo"
-                label="Undo"
-                onClick={() => {
-                  table.applyView(before);
-                  dismiss(toastId);
-                }}
-              />
-            ),
-          });
-        };
-        const land = (table: TableBridge) => {
-          const before = table.view;
-          table.applyView(nextView(before, request.view));
-          announce(table, before);
-        };
-        const table = tableFor(id);
-        if (table) land(table);
-        else openPage(page.path, land, id);
-        shown(request.id);
-      }),
-    [onShow, shown, tableFor, openPage, toast, dismiss, controlChange],
-  );
-
-  /* While paired, the page says what it shows, so an agent's "these" means what the person sees. */
-  useEffect(() => {
-    if (connection.status !== "paired") return;
-    const timer = setInterval(() => {
-      const table = bridge.current;
-      report({
-        path: window.location.pathname,
-        selected: table ? table.selectedIds.slice(0, 500) : [],
-        filters: table ? (table.view.filters ?? []).map(({ column, operator, value }) => ({ column, operator, value })) : [],
-        /* Never the table's search: the store keeps no words a visitor typed. */
-        matching: table?.matchingCount ?? 0,
-        /* Every control on screen and its value now, the library's own included: what the agent can set, and read. */
-        controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })),
-      });
-    }, REPORT_EVERY);
-    return () => clearInterval(timer);
-  }, [connection.status, report, bridge, controlChange]);
+  /* A view or a control an agent asked for, and the page's report while paired: the same for every demo (components/demos/agent.tsx). */
+  useAgentViewRequests({ demo, tableFor, openPage, pageOfTable: tablePageOf, defaultTable: "orders" });
+  const selection = useCallback(() => {
+    const table = bridge.current;
+    return {
+      selected: table ? table.selectedIds.slice(0, 500) : [],
+      filters: table ? (table.view.filters ?? []).map(({ column, operator, value }) => ({ column, operator, value })) : [],
+      matching: table?.matchingCount ?? 0,
+    };
+  }, [bridge]);
+  useAgentPageReport({ demo, selection });
 
   return null;
 }
@@ -333,55 +268,8 @@ function AgentEffects() {
 function useConnectAction(): AppToolbarSecondaryAction {
   const { demo } = useDemo();
   const { getEvents } = useOrderEdits();
-  const paired = demo.connection.status === "paired";
-  const { client, present, waiting, working, failed } = demo.agent;
-  /* A change of the agent's just landed: done, for the feedback beat. */
-  const [acted, setActed] = React.useState(false);
-  const { onRemote } = demo;
-  React.useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const stop = onRemote((batch) => {
-      if (!batch.some((change) => change.source === "mcp")) return;
-      setActed(true);
-      clearTimeout(timer);
-      timer = setTimeout(() => setActed(false), MOTION_FEEDBACK_RESET_MS);
-    });
-    return () => {
-      stop();
-      clearTimeout(timer);
-    };
-  }, [onRemote]);
-  /* Any agent that has joined or called shows its mark: its host's logo once it names itself, the status dot until then. */
-  const shown = paired && (present || client !== null || waiting || working || failed);
-  const state = failed ? "error" : acted ? "done" : waiting ? "waiting" : working ? "working" : "idle";
-  const who = client ?? "An agent";
-  /* The words the panel's status line and the button's name share, so the two never disagree. */
-  const status = {
-    error: `${who} hit a problem`,
-    done: `${who} made a change`,
-    waiting: `${who} is waiting for you`,
-    working: `${who} is working`,
-    idle: `${who} is connected`,
-  }[state];
-  return {
-    label: "MCP",
-    icon: !paired ? "add_link" : "link",
-    agent: shown ? { ...agentMark(client, state), state } : undefined,
-    panelLabel: !paired
-      ? "Connect an agent over MCP"
-      : shown
-        ? `${status} over MCP: ${demo.code}`
-        : `Connected over MCP: ${demo.code}`,
-    panel: (
-      <ConnectPanel
-        connection={demo.connection}
-        agent={shown ? { state, label: status } : null}
-        onOpen={() => void demo.open(getEvents())}
-        onLeave={demo.leave}
-        howItWorks={pageOf("how-it-works").path}
-      />
-    ),
-  };
+  /* The shared control (components/demos/agent.tsx); opening a store carries the page's own order changes into it. */
+  return useSharedConnectAction({ demo, onOpen: () => void demo.open(getEvents()), howItWorks: pageOf("how-it-works").path });
 }
 
 /**

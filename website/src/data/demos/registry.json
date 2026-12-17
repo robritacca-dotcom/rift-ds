@@ -322,7 +322,7 @@
       "id": "studio",
       "label": "Fernwork Studio",
       "codePrefix": "FERN",
-      "pitch": "A small design and development studio's invoicing over fictional clients, invoices and payments in CAD, which you can read and filter from the page, with its assistant and an agent over MCP to follow.",
+      "pitch": "A small design and development studio's invoicing over fictional clients, invoices and payments in CAD, which you can read and filter from the page, its own assistant, or an agent such as Claude over MCP; it changes no records yet.",
       "parts": [
         {
           "id": "studio-kpis",
@@ -583,6 +583,18 @@
       ],
       "controls": [
         {
+          "id": "connect",
+          "label": "MCP",
+          "where": "the top bar, just before Agent, on every page",
+          "does": "Connects an outside agent such as Claude over MCP: it gives a code the agent joins with, after which the agent can read the studio's records and change how its tables show them while you watch."
+        },
+        {
+          "id": "assistant",
+          "label": "Agent",
+          "where": "the top bar",
+          "does": "Opens Rift AI, the studio's own assistant, which answers from its records, filters and sorts its tables, and takes you to its pages."
+        },
+        {
           "id": "describe",
           "label": "Describe",
           "where": "above the Invoices table",
@@ -610,7 +622,7 @@
         "What did Fernwork Studio bill and collect last month?",
         "Show me Harbour & Pine's open invoices."
       ],
-      "listed": false
+      "listed": true
     }
   ]
 }

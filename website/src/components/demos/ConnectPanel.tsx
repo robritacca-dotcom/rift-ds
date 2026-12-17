@@ -30,8 +30,10 @@ export interface ConnectPanelProps {
   onOpen: () => void;
   /** Stops following the store. */
   onLeave: () => void;
-  /** The How it works page that walks through it. */
-  howItWorks: string;
+  /** The How it works page that walks through it, linked when the demo has one. */
+  howItWorks?: string;
+  /** What connecting does, as the panel opens with it before an agent is connected. */
+  intro?: string;
 }
 
 /** The dot's colour for each state the panel shows; the MCP button's dot for an agent with no logo wears the same (AgentLogo.tsx). */
@@ -40,7 +42,7 @@ export const DOT = { idle: "positive", working: "info", waiting: "warning", done
 /** The prompt that hands a store to an agent. */
 export const connectPrompt = (code: string) => `Open Rift demo store ${code}`;
 
-export function ConnectPanel({ connection, agent, onOpen, onLeave, howItWorks }: ConnectPanelProps) {
+export function ConnectPanel({ connection, agent, onOpen, onLeave, howItWorks, intro = "Let an agent such as Claude read and change these orders over MCP while you watch. Every change it makes shows here, and you can undo it." }: ConnectPanelProps) {
   /* The address this site answers MCP on: the page's own origin, so a local server names itself. */
   const [endpoint, setEndpoint] = useState("/api/mcp");
   useEffect(() => {
@@ -70,9 +72,11 @@ export function ConnectPanel({ connection, agent, onOpen, onLeave, howItWorks }:
           ]}
         />
         <Stack direction="row" justify="between" align="center" gap="300" wrap>
-          <Link /* density: compact by design, inside the Connect popover */ href={howItWorks} variant="standalone" size="compact" linkComponent={NextLink}>
-            Set up an agent, step by step
-          </Link>
+          {howItWorks && (
+            <Link /* density: compact by design, inside the Connect popover */ href={howItWorks} variant="standalone" size="compact" linkComponent={NextLink}>
+              Set up an agent, step by step
+            </Link>
+          )}
           <Button /* density: compact by design, inside the Connect popover */ variant="tertiary" size="compact" label="Disconnect" iconLeft="link_off" onClick={onLeave} />
         </Stack>
       </Stack>
@@ -82,13 +86,15 @@ export function ConnectPanel({ connection, agent, onOpen, onLeave, howItWorks }:
   return (
     <Stack gap="400">
       <Text tier="paragraph-sm">
-        Let an agent such as Claude read and change these orders over MCP while you watch. Every change it makes shows here, and you can undo it.
+        {intro}
       </Text>
       {connection.status === "refused" && <StatusDot variant="warning" label={connection.notice} />}
       <Stack direction="row" justify="between" align="center" gap="300" wrap>
-        <Link /* density: compact by design, inside the Connect popover */ href={howItWorks} variant="standalone" size="compact" linkComponent={NextLink}>
-          How it works
-        </Link>
+        {howItWorks && (
+          <Link /* density: compact by design, inside the Connect popover */ href={howItWorks} variant="standalone" size="compact" linkComponent={NextLink}>
+            How it works
+          </Link>
+        )}
         <Button /* density: compact by design, inside the Connect popover */
           variant="primary"
           size="compact"

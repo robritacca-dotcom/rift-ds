@@ -28,7 +28,9 @@ import { ledgerRows } from "@/data/order-ledger";
 import { replayChanges, withEdit, type ChangeEvent, type ChangeLogEntry, type OrderEdits } from "@/lib/order-actions";
 import type { OrderEditsStore } from "@/components/templates/MerchantSales/orderEdits";
 import type { PageState, ShowRequest } from "./store";
-const STORE_KEY = "rift-demo-store";
+import { demoById } from "@/data/demos";
+/** Where a paired tab keeps its store's code across reloads: one key per demo (the Rift demo's kept its first name), so a tab of one demo never rejoins another's store. */
+const storeKeyOf = (demo: string) => (demo === "rift" ? "rift-demo-store" : `${demo}-demo-store`);
 /** How often a paired page asks whether the store moved: a network poll, not a motion timing. */
 const POLL_INTERVAL = 2000;
 /** How long the page waits for its view to settle before reporting it. */
@@ -119,6 +121,8 @@ export function remoteBatch(previousLog: ChangeLogEntry[], log: ChangeLogEntry[]
 
 /** The store, followed: pairing state, the OrderEditsStore for the provider, and the page's hooks into it. */
 export function useDemoStore(demo: string) {
+  /* A code from a link or a reload is followed only when it is this demo's (its registry prefix). */
+  const ours = React.useCallback((code: string) => code.startsWith(`${demoById(demo)?.codePrefix ?? ""}-`), [demo]);
   const [connection, setConnection] = React.useState<DemoConnection>({ status: "local" });
   const code = connection.status === "paired" ? connection.code : null;
   const listeners = React.useRef(new Set<(state: { edits: OrderEdits; log: ChangeLogEntry[]; events: ChangeEvent[] }) => void>());
@@ -153,10 +157,10 @@ export function useDemoStore(demo: string) {
   /* Gives the store up only when it is gone or the demos are paused; a passing failure while paired is retried by the next poll. */
   const refuse = React.useCallback((error: unknown) => {
     if (latest.current && !(error instanceof StoreCallError && error.final)) return;
-    sessionStorage.removeItem(STORE_KEY);
+    sessionStorage.removeItem(storeKeyOf(demo));
     latest.current = null;
     setConnection({ status: "refused", notice: error instanceof Error ? error.message : "The demo store did not answer." });
-  }, []);
+  }, [demo]);
 
   /** Opens a store seeded with the page's changes so far. */
   const open = React.useCallback(
@@ -167,7 +171,7 @@ export function useDemoStore(demo: string) {
         const snapshot = await fetchSnapshot(opened.code!, -1);
         latest.current = null;
         adopt(snapshot);
-        sessionStorage.setItem(STORE_KEY, opened.code!);
+        sessionStorage.setItem(storeKeyOf(demo), opened.code!);
         setConnection({ status: "paired", code: opened.code! });
       } catch (error) {
         refuse(error);
@@ -184,13 +188,13 @@ export function useDemoStore(demo: string) {
         const snapshot = await fetchSnapshot(joinCode, -1);
         latest.current = null;
         adopt(snapshot);
-        sessionStorage.setItem(STORE_KEY, joinCode);
+        sessionStorage.setItem(storeKeyOf(demo), joinCode);
         setConnection({ status: "paired", code: joinCode });
       } catch (error) {
         refuse(error);
       }
     },
-    [adopt, refuse],
+    [adopt, refuse, demo],
   );
 
   /** Stops following the store; the page keeps what it shows and goes on alone. */
@@ -202,21 +206,21 @@ export function useDemoStore(demo: string) {
   }, [agent]);
 
   const leave = React.useCallback(() => {
-    sessionStorage.removeItem(STORE_KEY);
+    sessionStorage.removeItem(storeKeyOf(demo));
     latest.current = null;
     setAgent(NO_AGENT);
     setConnection({ status: "local" });
-  }, []);
+  }, [demo]);
 
   /* A link with ?store=, or a reload of a paired tab, follows that store. */
   React.useEffect(() => {
     const fromLink = new URL(window.location.href).searchParams.get("store");
-    const saved = fromLink ?? sessionStorage.getItem(STORE_KEY);
-    if (!saved) return;
+    const saved = fromLink ?? sessionStorage.getItem(storeKeyOf(demo));
+    if (!saved || !ours(saved.trim().toUpperCase())) return;
     /* A task of its own: the pairing's first state lands after the page's first paint, not inside this effect. */
     const task = setTimeout(() => void join(saved.trim().toUpperCase()));
     return () => clearTimeout(task);
-  }, [join]);
+  }, [join, ours, demo]);
 
   /* The poll: the version alone each time, the log when it moved. */
   React.useEffect(() => {

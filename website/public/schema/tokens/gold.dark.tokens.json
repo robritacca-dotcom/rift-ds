@@ -1921,12 +1921,12 @@
     },
     "action-primary-bg-active": {
       "$type": "color",
-      "$value": "{primitive.yellow-05}",
+      "$value": "{primitive.yellow-03}",
       "$description": "The action fill while pressed or active."
     },
     "action-primary-bg-hover": {
       "$type": "color",
-      "$value": "{primitive.yellow-06}",
+      "$value": "{primitive.yellow-04}",
       "$description": "The action fill under the pointer."
     },
     "action-primary-border": {
@@ -2265,7 +2265,7 @@
     },
     "chart-series-3": {
       "$type": "color",
-      "$value": "{color.core-accent-gold}",
+      "$value": "{primitive.blue-07}",
       "$description": "The third chart series, in the order a chart assigns colours."
     },
     "chart-series-4": {

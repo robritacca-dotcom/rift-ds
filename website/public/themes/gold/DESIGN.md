@@ -4,10 +4,10 @@ name: "Volt"
 description: "The Volt theme of rift-ds: its colours, type, shape, space and depth, as the theme resolves them."
 
 colors:
-  primary: "#fcd535"
-  primary-hover: "#fcd842"
-  primary-active: "#fcda4b"
-  on-primary: "#181a20"
+  primary: "#2b3139"
+  primary-hover: "#1e2329"
+  primary-active: "#181a20"
+  on-primary: "#fcd535"
   primary-dark: "#fcd535"
   canvas-light: "#ffffff"
   canvas-dark: "#0f1216"
@@ -20,10 +20,10 @@ colors:
   display-dark: "#eaecef"
   heading: "#181a20"
   heading-dark: "#eaecef"
-  logo: "#fcd535"
+  logo: "#2b3139"
   logo-dark: "#fcd535"
-  logo-end: "#fcda4b"
-  logo-end-dark: "#fcda4b"
+  logo-end: "#181a20"
+  logo-end-dark: "#fde789"
   text-secondary: "#474d57"
   text-tertiary: "#687180"
   border: "#eaecef"
@@ -40,7 +40,7 @@ colors:
   accent-violet: "#2dbdb6"
   chart-1: "#fcd535"
   chart-2: "#0ecb81"
-  chart-3: "#fcd535"
+  chart-3: "#3b82f6"
   chart-4: "#f6465d"
   chart-5: "#2dbdb6"
   chart-6: "#f0b90b"
@@ -159,7 +159,7 @@ components:
 
 # Volt theme
 
-Volt: Manrope throughout, #fcd535 for actions, buttons squared to 6px, 6px inputs and 12px cards. Flat: no shadows at all. Surfaces separate from the page by contrast alone.
+Volt: Manrope throughout, #2b3139 for actions, buttons squared to 6px, 6px inputs and 12px cards. Flat: no shadows at all. Surfaces separate from the page by contrast alone.
 
 Take it whole: `import 'rift-ds/tokens/presets/presets.css'` after the tokens, then set `data-brand="gold"` on `<html>`. Or take it as a starting point: any token your own CSS sets outranks the theme in light and dark, so keep its colours and change its face, say. See it at https://rift-ds.com/foundations/themes/gold.
 
@@ -169,18 +169,18 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 
 | Role | Light | Dark | Token |
 | --- | --- | --- | --- |
-| `primary` | `#fcd535` | `#fcd535` | `--color-action-primary-bg` |
-| `primary-hover` | `#fcd842` | `#fcd842` | `--color-action-primary-bg-hover` |
-| `primary-active` | `#fcda4b` | `#fcda4b` | `--color-action-primary-bg-active` |
-| `on-primary` | `#181a20` | `#0f1216` | `--color-action-primary-text` |
+| `primary` | `#2b3139` | `#fcd535` | `--color-action-primary-bg` |
+| `primary-hover` | `#1e2329` | `#fddc57` | `--color-action-primary-bg-hover` |
+| `primary-active` | `#181a20` | `#fde789` | `--color-action-primary-bg-active` |
+| `on-primary` | `#fcd535` | `#0f1216` | `--color-action-primary-text` |
 | `canvas-light` | `#ffffff` | `#0f1216` | `--color-bg-page-primary` |
 | `surface` | `#ffffff` | `#1e2329` | `--color-bg-container-primary` |
 | `surface-soft` | `#f5f5f5` | `#2b3139` | `--color-bg-container-secondary` |
 | `ink` | `#181a20` | `#eaecef` | `--color-text-primary` |
 | `display` | `#181a20` | `#eaecef` | `--color-text-display` |
 | `heading` | `#181a20` | `#eaecef` | `--color-text-heading` |
-| `logo` | `#fcd535` | `#fcd535` | `--color-brand-mark` |
-| `logo-end` | `#fcda4b` | `#fcda4b` | `--color-brand-mark-end` |
+| `logo` | `#2b3139` | `#fcd535` | `--color-brand-mark` |
+| `logo-end` | `#181a20` | `#fde789` | `--color-brand-mark-end` |
 | `text-secondary` | `#474d57` | `#b7bdc6` | `--color-text-secondary` |
 | `text-tertiary` | `#687180` | `#929aa5` | `--color-text-tertiary` |
 | `border` | `#eaecef` | `#2b3139` | `--color-bg-container-border` |

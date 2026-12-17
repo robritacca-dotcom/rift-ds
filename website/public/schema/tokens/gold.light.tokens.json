@@ -1916,17 +1916,17 @@
     },
     "action-primary-bg": {
       "$type": "color",
-      "$value": "{primitive.yellow-07}",
+      "$value": "{primitive.neutral-08}",
       "$description": "The action colour: primary call-to-action fills, focus rings, active field borders, the on state of a control and the selected item of an exclusive set. Never decorative."
     },
     "action-primary-bg-active": {
       "$type": "color",
-      "$value": "{primitive.yellow-05}",
+      "$value": "{primitive.neutral-10}",
       "$description": "The action fill while pressed or active."
     },
     "action-primary-bg-hover": {
       "$type": "color",
-      "$value": "{primitive.yellow-06}",
+      "$value": "{primitive.neutral-09}",
       "$description": "The action fill under the pointer."
     },
     "action-primary-border": {
@@ -1946,12 +1946,12 @@
     },
     "action-primary-text": {
       "$type": "color",
-      "$value": "{primitive.neutral-10}",
+      "$value": "{primitive.yellow-07}",
       "$description": "Text and icons on the action fill at rest."
     },
     "action-primary-text-active": {
       "$type": "color",
-      "$value": "{primitive.neutral-10}",
+      "$value": "{primitive.yellow-07}",
       "$description": "Text on a hovered or pressed action fill."
     },
     "action-primary-text-secondary": {
@@ -2265,7 +2265,7 @@
     },
     "chart-series-3": {
       "$type": "color",
-      "$value": "{color.core-accent-gold}",
+      "$value": "{primitive.blue-07}",
       "$description": "The third chart series, in the order a chart assigns colours."
     },
     "chart-series-4": {

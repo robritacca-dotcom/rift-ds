@@ -709,9 +709,9 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
   gold: {
     label: "Volt",
     // A trading floor: one electric yellow carries every primary action
-    // and value moment on a cool, blue-black ground, in both modes. The
-    // button is the same yellow under an ink label in light and dark;
-    // nothing else on the page is yellow.
+    // and value moment on a cool, blue-black ground. Light mode inverts
+    // the button to an ink fill under a yellow label (so its focus ring
+    // reads on white); dark mode fills it yellow under an ink label.
     brand: "#FCD535",
     // The greys are stated outright below (cool slate, not a tint), so the
     // tint lever stays off.
@@ -769,7 +769,10 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     // The greys, stated per mode: light runs white cards on a white page
     // with a cool hairline and slate text; dark runs a blue-black floor
     // under lifted card blocks, the hairline the same slate as a nested
-    // block. The button keeps its ink label in both modes.
+    // block. Light mode's button is the ink slate under the yellow key,
+    // deepening a step on hover and again on press; dark mode's is the
+    // yellow under an ink label, restored below because extras apply to
+    // both modes.
     extraOverrides: {
       "--primitive-neutral-00": "#FFFFFF",
       "--primitive-neutral-00-a01": "rgba(255, 255, 255, 0.01)",
@@ -805,9 +808,16 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-divider": "var(--primitive-neutral-02)",
       "--color-table-divider": "var(--primitive-neutral-02)",
       "--color-table-border": "var(--primitive-neutral-02)",
-      "--color-action-primary-text": "var(--primitive-neutral-10)",
-      "--color-action-primary-text-active": "var(--primitive-neutral-10)",
+      "--color-action-primary-bg": "var(--primitive-neutral-08)",
+      "--color-action-primary-bg-hover": "var(--primitive-neutral-09)",
+      "--color-action-primary-bg-active": "var(--primitive-neutral-10)",
+      "--color-action-primary-text": "var(--primitive-yellow-07)",
+      "--color-action-primary-text-active": "var(--primitive-yellow-07)",
+      // Series 1 follows the action colour by default, which the ink fill
+      // would turn grey, so it stays on the key; the gold accent's series 3
+      // would then repeat it, so that slot takes the info blue.
       "--color-chart-series-1": "var(--primitive-yellow-07)",
+      "--color-chart-series-3": "var(--primitive-blue-07)",
     },
     extraOverridesDark: {
       "--primitive-neutral-00": "#FFFFFF",
@@ -858,6 +868,12 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-icon-bg": "var(--primitive-neutral-07)",
       "--color-label-bg": "var(--primitive-neutral-07)",
       "--color-status-neutral-bg": "var(--primitive-neutral-07)",
+      // The yellow button: hover and press brighten away from the ink
+      // label, skipping a step each because the ramp packs tight above
+      // the key.
+      "--color-action-primary-bg": "var(--primitive-yellow-07)",
+      "--color-action-primary-bg-hover": "var(--primitive-yellow-04)",
+      "--color-action-primary-bg-active": "var(--primitive-yellow-03)",
       "--color-action-primary-text": "var(--primitive-neutral-10)",
       "--color-action-primary-text-active": "var(--primitive-neutral-10)",
     },

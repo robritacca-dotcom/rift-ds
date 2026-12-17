@@ -4,88 +4,88 @@ name: "Volt"
 description: "The Volt theme of rift-ds: its colours, type, shape, space and depth, as the theme resolves them."
 
 colors:
-  primary: "#33312c"
-  primary-hover: "#2a2824"
-  primary-active: "#23211d"
-  on-primary: "#ffd166"
-  primary-dark: "#ffd166"
-  canvas-light: "#fffffd"
-  canvas-dark: "#23211d"
-  surface: "#fffffd"
-  surface-dark: "rgba(42, 40, 36, 0.8)"
-  surface-soft: "#f1f1f0"
-  ink: "#23211d"
-  ink-dark: "#f2f0eb"
-  display: "#23211d"
-  display-dark: "#f2f0eb"
-  heading: "#23211d"
-  heading-dark: "#f2f0eb"
-  logo: "#33312c"
-  logo-dark: "#ffd166"
-  logo-end: "#23211d"
-  logo-end-dark: "#ffe5a3"
-  text-secondary: "#383632"
-  text-tertiary: "#706e6a"
-  border: "rgba(216, 214, 210, 0.5)"
-  input: "#fffffd"
-  error: "#c7414e"
-  success: "#24946f"
-  warning: "#c1752e"
-  info: "#526fde"
-  accent-amber: "#ffae4f"
-  accent-cobalt: "#6e7fd9"
-  accent-coral: "#f58b5b"
-  accent-gold: "#ffd166"
-  accent-mint: "#7fc9a0"
-  accent-violet: "#b78ad9"
-  chart-1: "#ffd166"
-  chart-2: "#7fc9a0"
-  chart-3: "#3355d8"
-  chart-4: "#f58b5b"
-  chart-5: "#b78ad9"
-  chart-6: "#ffae4f"
+  primary: "#fcd535"
+  primary-hover: "#fcd842"
+  primary-active: "#fcda4b"
+  on-primary: "#181a20"
+  primary-dark: "#fcd535"
+  canvas-light: "#ffffff"
+  canvas-dark: "#0f1216"
+  surface: "#ffffff"
+  surface-dark: "#1e2329"
+  surface-soft: "#f5f5f5"
+  ink: "#181a20"
+  ink-dark: "#eaecef"
+  display: "#181a20"
+  display-dark: "#eaecef"
+  heading: "#181a20"
+  heading-dark: "#eaecef"
+  logo: "#fcd535"
+  logo-dark: "#fcd535"
+  logo-end: "#fcda4b"
+  logo-end-dark: "#fcda4b"
+  text-secondary: "#474d57"
+  text-tertiary: "#687180"
+  border: "#eaecef"
+  input: "#ffffff"
+  error: "#cc3a4d"
+  success: "#0b9d64"
+  warning: "#c1682e"
+  info: "#5995f7"
+  accent-amber: "#f0b90b"
+  accent-cobalt: "#3b82f6"
+  accent-coral: "#f6465d"
+  accent-gold: "#fcd535"
+  accent-mint: "#0ecb81"
+  accent-violet: "#2dbdb6"
+  chart-1: "#fcd535"
+  chart-2: "#0ecb81"
+  chart-3: "#fcd535"
+  chart-4: "#f6465d"
+  chart-5: "#2dbdb6"
+  chart-6: "#f0b90b"
 
 typography:
   display-lg:
-    fontFamily: "'Space Grotesk', sans-serif"
+    fontFamily: "'Manrope', sans-serif"
     fontSize: 96px
-    fontWeight: 500
+    fontWeight: 700
     lineHeight: 1.05
     letterSpacing: 0.01em
   display-md:
-    fontFamily: "'Space Grotesk', sans-serif"
+    fontFamily: "'Manrope', sans-serif"
     fontSize: 64px
-    fontWeight: 500
+    fontWeight: 700
     lineHeight: 1.1
     letterSpacing: 0.005em
   sub-display:
-    fontFamily: "'Space Grotesk', sans-serif"
+    fontFamily: "'Manrope', sans-serif"
     fontSize: 30px
-    fontWeight: 500
+    fontWeight: 700
     lineHeight: 44px
     letterSpacing: 0.005em
   heading-1:
-    fontFamily: "'Space Grotesk', sans-serif"
+    fontFamily: "'Manrope', sans-serif"
     fontSize: 30px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 44px
     letterSpacing: 0.005em
   heading-2:
-    fontFamily: "'Space Grotesk', sans-serif"
+    fontFamily: "'Manrope', sans-serif"
     fontSize: 26px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 32px
     letterSpacing: 0.005em
   heading-3:
-    fontFamily: "'Space Grotesk', sans-serif"
+    fontFamily: "'Manrope', sans-serif"
     fontSize: 22px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 28px
     letterSpacing: 0.005em
   title:
     fontFamily: "'Manrope', sans-serif"
     fontSize: 16px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 24px
     letterSpacing: -0.02em
   body-md:
@@ -121,13 +121,13 @@ typography:
 
 rounded:
   xs: 1px
-  sm: 1px
-  md: 2px
-  input: 4px
-  lg: 5px
-  card: 7px
-  xl: 14px
-  pill: 4px
+  sm: 2px
+  md: 4px
+  input: 6px
+  lg: 8px
+  card: 12px
+  xl: 24px
+  pill: 6px
 
 spacing:
   xxs: 2px
@@ -155,14 +155,11 @@ components:
   card:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.card}"
-    shadow: "0 4px 16px rgba(0, 0, 0, 0.12)"
-  modal:
-    shadow: "0 8px 32px rgba(0, 0, 0, 0.2)"
 ---
 
 # Volt theme
 
-Volt: Space Grotesk headings over Manrope text, #33312c for actions, buttons squared to 4px, 4px inputs and 7px cards. Two shadows, one for what floats and one for dialogs. Everything else separates by contrast.
+Volt: Manrope throughout, #fcd535 for actions, buttons squared to 6px, 6px inputs and 12px cards. Flat: no shadows at all. Surfaces separate from the page by contrast alone.
 
 Take it whole: `import 'rift-ds/tokens/presets/presets.css'` after the tokens, then set `data-brand="gold"` on `<html>`. Or take it as a starting point: any token your own CSS sets outranks the theme in light and dark, so keep its colours and change its face, say. See it at https://rift-ds.com/foundations/themes/gold.
 
@@ -172,42 +169,42 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 
 | Role | Light | Dark | Token |
 | --- | --- | --- | --- |
-| `primary` | `#33312c` | `#ffd166` | `--color-action-primary-bg` |
-| `primary-hover` | `#2a2824` | `#ffd97f` | `--color-action-primary-bg-hover` |
-| `primary-active` | `#23211d` | `#ffe5a3` | `--color-action-primary-bg-active` |
-| `on-primary` | `#ffd166` | `#42320f` | `--color-action-primary-text` |
-| `canvas-light` | `#fffffd` | `#23211d` | `--color-bg-page-primary` |
-| `surface` | `#fffffd` | `rgba(42, 40, 36, 0.8)` | `--color-bg-container-primary` |
-| `surface-soft` | `#f1f1f0` | `#383632` | `--color-bg-container-secondary` |
-| `ink` | `#23211d` | `#f2f0eb` | `--color-text-primary` |
-| `display` | `#23211d` | `#f2f0eb` | `--color-text-display` |
-| `heading` | `#23211d` | `#f2f0eb` | `--color-text-heading` |
-| `logo` | `#33312c` | `#ffd166` | `--color-brand-mark` |
-| `logo-end` | `#23211d` | `#ffe5a3` | `--color-brand-mark-end` |
-| `text-secondary` | `#383632` | `#bfbdb9` | `--color-text-secondary` |
-| `text-tertiary` | `#706e6a` | `#a6a4a0` | `--color-text-tertiary` |
-| `border` | `rgba(216, 214, 210, 0.5)` | `#33312c` | `--color-bg-container-border` |
-| `input` | `#fffffd` | `#23211d` | `--color-input-bg-primary` |
-| `error` | `#c7414e` | `#f26775` | `--color-status-error-icon` |
-| `success` | `#24946f` | `#2fbf8f` | `--color-status-positive-icon` |
-| `warning` | `#c1752e` | `#ff9a3d` | `--color-status-warning-icon` |
-| `info` | `#526fde` | `#738be4` | `--color-status-info-icon` |
+| `primary` | `#fcd535` | `#fcd535` | `--color-action-primary-bg` |
+| `primary-hover` | `#fcd842` | `#fcd842` | `--color-action-primary-bg-hover` |
+| `primary-active` | `#fcda4b` | `#fcda4b` | `--color-action-primary-bg-active` |
+| `on-primary` | `#181a20` | `#0f1216` | `--color-action-primary-text` |
+| `canvas-light` | `#ffffff` | `#0f1216` | `--color-bg-page-primary` |
+| `surface` | `#ffffff` | `#1e2329` | `--color-bg-container-primary` |
+| `surface-soft` | `#f5f5f5` | `#2b3139` | `--color-bg-container-secondary` |
+| `ink` | `#181a20` | `#eaecef` | `--color-text-primary` |
+| `display` | `#181a20` | `#eaecef` | `--color-text-display` |
+| `heading` | `#181a20` | `#eaecef` | `--color-text-heading` |
+| `logo` | `#fcd535` | `#fcd535` | `--color-brand-mark` |
+| `logo-end` | `#fcda4b` | `#fcda4b` | `--color-brand-mark-end` |
+| `text-secondary` | `#474d57` | `#b7bdc6` | `--color-text-secondary` |
+| `text-tertiary` | `#687180` | `#929aa5` | `--color-text-tertiary` |
+| `border` | `#eaecef` | `#2b3139` | `--color-bg-container-border` |
+| `input` | `#ffffff` | `#1e2329` | `--color-input-bg-primary` |
+| `error` | `#cc3a4d` | `#f76174` | `--color-status-error-icon` |
+| `success` | `#0b9d64` | `#0ecb81` | `--color-status-positive-icon` |
+| `warning` | `#c1682e` | `#ff8a3d` | `--color-status-warning-icon` |
+| `info` | `#5995f7` | `#79a9f9` | `--color-status-info-icon` |
 
-Accents, for charts and the background field: amber `#ffae4f`, cobalt `#6e7fd9`, coral `#f58b5b`, gold `#ffd166`, mint `#7fc9a0`, violet `#b78ad9`.
+Accents, for charts and the background field: amber `#f0b90b`, cobalt `#3b82f6`, coral `#f6465d`, gold `#fcd535`, mint `#0ecb81`, violet `#2dbdb6`.
 
 ## Typography
 
-Space Grotesk headings over Manrope text. Levels inside a tier share a weight and step by size. Every tier is set in the ink.
+Manrope throughout. Levels inside a tier share a weight and step by size. Every tier is set in the ink.
 
 | Style | Face | Size | Weight | Line height | Tracking |
 | --- | --- | --- | --- | --- | --- |
-| `display-lg` | Space Grotesk | 96px | 500 | 1.05 | 0.01em |
-| `display-md` | Space Grotesk | 64px | 500 | 1.1 | 0.005em |
-| `sub-display` | Space Grotesk | 30px | 500 | 44px | 0.005em |
-| `heading-1` | Space Grotesk | 30px | 700 | 44px | 0.005em |
-| `heading-2` | Space Grotesk | 26px | 700 | 32px | 0.005em |
-| `heading-3` | Space Grotesk | 22px | 700 | 28px | 0.005em |
-| `title` | Manrope | 16px | 700 | 24px | -0.02em |
+| `display-lg` | Manrope | 96px | 700 | 1.05 | 0.01em |
+| `display-md` | Manrope | 64px | 700 | 1.1 | 0.005em |
+| `sub-display` | Manrope | 30px | 700 | 44px | 0.005em |
+| `heading-1` | Manrope | 30px | 600 | 44px | 0.005em |
+| `heading-2` | Manrope | 26px | 600 | 32px | 0.005em |
+| `heading-3` | Manrope | 22px | 600 | 28px | 0.005em |
+| `title` | Manrope | 16px | 600 | 24px | -0.02em |
 | `body-md` | Manrope | 16px | 400 | 24px | -0.01em |
 | `body-emphasis` | Manrope | 16px | 500 | 24px | -0.02em |
 | `body-sm` | Manrope | 14px | 400 | 20px | -0.01em |
@@ -216,16 +213,16 @@ Space Grotesk headings over Manrope text. Levels inside a tier share a weight an
 
 ## Shape
 
-Buttons squared to 4px, 4px inputs and 7px cards. Radius belongs to the element type, never to one instance.
+Buttons squared to 6px, 6px inputs and 12px cards. Radius belongs to the element type, never to one instance.
 
 - `xs`: 1px (`--radius-050`)
-- `sm`: 1px (`--radius-100`)
-- `md`: 2px (`--radius-200`)
-- `input`: 4px (`--radius-300`)
-- `lg`: 5px (`--radius-400`)
-- `card`: 7px (`--radius-600`)
-- `xl`: 14px (`--radius-1200`)
-- `pill`: 4px (`--radius-pill`)
+- `sm`: 2px (`--radius-100`)
+- `md`: 4px (`--radius-200`)
+- `input`: 6px (`--radius-300`)
+- `lg`: 8px (`--radius-400`)
+- `card`: 12px (`--radius-600`)
+- `xl`: 24px (`--radius-1200`)
+- `pill`: 6px (`--radius-pill`)
 
 ## Space
 
@@ -239,7 +236,7 @@ Buttons squared to 4px, 4px inputs and 7px cards. Radius belongs to the element 
 
 ## Depth
 
-Two shadows, one for what floats and one for dialogs. Everything else separates by contrast.
+Flat: no shadows at all. Surfaces separate from the page by contrast alone.
 
 ## Motion
 

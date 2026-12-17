@@ -46,11 +46,11 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
     {
       "label": "Volt",
       "value": "gold",
-      "color": "#FFD166",
-      "swatchRadius": "2px",
-      "headingFont": "'Space Grotesk', sans-serif",
+      "color": "#FCD535",
+      "swatchRadius": "4px",
+      "headingFont": "'Manrope', sans-serif",
       "bodyFont": "'Manrope', sans-serif",
-      "description": "Space Grotesk over Manrope"
+      "description": "Manrope"
     },
     {
       "label": "Marquee",
@@ -165,11 +165,11 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
     {
       "label": "Volt",
       "value": "gold",
-      "color": "#FFD166",
-      "swatchRadius": "2px",
-      "headingFont": "'Space Grotesk', sans-serif",
+      "color": "#FCD535",
+      "swatchRadius": "4px",
+      "headingFont": "'Manrope', sans-serif",
       "bodyFont": "'Manrope', sans-serif",
-      "description": "Space Grotesk over Manrope"
+      "description": "Manrope"
     },
     {
       "label": "Marquee",

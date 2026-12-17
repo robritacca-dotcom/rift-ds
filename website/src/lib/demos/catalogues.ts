@@ -11,6 +11,9 @@ import { ROW_COUNT } from "@/data/order-ledger";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, type OrderActionId } from "@/lib/order-actions";
 import { ledgerColumnsForAgents } from "@/lib/order-ledger-tools";
 import type { AppAction, AppEntity } from "./engine/manifest";
+import { STUDIO_TABLES } from "./studio/tables";
+import { utcToday } from "@/data/studio-ledger";
+import { modelTable } from "@/lib/model-tables";
 
 /** One action as the surfaces word it. */
 export interface DemoCatalogueAction {
@@ -52,7 +55,21 @@ export const ORDERS_CATALOGUE: DemoCatalogue = {
   noun: (count) => `${count.toLocaleString("en-US")} ${count === 1 ? "order" : "orders"}`,
 };
 
-const CATALOGUES = new Map<string, DemoCatalogue>([["rift", ORDERS_CATALOGUE]]);
+/** Fernwork Studio's catalogue: its invoices, with no actions until its first one lands (plans/studio-demo.md, Phase 3). */
+const STUDIO_CATALOGUE: DemoCatalogue = {
+  actionIds: [],
+  actions: {},
+  manifestActions: () => [],
+  action: () => undefined,
+  entities: () => [{ name: "invoices", count: STUDIO_TABLES.invoices.rows(utcToday()).length, columns: modelTable("invoices").tools.columnsForAgents() }],
+  recordWord: (count) => (count === 1 ? "invoice" : "invoices"),
+  noun: (count) => `${count.toLocaleString("en-US")} ${count === 1 ? "invoice" : "invoices"}`,
+};
+
+const CATALOGUES = new Map<string, DemoCatalogue>([
+  ["rift", ORDERS_CATALOGUE],
+  ["studio", STUDIO_CATALOGUE],
+]);
 
 /** A demo's catalogue by its registry id, or undefined. */
 export const demoCatalogue = (id: string): DemoCatalogue | undefined => CATALOGUES.get(id);

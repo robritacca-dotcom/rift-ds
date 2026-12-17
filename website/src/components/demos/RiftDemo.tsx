@@ -154,7 +154,7 @@ const DemoContext = React.createContext<DemoValue | null>(null);
 
 export function useDemo() {
   const value = React.useContext(DemoContext);
-  if (!value) throw new Error("The Rift demo's pages need RiftDemoProviders, in app/demo/layout.tsx.");
+  if (!value) throw new Error("The Rift demo's pages need RiftDemoProviders, in app/demo/(rift)/layout.tsx.");
   return value;
 }
 

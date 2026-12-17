@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { DEMOS, allDemoPages } from "@/data/demos";
 import { STARTER_COUNT } from "rift-ds/chat";
-import { ORDER_ACTION_IDS } from "@/lib/order-actions";
 import { AppManifestError, MANIFEST_BUDGET, defineAppManifest, manifestText, pagesShowing, type AppManifestInput } from "./engine/manifest";
 import { demoManifest } from "./manifest";
+import { demoCatalogue } from "./catalogues";
 import { MODEL_TABLE_IDS } from "@/lib/model-tables";
 import { defineAppAction, undoable } from "./engine/actions";
 import { ORDER_ACTIONS } from "@/lib/order-actions";
@@ -53,10 +53,10 @@ describe("defineAppManifest", () => {
 });
 
 describe("every demo's manifest", () => {
-  it.each(DEMOS.map((demo) => demo.id))("%s builds from its registry row and the catalogue", (id) => {
+  it.each(DEMOS.map((demo) => demo.id))("%s builds from its registry row and its own catalogue", (id) => {
     const manifest = demoManifest(id);
     const demo = DEMOS.find((row) => row.id === id)!;
-    expect(manifest.actions.map((action) => action.id)).toEqual(ORDER_ACTION_IDS);
+    expect(manifest.actions.map((action) => action.id)).toEqual([...demoCatalogue(id)!.actionIds]);
     expect(manifest.controls).toEqual(demo.controls);
     expect(manifest.pages.length).toBe(demo.pages.reduce((count, page) => count + 1 + (page.children?.length ?? 0), 0));
   });

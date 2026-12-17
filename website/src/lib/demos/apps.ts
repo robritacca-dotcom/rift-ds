@@ -23,6 +23,10 @@ import type { TableChange } from "./engine/table-change";
 import type { ControlRequest } from "./controls";
 import type { DemoStoreRecord } from "./store";
 import * as rift from "./rift";
+import { DemoStoreError } from "./store";
+import { STUDIO_TABLES, STUDIO_TABLE_IDS } from "./studio/tables";
+import { utcToday } from "@/data/studio-ledger";
+import { modelTable } from "@/lib/model-tables";
 
 /** A demo's records read through a store's edits, for an agent's questions. */
 export interface DemoAppReads {
@@ -102,8 +106,54 @@ const riftApp: DemoApp = {
   },
 };
 
+/* Fernwork Studio's store cannot pair with an agent yet: its reads work, and every store operation says so plainly (plans/studio-demo.md, Phase 2). */
+const notYet = (): never => {
+  throw new DemoStoreError("Fernwork Studio does not pair with an agent yet. demo_list names the demos that do.", 409);
+};
+
+const studioApp: DemoApp = {
+  ...demoCatalogue("studio")!,
+  id: "studio",
+  assistant: "Rift AI",
+  get today() {
+    return utcToday();
+  },
+  shownColumns: STUDIO_TABLES.invoices.columns.map((col) => col.key),
+  tables: {
+    ids: STUDIO_TABLE_IDS,
+    problems: (table, view) => tableViewProblems(table as ModelTableId, view),
+    forAgents: () => Object.fromEntries(STUDIO_TABLE_IDS.map((id) => [id, { columns: modelTable(id).tools.columnsForAgents(), page_part: `${id}-table` }])),
+  },
+  reads: {
+    list: (_edits, { filters, search, sortBy = "issued", order, limit }) => {
+      const rows = modelTable("invoices").tools.matchingRows(filters, search);
+      const sign = order === "asc" ? 1 : -1;
+      const sorted = [...rows].sort((a, b) => {
+        const [x, y] = [a.values[sortBy], b.values[sortBy]];
+        return (typeof x === "number" && typeof y === "number" ? x - y : String(x ?? "").localeCompare(String(y ?? ""))) * sign;
+      });
+      return { matching: rows.length, rows: sorted.slice(0, limit).map((row) => row.values) };
+    },
+    query: (_edits, input) => modelTable("invoices").tools.queryData(input),
+  },
+  store: {
+    describe: notYet,
+    edits: () => ({}),
+    preview: notYet,
+    previewSequence: notYet,
+    planSummary: notYet,
+    apply: notYet,
+    undo: notYet,
+    requestView: notYet,
+    noteAgentCall: async () => undefined,
+  },
+};
+
 /** Every demo's working parts, by id. A demo in the registry with no row here has nothing to run, and the manifest test says so. */
-const APPS = new Map<string, DemoApp>([[riftApp.id, riftApp]]);
+const APPS = new Map<string, DemoApp>([
+  [riftApp.id, riftApp],
+  [studioApp.id, studioApp],
+]);
 
 /** A demo's working parts by its registry id, or undefined. */
 export const demoApp = (id: string): DemoApp | undefined => APPS.get(id);

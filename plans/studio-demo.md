@@ -150,6 +150,13 @@ Each round ships through `send` and runs the master plan's loop: build, prove (u
 The registry row (`studio`, its code prefix, pitch, parts, pages, controls, instructions and starters), the seeded ledgers, and every screen above drawn through `new-demo-page` with its tables in `tables.ts`. There are no writes yet, but Rift AI and an agent can read, filter and navigate everything.
 **Done when:** `eval:demos` passes its page, screen and table cases for the studio. **The owner tests:** ask Rift AI "who owes us the most?" and "what's overdue?" on Home, then do the same from Claude over MCP; the answers match the screen.
 
+**Phase 2, slice 1, 2026-12-16** (owner's decisions that day: `/demo/studio`, CAD with 13% HST, dates relative to today, data and Invoices first, then review). Built on `claude/plan-studio-demo-52ee3b`:
+- **The data:** `website/src/data/studio-ledger.ts` seeds 14 fictional clients, their projects, five services and 140 invoices over eighteen months (lines, totals through `documentTotals`) with their payments, the same on every call, dated from the today it is given; overdue is worked out from the due date. `lib/demos/studio/ledger.test.ts` holds it.
+- **The rows:** a `studio` registry row (`listed: false` until an agent can pair with it), a catalogue row (its invoices, no actions yet) and an app row whose reads work and whose store operations refuse plainly; the studio's tables live in `lib/demos/studio/tables.ts`, and `lib/model-tables.ts` now holds every demo's tables (ids unique across demos), so Describe drives the studio's Invoices table through the same route.
+- **The pages:** Home (the money band, the aging chart, the overdue list), Invoices (band, then the DataTable with Describe) and an invoice's page at `/demo/studio/invoices/[id]` (previous and next, a state banner, the document assembled from Heading, Badge, DescriptionList and Table's total rows, and its history as a Timeline). They render per request, with the server's today handed to the browser.
+- **Seams fixed on the way:** the Rift demo's pages moved into the `app/demo/(rift)` route group (URLs unchanged) so the studio has its own layout; `scripts/site-routes.mjs` reads route groups and knows each route's folder; every route under `/demo/` is chromeless and out of the corpus; `TemplateToolbar` draws no AI button for a screen with no assistant; the stat band's view is shared (`StatBandView`).
+- **Not yet:** Rift AI in the studio (the chat route reads orders), pairing an agent, the client, estimate, payment, expense, project and timesheet screens, How it works, and the studio's own search.
+
 ### Phase 3: the actions, then the workflows
 
 Each action is one `new-demo-action` row, in the table's order. Then the three workflows through `new-demo-workflow`.
@@ -162,9 +169,9 @@ The master plan's Phase 4 quality bar on every page (no console errors, every th
 ## Decisions waiting on the owner
 
 1. **Names** of the new package pieces (the `currency` and `duration` editor kinds, the `duration` column type, `onRowAdd` and `addRowLabel`, `documentTotals`, `parseDuration`, `formatDuration`, ActionCard's `children`; later `params`), permanent once published. Built under these working names; they become permanent at the next release.
-2. **Currency and tax**: one currency and one tax rate (recommended), or several.
-3. **Dates**: seeded relative to today so aging stays live (recommended), or fixed.
-4. **The route**: where the demo lives (`/demo/studio` under the Rift demo's shell, or a route of its own) and its assistant's name (recommended: Rift AI in both).
+2. **Currency and tax**: decided 2026-12-16, one currency (CAD) and one tax (13% HST).
+3. **Dates**: decided 2026-12-16, seeded relative to today, so aging stays live; the pages render per request.
+4. **The route**: decided 2026-12-16, `/demo/studio`, with Rift AI as the assistant in both demos.
 5. **Editing the invoice**: a line-items table beside a read-only document (recommended), or editing the document in place.
 6. **Workflows**: the three above, or others.
 7. **Publishing**: whether `rift-ds/app` (master plan Phase 2) publishes after this demo's Phase 1 (the engine) or after its Phase 3.

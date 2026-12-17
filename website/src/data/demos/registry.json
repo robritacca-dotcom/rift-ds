@@ -317,6 +317,114 @@
         "Show only Meridian's late orders, then refund the paid ones."
       ],
       "listed": true
+    },
+    {
+      "id": "studio",
+      "label": "Fernwork Studio",
+      "codePrefix": "FERN",
+      "pitch": "A small design and development studio's invoicing over fictional clients, invoices and payments in CAD, which you can read and filter from the page, with its assistant and an agent over MCP to follow.",
+      "parts": [
+        {
+          "id": "studio-kpis",
+          "label": "the money band",
+          "about": "What is owed, what is overdue, what was paid in the last 30 days and how many drafts wait, as of today."
+        },
+        {
+          "id": "aging-chart",
+          "label": "the aging chart",
+          "about": "What clients owe, split by how late it is: current, 1 to 30, 31 to 60, 61 to 90 and over 90 days."
+        },
+        {
+          "id": "overdue-list",
+          "label": "the overdue list",
+          "about": "Every overdue invoice, the latest first, with its client, balance and days overdue."
+        },
+        {
+          "id": "invoice-kpis",
+          "label": "the invoice figures",
+          "about": "How many invoices there are, how many are open, what is outstanding and what is overdue."
+        },
+        {
+          "id": "invoices-table",
+          "label": "the invoices table",
+          "about": "Every invoice over eighteen months, one row each: client, project, status, issued and due dates, days overdue, total and balance."
+        }
+      ],
+      "pages": [
+        {
+          "id": "home",
+          "path": "/demo/studio",
+          "title": "Home",
+          "icon": "home",
+          "description": "What the studio is owed, how late it is, and what is overdue.",
+          "shows": [
+            "studio-kpis",
+            "aging-chart",
+            "overdue-list"
+          ],
+          "chatStarters": [
+            "Who owes us the most?",
+            "What is overdue?",
+            "How late is the oldest one?",
+            "What came in this month?",
+            "How much is 90+ days late?",
+            "Which client pays slowest?",
+            "What should I chase first?",
+            "How many drafts are waiting?"
+          ]
+        },
+        {
+          "id": "invoices",
+          "path": "/demo/studio/invoices",
+          "title": "Invoices",
+          "icon": "receipt_long",
+          "description": "Every invoice, with its client, status, dates and balance.",
+          "shows": [
+            "invoice-kpis",
+            "invoices-table"
+          ],
+          "chatStarters": [
+            "Show the overdue invoices",
+            "Which are partly paid?",
+            "Sort by balance, largest first",
+            "Group invoices by client",
+            "What did we bill in Nov?",
+            "Show this year's drafts",
+            "Hide paid invoices",
+            "Who has most open invoices?"
+          ]
+        }
+      ],
+      "controls": [
+        {
+          "id": "describe",
+          "label": "Describe",
+          "where": "above the Invoices table",
+          "does": "Turns a sentence such as \"overdue invoices over $2,000, oldest first\" into the table's own filters, sort and grouping, which you can then change by hand."
+        },
+        {
+          "id": "open-invoice",
+          "label": "An invoice",
+          "where": "the Invoices table and the overdue list",
+          "does": "Opens the invoice: the document as the client reads it, its status and its payments."
+        },
+        {
+          "id": "back",
+          "label": "Back to Rift",
+          "where": "the foot of the left rail",
+          "does": "Leaves the demo for the Rift design system's site."
+        }
+      ],
+      "instructions": [
+        "The studio, its clients and its figures are fictional. Money is in CAD, with 13% HST on every line.",
+        "An invoice is overdue when it was sent, viewed or partly paid and its due date has passed; the dates move with today."
+      ],
+      "starters": [
+        "Which Fernwork Studio invoices are 30 or more days overdue, and who owes the most?",
+        "What did Fernwork Studio bill and collect last month?",
+        "Show me Harbour & Pine's open invoices."
+      ],
+      "listed": false
     }
   ]
 }

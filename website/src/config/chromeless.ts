@@ -68,7 +68,10 @@ export const CHROMELESS_ROUTES = new Set([
 /** Gitignored local labs; every route under it is chromeless and never ships. */
 export const LOCAL_LABS_PREFIX = "/labs/local/";
 
+/** Every demo lives under /demo and brings its own app shell, so a record page a demo draws at a path of its own (an invoice at /demo/studio/invoices/INV-0142) is chromeless too. */
+export const DEMOS_PREFIX = "/demo/";
+
 /** True when a route renders none of the shared site chrome. */
 export function isChromeless(pathname: string): boolean {
-  return CHROMELESS_ROUTES.has(pathname) || pathname.startsWith(LOCAL_LABS_PREFIX);
+  return CHROMELESS_ROUTES.has(pathname) || pathname.startsWith(LOCAL_LABS_PREFIX) || pathname.startsWith(DEMOS_PREFIX);
 }

@@ -56,7 +56,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import ts from 'typescript';
-import { siteRoutes, isDynamicSegment } from './site-routes.mjs';
+import { siteRoutes, isDynamicSegment, routeFolder } from './site-routes.mjs';
 import { navLinks } from './nav-links.mjs';
 import { readBreakpoints } from './breakpoint-source.mjs';
 import { buildQualityGate } from './generate-quality-gate.mjs';
@@ -875,8 +875,17 @@ function coLocatedFiles(dir, isRoot) {
 /** Runtime expressions met on corpus routes, so a stale sanction can be found. */
 export const usedRuntimeExpressions = new Set();
 
+/** The folder a route's page lives in, through any route group, `(name)`, between (site-routes.mjs). */
+const folderOf = (segments) => {
+  try {
+    return routeFolder(segments.length ? `/${segments.join('/')}` : '/');
+  } catch {
+    return join(websiteApp, ...segments);
+  }
+};
+
 export const pageProse = (...segments) => {
-  const dir = join(websiteApp, ...segments);
+  const dir = folderOf(segments);
   const sources = [join(dir, 'page.tsx'), ...coLocatedFiles(dir, segments.length === 0)];
   const prose = sources
     .map((path) => extractProse(read(path), path))
@@ -1095,7 +1104,7 @@ function extractFacts(source, fileName) {
  * fails the build rather than slipping through.
  */
 function pageContent(...segments) {
-  const path = join(websiteApp, ...segments, 'page.tsx');
+  const path = join(folderOf(segments), 'page.tsx');
   const facts = extractFacts(read(path), path);
   const factsMarkdown = facts
     .map(({ label, lines }) => `#### ${label}\n\n${lines.join('\n')}`)
@@ -1112,8 +1121,7 @@ export function sanctionedFacts() {
   const values = new Set();
   for (const route of siteRoutes()) {
     if (route.split('/').some(isDynamicSegment)) continue;
-    const segments = route === '/' ? [] : route.slice(1).split('/');
-    const path = join(websiteApp, ...segments, 'page.tsx');
+    const path = join(routeFolder(route), 'page.tsx');
     for (const block of extractFacts(read(path), path)) {
       for (const value of block.values) values.add(value);
     }
@@ -1309,6 +1317,8 @@ const EXCLUDED_ROUTES = new Map([
     'the raceway chat lab: a chat-first construction platform over a generated MEP model drawn with xeokit, a noindex surface experiment whose prose is fictional demo data'],
   /* Every page of every demo, from the demo registry, so a page a demo adds is kept out with no line here. */
   ...demoPagePaths(repoRoot).map((path) => [path, DEMO_EXCLUDED]),
+  /* And a record page a demo draws at a path of its own (an invoice's), since every route under /demo is a demo's. */
+  ...siteRoutes().filter((route) => route.startsWith('/demo/') && route.split('/').some(isDynamicSegment)).map((route) => [route, DEMO_EXCLUDED]),
   ['/templates/analytics',
     'the analytics template rendered full viewport — its prose is fictional demo data; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
   ['/templates/chat-home',

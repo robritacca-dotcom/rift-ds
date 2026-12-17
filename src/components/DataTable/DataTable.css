@@ -1277,9 +1277,18 @@
 }
 
 /* A frameless table rounds a row's end cells for its hover tile; the totals
-   row is no tile, and its rule would follow the rounding into a curve. */
-.ds-table--frameless .ds-data-table__totals .ds-table__cell {
+   row is no tile, and its rule would follow the rounding into a curve.
+   Every one of its cells takes the surface a pinned cell takes, with no
+   line under it (the table ends there), so a column scrolling under a
+   pinned total shows no lighter strip or second line at the seam. */
+.ds-table.ds-table--frameless .ds-data-table__totals .ds-table__cell {
+  --ds-table-line: transparent;
+  --ds-table-fill: transparent;
+  --ds-table-base: var(--ds-table-surface, var(--ds-shell-surface, var(--color-bg-page-primary)));
+
   border-radius: 0;
+  background-color: var(--ds-table-base);
+  background-image: none;
 }
 
 /* The row's one calculation named once, at the row's start, where a

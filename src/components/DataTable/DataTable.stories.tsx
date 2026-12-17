@@ -1811,6 +1811,25 @@ export const FramelessSelectable: Story = {
   },
 };
 
+/** A frameless totals row is one surface, pinned cells and all, with no line under it: a column scrolling under a pinned total shows no seam. */
+export const FramelessTotals: Story = {
+  name: 'Frameless (totals, pinned end)',
+  args: {
+    columns: columns.map((col) => (col.key === 'price' ? { ...col, type: 'currency' as const, aggregate: 'sum' as const, pin: 'end' as const } : col)),
+    rows: rows.slice(0, 5),
+    frameless: true,
+    totalsRow: true,
+  },
+  decorators: [framelessRoom],
+  play: async ({ canvasElement }) => {
+    const cells = Array.from(canvasElement.querySelectorAll<HTMLElement>('.ds-data-table__totals .ds-table__cell'));
+    await expect(cells.some((cell) => cell.classList.contains('ds-data-table__cell--pinned'))).toBe(true);
+    const fills = new Set(cells.map((cell) => getComputedStyle(cell).backgroundColor));
+    await expect(fills.size).toBe(1);
+    for (const cell of cells) await expect(getComputedStyle(cell).backgroundImage).toBe('none');
+  },
+};
+
 export const FramelessReorder: Story = {
   name: 'Frameless (row grip, outer control)',
   args: {

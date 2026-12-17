@@ -359,7 +359,9 @@
   background: transparent;
 }
 
-.ds-inspector-segmented-control--pill-ready:has(.ds-inspector-segmented-control__segment:has(:checked):hover) .ds-inspector-segmented-control__pill {
+/* The chosen radio is named inside the hovered chip: a :has() cannot sit
+   inside another, and a nested one throws the whole rule away. */
+.ds-inspector-segmented-control--pill-ready:has(.ds-inspector-segmented-control__segment:hover :checked) .ds-inspector-segmented-control__pill {
   background: var(--color-action-primary-bg-hover);
 }
 

@@ -2694,7 +2694,7 @@
     },
     "table-body-bg": {
       "$type": "color",
-      "$value": "{color.bg-container-primary}",
+      "$value": "{primitive.neutral-00}",
       "$description": "The fill behind a table’s body rows."
     },
     "table-border": {

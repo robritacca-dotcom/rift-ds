@@ -347,6 +347,9 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-label-bg": "var(--primitive-neutral-02)",
       "--color-status-neutral-bg": "var(--primitive-neutral-02)",
       "--color-divider": "var(--primitive-neutral-02)",
+      // A table keeps the white surface its rows are read on; only the
+      // cards around it take the fill.
+      "--color-table-body-bg": "var(--primitive-neutral-00)",
       "--color-table-header-bg": "var(--primitive-neutral-02-a50)",
       "--color-table-divider": "var(--primitive-neutral-02)",
       "--color-table-border": "var(--primitive-neutral-02)",
@@ -435,6 +438,7 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       // The AI entry points sit on the inset charcoal, not true black.
       "--color-ai-button-bg": "var(--primitive-neutral-11)",
       "--color-divider": "var(--primitive-neutral-08)",
+      "--color-table-body-bg": "var(--color-bg-page-primary)",
       "--color-table-header-bg": "var(--primitive-neutral-08-a50)",
       "--color-table-divider": "var(--primitive-neutral-08)",
       "--color-table-border": "var(--primitive-neutral-08)",

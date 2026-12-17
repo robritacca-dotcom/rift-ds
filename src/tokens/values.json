@@ -866,7 +866,7 @@
         "--color-status-warning-border": "#F57A3A",
         "--color-status-warning-icon": "#A53E08",
         "--color-status-warning-text": "#A53E08",
-        "--color-table-body-bg": "#F5F5F5",
+        "--color-table-body-bg": "#FFFFFF",
         "--color-table-border": "#EAEAEA",
         "--color-table-cell-failed": "#EE4566",
         "--color-table-divider": "#EAEAEA",

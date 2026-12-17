@@ -94,6 +94,7 @@
     --color-status-neutral-bg: var(--primitive-neutral-02);
     --color-status-positive-text: var(--primitive-green-08);
     --color-status-warning-text: var(--primitive-orange-08);
+    --color-table-body-bg: var(--primitive-neutral-00);
     --color-table-border: var(--primitive-neutral-02);
     --color-table-divider: var(--primitive-neutral-02);
     --color-table-header-bg: var(--primitive-neutral-02-a50);
@@ -246,6 +247,7 @@
     --color-status-neutral-bg: var(--primitive-neutral-08);
     --color-status-positive-text: var(--primitive-green-03);
     --color-status-warning-text: var(--primitive-orange-03);
+    --color-table-body-bg: var(--color-bg-page-primary);
     --color-table-border: var(--primitive-neutral-08);
     --color-table-divider: var(--primitive-neutral-08);
     --color-table-header-bg: var(--primitive-neutral-08-a50);
@@ -325,6 +327,7 @@
     --color-status-neutral-bg: var(--primitive-neutral-08);
     --color-status-positive-text: var(--primitive-green-03);
     --color-status-warning-text: var(--primitive-orange-03);
+    --color-table-body-bg: var(--color-bg-page-primary);
     --color-table-border: var(--primitive-neutral-08);
     --color-table-divider: var(--primitive-neutral-08);
     --color-table-header-bg: var(--primitive-neutral-08-a50);

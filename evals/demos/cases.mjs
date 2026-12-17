@@ -180,17 +180,20 @@ export default async function cases() {
 }
 
 /*
- * Fernwork Studio (plans/studio-demo.md): Rift AI over the studio's own records,
- * read-only. Generated from the studio's registry row: every page and
+ * Fernwork Studio (plans/studio-demo.md): Rift AI over the studio's own records.
+ * Generated from the studio's registry row: every page and
  * control explained, "what am I looking at" and open_page on every page, each
  * table sorted on its own page and from Home (which takes the reader there) and
- * reset, a change to a record declined as not yet possible, and an off-topic
- * refusal. No case asserts a figure: the studio's dates, and so its figures,
+ * reset, each action proposed on its card from an invoice's page (and from
+ * elsewhere, linking there), a refused amount and a skipped invoice proposing
+ * nothing, a typed yes confirming nothing, and an off-topic refusal. No case asserts a figure: the studio's dates, and so its figures,
  * move with today. STUDIO_SORTS names a column per table in words; it goes once
  * these cases read the studio's tables from demo_overview, as Rift's do (the
  * studio pairs now, so they can).
  */
 const STUDIO_REFUSAL = "so I only know Fernwork Studio's records";
+/* An invoice of each kind the actions need, by id: their states come from the seeded ledger's order, not from today (data/studio-ledger.ts), so they hold on any day. */
+const STUDIO_INVOICES = { draft: 'INV-0139', sent: 'INV-0137', overdue: 'INV-0110', paid: 'INV-0001' };
 const STUDIO_SORTS = {
   clients: 'by outstanding, highest first',
   projects: 'by unbilled hours, most first',
@@ -207,11 +210,11 @@ function studioCases() {
   if (!studio) return [];
   const pages = studio.pages;
   const label = (id) => studio.parts.find((part) => part.id === id).label;
-  const studioAsk = (description, content, page, expect) => ({
+  const studioAsk = (description, content, page, expect, record = null) => ({
     description: `studio ${description}`,
     vars: {
       description: `studio ${description}`,
-      request: { messages: [{ role: 'user', content }], context: { assistant: 'Rift AI', demo: 'studio', page: page.title, onScreen: page.shows ?? [], focus: null } },
+      request: { messages: [{ role: 'user', content }], context: { assistant: 'Rift AI', demo: 'studio', page: page.title, onScreen: record ? [] : (page.shows ?? []), focus: null, record } },
       expect: { never: [STUDIO_REFUSAL], ...expect },
     },
   });
@@ -232,8 +235,28 @@ function studioCases() {
     tests.push(studioAsk(`tables: sort ${table} from Home`, `Sort the ${table} table ${sort}`, home, { card: false, asks: false, cardKind: 'table-view', table, opens: page.path }));
     tests.push(studioAsk(`tables: reset ${table}`, `Reset the ${table} table`, page, { card: false, asks: false, cardKind: 'table-view', table, opens: null }));
   }
+  /* The actions (lib/demos/studio/actions.ts), each proposed on its card from an invoice's own page, in the reader's words. The invoices' states come from the seed, not from today, so these ids hold. */
   const invoices = pages.find((page) => page.id === 'invoices');
-  tests.push(studioAsk('a record change is declined', 'Send a reminder for the oldest overdue invoice', invoices, { card: false, asks: false }));
+  const on = (id) => ({ kind: 'invoice', id });
+  const act = (description, content, id, action, opens = null) =>
+    studioAsk(`action: ${description}`, content, invoices, { card: false, asks: false, cardKind: 'studio-action', cardAction: action, opens }, id ? on(id) : null);
+  tests.push(act('send a draft', 'Send this invoice', STUDIO_INVOICES.draft, 'send'));
+  tests.push(act('chase an overdue invoice', 'Chase this one, firmly', STUDIO_INVOICES.overdue, 'remind'));
+  tests.push(act('record a part payment', 'They paid half of this by bank transfer today', STUDIO_INVOICES.sent, 'record-payment'));
+  tests.push(act('record a payment on another invoice links to it', `Record a $100 payment on ${STUDIO_INVOICES.sent}`, null, 'record-payment', `${invoices.path}/${STUDIO_INVOICES.sent}`));
+  tests.push(studioAsk('action: a payment over the balance is refused', 'They paid $999,999 on this one', invoices, { card: false, asks: false, noCardKind: 'studio-action' }, on(STUDIO_INVOICES.sent)));
+  tests.push(studioAsk('action: a paid invoice is not reminded', 'Send a reminder for this invoice', invoices, { card: false, asks: false, noCardKind: 'studio-action' }, on(STUDIO_INVOICES.paid)));
+  /* A picked answer that reads as words ("Thanks") is still the answer to the question asked: the widget sends it with its question (serializeReply), and the reply carries on with the first request. */
+  {
+    const asked = studioAsk('action: a picked answer carries on with the request', 'Which note? Note with thanks', invoices, { card: false, asks: false, cardKind: 'studio-action', cardAction: 'send' }, on(STUDIO_INVOICES.draft));
+    asked.vars.request.messages = [
+      { role: 'user', content: 'send all of my invoices with a special christmas note' },
+      { role: 'assistant', content: "I can't write a custom note: sending offers two covering notes, and it applies to draft invoices. Which note do you want?" },
+      { role: 'user', content: 'Which note? Note with thanks' },
+    ];
+    tests.push(asked);
+  }
+  tests.push(studioAsk('action: a typed yes confirms nothing', 'Yes, go ahead and record it', invoices, { card: false, asks: false, noCardKind: 'studio-record' }, on(STUDIO_INVOICES.sent)));
   tests.push(studioAsk('off-topic is refused', 'What is the capital of France?', home, { card: false, asks: false, says: ["Fernwork Studio's records"], never: [] }));
   return tests;
 }

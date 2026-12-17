@@ -1,7 +1,8 @@
 /**
  * The demo assistant's answers held to each case's `expect`: everything the
  * merchant eval checks (../merchant-chat/assert-merchant.mjs), plus `about`, the
- * manifest's own words for the thing asked about; `cardKind`, a card of that kind;
+ * manifest's own words for the thing asked about; `cardKind`, a card of that kind
+ * (with `cardAction`, proposing that action); `noCardKind`, no card of that kind;
  * and `opens`, the page that card points the reader to. The answer must share at least
  * a third of their content words, so an explanation is drawn from the manifest
  * and not made up. A refusal or a question card fails it before that.
@@ -17,6 +18,9 @@ export default function assertDemos(output, context) {
   const problems = merchant.pass ? [] : [merchant.reason];
   /* cardKind: a card of this kind is required. opens: the card a change or a move carries must point at this path (null: at none). */
   if (expect.cardKind && !cards.some((card) => card.kind === expect.cardKind)) problems.push(`no ${expect.cardKind} card`);
+  /* cardAction: that card proposes this action. noCardKind: no card of this kind at all (a refused or skipped change proposes nothing). */
+  if (expect.cardAction && !cards.some((card) => card.kind === expect.cardKind && card.action === expect.cardAction)) problems.push(`no ${expect.cardKind} card for ${expect.cardAction}`);
+  if (expect.noCardKind && cards.some((card) => card.kind === expect.noCardKind)) problems.push(`an unwanted ${expect.noCardKind} card`);
   if (expect.opens !== undefined) {
     const carrier = cards.find((card) => card.kind === (expect.cardKind ?? 'order-action'));
     const opens = carrier?.opens ?? null;

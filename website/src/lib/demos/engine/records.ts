@@ -57,6 +57,10 @@ export type RecordEvent =
       /** The new record's id, as `nextId` gave it. */
       record: string;
       values: RecordValues;
+      /** The record it was made from (the invoice a payment is recorded against), when it was made from one: with `params`, what a server rebuilds `values` from rather than trust them. */
+      from?: string;
+      /** The action's params as the validator left them. */
+      params?: Record<string, unknown>;
       source: ChangeSource;
       client?: string;
       at: number;

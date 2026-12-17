@@ -12,7 +12,7 @@
 
 import { DEMO_TABLES, DEMO_TABLE_IDS, type DemoTable, type DemoTableId } from "@/lib/demos/tables";
 import { STUDIO_TABLES, STUDIO_TABLE_IDS, type StudioTableId } from "@/lib/demos/studio/tables";
-import { utcToday } from "@/data/studio-ledger";
+import { currentStudioLedger } from "@/lib/demos/studio/current";
 import { ledgerRows } from "@/data/order-ledger";
 import { currentLedgerEdits, currentRows, ledgerTools, tableTools, type ModelTable } from "./order-ledger-tools";
 import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
@@ -45,7 +45,7 @@ const SPECS = Object.fromEntries([
   /* A studio table's rows as of the server's today, as its page reads them as of the today the server sent. */
   ...STUDIO_TABLE_IDS.map((id) => {
     const table = STUDIO_TABLES[id];
-    return [id, { columns: table.columns as unknown as ModelTable["columns"], rows: () => table.rows(utcToday()), rowNoun: table.rowNoun, about: table.about, rowKey: table.rowKey }];
+    return [id, { columns: table.columns as unknown as ModelTable["columns"], rows: () => table.rows(currentStudioLedger()), rowNoun: table.rowNoun, about: table.about, rowKey: table.rowKey }];
   }),
 ]) as Record<ModelTableId, TableSpec>;
 

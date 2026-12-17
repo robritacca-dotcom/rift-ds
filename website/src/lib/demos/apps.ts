@@ -23,7 +23,9 @@ import type { TableChange } from "./engine/table-change";
 import type { ControlRequest } from "./controls";
 import type { DemoStoreRecord } from "./store";
 import * as rift from "./rift";
-import { DemoStoreError } from "./store";
+import * as studio from "./studio/store";
+import { withStudioEvents } from "./studio/current";
+import type { RecordEvent } from "./engine/records";
 import { STUDIO_TABLES, STUDIO_TABLE_IDS } from "./studio/tables";
 import { utcToday } from "@/data/studio-ledger";
 import { modelTable } from "@/lib/model-tables";
@@ -49,6 +51,14 @@ export interface DemoAppStore {
   undo(code: string, client?: string): Promise<unknown>;
   requestView(code: string, view: TableChange, client: string | undefined, table: string, controls: ControlRequest[]): Promise<unknown>;
   noteAgentCall(code: string, client: string | undefined, failed: boolean): Promise<void>;
+  /** The store's log as the page and the chat read it, rebuilt through the demo's own records. */
+  log(record: DemoStoreRecord): { id?: string; action: string; count: number; source: string; client?: string; undone?: boolean }[];
+  /** The log a page made before it opened a store, rebuilt rather than trusted. */
+  sanitiseEvents(value: unknown): RecordEvent[];
+  /** A change the page made, sent as what it means and planned again over the store. */
+  pageChange(code: string, input: Record<string, unknown>): Promise<unknown>;
+  /** An undo the page made, of the change with this id. */
+  pageUndo(code: string, input: Record<string, unknown>): Promise<unknown>;
 }
 
 export interface DemoApp extends DemoCatalogue {
@@ -121,12 +131,11 @@ const riftApp: DemoApp = {
     undo: rift.undoLatest,
     requestView: rift.requestView,
     noteAgentCall: rift.noteAgentCall,
+    log: (record) => rift.storeEdits(record).log,
+    sanitiseEvents: rift.sanitiseEvents,
+    pageChange: (code, input) => rift.pageChange(code, input as Parameters<typeof rift.pageChange>[1]),
+    pageUndo: (code, input) => rift.pageUndo(code, input as Parameters<typeof rift.pageUndo>[1]),
   },
-};
-
-/* Fernwork Studio changes no records yet (plans/studio-demo.md, Phase 3), so an agent can pair, read and show, and every change is refused in words it can pass on. */
-const noChangesYet = (): never => {
-  throw new DemoStoreError("Fernwork Studio changes no records yet: an agent can read it and change how its tables show them, with demo_query and demo_show.", 409);
 };
 
 const studioApp: DemoApp = {
@@ -138,27 +147,31 @@ const studioApp: DemoApp = {
   },
   shownColumns: STUDIO_TABLES.invoices.columns.map((col) => col.key),
   agentGuide:
-    "Read with demo_query, naming a table (clients, projects, timesheet, estimates, invoices, payments or expenses; invoices when none), by that table's own columns as tables lists them; with list_orders it returns the matching rows. demo_show changes a table's view on the person's page, naming the table; off its page, the person is taken to it. Every control on the person's screen is listed under page.controls with its value now and what it accepts; demo_show's controls sets any settable one by its id. This demo changes no records yet: demo_preview, demo_apply and demo_undo say so. Money is CAD, invoice and estimate totals include 13% HST, and dates move with today.",
+    "Read with demo_query, naming a table (clients, projects, timesheet, estimates, invoices, payments or expenses; invoices when none), by that table's own columns as tables lists them; with list_orders it returns the matching rows. Change invoices in two steps: demo_preview with an action, the invoices in record_ids (as INV-0142) or by filters and a search on the invoices table, and the action's params (actions lists each one's; leave one out for its default), which changes nothing; then demo_apply once the person agrees. One change at a time. demo_undo reverses the latest change. Nothing leaves the demo: sending an invoice or a reminder changes its state here and sends no email. demo_show changes a table's view on the person's page, naming the table; off its page, the person is taken to it. Every control on the person's screen is listed under page.controls with its value now and what it accepts; demo_show's controls sets any settable one by its id. Money is CAD, invoice and estimate totals include 13% HST, and dates move with today.",
   tables: {
     ids: STUDIO_TABLE_IDS,
     problems: (table, view) => tableViewProblems(table as ModelTableId, view),
     forAgents: () => Object.fromEntries(STUDIO_TABLE_IDS.map((id) => [id, { columns: modelTable(id).tools.columnsForAgents(), page_part: `${id}-table` }])),
   },
+  /* Its records read through the store's log (lib/demos/studio/current.ts): the "edits" its store hands over are that log. */
   reads: {
-    list: (_edits, input, table) => listTable((table ?? "invoices") as ModelTableId, { ...input, sortBy: input.sortBy }),
-    query: (_edits, input, table) => modelTable((table ?? "invoices") as ModelTableId).tools.queryData(input),
+    list: (events, input, table) => withStudioEvents(events as RecordEvent[], () => listTable((table ?? "invoices") as ModelTableId, { ...input, sortBy: input.sortBy })),
+    query: (events, input, table) => withStudioEvents(events as RecordEvent[], () => modelTable((table ?? "invoices") as ModelTableId).tools.queryData(input)),
   },
   store: {
-    /* The store holds no changes yet: its record, an empty log and no edits. */
-    describe: rift.describeStore,
-    edits: () => ({}),
-    preview: noChangesYet,
-    previewSequence: noChangesYet,
-    planSummary: async () => null,
-    apply: noChangesYet,
-    undo: noChangesYet,
+    describe: studio.describeStudioStore,
+    edits: (record) => record.events,
+    preview: (code, action, targets, client) => studio.previewStudio(code, action, targets as studio.StudioTargets, client),
+    previewSequence: studio.previewStudioSequence,
+    planSummary: studio.studioPlanSummary,
+    apply: studio.applyStudio,
+    undo: studio.undoStudio,
     requestView: rift.requestView,
     noteAgentCall: rift.noteAgentCall,
+    log: studio.studioStoreLog,
+    sanitiseEvents: studio.sanitiseStudioPageEvents,
+    pageChange: studio.studioPageChange,
+    pageUndo: studio.studioPageUndo,
   },
 };
 

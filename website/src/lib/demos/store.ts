@@ -28,7 +28,7 @@
 
 import type { ControlReading, ControlRequest } from "./controls";
 import { Redis } from "@upstash/redis";
-import type { ChangeEvent } from "@/lib/order-actions";
+import type { RecordEvent } from "@/lib/demos/engine/records";
 import type { TableChange } from "@/lib/demos/engine/table-change";
 
 /** A day after the last write, a store is gone. */
@@ -77,6 +77,8 @@ export interface StoredPlan {
   at: number;
   /** The name the agent gave when it previewed, so the page can show who is waiting. */
   client?: string;
+  /** The action's params as the validator left them, for an action that takes any (lib/demos/engine/params.ts). */
+  params?: Record<string, unknown>;
   /** A sequence's steps, in order, each with the orders it changes; the top-level action and ids are its first step's and every order it touches. */
   steps?: { action: string; ids: string[] }[];
 }
@@ -97,7 +99,8 @@ export interface DemoStoreRecord {
   code: string;
   version: number;
   createdAt: number;
-  events: ChangeEvent[];
+  /** The change log, in the demo engine's shape (lib/demos/engine/records.ts): the Rift demo's orders are its one entity, Fernwork Studio's invoices and payments two. */
+  events: RecordEvent[];
   page: PageState | null;
   show: ShowRequest | null;
   plans: Record<string, StoredPlan>;
@@ -247,7 +250,7 @@ export const codePrefix = (code: string) => code.split("-")[0];
 /* ------------------------------------------------------------ operations */
 
 /** Opens a new store for a demo, optionally seeded with the changes the page already made. */
-export async function createStore(demo: string, prefix: string, events: ChangeEvent[] = []): Promise<DemoStoreRecord> {
+export async function createStore(demo: string, prefix: string, events: RecordEvent[] = []): Promise<DemoStoreRecord> {
   const store = backend();
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const record: DemoStoreRecord = { demo, code: randomCode(prefix), version: 1, createdAt: Date.now(), events, page: null, show: null, plans: {} };

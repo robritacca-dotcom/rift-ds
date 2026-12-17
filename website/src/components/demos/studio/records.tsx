@@ -1,0 +1,176 @@
+"use client";
+
+/**
+ * Fernwork Studio's records for the visit: the changes made to its invoices
+ * (lib/demos/studio/actions.ts), as a log replayed over the seed
+ * (lib/demos/studio/records.ts), so every page, table and figure reads the
+ * ledger through them. The page's own buttons, Rift AI's confirmed card and an
+ * agent over MCP all land here, and all of them read the same log.
+ *
+ * `run` makes a change from its action, its invoices and its params, planned by
+ * the one dry run every caller shares, and returns its undo. Until an agent
+ * connects, the log lives in the page; given a `store` (lib/demos/client.tsx),
+ * the provider follows it: a change made here is sent as what it means (the
+ * action, the invoices, the params, under the id the page gave it) and the
+ * store plans it again, and every log the store reports replaces the page's.
+ *
+ * Beside the log it keeps what the chat needs: the mark that the next message
+ * was a card's Confirm or Undo (never a typed "yes"), and what became of each
+ * card, so a thread re-rendering never offers a confirmed one again.
+ */
+
+import React from "react";
+import { createConfirmationMark, type ActionConfirmation } from "rift-ds/chat/actions";
+import { proposeStudio, studioLedgerAt, studioLog, studioReadout, studioUndoReadout, touchedBy, type StudioProposal, type StudioReadout } from "@/lib/demos/studio/records";
+import type { StudioActionId } from "@/lib/demos/studio/actions";
+import type { ChangeSource, RecordEvent } from "@/lib/demos/engine/records";
+import type { ParamValues } from "@/lib/demos/engine/params";
+import type { StudioLedger } from "@/data/studio-ledger";
+
+/** A change as the page sends it to a store: what it means, under the id the page gave it. */
+export type StudioIntent = { id: string; action: StudioActionId; ids: string[]; params: ParamValues; source: ChangeSource };
+
+/** A store that holds the log off the page, so an agent over MCP changes the same invoices. */
+export interface StudioRecordsStore {
+  change: (intent: StudioIntent) => void;
+  undo: (id: string, source: ChangeSource) => void;
+  /** Called with the store's log each time it moves, and at once with the latest. */
+  subscribe: (listener: (events: RecordEvent[]) => void) => () => void;
+}
+
+export type StudioConfirmation = ActionConfirmation<StudioActionId>;
+/** A card's way out, pressed: Undo reversed a change, Dismiss turned a proposal down. */
+export type StudioUndoMark = { action: StudioActionId; count: number; dismissed?: boolean };
+export type StudioCardState = { status: "confirmed"; change: string; readout: StudioReadout } | { status: "cancelled" } | { status: "undone" };
+
+/** A change made: its log id, what it did, and its undo. */
+export type StudioRun = { change: string; readout: StudioReadout; ids: string[]; undo: (source: ChangeSource) => StudioReadout | null };
+
+type RecordsValue = {
+  today: string;
+  events: RecordEvent[];
+  ledger: StudioLedger;
+  getEvents: () => RecordEvent[];
+  /** What an action would do now, the visit's changes included. Changes nothing. */
+  propose: (action: StudioActionId, ids: string[], params?: unknown) => StudioProposal;
+  /** Makes the change, if it still plans to change something, and returns what it did and its undo. */
+  run: (action: StudioActionId, ids: string[], params: unknown, source: ChangeSource) => StudioRun | { problems: string[] };
+  /** Undoes the change with this id, if it still stands: what it put back, in words. */
+  undoChange: (id: string, source: ChangeSource) => StudioReadout | null;
+  markConfirmation: (confirmation: StudioConfirmation) => void;
+  takeConfirmation: () => StudioConfirmation | null;
+  markUndo: (undo: StudioUndoMark) => void;
+  takeUndo: () => StudioUndoMark | null;
+  cards: Record<string, StudioCardState>;
+  setCard: (id: string, state: StudioCardState) => void;
+  reset: () => void;
+};
+
+const RecordsContext = React.createContext<RecordsValue | null>(null);
+
+export function useStudioRecords() {
+  const value = React.useContext(RecordsContext);
+  if (!value) throw new Error("useStudioRecords needs StudioRecordsProvider.");
+  return value;
+}
+
+const newId = () => crypto.randomUUID();
+
+export function StudioRecordsProvider({ today, store, children }: { today: string; store?: StudioRecordsStore | null; children: React.ReactNode }) {
+  const [events, setEvents] = React.useState<RecordEvent[]>([]);
+  /* The log as it stands, for a press that reads it before the next render: run and undo move it at once, and every new state moves it after. */
+  const latest = React.useRef(events);
+  React.useEffect(() => {
+    latest.current = events;
+  }, [events]);
+  const confirmation = React.useRef(createConfirmationMark<StudioActionId>());
+  const undoMark = React.useRef<StudioUndoMark | null>(null);
+  const [cards, setCards] = React.useState<Record<string, StudioCardState>>({});
+
+  /* Paired, the store's log is the page's: every state it reports replaces this one. */
+  React.useEffect(() => store?.subscribe((next) => setEvents(next)), [store]);
+
+  const ledger = React.useMemo(() => studioLedgerAt(today, events), [today, events]);
+
+  const propose = React.useCallback(
+    (action: StudioActionId, ids: string[], params?: unknown) => proposeStudio(today, latest.current, action, ids, params ?? {}, { source: "bar", at: Date.now(), newId }),
+    [today],
+  );
+
+  const undoChange = React.useCallback(
+    (id: string, source: ChangeSource): StudioReadout | null => {
+      const current = latest.current;
+      const made = current.find((event) => event.id === id && event.kind !== "undo");
+      if (!made || current.some((event) => event.kind === "undo" && event.change === id)) return null;
+      const undo: RecordEvent = { kind: "undo", id: newId(), change: id, source, at: Date.now() };
+      const next = [...current, undo];
+      const ids = touchedBy(made);
+      const before = studioLedgerAt(today, current);
+      const after = studioLedgerAt(today, next);
+      latest.current = next;
+      setEvents(next);
+      store?.undo(id, source);
+      return studioUndoReadout(ids, before, after);
+    },
+    [today, store],
+  );
+
+  const run = React.useCallback(
+    (action: StudioActionId, ids: string[], params: unknown, source: ChangeSource): StudioRun | { problems: string[] } => {
+      const id = newId();
+      const proposal = proposeStudio(today, latest.current, action, ids, params, { source, at: Date.now(), newId: () => id });
+      if (!proposal.ok) return { problems: proposal.problems };
+      if (!proposal.ids.length) return { problems: ["Nothing here can be changed this way any more."] };
+      const before = studioLedgerAt(today, latest.current);
+      const next = [...latest.current, ...proposal.events];
+      latest.current = next;
+      setEvents(next);
+      store?.change({ id, action, ids: proposal.ids, params: proposal.params, source });
+      return {
+        change: id,
+        ids: proposal.ids,
+        readout: studioReadout(action, proposal.ids, proposal.params, before, proposal.after, proposal.skipped, "did"),
+        undo: (by) => undoChange(id, by),
+      };
+    },
+    [today, store, undoChange],
+  );
+
+  const value = React.useMemo<RecordsValue>(
+    () => ({
+      today,
+      events,
+      ledger,
+      getEvents: () => latest.current,
+      propose,
+      run,
+      undoChange,
+      markConfirmation: (mark) => confirmation.current.mark(mark),
+      takeConfirmation: () => confirmation.current.take(),
+      markUndo: (mark) => {
+        undoMark.current = mark;
+      },
+      takeUndo: () => {
+        const mark = undoMark.current;
+        undoMark.current = null;
+        return mark;
+      },
+      cards,
+      setCard: (id, state) => setCards((current) => ({ ...current, [id]: state })),
+      reset: () => {
+        latest.current = [];
+        setEvents([]);
+        setCards({});
+      },
+    }),
+    [today, events, ledger, propose, run, undoChange, cards],
+  );
+
+  return <RecordsContext.Provider value={value}>{children}</RecordsContext.Provider>;
+}
+
+/** The log as the chat and the Activity list read it. */
+export const useStudioLog = () => {
+  const { today, events } = useStudioRecords();
+  return React.useMemo(() => studioLog(today, events), [today, events]);
+};

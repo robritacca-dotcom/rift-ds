@@ -5,7 +5,7 @@
  * and the change log, the page's last report and any view an agent asked for once
  * it has moved. POST does one thing per call, named by `op`:
  * - `open`: a new store for the demo, seeded with the changes the page already made
- * - `change` / `undo`: a change made, or undone, on the page
+ * - `change` / `undo`: a change made, or undone, on the page, planned again by the demo the code names (lib/demos/apps.ts)
  * - `page`: what the page shows now (path, ticked orders, filters)
  * - `shown`: the page applied an agent's view request
  * - `reset`: start the store over
@@ -17,7 +17,8 @@
 
 import { DEMOS, demoById, demoByPrefix } from "@/data/demos";
 import { checkDemoCall } from "@/lib/demos/guardrails";
-import { pageChange, pageReport, pageShown, pageUndo, resetStore, sanitiseEvents, storeEdits } from "@/lib/demos/rift";
+import { pageReport, pageShown, resetStore } from "@/lib/demos/rift";
+import { demoApp } from "@/lib/demos/apps";
 import { DemoStoreError, PLAN_TTL_MS, codePrefix, createStore, normaliseCode, readStore, readVersion, type DemoStoreRecord } from "@/lib/demos/store";
 
 export const runtime = "nodejs";
@@ -40,6 +41,13 @@ function codeOf(value: unknown) {
   return code;
 }
 
+/** The working parts of the demo a code names (lib/demos/apps.ts): its log, and how its page's changes are planned. */
+function appOf(code: string) {
+  const app = demoApp(demoByPrefix(codePrefix(code))!.id);
+  if (!app) throw new DemoStoreError("That demo has nothing to run.", 404);
+  return app;
+}
+
 /**
  * What the page is sent of its store: the changes, the log, what it last
  * reported, a view an agent asked for, and how many of an agent's previews are
@@ -50,7 +58,7 @@ function codeOf(value: unknown) {
  * clock never has to agree with the server's.
  */
 function pageSnapshot(record: DemoStoreRecord) {
-  const { log } = storeEdits(record);
+  const log = appOf(record.code).store.log(record);
   const live = Object.values(record.plans ?? {}).filter((plan) => Date.now() - plan.at <= PLAN_TTL_MS).sort((a, b) => b.at - a.at);
   return { version: record.version, events: record.events, log, page: record.page, show: record.show, waiting: live.length, waitingClient: live.find((plan) => plan.client)?.client ?? null, agent: record.agent ? { client: record.agent.client ?? null, ago: Date.now() - record.agent.at, failed: Boolean(record.agent.failed) } : null };
 }
@@ -83,7 +91,9 @@ export async function POST(request: Request): Promise<Response> {
       if (!demo || !DEMOS.includes(demo)) return json(404, { error: "No such demo." });
       const gate = await checkDemoCall(request, { kind: "open" });
       if (gate) return json(gate.status, { error: gate.notice, paused: gate.paused });
-      const record = await createStore(demo.id, demo.codePrefix, sanitiseEvents(body.events));
+      const app = demoApp(demo.id);
+      if (!app) return json(404, { error: "No such demo." });
+      const record = await createStore(demo.id, demo.codePrefix, app.store.sanitiseEvents(body.events));
       return json(200, { code: record.code, version: record.version });
     }
 
@@ -91,8 +101,8 @@ export async function POST(request: Request): Promise<Response> {
     const gate = await checkDemoCall(request, { kind: op === "page" || op === "shown" ? "report" : "write", code });
     if (gate) return json(gate.status, { error: gate.notice, paused: gate.paused });
 
-    if (op === "change") await pageChange(code, { id: body.id, action: body.action, ids: body.ids, source: body.source });
-    else if (op === "undo") await pageUndo(code, { id: body.id, source: body.source });
+    if (op === "change") await appOf(code).store.pageChange(code, { id: body.id, action: body.action, ids: body.ids, params: body.params, source: body.source });
+    else if (op === "undo") await appOf(code).store.pageUndo(code, { id: body.id, source: body.source });
     else if (op === "page") await pageReport(code, (body.page ?? {}) as Record<string, unknown>);
     else if (op === "shown") await pageShown(code, body.id);
     else if (op === "reset") await resetStore(code);

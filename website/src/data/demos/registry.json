@@ -322,7 +322,7 @@
       "id": "studio",
       "label": "Fernwork Studio",
       "codePrefix": "FERN",
-      "pitch": "A small design and development studio's invoicing over fictional clients, invoices and payments in CAD, which you can read and filter from the page, its own assistant, or an agent such as Claude over MCP; it changes no records yet.",
+      "pitch": "A small design and development studio's invoicing over fictional clients, invoices and payments in CAD: send and chase invoices and record payments from the page, its own assistant, or an agent such as Claude over MCP, and undo any of it.",
       "parts": [
         {
           "id": "studio-kpis",
@@ -586,13 +586,13 @@
           "id": "connect",
           "label": "MCP",
           "where": "the top bar, just before Agent, on every page",
-          "does": "Connects an outside agent such as Claude over MCP: it gives a code the agent joins with, after which the agent can read the studio's records and change how its tables show them while you watch."
+          "does": "Connects an outside agent such as Claude over MCP: it gives a code the agent joins with, after which the agent can read the studio's records, change how its tables show them, and send, remind and record payments on its invoices after you agree, while you watch."
         },
         {
           "id": "assistant",
           "label": "Agent",
           "where": "the top bar",
-          "does": "Opens Rift AI, the studio's own assistant, which answers from its records, filters and sorts its tables, and takes you to its pages."
+          "does": "Opens Rift AI, the studio's own assistant, which answers from its records, filters and sorts its tables, takes you to its pages, and proposes changes to invoices (sending, reminding, recording a payment) on a card you confirm."
         },
         {
           "id": "describe",
@@ -605,6 +605,28 @@
           "label": "An invoice",
           "where": "the Invoices table and the overdue list",
           "does": "Opens the invoice: the document as the client reads it, its status and its payments."
+        },
+        {
+          "id": "invoice-actions",
+          "label": "An invoice's actions",
+          "where": "the head of an invoice's page",
+          "does": "Offers what the invoice can take as it stands: Send invoice for a draft, then Send reminder and Record payment while it is open. Each opens a form of what it takes (a note or a tone, a date, an amount and a method) with what it will change, and lands with a notice: Show, then Undo. Nothing leaves the demo: no email is sent.",
+          "actions": [
+            "send",
+            "remind",
+            "record-payment"
+          ]
+        },
+        {
+          "id": "rift-ai-card",
+          "label": "Rift AI's proposal card",
+          "where": "in Rift AI's replies",
+          "does": "Shows what a change to invoices would do and what it leaves alone. Nothing changes until you press Confirm; Dismiss puts it away, and after Confirm the card offers Undo.",
+          "actions": [
+            "send",
+            "remind",
+            "record-payment"
+          ]
         },
         {
           "id": "back",

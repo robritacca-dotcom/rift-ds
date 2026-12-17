@@ -161,7 +161,8 @@ export const demoOverview = (input: { store: string; agent_name?: string }) =>
             reported_seconds_ago: Math.round((Date.now() - record.page.at) / 1000),
           }
         : "The page has not reported yet: it may not be open.",
-      orders_changed: Object.keys(edits as object).length,
+      /* The orders' edits count the orders changed; a demo of several kinds of record counts its changes that stand. */
+      ...(app.tables.ids.includes("orders") ? { orders_changed: Object.keys(edits as object).length } : { changes_standing: log.filter((entry) => !entry.undone).length }),
       recent_changes: log.slice(-10).map((entry) => ({ change: `${app.noun(entry.count)} ${app.action(entry.action)?.done ?? entry.action}`, by: entry.source === "mcp" ? (entry.client ?? "an agent") : entry.source === "chat" ? "the page's chat" : "the person", undone: Boolean(entry.undone) })),
       how: app.agentGuide,
       tables: app.tables.forAgents(),
@@ -217,7 +218,7 @@ export const demoShow = (input: { store: string; table?: string; filters?: Table
     return app.store.requestView(code, view, agentName(input.agent_name), table, requests);
   }, agentName(input.agent_name));
 
-export const demoPreview = (input: { store: string; action?: string; steps?: SequenceTargets[]; agent_name?: string } & Targets) =>
+export const demoPreview = (input: { store: string; action?: string; steps?: SequenceTargets[]; agent_name?: string; record_ids?: string[]; params?: Record<string, unknown> } & Targets) =>
   guarded("agent", input.store, async () => {
     /* Several changes in order, planned and applied as one. */
     const { code, app } = storeOf(input.store);
@@ -226,7 +227,7 @@ export const demoPreview = (input: { store: string; action?: string; steps?: Seq
     if (input.steps?.length) return app.store.previewSequence(code, input.steps, agentName(input.agent_name));
     if (!input.action) throw new DemoStoreError("Give action for one change, or steps for several in order.");
     if (!app.actionIds.includes(input.action)) throw new DemoStoreError(`No action ${input.action}. The actions are ${app.actionIds.join(", ")}.`);
-    return app.store.preview(code, input.action, { order_ids: input.order_ids, filters: input.filters, search: input.search, selected: input.selected }, agentName(input.agent_name));
+    return app.store.preview(code, input.action, { order_ids: input.order_ids, record_ids: input.record_ids, filters: input.filters, search: input.search, selected: input.selected, params: input.params }, agentName(input.agent_name));
   }, agentName(input.agent_name));
 
 export const demoApply = (input: { store: string; plan_id: string; agent_name?: string }) =>

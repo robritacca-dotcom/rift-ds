@@ -44,6 +44,10 @@ import TemplateToolbar from "@/components/templates/TemplateShell/TemplateToolba
 import { useTemplateDensity, useTemplateLayout, useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
 import { OrderEditsProvider } from "@/components/templates/MerchantSales/orderEdits";
+import { StudioRecordsProvider, useStudioRecords } from "./records";
+import { STUDIO_RENDERERS, StudioActionDialog, useStudioChangeToast } from "./StudioActions";
+import { STUDIO_ACTIONS, STUDIO_ACTION_IDS, optionLabel, type StudioActionId } from "@/lib/demos/studio/actions";
+import { actionValues, studioEventReadout } from "@/lib/demos/studio/records";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import { useDemoStore } from "@/lib/demos/client";
 import { useAgentPageReport, useAgentViewRequests, useConnectAction, type DemoStoreHandle } from "../agent";
@@ -97,7 +101,7 @@ export function useStudioToday() {
 }
 
 /** The studio's ledger as of its today. */
-export const useStudioLedger = () => studioLedger(useStudioToday());
+export const useStudioLedger = () => useStudioRecords().ledger;
 
 /** The studio's tables on screen, by id, for the chat to steer; and a change asked for off a table's page, run once the table is drawn there. */
 type StudioValue = {
@@ -140,7 +144,7 @@ export function StudioDemoProviders({ today, children }: { today: string; childr
     },
     [pathname, router],
   );
-  /* The studio's store, once someone connects an agent (lib/demos/client.tsx): it holds no record changes yet, only what the page reports and what an agent asks it to show. */
+  /* The studio's store, once someone connects an agent (lib/demos/client.tsx): its log of changes to invoices, which the records provider follows, with what the page reports and what an agent asks it to show. */
   const demo = useDemoStore("studio");
   const code = demo.code;
   const storeCode = React.useCallback(() => code, [code]);
@@ -150,17 +154,49 @@ export function StudioDemoProviders({ today, children }: { today: string; childr
       <StudioContext.Provider value={value}>
         <AppContextProvider>
           <AppControlsProvider>
-            <OrderEditsProvider>
-              <MerchantChatProvider bridge={ordersBridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" demo="studio" pageTitle={pageTitle} openPage={openPage}>
-                <StudioAgentEffects />
-                {children}
-              </MerchantChatProvider>
-            </OrderEditsProvider>
+            <StudioRecordsProvider today={today} store={demo.records}>
+              <OrderEditsProvider>
+                <StudioChatHost bridge={ordersBridge} tables={otherTables} storeCode={storeCode} pageTitle={pageTitle} openPage={openPage}>
+                  <StudioAgentEffects />
+                  {children}
+                </StudioChatHost>
+              </OrderEditsProvider>
+            </StudioRecordsProvider>
           </AppControlsProvider>
         </AppContextProvider>
       </StudioContext.Provider>
     </TodayContext.Provider>
   );
+}
+
+/**
+ * Rift AI over the studio: the Rift demo's chat host, sending the studio's own
+ * log and its cards' marks with each request (the route reads the records
+ * through them) and drawing the studio's own cards.
+ */
+function StudioChatHost({ children, ...props }: Omit<React.ComponentProps<typeof MerchantChatProvider>, "assistant" | "demo" | "context" | "renderers">) {
+  const { getEvents, takeConfirmation, takeUndo } = useStudioRecords();
+  const pathname = usePathname();
+  const context = React.useCallback(() => {
+    /* On a record's own page the chat is told the list page it belongs to (a page title it knows) and the record itself. */
+    const place = recordOf(pathname);
+    return { records: getEvents(), confirmation: takeConfirmation(), undo: takeUndo(), record: place?.record ?? null, ...(place ? { page: pageOf(place.page).title } : {}) };
+  }, [getEvents, takeConfirmation, takeUndo, pathname]);
+  return (
+    <MerchantChatProvider {...props} assistant="Rift AI" demo="studio" context={context} renderers={STUDIO_RENDERERS}>
+      {children}
+    </MerchantChatProvider>
+  );
+}
+
+/** The record whose own page a path is, by kind ("invoice", "client"), for the chat's "this invoice"; null on a list or Home. */
+const RECORD_KINDS = { invoices: "invoice", clients: "client", projects: "project", expenses: "expense" } as const;
+function recordOf(pathname: string): { page: (typeof RECORD_PAGES)[number]; record: { kind: string; id: string } } | null {
+  for (const page of RECORD_PAGES) {
+    const { path } = pageOf(page);
+    if (pathname.startsWith(`${path}/`)) return { page, record: { kind: RECORD_KINDS[page], id: decodeURIComponent(pathname.slice(path.length + 1)) } };
+  }
+  return null;
 }
 
 /** A table's page: the one whose registry row shows it. */
@@ -169,6 +205,31 @@ const pageOfTable = (id: string) => allDemoPages(STUDIO).find((page) => page.sho
 /** What reaches the page from an agent while paired, as on the Rift demo (components/demos/agent.tsx): the views and controls it asks for, and the page's report back. The studio's records do not change yet, so there are no record changes to announce. */
 function StudioAgentEffects() {
   const { demo, tables, openPage } = useStudio();
+  const { today, undoChange } = useStudioRecords();
+  const toast = useStudioChangeToast(openPage);
+  const { onRemote } = demo;
+  /* What an agent changed lands as one toast per arrival, with the same Show and Undo the page's and Rift AI's changes get (ai-layer principle 8); it holds while the reader is away. */
+  useEffect(
+    () =>
+      onRemote((batch, events) => {
+        const who = batch[0].client ?? "Your agent";
+        const made = batch.filter((entry) => !entry.undone && entry.id);
+        const undid = batch.filter((entry) => entry.undone);
+        const words = (entry: (typeof batch)[number]) => (entry.id ? studioEventReadout(today, events, entry.id)?.title : null) ?? `${entry.count} ${entry.count === 1 ? "invoice" : "invoices"} changed`;
+        const description = [made.length ? `${who}: ${made.map(words).join(", then ")}.` : "", undid.length ? `${who} undid: ${undid.map(words).join(", then ")}.` : ""].filter(Boolean).join(" ");
+        toast.show({
+          description,
+          ids: [...new Set(batch.flatMap((entry) => entry.ids))],
+          holdWhileAway: true,
+          onUndo: made.length
+            ? () => {
+                for (const entry of [...made].reverse()) undoChange(entry.id!, "bar");
+              }
+            : undefined,
+        });
+      }),
+    [onRemote, toast, today, undoChange],
+  );
   const tableFor = React.useCallback((id: string) => tables.current.get(id) ?? null, [tables]);
   useAgentViewRequests({ demo, tableFor, openPage, pageOfTable, defaultTable: "invoices" });
   useAgentPageReport({ demo });
@@ -260,7 +321,7 @@ export function StudioDemoFrame({ children }: { children: React.ReactNode }) {
   const connectAction = useConnectAction({
     demo,
     onOpen: () => void demo.open([]),
-    intro: "Let an agent such as Claude read these records over MCP and change how the tables show them, while you watch. This demo changes no records yet.",
+    intro: "Let an agent such as Claude read these records over MCP, send and chase invoices and record payments, while you watch and can undo each change.",
   });
   const layout = useTemplateLayout();
   /* Closing hands focus back to whatever opened it. */
@@ -397,9 +458,9 @@ function OverdueList({ size }: { size: "default" | "compact" }) {
  */
 function StudioTableView({ id, links = {} }: { id: StudioTableId; links?: Record<string, (row: DataTableRow) => string> }) {
   useAppContext(`${id}-table`);
-  const today = useStudioToday();
+  const ledger = useStudioLedger();
   const spec: StudioTable = STUDIO_TABLES[id];
-  const rows = useMemo(() => spec.rows(today), [spec, today]);
+  const rows = useMemo(() => spec.rows(ledger), [spec, ledger]);
   const columns = useMemo<DataTableColumn[]>(
     () =>
       spec.columns.map((col) => {
@@ -673,14 +734,19 @@ export function StudioInvoice({ id }: { id: string }) {
       : []),
   ];
 
-  const history: TimelineItem[] = [
-    { title: invoice.state === "draft" ? "Drafted" : "Issued", meta: dateText(invoice.issued), icon: "description" },
+  /* In the order things happened: issued (or sent, with its note), then each payment and the latest reminder by their dates. */
+  const dated: { at: string; item: TimelineItem }[] = [
     ...payments.map((payment) => ({
-      title: `Paid ${money(payment.amount)}`,
-      meta: dateText(payment.paidOn),
-      description: { transfer: "By bank transfer", card: "By card", cheque: "By cheque" }[payment.method],
-      icon: "payments",
+      at: payment.paidOn,
+      item: { title: `Paid ${money(payment.amount)}`, meta: dateText(payment.paidOn), description: { transfer: "By bank transfer", card: "By card", cheque: "By cheque" }[payment.method], icon: "payments" },
     })),
+    ...(invoice.remindedOn ? [{ at: invoice.remindedOn, item: { title: "Reminder sent", meta: dateText(invoice.remindedOn), description: `${optionLabel("remind", "template", invoice.reminder)} tone`, icon: "notifications_active" } }] : []),
+  ];
+  const history: TimelineItem[] = [
+    invoice.note
+      ? { title: "Sent", meta: dateText(invoice.issued), description: optionLabel("send", "template", invoice.note), icon: "send" }
+      : { title: invoice.state === "draft" ? "Drafted" : "Issued", meta: dateText(invoice.issued), icon: "description" },
+    ...[...dated].sort((a, b) => a.at.localeCompare(b.at)).map((entry) => entry.item),
     ...(status === "void" ? [{ title: "Voided", icon: "block" }] : []),
   ];
 
@@ -691,6 +757,7 @@ export function StudioInvoice({ id }: { id: string }) {
         description={`${client.name}, ${project.name}`}
         actions={
           <>
+            <InvoiceActions invoice={invoice} />
             <Button size={density} variant="secondary" tone="neutral" iconOnly iconLeft="chevron_left" label="Previous invoice" href={previous ? invoicePath(previous.id) : undefined} disabled={!previous} linkComponent={Link} />
             <Button size={density} variant="secondary" tone="neutral" iconOnly iconLeft="chevron_right" label="Next invoice" href={next ? invoicePath(next.id) : undefined} disabled={!next} linkComponent={Link} />
           </>
@@ -747,6 +814,37 @@ export function StudioInvoice({ id }: { id: string }) {
           <Timeline items={history} />
         </Panel>
       </Grid>
+    </>
+  );
+}
+
+/**
+ * The actions an invoice takes as it stands, as the page's own buttons: only the
+ * ones that would change it (a draft is sent; an open one is reminded or paid),
+ * the main one first. Each opens its dialog, the form its params ask for.
+ */
+function InvoiceActions({ invoice }: { invoice: StudioInvoice }) {
+  const density = useTemplateDensity();
+  const { openPage } = useStudio();
+  const today = useStudioToday();
+  const [acting, setActing] = React.useState<StudioActionId | null>(null);
+  const offered = STUDIO_ACTION_IDS.filter((action) => !STUDIO_ACTIONS[action].skip(actionValues(invoice, today)));
+  /* The step that moves it on is the primary: sending a draft, otherwise recording what was paid. */
+  const primary: StudioActionId | undefined = offered.includes("send") ? "send" : offered.includes("record-payment") ? "record-payment" : undefined;
+  return (
+    <>
+      {offered.map((action) => (
+        <Button
+          key={action}
+          size={density}
+          variant={action === primary ? "primary" : "secondary"}
+          tone={action === primary ? "default" : "neutral"}
+          iconLeft={STUDIO_ACTIONS[action].icon}
+          label={STUDIO_ACTIONS[action].label}
+          onClick={() => setActing(action)}
+        />
+      ))}
+      {acting ? <StudioActionDialog key={acting} action={acting} ids={[invoice.id]} open onOpenChange={(open) => !open && setActing(null)} openPage={openPage} size={density} /> : null}
     </>
   );
 }

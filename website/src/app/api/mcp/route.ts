@@ -396,10 +396,10 @@ const handler = createMcpHandler(
       "demo_preview",
       {
         outputSchema: MCP_OUTPUT.demo_preview,
-        title: "Preview a change to orders",
+        title: "Preview a change",
         description:
-          "Works out what an action would do, and changes nothing: which orders it applies to, which it leaves alone and why, " +
-          "and a readout of the change. Name the orders by order_ids, by filters and a search, or selected for the ones the person ticked. " +
+          "Works out what an action would do, and changes nothing: which records it applies to, which it leaves alone and why, " +
+          "and a readout of the change. In the Rift demo, name the orders by order_ids, by filters and a search, or selected for the ones the person ticked; in a demo of other records (Fernwork Studio's invoices), name them by record_ids, or by filters and a search on their table, and give the action's params as demo_overview lists them. " +
           "For several changes in order (refund the paid ones, then cancel the rest), give steps instead of action: each step acts on the orders as the steps before it leave them, and they apply and undo together. " +
           "Show the person the result, then call demo_apply with its plan_id only once they agree.",
         inputSchema: z.object({
@@ -420,6 +420,8 @@ const handler = createMcpHandler(
             .optional()
             .describe("Several changes in order, in place of action: 2 to 4 steps"),
           order_ids: z.array(z.string().max(20)).max(ROW_COUNT).optional().describe("Order ids, e.g. ORD-0001234"),
+          record_ids: z.array(z.string().max(20)).max(200).optional().describe("In a demo of other records, their ids, e.g. INV-0142 in Fernwork Studio"),
+          params: z.record(z.string().max(30), z.union([z.string().max(40), z.number()])).optional().describe("What the action takes beyond its records, by name, as demo_overview lists them under actions (an amount as \"250.00\", a date as YYYY-MM-DD, a choice by its value); leave one out for its default"),
           filters: filterSchema.optional().describe("Every order meeting these conditions"),
           search: z.string().max(200).optional().describe("Every order matching this text, with the filters"),
           selected: z.boolean().optional().describe("True for the orders the person has ticked on the page"),
@@ -436,7 +438,7 @@ const handler = createMcpHandler(
         outputSchema: MCP_OUTPUT.demo_apply,
         title: "Apply a previewed change",
         description:
-          "Makes the change a demo_preview planned, by its plan_id, and only if those orders have not changed since. " +
+          "Makes the change a demo_preview planned, by its plan_id, and only if those records have not changed since. " +
           "Call it only after the person has seen the preview and agreed. The change shows on their page at once, where they can undo it. " +
           "A client that can confirm natively (protocol 2026-07-28, with elicitation) is asked to show the person the change and their answer decides it; a decline changes nothing.",
         inputSchema: z.object({

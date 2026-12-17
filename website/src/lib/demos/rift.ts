@@ -54,9 +54,12 @@ export const baseValues = (id: string): Values | undefined => (byId ??= new Map(
 const ORDER_ID = /^ORD-\d{7}$/;
 export const isOrder = (value: unknown): value is string => typeof value === "string" && ORDER_ID.test(value) && Boolean(baseValues(value));
 
+/** The store's log as the Rift demo keeps it: order changes and their undos, the records engine's events over one entity. */
+const changesOf = (record: DemoStoreRecord) => record.events as ChangeEvent[];
+
 /** The store's edits and the log the chat reads, rebuilt from its changes. */
 export function storeEdits(record: DemoStoreRecord): { edits: OrderEdits; log: ChangeLogEntry[] } {
-  const { edits, log } = replayChanges(record.events, baseValues);
+  const { edits, log } = replayChanges(changesOf(record), baseValues);
   return { edits, log };
 }
 
@@ -128,7 +131,7 @@ export async function pageUndo(code: string, input: { id: unknown; source: unkno
   if (typeof input.id !== "string" || !CHANGE_ID.test(input.id)) throw new DemoStoreError("That undo names no valid change.");
   const source = input.source === "chat" ? "chat" : "bar";
   return updateStore(code, (record) => {
-    const { applied } = replayChanges(record.events, baseValues);
+    const { applied } = replayChanges(changesOf(record), baseValues);
     if (!applied.has(input.id as string)) return { record, result: null };
     record.events.push({ kind: "undo", id: randomUUID(), change: input.id as string, source, at: Date.now() });
     return { record, result: null };
@@ -344,17 +347,17 @@ export async function applyPlan(code: string, planId: string, client: string | u
 /** Undoes the store's latest change that still stands, whoever made it. */
 export async function undoLatest(code: string, client: string | undefined) {
   const { result } = await updateStore(code, (record) => {
-    const { applied, edits } = replayChanges(record.events, baseValues);
-    const latest = [...record.events].reverse().find((event): event is Extract<ChangeEvent, { kind: "change" }> => event.kind === "change" && applied.has(event.id));
+    const { applied, edits } = replayChanges(changesOf(record), baseValues);
+    const latest = [...changesOf(record)].reverse().find((event): event is Extract<ChangeEvent, { kind: "change" }> => event.kind === "change" && applied.has(event.id));
     if (!latest) throw new DemoStoreError("There is no change to undo.", 409);
     /* A step of a sequence takes the whole sequence back with it, latest step first. */
     const undone = latest.group
-      ? record.events.filter((event): event is Extract<ChangeEvent, { kind: "change" }> => event.kind === "change" && event.group === latest.group && applied.has(event.id)).reverse()
+      ? changesOf(record).filter((event): event is Extract<ChangeEvent, { kind: "change" }> => event.kind === "change" && event.group === latest.group && applied.has(event.id)).reverse()
       : [latest];
     const ids = [...new Set(undone.flatMap((event) => Object.keys(applied.get(event.id)!.written)))];
     const before = ids.map((id) => valuesIn(edits)(id) ?? {});
     for (const event of undone) record.events.push({ kind: "undo", id: randomUUID(), change: event.id, source: "mcp", ...(client ? { client } : {}), at: Date.now() });
-    const after = replayChanges(record.events, baseValues).edits;
+    const after = replayChanges(changesOf(record), baseValues).edits;
     const madeBy = latest.source === "mcp" ? (latest.client ?? "an agent") : latest.source === "chat" ? "the page's chat" : "the person, from the selection bar";
     const change = undone.map((event) => `${event.ids.length} ${event.ids.length === 1 ? "order" : "orders"} ${ORDER_ACTIONS[event.action].done}`).reverse().join(", then ");
     return { record, result: { undone: true, change, made_by: madeBy, now: readoutText(undoReadoutFor(before, ids.map((id) => valuesIn(after)(id) ?? {}))) } };

@@ -20,6 +20,7 @@ import { ORDER_ACTIONS, ORDER_ACTION_IDS, planAction, skippedText, withEdit, typ
 import { currentLedgerEdits, currentRows } from "./order-ledger-tools";
 import { DEMOS, allDemoPages, demoById, type Demo } from "@/data/demos";
 import { STUDIO_TABLES, STUDIO_TABLE_IDS } from "@/lib/demos/studio/tables";
+import { STUDIO_ACTION_IDS } from "@/lib/demos/studio/actions";
 
 /* Sized for the page's edits, which ride the same string: every other field is cut to length on its own below. */
 const MAX_CONTEXT_CHARS = 2_000_000;
@@ -147,14 +148,39 @@ function sanitiseChanges(value: unknown) {
 }
 
 /* Set only on the message a card's Confirm sends; a typed "yes" has none. */
-const sanitiseConfirmation = (value: unknown) =>
-  checkConfirmation(value, { actions: ORDER_ACTION_IDS, isId: isOrderId, maxCount: ROW_COUNT, maxIds: MAX_FOCUS_IDS });
+/* Fernwork Studio's invoices, by their ids' shape: a created one is named the same way. */
+const INVOICE_ID = /^INV-\d{4}$/;
+const isInvoiceId = (value: unknown): value is string => typeof value === "string" && INVOICE_ID.test(value);
+const MAX_STUDIO_COUNT = 1_000;
+
+/* Each demo's actions and record ids, for the marks a card's Confirm, Undo or Dismiss sets: the orders' everywhere but the studio. */
+const marksOf = (demo: string | undefined) =>
+  demo === "studio"
+    ? { actions: STUDIO_ACTION_IDS as readonly string[], isId: isInvoiceId, maxCount: MAX_STUDIO_COUNT }
+    : { actions: ORDER_ACTION_IDS as readonly string[], isId: isOrderId, maxCount: ROW_COUNT };
+
+const sanitiseConfirmation = (value: unknown, demo?: string) => {
+  const { actions, isId, maxCount } = marksOf(demo);
+  return checkConfirmation(value, { actions, isId, maxCount, maxIds: MAX_FOCUS_IDS });
+};
 
 /* Set only on the message a card's Undo or Dismiss sends; typed words have none. */
-function sanitiseUndo(value: unknown) {
+function sanitiseUndo(value: unknown, demo?: string) {
+  const { actions, maxCount } = marksOf(demo);
   const { action, count, dismissed } = (value ?? {}) as Record<string, unknown>;
-  if (!ORDER_ACTION_IDS.includes(action as OrderActionId) || typeof count !== "number" || count < 1 || count > ROW_COUNT) return null;
+  if (typeof action !== "string" || !actions.includes(action) || typeof count !== "number" || count < 1 || count > maxCount) return null;
   return { action: action as OrderActionId, count: Math.floor(count), dismissed: dismissed === true };
+}
+
+/* The record whose own page the reader is on, for a demo with record pages: its kind from a closed list and an id of that kind's shape. */
+function sanitiseRecord(value: unknown, demo: string | undefined) {
+  const { kind, id } = (value ?? {}) as Record<string, unknown>;
+  if (demo !== "studio") return null;
+  if (kind === "invoice" && isInvoiceId(id)) return { kind, id };
+  if (kind === "client" && typeof id === "string" && /^CL-\d{2}$/.test(id)) return { kind, id };
+  if (kind === "project" && typeof id === "string" && /^PR-\d{2}$/.test(id)) return { kind, id };
+  if (kind === "expense" && typeof id === "string" && /^EXP-\d{4}$/.test(id)) return { kind, id };
+  return null;
 }
 
 /**
@@ -273,8 +299,10 @@ export function sanitiseTableContext(value: unknown): string | null {
     /* The charts as they now read, in the system prompt's own words. */
     charts: Object.keys(currentLedgerEdits()).length ? chartFacts(computeCharts(currentRows())) : null,
     changes: sanitiseChanges(view.changes),
-    confirmation: sanitiseConfirmation(view.confirmation),
-    undo: sanitiseUndo(view.undo),
+    confirmation: sanitiseConfirmation(view.confirmation, demo?.id),
+    undo: sanitiseUndo(view.undo, demo?.id),
+    /* The record whose own page the reader is on (an invoice, a client), so "this invoice" has a referent; null elsewhere. */
+    record: sanitiseRecord(view.record, demo?.id),
     /* Every control on the reader's screen and its value now, as its registration reports it (lib/demos/controls.ts); null from a page without them (the template). */
     controls: sanitiseControls(view.controls),
     /* The controls Rift AI set in this conversation, oldest first, each by its label and its from-to. */

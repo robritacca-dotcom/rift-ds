@@ -68,6 +68,11 @@ export interface StudioInvoice {
   total: string;
   paid: string;
   balance: string;
+  /** The covering note it was sent with, by its template id (lib/demos/studio/actions.ts), once a visit has sent it. */
+  note?: string;
+  /** The latest reminder: the day it went and its tone's template id, once a visit has sent one. */
+  remindedOn?: string;
+  reminder?: string;
 }
 
 export interface StudioPayment {

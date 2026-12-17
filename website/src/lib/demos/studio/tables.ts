@@ -12,7 +12,7 @@
  */
 
 import type { DataTableColumn, DataTableRow } from "rift-ds/components/DataTable/DataTable";
-import { STUDIO_CURRENCY, STUDIO_LOCALE, EXPENSE_CATEGORIES, addDays, daysOverdue, estimateStatus, invoiceStatus, studioLedger } from "@/data/studio-ledger";
+import { STUDIO_CURRENCY, STUDIO_LOCALE, EXPENSE_CATEGORIES, addDays, daysOverdue, estimateStatus, invoiceStatus, type StudioLedger } from "@/data/studio-ledger";
 import { sumDecimal } from "rift-ds/format";
 
 /** One studio table, as the Rift demo's rows are. */
@@ -21,7 +21,7 @@ export interface StudioTable {
   rowKey: string;
   about: string;
   columns: DataTableColumn[];
-  rows: (today: string) => DataTableRow[];
+  rows: (ledger: StudioLedger) => DataTableRow[];
   sort: { key: string; direction: "asc" | "desc" };
   drawn: { caption: string; searchPlaceholder: string; describePlaceholder: string; totals?: boolean };
 }
@@ -52,8 +52,8 @@ export const INVOICE_COLUMNS: DataTableColumn[] = [
 ];
 
 /** Every invoice as a row: its client and project by name, its status as the reader sees it (overdue worked out from today). */
-export function invoiceRows(today: string): DataTableRow[] {
-  const ledger = studioLedger(today);
+export function invoiceRows(ledger: StudioLedger): DataTableRow[] {
+  const today = ledger.today;
   const clientName = new Map(ledger.clients.map((client) => [client.id, client.name]));
   const projectName = new Map(ledger.projects.map((project) => [project.id, project.name]));
   return ledger.invoices.map((invoice) => ({
@@ -73,8 +73,7 @@ export function invoiceRows(today: string): DataTableRow[] {
   }));
 }
 
-const names = (today: string) => {
-  const ledger = studioLedger(today);
+const names = (ledger: StudioLedger) => {
   return {
     ledger,
     client: new Map(ledger.clients.map((client) => [client.id, client.name])),
@@ -96,8 +95,9 @@ export const CLIENT_COLUMNS: DataTableColumn[] = [
 ];
 
 /** Every client with what it has been billed, what it owes and what of that is overdue, from its invoices. */
-export function clientRows(today: string): DataTableRow[] {
-  const { ledger } = names(today);
+export function clientRows(ledger: StudioLedger): DataTableRow[] {
+  const today = ledger.today;
+  
   return ledger.clients.map((client) => {
     const invoices = ledger.invoices.filter((invoice) => invoice.client === client.id && invoice.state !== "void" && invoice.state !== "draft");
     return {
@@ -128,8 +128,8 @@ export const PROJECT_COLUMNS: DataTableColumn[] = [
 ];
 
 /** Every project with its time and its money. */
-export function projectRows(today: string): DataTableRow[] {
-  const { ledger, client } = names(today);
+export function projectRows(ledger: StudioLedger): DataTableRow[] {
+  const { client } = names(ledger);
   return ledger.projects.map((project) => {
     const invoices = ledger.invoices.filter((invoice) => invoice.project === project.id && invoice.state !== "void" && invoice.state !== "draft");
     const time = ledger.time.filter((entry) => entry.project === project.id);
@@ -167,8 +167,9 @@ export const ESTIMATE_COLUMNS: DataTableColumn[] = [
   { key: "total", header: "Total", type: "currency", sortable: true, format: money, aggregate: "sum" },
 ];
 
-export function estimateRows(today: string): DataTableRow[] {
-  const { ledger, client, project } = names(today);
+export function estimateRows(ledger: StudioLedger): DataTableRow[] {
+  const today = ledger.today;
+  const { client, project } = names(ledger);
   return ledger.estimates.map((estimate) => ({
     id: estimate.id,
     values: {
@@ -194,8 +195,8 @@ export const PAYMENT_COLUMNS: DataTableColumn[] = [
   { key: "amount", header: "Amount", type: "currency", sortable: true, format: money, aggregate: "sum" },
 ];
 
-export function paymentRows(today: string): DataTableRow[] {
-  const { ledger, client } = names(today);
+export function paymentRows(ledger: StudioLedger): DataTableRow[] {
+  const { client } = names(ledger);
   return ledger.payments.map((payment) => ({
     id: payment.id,
     values: { payment: payment.id, paidOn: payment.paidOn, client: client.get(payment.client), invoice: payment.invoice, method: payment.method, amount: Number(payment.amount) },
@@ -212,8 +213,8 @@ export const EXPENSE_COLUMNS: DataTableColumn[] = [
   { key: "amount", header: "Amount", type: "currency", sortable: true, format: money, aggregate: "sum" },
 ];
 
-export function expenseRows(today: string): DataTableRow[] {
-  const { ledger, project } = names(today);
+export function expenseRows(ledger: StudioLedger): DataTableRow[] {
+  const { project } = names(ledger);
   return ledger.expenses.map((expense) => ({
     id: expense.id,
     values: { expense: expense.id, date: expense.date, vendor: expense.vendor, category: expense.category, project: expense.project ? project.get(expense.project) : null, receipt: expense.receipt, amount: Number(expense.amount) },
@@ -238,8 +239,9 @@ export const TIMESHEET_COLUMNS: DataTableColumn[] = [
 ];
 
 /** This week's time, one row per person and project, a duration per weekday. */
-export function timesheetRows(today: string): DataTableRow[] {
-  const { ledger, client, project } = names(today);
+export function timesheetRows(ledger: StudioLedger): DataTableRow[] {
+  const today = ledger.today;
+  const { client, project } = names(ledger);
   const days = weekOf(today);
   const rows = new Map<string, DataTableRow>();
   for (const entry of ledger.time) {

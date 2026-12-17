@@ -176,6 +176,12 @@ export function createSimTransport(
     .slice(0, STARTER_COUNT);
   let exchangeCount = 0;
 
+  /* The answer as picked, without the question the widget sends it with (serializeReply): "Go with the Team plan? Compare the plans first" reads as "Compare the plans first". */
+  const answerOf = (content: string, set: ChatQuestionSet | undefined) => {
+    const prompt = set?.questions.length === 1 ? `${set.questions[0].prompt} ` : null;
+    return prompt && content.startsWith(prompt) ? content.slice(prompt.length) : content;
+  };
+
   return async function* simTransport(
     messages: ChatTransportMessage[],
     signal: AbortSignal
@@ -189,7 +195,7 @@ export function createSimTransport(
     const answered =
       asked?.answered && lastUser
         ? typeof asked.answered === 'function'
-          ? asked.answered(lastUser.content)
+          ? asked.answered(answerOf(lastUser.content, asked.question))
           : asked.answered
         : undefined;
     if (answered) collect(answered);

@@ -107,6 +107,8 @@ const ChangesContext = React.createContext<{
   stageRecord: (data: OrderCardData) => void;
   /** Stages the readout an undo's reply opens with. */
   stageReadout: (readout: ActionReadout) => void;
+  /** Stages any card a reply opens with, as a lead card under its status line: an app's own record of a change it confirmed or undid. */
+  stageCard: (card: { kind: string; data: unknown }) => void;
   /** Turns the table to these orders alone, so a change shows its result rather than a filter it emptied. */
   showOrders: (ids: string[]) => void;
   /** A toast's Show: these orders on the Orders table, filtered and pulsed, taking the reader there where the app has pages. */
@@ -498,7 +500,19 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
   );
 }
 
-const RENDERERS = {
+/** Cards the chat draws, by kind, each given the data the route or the page sent. */
+export type ChatRenderers = Record<string, (data: unknown) => React.ReactNode>;
+
+/**
+ * What a demo's own card reaches of the chat around it: staging the record its
+ * reply opens with, and taking the reader to a page. Null outside the chat.
+ */
+export function useChatChanges() {
+  const changes = React.useContext(ChangesContext);
+  return changes ? { stageCard: changes.stageCard, openPage: changes.openPage } : null;
+}
+
+const RENDERERS: ChatRenderers = {
   "table-view": (data: unknown) => {
     const { id, before, open, from, change, summary } = data as { id: string; before: TableView | null; open?: OpenTarget; from?: OpenTarget; change?: TableChange; summary?: string };
     return <TableReceipt id={id} before={before} open={open} from={from} change={change} summary={summary} />;
@@ -525,7 +539,8 @@ function createControlLog() {
   };
 }
 
-function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle, openPage = null, showChange, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; demo?: string; pageTitle?: () => string; openPage?: OpenPage | null; showChange?: (ids: string[]) => void; children: React.ReactNode }) {
+function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle, openPage = null, showChange, context, renderers, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; demo?: string; pageTitle?: () => string; openPage?: OpenPage | null; showChange?: (ids: string[]) => void; context?: () => Record<string, unknown>; renderers?: ChatRenderers; children: React.ReactNode }) {
+  const allRenderers = React.useMemo(() => ({ ...RENDERERS, ...renderers }), [renderers]);
   /* A table by its id: the orders table, or one of the app's others. */
   const tableFor = React.useCallback((id: string) => (id === "orders" ? bridge.current : (tables?.get(id) ?? null)), [bridge, tables]);
   /* Which table each change in the thread was made on, for its Undo. */
@@ -554,6 +569,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
   const tableCoveredRef = React.useRef(false);
   const stagedRecord = React.useRef<OrderCardData | null>(null);
   const stagedReadout = React.useRef<ActionReadout | null>(null);
+  const stagedCard = React.useRef<{ kind: string; data: unknown } | null>(null);
 
   const undo = React.useCallback(
     (id: string, before: TableView, open?: OpenTarget) => {
@@ -577,7 +593,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
         /* The table's setup when the page has one; the rest (the focus, the edits, the changes, who the
            assistant is and the page) always, so a page without a table (the Rift demo's Home) still has it. */
         const view = bridge.current?.view;
-        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED) });
+        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), ...context?.() });
       },
     });
     return async function* merchantTransport(messages, signal) {
@@ -589,6 +605,9 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
       const readout = stagedReadout.current;
       stagedReadout.current = null;
       if (readout) yield { type: "card", card: { kind: "action-readout", data: readout, lead: true } };
+      const staged = stagedCard.current;
+      stagedCard.current = null;
+      if (staged) yield { type: "card", card: { ...staged, lead: true } };
       let change: { id: string; before: TableView } | null = null;
       let landed = Promise.resolve();
       let words = "";
@@ -669,7 +688,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
         }
       }
     };
-  }, [bridge, tables, tableFor, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, demo, pageTitle, readOnScreen, openPage, controlChange, controlLog]);
+  }, [bridge, tables, tableFor, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, demo, pageTitle, readOnScreen, openPage, controlChange, controlLog, context]);
 
   const changes = React.useMemo(
     () => ({
@@ -683,6 +702,9 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
       },
       stageReadout: (readout: ActionReadout) => {
         stagedReadout.current = readout;
+      },
+      stageCard: (card: { kind: string; data: unknown }) => {
+        stagedCard.current = card;
       },
       showOrders: (ids: string[]) => {
         /* Off the table's page this changes nothing: a data change never moves the reader, and its card links instead. */
@@ -703,7 +725,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
 
   return (
     <ChangesContext.Provider value={changes}>
-      <ChatProvider transport={transport} renderers={RENDERERS} followups={false} feedback={false} placements={APP_SHELL_CHAT_PLACEMENTS}>
+      <ChatProvider transport={transport} renderers={allRenderers} followups={false} feedback={false} placements={APP_SHELL_CHAT_PLACEMENTS}>
         {children}
       </ChatProvider>
     </ChangesContext.Provider>
@@ -721,12 +743,12 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
  * Inside, the parts on screen report themselves (engine/context.tsx), and each
  * request carries their ids, so the route knows what is in front of the reader.
  */
-export function MerchantChatProvider({ bridge, tables, storeCode, assistant, demo, pageTitle, openPage, showChange, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; /** The demo the chat speaks in, by its registry id; the route reads its catalogue, tables and pages from it. */ demo?: string; pageTitle?: () => string; openPage?: OpenPage; showChange?: (ids: string[]) => void; children: React.ReactNode }) {
+export function MerchantChatProvider({ bridge, tables, storeCode, assistant, demo, pageTitle, openPage, showChange, context, renderers, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; /** The demo the chat speaks in, by its registry id; the route reads its catalogue, tables and pages from it. */ demo?: string; pageTitle?: () => string; openPage?: OpenPage; showChange?: (ids: string[]) => void; /** More of the page's state for each request, laid over the rest: a demo whose records are not orders sends its own log and its card's marks here. */ context?: () => Record<string, unknown>; /** A demo's own cards, by kind, beside the ones every demo shares. */ renderers?: ChatRenderers; children: React.ReactNode }) {
   return (
     <AppContextProvider>
       <ChatFocusProvider bridge={bridge}>
         <ToastProvider position="bottom-right">
-          <ChatWithToasts bridge={bridge} tables={tables} storeCode={storeCode} assistant={assistant} demo={demo} pageTitle={pageTitle} openPage={openPage} showChange={showChange}>{children}</ChatWithToasts>
+          <ChatWithToasts bridge={bridge} tables={tables} storeCode={storeCode} assistant={assistant} demo={demo} pageTitle={pageTitle} openPage={openPage} showChange={showChange} context={context} renderers={renderers}>{children}</ChatWithToasts>
         </ToastProvider>
       </ChatFocusProvider>
     </AppContextProvider>

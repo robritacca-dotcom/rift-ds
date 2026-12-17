@@ -27,6 +27,8 @@ import React from "react";
 import { ledgerRows } from "@/data/order-ledger";
 import { replayChanges, withEdit, type ChangeEvent, type ChangeLogEntry, type OrderEdits } from "@/lib/order-actions";
 import type { OrderEditsStore } from "@/components/templates/MerchantSales/orderEdits";
+import type { StudioRecordsStore } from "@/components/demos/studio/records";
+import type { RecordEvent } from "@/lib/demos/engine/records";
 import type { PageState, ShowRequest } from "./store";
 import { demoById } from "@/data/demos";
 /** Where a paired tab keeps its store's code across reloads: one key per demo (the Rift demo's kept its first name), so a tab of one demo never rejoins another's store. */
@@ -42,7 +44,7 @@ const baseValues = (id: string) => (byId ??= new Map(ledgerRows().map((row) => [
 /** A change made elsewhere (an agent's), as the page announces it: its log entry and the orders it touched. */
 export type RemoteChange = ChangeLogEntry & { ids: string[] };
 
-type Snapshot = { version: number; events: ChangeEvent[]; log: ChangeLogEntry[]; page: PageState | null; show: ShowRequest | null; waiting?: number; waitingClient?: string | null; agent?: { client: string | null; ago: number; failed: boolean } | null };
+type Snapshot = { version: number; events: RecordEvent[]; log: ChangeLogEntry[]; page: PageState | null; show: ShowRequest | null; waiting?: number; waitingClient?: string | null; agent?: { client: string | null; ago: number; failed: boolean } | null };
 
 /**
  * The agent on the other end of a paired store, as far as the page can tell:
@@ -110,10 +112,11 @@ async function call(body: Record<string, unknown>): Promise<Snapshot & { code?: 
  * change and its undo arriving together cancel out, so only what stands, or the
  * undo of a change already announced, is news.
  */
-export function remoteBatch(previousLog: ChangeLogEntry[], log: ChangeLogEntry[], events: ChangeEvent[]): RemoteChange[] {
+export function remoteBatch(previousLog: ChangeLogEntry[], log: ChangeLogEntry[], events: readonly RecordEvent[]): RemoteChange[] {
   const key = (entry: ChangeLogEntry) => `${entry.id}:${entry.undone ? 1 : 0}`;
   const seen = new Set(previousLog.map(key));
-  const idsOf = new Map(events.flatMap((event) => (event.kind === "change" ? [[event.id, event.ids] as const] : [])));
+  /* The records each change touched: the ones it edited, or the one a created record was made from. */
+  const idsOf = new Map<string, string[]>(events.flatMap((event): [string, string[]][] => (event.kind === "change" ? [[event.id, event.ids]] : event.kind === "create" && event.from ? [[event.id, [event.from]]] : [])));
   const fresh = log.filter((entry) => entry.source === "mcp" && !seen.has(key(entry)));
   const cancelled = new Set(fresh.filter((entry) => !entry.undone && fresh.some((other) => other.undone && other.id === entry.id)).map((entry) => entry.id));
   return fresh.filter((entry) => !cancelled.has(entry.id)).map((entry) => ({ ...entry, ids: (entry.id && idsOf.get(entry.id)) || [] }));
@@ -125,9 +128,9 @@ export function useDemoStore(demo: string) {
   const ours = React.useCallback((code: string) => code.startsWith(`${demoById(demo)?.codePrefix ?? ""}-`), [demo]);
   const [connection, setConnection] = React.useState<DemoConnection>({ status: "local" });
   const code = connection.status === "paired" ? connection.code : null;
-  const listeners = React.useRef(new Set<(state: { edits: OrderEdits; log: ChangeLogEntry[]; events: ChangeEvent[] }) => void>());
+  const listeners = React.useRef(new Set<(snapshot: Snapshot) => void>());
   const latest = React.useRef<Snapshot | null>(null);
-  const remoteListeners = React.useRef(new Set<(batch: RemoteChange[]) => void>());
+  const remoteListeners = React.useRef(new Set<(batch: RemoteChange[], events: readonly RecordEvent[]) => void>());
   const showListeners = React.useRef(new Set<(request: ShowRequest) => void>());
   const shownIds = React.useRef(new Set<string>());
   const [page, setPage] = React.useState<PageState | null>(null);
@@ -139,14 +142,15 @@ export function useDemoStore(demo: string) {
     if (previous && snapshot.version <= previous.version) return;
     latest.current = snapshot;
     setPage(snapshot.page);
-    const { edits, log } = replayChanges(snapshot.events, baseValues);
+    /* The log as the server read it, through the demo's own records. */
+    const log = snapshot.log;
     const next = agentOf({ log, show: snapshot.show, waiting: snapshot.waiting, waitingClient: snapshot.waitingClient, agent: snapshot.agent });
     setAgent((current) => (sameAgent(current, next) ? current : next));
-    for (const listener of listeners.current) listener({ edits, log, events: snapshot.events });
+    for (const listener of listeners.current) listener(snapshot);
     /* Changes made elsewhere since the last snapshot: an agent's, announced so the page can show them. */
     if (previous) {
       const batch = remoteBatch(previous.log, log, snapshot.events);
-      if (batch.length) for (const listener of remoteListeners.current) listener(batch);
+      if (batch.length) for (const listener of remoteListeners.current) listener(batch, snapshot.events);
     }
     if (snapshot.show && !shownIds.current.has(snapshot.show.id)) {
       shownIds.current.add(snapshot.show.id);
@@ -164,7 +168,7 @@ export function useDemoStore(demo: string) {
 
   /** Opens a store seeded with the page's changes so far. */
   const open = React.useCallback(
-    async (events: ChangeEvent[]) => {
+    async (events: readonly RecordEvent[]) => {
       setConnection({ status: "opening" });
       try {
         const opened = await call({ op: "open", demo, events });
@@ -250,24 +254,39 @@ export function useDemoStore(demo: string) {
     [code, adopt, refuse],
   );
 
-  /** The OrderEditsStore the provider follows while paired; null while the page is on its own. */
+  /* A listener on every state the store reports, handed the latest at once. */
+  const follow = React.useCallback((listener: (snapshot: Snapshot) => void) => {
+    listeners.current.add(listener);
+    if (latest.current) listener(latest.current);
+    return () => {
+      listeners.current.delete(listener);
+    };
+  }, []);
+
+  /** The OrderEditsStore the Rift demo's provider follows while paired; null while the page is on its own, and in a demo whose records are not orders. */
   const store = React.useMemo<OrderEditsStore | null>(() => {
-    if (!code) return null;
+    if (!code || demo !== "rift") return null;
     return {
       change: (entry) => send({ op: "change", ...entry }),
       undo: (id, source) => send({ op: "undo", id, source }),
-      subscribe: (listener) => {
-        listeners.current.add(listener);
-        if (latest.current) {
-          const { edits, log } = replayChanges(latest.current.events, baseValues);
-          listener({ edits, log, events: latest.current.events });
-        }
-        return () => {
-          listeners.current.delete(listener);
-        };
-      },
+      subscribe: (listener) =>
+        follow((snapshot) => {
+          const events = snapshot.events as ChangeEvent[];
+          const { edits, log } = replayChanges(events, baseValues);
+          listener({ edits, log, events });
+        }),
     };
-  }, [code, send]);
+  }, [code, send, follow, demo]);
+
+  /** The records store a demo of several kinds of record follows while paired (components/demos/studio/records.tsx); null while on its own, and on the Rift demo. */
+  const records = React.useMemo<StudioRecordsStore | null>(() => {
+    if (!code || demo === "rift") return null;
+    return {
+      change: (intent) => send({ op: "change", ...intent }),
+      undo: (id, source) => send({ op: "undo", id, source }),
+      subscribe: (listener) => follow((snapshot) => listener(snapshot.events)),
+    };
+  }, [code, send, follow, demo]);
 
   /* What the page shows, sent when it changes and at most twice a second. */
   const reported = React.useRef("");
@@ -286,7 +305,8 @@ export function useDemoStore(demo: string) {
     [code, send],
   );
 
-  const onRemote = React.useCallback((listener: (batch: RemoteChange[]) => void) => {
+  /** Changes made elsewhere (an agent's), as they arrive, with the log they arrived in, so a page can word each from its own records. */
+  const onRemote = React.useCallback((listener: (batch: RemoteChange[], events: readonly RecordEvent[]) => void) => {
     remoteListeners.current.add(listener);
     return () => {
       remoteListeners.current.delete(listener);
@@ -301,7 +321,7 @@ export function useDemoStore(demo: string) {
   const shown = React.useCallback((id: string) => send({ op: "shown", id }), [send]);
   const reset = React.useCallback(() => send({ op: "reset" }), [send]);
 
-  return { connection, code, store, open, join, leave, report, onRemote, onShow, shown, reset, page, agent };
+  return { connection, code, store, records, open, join, leave, report, onRemote, onShow, shown, reset, page, agent };
 }
 
 async function fetchSnapshot(code: string, since: number): Promise<Snapshot> {

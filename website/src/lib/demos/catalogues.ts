@@ -11,8 +11,9 @@ import { ROW_COUNT } from "@/data/order-ledger";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, type OrderActionId } from "@/lib/order-actions";
 import { ledgerColumnsForAgents } from "@/lib/order-ledger-tools";
 import type { AppAction, AppEntity } from "./engine/manifest";
-import { STUDIO_TABLES } from "./studio/tables";
-import { utcToday } from "@/data/studio-ledger";
+import { STUDIO_ACTIONS, STUDIO_ACTION_IDS, isStudioAction } from "./studio/actions";
+import { paramsSchema } from "./engine/params";
+import { studioLedger, utcToday } from "@/data/studio-ledger";
 import { modelTable } from "@/lib/model-tables";
 
 /** One action as the surfaces word it. */
@@ -55,13 +56,17 @@ export const ORDERS_CATALOGUE: DemoCatalogue = {
   noun: (count) => `${count.toLocaleString("en-US")} ${count === 1 ? "order" : "orders"}`,
 };
 
-/** Fernwork Studio's catalogue: its invoices, with no actions until its first one lands (plans/studio-demo.md, Phase 3). */
+/** Fernwork Studio's catalogue: its invoices and the actions on them (lib/demos/studio/actions.ts), each with the params it takes. */
 const STUDIO_CATALOGUE: DemoCatalogue = {
-  actionIds: [],
-  actions: {},
-  manifestActions: () => [],
-  action: () => undefined,
-  entities: () => [{ name: "invoices", count: STUDIO_TABLES.invoices.rows(utcToday()).length, columns: modelTable("invoices").tools.columnsForAgents() }],
+  actionIds: STUDIO_ACTION_IDS,
+  actions: STUDIO_ACTIONS,
+  manifestActions: () =>
+    STUDIO_ACTION_IDS.map((id) => {
+      const { label, description, destructive, entity, undo, params } = STUDIO_ACTIONS[id];
+      return { id, label, description, destructive, entity, undo, ...(params ? { params: paramsSchema(params) } : {}) };
+    }),
+  action: (id) => (isStudioAction(id) ? STUDIO_ACTIONS[id] : undefined),
+  entities: () => [{ name: "invoices", count: studioLedger(utcToday()).invoices.length, columns: modelTable("invoices").tools.columnsForAgents() }],
   recordWord: (count) => (count === 1 ? "invoice" : "invoices"),
   noun: (count) => `${count.toLocaleString("en-US")} ${count === 1 ? "invoice" : "invoices"}`,
 };

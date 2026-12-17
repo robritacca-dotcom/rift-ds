@@ -21,7 +21,7 @@
 
 import React from "react";
 import { createConfirmationMark, type ActionConfirmation } from "rift-ds/chat/actions";
-import { proposeStudio, studioLedgerAt, studioLog, studioReadout, studioUndoReadout, undoStudioChange, type StudioProposal, type StudioReadout } from "@/lib/demos/studio/records";
+import { proposeStudio, studioLedgerAt, studioLog, studioReadout, studioUndoReadout, touchedBy, undoStudioChange, type StudioProposal, type StudioReadout } from "@/lib/demos/studio/records";
 import type { StudioActionId } from "@/lib/demos/studio/actions";
 import type { ChangeSource, RecordEvent } from "@/lib/demos/engine/records";
 import type { ParamValues } from "@/lib/demos/engine/params";
@@ -132,7 +132,8 @@ export function StudioRecordsProvider({ today, store, children }: { today: strin
       store?.change({ id, action, ids: proposal.ids, params: proposal.params, source });
       return {
         change: id,
-        ids: proposal.ids,
+        /* What it touched: the records it changed, or the document it drafted for a client. */
+        ids: [...new Set(proposal.events.flatMap(touchedBy))],
         readout: studioReadout(action, proposal.ids, proposal.params, before, proposal.after, proposal.skipped, "did"),
         undo: (by) => undoChange(id, by),
       };

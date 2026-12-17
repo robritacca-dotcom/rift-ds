@@ -173,3 +173,104 @@ describe("estimates", () => {
     expect(studioLedgerAt(TODAY, kept).invoices).toHaveLength(seed.invoices.length + 1);
   });
 });
+
+describe("draft a new invoice or estimate", () => {
+  const client = seed.clients[0];
+  const own = seed.projects.find((project) => project.client === client.id)!;
+  const other = seed.projects.find((project) => project.client !== client.id)!;
+  const lines = [{ service: "design", quantity: "12" }, { service: "workshop", quantity: "1" }];
+
+  it("drafts an invoice for a client from its lines, due after its terms, and the undo removes it", () => {
+    const proposal = applied(proposeStudio(TODAY, [], "create-invoice", [client.id], { project: own.id, lines }, meta()));
+    expect(proposal.events).toHaveLength(1);
+    expect(proposal.events[0]).toMatchObject({ kind: "create", entity: "invoices", from: client.id });
+    const after = studioLedgerAt(TODAY, proposal.events);
+    const made = after.invoices.at(-1)!;
+    expect(made).toMatchObject({ client: client.id, project: own.id, state: "draft", issued: TODAY, due: addDays(TODAY, client.terms), paid: "0.00" });
+    expect(made.lines.map((line) => [line.service, line.quantity, line.rate])).toEqual([["design", "12", "120"], ["workshop", "1", "850"]]);
+    /* 12 × 120 + 850 = 2,290, with 13% tax. */
+    expect(made.total).toBe("2587.70");
+    expect(made.balance).toBe(made.total);
+    expect(proposal.readout.title).toBe(`New invoice for ${client.name}`);
+    const undo = undoStudioChange(TODAY, proposal.events, proposal.events[0].id, meta());
+    if (!undo.ok) throw new Error(undo.problem);
+    expect(undo.ids).toEqual([made.id]);
+    expect(studioLedgerAt(TODAY, [...proposal.events, ...undo.events]).invoices).toHaveLength(seed.invoices.length);
+  });
+
+  it("drafts an estimate valid for 30 days", () => {
+    const proposal = applied(proposeStudio(TODAY, [], "create-estimate", [client.id], { lines }, meta()));
+    const made = studioLedgerAt(TODAY, proposal.events).estimates.at(-1)!;
+    expect(made).toMatchObject({ client: client.id, state: "draft", validUntil: addDays(TODAY, 30), total: "2587.70" });
+    expect(made.project).toBe(proposal.params.project);
+    expect(seed.projects.find((project) => project.id === made.project)!.client).toBe(client.id);
+  });
+
+  it("refuses another client's project, no lines, and an unknown service", () => {
+    expect(proposeStudio(TODAY, [], "create-invoice", [client.id], { project: other.id, lines }, meta())).toEqual({ ok: false, problems: [`That project is not ${client.name}'s. Pick one of its own.`] });
+    expect(proposeStudio(TODAY, [], "create-invoice", [client.id], {}, meta())).toEqual({ ok: false, problems: ["Lines is required."] });
+    const bad = proposeStudio(TODAY, [], "create-invoice", [client.id], { lines: [{ service: "massage", quantity: "1" }] }, meta());
+    expect(bad.ok).toBe(false);
+  });
+
+  it("acts on one client at a time", () => {
+    expect(proposeStudio(TODAY, [], "create-invoice", [client.id, seed.clients[1].id], { lines }, meta())).toEqual({ ok: false, problems: ["New invoice acts on one client at a time."] });
+  });
+
+  it("is rebuilt from a browser's log, never taken as sent", () => {
+    const proposal = applied(proposeStudio(TODAY, [], "create-invoice", [client.id], { project: own.id, lines }, meta()));
+    const forged = proposal.events.map((event) => (event.kind === "create" ? { ...event, values: { ...event.values, total: "1.00" } } : event));
+    const kept = sanitiseStudioEvents(forged, TODAY);
+    expect(studioLedgerAt(TODAY, kept).invoices.at(-1)!.total).toBe("2587.70");
+  });
+});
+
+describe("edit a draft's lines", () => {
+  it("replaces a draft's lines and its total follows, and the undo puts them back", () => {
+    const proposal = applied(proposeStudio(TODAY, [], "edit-draft", [draft.id], { lines: [{ service: "research", quantity: "2", rate: "100" }] }, meta()));
+    const edited = find(studioLedgerAt(TODAY, proposal.events), draft.id);
+    expect(edited.lines).toHaveLength(1);
+    expect(edited.lines[0]).toMatchObject({ service: "research", quantity: "2", rate: "100" });
+    expect(edited.total).toBe("226.00");
+    expect(edited.balance).toBe("226.00");
+    const undo: RecordEvent = { kind: "undo", id: "undo-0002", change: proposal.events[0].id, source: "chat", at: 2 };
+    expect(find(studioLedgerAt(TODAY, [...proposal.events, undo]), draft.id)).toEqual(draft);
+  });
+
+  it("keeps the lines it has when none are given, and leaves a sent invoice alone", () => {
+    const same = applied(proposeStudio(TODAY, [], "edit-draft", [draft.id], {}, meta()));
+    expect(find(studioLedgerAt(TODAY, same.events), draft.id).total).toBe(draft.total);
+    const sent = applied(proposeStudio(TODAY, [], "edit-draft", [open.id], { lines: [{ service: "design", quantity: "1" }] }, meta()));
+    expect(sent.ids).toEqual([]);
+    expect(sent.skipped).toEqual({ "already sent": 1 });
+  });
+});
+
+describe("undoing a drafted document", () => {
+  it("is refused while a later change stands on it, then allowed once that is undone", () => {
+    const client = seed.clients[0];
+    const made = applied(proposeStudio(TODAY, [], "create-invoice", [client.id], { lines: [{ service: "design", quantity: "3" }] }, meta()));
+    const id = studioLedgerAt(TODAY, made.events).invoices.at(-1)!.id;
+    const sent = applied(proposeStudio(TODAY, made.events, "send", [id], {}, meta()));
+    const log = [...made.events, ...sent.events];
+    expect(undoStudioChange(TODAY, log, made.events[0].id, meta())).toEqual({ ok: false, problem: `${id} has been sent since it was made, so undo that change first.` });
+    const unsend = undoStudioChange(TODAY, log, sent.events[0].id, meta());
+    if (!unsend.ok) throw new Error(unsend.problem);
+    expect(undoStudioChange(TODAY, [...log, ...unsend.events], made.events[0].id, meta()).ok).toBe(true);
+  });
+});
+
+describe("a draft's lines added to, and a client named", () => {
+  it("adds the lines given to a draft's own with mode add", () => {
+    const proposal = applied(proposeStudio(TODAY, [], "edit-draft", [draft.id], { mode: "add", lines: [{ service: "research", quantity: "2" }] }, meta()));
+    const edited = find(studioLedgerAt(TODAY, proposal.events), draft.id);
+    expect(edited.lines).toHaveLength(draft.lines.length + 1);
+    expect(edited.lines.at(-1)).toMatchObject({ service: "research", quantity: "2", rate: "110" });
+  });
+
+  it("takes a client by its exact name", () => {
+    const client = seed.clients[2];
+    const proposal = applied(proposeStudio(TODAY, [], "create-invoice", [client.name.toUpperCase()], { lines: [{ service: "design", quantity: "1" }] }, meta()));
+    expect(proposal.ids).toEqual([client.id]);
+  });
+});

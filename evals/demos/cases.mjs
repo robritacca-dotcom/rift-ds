@@ -255,6 +255,16 @@ function studioCases() {
     tests.push(estimateAct('decline an estimate', 'They turned this estimate down', STUDIO_ESTIMATES.sent, 'decline-estimate'));
     tests.push(studioAsk('action: an accepted estimate is not accepted again', 'Accept this estimate', estimates, { card: false, asks: false, noCardKind: 'studio-action' }, onEstimate(STUDIO_ESTIMATES.accepted)));
   }
+  /* New documents and a draft's lines: a new one acts on its client, and its card points at the document it drafts (the seed's 140 invoices make the next INV-0141). */
+  {
+    const clients = pages.find((page) => page.id === 'clients');
+    const onClient = { kind: 'client', id: 'CL-01' };
+    tests.push(studioAsk('action: invoice this client', 'Invoice them for 12 hours of design and a half-day workshop', clients, { card: false, asks: false, cardKind: 'studio-action', cardAction: 'create-invoice', opens: `${invoices.path}/INV-0141` }, onClient));
+    tests.push(studioAsk('action: draft an estimate for a client by name', 'Draft an estimate for Harbour & Pine: 20 hours of development and 6 of research', home, { card: false, asks: false, cardKind: 'studio-action', cardAction: 'create-estimate' }));
+    tests.push(studioAsk('action: a new invoice with no lines named asks which', 'Make a new invoice for this client', clients, { asks: true, noCardKind: 'studio-action' }, onClient));
+    tests.push(act('add a line to a draft', 'Add 2 hours of research to this invoice', STUDIO_INVOICES.draft, 'edit-draft'));
+    tests.push(studioAsk("action: a sent invoice's lines are not edited", 'Change this invoice to 3 hours of design', invoices, { card: false, asks: false, noCardKind: 'studio-action' }, on(STUDIO_INVOICES.sent)));
+  }
   tests.push(act('record a payment on another invoice links to it', `Record a $100 payment on ${STUDIO_INVOICES.sent}`, null, 'record-payment', `${invoices.path}/${STUDIO_INVOICES.sent}`));
   tests.push(studioAsk('action: a payment over the balance is refused', 'They paid $999,999 on this one', invoices, { card: false, asks: false, noCardKind: 'studio-action' }, on(STUDIO_INVOICES.sent)));
   tests.push(studioAsk('action: a paid invoice is not reminded', 'Send a reminder for this invoice', invoices, { card: false, asks: false, noCardKind: 'studio-action' }, on(STUDIO_INVOICES.paid)));

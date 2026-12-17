@@ -19,7 +19,7 @@
 import { defineAppAction, type AppActionRow } from "@/lib/demos/engine/actions";
 import type { ParamValues } from "@/lib/demos/engine/params";
 import { compareDecimal } from "rift-ds/format";
-import { STUDIO_CLIENTS, addDays, type StudioEstimateStatus, type StudioInvoiceStatus } from "@/data/studio-ledger";
+import { STUDIO_CLIENTS, STUDIO_PROJECTS, STUDIO_SERVICES, addDays, studioLine, studioTotal, type StudioEstimateStatus, type StudioInvoiceStatus, type StudioLine } from "@/data/studio-ledger";
 
 type Values = Record<string, unknown>;
 
@@ -49,11 +49,62 @@ export const VOID_REASONS = [
   { value: "cancelled", label: "Work cancelled" },
 ] as const;
 
-export type StudioActionId = "send" | "remind" | "record-payment" | "void" | "accept-estimate" | "decline-estimate";
+export type StudioActionId = "create-invoice" | "create-estimate" | "edit-draft" | "send" | "remind" | "record-payment" | "void" | "accept-estimate" | "decline-estimate";
+
+/** How a draft's lines change: the lines given join its own, or become all of them. */
+export const EDIT_MODES = [
+  { value: "add", label: "Add these lines" },
+  { value: "replace", label: "Replace its lines" },
+] as const;
+
+/** The most lines one document holds. */
+export const MAX_STUDIO_LINES = 12;
+
+/**
+ * A document's lines as an action takes them: a service from the catalogue, a
+ * quantity, and a rate (the service's own when left out). The description is
+ * written from the service and the project, so nothing typed is kept.
+ */
+export const LINES_PARAM = {
+  kind: "lines",
+  label: "Lines",
+  description: "The line items, in order: each a service, a quantity (hours for an hourly service, units for a fixed fee) and, only when the person names one, a rate other than the service's own.",
+  maxLines: MAX_STUDIO_LINES,
+  fields: {
+    service: {
+      kind: "choice",
+      label: "Service",
+      /* Each service's unit and rate, from the catalogue, so a quantity reads right ("a half-day workshop" is 1). */
+      description: `The service billed: ${STUDIO_SERVICES.map((service) => `${service.id} (${service.unit === "hour" ? `hourly, ${service.rate} CAD an hour` : `a fixed fee of ${service.rate} CAD ${service.id === "hosting" ? "a month" : "a half day"}`})`).join(", ")}.`,
+      options: STUDIO_SERVICES.map((service) => ({ value: service.id, label: service.name })),
+    },
+    quantity: { kind: "amount", label: "Quantity", description: "Hours for an hourly service (12.5), units for a fixed fee (1).", min: "0.25", max: "999" },
+    rate: { kind: "amount", label: "Rate", description: "The rate in CAD, when not the service's own.", min: "0", max: "99999", optional: true },
+  },
+} as const;
+
+/** A document's lines from an action's params, for a project. */
+export function linesFrom(params: ParamValues, projectId: unknown): StudioLine[] {
+  const project = STUDIO_PROJECTS.find((row) => row.id === projectId) ?? { name: "the project" };
+  const lines = Array.isArray(params.lines) ? (params.lines as Record<string, unknown>[]) : [];
+  return lines.map((line, index) => studioLine(index, String(line.service), project, String(line.quantity), line.rate === undefined ? undefined : String(line.rate)));
+}
+
+/** A document's lines as an action's params take them back, for a form that edits them. */
+export const linesParam = (lines: readonly StudioLine[]) => lines.map((line) => ({ service: line.service, quantity: line.quantity, rate: line.rate }));
+
+const PROJECT_OPTIONS = STUDIO_PROJECTS.map((project) => ({ value: project.id, label: project.name }));
+/* A client's project to bill by default: its active one, else its latest. */
+const projectFor = (client: unknown) => {
+  const own = STUDIO_PROJECTS.filter((project) => project.client === client);
+  return (own.find((project) => project.status === "active") ?? own.at(-1))?.id;
+};
+const ownProject = (values: Values, params: ParamValues) =>
+  STUDIO_PROJECTS.find((project) => project.id === params.project)?.client === values.id ? null : `That project is not ${String(values.name)}'s. Pick one of its own.`;
 
 /** A record an action makes from the one it acts on: the entity, its ids' prefix, and its values from the source and the params. */
 export interface StudioCreates {
-  entity: "payments" | "invoices";
+  entity: "payments" | "invoices" | "estimates";
   prefix: string;
   build: (source: Values, params: ParamValues) => Values;
 }
@@ -64,6 +115,8 @@ export type StudioAction = AppActionRow<Values, Values> & {
   creates?: StudioCreates;
   /** Acts on one record at a time, as an amount bounded by one invoice's balance must. */
   single?: boolean;
+  /** A check across the record and the params that no one param can make (a project of this client's): the problem, or null. */
+  check?: (values: Values, params: ParamValues) => string | null;
   /** The params a caller left out, filled from the record and today before they are checked, so the log keeps them whole and a replay never reads today again. */
   defaults: (values: Values, today: string) => ParamValues;
 };
@@ -74,6 +127,110 @@ const OPEN = new Set<StudioInvoiceStatus>(["sent", "viewed", "partly paid", "ove
 const termsOf = (client: unknown) => STUDIO_CLIENTS.find((row) => row.id === client)?.terms ?? 30;
 
 export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
+  "create-invoice": {
+    ...defineAppAction<Values, Values>({
+      id: "create-invoice",
+      description:
+        "Drafts a new invoice for one client: one of its projects, line items (a service, a quantity and, only if named, a rate), dated today unless told otherwise and due after the client's terms. It stays a draft until sent. Acts on the client, by its id (CL-01).",
+      label: "New invoice",
+      done: "invoiced",
+      confirm: () => "Yes, draft this invoice",
+      verb: "Draft",
+      effect: () => "A draft invoice is made, ready to check and send.",
+      icon: "note_add",
+      entity: "clients",
+      risk: "safe",
+      undo: "revert",
+      params: {
+        project: { kind: "choice", label: "Project", description: "The client's project it bills. Its active project unless the person names another of its own.", options: PROJECT_OPTIONS },
+        lines: LINES_PARAM,
+        issuedOn: { kind: "date", label: "Dated", description: "The invoice's date. Today unless the person names another day.", max: (values) => String(values.today) },
+      },
+      skip: () => null,
+      apply: () => ({}),
+    }),
+    id: "create-invoice",
+    single: true,
+    check: ownProject,
+    creates: {
+      entity: "invoices",
+      prefix: "INV-",
+      build: (client, params) => {
+        const issued = String(params.issuedOn);
+        const lines = linesFrom(params, params.project);
+        const total = studioTotal(lines);
+        return { client: client.id, project: params.project, issued, due: addDays(issued, termsOf(client.id)), state: "draft", lines, total, paid: "0.00", balance: total };
+      },
+    },
+    defaults: (values, today) => ({ project: projectFor(values.id), issuedOn: today }),
+  },
+  "create-estimate": {
+    ...defineAppAction<Values, Values>({
+      id: "create-estimate",
+      description:
+        "Drafts a new estimate for one client: one of its projects and line items (a service, a quantity and, only if named, a rate), dated today unless told otherwise and valid for 30 days. Acts on the client, by its id (CL-01).",
+      label: "New estimate",
+      done: "estimated",
+      confirm: () => "Yes, draft this estimate",
+      verb: "Draft",
+      effect: () => "A draft estimate is made, valid for 30 days.",
+      icon: "request_quote",
+      entity: "clients",
+      risk: "safe",
+      undo: "revert",
+      params: {
+        project: { kind: "choice", label: "Project", description: "The client's project it quotes for. Its active project unless the person names another of its own.", options: PROJECT_OPTIONS },
+        lines: LINES_PARAM,
+        issuedOn: { kind: "date", label: "Dated", description: "The estimate's date. Today unless the person names another day.", max: (values) => String(values.today) },
+      },
+      skip: () => null,
+      apply: () => ({}),
+    }),
+    id: "create-estimate",
+    single: true,
+    check: ownProject,
+    creates: {
+      entity: "estimates",
+      prefix: "EST-",
+      build: (client, params) => {
+        const issued = String(params.issuedOn);
+        const lines = linesFrom(params, params.project);
+        return { client: client.id, project: params.project, issued, validUntil: addDays(issued, 30), state: "draft", lines, total: studioTotal(lines) };
+      },
+    },
+    defaults: (values, today) => ({ project: projectFor(values.id), issuedOn: today }),
+  },
+  "edit-draft": {
+    ...defineAppAction<Values, Values>({
+      id: "edit-draft",
+      description:
+        "Replaces a draft invoice's line items with the ones given (each a service, a quantity and, only if named, a rate), and its total follows. Give every line it should have, the unchanged ones too. Skips invoices already sent, paid or void.",
+      label: "Edit lines",
+      done: "edited",
+      confirm: () => "Yes, save these lines",
+      verb: "Save",
+      effect: () => "Its lines are replaced and its total follows.",
+      icon: "edit_note",
+      entity: "invoices",
+      risk: "safe",
+      undo: "revert",
+      params: {
+        lines: LINES_PARAM,
+        mode: { kind: "choice", label: "Mode", description: "add: the lines given join the ones it has, for \"add\" or \"also bill\". replace: they become all its lines, for a change or a removal, so give every line it should keep. Replace unless the reader is only adding.", options: EDIT_MODES },
+      },
+      skip: (values) => (statusOf(values) === "draft" ? null : statusOf(values) === "void" ? "void" : "already sent"),
+      apply: (values, params) => {
+        const given = Array.isArray(params?.lines) ? (params.lines as unknown[]) : [];
+        const kept = params?.mode === "add" ? linesParam((values.lines as StudioLine[]) ?? []) : [];
+        const lines = linesFrom({ lines: [...kept, ...given].slice(0, MAX_STUDIO_LINES) }, values.project);
+        const total = studioTotal(lines);
+        return { lines, total, balance: total };
+      },
+    }),
+    id: "edit-draft",
+    single: true,
+    defaults: (values) => ({ lines: linesParam((values.lines as StudioLine[]) ?? []), mode: "replace" }),
+  },
   send: {
     ...defineAppAction<Values, Values>({
       id: "send",

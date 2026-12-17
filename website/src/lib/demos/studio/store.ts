@@ -80,15 +80,23 @@ export async function studioPageUndo(code: string, input: Record<string, unknown
 /** The invoices an agent means: ids it named, or every invoice matching filters and a search on the Invoices table. */
 export type StudioTargets = { record_ids?: string[]; order_ids?: string[]; filters?: Omit<Filter, "id">[]; search?: string; selected?: boolean; params?: Record<string, unknown> };
 
+/** The tables an action's records come from, with an id to show and the prefix every id of theirs takes. */
+const TARGET_TABLES = {
+  invoices: { example: "INV-0142", prefix: "INV-" },
+  estimates: { example: "EST-0028", prefix: "EST-" },
+  clients: { example: "CL-01", prefix: "CL-" },
+} as const;
+type StudioTargetTable = keyof typeof TARGET_TABLES;
+
 function resolveTargets(events: RecordEvent[], action: StudioActionId, targets: StudioTargets, page: DemoStoreRecord["page"]): string[] {
-  /* The table of the records the action acts on: invoices or estimates. */
-  const table = STUDIO_ACTIONS[action].entity as "invoices" | "estimates";
-  const example = table === "estimates" ? "EST-0028" : "INV-0142";
-  if (targets.order_ids?.length) throw new DemoStoreError(`Fernwork Studio has invoices and estimates, not orders: name them in record_ids, as ${example}.`);
+  /* The table of the records the action acts on: invoices, estimates, or the clients a new document is drafted for. */
+  const table = STUDIO_ACTIONS[action].entity as StudioTargetTable;
+  const { example, prefix } = TARGET_TABLES[table];
+  if (targets.order_ids?.length) throw new DemoStoreError(`Fernwork Studio has invoices, estimates and clients, not orders: name them in record_ids, as ${example}.`);
   if (targets.record_ids?.length) return [...new Set(targets.record_ids.filter((id) => typeof id === "string"))];
   if (targets.selected) {
     /* The rows the person ticked, as the page last reported them, of the action's own kind. */
-    const ticked = (page?.selected ?? []).filter((id) => id.startsWith(table === "estimates" ? "EST-" : "INV-"));
+    const ticked = (page?.selected ?? []).filter((id) => id.startsWith(prefix));
     if (!ticked.length) throw new DemoStoreError(`No ${table} are ticked on the person's page: name them in record_ids, or by filters and a search.`);
     return ticked;
   }

@@ -698,6 +698,9 @@ export const pageScreens: Record<string, PageScreen> = {
   "/demo/studio/estimates/[id]": {
     "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
+  "/demo/studio/estimates/new": {
+    "section": "Site pages"
+  },
   "/demo/studio/expenses": {
     "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
@@ -709,6 +712,12 @@ export const pageScreens: Record<string, PageScreen> = {
   },
   "/demo/studio/invoices/[id]": {
     "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/studio/invoices/[id]/edit": {
+    "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/studio/invoices/new": {
+    "section": "Site pages"
   },
   "/demo/studio/payments": {
     "about": "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"

@@ -598,7 +598,7 @@
           "id": "assistant",
           "label": "Agent",
           "where": "the top bar",
-          "does": "Opens Rift AI, the studio's own assistant, which answers from its records, filters and sorts its tables, takes you to its pages, and proposes changes to invoices (sending, reminding, recording a payment) on a card you confirm."
+          "does": "Opens Rift AI, the studio's own assistant, which answers from its records, filters and sorts its tables, takes you to its pages, and proposes changes on a card you confirm: drafting an invoice or estimate for a client, editing a draft's lines, sending, reminding and recording a payment."
         },
         {
           "id": "describe",
@@ -625,6 +625,17 @@
           ]
         },
         {
+          "id": "document-editor",
+          "label": "The invoice and estimate editor",
+          "where": "New invoice and New estimate on a client's page and the Invoices and Estimates lists, and Edit lines on a draft invoice",
+          "does": "Builds a document from line items: a project of the client's, then each line a service and a quantity, with its rate the service's own unless you change it, while the document beside it shows the totals as you go. Save drafts it (or saves a draft's lines) with a notice: Show, then Undo. A new document stays a draft until it is sent.",
+          "actions": [
+            "create-invoice",
+            "create-estimate",
+            "edit-draft"
+          ]
+        },
+        {
           "id": "estimate-actions",
           "label": "An estimate's actions",
           "where": "the head of an estimate's page",
@@ -638,8 +649,11 @@
           "id": "rift-ai-card",
           "label": "Rift AI's proposal card",
           "where": "in Rift AI's replies",
-          "does": "Shows what a change to invoices or estimates would do and what it leaves alone. Nothing changes until you press Confirm; Dismiss puts it away, and after Confirm the card offers Undo.",
+          "does": "Shows what a change would do (a new invoice or estimate, or a change to existing ones) and what it leaves alone. Nothing changes until you press Confirm; Dismiss puts it away, and after Confirm the card offers Undo.",
           "actions": [
+            "create-invoice",
+            "create-estimate",
+            "edit-draft",
             "send",
             "remind",
             "record-payment",

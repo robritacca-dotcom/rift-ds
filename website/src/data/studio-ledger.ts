@@ -233,6 +233,45 @@ export const daysOverdue = (invoice: Pick<StudioInvoice, "state" | "due">, today
 
 const cache = new Map<string, StudioLedger>();
 
+/* The projects, drawn first from the seed's sequence, so they are the same whatever the day. */
+function seedProjects(next: () => number): StudioProject[] {
+  const projects: StudioProject[] = [];
+  STUDIO_CLIENTS.forEach((client, index) => {
+    const count = 1 + Math.floor(next() * 2);
+    for (let i = 0; i < count; i++) {
+      projects.push({
+        id: `PR-${pad(projects.length + 1, 2)}`,
+        client: client.id,
+        name: PROJECT_NAMES[(index + i * 3) % PROJECT_NAMES.length],
+        status: i === 0 && index % 3 !== 0 ? "active" : "complete",
+      });
+    }
+  });
+  return projects;
+}
+
+/** The studio's projects, the same on every day: an action reads them without a ledger. */
+export const STUDIO_PROJECTS: readonly StudioProject[] = seedProjects(random(20261216));
+
+/**
+ * One line item, its description written from the service and the project
+ * (never typed), as the seed, the actions and the editor all make it.
+ */
+export function studioLine(index: number, serviceId: string, project: Pick<StudioProject, "name">, quantity: string, rate?: string): StudioLine {
+  const service = STUDIO_SERVICES.find((row) => row.id === serviceId) ?? STUDIO_SERVICES[0];
+  return {
+    id: `L${index + 1}`,
+    service: service.id,
+    description: service.unit === "hour" ? `${service.name}, ${project.name.toLowerCase()}` : service.id === "hosting" ? `Hosting, ${quantity === "1" ? "one month" : `${quantity} months`}` : `${service.name}, half day`,
+    quantity,
+    rate: rate ?? service.rate,
+  };
+}
+
+/** A document's total, tax included, from its lines. */
+export const studioTotal = (lines: readonly Pick<StudioLine, "quantity" | "rate">[]) =>
+  documentTotals({ lines: lines.map((line) => ({ quantity: line.quantity, rate: line.rate, taxRate: STUDIO_TAX_RATE })), currency: STUDIO_CURRENCY }).total;
+
 /**
  * Fernwork Studio's records as of `today`. About 140 invoices over eighteen
  * months: the older ones mostly paid (a few late), some overdue and partly
@@ -251,31 +290,13 @@ export function studioLedger(today: string): StudioLedger {
     for (let l = 0; l < lineCount; l++) {
       const service = l === 0 ? pick(STUDIO_SERVICES.slice(0, 3)) : pick(STUDIO_SERVICES);
       const quantity = service.unit === "hour" ? String(Math.round((4 + next() * 36) * scale * 2) / 2) : service.id === "hosting" ? String(1 + Math.floor(next() * 3)) : "1";
-      lines.push({
-        id: `L${l + 1}`,
-        service: service.id,
-        description: service.unit === "hour" ? `${service.name}, ${project.name.toLowerCase()}` : service.id === "hosting" ? `Hosting, ${quantity === "1" ? "one month" : `${quantity} months`}` : `${service.name}, half day`,
-        quantity,
-        rate: service.rate,
-      });
+      lines.push(studioLine(l, service.id, project, quantity, service.rate));
     }
     return lines;
   };
-  const totalOf = (lines: StudioLine[]) =>
-    documentTotals({ lines: lines.map((line) => ({ quantity: line.quantity, rate: line.rate, taxRate: STUDIO_TAX_RATE })), currency: STUDIO_CURRENCY }).total;
+  const totalOf = studioTotal;
 
-  const projects: StudioProject[] = [];
-  STUDIO_CLIENTS.forEach((client, index) => {
-    const count = 1 + Math.floor(next() * 2);
-    for (let i = 0; i < count; i++) {
-      projects.push({
-        id: `PR-${pad(projects.length + 1, 2)}`,
-        client: client.id,
-        name: PROJECT_NAMES[(index + i * 3) % PROJECT_NAMES.length],
-        status: i === 0 && index % 3 !== 0 ? "active" : "complete",
-      });
-    }
-  });
+  const projects = seedProjects(next);
 
   const invoices: StudioInvoice[] = [];
   const payments: StudioPayment[] = [];

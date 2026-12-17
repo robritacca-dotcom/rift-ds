@@ -137,6 +137,10 @@ const nextConfig: NextConfig = {
   // exports point at TypeScript source — Next compiles it like first-party
   // code. This keeps the website on the exact import surface consumers get.
   transpilePackages: ['rift-ds'],
+  // The site chat searches and reads the repository from the snapshot of its
+  // tracked files the build writes (scripts/snapshot-source.mjs); it is read
+  // at runtime, so the route's bundle has to carry it.
+  outputFileTracingIncludes: { "/api/chat": ["./.source/**/*"] },
   turbopack: {
     root: worktreeRoot,
     // xeokit's bundle (the raceway chat lab's 3D viewer) carries Emscripten's

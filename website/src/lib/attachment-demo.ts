@@ -36,3 +36,6 @@ export const PORTRAITS = {
 
 /** The first page of a document, as a host would render it for a PDF: a letter page, 1200 by 1553. */
 export const DOCUMENT_FIRST_PAGE = "/images/attachments/document-page.png";
+
+/** A till receipt, 880 by 1220: a fictional shop's slip, photographed flat, for an expense's receipt on file. */
+export const RECEIPT = "/images/attachments/receipt.jpg";

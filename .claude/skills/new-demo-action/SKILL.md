@@ -11,7 +11,7 @@ metadata:
 
 # new-demo-action
 
-**Read the plan first, every time.** Before any demo work, read `plans/master-plan.md` (the order of work, what is frozen, the open decisions) and `plans/ai-layer.md` (the design every demo change keeps). Check the change against the owner's three goals: first-party AI and MCP AI read and write consistently; the act of building guarantees it; the recipe stays consumable. If the master plan's current phase freezes this kind of change (Phase 1 adds no page, action or table), stop and say so before writing anything. When the work changes what the plan says, update the plan in the same change.
+**Read the plan first, every time.** Before any demo work, read `plans/master-plan.md` (the order of work, what is frozen, the open decisions) and `plans/ai-layer.md` (the design every demo change keeps). Fernwork Studio's work also reads `plans/studio-demo.md`, which owns that demo's order of work and status. Check the change against the owner's three goals: first-party AI and MCP AI read and write consistently; the act of building guarantees it; the recipe stays consumable. If the master plan's current phase freezes this kind of change, stop and say so before writing anything. When the work changes what the plan says, update the plan in the same change.
 
 Add a change to the Rift demo's orders, written once. The row is the whole feature: if a step below asks for an edit to a route, a tool, the store, the chat's prompt or the MCP server, stop: that is a gap in the plumbing, fixed in the engine first, never worked around in the action.
 
@@ -29,7 +29,7 @@ Add a change to the Rift demo's orders, written once. The row is the whole featu
 
 ## What follows with no edit
 
-The selection bar's button and its confirm; Rift AI's tool, prompt and proposal card; sequences that include it; `demo_overview`, `demo_preview`, `demo_apply` and `demo_undo` with their native confirm; the How it works tables; the round-trip test (it alone, and paired with every other action as a sequence); `eval:demos`'s generated case for it.
+The toast every order change lands with, worded from the row's `done`, the same from the bar, Rift AI and an agent (`website/src/components/templates/MerchantSales/orderToast.tsx`); the selection bar's button and its confirm; Rift AI's tool, prompt and proposal card; sequences that include it; `demo_overview`, `demo_preview`, `demo_apply` and `demo_undo` with their native confirm; the How it works tables; the round-trip test (it alone, and paired with every other action as a sequence); `eval:demos`'s generated case for it.
 
 ## Check
 
@@ -37,3 +37,4 @@ The selection bar's button and its confirm; Rift AI's tool, prompt and proposal 
 - `node scripts/generate-site-icons.mjs` if the icon is new, then `node scripts/validate-generated-files.mjs`.
 - `npm run eval:demos` and `npm run eval:merchant` (the template shares the catalogue) against the dev server.
 - Ask Rift AI for it on a ticked order, and an agent over MCP (`demo_preview`, then `demo_apply`).
+- Make it from the bar, from Rift AI and from an agent: each lands with the same toast, Show then Undo (ai-layer principle 8), and Rift AI's cards say what changed, from → to (principle 7; `/labs/chat-cards` shows every card part).

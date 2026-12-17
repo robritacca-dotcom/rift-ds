@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * The Rift demo's kill switch and status, by hand, against the live Redis.
+ * The demos' kill switch and status (the Rift demo and Fernwork Studio, which share the stores' keys), by hand, against the live Redis.
  *
  *   npm run demos -- status          the switch, the day's counts and how many stores are open
- *   npm run demos -- pause [demo]    pause every demo (or one, by id: rift) with no redeploy
+ *   npm run demos -- pause [demo]    pause every demo (or one, by id: rift or studio) with no redeploy
  *   npm run demos -- resume          lift every pause, the spike pause included
  *   npm run demos -- drop <CODE>     delete one store at once
  *

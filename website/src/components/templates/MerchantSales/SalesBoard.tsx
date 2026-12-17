@@ -34,6 +34,7 @@ import styles from "./MerchantSales.module.css";
 import type { TableBridge } from "./MerchantChat";
 import { highlightRanges, useChatFocus, type ChatFocus } from "./chatFocus";
 import { useOrderEdits } from "./orderEdits";
+import { showOrdersIn, useOrderChangeToast } from "./orderToast";
 import { ORDER_ACTIONS, skippedText, withEdit, type ActionPlan, type OrderActionId } from "@/lib/order-actions";
 import {
   MERCHANT_CHANNELS,
@@ -47,7 +48,7 @@ import {
   computeCharts,
   computeKpis,
 } from "@/data/merchant-sales";
-import { nextView } from "@/lib/order-ledger-view";
+import { nextView } from "@/lib/demos/engine/table-change";
 import { COLUMN_KEYS, ledgerRows } from "@/data/order-ledger";
 import OrdersTable from "./OrdersTable";
 import { useAppContext } from "@/lib/demos/engine/context";
@@ -176,7 +177,8 @@ export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, render
 
   /* The bar's order actions: a click is the reader's own instruction, so fulfilling applies at once with the toast's Undo as the way back; a change that takes something away (a cancellation, a refund) confirms first. */
   const { edits, plan, run, reset } = useOrderEdits();
-  const { toast, dismiss } = useToast();
+  const { toast } = useToast();
+  const { show: showOrderToast } = useOrderChangeToast();
   const [pending, setPending] = useState<ActionPlan | null>(null);
   const apply = useCallback(
     (next: ActionPlan) => {
@@ -184,27 +186,17 @@ export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, render
       const skipped = skippedText(next.skipped);
       const undo = run(next, "bar");
       const count = next.ids.length.toLocaleString("en-US");
-      const toastId = toast({
-        variant: "positive",
+      /* The same toast Rift AI's and an agent's order changes land with: Show, then Undo. */
+      showOrderToast({
         description: `${count} ${next.ids.length === 1 ? "order" : "orders"} ${action.done}${skipped ? `; ${skipped} left alone` : ""}.`,
-        duration: MOTION_ACTION_DISMISS_MS,
-        action: (
-          <Button
-            /* density: compact by design, a toast's action */
-            variant="secondary"
-            tone="neutral"
-            size="compact"
-            iconLeft="undo"
-            label="Undo"
-            onClick={() => {
-              undo();
-              dismiss(toastId);
-            }}
-          />
-        ),
+        onShow: () => {
+          const table = tableOf(bridge);
+          if (table) showOrdersIn(table, next.ids);
+        },
+        onUndo: undo,
       });
     },
-    [run, toast, dismiss],
+    [run, showOrderToast, bridge],
   );
   const onAction = useCallback(
     (id: OrderActionId, selection: TableToolbarSelection) => {
@@ -255,7 +247,8 @@ export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, render
           {/* The table sits directly on the page: the DataTable brings its own
               bordered chrome, so a panel around it would double-box it. Its
               title wears the third heading tier, a step under the page's. */}
-          <section className={styles.tableSection} aria-label="Orders">
+          {/* The step of space apart, like the title, belongs only under the figures; alone on a page the table takes the page's own gap, as every other table page does. */}
+          <section className={figures ? `${styles.tableSection} ${styles.tableSectionUnderFigures}` : styles.tableSection} aria-label="Orders">
             {/* Its own title only under the figures: alone on a page, the page's title already names it. */}
             {figures && <Heading level={2} tier="heading-3">Orders</Heading>}
             <OrdersTable bridge={bridge} onSelectionChange={onRowSelection} onPageView={setPageView} onAsk={onAsk} edits={edits} onAction={onAction} showTemplateBarActions={templateBarActions} />

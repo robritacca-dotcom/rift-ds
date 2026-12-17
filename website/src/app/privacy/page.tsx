@@ -52,7 +52,7 @@ export default function PrivacyPage() {
             30 days. Do not type anything private into it.
           </p>
           <p className={styles.body}>
-            The table command (Describe) on the merchant sales template, the Rift demo&apos;s tables and the labs bench works the same way, with less
+            The table command (Describe) on the merchant sales template, the Rift demo&apos;s and Fernwork Studio&apos;s tables and the labs bench works the same way, with less
             kept: what you type and the table&apos;s current setup go to
             Anthropic, whose model picks the new setup. Its rate limit and
             budget share the chat&apos;s, and the commands themselves are not
@@ -96,7 +96,9 @@ export default function PrivacyPage() {
             agent, the changes you make to them live in your browser tab and
             nowhere else, and its assistant works as the merchant sales
             template&apos;s does: your messages go to Anthropic and are not
-            stored.
+            stored. With your messages it sends the settings of the
+            page&apos;s controls (such as its theme, its density and which
+            panels are open), which are not stored either.
           </p>
           <p className={styles.body}>
             Connecting an agent opens a store for your page on this site, named
@@ -105,16 +107,35 @@ export default function PrivacyPage() {
             orders, which action, when, and whether it came from the page, the
             assistant or an agent, by the name the agent gives), what your page
             shows (which page, the orders you have ticked, how the table is
-            filtered and searched), and the previews an agent is waiting to
-            apply, under its name. It also keeps when your agent last called
-            and whether that call failed, so the page can show it at work. It
-            never keeps anything you type. The code is the only key
+            filtered and searched, and the settings of the page&apos;s controls,
+            such as its theme, its density and whether a panel is open), and
+            the previews an agent is waiting to apply, under its name. It also
+            keeps when your agent last called and whether that call failed, so
+            the page can show it at work. It never keeps anything you type.
+            When your agent asks the page for something (a table view, a
+            setting, or a message for the page&apos;s assistant to answer), the
+            store holds that request until your page takes it, then deletes
+            it. The code is the only key
             to it, so anyone you give it to can see and change that store&apos;s
             fictional orders. A store is deleted a day after it was last used.
             To keep the demo up for everyone, each request is counted against a
             limit using the same scrambled stand-in for your network address
             the chat uses, and those counts are kept for a day at most. What
             you say to your agent stays with your agent and its provider.
+          </p>
+          <p className={styles.body}>
+            Fernwork Studio, a second demo beside it, works the same way over
+            its own fictional, generated records: its assistant sends your
+            messages, the page you are on, its tables&apos; settings and the
+            changes you made to its records to Anthropic, and
+            stores none of them. Until you connect an agent it keeps nothing;
+            once you do, its store holds the changes made to its records
+            (invoices, estimates, time and expenses, new ones included: their
+            ids and the ids of the clients or projects they belong to, action
+            names, and an amount, a date, a quantity or an option picked from
+            a list, never your typed words) with what the Rift demo&apos;s store holds,
+            for a day after its last use. Sending an invoice or a reminder
+            changes it in the demo only: no email is sent.
           </p>
         </div>
 

@@ -1465,5 +1465,378 @@
       "source": "screen",
       "requiredFacts": []
     }
+  },
+  {
+    "description": "screen: pointing at a control is asking to understand it, so the chat opens what it leads to and explains it, never doubting it is there (live failure 2026-12-15: \"I can't confirm what this button does\" on Token files) (H9)",
+    "vars": {
+      "question": "whats this button (on \"Token files\")",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "whats this button",
+            "context": {
+              "path": "/foundations",
+              "highlight": {
+                "text": "Token files",
+                "kind": "prose",
+                "heading": "Foundations",
+                "control": {
+                  "role": "link",
+                  "name": "Token files",
+                  "href": "/schema/tokens/index.json",
+                  "newTab": true
+                }
+              }
+            }
+          }
+        ],
+        "context": {
+          "path": "/foundations",
+          "highlight": {
+            "text": "Token files",
+            "kind": "prose",
+            "heading": "Foundations",
+            "control": {
+              "role": "link",
+              "name": "Token files",
+              "href": "/schema/tokens/index.json",
+              "newTab": true
+            }
+          }
+        }
+      }
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "/dtcg|token file|tokens? (as|in) (json|data)/i.test(output)"
+      },
+      {
+        "type": "javascript",
+        "value": "!/can(no|')t confirm|unable to confirm|don'?t have a description|(isn'?t|is not|aren'?t|doesn'?t|don'?t) (appear|mentioned|in the (published|page'?s?) text)|haven'?t seen|where (on the page )?(it|this) (sits|is)\\b|can you tell me where|tell me where/i.test(output)"
+      }
+    ],
+    "metadata": {
+      "seat": "designer",
+      "source": "screen",
+      "requiredFacts": []
+    }
+  },
+  {
+    "description": "screen: a bare \"?\" on a highlight asks the same as a question: a link's label is explained from where it leads (H9)",
+    "vars": {
+      "question": "? (on \"Elevation\", a card linking its page)",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "?",
+            "context": {
+              "path": "/foundations",
+              "highlight": {
+                "text": "Elevation",
+                "kind": "prose",
+                "heading": "Foundations",
+                "control": {
+                  "role": "link",
+                  "name": "Elevation",
+                  "href": "/foundations/elevation"
+                }
+              }
+            }
+          }
+        ],
+        "context": {
+          "path": "/foundations",
+          "highlight": {
+            "text": "Elevation",
+            "kind": "prose",
+            "heading": "Foundations",
+            "control": {
+              "role": "link",
+              "name": "Elevation",
+              "href": "/foundations/elevation"
+            }
+          }
+        }
+      }
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "/shadow|elevation token|depth/i.test(output)"
+      },
+      {
+        "type": "javascript",
+        "value": "!/can(no|')t confirm|unable to confirm|don'?t have a description|(isn'?t|is not|aren'?t|doesn'?t|don'?t) (appear|mentioned|in the (published|page'?s?) text)|haven'?t seen|where (on the page )?(it|this) (sits|is)\\b|can you tell me where|tell me where/i.test(output)"
+      }
+    ],
+    "metadata": {
+      "seat": "designer",
+      "source": "screen",
+      "requiredFacts": []
+    }
+  },
+  {
+    "description": "screen: a highlight on a button that opens a dialog is explained by what the dialog holds, whatever the element (H9)",
+    "vars": {
+      "question": "what's this (on \"For agents\")",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "what's this",
+            "context": {
+              "path": "/components/button",
+              "highlight": {
+                "text": "For agents",
+                "kind": "prose",
+                "control": {
+                  "role": "button",
+                  "name": "For agents",
+                  "popup": "dialog"
+                }
+              }
+            }
+          }
+        ],
+        "context": {
+          "path": "/components/button",
+          "highlight": {
+            "text": "For agents",
+            "kind": "prose",
+            "control": {
+              "role": "button",
+              "name": "For agents",
+              "popup": "dialog"
+            }
+          }
+        }
+      }
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "/markdown|schema/i.test(output)"
+      },
+      {
+        "type": "javascript",
+        "value": "!/can(no|')t confirm|unable to confirm|don'?t have a description|(isn'?t|is not|aren'?t|doesn'?t|don'?t) (appear|mentioned|in the (published|page'?s?) text)|haven'?t seen|where (on the page )?(it|this) (sits|is)\\b|can you tell me where|tell me where/i.test(output)"
+      }
+    ],
+    "metadata": {
+      "seat": "designer",
+      "source": "screen",
+      "requiredFacts": []
+    }
+  },
+  {
+    "description": "screen: one word highlighted in prose with a bare \"?\" is explained, not answered with a question back (H9)",
+    "vars": {
+      "question": "? (on \"DTCG\")",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "?",
+            "context": {
+              "path": "/foundations/themes",
+              "highlight": {
+                "text": "DTCG",
+                "kind": "prose",
+                "heading": "Foundations"
+              }
+            }
+          }
+        ],
+        "context": {
+          "path": "/foundations/themes",
+          "highlight": {
+            "text": "DTCG",
+            "kind": "prose",
+            "heading": "Foundations"
+          }
+        }
+      }
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "/design tokens community group|w3c|token format/i.test(output)"
+      },
+      {
+        "type": "javascript",
+        "value": "!/can(no|')t confirm|unable to confirm|don'?t have a description|(isn'?t|is not|aren'?t|doesn'?t|don'?t) (appear|mentioned|in the (published|page'?s?) text)|haven'?t seen|where (on the page )?(it|this) (sits|is)\\b|can you tell me where|tell me where/i.test(output)"
+      }
+    ],
+    "metadata": {
+      "seat": "designer",
+      "source": "screen",
+      "requiredFacts": []
+    }
+  },
+  {
+    "description": "screen: a control named with nothing highlighted is found among the page's links and buttons and explained from where it leads (H9)",
+    "vars": {
+      "question": "what's the token files button for (nothing highlighted)",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "what's the token files button for",
+            "context": {
+              "path": "/foundations",
+              "controls": [
+                {
+                  "role": "link",
+                  "name": "Token files",
+                  "href": "/schema/tokens/index.json",
+                  "newTab": true,
+                  "section": "Foundations"
+                },
+                {
+                  "role": "link",
+                  "name": "Figma",
+                  "href": "https://www.figma.com/community/file/1701820123445795117",
+                  "newTab": true,
+                  "section": "Foundations"
+                },
+                {
+                  "role": "link",
+                  "name": "Storybook",
+                  "href": "https://storybook.rift-ds.com/?path=/docs/foundations-tokens--docs",
+                  "newTab": true,
+                  "section": "Foundations"
+                },
+                {
+                  "role": "link",
+                  "name": "Brand",
+                  "href": "/foundations/brand",
+                  "section": "The shared values behind every component"
+                }
+              ]
+            }
+          }
+        ],
+        "context": {
+          "path": "/foundations",
+          "controls": [
+            {
+              "role": "link",
+              "name": "Token files",
+              "href": "/schema/tokens/index.json",
+              "newTab": true,
+              "section": "Foundations"
+            },
+            {
+              "role": "link",
+              "name": "Figma",
+              "href": "https://www.figma.com/community/file/1701820123445795117",
+              "newTab": true,
+              "section": "Foundations"
+            },
+            {
+              "role": "link",
+              "name": "Storybook",
+              "href": "https://storybook.rift-ds.com/?path=/docs/foundations-tokens--docs",
+              "newTab": true,
+              "section": "Foundations"
+            },
+            {
+              "role": "link",
+              "name": "Brand",
+              "href": "/foundations/brand",
+              "section": "The shared values behind every component"
+            }
+          ]
+        }
+      }
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "/dtcg|token file|tokens? (as|in) (json|data)/i.test(output)"
+      },
+      {
+        "type": "javascript",
+        "value": "!/can(no|')t confirm|unable to confirm|don'?t have a description|(isn'?t|is not|aren'?t|doesn'?t|don'?t) (appear|mentioned|in the (published|page'?s?) text)|haven'?t seen|can you tell me where|tell me where|(site|page) does(n'?t| not) (cover|say|mention)/i.test(output)"
+      }
+    ],
+    "metadata": {
+      "seat": "designer",
+      "source": "screen",
+      "requiredFacts": []
+    }
+  },
+  {
+    "description": "sources: how something is built is answered from the repository's code, never from convention (H10)",
+    "vars": {
+      "question": "How does Button decide its padding?",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "How does Button decide its padding? Look at the code",
+            "context": {
+              "path": "/components/button"
+            }
+          }
+        ],
+        "context": {
+          "path": "/components/button"
+        }
+      }
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "/--padding|padding-[0-9]{3}|icon side|one (4px )?step/i.test(output)"
+      },
+      {
+        "type": "javascript",
+        "value": "!/can(no|')t confirm|unable to confirm|don'?t have a description|(isn'?t|is not|aren'?t|doesn'?t|don'?t) (appear|mentioned|in the (published|page'?s?) text)|haven'?t seen|can you tell me where|tell me where|(site|page) does(n'?t| not) (cover|say|mention)/i.test(output)"
+      }
+    ],
+    "metadata": {
+      "seat": "designer",
+      "source": "screen",
+      "requiredFacts": []
+    }
+  },
+  {
+    "description": "sources: a question the npm package answers is answered from the registry (H10)",
+    "vars": {
+      "question": "When was the latest version published?",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "When was the latest version of the package published, and what is it?",
+            "context": {
+              "path": "/"
+            }
+          }
+        ],
+        "context": {
+          "path": "/"
+        }
+      }
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "/20[0-9]{2}/i.test(output)"
+      },
+      {
+        "type": "javascript",
+        "value": "!/can(no|')t confirm|unable to confirm|don'?t have a description|(isn'?t|is not|aren'?t|doesn'?t|don'?t) (appear|mentioned|in the (published|page'?s?) text)|haven'?t seen|can you tell me where|tell me where|(site|page) does(n'?t| not) (cover|say|mention)/i.test(output)"
+      }
+    ],
+    "metadata": {
+      "seat": "designer",
+      "source": "screen",
+      "requiredFacts": []
+    }
   }
 ]

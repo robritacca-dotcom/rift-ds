@@ -25,7 +25,7 @@
  */
 
 import { useEffect, useRef, type RefObject } from 'react';
-import { DEFAULT_SELECTION_LIMITS, type ChatSelection, type SelectionLimits } from './selectionContext';
+import { DEFAULT_PAGE_CONTROL_LIMIT, DEFAULT_SELECTION_LIMITS, type ChatSelection, type PageControl, type SelectionControl, type SelectionLimits } from './selectionContext';
 import './selection.css';
 
 /** A highlight inside the root, as a chat reads it. */
@@ -161,20 +161,68 @@ function sectionText(heading: Element, root: Element, ignore: string | undefined
  * brings its section, words in a paragraph the paragraph and the heading
  * above, a piece of a code block the whole example, and a table cell its column's
  * header and its row (named by its first cell with words and no control).
- * The nearest `data-chat-source` rides along as `source`, and words outside
+ * A highlight on a link or a button brings `control`. The nearest `data-chat-source` rides along as `source`, and words outside
  * any paragraph bring that element's whole text. Text under `ignore` never counts as the page's. Each part is
  * capped to `limits` (`DEFAULT_SELECTION_LIMITS` by default), so a select-all of a long page still fits a request.
  */
 export function describeSelection(selected: SelectedText, root: Element, { ignore, limits }: DescribeSelectionOptions = {}): ChatSelection {
   const caps = { ...DEFAULT_SELECTION_LIMITS, ...limits };
   const read = readStructure(selected, root, ignore, caps.around);
+  const control = readControl(selected.holder, root, caps.label);
   /* Every part capped, so a select-all of a long page still fits a request. */
   const capped: ChatSelection = { text: read.text.slice(0, caps.text), kind: read.kind };
   for (const [key, max] of [['source', caps.label], ['heading', caps.label], ['around', caps.around], ['column', caps.label], ['row', caps.label]] as const) {
     const value = read[key]?.slice(0, max);
     if (value) capped[key] = value;
   }
+  if (control) capped.control = control;
   return capped;
+}
+
+const CONTROLS = 'a[href], button, [role="button"], [role="link"]';
+const POPUP_VALUES = ['menu', 'dialog', 'listbox', 'tree', 'grid'] as const;
+
+/**
+ * Every visible link and button inside `root`, in page order, each with the
+ * heading of the section it sits in: what a person sees they can press, for
+ * a chat that answers about the screen whether or not anything is
+ * highlighted. Controls under `ignore` are left out, a name and destination
+ * seen once is listed once, and the list stops at `limit`.
+ */
+export function readPageControls(root: Element, { ignore, limit = DEFAULT_PAGE_CONTROL_LIMIT, limits }: { ignore?: string; limit?: number; limits?: Partial<SelectionLimits> } = {}): PageControl[] {
+  const max = { ...DEFAULT_SELECTION_LIMITS, ...limits }.label;
+  const seen = new Set<string>();
+  const controls: PageControl[] = [];
+  for (const node of root.querySelectorAll(CONTROLS)) {
+    if (controls.length >= limit) break;
+    if (ignored(node, root, ignore) || node.closest('[hidden], [inert], [aria-hidden="true"]') || node.getClientRects().length === 0) continue;
+    const control = readControl(node, root, max);
+    if (!control) continue;
+    const key = `${control.role}|${control.name}|${control.href ?? ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const heading = headingAbove(node, root, ignore);
+    const section = heading ? wordsOf(heading).slice(0, max) : '';
+    controls.push(section ? { ...control, section } : control);
+  }
+  return controls;
+}
+
+/* The link or button the highlight sits on, inside the root: its role, its name, where a link goes, and what it opens. */
+function readControl(holder: Element, root: Element, max: number): SelectionControl | undefined {
+  const control = holder.closest(CONTROLS);
+  if (!control || !root.contains(control)) return undefined;
+  const role = control.matches('a[href], [role="link"]') ? 'link' : 'button';
+  const name = clean(control.getAttribute('aria-label')) || wordsOf(control);
+  if (!name) return undefined;
+  const read: SelectionControl = { role, name: name.slice(0, max) };
+  const href = role === 'link' ? control.getAttribute('href') : null;
+  if (href) read.href = href.slice(0, max);
+  if (role === 'link' && control.getAttribute('target') === '_blank') read.newTab = true;
+  const popup = control.getAttribute('aria-haspopup');
+  const opens = popup === 'true' ? 'menu' : POPUP_VALUES.find((value) => value === popup);
+  if (opens) read.popup = opens;
+  return read;
 }
 
 /* What the highlight sits in, read from the page's structure, before any cap. */

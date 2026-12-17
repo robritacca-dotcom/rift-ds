@@ -1,6 +1,6 @@
 # rift-ds component catalog
 
-Generated from the component registry at version 1.53.0. One entry per public component; each Contract link is the component's full prop table as markdown. A component marked deprecated still works in existing code; its Deprecated line names what to use instead.
+Generated from the component registry at version 1.55.0. One entry per public component; each Contract link is the component's full prop table as markdown. A component marked deprecated still works in existing code; its Deprecated line names what to use instead.
 
 ## Actions (11)
 
@@ -1335,7 +1335,7 @@ Collapsible navigation rail with optional top tabs that swap the nav; sub-items 
 
 ### App toolbar
 
-The bar along the top of an app’s page: the page’s trail, the search, icon controls, the AI button and a primary action, folding in steps as it narrows.
+The bar along the top of an app’s page: its trail, the search, icon controls, a secondary action, the AI button and a primary action, folding as it narrows.
 
 - Import: `import { AppToolbar } from 'rift-ds';`
 - Rendering: client component (declares 'use client')

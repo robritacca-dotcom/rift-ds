@@ -12,12 +12,15 @@
  */
 
 import { sanitiseConfirmation as checkConfirmation, sanitiseSelection, selectionLines, type ChatSelection } from "rift-ds/chat/server";
-import { DEMO_TABLES, DEMO_TABLE_IDS } from "@/lib/demos/tables";
+import { DEMO_TABLES, DRAWN_TABLE_IDS } from "@/lib/demos/tables";
+import { sanitiseControls } from "@/lib/demos/controls";
 import { COLUMN_KEYS, ROW_COUNT, ledgerRows } from "@/data/order-ledger";
 import { MERCHANT_KPIS, chartFacts, computeCharts, computeKpis } from "@/data/merchant-sales";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, planAction, skippedText, withEdit, type OrderActionId } from "./order-actions";
 import { currentLedgerEdits, currentRows } from "./order-ledger-tools";
-import { allDemoPages, demoById } from "@/data/demos";
+import { DEMOS, allDemoPages, demoById, type Demo } from "@/data/demos";
+import { STUDIO_TABLES, STUDIO_TABLE_IDS } from "@/lib/demos/studio/tables";
+import { STUDIO_ACTION_IDS } from "@/lib/demos/studio/actions";
 
 /* Sized for the page's edits, which ride the same string: every other field is cut to length on its own below. */
 const MAX_CONTEXT_CHARS = 2_000_000;
@@ -145,14 +148,49 @@ function sanitiseChanges(value: unknown) {
 }
 
 /* Set only on the message a card's Confirm sends; a typed "yes" has none. */
-const sanitiseConfirmation = (value: unknown) =>
-  checkConfirmation(value, { actions: ORDER_ACTION_IDS, isId: isOrderId, maxCount: ROW_COUNT, maxIds: MAX_FOCUS_IDS });
+/* Fernwork Studio's invoices, by their ids' shape: a created one is named the same way. */
+const INVOICE_ID = /^INV-\d{4}$/;
+const isInvoiceId = (value: unknown): value is string => typeof value === "string" && INVOICE_ID.test(value);
+const MAX_STUDIO_COUNT = 1_000;
+
+/* Each demo's actions and record ids, for the marks a card's Confirm, Undo or Dismiss sets: the orders' everywhere but the studio. */
+const marksOf = (demo: string | undefined) =>
+  demo === "studio"
+    ? { actions: STUDIO_ACTION_IDS as readonly string[], isId: (value: unknown): value is string => isInvoiceId(value) || (typeof value === "string" && /^EST-\d{4}$/.test(value)), maxCount: MAX_STUDIO_COUNT }
+    : { actions: ORDER_ACTION_IDS as readonly string[], isId: isOrderId, maxCount: ROW_COUNT };
+
+const sanitiseConfirmation = (value: unknown, demo?: string) => {
+  const { actions, isId, maxCount } = marksOf(demo);
+  return checkConfirmation(value, { actions, isId, maxCount, maxIds: MAX_FOCUS_IDS });
+};
 
 /* Set only on the message a card's Undo or Dismiss sends; typed words have none. */
-function sanitiseUndo(value: unknown) {
+function sanitiseUndo(value: unknown, demo?: string) {
+  const { actions, maxCount } = marksOf(demo);
   const { action, count, dismissed } = (value ?? {}) as Record<string, unknown>;
-  if (!ORDER_ACTION_IDS.includes(action as OrderActionId) || typeof count !== "number" || count < 1 || count > ROW_COUNT) return null;
+  if (typeof action !== "string" || !actions.includes(action) || typeof count !== "number" || count < 1 || count > maxCount) return null;
   return { action: action as OrderActionId, count: Math.floor(count), dismissed: dismissed === true };
+}
+
+/* The record whose own page the reader is on, for a demo with record pages: its kind from a closed list and an id of that kind's shape. */
+/* The rows the reader ticked on a studio table: the table from the studio's own, the ids of the records it holds. */
+function sanitiseTicked(value: unknown, demo: string | undefined) {
+  if (demo !== "studio") return null;
+  const { table, ids } = (value ?? {}) as Record<string, unknown>;
+  if (typeof table !== "string" || !(STUDIO_TABLE_IDS as readonly string[]).includes(table) || !Array.isArray(ids)) return null;
+  const clean = [...new Set(ids.filter((id): id is string => typeof id === "string" && /^[A-Z]{2,4}-\d{2,5}$/.test(id)))].slice(0, MAX_FOCUS_IDS);
+  return clean.length ? { table, ids: clean } : null;
+}
+
+function sanitiseRecord(value: unknown, demo: string | undefined) {
+  const { kind, id } = (value ?? {}) as Record<string, unknown>;
+  if (demo !== "studio") return null;
+  if (kind === "invoice" && isInvoiceId(id)) return { kind, id };
+  if (kind === "estimate" && typeof id === "string" && /^EST-\d{4}$/.test(id)) return { kind, id };
+  if (kind === "client" && typeof id === "string" && /^CL-\d{2}$/.test(id)) return { kind, id };
+  if (kind === "project" && typeof id === "string" && /^PR-\d{2}$/.test(id)) return { kind, id };
+  if (kind === "expense" && typeof id === "string" && /^EXP-\d{4}$/.test(id)) return { kind, id };
+  return null;
 }
 
 /**
@@ -180,11 +218,17 @@ export type MerchantAssistantName = (typeof MERCHANT_ASSISTANT_NAMES)[number];
 const isAssistantName = (value: unknown): value is MerchantAssistantName =>
   typeof value === "string" && (MERCHANT_ASSISTANT_NAMES as readonly string[]).includes(value);
 
-/** The pages a reader can be on when the chat speaks: the Rift demo's, from its registry. A closed list, so a page can only name one of them. */
-const DEMO_PAGE_TITLES = new Set(allDemoPages(demoById("rift")!).map((page) => page.title));
+/**
+ * The demo the chat speaks in: one the registry lists, named by the page, or the
+ * Rift demo for its assistant when a page names none. The template (Larkspur AI)
+ * is in no demo. A closed list, so a page can only name a demo that exists.
+ */
+const demoOf = (view: Record<string, unknown>, assistant: MerchantAssistantName): Demo | null =>
+  (typeof view.demo === "string" ? (DEMOS.find((demo) => demo.id === view.demo) ?? null) : null) ?? (assistant === "Rift AI" ? (demoById("rift") ?? null) : null);
 
-/** The parts a page can report as on screen (lib/demos/engine/context.tsx): the Rift demo's, from its registry. A closed list. */
-const PART_IDS = new Set(demoById("rift")!.parts.map((part) => part.id));
+/** The pages a reader can be on when the chat speaks, and the parts a page can report as on screen (lib/demos/engine/context.tsx): the demo's own, from its registry. Closed lists. */
+const pageTitlesOf = (demo: Demo | null) => new Set(demo ? allDemoPages(demo).map((page) => page.title) : []);
+const partIdsOf = (demo: Demo | null) => new Set(demo ? demo.parts.map((part) => part.id) : []);
 
 /**
  * One table's setup as the page reports it, held to that table's own columns
@@ -213,14 +257,20 @@ function sanitiseSetup(setup: Record<string, unknown>, ownKeys: readonly string[
   };
 }
 
-/* The other tables' setups, by id (lib/demos/tables.ts). */
-function sanitiseOtherTables(value: unknown): Record<string, unknown> | null {
+/* Each demo's drawn tables and their columns, by id: the Rift demo's besides Orders (lib/demos/tables.ts), Fernwork Studio's (lib/demos/studio/tables.ts). */
+const DRAWN_TABLES_BY_DEMO: Record<string, Record<string, readonly string[]>> = {
+  rift: Object.fromEntries(DRAWN_TABLE_IDS.map((id) => [id, DEMO_TABLES[id].columns.map((col) => col.key)])),
+  studio: Object.fromEntries(STUDIO_TABLE_IDS.map((id) => [id, STUDIO_TABLES[id].columns.map((col) => col.key)])),
+};
+
+/* The other tables' setups, by id, held to the named demo's own tables. */
+function sanitiseOtherTables(value: unknown, demo: string): Record<string, unknown> | null {
   if (typeof value !== "object" || value === null) return null;
   const out: Record<string, unknown> = {};
-  for (const id of DEMO_TABLE_IDS) {
+  for (const [id, keys] of Object.entries(DRAWN_TABLES_BY_DEMO[demo] ?? DRAWN_TABLES_BY_DEMO.rift)) {
     const setup = (value as Record<string, Record<string, unknown> | undefined>)[id];
     if (typeof setup !== "object" || setup === null) continue;
-    out[id] = sanitiseSetup(setup, DEMO_TABLES[id].columns.map((col) => col.key));
+    out[id] = sanitiseSetup(setup, keys);
   }
   return Object.keys(out).length ? out : null;
 }
@@ -234,18 +284,24 @@ export function sanitiseTableContext(value: unknown): string | null {
     return null;
   }
   if (typeof view !== "object" || view === null) return null;
+  const assistant = isAssistantName(view.assistant) ? view.assistant : MERCHANT_ASSISTANT_NAMES[0];
+  const demo = demoOf(view, assistant);
+  const pageTitles = pageTitlesOf(demo);
+  const partIds = partIdsOf(demo);
   return JSON.stringify({
-    assistant: isAssistantName(view.assistant) ? view.assistant : MERCHANT_ASSISTANT_NAMES[0],
-    page: typeof view.page === "string" && DEMO_PAGE_TITLES.has(view.page) ? view.page : null,
+    assistant,
+    /* The demo the chat speaks in, by its registry id; null on the template. */
+    demo: demo?.id ?? null,
+    page: typeof view.page === "string" && pageTitles.has(view.page) ? view.page : null,
     /* The parts on the reader's screen, as the page's components report them; null from a page that does not say. */
-    onScreen: Array.isArray(view.onScreen) ? [...new Set(view.onScreen.filter((id): id is string => typeof id === "string" && PART_IDS.has(id)))] : null,
+    onScreen: Array.isArray(view.onScreen) ? [...new Set(view.onScreen.filter((id): id is string => typeof id === "string" && partIds.has(id)))] : null,
     /* Whether the page sends a demo store's code, so the Rift demo's assistant can say if an agent is connected. Its shape only (lib/demos/store.ts owns it), since this module also runs in the browser. */
     connected: typeof view.store === "string" && /^[A-Za-z]{2,12}-[A-Za-z0-9]{4,12}$/.test(view.store.trim()),
     /* The orders table's setup, by the same sanitiser as every other table. */
     ...sanitiseSetup(view, COLUMN_KEYS),
     density: view.size === "compact" ? "compact" : "default",
     /* The setups of the other tables drawn on screen (lib/demos/tables.ts), each held to its own columns. */
-    tables: sanitiseOtherTables(view.tables),
+    tables: sanitiseOtherTables(view.tables, demo?.id ?? "rift"),
     focus: sanitiseFocus(view.focus),
     editedOrders: Object.keys(currentLedgerEdits()).length,
     /* The band as it now reads on the page, once the reader has changed anything: the same function draws it there. */
@@ -253,8 +309,18 @@ export function sanitiseTableContext(value: unknown): string | null {
     /* The charts as they now read, in the system prompt's own words. */
     charts: Object.keys(currentLedgerEdits()).length ? chartFacts(computeCharts(currentRows())) : null,
     changes: sanitiseChanges(view.changes),
-    confirmation: sanitiseConfirmation(view.confirmation),
-    undo: sanitiseUndo(view.undo),
+    confirmation: sanitiseConfirmation(view.confirmation, demo?.id),
+    undo: sanitiseUndo(view.undo, demo?.id),
+    /* The record whose own page the reader is on (an invoice, a client), so "this invoice" has a referent; null elsewhere. */
+    record: sanitiseRecord(view.record, demo?.id),
+    /* The rows the reader ticked on a studio table, so "these" has a referent; null elsewhere. */
+    ticked: sanitiseTicked(view.ticked, demo?.id),
+    /* Every control on the reader's screen and its value now, as its registration reports it (lib/demos/controls.ts); null from a page without them (the template). */
+    controls: sanitiseControls(view.controls),
+    /* The controls Rift AI set in this conversation, oldest first, each by its label and its from-to. */
+    controlChanges: Array.isArray(view.controlChanges)
+      ? (view.controlChanges as Record<string, unknown>[]).slice(-20).flatMap((entry) => (typeof entry?.label === "string" && typeof entry.change === "string" ? [{ label: entry.label.slice(0, 80), change: entry.change.slice(0, 160), undone: entry.undone === true }] : []))
+      : [],
   });
 }
 

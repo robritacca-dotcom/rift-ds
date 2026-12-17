@@ -196,7 +196,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "facts",
             "type": "ActionReadoutFact[]",
             "required": false,
-            "description": "What the change will do, a line each, as ActionReadout lists what one did: shown over Confirm, then kept, under the receipt, by the confirmed record. A dismissed or undone card is one row and shows none. Write them for the state the card is in.",
+            "description": "What the change will do, a line each, as ActionReadout lists what one did: shown over Confirm, then kept, under the receipt, by the confirmed card. A dismissed or undone card is one row and shows none. Write them for the state the card is in.",
             "typeRefs": [
               "ActionReadoutFact"
             ]
@@ -205,7 +205,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "icon",
             "type": "string | ReactNode",
             "required": false,
-            "description": "The mark trailing the title: a Material Symbol name, or your own element."
+            "description": "The mark trailing the title, at the card's top end in every state: a Material Symbol name, or your own element."
           },
           {
             "name": "status",
@@ -256,7 +256,19 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "onUndo",
             "type": "(() => void)",
             "required": false,
-            "description": "Called by Undo on a confirmed card, shown only when this is set. The host reverses the change and sets `status` to `undone`."
+            "description": "Called by Undo, in a confirmed card's foot beside the read-out, shown only when this is set. The host reverses the change and sets `status` to `undone`."
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "description": "The card's body, between its facts and its foot: any of the library's content a change needs shown before it is confirmed (a draft document, a message as it will read, a small table). Kept by the confirmed card; a dismissed or undone card is one row and shows none."
+          },
+          {
+            "name": "actions",
+            "type": "ReactNode",
+            "required": false,
+            "description": "More actions for the foot, after Confirm and Dismiss, or after the read-out and before Undo, which is always last: the way to the page a change landed on, for instance. Compact Buttons, which the host words and wires. A dismissed or undone card is one row and shows none."
           },
           {
             "name": "confirmLabel",
@@ -283,7 +295,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "confirmedLabel",
             "type": "string",
             "required": false,
-            "description": "The read-out where Confirm stood, on a confirmed card that keeps its `facts`. Defaults to \"Confirmed\".",
+            "description": "The read-out where Confirm stood, at the foot of a confirmed card beside Undo. Defaults to \"Confirmed\".",
             "defaultValue": "'Confirmed'"
           },
           {
@@ -817,7 +829,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "state",
             "type": "AgentStatusState",
             "required": false,
-            "description": "What the agent behind the button is doing, in AgentStatus's vocabulary.\nThe label never changes; the icon carries the state. `thinking` and\n`working` show AgentStatusMark and spin the ring faster, `waiting` shows\nthe mark's prompt glyph in the warning colour with the ring at rest, and `done` and\n`error` turn the button to their status colours with the mark drawing a\ntick or a cross in the status colour, then return to the resting look after a\nbeat. The button stays clickable throughout, unlike Button's\n`loading`, so a click can open the conversation to watch the work.",
+            "description": "What the agent behind the button is doing, in AgentStatus's vocabulary.\nThe label never changes; the icon carries the state, unless `logo` is\nset, when the logo holds its seat and the state moves to the button's\nring (see `logo`). `thinking` and\n`working` show AgentStatusMark and spin the ring faster, `waiting` shows\nthe mark's prompt glyph in the warning colour with the ring at rest, and `done` and\n`error` turn the button to their status colours with the mark drawing a\ntick or a cross in the status colour, then return to the resting look after a\nbeat. The button stays clickable throughout, unlike Button's\n`loading`, so a click can open the conversation to watch the work.",
             "values": [
               "done",
               "error",
@@ -834,7 +846,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "logo",
             "type": "ReactNode",
             "required": false,
-            "description": "Another agent's mark (its host's logo as an `<img>` or `<svg>`, or a\nPixelAvatar for an agent with none), for a button that stands for an\nagent connected from outside, over MCP for instance. The icon becomes\nAgentStatusMark with this logo, so the logo shows at rest and `state`\nbecomes the ring round it, as AgentStatus's `logo` does; the button's\nown ring, tones and labels are unchanged. Replaces `icon`."
+            "description": "Another agent's mark, for a button that stands for an agent connected\nfrom outside, over MCP for instance: its host's logo as an `<img>` or\n`<svg>`, or, for an agent with no logo, a StatusDot in the state's\ncolour. It fills the icon seat as a true circle in every state, and\n`state` moves to the button itself: the ring holds still on a neutral\nhairline at rest, spins while working, holds at full strength with its\nglow breathing while waiting, and takes the done and error tones as the\nfirst-party button does. The ring wears `ringColor` instead of the AI\ngradient, so an outside agent at work never reads as the app's own.\nReplaces `icon`."
+          },
+          {
+            "name": "ringColor",
+            "type": "string",
+            "required": false,
+            "description": "The colour an outside agent's ring wears, as any CSS colour: its host's\nbrand colour, or a token such as `var(--color-text-primary)` for a\nblack-and-white brand. Used with `logo`; unset, the ring is the neutral\n`--color-text-secondary`."
           },
           {
             "name": "statusLabels",
@@ -1443,7 +1461,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "toolbar",
             "type": "ReactNode",
             "required": false,
-            "description": "The app's bar: a search trigger, a few icon buttons, the account's\navatar. In `floating` and `inset` it sits at the top of the content\ncolumn, held there while the page scrolls, at the width the content\nruns (`width`). In `flush` it is an app bar: a fixed band above the\npage from the rail to a docked chat, as tall as the rail's brand row\nwith its padding, with one hairline under the brand row, the side\npanel's title and the bar. On a phone, below the mobile breakpoint,\nevery mode draws it as the bar pinned at the top of the page beside the\nrail's drawer button; flush does it in CSS, so the server and the\nbrowser draw the same bar at every width. Lay its items out yourself,\nfor example with an AppToolbar or a flex row; the slot only seats and\npins them."
+            "description": "The app's bar: a search trigger, a few icon buttons, the account's\navatar. In `floating` it sits at the top of the content column, held\nthere while the page scrolls, at the width the content runs (`width`).\nIn `inset` it runs across the whole raised surface, above the content\ncolumn, glass over the page unless `glass={false}`. In `flush` it is an\napp bar: a fixed band above the\npage from the rail to a docked chat, as tall as the rail's brand row\nwith its padding, with one hairline under the brand row, the side\npanel's title and the bar. On a phone, below the mobile breakpoint,\nevery mode draws it as the bar pinned at the top of the page beside the\nrail's drawer button; flush does it in CSS, so the server and the\nbrowser draw the same bar at every width. Lay its items out yourself,\nfor example with an AppToolbar or a flex row; the slot only seats and\npins them."
           },
           {
             "name": "toolbarOverPanel",
@@ -1453,10 +1471,17 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "false"
           },
           {
+            "name": "glass",
+            "type": "boolean",
+            "required": false,
+            "description": "Draws the bar and an open side panel as glass in `flush` and `inset`:\na thinned surface fill with a blur. The page runs on under both in\neither case; `glass` decides whether what scrolls under the bar and\nwhat reaches under the panel shows through, softened. Pass `false` for\nthe solid bar and panel. Floating keeps its own progressive blur\neither way.",
+            "defaultValue": "true"
+          },
+          {
             "name": "layout",
             "type": "AppSidebarLayout",
             "required": false,
-            "description": "How the rail and the content meet the page, one of the three app shell\nmodes. `flush` runs the rail edge to edge on the shell\ncolour behind a hairline, the content centred beside it on the crisp\napp surface, nothing raised. `floating` floats the rail as a card of the\ncrisp app surface, set off by the divider hairline and the shell shadow, the content centred on the same surface. `inset` runs the rail flush on the shell\ncolour and sets the content in a raised surface (hairline and shell\nshadow) inset from the other edges, which scrolls inside itself, and is\nthe default. How wide the content runs is `width`, apart from the mode.",
+            "description": "How the rail and the content meet the page, one of the three app shell\nmodes. `flush` runs the rail edge to edge on the shell\ncolour behind a hairline, the content centred beside it on the crisp\napp surface, nothing raised. `floating` floats the rail as a card of the\nshell colour, set off by the divider hairline and the shell shadow, the content centred on the crisp app surface around it. `inset` runs the rail flush on the shell\ncolour and sets the content in a raised surface (hairline and shell\nshadow) inset from the other edges, which scrolls inside itself, and is\nthe default. How wide the content runs is `width`, apart from the mode.",
             "values": [
               "floating",
               "flush",
@@ -1807,7 +1832,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "layout",
             "type": "AppSidebarLayout",
             "required": false,
-            "description": "How the rail meets the page, one of the three app shell modes. `flush`\nruns it edge to edge on the shell colour behind a hairline divider,\nnothing raised. `floating` floats it off the viewport edges as a card of\nthe crisp app surface beside the same surface: inset with rounded\ncorners, the divider hairline and the shell shadow (the inset defaults to 20px and is\noverridable via the --ds-sidebar-float-inset custom property). `inset`\nruns it flush on the app shell colour, beside a raised content surface\ninset from the edges, as AppLayout's `inset` layout draws it. Inside a\nhost that marks itself a shell (AppLayout, a chat or template page), the\nrail reads that host's mode from the shell recipe. Defaults to\n`inset` (or `floating` while the deprecated `floating` is set).",
+            "description": "How the rail meets the page, one of the three app shell modes. `flush`\nruns it edge to edge on the shell colour behind a hairline divider,\nnothing raised. `floating` floats it off the viewport edges as a card of\nthe shell colour beside the crisp app surface: inset with rounded\ncorners, the divider hairline and the shell shadow (the inset defaults to 20px and is\noverridable via the --ds-sidebar-float-inset custom property). `inset`\nruns it flush on the app shell colour, beside a raised content surface\ninset from the edges, as AppLayout's `inset` layout draws it. Inside a\nhost that marks itself a shell (AppLayout, a chat or template page), the\nrail reads that host's mode from the shell recipe. Defaults to\n`inset` (or `floating` while the deprecated `floating` is set).",
             "values": [
               "floating",
               "flush",
@@ -2028,7 +2053,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "App toolbar",
     "slug": "app-toolbar",
     "category": "layout",
-    "description": "The bar along the top of an app’s page: the page’s trail, the search, icon controls, the AI button and a primary action, folding in steps as it narrows.",
+    "description": "The bar along the top of an app’s page: its trail, the search, icon controls, a secondary action, the AI button and a primary action, folding as it narrows.",
     "client": true,
     "importPath": "rift-ds/components/AppToolbar/AppToolbar",
     "barrel": "main",
@@ -7763,6 +7788,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "false"
           },
           {
+            "name": "appControlsId",
+            "type": "string",
+            "required": false,
+            "description": "The name the table's app controls register under inside an AppControlsProvider (`orders` gives `orders.page`, `orders.selection`), so an app's assistant can set its page, rows per page, groups, totals, end pins, widths and selection. Defaults to the caption, written as a slug, else `table`."
+          },
+          {
             "name": "totals",
             "type": "Record<string, Total>",
             "required": false,
@@ -7960,7 +7991,14 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "stickyHeader",
             "type": "boolean",
             "required": false,
-            "description": "Keeps the header in view while the body scrolls. Takes effect with `maxHeight`, inside the table's own scroll frame.",
+            "description": "Keeps the header in view while the rows scroll past it. In a table with a\nframe of its own (`maxHeight`, or a virtualised table) it holds at the\nframe's top; otherwise it holds against the page's scroll, under whatever\nthe host pins over the page (AppLayout's app bar, through\n`--ds-sticky-top`), and never further than the table's last row. On by\ndefault; stacked phone cards have no header to hold.",
+            "defaultValue": "true"
+          },
+          {
+            "name": "stickyFooter",
+            "type": "boolean",
+            "required": false,
+            "description": "Keeps the table's foot (the totals row) in view at the bottom of the\nscreen while the table runs past it, against the page's scroll, and never\nabove the table's first row. A table with a frame of its own already holds\nits totals at the frame's foot. Takes effect with `totalsRow`.",
             "defaultValue": "false"
           },
           {
@@ -8168,6 +8206,19 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "typeRefs": [
               "DataTableRowEdit"
             ]
+          },
+          {
+            "name": "onRowAdd",
+            "type": "(() => string | void | Promise<string | void>)",
+            "required": false,
+            "description": "Adds a row: shows an Add row button under the table, which calls this.\nRows stay the record, so add the new row to `rows` from here, and return\nits id (or a promise of it) to move focus to the new row's first editable\ncell (its Edit button with `editMode=\"row\"`), on the page it lands on."
+          },
+          {
+            "name": "addRowLabel",
+            "type": "string",
+            "required": false,
+            "description": "The Add row button's words. Defaults to \"Add row\".",
+            "defaultValue": "'Add row'"
           },
           {
             "name": "filters",

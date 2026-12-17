@@ -7,6 +7,7 @@ import { useFocusScope } from '../../behaviors/useFocusScope';
 import { useFoldedSections } from '../../behaviors/useFoldedSections';
 import { useScrollLock } from '../../behaviors/useScrollLock';
 import { useAppShellSize, type AppShellSize } from '../../behaviors/AppShellSize';
+import { useAppControl } from '../../behaviors/AppControls';
 import { BREAKPOINT_MOBILE_PX, BREAKPOINT_TABLET_PX, mediaAbove, mediaBelow } from '../../tokens/breakpoints';
 import { Avatar } from '../Avatar/Avatar';
 import { Kbd } from '../Kbd/Kbd';
@@ -328,7 +329,7 @@ type AppSidebarOwnProps = {
    * How the rail meets the page, one of the three app shell modes. `flush`
    * runs it edge to edge on the shell colour behind a hairline divider,
    * nothing raised. `floating` floats it off the viewport edges as a card of
-   * the crisp app surface beside the same surface: inset with rounded
+   * the shell colour beside the crisp app surface: inset with rounded
    * corners, the divider hairline and the shell shadow (the inset defaults to 20px and is
    * overridable via the --ds-sidebar-float-inset custom property). `inset`
    * runs it flush on the app shell colour, beside a raised content surface
@@ -883,6 +884,31 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
   /* The toggle's one name, spoken and shown: closing the drawer on a phone,
      otherwise collapsing or expanding the rail. */
   const toggleLabel = mobileOpen ? closeLabel : isExpanded ? collapseLabel : expandLabel;
+  /* The rail's own controls, registered for an app's assistant and an agent (behaviors/AppControls.tsx): its toggle's two jobs, as the toggle sets them. */
+  useAppControl(
+    collapsible
+      ? {
+          id: 'rail.expanded',
+          label: 'Side rail',
+          does: 'Expands the side rail to its labels, or collapses it to icons, on a wide screen.',
+          values: ['expanded', 'collapsed'],
+          value: isExpanded ? 'expanded' : 'collapsed',
+          set: (next) => {
+            const expanded = next === 'expanded';
+            setInternalExpanded(expanded);
+            if (expanded !== isExpanded) onExpandedChange?.(expanded);
+          },
+        }
+      : null,
+  );
+  useAppControl({
+    id: 'rail.drawer',
+    label: 'Side rail drawer',
+    does: 'Opens or closes the side rail as a drawer, on a narrow screen.',
+    values: ['open', 'closed'],
+    value: drawerOpenState ? 'open' : 'closed',
+    set: (next) => setMobileOpen(next === 'open'),
+  });
   const drawerRef = useRef<HTMLElement | null>(null);
   /* The top block scrolls when the rows outgrow the rail (a long nav, or a
      roomier theme's taller rows), and fades out at whichever end has more
@@ -1383,7 +1409,6 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
               <SegmentedControl
                 // The strip takes the rail's density, as every control in it does.
                 size={size === 'compact' ? 'compact' : 'default'}
-                tone="neutral"
                 fullWidth
                 aria-label={tabsLabel}
                 value={activeTab.key}
@@ -1398,7 +1423,6 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
             <div className={`${baseClass}__tabs-strip ${baseClass}__tabs-strip--collapsed`} inert={showExpanded}>
               <SegmentedControl
                 size={size === 'compact' ? 'compact' : 'default'}
-                tone="neutral"
                 cycle
                 aria-label={tabsLabel}
                 cycleLabel={tabsCycleLabel}

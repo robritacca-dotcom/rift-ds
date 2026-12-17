@@ -86,7 +86,7 @@ const meta = {
       if (ctx.parameters.ownFrame) return <Story />;
       const expanded = (ctx.args as { defaultExpanded?: boolean }).defaultExpanded ?? false;
       return (
-        <div style={{ display: 'flex', minHeight: '100vh', background: '#0E0E0E' }}>
+        <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--color-bg-app-shell)' }}>
           <Story />
           <div style={{
             marginLeft: (ctx.parameters.contentOffset as number | undefined) ?? (expanded ? 280 : 64),

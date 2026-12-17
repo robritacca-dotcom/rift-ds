@@ -15,6 +15,8 @@ import React, { useLayoutEffect, useRef } from 'react';
 import { Input } from '../Input/Input';
 import { Textarea } from '../Textarea/Textarea';
 import { NumberInput } from '../NumberInput/NumberInput';
+import { CurrencyInput } from '../CurrencyInput/CurrencyInput';
+import { formatDuration } from '../../format/duration';
 import { Dropdown } from '../Dropdown/Dropdown';
 import { Combobox } from '../Combobox/Combobox';
 import { TagInput } from '../TagInput/TagInput';
@@ -31,6 +33,8 @@ export function CellEditor({
   value,
   label,
   options = [],
+  currency,
+  locale,
   error,
   open,
   onValueChange,
@@ -41,6 +45,10 @@ export function CellEditor({
   /** The field's accessible name: the column and the row it edits. */
   label: string;
   options?: { value: string; label: string }[];
+  /** A `currency` editor's ISO 4217 code, from the column's format. */
+  currency?: string;
+  /** The locale a `currency` editor reads and writes in. */
+  locale?: string;
   error?: boolean;
   /** Opens a choice editor's list as it starts. */
   open?: boolean;
@@ -71,6 +79,32 @@ export function CellEditor({
           size={size}
           value={typeof value === 'number' ? value : ''}
           onValueChange={(next) => onValueChange(next)}
+          aria-label={label}
+          error={error}
+        />
+      );
+    case 'currency':
+      // The draft is the decimal string the field holds; the table turns it
+      // back into a number on save when the column holds numbers.
+      return (
+        <CurrencyInput
+          size={size}
+          currency={currency}
+          locale={locale}
+          value={value == null || value === '' ? null : String(value)}
+          onValueChange={(next) => onValueChange(next)}
+          aria-label={label}
+          error={error}
+        />
+      );
+    case 'duration':
+      // Whole minutes read as 1:30 while editing; the draft is what is typed,
+      // read back into minutes (parseDuration) on save.
+      return (
+        <Input
+          size={size}
+          value={typeof value === 'number' ? formatDuration(value) : asText(value)}
+          onValueChange={onValueChange}
           aria-label={label}
           error={error}
         />

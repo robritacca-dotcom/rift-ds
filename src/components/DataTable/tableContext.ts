@@ -9,6 +9,7 @@
 import { createContext, useContext } from 'react';
 import type { Filter, FilterKind, FilterLabels } from './filterModel';
 import type { TableView } from './views';
+import type { Total } from './aggregates';
 
 /** One column as the control bar sees it. */
 export interface ToolbarColumn {
@@ -72,8 +73,16 @@ export interface TableContextValue {
   /** The column keys the rows are grouped by, and their setter. */
   grouping: string[];
   setGrouping: (grouping: string[]) => void;
-  /** Opens or closes every group at once. */
+  /** Opens or closes every group at once, and whether every group is open now. */
   setAllGroupsOpen: (open: boolean) => void;
+  allGroupsOpen: boolean;
+  /** The page shown (from 1), how many there are, and the setter. */
+  page: number;
+  pageCount: number;
+  setPage: (page: number) => void;
+  /** The totals row's calculation per column, and its setter. */
+  totals: Record<string, Total>;
+  setTotals: (totals: Record<string, Total>) => void;
   /** The table's setup as a view, the setter that applies one, and whether a view matches the setup now. */
   view: TableView;
   applyView: (view: TableView) => void;

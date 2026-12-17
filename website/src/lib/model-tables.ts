@@ -1,24 +1,31 @@
 /**
- * The tables the table command's route can drive (app/api/table-command), by
- * id: the order ledger, and every table in lib/demos/tables.ts (the Rift
- * demo's rollups of it), worked out here over the same seeded rows the
- * browser starts from. Server only: the rows are built on first use and kept.
+ * The tables the model can drive, by id, across every demo: every row of
+ * lib/demos/tables.ts (the order ledger and the Rift demo's rollups of it,
+ * worked out here over the ledger as the current request sees it, the visit's
+ * edits laid on the seeded rows, lib/order-ledger-tools.ts) and of
+ * lib/demos/studio/tables.ts (Fernwork Studio's, over its ledger as of today).
+ * Ids are unique across demos; each demo's assistant reaches only its own
+ * (lib/demos/table-capabilities.ts lists the Rift demo's). The table command's route, Rift AI's
+ * set_table and an agent's demo_show all reach a table through here. Server
+ * only: a rollup of the seeded rows is built on first use and kept.
  */
 
-import { ROW_COUNT } from "@/data/order-ledger";
 import { DEMO_TABLES, DEMO_TABLE_IDS, type DemoTable, type DemoTableId } from "@/lib/demos/tables";
-import { LEDGER_COLUMNS, ledgerRows } from "@/data/order-ledger";
-import { currentRows, ledgerTools, tableTools, type ModelTable } from "./order-ledger-tools";
+import { STUDIO_TABLES, STUDIO_TABLE_IDS, type StudioTableId } from "@/lib/demos/studio/tables";
+import { currentStudioLedger } from "@/lib/demos/studio/current";
+import { ledgerRows } from "@/data/order-ledger";
+import { currentLedgerEdits, currentRows, ledgerTools, tableTools, type ModelTable } from "./order-ledger-tools";
 import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
 
-/** The ids a request may name; a request that names none drives the ledger. */
-export const MODEL_TABLE_IDS = ["orders", ...DEMO_TABLE_IDS] as const;
-export type ModelTableId = "orders" | DemoTableId;
+/** The ids a request may name, the ledger's first; a request that names none drives the ledger. */
+export const MODEL_TABLE_IDS: readonly ModelTableId[] = [...DEMO_TABLE_IDS, ...STUDIO_TABLE_IDS];
+export type ModelTableId = DemoTableId | StudioTableId;
 
-const once = (build: () => DataTableRow[]) => {
-  let rows: DataTableRow[] | null = null;
-  return () => (rows ??= build());
-};
+/* A rollup follows the request's edits; with none, the rollup of the seeded rows is built once and kept. */
+function rowsOf(table: DemoTable): () => DataTableRow[] {
+  let seeded: DataTableRow[] | null = null;
+  return () => (Object.keys(currentLedgerEdits()).length ? table.rows(currentRows()) : (seeded ??= table.rows(ledgerRows())));
+}
 
 type TableSpec = ModelTable & {
   /** The prompt's opening line about the data. */
@@ -27,22 +34,20 @@ type TableSpec = ModelTable & {
   rowKey: string;
 };
 
-const SPECS: Record<ModelTableId, TableSpec> = {
-  orders: {
-    columns: LEDGER_COLUMNS,
-    rows: currentRows,
-    rowNoun: "orders",
-    about: `an order ledger of ${ROW_COUNT.toLocaleString("en-US")} orders`,
-    rowKey: "orderId",
-  },
-  /* Every other table, from its one row in lib/demos/tables.ts. */
-  ...(Object.fromEntries(
-    DEMO_TABLE_IDS.map((id) => {
-      const table: DemoTable = DEMO_TABLES[id];
-      return [id, { columns: table.columns as unknown as ModelTable["columns"], rows: once(() => table.rows(ledgerRows())), rowNoun: table.rowNoun, about: table.about, rowKey: table.rowKey }];
-    }),
-  ) as Record<DemoTableId, TableSpec>),
-};
+/* Every table from its one row in lib/demos/tables.ts. The ledger's rows are the
+   current ones, with the visit's edits laid on them, and a rollup follows them. */
+const SPECS = Object.fromEntries([
+  ...DEMO_TABLE_IDS.map((id) => {
+    const table: DemoTable = DEMO_TABLES[id];
+    const rows = id === "orders" ? currentRows : rowsOf(table);
+    return [id, { columns: table.columns as unknown as ModelTable["columns"], rows, rowNoun: table.rowNoun, about: table.about, rowKey: table.rowKey }];
+  }),
+  /* A studio table's rows as of the server's today, as its page reads them as of the today the server sent. */
+  ...STUDIO_TABLE_IDS.map((id) => {
+    const table = STUDIO_TABLES[id];
+    return [id, { columns: table.columns as unknown as ModelTable["columns"], rows: () => table.rows(currentStudioLedger()), rowNoun: table.rowNoun, about: table.about, rowKey: table.rowKey }];
+  }),
+]) as Record<ModelTableId, TableSpec>;
 
 /* The ledger's tools are the ones order-ledger-tools.ts already built, so "orders" has one set of tools, not two. */
 const built = new Map<ModelTableId, ReturnType<typeof tableTools>>([["orders", ledgerTools]]);

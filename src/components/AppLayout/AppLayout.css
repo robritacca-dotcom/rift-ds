@@ -20,6 +20,14 @@
   background-color: var(--ds-shell-plane);
 }
 
+/* glass={false}: the bar and the side panel solid. The shell recipe's glass
+   chrome properties go back to guaranteed-invalid, so every reader falls
+   back to its solid fill and no filter. */
+.ds-app-layout--solid {
+  --ds-shell-chrome-fill: initial;
+  --ds-shell-chrome-filter: initial;
+}
+
 /* ============================================
    MAIN CONTENT AREA
    ============================================ */
@@ -100,8 +108,10 @@
    surface) scrolls. It pulls up through the top
    padding so, pinned, it meets the top edge with
    no band of content showing above it, and it
-   wears the content's own surface so what scrolls
-   under it is covered.
+   wears the content's own surface (inset's is
+   clear over the surface's glass band, floating's
+   over its progressive blur), so what scrolls
+   under it is covered or softened.
    ============================================ */
 .ds-app-layout__toolbar {
   position: sticky;
@@ -205,7 +215,9 @@
      page's width: the band is the app's, not the content column's. */
   padding-inline: var(--padding-500);
   box-sizing: border-box;
-  background-color: var(--ds-shell-surface);
+  background-color: var(--ds-shell-chrome-fill, var(--ds-shell-surface));
+  -webkit-backdrop-filter: var(--ds-shell-chrome-filter, none);
+  backdrop-filter: var(--ds-shell-chrome-filter, none);
   /* The recipe's painted hairline, as on the rail and the side panel. */
   background-image: var(--ds-shell-bar-line);
   background-size: var(--ds-shell-bar-line-size);
@@ -246,6 +258,17 @@ html[data-chat-resizing] .ds-app-layout__scroller {
    the rail's own rows start. */
 .ds-app-layout--app-bar .ds-app-layout__main {
   padding-block-start: calc(var(--ds-shell-bar-row) + var(--padding-500));
+}
+
+/* Where the page's visible top is, under what the layout pins over it, for
+   anything that holds itself in view as the page scrolls (DataTable's sticky
+   header): the app band's height, or the pinned toolbar's. */
+.ds-app-layout--app-bar {
+  --ds-sticky-top: var(--ds-shell-bar-row);
+}
+
+.ds-app-layout:not(.ds-app-layout--app-bar):has(.ds-app-layout__toolbar) {
+  --ds-sticky-top: calc(var(--ds-app-layout-control) + var(--padding-400) * 2);
 }
 
 /* The hairline runs on across the rail under its brand row, and across
@@ -428,9 +451,33 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
     transition: inset-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized);
   }
 
+  /* The scroller runs up under the band, padded clear of it at rest, so
+     the page scrolls beneath the band's glass (the shell recipe's GLASS
+     CHROME). */
   .ds-app-layout--inset-bar .ds-app-layout__scroller {
-    margin-block-start: calc(var(--ds-app-layout-bar-foot) - var(--ds-shell-inset) - var(--border-025));
-    padding-block-start: var(--gap-500);
+    padding-block-start: calc(var(--ds-app-layout-bar-foot) - var(--ds-shell-inset) - var(--border-025) + var(--gap-500));
+  }
+
+  /* The band's glass, the surface's whole width past the side panel (which
+     is glass of its own), painted behind the bar's controls. */
+  .ds-app-layout--inset-bar .ds-app-layout__surface::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: var(--ds-app-layout-panel, 0px);
+    inset-inline-end: 0;
+    block-size: calc(var(--ds-app-layout-bar-foot) - var(--ds-shell-inset) - var(--border-025));
+    z-index: var(--layer-sticky);
+    background-color: var(--ds-shell-chrome-fill, var(--ds-shell-surface));
+    -webkit-backdrop-filter: var(--ds-shell-chrome-filter, none);
+    backdrop-filter: var(--ds-shell-chrome-filter, none);
+    pointer-events: none;
+    transition: inset-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized);
+  }
+
+  /* The bar itself is clear over that glass. */
+  .ds-app-layout--inset-bar .ds-app-layout__surface > .ds-app-layout__toolbar {
+    background-color: transparent;
   }
 
   html[data-chat='docked-left'] .ds-app-layout--inset-bar .ds-app-layout__surface > .ds-app-layout__toolbar {
@@ -478,6 +525,13 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
   }
 
   .ds-app-layout--toolbar-over-panel.ds-app-layout--inset-bar .ds-app-layout__surface::after {
+    z-index: var(--layer-nav-rail);
+  }
+
+  /* The band's glass runs over the panel's top row too, as the bar does,
+     so the panel's own header stays under it. */
+  .ds-app-layout--toolbar-over-panel.ds-app-layout--inset-bar .ds-app-layout__surface::before {
+    inset-inline-start: 0;
     z-index: var(--layer-nav-rail);
   }
 
@@ -758,8 +812,9 @@ html[data-chat='docked-left']:has(.ds-app-layout--inset-bar) .ds-chat-launcher__
    INSET SIDE PANEL — an open side panel sits
    inside the raised surface, at its start,
    rather than beside it on the plane: the surface
-   starts at the rail's edge, the panel is clear
-   so the surface shows through it, and its own
+   starts at the rail's edge, the panel is glass
+   over it (the shell recipe's GLASS CHROME),
+   held inside the surface's edge, and its own
    divider stands between it and the page. Its
    leading edge stands down, so the surface's
    own rounded edge serves for both. The page
@@ -806,10 +861,42 @@ html[data-chat='docked-left']:has(.ds-app-layout--inset-bar) .ds-chat-launcher__
     top: calc(var(--ds-shell-inset) + var(--border-025));
     bottom: calc(var(--ds-shell-inset) + var(--border-025));
     height: auto;
-    background-color: transparent;
+    /* Glass over the surface (the shell recipe's GLASS CHROME), rounded
+       with the surface's own leading corners so the fill keeps inside its
+       curve. */
+    -webkit-backdrop-filter: var(--ds-shell-chrome-filter, none);
+    backdrop-filter: var(--ds-shell-chrome-filter, none);
+    /* Inside the surface's own edge, as the panel's top and foot are, so the
+       glass never paints over the surface's leading hairline. */
+    margin-inline-start: var(--border-025);
+    border-start-start-radius: calc(var(--ds-shell-radius) - var(--border-025));
+    border-end-start-radius: calc(var(--ds-shell-radius) - var(--border-025));
     background-image: none;
     border-inline-start-color: transparent;
     border-inline-end-color: var(--color-bg-container-border);
+  }
+
+  /* The fill, past AppSidebar's rules that clear an inset panel (on a wide
+     screen, and a sized one at any width), so the panel's glass is whole
+     wherever its blur is. */
+  .ds-app-layout--inset .ds-app-sidebar__panel.ds-app-sidebar__panel--inset {
+    background-color: var(--ds-shell-chrome-fill, transparent);
+  }
+
+  /* Flush, like inset, runs the page's surface on under an open side
+     panel, padded clear of it at rest, and the panel is glass over it. */
+  .ds-app-layout:not(.ds-app-layout--floating, .ds-app-layout--inset) .ds-app-layout__main {
+    margin-inline-start: var(--ds-app-layout-rail, 64px);
+    padding-inline-start: calc(var(--padding-1000) + var(--ds-app-layout-panel, 0px));
+    transition:
+      margin-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized),
+      padding-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized);
+  }
+
+  .ds-app-layout:not(.ds-app-layout--floating, .ds-app-layout--inset) .ds-app-sidebar__panel {
+    background-color: var(--ds-shell-chrome-fill, var(--ds-shell-surface));
+    -webkit-backdrop-filter: var(--ds-shell-chrome-filter, none);
+    backdrop-filter: var(--ds-shell-chrome-filter, none);
   }
 }
 

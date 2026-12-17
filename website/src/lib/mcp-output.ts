@@ -90,6 +90,8 @@ export const MCP_OUTPUT = {
   demo_query: shape({
     matching_orders: z.number().optional(),
     orders: list.optional(),
+    matching: z.number().optional().describe("With list_orders on a table other than the orders: how many rows match"),
+    rows: list.optional().describe("With list_orders on a table other than the orders: the matching rows"),
     results: list.optional(),
     value: z.unknown().optional(),
   }),

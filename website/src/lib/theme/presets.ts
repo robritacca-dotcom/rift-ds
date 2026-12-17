@@ -307,11 +307,10 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     // globals.css that re-points these roles at the accents on their band
     // alone.
     ambient: ["#C9C9C9", "#ADADAD", "#8F8F8F", "#5C5C5C", "#707070", "#A7A7A7"],
-    // A crisp white ground in light mode: the page sits on the card white,
-    // so flat surfaces part on hairlines alone (the app shell keeps its
-    // off-grey, so a rail still reads a step off the page), and a
-    // table's rules and header fill stay light so it reads clean rather
-    // than ruled.
+    // A crisp white ground in light mode, cards white on it and parted by
+    // quiet hairlines; the app shell keeps its off-grey, so a rail still
+    // reads a step off the page. Dark mode runs on soft charcoals rather
+    // than black.
     //
     // Colour: the spectral ramps keep their bright 07 keys, but their deep
     // steps (08 to 11) are rebuilt at the key's own hue and saturation
@@ -320,14 +319,33 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     // as colour, not mud; 08 is the brightest step that holds AA on its
     // own 02 wash. The chart leads on the blue ramp rather than the black key.
     extraOverrides: {
+      // Soft surfaces: the light greys are re-keyed gentler (01 an
+      // off-white floor, 02 a quiet hairline, 03 the old 02, so a field
+      // keeps its edge); cards stay crisp white on the white content plane
+      // and every rule drops to the quiet hairline. Dark mode restores
+      // these three steps below, since its text reads them.
+      "--primitive-neutral-01": "#F5F5F5",
+      "--primitive-neutral-01-a01": "rgba(245, 245, 245, 0.01)",
+      "--primitive-neutral-01-a60": "rgba(245, 245, 245, 0.6)",
+      "--primitive-neutral-01-a82": "rgba(245, 245, 245, 0.82)",
+      "--primitive-neutral-02": "#EAEAEA",
+      "--primitive-neutral-02-a50": "rgba(234, 234, 234, 0.5)",
+      "--primitive-neutral-02-a80": "rgba(234, 234, 234, 0.8)",
+      "--primitive-neutral-03": "#D6D6D6",
+      "--primitive-neutral-03-a80": "rgba(214, 214, 214, 0.8)",
+      // The key stays on its own step: the action reads 08 as #232323 in
+      // light mode, where the shared scale has lifted it.
+      "--primitive-neutral-08": "#232323",
+      "--primitive-neutral-08-a50": "rgba(35, 35, 35, 0.5)",
+      "--primitive-neutral-08-a80": "rgba(35, 35, 35, 0.8)",
       "--color-bg-page-primary": "var(--primitive-neutral-00)",
-      // Dividers step one notch stronger than the base theme's, since
-      // hairlines carry Smoke's depth; tables stay a notch lighter than
-      // that, so a grid of rules never shouts.
-      "--color-divider": "var(--primitive-neutral-03)",
-      "--color-table-header-bg": "var(--primitive-neutral-01-a60)",
-      "--color-table-divider": "var(--primitive-neutral-02-a80)",
-      "--color-table-border": "var(--primitive-neutral-02-a80)",
+      "--color-bg-container-tertiary": "var(--primitive-neutral-03)",
+      "--color-bg-container-border": "var(--primitive-neutral-02)",
+      "--color-input-border-primary": "var(--primitive-neutral-03)",
+      "--color-divider": "var(--primitive-neutral-02)",
+      "--color-table-header-bg": "var(--primitive-neutral-02-a50)",
+      "--color-table-divider": "var(--primitive-neutral-02)",
+      "--color-table-border": "var(--primitive-neutral-02)",
       "--color-status-positive-text": "var(--primitive-green-08)",
       "--color-status-warning-text": "var(--primitive-orange-08)",
       "--color-status-error-text": "var(--primitive-red-08)",
@@ -370,10 +388,30 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--primitive-purple-11": "#180E2A",
     },
     extraOverridesDark: {
-      // The dark ground keeps its own page and hairlines; the light
-      // mode's re-pointing above is undone here.
+      // The light steps come back for dark mode's text and icons.
+      "--primitive-neutral-01": "#F1F1F1",
+      "--primitive-neutral-01-a01": "rgba(241, 241, 241, 0.01)",
+      "--primitive-neutral-01-a60": "rgba(241, 241, 241, 0.6)",
+      "--primitive-neutral-01-a82": "rgba(241, 241, 241, 0.82)",
+      "--primitive-neutral-02": "#D6D6D6",
+      "--primitive-neutral-02-a50": "rgba(214, 214, 214, 0.5)",
+      "--primitive-neutral-02-a80": "rgba(214, 214, 214, 0.8)",
+      "--primitive-neutral-03": "#BCBCBC",
+      "--primitive-neutral-03-a80": "rgba(188, 188, 188, 0.8)",
+      // The shared scale's 08 comes back for dark mode (the light block
+      // above pins Smoke's key there); the rest of the dark charcoals are
+      // the base theme's.
+      "--primitive-neutral-08": "#2A2A2A",
+      "--primitive-neutral-08-a50": "rgba(42, 42, 42, 0.5)",
+      "--primitive-neutral-08-a80": "rgba(42, 42, 42, 0.8)",
+      // The dark ground keeps its own page and the container ramp; the
+      // light mode's re-pointing above is undone here, and the rules
+      // drop to the hairline.
       "--color-bg-page-primary": "var(--primitive-neutral-10)",
-      "--color-divider": "var(--primitive-neutral-07)",
+      "--color-bg-container-tertiary": "var(--primitive-neutral-08)",
+      "--color-bg-container-border": "var(--primitive-neutral-08)",
+      "--color-input-border-primary": "var(--primitive-neutral-07)",
+      "--color-divider": "var(--primitive-neutral-08)",
       "--color-table-header-bg": "var(--primitive-neutral-08-a50)",
       "--color-table-divider": "var(--primitive-neutral-08)",
       "--color-table-border": "var(--primitive-neutral-08)",
@@ -440,13 +478,12 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       purple: "#8A2EFF",
     }),
     // Light mode sets the main content (the page, an app's surface) on
-    // crisp white, with the app shell and the cards on the grey; dark mode
-    // keeps the base look's planes.
+    // crisp white, with the app shell on the grey and the cards white on
+    // the page; dark mode keeps the base look's planes.
     extraOverrides: {
       "--color-bg-page-primary": "#FFFFFF",
       "--color-bg-app-shell": "var(--primitive-neutral-01)",
       "--color-bg-app-surface": "#FFFFFF",
-      "--color-bg-container-primary-semi": "var(--primitive-neutral-01)",
       // The sent bubble in the action's family, a step deeper than the
       // button, so the person's turn reads as theirs and the send button
       // still reads as the action. Both modes.
@@ -457,7 +494,6 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-bg-page-primary": "var(--primitive-neutral-10)",
       "--color-bg-app-shell": "var(--primitive-neutral-09)",
       "--color-bg-app-surface": "var(--primitive-neutral-11)",
-      "--color-bg-container-primary-semi": "var(--primitive-neutral-09-a60)",
       // The electric key reads thin as a mark on the night ground, so the
       // logo lifts two steps up the ramp, its gradient one more.
       "--color-brand-mark": "var(--primitive-blue-05)",
@@ -642,11 +678,11 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--primitive-neutral-01-a60": "rgba(238, 241, 246, 0.6)",
       "--primitive-neutral-01-a82": "rgba(238, 241, 246, 0.82)",
       // Light mode sets the main content (the page, an app's surface) on
-      // crisp white, with the app shell and the cards on the cool grey.
+      // crisp white, with the app shell on the cool grey and the cards
+      // white on the page.
       "--color-bg-page-primary": "var(--primitive-neutral-00)",
       "--color-bg-app-shell": "var(--primitive-neutral-01)",
       "--color-bg-app-surface": "#FFFFFF",
-      "--color-bg-container-primary-semi": "var(--primitive-neutral-01)",
     },
     // Dark mode keeps standard near-blacks, re-tinted from the slate seed so
     // every grey carries a faint blue cast. Navy has no bright step of its
@@ -662,7 +698,6 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-bg-page-primary": "var(--primitive-neutral-10)",
       "--color-bg-app-shell": "var(--primitive-neutral-09)",
       "--color-bg-app-surface": "var(--primitive-neutral-11)",
-      "--color-bg-container-primary-semi": "var(--primitive-neutral-09-a60)",
       "--color-text-display": "#C9DAF5",
       // On near-black the signal blue sinks a little, so the ring starts
       // one step lighter; the mid stays a saturated blue, never a pale one,
@@ -673,27 +708,29 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
   },
   gold: {
     label: "Volt",
-    // The yellow key is a light colour, so the action lever derives dark
-    // labels over gold fills on its own — no brandDark needed. Dark mode
-    // keeps that derivation (restored in extraOverridesDark); light mode
-    // deliberately inverts to an ink fill under a gold label via the
-    // extras below.
-    brand: "#FFD166",
-    tintOn: true,
-    tintSeed: "#FFD166",
-    tintStrength: 4,
-    // Crisp: corners cut hard toward square, and no pill anywhere.
-    radiusScale: 30,
+    // A trading floor: one electric yellow carries every primary action
+    // and value moment on a cool, blue-black ground. Light mode inverts
+    // the button to an ink fill under a yellow label (so its focus ring
+    // reads on white); dark mode fills it yellow under an ink label.
+    brand: "#FCD535",
+    // The greys are stated outright below (cool slate, not a tint), so the
+    // tint lever stays off.
+    tintOn: false,
+    tintSeed: "#FCD535",
+    tintStrength: 0,
+    // Small, purposeful corners: tight on controls, a little rounder on
+    // cards, and no pill.
+    radiusScale: 50,
     pill: false,
-    // Packed a notch tighter: the square corners suit a denser grid.
+    // Dense like a trading screen.
     density: 95,
     typeScale: 100,
-    // Modern and quick on its feet: a notch under the shipped tempo.
     motionScale: 90,
-    elevation: "default",
-    // Both tiers a step heavier, and set tight: signage, not editorial.
-    displayWeight: 500,
-    headingWeight: 700,
+    // Flat colour blocks: surfaces part on fill, never on shadow.
+    elevation: "flat",
+    // Numbers and headlines carry weight so they read at a glance.
+    displayWeight: 700,
+    headingWeight: 600,
     bodyWeight: SHIPPED_BODY_WEIGHT,
     tracking: -1,
     iconWeight: SHIPPED_ICON_WEIGHT,
@@ -703,59 +740,145 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     displayTone: "ink",
     headingTone: "ink",
     textTone: "ink",
-    // Space Grotesk keeps the headings; Manrope takes the text, a
-    // plainer geometric that reads easier at small sizes.
+    // One plain geometric face for everything, headings to figures.
     fontLabel: "Manrope",
-    headingFontLabel: "Space Grotesk",
-    // Warm bold sextet: the ambient palette keyed hot around the gold.
     aiGradient: "tonal",
+    // Market sextet: trading green and red, an info blue and a turquoise
+    // beside two golds of the key.
     accents: {
-      coral: "#F58B5B",
-      violet: "#B78AD9",
-      cobalt: "#6E7FD9",
-      amber: "#FFAE4F",
-      gold: "#FFD166",
-      mint: "#7FC9A0",
+      coral: "#F6465D",
+      violet: "#2DBDB6",
+      cobalt: "#3B82F6",
+      amber: "#F0B90B",
+      gold: "#FCD535",
+      mint: "#0ECB81",
     },
-    // The ambient field keeps the accents' gold, mint, violet and cobalt
-    // and trades the coral and amber blobs for lighter tones of the key colour.
-    ambient: ["#FFD166", "#7FC9A0", "#B78AD9", "#6E7FD9", "#FFE19C", "#FFEDC2"],
-    // Bold neighbours: every hue keyed hot around the gold. Yellow is
-    // the action family, left alone.
+    // No atmosphere: the field is the slate greys with one warm glint of
+    // the key, so the yellow stays the only colour in the chrome.
+    ambient: ["#2B3139", "#474D57", "#1E2329", "#707A8A", "#F0B90B", "#FCD535"],
+    // Market colours: the up green, the down red, the info blue and the
+    // turquoise run clean. Yellow is the action family, left alone.
     advanced: bases({
-      red: "#F04E5E",
-      orange: "#FF9A3D",
-      green: "#2FBF8F",
-      teal: "#1A9BB8",
-      blue: "#3355D8",
+      red: "#F6465D",
+      orange: "#FF8A3D",
+      green: "#0ECB81",
+      teal: "#2DBDB6",
+      blue: "#3B82F6",
       purple: "#8A4DE8",
     }),
-    // Light mode inverts the button: ink fill (mono's exact trio, so the
-    // hover/active steps have proven headroom) under the gold label —
-    // yellow-07 is the rebased key, #FFD166. Dark mode keeps the derived
-    // gold fill, restored below because extras apply to both themes. Its
-    // hover and pressed fills brighten away from the dark label, as the
-    // shipped dark teal does; deepening put yellow-09 under the yellow-11
-    // label at 2.49:1. They skip a step each (04, 03) because the yellow
-    // ramp is packed tight above the key, so 06 and 05 barely register.
+    // The greys, stated per mode: light runs white cards on a white page
+    // with a cool hairline and slate text; dark runs a blue-black floor
+    // under lifted card blocks, the hairline the same slate as a nested
+    // block. Light mode's button is the ink slate under the yellow key,
+    // deepening a step on hover and again on press; dark mode's is the
+    // yellow under an ink label, restored below because extras apply to
+    // both modes.
     extraOverrides: {
+      "--primitive-neutral-00": "#FFFFFF",
+      "--primitive-neutral-00-a01": "rgba(255, 255, 255, 0.01)",
+      "--primitive-neutral-00-a60": "rgba(255, 255, 255, 0.6)",
+      "--primitive-neutral-00-a90": "rgba(255, 255, 255, 0.9)",
+      "--primitive-neutral-01": "#F5F5F5",
+      "--primitive-neutral-01-a01": "rgba(245, 245, 245, 0.01)",
+      "--primitive-neutral-01-a60": "rgba(245, 245, 245, 0.6)",
+      "--primitive-neutral-01-a82": "rgba(245, 245, 245, 0.82)",
+      "--primitive-neutral-02": "#EAECEF",
+      "--primitive-neutral-02-a50": "rgba(234, 236, 239, 0.5)",
+      "--primitive-neutral-02-a80": "rgba(234, 236, 239, 0.8)",
+      "--primitive-neutral-03": "#CDD1D6",
+      "--primitive-neutral-03-a80": "rgba(205, 209, 214, 0.8)",
+      "--primitive-neutral-04": "#929AA5",
+      "--primitive-neutral-05": "#848E9C",
+      "--primitive-neutral-06": "#707A8A",
+      "--primitive-neutral-07": "#474D57",
+      "--primitive-neutral-07-a80": "rgba(71, 77, 87, 0.8)",
+      "--primitive-neutral-08": "#2B3139",
+      "--primitive-neutral-08-a50": "rgba(43, 49, 57, 0.5)",
+      "--primitive-neutral-08-a80": "rgba(43, 49, 57, 0.8)",
+      "--primitive-neutral-09": "#1E2329",
+      "--primitive-neutral-09-a01": "rgba(30, 35, 41, 0.01)",
+      "--primitive-neutral-09-a80": "rgba(30, 35, 41, 0.8)",
+      "--primitive-neutral-09-a60": "rgba(30, 35, 41, 0.6)",
+      "--primitive-neutral-09-a66": "rgba(30, 35, 41, 0.66)",
+      "--primitive-neutral-10": "#181A20",
+      "--primitive-neutral-10-a60": "rgba(24, 26, 32, 0.6)",
+      "--primitive-neutral-10-a01": "rgba(24, 26, 32, 0.01)",
+      "--primitive-neutral-11": "#0B0E11",
+      "--color-bg-container-border": "var(--primitive-neutral-02)",
+      "--color-divider": "var(--primitive-neutral-02)",
+      "--color-table-divider": "var(--primitive-neutral-02)",
+      "--color-table-border": "var(--primitive-neutral-02)",
       "--color-action-primary-bg": "var(--primitive-neutral-08)",
       "--color-action-primary-bg-hover": "var(--primitive-neutral-09)",
       "--color-action-primary-bg-active": "var(--primitive-neutral-10)",
       "--color-action-primary-text": "var(--primitive-yellow-07)",
       "--color-action-primary-text-active": "var(--primitive-yellow-07)",
-      // Series 1 follows the action colour by default, which light mode's
-      // ink fill would turn grey, so it stays on the key. The gold accent
-      // series 3 would then repeat it, so that slot takes the bold blue.
+      // Series 1 follows the action colour by default, which the ink fill
+      // would turn grey, so it stays on the key; the gold accent's series 3
+      // would then repeat it, so that slot takes the info blue.
       "--color-chart-series-1": "var(--primitive-yellow-07)",
       "--color-chart-series-3": "var(--primitive-blue-07)",
     },
     extraOverridesDark: {
+      "--primitive-neutral-00": "#FFFFFF",
+      "--primitive-neutral-00-a01": "rgba(255, 255, 255, 0.01)",
+      "--primitive-neutral-00-a60": "rgba(255, 255, 255, 0.6)",
+      "--primitive-neutral-00-a90": "rgba(255, 255, 255, 0.9)",
+      "--primitive-neutral-01": "#EAECEF",
+      "--primitive-neutral-01-a01": "rgba(234, 236, 239, 0.01)",
+      "--primitive-neutral-01-a60": "rgba(234, 236, 239, 0.6)",
+      "--primitive-neutral-01-a82": "rgba(234, 236, 239, 0.82)",
+      "--primitive-neutral-02": "#D0D4DA",
+      "--primitive-neutral-02-a50": "rgba(208, 212, 218, 0.5)",
+      "--primitive-neutral-02-a80": "rgba(208, 212, 218, 0.8)",
+      "--primitive-neutral-03": "#B7BDC6",
+      "--primitive-neutral-03-a80": "rgba(183, 189, 198, 0.8)",
+      "--primitive-neutral-04": "#929AA5",
+      "--primitive-neutral-05": "#707A8A",
+      "--primitive-neutral-06": "#474D57",
+      "--primitive-neutral-07": "#2B3139",
+      "--primitive-neutral-07-a80": "rgba(43, 49, 57, 0.8)",
+      "--primitive-neutral-08": "#1E2329",
+      "--primitive-neutral-08-a50": "rgba(30, 35, 41, 0.5)",
+      "--primitive-neutral-08-a80": "rgba(30, 35, 41, 0.8)",
+      "--primitive-neutral-09": "#14171C",
+      "--primitive-neutral-09-a01": "rgba(20, 23, 28, 0.01)",
+      "--primitive-neutral-09-a80": "rgba(20, 23, 28, 0.8)",
+      "--primitive-neutral-09-a60": "rgba(20, 23, 28, 0.6)",
+      "--primitive-neutral-09-a66": "rgba(20, 23, 28, 0.66)",
+      "--primitive-neutral-10": "#0F1216",
+      "--primitive-neutral-10-a60": "rgba(15, 18, 22, 0.6)",
+      "--primitive-neutral-10-a01": "rgba(15, 18, 22, 0.01)",
+      "--primitive-neutral-11": "#0B0E11",
+      // Cards are solid blocks a clear step off the floor; a nested block
+      // and every hairline share the next slate up.
+      "--color-bg-container-primary": "var(--primitive-neutral-08)",
+      "--color-bg-container-primary-semi": "var(--primitive-neutral-08-a80)",
+      "--color-bg-container-secondary": "var(--primitive-neutral-07)",
+      "--color-bg-container-tertiary": "var(--primitive-neutral-07)",
+      "--color-bg-container-border": "var(--primitive-neutral-07)",
+      "--color-divider": "var(--primitive-neutral-07)",
+      "--color-table-header-bg": "var(--primitive-neutral-08-a50)",
+      "--color-table-divider": "var(--primitive-neutral-07)",
+      "--color-table-border": "var(--primitive-neutral-07)",
+      "--color-input-bg-primary": "var(--primitive-neutral-08)",
+      // A field and an outline button edge a card block in the slate
+      // above the hairline's, so they hold on the lifted card.
+      "--color-input-border-primary": "var(--primitive-neutral-06)",
+      "--color-action-neutral-border": "var(--primitive-neutral-06)",
+      // Small fills on a card (an icon tile, a legend label, a neutral
+      // badge) take the nested slate, a step off the card block.
+      "--color-icon-bg": "var(--primitive-neutral-07)",
+      "--color-label-bg": "var(--primitive-neutral-07)",
+      "--color-status-neutral-bg": "var(--primitive-neutral-07)",
+      // The yellow button: hover and press brighten away from the ink
+      // label, skipping a step each because the ramp packs tight above
+      // the key.
       "--color-action-primary-bg": "var(--primitive-yellow-07)",
       "--color-action-primary-bg-hover": "var(--primitive-yellow-04)",
       "--color-action-primary-bg-active": "var(--primitive-yellow-03)",
-      "--color-action-primary-text": "var(--primitive-yellow-11)",
-      "--color-action-primary-text-active": "var(--primitive-yellow-11)",
+      "--color-action-primary-text": "var(--primitive-neutral-10)",
+      "--color-action-primary-text-active": "var(--primitive-neutral-10)",
     },
   },
   zest: {
@@ -822,7 +945,6 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-bg-page-primary": "var(--primitive-neutral-10)",
       "--color-bg-app-shell": "var(--primitive-neutral-09)",
       "--color-bg-app-surface": "var(--primitive-neutral-11)",
-      "--color-bg-container-primary-semi": "var(--primitive-neutral-09-a60)",
       "--color-text-display": "var(--color-text-primary)",
     },
     // Bright sextet: the reference's candy-bright secondaries brought up
@@ -851,8 +973,8 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     // derives (Volt and Bubblegum make the same repair).
     extraOverrides: {
       // Light mode flips the action to a deep forest fill under a lime
-      // label (the mark follows), on a crisp white page with light grey
-      // cards and app shell.
+      // label (the mark follows), on a crisp white page with white cards
+      // and a light grey app shell.
       "--color-action-primary-bg": "var(--primitive-green-11)",
       "--color-action-primary-bg-hover": "var(--primitive-green-10)",
       // Pressed sinks below the ramp's darkest step, so it answers apart
@@ -867,11 +989,10 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-chat-bubble-sent-bg": "var(--primitive-green-10)",
       "--color-chat-bubble-sent-text": "var(--primitive-green-07)",
       "--color-bg-page-primary": "var(--primitive-neutral-00)",
-      // Main content on crisp white; the app shell and the cards a whisper
-      // of grey off it.
+      // Main content and cards on crisp white; the app shell a whisper of
+      // grey off it.
       "--color-bg-app-shell": "#F6F6F5",
       "--color-bg-app-surface": "#FFFFFF",
-      "--color-bg-container-primary-semi": "#F6F6F5",
       // Display type in the brand's deep forest, the button fill's step.
       "--color-text-display": "var(--primitive-green-11)",
       "--color-status-positive-text": "var(--primitive-green-10)",
@@ -1014,11 +1135,11 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--font-sub-display-weight": "500",
       "--color-trend-up": "var(--primitive-green-06)",
       // Light mode sets the main content (the page, an app's surface) on
-      // crisp white, with the app shell and the cards on the grey.
+      // crisp white, with the app shell on the grey and the cards white on
+      // the page.
       "--color-bg-page-primary": "#FFFFFF",
       "--color-bg-app-shell": "var(--primitive-neutral-01)",
       "--color-bg-app-surface": "#FFFFFF",
-      "--color-bg-container-primary-semi": "var(--primitive-neutral-01)",
       // The warning status reads the yellow ramp here: the orange and
       // the red are both muted toward the understory and met in the middle,
       // so a warning read as an error. Yellow keeps them apart.
@@ -1036,7 +1157,6 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-bg-page-primary": "var(--primitive-neutral-10)",
       "--color-bg-app-shell": "var(--primitive-neutral-09)",
       "--color-bg-app-surface": "var(--primitive-neutral-11)",
-      "--color-bg-container-primary-semi": "var(--primitive-neutral-09-a60)",
     },
     // Woodland neighbours: every hue muted toward the understory. Green
     // is the action family, left alone.
@@ -1304,7 +1424,7 @@ export const THEME_TAGLINES: Readonly<Record<string, string>> = {
   contrast: "Precise and engineered, a royal blue that turns electric in the dark, with drafting-table corners and one technical face.",
   coral: "Sunny and welcoming, a hospitality look of coral warmth and soft, round corners.",
   plum: "Bright and confident, safety-orange buttons and navy headlines in a quirky grotesk on crisp white, over slate near-blacks in the dark.",
-  gold: "Bold and electric, bright yellow on ink with grotesk headings and a quicker step.",
+  gold: "A trading floor: one electric yellow on a cool blue-black, flat blocks and heavy figures.",
   zest: "Fresh and confident, lime on deep forest over crisp white, under heavy, tight forest headlines.",
   forest: "Grounded and calm, a deep woods green with organic softness throughout.",
   terminal: "A command line as a brand: monospace type, square corners, no shadows and fast replies.",

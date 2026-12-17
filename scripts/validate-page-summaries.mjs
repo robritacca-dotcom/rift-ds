@@ -80,6 +80,8 @@ if (!chromelessBlock) {
   console.error('✗ Could not read CHROMELESS_ROUTES from chromeless.ts');
   failStep();
 }
+/* Every route under the demos' prefix is chromeless too (a demo's record pages), read from the same file. */
+const demosPrefix = chromelessSource.match(/DEMOS_PREFIX = "([^"]+)"/)?.[1];
 const chromeless = new Set(
   /* The demos' pages are spread into the set from their registry, so read them from there too (scripts/lib/demo-pages.mjs). */
   [...[...chromelessBlock[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]), ...demoPagePaths(fromRoot())]
@@ -158,7 +160,7 @@ const componentPages = [...componentRegistry.components, ...widgetRegistry.widge
 const componentSlugs = new Set(componentPages.map((c) => c.slug));
 
 for (const route of routes) {
-  if (chromeless.has(route)) continue; // no FAB, no panel
+  if (chromeless.has(route) || (demosPrefix && route.startsWith(demosPrefix))) continue; // no FAB, no panel
   if (/^\/components\/[^/]+$/.test(route)) {
     const slug = route.split('/')[2];
     if (!componentSlugs.has(slug))

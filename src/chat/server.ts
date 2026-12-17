@@ -24,6 +24,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { ASK_USER_INPUT_SCHEMA, sanitizeQuestionSet } from './questions';
 import { SUGGESTION_MAX_CHARS, fitsChip } from './suggestions';
+import { createWebSearch, type WebSearch, type WebSearchOptions } from './webSearch';
 import type { ChatCard, ChatEvent, ChatFeedbackVerdict, ChatModelOption, ChatPageAction, ChatTransportMessage } from './types';
 
 /* ============================================
@@ -57,7 +58,8 @@ export {
   type ContextValues,
   type ContextSchema,
 } from './actions';
-export { sanitiseSelection, selectionLines, DEFAULT_SELECTION_LIMITS, type ChatSelection, type SelectionKind, type SelectionLimits, type SelectionLinesOptions } from './selectionContext';
+export { createWebSearch, siteSource, npmSource, filesSource, githubSource, htmlToText, DEFAULT_WEB_SEARCH_LABELS, type WebSearchLabels, type WebSearch, type WebSearchOptions, type WebSource, type WebDocument, type SiteSourceOptions, type NpmSourceOptions, type FilesSourceOptions } from './webSearch';
+export { sanitiseSelection, selectionLines, sanitisePageControls, pageControlLines, DEFAULT_PAGE_CONTROL_LIMIT, DEFAULT_SELECTION_LIMITS, type ChatSelection, type SelectionControl, type SelectionPopup, type PageControl, type SelectionKind, type SelectionLimits, type SelectionLinesOptions } from './selectionContext';
 export interface ChatToolResult {
   /** The tool result the model reads. */
   text: string;
@@ -222,6 +224,10 @@ export interface ChatHandlerCopy {
   unauthorised: string;
   /** The error for anything else before the first text. */
   failed: string;
+  /** The trace point while the open web's search runs (`webSearch: true`). */
+  searchedWeb: string;
+  /** The trace point while the open web's fetch reads a page (`webSearch: true`). */
+  readPage: string;
 }
 
 export const DEFAULT_CHAT_COPY: ChatHandlerCopy = {
@@ -236,6 +242,8 @@ export const DEFAULT_CHAT_COPY: ChatHandlerCopy = {
   busy: 'The model is busy right now. Give it a moment and ask again.',
   unauthorised: 'This chat is not configured correctly at the moment.',
   failed: 'Something went wrong reaching the model. Try that again in a moment.',
+  searchedWeb: 'Searched the web',
+  readPage: 'Read a page',
 };
 
 export type SystemBlocks = Anthropic.Messages.TextBlockParam[];
@@ -277,6 +285,14 @@ export interface ChatHandlerOptions {
   /** The wire value that serves once the budget steps down, and the only one past the lock. Defaults to `defaultModel`. */
   budgetModel?: string;
   tools?: ChatTool[];
+  /**
+   * Web search, so the model can find out what it does not hold: `true` for
+   * the open web (Anthropic's web search and fetch, run on Anthropic's
+   * side), or `{ sources }` to search and read only the sources named (a
+   * website, an npm package, files you hold), run here (rift-ds/chat/server's
+   * `siteSource`, `npmSource`, `githubSource`, `filesSource`). Off by default.
+   */
+  webSearch?: boolean | WebSearchOptions | WebSearch;
   /**
    * Give the model the built-in `ask_user` tool, through which a reply can
    * end in questions the widget draws as answers to pick. Pass an object to
@@ -454,6 +470,16 @@ function friendlyError(error: unknown, copy: ChatHandlerCopy): string {
 const toBlocks = (system: string | SystemBlocks): SystemBlocks =>
   typeof system === 'string' ? [{ type: 'text', text: system }] : system;
 
+/** How many times a model pass that fails before writing a word is tried again. */
+const PASS_RETRIES = 1;
+
+/* A failure worth one more try: the connection dropped or timed out, or the API was busy or briefly broken. */
+function isTransient(error: unknown): boolean {
+  if (error instanceof Anthropic.APIConnectionError) return true;
+  const status = error instanceof Anthropic.APIError ? error.status : undefined;
+  return status === 408 || status === 409 || status === 429 || (typeof status === 'number' && status >= 500);
+}
+
 /**
  * The chat handler: `(request) => Response`, streaming NDJSON `ChatEvent`s.
  */
@@ -461,7 +487,15 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
   const limits = { ...DEFAULT_CHAT_LIMITS, ...options.limits };
   const copy = { ...DEFAULT_CHAT_COPY, ...options.copy };
   const sanitise = options.sanitiseContext ?? sanitisePath;
-  const tools = options.tools ?? [];
+  const search: WebSearch | null =
+    options.webSearch === true
+      ? createWebSearch()
+      : options.webSearch && 'serverTools' in options.webSearch
+        ? options.webSearch
+        : options.webSearch
+          ? createWebSearch(options.webSearch)
+          : null;
+  const tools = [...(options.tools ?? []), ...(search?.tools ?? [])];
   const askUserDefinition: Anthropic.Messages.Tool | null = options.askUser
     ? {
         name: ASK_USER_TOOL_NAME,
@@ -471,9 +505,10 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
         input_schema: ASK_USER_INPUT_SCHEMA as unknown as Anthropic.Messages.Tool.InputSchema,
       }
     : null;
-  const toolDefinitions = [
+  const toolDefinitions: Anthropic.Messages.ToolUnion[] = [
     ...tools.map((tool) => tool.definition),
     ...(askUserDefinition ? [askUserDefinition] : []),
+    ...(search?.serverTools ?? []),
   ];
   const toolByName = new Map(tools.map((tool) => [tool.definition.name, tool]));
   const maxModelCalls = options.maxModelCalls ?? 3;
@@ -639,53 +674,77 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
           for (let call = 0; ; call += 1) {
             const lastCall = call === maxModelCalls - 1;
             let passWroteText = false;
-            const stream = client.messages.stream(
-              {
-                model: serving.id,
-                max_tokens: maxTokens,
-                // A model that predates adaptive thinking and the effort dial
-                // rejects both, so it gets a plain request.
-                ...(serving.adaptiveThinking
-                  ? {
-                      thinking: { type: 'adaptive' as const, display: 'summarized' as const },
-                      output_config: { effort },
-                    }
-                  : {}),
-                ...(toolDefinitions.length > 0 ? { tools: toolDefinitions } : {}),
-                ...(lastCall && toolDefinitions.length > 0 ? { tool_choice: { type: 'none' as const } } : {}),
-                system,
-                messages: working,
-              },
-              { signal: upstream.signal }
-            );
+            /* One quiet retry for a pass that fails before it wrote a word: nothing
+               of it reached the visitor, so trying again costs them nothing, where
+               a dropped connection (a kept-alive socket the API already closed) or
+               an overloaded moment would otherwise end the reply in an error. The
+               SDK's own retries stop once a stream has begun, which is where these land. */
+            for (let attempt = 0; ; attempt += 1) {
+              try {
+                const stream = client.messages.stream(
+                  {
+                    model: serving.id,
+                    max_tokens: maxTokens,
+                    // A model that predates adaptive thinking and the effort dial
+                    // rejects both, so it gets a plain request.
+                    ...(serving.adaptiveThinking
+                      ? {
+                          thinking: { type: 'adaptive' as const, display: 'summarized' as const },
+                          output_config: { effort },
+                        }
+                      : {}),
+                    ...(toolDefinitions.length > 0 ? { tools: toolDefinitions } : {}),
+                    ...(lastCall && toolDefinitions.length > 0 ? { tool_choice: { type: 'none' as const } } : {}),
+                    system,
+                    messages: working,
+                  },
+                  { signal: upstream.signal }
+                );
 
-            for await (const event of stream) {
-              if (upstream.signal.aborted) break;
-              if (event.type !== 'content_block_delta') continue;
-              if (event.delta.type === 'text_delta') {
-                if (!streamedText) {
-                  reasoning.close();
-                  streamedText = true;
-                  firstTextMs = Date.now() - startedAt;
-                } else if (!passWroteText && answerText !== '') {
-                  // Each pass writes on its own: without a break, the words
-                  // around a tool round run together on one line.
-                  answerText += '\n\n';
-                  send({ type: 'delta', text: '\n\n' });
+                for await (const event of stream) {
+                  if (upstream.signal.aborted) break;
+                  /* A tool Anthropic runs (the open web's search and fetch) shows in the trace as it starts. */
+                  if (event.type === 'content_block_start' && event.content_block.type === 'server_tool_use') {
+                    const name = event.content_block.name;
+                    send({ type: 'status', label: copy.lookingUp, point: name === 'web_fetch' ? copy.readPage : name === 'web_search' ? copy.searchedWeb : `Used ${name}` });
+                    continue;
+                  }
+                  if (event.type !== 'content_block_delta') continue;
+                  if (event.delta.type === 'text_delta') {
+                    if (!streamedText) {
+                      reasoning.close();
+                      streamedText = true;
+                      firstTextMs = Date.now() - startedAt;
+                    } else if (!passWroteText && answerText !== '') {
+                      // Each pass writes on its own: without a break, the words
+                      // around a tool round run together on one line.
+                      answerText += '\n\n';
+                      send({ type: 'delta', text: '\n\n' });
+                    }
+                    passWroteText = true;
+                    answerText += event.delta.text;
+                    send({ type: 'delta', text: event.delta.text });
+                  } else if (event.delta.type === 'thinking_delta') {
+                    reasoning.push(event.delta.thinking);
+                  }
                 }
-                passWroteText = true;
-                answerText += event.delta.text;
-                send({ type: 'delta', text: event.delta.text });
-              } else if (event.delta.type === 'thinking_delta') {
-                reasoning.push(event.delta.thinking);
+
+                final = await stream.finalMessage();
+                break;
+              } catch (error) {
+                if (passWroteText || attempt >= PASS_RETRIES || upstream.signal.aborted || !isTransient(error)) throw error;
+                console.warn('[chat] retrying a pass that failed before any text:', error);
               }
             }
-
-            final = await stream.finalMessage();
             // Real token counts per call, so a daily breaker tracks the whole
             // exchange, tool rounds included.
             await guardrails.onUsage?.(final.usage, serving.id).catch(() => {});
 
+            /* A long turn of Anthropic's own tools pauses; it is resumed by sending it back as it stands. */
+            if (final.stop_reason === 'pause_turn' && !lastCall && !upstream.signal.aborted) {
+              working.push({ role: 'assistant', content: final.content as Anthropic.Messages.ContentBlockParam[] });
+              continue;
+            }
             if (final.stop_reason !== 'tool_use' || lastCall || upstream.signal.aborted) break;
 
             const toolUses = final.content.filter(

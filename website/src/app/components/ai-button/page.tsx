@@ -6,9 +6,9 @@ import { AiButton } from "rift-ds/components/AiButton/AiButton";
 import type { AgentStatusState } from "rift-ds/components/AgentStatus/AgentStatusPatterns";
 import { Button } from "rift-ds/components/Button/Button";
 import { InterruptCard } from "rift-ds/components/InterruptCard/InterruptCard";
-import { PixelAvatar } from "rift-ds/components/PixelAvatar/PixelAvatar";
 import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
+import { StatusDot } from "rift-ds/components/StatusDot/StatusDot";
 import PageLinks from "../../../components/PageLinks/PageLinks";
 import styles from "./page.module.css";
 import ComponentInstallStrip from "@/components/ComponentInstallStrip/ComponentInstallStrip";
@@ -39,6 +39,12 @@ const APPROVAL_OPTIONS = [
 function HostLogo({ file }: { file: "claude.svg" | "chatgpt.svg" }) {
   // eslint-disable-next-line @next/next/no-img-element -- a fixed-size icon in the button's icon seat, not a content image
   return <img src={`/demos/agents/${file}`} alt="" />;
+}
+
+/* An agent with no logo of its own wears a status dot in the state's colour, pulsing while it works or waits. */
+const DOT_VARIANT = { idle: "positive", thinking: "info", working: "info", waiting: "warning", done: "positive", error: "error" } as const;
+function AgentDot({ status }: { status: AgentStatusState }) {
+  return <StatusDot variant={DOT_VARIANT[status]} pulse={status === "working" || status === "waiting"} decorative />;
 }
 
 export default function AiButtonPage() {
@@ -89,7 +95,7 @@ export default function AiButtonPage() {
         </p>
         <p className={styles.introBody}>
           Icon and label on a solid field pushed past the page floor,
-          bright white in light and true black in dark, ringed by the AI
+          bright white in light and the deepest charcoal in dark, ringed by the AI
           gradient turning slowly, with a soft glow of the same gradient
           haloing the edge.
           The treatment is reserved: ordinary actions keep the flat action
@@ -194,20 +200,23 @@ export default function AiButtonPage() {
         <p className={styles.demoText}>
           When the button stands for an agent connected from outside, over
           MCP for instance, <code>logo</code> puts that agent&rsquo;s mark in
-          the icon seat: its host&rsquo;s logo, or a PixelAvatar seeded by
-          its name when it has none. The logo shows at rest, and the status
-          becomes a ring round it, as on AgentStatus. The status control
-          above drives these too.
+          the icon seat as a full-size circle: its host&rsquo;s logo, or a
+          status dot when it has none. The logo stays put in every state, and
+          the state moves to the button&rsquo;s ring, in the host&rsquo;s
+          colour (<code>ringColor</code>) rather than the AI gradient, so an
+          outside agent at work never reads as the app&rsquo;s own. At rest
+          nothing moves: the ring is a plain neutral hairline. The status
+          control above drives these too.
         </p>
         <div className={styles.row}>
-          <AiButton label="Claude" state={status} logo={<HostLogo file="claude.svg" />} />
-          <AiButton label="ChatGPT" state={status} logo={<HostLogo file="chatgpt.svg" />} />
-          <AiButton label="Scout" state={status} logo={<PixelAvatar name="Scout" variant="tile" round />} />
+          <AiButton label="Claude" state={status} logo={<HostLogo file="claude.svg" />} ringColor="#d97757" />
+          <AiButton label="ChatGPT" state={status} logo={<HostLogo file="chatgpt.svg" />} ringColor="var(--color-text-primary)" />
+          <AiButton label="Scout" state={status} logo={<AgentDot status={status} />} />
         </div>
         <div className={styles.row}>
-          <AiButton label="Claude" size="compact" state={status} logo={<HostLogo file="claude.svg" />} />
-          <AiButton label="ChatGPT" size="compact" state={status} logo={<HostLogo file="chatgpt.svg" />} />
-          <AiButton label="Scout" size="compact" state={status} logo={<PixelAvatar name="Scout" variant="tile" round />} />
+          <AiButton label="Claude" size="compact" state={status} logo={<HostLogo file="claude.svg" />} ringColor="#d97757" />
+          <AiButton label="ChatGPT" size="compact" state={status} logo={<HostLogo file="chatgpt.svg" />} ringColor="var(--color-text-primary)" />
+          <AiButton label="Scout" size="compact" state={status} logo={<AgentDot status={status} />} />
         </div>
       </section>
 

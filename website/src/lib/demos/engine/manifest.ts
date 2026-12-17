@@ -67,6 +67,8 @@ export interface AppAction {
   entity?: string;
   /** Whether it can be undone, and if not, why. */
   undo?: "revert" | { irreversible: string };
+  /** What it takes beyond its targets, as JSON Schema (lib/demos/engine/params.ts), for an action that takes anything. */
+  params?: Record<string, unknown>;
 }
 
 /** A named sequence of actions, in order. */

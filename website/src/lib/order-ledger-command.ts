@@ -19,8 +19,8 @@ export async function askOrderLedger(request: TableToolbarCommandRequest) {
   return askTable("orders", request);
 }
 
-/** The same command over one of the tables the route can drive: the ledger, or the Rift demo's Customers or Products (lib/model-tables.ts). */
-export async function askTable(table: "orders" | "customers" | "products", { text, view, signal }: TableToolbarCommandRequest) {
+/** The same command over one of the tables the route can drive, by its id (lib/model-tables.ts, which refuses any other): the ledger, the Rift demo's rollups, or one of Fernwork Studio's tables. */
+export async function askTable(table: string, { text, view, signal }: TableToolbarCommandRequest) {
   const response = await fetch("/api/table-command", {
     method: "POST",
     headers: { "content-type": "application/json" },

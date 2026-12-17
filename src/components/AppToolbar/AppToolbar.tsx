@@ -12,6 +12,8 @@ import { Skeleton } from '../Skeleton/Skeleton';
 import type { Shortcut } from '../../behaviors/shortcut-keys';
 import type { LinkComponent } from '../../behaviors/LinkProvider';
 import { useAppShellSize } from '../../behaviors/AppShellSize';
+import { useAppControl } from '../../behaviors/AppControls';
+import { headingSlug } from '../../behaviors/headingSlug';
 import '../../behaviors/direction.css';
 import '../../behaviors/visually-hidden.css';
 import './AppToolbar.css';
@@ -70,6 +72,25 @@ export interface AppToolbarSecondaryAction {
   panel?: React.ReactNode;
   /** The panel's accessible name, when the button's label is too short to name it. Defaults to `label`. */
   panelLabel?: string;
+  /**
+   * An agent connected from outside, over MCP for instance, that this action
+   * stands for. Set, the action draws as an AiButton wearing the agent's
+   * `logo` in place of `icon`, with its `state` on the button's ring in the
+   * agent's `ringColor` (AiButton's own props), in both the wide and the
+   * folded form, so the bar shows the outside agent at work beside its own
+   * assistant without reading as it.
+   */
+  agent?: AppToolbarAgent;
+}
+
+/** An outside agent shown on the toolbar's secondary action, drawn by AiButton. */
+export interface AppToolbarAgent {
+  /** The agent's mark: its host's logo, or a StatusDot in the state's colour for an agent with none. */
+  logo: React.ReactNode;
+  /** What the agent is doing, on the button's ring. */
+  state?: AgentStatusState;
+  /** The colour its ring wears, as any CSS colour (AiButton's `ringColor`). */
+  ringColor?: string;
 }
 
 /** Props owned by AppToolbar itself — everything else falls through to the bar. */
@@ -281,6 +302,29 @@ function useSearchFit(
   return { barRef, searchFit, leadingToPage };
 }
 
+const slug = (text: string) => headingSlug(text) || 'action';
+
+/**
+ * One of the bar's controls, registered for an app's assistant (AppControls.tsx):
+ * a panel opens and closes, a plain button is pressed, and a number on its
+ * badge is a reading. Renders nothing.
+ */
+function ToolbarControl({ id, label, open, onOpen, onPress, badge }: { id: string; label: string; open?: boolean; onOpen?: (open: boolean) => void; onPress?: () => void; badge?: AppToolbarAction['badge'] }) {
+  useAppControl(
+    onOpen
+      ? { id: `toolbar.${id}`, label: `${label} panel`, does: `Opens or closes the ${label} panel in the app's top bar.`, values: ['open', 'closed'], value: open ? 'open' : 'closed', set: (value) => onOpen(value === 'open') }
+      : onPress
+        ? { id: `toolbar.${id}`, label: `${label} button`, does: `Presses ${label} in the app's top bar.`, values: ['press'], value: '', set: () => onPress() }
+        : null,
+  );
+  useAppControl(
+    typeof badge === 'number'
+      ? { id: `toolbar.${id}.count`, label: `${label}: count`, does: `The count on the ${label} button in the app's top bar.`, values: { kind: 'number', min: 0, max: 1000000 }, value: String(badge) }
+      : null,
+  );
+  return null;
+}
+
 /**
  * AppToolbar — the bar along the top of an app's page, always in one order:
  * any leading content (a page's trail), the search (at the start, or held
@@ -325,6 +369,19 @@ export function AppToolbar({
 }: AppToolbarProps) {
   const baseClass = 'ds-app-toolbar';
   const size = useAppShellSize(sizeProp);
+  /* Which panel is open, by its action's id ("secondary" for the secondary action's), so an assistant can open one as a press would. */
+  const [openPanel, setOpenPanel] = React.useState<string | null>(null);
+  /* The secondary action draws in two forms, one shown at a time: its panel opens from the one on screen. */
+  const formRefs = { wide: React.useRef<HTMLSpanElement>(null), narrow: React.useRef<HTMLSpanElement>(null) };
+  const [secondaryForm, setSecondaryForm] = React.useState<'wide' | 'narrow'>('wide');
+  const panelChange = (key: string, form?: 'wide' | 'narrow') => (open: boolean) => {
+    if (form) setSecondaryForm(form);
+    setOpenPanel((current) => (open ? key : current === key ? null : current));
+  };
+  const openSecondary = (open: boolean) => {
+    setSecondaryForm(formRefs.wide.current?.offsetParent ? 'wide' : 'narrow');
+    setOpenPanel((current) => (open ? 'secondary' : current === 'secondary' ? null : current));
+  };
   const hasLeading = leading != null && leading !== false;
   const { barRef, searchFit, leadingToPage } = useSearchFit(
     ref,
@@ -443,8 +500,11 @@ export function AppToolbar({
                   key={action.id}
                   className={folds(action, index) ? `${baseClass}__control ${baseClass}__control--foldable` : `${baseClass}__control`}
                 >
+                  <ToolbarControl id={action.id} label={action.label} badge={action.badge} open={openPanel === action.id} onOpen={action.panel ? panelChange(action.id) : undefined} onPress={!action.panel && !action.href ? action.onSelect : undefined} />
                   {action.panel ? (
                     <Popover
+                      open={openPanel === action.id}
+                      onOpenChange={panelChange(action.id)}
                       className={`${baseClass}__panel-host`}
                       content={action.panel}
                       position="bottom"
@@ -474,18 +534,38 @@ export function AppToolbar({
         ) : null}
         {secondaryAction ? (
           <>
+            <ToolbarControl
+              id={slug(secondaryAction.label)}
+              label={secondaryAction.label}
+              open={openPanel === 'secondary'}
+              onOpen={secondaryAction.panel ? openSecondary : undefined}
+              onPress={secondaryAction.panel ? undefined : secondaryAction.onSelect}
+            />
             {(['wide', 'narrow'] as const).map((form) => {
-              const button =
-                form === 'wide' ? (
-                  <Button variant="secondary" tone="neutral" size={size} label={secondaryAction.label} iconLeft={secondaryAction.icon} onClick={secondaryAction.onSelect} />
-                ) : (
-                  /* IconButton, not Button's iconOnly: the square box the icon controls beside it are drawn in. */
-                  <IconButton variant="secondary" tone="neutral" size={size} icon={secondaryAction.icon} label={secondaryAction.label} onClick={secondaryAction.onSelect} />
-                );
+              const { agent } = secondaryAction;
+              /* An outside agent's action is its AiButton in both forms: the logo and the ring fold with it. */
+              const button = agent ? (
+                <AiButton
+                  label={secondaryAction.label}
+                  logo={agent.logo}
+                  state={agent.state}
+                  ringColor={agent.ringColor}
+                  size={size}
+                  iconOnly={form === 'narrow'}
+                  onClick={secondaryAction.onSelect}
+                />
+              ) : form === 'wide' ? (
+                <Button variant="secondary" tone="neutral" size={size} label={secondaryAction.label} iconLeft={secondaryAction.icon} onClick={secondaryAction.onSelect} />
+              ) : (
+                /* IconButton, not Button's iconOnly: the square box the icon controls beside it are drawn in. */
+                <IconButton variant="secondary" tone="neutral" size={size} icon={secondaryAction.icon} label={secondaryAction.label} onClick={secondaryAction.onSelect} />
+              );
               return (
-                <span key={form} className={`${baseClass}__${form}`}>
+                <span key={form} ref={formRefs[form]} className={`${baseClass}__${form}`}>
                   {secondaryAction.panel ? (
                     <Popover
+                      open={openPanel === 'secondary' && secondaryForm === form}
+                      onOpenChange={panelChange('secondary', form)}
                       /* Plain content in the popover's own padding, never the panel host's bare frame. */
                       content={secondaryAction.panel}
                       position="bottom"
@@ -515,6 +595,7 @@ export function AppToolbar({
         ) : null}
         {primaryAction ? (
           <>
+            <ToolbarControl id={slug(primaryAction.label)} label={primaryAction.label} onPress={primaryAction.onSelect} />
             <span className={`${baseClass}__wide`}>
               <Button
                 variant="primary"

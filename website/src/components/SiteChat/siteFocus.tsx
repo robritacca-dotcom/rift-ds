@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { describeSelection, useHeldHighlight, useSelectionFocus, type SelectedText, type ChatSelection } from "rift-ds/chat";
+import { describeSelection, readPageControls, useHeldHighlight, useSelectionFocus, type SelectedText, type ChatSelection } from "rift-ds/chat";
 import { readBrand } from "@/lib/theme/brand";
 
 /**
@@ -75,15 +75,18 @@ function screenState() {
 
 /**
  * The request's context: the page, the highlight when there is one, the
- * screen around them, and a feedback card's receipt on the one message its
+ * page's links and buttons, the screen around them, and a feedback card's receipt on the one message its
  * Send makes (checked by the route, lib/feedback-receipt.ts).
  */
 export function siteContextString(path: string | null, focus: SiteFocus | null, feedback?: string | null) {
   const screen = screenState();
   const receipt = feedback ? { feedback } : {};
-  if (!focus) return JSON.stringify({ path, screen, ...receipt });
-  const { text, kind, source, heading, around, column, row } = focus;
-  return JSON.stringify({ path, highlight: { text, kind, source, heading, around, column, row }, screen, ...receipt });
+  /* The links and buttons in the page's main column, so a thing named on the screen is known without a highlight. */
+  const root = ROOT.current;
+  const controls = root ? readPageControls(root) : undefined;
+  if (!focus) return JSON.stringify({ path, screen, controls, ...receipt });
+  const { text, kind, source, heading, around, column, row, control } = focus;
+  return JSON.stringify({ path, highlight: { text, kind, source, heading, around, column, row, control }, screen, controls, ...receipt });
 }
 
 /* The prop a props-table cell names, as Component.prop. */

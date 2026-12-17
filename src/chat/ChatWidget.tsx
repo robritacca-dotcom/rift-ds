@@ -23,6 +23,7 @@ import { ChatThread, type ChatThreadProps } from '../components/ChatThread/ChatT
 import type { CodeBlockProps } from '../components/CodeBlock/CodeBlock';
 import { IconButton } from '../components/IconButton/IconButton';
 import { AppShellSizeProvider, useAppShellSize, type AppShellSize } from '../behaviors/AppShellSize';
+import { useAppControl } from '../behaviors/AppControls';
 import { PixelAvatar } from '../components/PixelAvatar/PixelAvatar';
 import { Composer, type ComposerProps } from '../components/Composer/Composer';
 import { DropdownMenu } from '../components/DropdownMenu/DropdownMenu';
@@ -580,6 +581,21 @@ export function ChatWidget({
      context note is not footer content: alone, it rides on a line of its own over the one row. */
   const composerHasActions =
     fileAttachments || Boolean(composerActions) || (models?.length ?? 0) > 0;
+  /* The model picker, registered for an app's assistant and an agent (behaviors/AppControls.tsx): the models it offers, less the locked ones. */
+  const openModels = (models ?? []).filter((option) => !lockedValues.includes(option.value));
+  useAppControl(
+    openModels.length > 1
+      ? {
+          id: 'chat.model',
+          label: 'Chat model',
+          does: 'Picks the model the chat answers with.',
+          values: openModels.map((option) => option.value),
+          value: pickerValue ?? '',
+          set: (next) => setChosenModel(next),
+          valueLabel: (next) => openModels.find((option) => option.value === next)?.label ?? next,
+        }
+      : null
+  );
   const pickerModels = (models ?? []).map((option) => ({
     value: option.value,
     label: option.label,

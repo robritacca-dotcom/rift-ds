@@ -14,6 +14,7 @@
 import { planAction as planChatAction, planSequence, skippedText, type ActionPlan as ChatActionPlan } from "rift-ds/chat/actions";
 import { defineAppAction, type AppActionRow } from "@/lib/demos/engine/actions";
 import { LEDGER_TODAY } from "@/data/order-ledger";
+import { replayRecords } from "@/lib/demos/engine/records";
 
 /** The fields an action may write, and only these. */
 export type OrderEdit = { status?: string; payment?: string; shippedOn?: string; refund?: number };
@@ -156,34 +157,23 @@ export type ChangeEvent =
 
 /**
  * The edits a log of changes and undos leaves, made again in order from the seeded
- * values: each change through `applyChange`, each undo through `revertChange` at the
- * point it was made, so the result is the one the page saw. A store keeps only the
- * log (ids, never values), and the page and the server both rebuild from it. Also
- * returns the log as the chat reads it, and the ids each change still holds, for an
- * undo's readout.
+ * values: the demo engine's replay (lib/demos/engine/records.ts) over one entity,
+ * the orders, each change writing what its action writes and each undo putting
+ * back what the change still owns, so the result is the one the page saw. A store
+ * keeps only the log (ids, never values), and the page and the server both rebuild
+ * from it. Also returns the log as the chat reads it, and what each standing
+ * change wrote, for an undo's readout.
  */
 export function replayChanges(events: ChangeEvent[], valuesOf: (id: string) => Values | undefined): { edits: OrderEdits; log: ChangeLogEntry[]; applied: Map<string, AppliedChange> } {
-  let edits: OrderEdits = {};
-  const applied = new Map<string, AppliedChange>();
-  const actions = new Map<string, OrderActionId>();
-  const log: ChangeLogEntry[] = [];
-  for (const event of events) {
-    if (event.kind === "change") {
-      const change = applyChange({ action: event.action, ids: event.ids, skipped: {} }, valuesOf, edits);
-      edits = change.edits;
-      applied.set(event.id, change);
-      actions.set(event.id, event.action);
-      log.push({ id: event.id, action: event.action, count: event.ids.length, source: event.source, ...(event.client ? { client: event.client } : {}) });
-    } else {
-      const change = applied.get(event.change);
-      const action = actions.get(event.change);
-      if (!change || !action) continue;
-      edits = revertChange(edits, change).edits;
-      applied.delete(event.change);
-      log.push({ id: event.change, action, count: Object.keys(change.written).length, source: event.source, ...(event.client ? { client: event.client } : {}), undone: true });
-    }
-  }
-  return { edits, log, applied };
+  const { state, log, applied } = replayRecords(events, {
+    entities: ["orders"],
+    valuesOf: (_entity, id) => valuesOf(id),
+    apply: (action, values) => ORDER_ACTIONS[action as OrderActionId].apply(values),
+  });
+  const edits = (state.edits.orders ?? {}) as OrderEdits;
+  const changes = new Map<string, AppliedChange>();
+  for (const [id, change] of applied) if (change.kind === "change") changes.set(id, { edits, written: change.written as OrderEdits, before: change.before as Record<string, OrderEdit | null> });
+  return { edits, log: log.map(({ id, action, count, source, client, undone }) => ({ id, action: action as OrderActionId, count, source, ...(client ? { client } : {}), ...(undone ? { undone } : {}) })), applied: changes };
 }
 
 /** "this order" or "these 23 orders", for a confirmation in the reader's words. */

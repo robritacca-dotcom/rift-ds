@@ -626,7 +626,15 @@ export const FramelessWithTotal: Story = {
   args: { columns: textColumns, rows: totalRows, frameless: true },
   decorators: [framelessRoom],
   play: async ({ canvasElement }) => {
-    await expect(totalRuleOf(canvasElement)).toBe('solid true');
+    // Frameless, the heavier rule is painted at the row's top like every other row's line, not a border:
+    // a border would follow the end cells' rounding (the hover tile's) into a curve.
+    const first = canvasElement.querySelector<HTMLElement>('.ds-table__row--total .ds-table__cell')!;
+    const style = getComputedStyle(first);
+    await expect(parseFloat(style.borderTopWidth)).toBe(0);
+    await expect(style.backgroundSize.split(',')[0]).toMatch(/ 2px$/);
+    await expect(style.backgroundPosition.split(',')[0]).toBe('100% 0%');
+    // Cut short of the rounded corner, as every row's line stops at the content.
+    await expect(style.backgroundSize.split(',')[0]).toMatch(/^calc\(100% - /);
   },
 };
 

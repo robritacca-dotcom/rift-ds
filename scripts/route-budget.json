@@ -11,13 +11,13 @@
       "css": 191000
     },
     "/blueprints/claude": {
-      "html": 89000
+      "html": 89500
     },
     "/blueprints/content-design": {
       "html": 84000
     },
     "/blueprints/design": {
-      "html": 693000
+      "html": 693500
     },
     "/components": {
       "js": 647000,
@@ -170,7 +170,8 @@
       "html": 82000
     },
     "/skills": {
-      "html": 189000
+      "html": 189000,
+      "js": 489000
     },
     "/templates/analytics": {
       "js": 726000,

@@ -34,15 +34,17 @@ import { Button } from "rift-ds/components/Button/Button";
 import { Icon } from "rift-ds/components/Icon/Icon";
 import { ToastProvider, useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS, MOTION_TABLE_COMMAND_SKELETON_MS } from "rift-ds/tokens/motion";
-import { nextView, type LedgerViewChange } from "@/lib/order-ledger-view";
+import { nextView, viewChangeFacts, type TableChange } from "@/lib/demos/engine/table-change";
 import type { DataTableHandle, DataTableView as TableView } from "rift-ds/components/DataTable/DataTable";
 import { ChatFocusProvider, SentFocusChip, flashRows, focusForRequest, focusLabel, useFocusStarters, namedOrders, useChatFocus } from "./chatFocus";
 import { useOrderEdits } from "./orderEdits";
 import type { MerchantAssistantName } from "@/lib/merchant-chat-context";
 import { ORDER_ACTIONS, planOrderSequence, readoutFor, skippedText, theseOrders, undoReadoutFor, type ActionPlan, type ActionReadout, type OrderActionId } from "@/lib/order-actions";
 import { confirmSequence } from "rift-ds/chat/actions";
-import styles from "./MerchantSales.module.css";
+import { ChatReceipt } from "./ChatReceipt";
+import { showOrdersIn, useOrderChangeToast } from "./orderToast";
 import { AppContextProvider, useAppContextReader } from "@/lib/demos/engine/context";
+import { controlFact, isSetting, useControlChange } from "./controlChange";
 import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
 
 /** Where a change lives when it is off the reader's screen: the page the route named, from the app's manifest. */
@@ -67,14 +69,14 @@ export type OtherTables = { get: (id: string) => TableBridge | null; drawn: () =
 const setupOf = (view: TableView) => ({ search: view.search, filters: view.filters, sorts: view.sorts, grouping: view.grouping, columnOrder: view.columnOrder, hiddenColumns: view.hiddenColumns });
 
 /* A table change as the route sent it, less where it lives. */
-function viewChange(data: unknown): LedgerViewChange {
-  const change = { ...(data as LedgerViewChange & { open?: OpenTarget }) };
+function viewChange(data: unknown): TableChange {
+  const change = { ...(data as TableChange & { open?: OpenTarget }) };
   delete change.open;
   return change;
 }
 
 /* A filter to these orders alone, as the table's own view change. */
-const onlyOrders = (ids: string[]): LedgerViewChange => ({
+const onlyOrders = (ids: string[]): TableChange => ({
   search: "",
   filters: [{ column: "orderId", operator: "isAnyOf", value: ids }],
   sorts: null,
@@ -95,6 +97,7 @@ const MAX_LOGGED = 10;
 export type TableBridge = DataTableHandle;
 type BridgeRef = React.RefObject<TableBridge | null>;
 
+
 /* A change is undone from its receipt or its toast, so the two share the record. */
 const ChangesContext = React.createContext<{
   reportCovered: (covered: boolean) => void;
@@ -104,12 +107,18 @@ const ChangesContext = React.createContext<{
   stageRecord: (data: OrderCardData) => void;
   /** Stages the readout an undo's reply opens with. */
   stageReadout: (readout: ActionReadout) => void;
+  /** Stages any card a reply opens with, as a lead card under its status line: an app's own record of a change it confirmed or undid. */
+  stageCard: (card: { kind: string; data: unknown }) => void;
   /** Turns the table to these orders alone, so a change shows its result rather than a filter it emptied. */
   showOrders: (ids: string[]) => void;
+  /** A toast's Show: these orders on the Orders table, filtered and pulsed, taking the reader there where the app has pages. */
+  showChange: (ids: string[]) => void;
   /** Takes the reader to a page, then runs this on its table; null where the app has one page. */
   openPage: OpenPage | null;
   /** The table's setup before a change applied on another page, once that page has drawn it. */
   beforeOf: (id: string) => TableView | undefined;
+  /** Sets a control back to its value before a change, withdrawing that change's toast. */
+  undoControl: (key: string, control: string, before: string) => void;
 } | null>(null);
 
 const subscribeDock = (onChange: () => void) => {
@@ -152,64 +161,98 @@ export function useToastsClearOfPanel() {
   }, [clear]);
 }
 
-/** A table change in the thread: what it did, and the way back. */
-function TableReceipt({ id, before: sent, open }: { id: string; before: TableView | null; open?: OpenTarget }) {
+/**
+ * A table change in the thread: each setting it moved, before → after, and only
+ * the actions that help from where the reader is. On this page, Show table only
+ * while the chat covers the table; on another page the reader was taken there,
+ * so the card says which page from and to, and offers the way back. Undo while
+ * it stands.
+ */
+function TableReceipt({ id, before: sent, open, from, change, summary }: { id: string; before: TableView | null; open?: OpenTarget; from?: OpenTarget; change?: TableChange; summary?: string }) {
   const changes = React.useContext(ChangesContext);
   const { view, setView, setOpen } = useChatWidget();
   const docked = useDocked();
-  const undone = changes?.undone.has(id);
+  const undone = Boolean(changes?.undone.has(id));
   const covered = view === "full" || !docked;
   /* A change made on another page knows its before only once that page has drawn the table. */
   const before = sent ?? changes?.beforeOf(id) ?? null;
   const name = open ? `${open.title} table` : "Table";
+  const facts = [
+    ...(open && from ? [{ label: "Page", value: `${from.title} → ${open.title}` }] : []),
+    ...(change ? viewChangeFacts(before, change, { undone }) : []),
+  ];
 
   return (
-    <div className={styles.receipt}>
-      <span className={styles.receiptText}>
-        {undone ? `${name} change undone` : `${name} updated`}
-      </span>
-      <span className={styles.receiptActions}>
-        {open && changes?.openPage && (
-          <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path)} />
-        )}
-        {!open && covered && (
-          <Button
-            variant="secondary"
-            tone="neutral"
-            /* density: compact by design, an action on a chat card */ size="compact"
-            label="Show table"
-            onClick={() => {
-              setView("panel");
-              if (!docked) setOpen(false);
-            }}
-          />
-        )}
-        {!undone && before && (
-          <Button
-            variant="tertiary"
-            /* density: compact by design, an action on a chat card */ size="compact"
-            label="Undo"
-            iconLeft="undo"
-            onClick={() => changes?.undo(id, before, open)}
-          />
-        )}
-      </span>
-    </div>
+    <ChatReceipt
+      text={undone ? `${name} change undone` : `${name} updated`}
+      /* A thread written before the change carried its settings has only its summary to say. */
+      detail={change ? undefined : summary}
+      icon="table_view"
+      facts={facts}
+    >
+      {open && from && changes?.openPage && (
+        <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="arrow_back" label={`Back to ${from.title}`} onClick={() => changes.openPage?.(from.path)} />
+      )}
+      {!open && covered && (
+        <Button
+          variant="primary"
+          /* density: compact by design, an action on a chat card */ size="compact"
+          label="Show table"
+          onClick={() => {
+            setView("panel");
+            if (!docked) setOpen(false);
+          }}
+        />
+      )}
+      {!undone && before && (
+        <Button
+          variant="secondary"
+          tone="neutral"
+          /* density: compact by design, an action on a chat card */ size="compact"
+          label="Undo"
+          iconLeft="undo"
+          onClick={() => changes?.undo(id, before, open)}
+        />
+      )}
+    </ChatReceipt>
   );
 }
 
-/** The assistant took the reader to a page: said in one row, with the way back to it. */
-function PageReceipt({ title, path }: OpenTarget) {
+/**
+ * A control Rift AI set (use_control), whatever it is: its label, from → to,
+ * and Undo while it stands, or what stopped it. Built from the control's own
+ * registration, so a new control needs nothing here.
+ */
+function ControlReceipt({ id, label, fact, before, control, undoable, problem }: { id: string; label: string; fact?: { label: string; value: string }; before?: string; control: string; undoable?: boolean; problem?: string }) {
   const changes = React.useContext(ChangesContext);
+  const undone = Boolean(changes?.undone.has(id));
+  if (problem) return <ChatReceipt text={`${label || control} not changed`} detail={problem} icon="block" />;
   return (
-    <div className={styles.receipt}>
-      <span className={styles.receiptText}>{`Opened ${title}`}</span>
-      {changes?.openPage && (
-        <span className={styles.receiptActions}>
-          <Button variant="tertiary" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${title}`} onClick={() => changes.openPage?.(path)} />
-        </span>
+    <ChatReceipt text={undone ? `${label} change undone` : `${label} changed`} icon="tune" facts={fact ? [fact] : undefined}>
+      {!undone && undoable && before !== undefined && changes && (
+        <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label="Undo" iconLeft="undo" onClick={() => changes.undoControl(id, control, before)} />
       )}
-    </div>
+    </ChatReceipt>
+  );
+}
+
+/** The assistant took the reader to a page: where from and where to, with the way back to the page they left. */
+function PageReceipt({ title, path, from }: OpenTarget & { from?: OpenTarget }) {
+  const changes = React.useContext(ChangesContext);
+  const back = from ?? null;
+  return (
+    <ChatReceipt
+      text={`Opened ${title}`}
+      icon="open_in_new"
+      facts={back ? [{ label: "Page", value: `${back.title} → ${title}` }] : undefined}
+    >
+      {changes?.openPage &&
+        (back ? (
+          <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="arrow_back" label={`Back to ${back.title}`} onClick={() => changes.openPage?.(back.path)} />
+        ) : (
+          <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${title}`} onClick={() => changes.openPage?.(path)} />
+        ))}
+    </ChatReceipt>
   );
 }
 
@@ -227,8 +270,8 @@ type OrderCardData = ActionPlan & { id: string };
  * readout of what it will do over Confirm, planned against the page as it is
  * now, so a change made in between is counted. Confirming runs it through the
  * same action the selection bar uses, sends the reader's confirmation as their
- * message, and stages the record for the reply it gets: this card settles to
- * one row, and the reply opens with the same card as the readout of what was
+ * message, and stages the record for the reply it gets: this card keeps its
+ * facts and its foot reads Confirmed, and the reply opens with the same card as the readout of what was
  * done (`record`), a lead card standing under the thinking line, so nothing
  * moves it while the model works out its sentence. Undo is the record's, and waits for that sentence,
  * which describes the change it would reverse. Undo follows the same recipe as Confirm: the change is
@@ -252,6 +295,7 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
     send(text);
   }, [streaming, send]);
   const changes = React.useContext(ChangesContext);
+  const { show: showOrderToast, withdraw: withdrawOrderToast } = useOrderChangeToast();
   const state = cards[id] as (typeof cards)[string] | undefined;
   const definition = ORDER_ACTIONS[action];
   const count = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "order" : "orders"}`;
@@ -262,24 +306,19 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
   const proposed = status === "proposed" ? plan(action, ids) : null;
   const preview = proposed ? readoutFor(proposed, proposed.ids.map((orderId) => valuesOf(orderId) ?? {}), "will") : null;
   const confirmed = state?.status === "confirmed" ? state : null;
-  const facts = preview ? factsOf(preview) : record && confirmed ? factsOf(confirmed.readout) : undefined;
+  /* What the change will do, then what it did: a confirmed card keeps its readout, so no card in the thread is left with a title alone. */
+  const facts = preview ? factsOf(preview) : confirmed ? factsOf(confirmed.readout) : undefined;
 
-  /* Confirmed off the reader's screen, the change never moves them: the card offers the way to the orders instead. */
-  const openLink =
+  /* Confirmed off the reader's screen, the change never moves them: the card's own foot offers the way to the orders. */
+  const goTo =
     open && confirmed && !record && changes?.openPage ? (
-      <div className={styles.receipt}>
-        <span className={styles.receiptText}>{`Changed on ${open.title}`}</span>
-        <span className={styles.receiptActions}>
-          <Button
-            variant="secondary"
-            tone="neutral"
-            /* density: compact by design, an action on a chat card */ size="compact"
-            label={`Open ${open.title}`}
-            onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(ids))))}
-          />
-        </span>
-      </div>
-    ) : null;
+      <Button
+        variant="primary"
+        /* density: compact by design, an action on a chat card */ size="compact"
+        label={`Go to ${open.title}`}
+        onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(ids))))}
+      />
+    ) : undefined;
 
   return (
     <>
@@ -288,19 +327,12 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
       /* What the change does, in the action's own words: the bar's confirm says the same. What it leaves alone is a fact. */
       detail={definition.effect?.(ids.length)}
       facts={facts}
+      actions={goTo}
       icon={definition.icon}
       tone={definition.destructive ? "destructive" : "default"}
       status={status}
-      receipt={
-        record && confirmed ? (
-          confirmed.readout.title
-        ) : (
-          <>
-            {title}
-            <span className={styles.recordNote}>Confirmed</span>
-          </>
-        )
-      }
+      /* The record's words: what it did when the readout is kept, the title otherwise; the foot says Confirmed. */
+      receipt={record && confirmed ? confirmed.readout.title : title}
       onConfirm={() => {
         const now = plan(action, ids);
         /* Read before the change lands: the readout says what the orders were and what they became. */
@@ -313,6 +345,20 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
         /* The request says this message was confirmed on its card; a typed "yes" never is. */
         markConfirmation({ action, count: now.ids.length, ids: now.ids.slice(0, MAX_CONFIRMED_IDS) });
         say(definition.confirm(theseOrders(now.ids.length)));
+        /* The same toast the bar's and an agent's order changes land with (ai-layer principle 8): Show, then Undo, which takes the card's own Undo path. */
+        showOrderToast({
+          key: id,
+          description: `${readout.title}.`,
+          onShow: () => changes?.showChange(now.ids),
+          onUndo: () => {
+            const before = now.ids.map((orderId) => valuesOf(orderId) ?? {});
+            undo();
+            setCard(id, { status: "undone" });
+            changes?.stageReadout(undoReadoutFor(before, now.ids.map((orderId) => valuesOf(orderId) ?? {})));
+            markUndo({ action, count: now.ids.length });
+            say("Undo that change");
+          },
+        });
       }}
       onDismiss={() => {
         setCard(id, { status: "cancelled" });
@@ -327,6 +373,8 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
               const before = ids.map((orderId) => valuesOf(orderId) ?? {});
               confirmed.undo();
               setCard(id, { status: "undone" });
+              /* Undone here, its toast offers no second way back. */
+              withdrawOrderToast(id);
               changes?.stageReadout(undoReadoutFor(before, ids.map((orderId) => valuesOf(orderId) ?? {})));
               /* Undo takes Confirm's path: the press is the reader's own message, marked on the request it
                  sends, and the reply answers it under its own status line. */
@@ -336,7 +384,6 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
           : undefined
       }
     />
-    {openLink}
     </>
   );
 }
@@ -366,6 +413,7 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
     send(text);
   }, [streaming, send]);
   const changes = React.useContext(ChangesContext);
+  const { show: showOrderToast, withdraw: withdrawOrderToast } = useOrderChangeToast();
   const state = cards[id] as (typeof cards)[string] | undefined;
   const status = state?.status === "cancelled" ? "dismissed" : (state?.status ?? "proposed");
   useTurnAwaiting(status === "proposed", id);
@@ -391,16 +439,15 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
       <ActionCard
         title={title}
         detail={`${plans.length} changes, made in this order, each on the orders as the one before leaves them.`}
-        facts={status === "proposed" ? facts : undefined}
+        facts={status === "proposed" ? facts : confirmed ? factsOf(confirmed.readout) : undefined}
+        actions={
+          open && confirmed && changes?.openPage ? (
+            <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" label={`Go to ${open.title}`} onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all))))} />
+          ) : undefined
+        }
         icon="playlist_play"
         tone={destructive ? "destructive" : "default"}
         status={status}
-        receipt={
-          <>
-            {title}
-            <span className={styles.recordNote}>{status === "undone" ? "Undone" : "Confirmed"}</span>
-          </>
-        }
         onConfirm={() => {
           const now = planOrderSequence(steps, ordersOf()).filter((plan) => plan.ids.length);
           if (!now.length) return;
@@ -418,6 +465,19 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
             const words = ORDER_ACTIONS[plan.action].confirm(theseOrders(plan.ids.length));
             return index === 0 ? words : words.replace(/^Yes, /, "");
           }).join(", then "));
+          /* The same toast as every order change: Show, then Undo, by the card's own Undo path. */
+          const touched = [...new Set(now.flatMap((plan) => plan.ids))];
+          showOrderToast({
+            key: id,
+            description: `${now.map((plan) => `${count(plan.ids.length)} ${ORDER_ACTIONS[plan.action].done}`).join(", then ")}.`,
+            onShow: () => changes?.showChange(touched),
+            onUndo: () => {
+              [...undos].reverse().forEach((undo) => undo());
+              setCard(id, { status: "undone" });
+              markUndo({ action: steps[0].action, count: all.length });
+              say("Undo those changes");
+            },
+          });
         }}
         onDismiss={() => {
           setCard(id, { status: "cancelled" });
@@ -429,37 +489,58 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
             ? () => {
                 confirmed.undo();
                 setCard(id, { status: "undone" });
+                withdrawOrderToast(id);
                 markUndo({ action: steps[0].action, count: all.length });
                 say("Undo those changes");
               }
             : undefined
         }
       />
-      {open && confirmed && changes?.openPage && (
-        <div className={styles.receipt}>
-          <span className={styles.receiptText}>{`Changed on ${open.title}`}</span>
-          <span className={styles.receiptActions}>
-            <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${open.title}`} onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all))))} />
-          </span>
-        </div>
-      )}
     </>
   );
 }
 
-const RENDERERS = {
+/** Cards the chat draws, by kind, each given the data the route or the page sent. */
+export type ChatRenderers = Record<string, (data: unknown) => React.ReactNode>;
+
+/**
+ * What a demo's own card reaches of the chat around it: staging the record its
+ * reply opens with, and taking the reader to a page. Null outside the chat.
+ */
+export function useChatChanges() {
+  const changes = React.useContext(ChangesContext);
+  return changes ? { stageCard: changes.stageCard, openPage: changes.openPage } : null;
+}
+
+const RENDERERS: ChatRenderers = {
   "table-view": (data: unknown) => {
-    const { id, before, open } = data as { id: string; before: TableView | null; open?: OpenTarget };
-    return <TableReceipt id={id} before={before} open={open} />;
+    const { id, before, open, from, change, summary } = data as { id: string; before: TableView | null; open?: OpenTarget; from?: OpenTarget; change?: TableChange; summary?: string };
+    return <TableReceipt id={id} before={before} open={open} from={from} change={change} summary={summary} />;
   },
-  "open-page": (data: unknown) => <PageReceipt {...(data as OpenTarget)} />,
+  control: (data: unknown) => <ControlReceipt {...(data as React.ComponentProps<typeof ControlReceipt>)} />,
+  "open-page": (data: unknown) => <PageReceipt {...(data as OpenTarget & { from?: OpenTarget })} />,
   "order-action": (data: unknown) => <OrderActionCard {...(data as OrderCardData & { open?: OpenTarget })} />,
   "order-sequence": (data: unknown) => <OrderSequenceCard {...(data as SequenceCardData)} />,
   "order-record": (data: unknown) => <OrderActionCard {...(data as OrderCardData)} record />,
   "action-readout": (data: unknown) => <ReadoutBlock readout={data as ActionReadout} />,
 };
 
-function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openPage = null, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; openPage?: OpenPage | null; children: React.ReactNode }) {
+/** The controls Rift AI set in a conversation, oldest first, with whether each was undone, for the context it reads next. */
+function createControlLog() {
+  let entries: { key: string; label: string; change: string; undone: boolean }[] = [];
+  return {
+    push: (entry: { key: string; label: string; change: string }) => {
+      entries = [...entries, { ...entry, undone: false }];
+    },
+    markUndone: (key: string) => {
+      entries = entries.map((entry) => (entry.key === key ? { ...entry, undone: true } : entry));
+    },
+    recent: (count: number) => entries.slice(-count).map(({ label, change, undone }) => ({ label, change, undone })),
+  };
+}
+
+function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle, openPage = null, showChange, context, renderers, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; demo?: string; pageTitle?: () => string; openPage?: OpenPage | null; showChange?: (ids: string[]) => void; context?: () => Record<string, unknown>; renderers?: ChatRenderers; children: React.ReactNode }) {
+  const allRenderers = React.useMemo(() => ({ ...RENDERERS, ...renderers }), [renderers]);
   /* A table by its id: the orders table, or one of the app's others. */
   const tableFor = React.useCallback((id: string) => (id === "orders" ? bridge.current : (tables?.get(id) ?? null)), [bridge, tables]);
   /* Which table each change in the thread was made on, for its Undo. */
@@ -472,10 +553,23 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
   const { getEdits, getLog, takeConfirmation, takeUndo } = useOrderEdits();
   const { toast, dismiss } = useToast();
   const [undone, setUndone] = React.useState<ReadonlySet<string>>(new Set());
+  /* Any control on screen, set by its registration with the same toast and Undo an agent's gets (controlChange.tsx). */
+  const controlChange = useControlChange();
+  /* The controls changed in this conversation, oldest first, so the assistant knows a value it reads now is one it set (and one undone). */
+  const controlLog = React.useMemo(() => createControlLog(), []);
+  const undoControl = React.useCallback(
+    (key: string, control: string, before: string) => {
+      controlChange.undo(control, before, key);
+      setUndone((current) => new Set(current).add(key));
+      controlLog.markUndone(key);
+    },
+    [controlChange, controlLog],
+  );
   const lastToast = React.useRef<string | null>(null);
   const tableCoveredRef = React.useRef(false);
   const stagedRecord = React.useRef<OrderCardData | null>(null);
   const stagedReadout = React.useRef<ActionReadout | null>(null);
+  const stagedCard = React.useRef<{ kind: string; data: unknown } | null>(null);
 
   const undo = React.useCallback(
     (id: string, before: TableView, open?: OpenTarget) => {
@@ -499,7 +593,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
         /* The table's setup when the page has one; the rest (the focus, the edits, the changes, who the
            assistant is and the page) always, so a page without a table (the Rift demo's Home) still has it. */
         const view = bridge.current?.view;
-        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, page: pageTitle?.(), onScreen: readOnScreen?.() });
+        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), ...context?.() });
       },
     });
     return async function* merchantTransport(messages, signal) {
@@ -511,6 +605,9 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
       const readout = stagedReadout.current;
       stagedReadout.current = null;
       if (readout) yield { type: "card", card: { kind: "action-readout", data: readout, lead: true } };
+      const staged = stagedCard.current;
+      stagedCard.current = null;
+      if (staged) yield { type: "card", card: { ...staged, lead: true } };
       let change: { id: string; before: TableView } | null = null;
       let landed = Promise.resolve();
       let words = "";
@@ -526,6 +623,8 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
             const asked = viewChange(event.card.data);
             const id = `table-change-${Date.now()}-${Math.random()}`;
             tableOfChange.current.set(id, tableId);
+            /* The page the reader was on, read before the move, so the receipt can say where from and offer the way back. */
+            const from: OpenTarget | undefined = pageTitle && window.location.pathname !== open.path ? { title: pageTitle(), path: window.location.pathname } : undefined;
             openPage(
               open.path,
               (drawn) => {
@@ -534,10 +633,28 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
               },
               tableId,
             );
-            yield { type: "card", card: { kind: "table-view", data: { id, before: null, open } } };
+            yield { type: "card", card: { kind: "table-view", data: { id, before: null, open, from, change: asked } } };
+          } else if (event.type === "card" && event.card.kind === "control") {
+            /* Set through the control's own registration: the receipt says from and to, and the toast matches the reader's own pick. */
+            const { control, value } = (event.card.data ?? {}) as { control: string; value: string };
+            const id = `control-${Date.now()}-${Math.random()}`;
+            const result = controlChange.apply(control, value, { key: id });
+            if (result.ok) controlLog.push({ key: id, label: result.control.label, change: controlFact(result).value });
+            yield {
+              type: "card",
+              card: {
+                kind: "control",
+                data: result.ok
+                  ? { id, control, label: result.control.label, fact: controlFact(result), before: result.before, undoable: !result.confirm && isSetting(result.control.values) && result.before !== value }
+                  : { id, control, label: "", problem: result.problem },
+              },
+            };
           } else if (event.type === "card" && event.card.kind === "open-page" && openPage) {
-            openPage((event.card.data as OpenTarget).path);
-            yield event;
+            const to = event.card.data as OpenTarget;
+            /* The page the reader was on, read before the move, so the receipt can say where from and offer the way back. */
+            const from: OpenTarget | undefined = pageTitle && window.location.pathname !== to.path ? { title: pageTitle(), path: window.location.pathname } : undefined;
+            openPage(to.path);
+            yield { type: "card", card: { ...event.card, data: { ...to, from } } };
           } else if (event.type === "card" && event.card.kind === "table-view" && table) {
             const before = table.view;
             const id = `table-change-${Date.now()}-${Math.random()}`;
@@ -547,7 +664,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
             const asked = viewChange(event.card.data);
             applyToTable(table, nextView(before, asked));
             landed = new Promise((resolve) => setTimeout(resolve, MOTION_TABLE_COMMAND_SKELETON_MS));
-            yield { type: "card", card: { kind: "table-view", data: { id, before } } };
+            yield { type: "card", card: { kind: "table-view", data: { id, before, change: asked } } };
           } else {
             yield event;
           }
@@ -571,7 +688,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
         }
       }
     };
-  }, [bridge, tables, tableFor, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, pageTitle, readOnScreen, openPage]);
+  }, [bridge, tables, tableFor, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, demo, pageTitle, readOnScreen, openPage, controlChange, controlLog, context]);
 
   const changes = React.useMemo(
     () => ({
@@ -586,20 +703,29 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
       stageReadout: (readout: ActionReadout) => {
         stagedReadout.current = readout;
       },
+      stageCard: (card: { kind: string; data: unknown }) => {
+        stagedCard.current = card;
+      },
       showOrders: (ids: string[]) => {
         /* Off the table's page this changes nothing: a data change never moves the reader, and its card links instead. */
         if (!bridge.current) return;
         applyToTable(bridge.current, nextView(bridge.current.view, onlyOrders(ids)));
       },
+      /* The app's own way to the orders (the demo opens the Orders page first); on one page, the table here. */
+      showChange: (ids: string[]) => {
+        if (showChange) showChange(ids);
+        else if (bridge.current) showOrdersIn(bridge.current, ids);
+      },
       openPage,
       beforeOf: (id: string) => befores.current.get(id),
+      undoControl,
     }),
-    [undone, undo, bridge, openPage],
+    [undone, undo, bridge, openPage, showChange, undoControl],
   );
 
   return (
     <ChangesContext.Provider value={changes}>
-      <ChatProvider transport={transport} renderers={RENDERERS} followups={false} feedback={false} placements={APP_SHELL_CHAT_PLACEMENTS}>
+      <ChatProvider transport={transport} renderers={allRenderers} followups={false} feedback={false} placements={APP_SHELL_CHAT_PLACEMENTS}>
         {children}
       </ChatProvider>
     </ChangesContext.Provider>
@@ -617,12 +743,12 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, pageTitle, openP
  * Inside, the parts on screen report themselves (engine/context.tsx), and each
  * request carries their ids, so the route knows what is in front of the reader.
  */
-export function MerchantChatProvider({ bridge, tables, storeCode, assistant, pageTitle, openPage, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; pageTitle?: () => string; openPage?: OpenPage; children: React.ReactNode }) {
+export function MerchantChatProvider({ bridge, tables, storeCode, assistant, demo, pageTitle, openPage, showChange, context, renderers, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; /** The demo the chat speaks in, by its registry id; the route reads its catalogue, tables and pages from it. */ demo?: string; pageTitle?: () => string; openPage?: OpenPage; showChange?: (ids: string[]) => void; /** More of the page's state for each request, laid over the rest: a demo whose records are not orders sends its own log and its card's marks here. */ context?: () => Record<string, unknown>; /** A demo's own cards, by kind, beside the ones every demo shares. */ renderers?: ChatRenderers; children: React.ReactNode }) {
   return (
     <AppContextProvider>
       <ChatFocusProvider bridge={bridge}>
         <ToastProvider position="bottom-right">
-          <ChatWithToasts bridge={bridge} tables={tables} storeCode={storeCode} assistant={assistant} pageTitle={pageTitle} openPage={openPage}>{children}</ChatWithToasts>
+          <ChatWithToasts bridge={bridge} tables={tables} storeCode={storeCode} assistant={assistant} demo={demo} pageTitle={pageTitle} openPage={openPage} showChange={showChange} context={context} renderers={renderers}>{children}</ChatWithToasts>
         </ToastProvider>
       </ChatFocusProvider>
     </AppContextProvider>

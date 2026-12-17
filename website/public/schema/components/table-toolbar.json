@@ -1,6 +1,6 @@
 {
   "$schema": "https://rift-ds.com/schema/component.schema.json",
-  "version": "1.53.0",
+  "version": "1.55.0",
   "kind": "component",
   "name": "TableToolbar",
   "label": "Table toolbar",
@@ -544,7 +544,7 @@
     "note": "Alt and the up or down arrow reorder a column or a sort row, and Escape closes a panel."
   },
   "size": {
-    "gzip": 44050
+    "gzip": 44143
   },
   "alternatives": [
     {

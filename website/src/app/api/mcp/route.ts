@@ -53,7 +53,6 @@ import { ROW_COUNT } from "@/data/order-ledger";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS } from "@/lib/order-actions";
 import { MCP_OUTPUT, structured } from "@/lib/mcp-output";
 import { acceptedContent, inputRequired, inputResponse } from "@modelcontextprotocol/server";
-import { CHANGEABLE_TABLES } from "@/lib/demos/table-capabilities";
 import { confirmsNatively, demoConfirmQuestion, demoDeclined, demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
 
 /** The bare host, for prose that names the site rather than links it. */
@@ -349,6 +348,7 @@ const handler = createMcpHandler(
           "optionally grouped by a column; or, with list_orders, the matching orders themselves (at most 25).",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
+          table: z.string().max(30).optional().describe("The table to read, as demo_overview lists them under tables; omit for the demo's main one (the orders in the Rift demo)"),
           filters: filterSchema.optional().describe("Conditions every order must meet; none for all orders"),
           search: z.string().max(200).optional().describe("Free text matched against every column"),
           group_by: z.string().max(40).optional().describe("A column key to group the result by"),
@@ -369,17 +369,22 @@ const handler = createMcpHandler(
       "demo_show",
       {
         outputSchema: MCP_OUTPUT.demo_show,
-        title: "Change the page's table view",
+        title: "Change the page's table view or any control on it",
         description:
           "Sets the filters, search, sort or grouping of a table on the person's open page, so they see what you are talking about: the orders table, or another table demo_overview lists under tables, by its own columns. " +
-          "Off that table's page, the person is taken to it. Changes no data. The page applies it within a few seconds.",
+          "Off that table's page, the person is taken to it. With controls, it also sets any control on their screen by its id, as demo_overview's page.controls lists them: whatever the person can set, an agent can. Changes no data. The page applies it within a few seconds.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
-          table: z.enum(CHANGEABLE_TABLES).optional().describe("The table to change, as demo_overview lists them; omit for the orders table"),
+          table: z.string().max(30).optional().describe("The table to change, as demo_overview lists them; omit for the demo's main one (the orders in the Rift demo)"),
           filters: filterSchema.optional().describe("The table's complete new filters; omit to keep them, an empty list to clear"),
           search: z.string().max(200).optional().describe("The table's new search; omit to keep it, empty to clear"),
           sorts: z.array(z.object({ key: z.string().max(40).describe("A column key"), direction: z.enum(["asc", "desc"]).describe("Sort direction") })).max(5).optional().describe("The new sort, first key first"),
           grouping: z.array(z.string().max(40)).max(1).optional().describe("One column key to group by, or an empty list to ungroup"),
+          controls: z
+            .array(z.object({ control: z.string().max(60).describe("A control's id, as demo_overview's page.controls lists it"), value: z.string().max(500).describe("The value to set, as the control's accepts says") }))
+            .max(10)
+            .optional()
+            .describe("Controls on the person's screen to set, each by its id: anything they can set themselves (the Appearance rows, the table's page, rows per page and ticked rows, the panels, the chat, its model, a message to send it, and the rest). demo_overview's page.controls lists them with their values now"),
           agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page beside your change"),
         }),
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -391,10 +396,10 @@ const handler = createMcpHandler(
       "demo_preview",
       {
         outputSchema: MCP_OUTPUT.demo_preview,
-        title: "Preview a change to orders",
+        title: "Preview a change",
         description:
-          "Works out what an action would do, and changes nothing: which orders it applies to, which it leaves alone and why, " +
-          "and a readout of the change. Name the orders by order_ids, by filters and a search, or selected for the ones the person ticked. " +
+          "Works out what an action would do, and changes nothing: which records it applies to, which it leaves alone and why, " +
+          "and a readout of the change. In the Rift demo, name the orders by order_ids, by filters and a search, or selected for the ones the person ticked; in a demo of other records (Fernwork Studio's invoices), name them by record_ids, or by filters and a search on their table, and give the action's params as demo_overview lists them. " +
           "For several changes in order (refund the paid ones, then cancel the rest), give steps instead of action: each step acts on the orders as the steps before it leave them, and they apply and undo together. " +
           "Show the person the result, then call demo_apply with its plan_id only once they agree.",
         inputSchema: z.object({
@@ -407,7 +412,7 @@ const handler = createMcpHandler(
                 order_ids: z.array(z.string().max(20)).max(ROW_COUNT).optional().describe("The step's order ids"),
                 filters: filterSchema.optional().describe("The step's orders, by conditions"),
                 search: z.string().max(200).optional().describe("The step's orders, by text, with its filters"),
-                selected: z.boolean().optional().describe("True for the orders the person has ticked on the page"),
+                selected: z.boolean().optional().describe("True for the records the person has ticked on the page (orders, or a studio's invoices or estimates)"),
               }),
             )
             .min(2)
@@ -415,9 +420,11 @@ const handler = createMcpHandler(
             .optional()
             .describe("Several changes in order, in place of action: 2 to 4 steps"),
           order_ids: z.array(z.string().max(20)).max(ROW_COUNT).optional().describe("Order ids, e.g. ORD-0001234"),
+          record_ids: z.array(z.string().max(20)).max(200).optional().describe("In a demo of other records, their ids, e.g. INV-0142 or EST-0028 in Fernwork Studio"),
+          params: z.record(z.string().max(30), z.union([z.string().max(40), z.number()])).optional().describe("What the action takes beyond its records, by name, as demo_overview lists them under actions (an amount as \"250.00\", a date as YYYY-MM-DD, a choice by its value); leave one out for its default"),
           filters: filterSchema.optional().describe("Every order meeting these conditions"),
           search: z.string().max(200).optional().describe("Every order matching this text, with the filters"),
-          selected: z.boolean().optional().describe("True for the orders the person has ticked on the page"),
+          selected: z.boolean().optional().describe("True for the records the person has ticked on the page (orders, or a studio's invoices or estimates)"),
           agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page while your preview waits for them"),
         }),
         annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
@@ -431,7 +438,7 @@ const handler = createMcpHandler(
         outputSchema: MCP_OUTPUT.demo_apply,
         title: "Apply a previewed change",
         description:
-          "Makes the change a demo_preview planned, by its plan_id, and only if those orders have not changed since. " +
+          "Makes the change a demo_preview planned, by its plan_id, and only if those records have not changed since. " +
           "Call it only after the person has seen the preview and agreed. The change shows on their page at once, where they can undo it. " +
           "A client that can confirm natively (protocol 2026-07-28, with elicitation) is asked to show the person the change and their answer decides it; a decline changes nothing.",
         inputSchema: z.object({
@@ -543,7 +550,7 @@ function landingPage(): string {
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #050505; --tile: #0E0E0E; --border: #232323;
+      --bg: #1A1A1A; --tile: #212121; --border: #2A2A2A;
       --text-1: #F1F1F1; --text-2: #BCBCBC; --text-3: #A2A2A2;
       --teal: #3CA5C6; --code-bg: #161616;
     }

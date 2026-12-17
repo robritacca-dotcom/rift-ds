@@ -65,7 +65,7 @@ export default function DataTablePage() {
         <p className={styles.demoText}>
           A column&apos;s type sets its cell, its alignment, its sort, its
           filter conditions and its editor, with no render function: text,
-          status, person, currency and number, progress, date, tags,
+          status, person, currency and number, duration, progress, date, tags,
           checkbox and link. Format carries the locale, the currency and the
           date style, and a render function still wins over the type.
         </p>

@@ -81,13 +81,18 @@
 /* The table sits directly on the page — the DataTable brings its own
    bordered chrome, so a panel around it would double-box it. SectionTitle
    binds to it at the region gap. */
-/* The orders sit apart from the charts above: a step of space more than
-   the page's own gap, then their title. */
 .tableSection {
   display: flex;
   flex-direction: column;
   gap: var(--gap-400);
   min-width: 0;
+}
+
+/* Under the charts, the orders sit apart from them: a step of space more
+   than the page's own gap, then their title. Alone on a page (the Rift
+   demo's Orders), the table takes the page's gap, as Customers and
+   Products do. */
+.tableSectionUnderFigures {
   padding-block-start: var(--gap-500);
 }
 
@@ -110,43 +115,71 @@
 
 }
 
-/* A table change in the chat's thread: what it did, and the way back. Drawn
-   as ActionCard's confirmed record, so a table receipt and an order receipt
-   stacked in one reply are one card: these are the values the chat card
-   recipe (src/behaviors/chat-card.css) gives .ds-action-card--confirmed,
-   restated because the recipe's properties live on the library's classes. */
+/* A receipt in the chat's thread: what the reply did, with the way to it in a
+   foot row, drawn in ActionCard's confirmed shape (the title tier over a row of
+   actions a block's seam below), so a receipt and an order card stacked in one
+   reply read as one family: these are the values the chat card recipe
+   (src/behaviors/chat-card.css) gives .ds-action-card, restated because the
+   recipe's properties live on the library's classes. */
 .receipt {
   box-sizing: border-box;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--gap-200);
-  min-height: calc(var(--control-height-compact) + 2 * var(--padding-100) + 2 * var(--border-025));
-  padding: var(--padding-100) var(--padding-500);
+  flex-direction: column;
+  align-items: flex-start;
+  /* The detail is the title's subline, set straight under it, as ActionCard's is. */
+  gap: 0;
+  padding: var(--padding-400) var(--padding-500);
   border: var(--border-025) solid var(--color-bg-container-border);
   border-radius: var(--radius-600);
   background-color: var(--color-chat-card-bg);
 }
 
-/* Set like the record's label; the icon steps aside for Undo, as there. */
-.receiptText {
-  font-family: var(--font-paragraph-sm-emphasis-family);
-  font-size: var(--font-paragraph-sm-emphasis-size);
-  font-weight: var(--font-paragraph-sm-emphasis-weight);
-  line-height: var(--font-paragraph-sm-emphasis-line-height);
-  letter-spacing: var(--font-paragraph-sm-emphasis-letter-spacing);
+/* The from-to list, a text gap under the detail, as ActionCard's facts stand. */
+.receiptFacts {
+  align-self: stretch;
+  margin-block-start: var(--gap-300);
+}
+
+/* The title and its icon, the icon at the card's top end. */
+.receiptHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-200);
+  align-self: stretch;
+}
+
+.receiptIcon {
+  flex-shrink: 0;
+  --icon-size: var(--icon-size-500);
   color: var(--color-text-primary);
 }
 
-/* A proposal its reply has taken over, set as ActionCard's own record notes are. */
-.recordNote {
+/* What changed, or what was put back: ActionCard's detail line. */
+.receiptDetail {
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
   font-weight: var(--font-paragraph-sm-weight);
-  color: var(--color-text-tertiary);
+  line-height: var(--font-paragraph-sm-line-height);
+  letter-spacing: var(--font-paragraph-sm-letter-spacing);
+  color: var(--color-text-secondary);
+}
+
+/* Set in the chat cards' one title tier, as ActionCard's title is. */
+.receiptText {
+  font-family: var(--font-title-body-family);
+  font-size: var(--font-title-body-size);
+  font-weight: var(--font-title-body-weight);
+  line-height: var(--font-title-body-line-height);
+  letter-spacing: var(--font-title-body-letter-spacing);
+  color: var(--color-text-primary);
 }
 
 .receiptActions {
+  /* The buttons stand a block's seam off the text, as ActionCard's do. */
+  margin-block-start: var(--gap-500);
   display: inline-flex;
+  flex-wrap: wrap;
   gap: var(--gap-200);
 }
 

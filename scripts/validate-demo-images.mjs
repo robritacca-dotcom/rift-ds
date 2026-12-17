@@ -38,6 +38,8 @@ const SANCTIONED = {
     'the same drawn receipt the stories open, the document being viewed',
   'src/components/EntitySwitcher/EntitySwitcher.stories.tsx':
     "workspace marks: a company's logo tile, not a picture",
+  'website/src/lib/demos/studio/logos.ts':
+    "Fernwork Studio's fictional clients' marks: each a company's logo tile, not a picture",
 };
 
 const REMOTE = /https?:\/\/(?:[a-z0-9-]+\.)*(?:picsum\.photos|placehold\.co|placeholder\.com|placehold\.it|dummyimage\.com|loremflickr\.com|placekitten\.com|placeimg\.com|unsplash\.it|source\.unsplash\.com|fakeimg\.pl)\b/i;

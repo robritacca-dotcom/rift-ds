@@ -234,13 +234,13 @@
           "id": "connect",
           "label": "MCP",
           "where": "the top bar, just before Agent, on every page",
-          "does": "Hands this page to your own agent, such as Claude, over MCP, through a demo store named by a code (RIFT- and six characters) that keeps the changes made so far. Its glyph turns to a link once an agent is connected; its panel gives the prompt to paste into the agent, the code and the MCP address to copy, a setup guide, and Disconnect. The store keeps order ids and action names only, and goes a day after its last change."
+          "does": "Hands this page to your own agent, such as Claude, over MCP, through a demo store named by a code (RIFT- and six characters) that keeps the changes made so far. Once an agent joins, it wears the agent's logo (or a status dot) and shows what the agent is doing on its ring; its panel gives the prompt to paste into the agent, the code and the MCP address to copy, a setup guide, and Disconnect. The store keeps order ids and action names only, and goes a day after its last change."
         },
         {
           "id": "agent-change",
           "label": "An agent's change",
           "where": "a notice at the bottom of the page",
-          "does": "Appears when a connected agent changes orders, naming the agent and what changed, with an Undo."
+          "does": "Appears when a connected agent changes orders, naming the agent and what changed, with Show to see the orders it changed and an Undo; a table view an agent sets gets the same notice."
         },
         {
           "id": "assistant",
@@ -258,7 +258,13 @@
           "id": "activity",
           "label": "Activity",
           "where": "the bell in the top bar",
-          "does": "Lists every change to the orders, newest first, with who made it (you from the selection bar, you on Rift AI's card, or an agent over MCP) and an Undo on each. A count shows the changes you haven't seen."
+          "does": "Lists every change to the orders, newest first, with who made it (you from the selection bar, you on Rift AI's card, or an agent over MCP) and an Undo on each. A count shows the changes you haven't seen, which Rift AI and a connected agent can read too."
+        },
+        {
+          "id": "appearance",
+          "label": "Appearance",
+          "where": "the foot of the side rail, on every page",
+          "does": "Five rows that each show their setting and open its choices: Theme (the look), Mode (System, Light or Dark), Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content (the page's width). A pick applies at once and lasts the visit. Rift AI and a connected agent can read and set each one, with the same notice and Undo."
         },
         {
           "id": "help",
@@ -276,7 +282,7 @@
           "id": "selection-bar",
           "label": "The selection bar",
           "where": "the Orders table, once orders are ticked",
-          "does": "Fulfils, cancels or refunds the ticked orders directly, each with an Undo.",
+          "does": "Fulfils, cancels or refunds the ticked orders directly, each with the same notice an agent's change gets: Show, then Undo.",
           "actions": [
             "fulfil",
             "cancel",
@@ -309,6 +315,390 @@
         "Which orders have been Picking the longest? Mark the oldest five fulfilled.",
         "How much is overdue this month, and who owes the most?",
         "Show only Meridian's late orders, then refund the paid ones."
+      ],
+      "listed": true
+    },
+    {
+      "id": "studio",
+      "label": "Fernwork Studio",
+      "codePrefix": "FERN",
+      "pitch": "A small design and development studio's invoicing over fictional clients, invoices and payments in CAD: send and chase invoices and record payments from the page, its own assistant, or an agent such as Claude over MCP, and undo any of it.",
+      "parts": [
+        {
+          "id": "studio-kpis",
+          "label": "the money band",
+          "about": "What is owed, what is overdue, what was paid in the last 30 days and how many drafts wait, as of today."
+        },
+        {
+          "id": "aging-chart",
+          "label": "the aging chart",
+          "about": "What clients owe, split by how late it is: current, 1 to 30, 31 to 60, 61 to 90 and over 90 days."
+        },
+        {
+          "id": "overdue-list",
+          "label": "the overdue list",
+          "about": "Every overdue invoice, the latest first, with its client, balance and days overdue."
+        },
+        {
+          "id": "invoice-kpis",
+          "label": "the invoice figures",
+          "about": "How many invoices there are, how many are open, what is outstanding and what is overdue."
+        },
+        {
+          "id": "invoices-table",
+          "label": "the invoices table",
+          "about": "Every invoice over eighteen months, one row each: client, project, status, issued and due dates, days overdue, total and balance."
+        },
+        {
+          "id": "client-kpis",
+          "label": "the client figures",
+          "about": "How many clients there are, how many owe money or pay late, and what they owe in all."
+        },
+        {
+          "id": "clients-table",
+          "label": "the clients table",
+          "about": "Every client, one row each: contact, city, terms, projects, invoices, what each was billed, owes and has overdue."
+        },
+        {
+          "id": "project-kpis",
+          "label": "the project figures",
+          "about": "Active projects, hours logged in the last four weeks, unbilled hours and what is outstanding."
+        },
+        {
+          "id": "projects-table",
+          "label": "the projects table",
+          "about": "Every project, one row each: its client, status, hours in the last twelve weeks, unbilled hours, what it billed and is owed."
+        },
+        {
+          "id": "timesheet-kpis",
+          "label": "the week's figures",
+          "about": "Hours logged this week, how many people and projects logged time, and the hours not yet billed."
+        },
+        {
+          "id": "timesheet-table",
+          "label": "the timesheet",
+          "about": "This week's time, one row per person and project, a duration for each weekday and a total."
+        },
+        {
+          "id": "estimate-kpis",
+          "label": "the estimate figures",
+          "about": "How many estimates there are, how many are out and what they are worth, and the share accepted."
+        },
+        {
+          "id": "estimates-table",
+          "label": "the estimates table",
+          "about": "Every estimate over eighteen months: client, project, status (expired when past its valid-until date), dates and total."
+        },
+        {
+          "id": "payment-kpis",
+          "label": "the payment figures",
+          "about": "What arrived in the last 30 days and the last year, how many payments, and the average days from issue to paid."
+        },
+        {
+          "id": "payments-table",
+          "label": "the payments table",
+          "about": "Every payment received: the day, the client, the invoice it paid, the method and the amount."
+        },
+        {
+          "id": "expense-kpis",
+          "label": "the expense figures",
+          "about": "What was spent in the last 30 days and the last year, how many expenses have no receipt, and the biggest category."
+        },
+        {
+          "id": "expenses-table",
+          "label": "the expenses table",
+          "about": "Every expense over the last year: the day, what it was, its category, its project where it had one, whether a receipt is on file, and the amount."
+        }
+      ],
+      "pages": [
+        {
+          "id": "home",
+          "path": "/demo/studio",
+          "title": "Home",
+          "icon": "home",
+          "description": "What the studio is owed, how late it is, and what is overdue.",
+          "shows": [
+            "studio-kpis",
+            "aging-chart",
+            "overdue-list"
+          ],
+          "chatStarters": [
+            "Who owes us the most?",
+            "What is overdue?",
+            "How late is the oldest one?",
+            "What came in this month?",
+            "How much is 90+ days late?",
+            "Which client pays slowest?",
+            "What should I chase first?",
+            "How many drafts are waiting?"
+          ]
+        },
+        {
+          "id": "clients",
+          "path": "/demo/studio/clients",
+          "title": "Clients",
+          "icon": "groups",
+          "description": "Every client, with what each owes and how late.",
+          "shows": [
+            "client-kpis",
+            "clients-table"
+          ],
+          "chatStarters": [
+            "Who owes us the most?",
+            "Which clients pay late?",
+            "Who did we bill most?",
+            "Group clients by city",
+            "Show clients on net 45",
+            "Who has no open invoices?",
+            "Sort by overdue, most first",
+            "How many clients owe us?"
+          ]
+        },
+        {
+          "id": "projects",
+          "path": "/demo/studio/projects",
+          "title": "Projects",
+          "icon": "folder_open",
+          "description": "Every project, with its time, its unbilled hours and its money.",
+          "shows": [
+            "project-kpis",
+            "projects-table"
+          ],
+          "chatStarters": [
+            "Which projects are active?",
+            "Where is time unbilled?",
+            "Which project billed most?",
+            "Group projects by client",
+            "Show complete projects",
+            "Most hours, last 12 weeks",
+            "What is owed on Atlas?",
+            "Hide complete projects"
+          ]
+        },
+        {
+          "id": "timesheet",
+          "path": "/demo/studio/timesheet",
+          "title": "Timesheet",
+          "icon": "timer",
+          "description": "This week's time, by person and project, day by day.",
+          "shows": [
+            "timesheet-kpis",
+            "timesheet-table"
+          ],
+          "chatStarters": [
+            "Who logged most this week?",
+            "Group by person",
+            "Which project took most time?",
+            "Show Fri's time",
+            "How many hours this week?",
+            "Show Ana's time",
+            "Sort by total, least first",
+            "What is still unbilled?"
+          ]
+        },
+        {
+          "id": "estimates",
+          "path": "/demo/studio/estimates",
+          "title": "Estimates",
+          "icon": "request_quote",
+          "description": "Every estimate, with its status and its total.",
+          "shows": [
+            "estimate-kpis",
+            "estimates-table"
+          ],
+          "chatStarters": [
+            "Which estimates are out?",
+            "What is our win rate?",
+            "Show the expired ones",
+            "Largest estimates first",
+            "Group estimates by client",
+            "Which were declined?",
+            "Show this year's estimates",
+            "What is out, in value?"
+          ]
+        },
+        {
+          "id": "invoices",
+          "path": "/demo/studio/invoices",
+          "title": "Invoices",
+          "icon": "receipt_long",
+          "description": "Every invoice, with its client, status, dates and balance.",
+          "shows": [
+            "invoice-kpis",
+            "invoices-table"
+          ],
+          "chatStarters": [
+            "Show the overdue invoices",
+            "Which are partly paid?",
+            "Sort by balance, largest first",
+            "Group invoices by client",
+            "What did we bill in Nov?",
+            "Show this year's drafts",
+            "Hide paid invoices",
+            "Who has most open invoices?"
+          ]
+        },
+        {
+          "id": "payments",
+          "path": "/demo/studio/payments",
+          "title": "Payments",
+          "icon": "payments",
+          "description": "Every payment received, with the invoice it paid.",
+          "shows": [
+            "payment-kpis",
+            "payments-table"
+          ],
+          "chatStarters": [
+            "What came in this month?",
+            "Who pays by card?",
+            "Largest payments first",
+            "Group payments by client",
+            "Show payments this year",
+            "How long do clients take?",
+            "Group by method",
+            "What did Lumen pay?"
+          ]
+        },
+        {
+          "id": "expenses",
+          "path": "/demo/studio/expenses",
+          "title": "Expenses",
+          "icon": "shopping_cart",
+          "description": "Every expense, with its category and its receipt.",
+          "shows": [
+            "expense-kpis",
+            "expenses-table"
+          ],
+          "chatStarters": [
+            "What did we spend this month?",
+            "Which have no receipt?",
+            "Group by category",
+            "Largest expenses first",
+            "What went on software?",
+            "Show contractor costs",
+            "Spending by project",
+            "Hide expenses with receipts"
+          ]
+        }
+      ],
+      "controls": [
+        {
+          "id": "reset",
+          "label": "Reset demo",
+          "where": "the top bar, beside MCP, on every page",
+          "does": "Asks to confirm first. Undoes every change to the invoices and estimates, an agent's included, and starts Rift AI over. A connected agent stays connected."
+        },
+        {
+          "id": "connect",
+          "label": "MCP",
+          "where": "the top bar, just before Agent, on every page",
+          "does": "Connects an outside agent such as Claude over MCP: it gives a code the agent joins with, after which the agent can read the studio's records, change how its tables show them, and send, remind and record payments on its invoices after you agree, while you watch."
+        },
+        {
+          "id": "assistant",
+          "label": "Agent",
+          "where": "the top bar",
+          "does": "Opens Rift AI, the studio's own assistant, which answers from its records, filters and sorts its tables, takes you to its pages, and proposes changes on a card you confirm: logging time, adding or categorising an expense, drafting an invoice or estimate for a client, editing a draft's lines, sending, reminding and recording a payment."
+        },
+        {
+          "id": "describe",
+          "label": "Describe",
+          "where": "above the Invoices table",
+          "does": "Turns a sentence such as \"overdue invoices over $2,000, oldest first\" into the table's own filters, sort and grouping, which you can then change by hand."
+        },
+        {
+          "id": "open-invoice",
+          "label": "An invoice",
+          "where": "the Invoices table and the overdue list",
+          "does": "Opens the invoice: the document as the client reads it, its status and its payments."
+        },
+        {
+          "id": "invoice-actions",
+          "label": "An invoice's actions",
+          "where": "the head of an invoice's page",
+          "does": "Offers what the invoice can take as it stands: Send invoice for a draft, Send reminder and Record payment while it is open, and Void invoice while nothing is paid on it. Each opens a form of what it takes (a note or a tone, a date, an amount and a method, a reason) with what it will change, and lands with a notice: Show, then Undo. Nothing leaves the demo: no email is sent.",
+          "actions": [
+            "send",
+            "remind",
+            "record-payment",
+            "void"
+          ]
+        },
+        {
+          "id": "time-actions",
+          "label": "Log time",
+          "where": "the head of a project's page and of the Timesheet, and the Projects table's row menus",
+          "does": "Logs time on an active project: who did it, the hourly service, the day and how long. It lands unbilled, with a notice: Show, then Undo.",
+          "actions": [
+            "log-time"
+          ]
+        },
+        {
+          "id": "expense-actions",
+          "label": "Add expense and Categorise",
+          "where": "Add expense at the head of the Expenses page; Categorise at the head of an expense's page and in the Expenses table's row menus and bulk bar",
+          "does": "Add expense records what was bought (from a list, which sets its category), what it cost, the day, its project if any, and whether the sample receipt is on file. Categorise moves expenses to another category, leaving alone any already there. Each lands with a notice: Show, then Undo.",
+          "actions": [
+            "add-expense",
+            "categorise-expense"
+          ]
+        },
+        {
+          "id": "document-editor",
+          "label": "The invoice and estimate editor",
+          "where": "New invoice and New estimate on a client's page and the Invoices and Estimates lists, and Edit lines on a draft invoice",
+          "does": "Builds a document from line items: a project of the client's, then each line a service and a quantity, with its rate the service's own unless you change it, while the document beside it shows the totals as you go. Save drafts it (or saves a draft's lines) with a notice: Show, then Undo. A new document stays a draft until it is sent.",
+          "actions": [
+            "create-invoice",
+            "create-estimate",
+            "edit-draft"
+          ]
+        },
+        {
+          "id": "estimate-actions",
+          "label": "An estimate's actions",
+          "where": "the head of an estimate's page",
+          "does": "Offers what a sent estimate can take: Accept estimate, which marks it accepted and drafts an invoice from its lines ready to send, and Decline estimate. Each lands with a notice: Show, then Undo, which takes back the drafted invoice too.",
+          "actions": [
+            "accept-estimate",
+            "decline-estimate"
+          ]
+        },
+        {
+          "id": "rift-ai-card",
+          "label": "Rift AI's proposal card",
+          "where": "in Rift AI's replies",
+          "does": "Shows what a change would do (a new invoice or estimate, or a change to existing ones) and what it leaves alone. Nothing changes until you press Confirm; Dismiss puts it away, and after Confirm the card offers Undo.",
+          "actions": [
+            "log-time",
+            "add-expense",
+            "categorise-expense",
+            "create-invoice",
+            "create-estimate",
+            "edit-draft",
+            "send",
+            "remind",
+            "record-payment",
+            "void",
+            "accept-estimate",
+            "decline-estimate"
+          ]
+        },
+        {
+          "id": "back",
+          "label": "Back to Rift",
+          "where": "the foot of the left rail",
+          "does": "Leaves the demo for the Rift design system's site."
+        }
+      ],
+      "instructions": [
+        "The studio, its clients and its figures are fictional. Money is in CAD, with 13% HST on every line.",
+        "An invoice is overdue when it was sent, viewed or partly paid and its due date has passed; the dates move with today."
+      ],
+      "starters": [
+        "Which Fernwork Studio invoices are 30 or more days overdue, and who owes the most?",
+        "What did Fernwork Studio bill and collect last month?",
+        "Show me Harbour & Pine's open invoices."
       ],
       "listed": true
     }

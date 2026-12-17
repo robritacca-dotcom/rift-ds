@@ -92,3 +92,6 @@ website/src/app/api/local/
 
 # The owner's sprint retros: local only, never published (they name dogfood findings).
 /LAUNCH-RETRO.md
+
+# The site chat's snapshot of the tracked files, written at each build (scripts/snapshot-source.mjs)
+website/.source/

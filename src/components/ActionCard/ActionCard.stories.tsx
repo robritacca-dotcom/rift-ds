@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { ActionCard, type ActionCardStatus } from './ActionCard';
+import { Button } from '../Button/Button';
+import { Prose } from '../Prose/Prose';
 
 /* All content here is fictional set dressing. */
 
@@ -47,7 +49,7 @@ export const Destructive: Story = {
   args: { title: 'Delete drafts: 4 drafts', detail: undefined, icon: 'delete', tone: 'destructive' },
 };
 
-/** Confirmed: the record of what happened, announced as a status, with Undo while it can be reversed. */
+/** Confirmed: the record of what happened, announced as a status, in the proposal's shape: the icon holds its place, and the foot carries the read-out with Undo beside it while it can be reversed. */
 export const Confirmed: Story = {
   args: { status: 'confirmed' },
   play: async ({ canvasElement }) => {
@@ -67,7 +69,7 @@ export const WithFacts: Story = {
   },
 };
 
-/** Confirmed with `facts`: the record keeps them under the receipt, so the card the reader confirmed becomes the readout of what it did. */
+/** Confirmed with `facts`: the record keeps them under the receipt, over the foot, so the card the reader confirmed becomes the readout of what it did. */
 export const ConfirmedWithFacts: Story = {
   args: {
     ...WithFacts.args,
@@ -80,6 +82,36 @@ export const ConfirmedWithFacts: Story = {
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('status')).toHaveTextContent('12 projects archived');
     await expect(within(canvasElement).getByText('Owners')).toBeVisible();
+  },
+};
+
+/** With a body (`children`): what the change needs seen before it is confirmed, here a reminder as it will read. The confirmed card keeps it. */
+export const WithBody: Story = {
+  args: {
+    title: 'Send reminder: INV-0142',
+    detail: 'Firm template, to the client contact',
+    icon: 'mail',
+    children: (
+      <Prose size="sm">
+        <p>Hello Mira, invoice INV-0142 for $4,200.00 was due on Nov 30 and is now 16 days overdue. Could you let us know when we can expect payment?</p>
+      </Prose>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(/16 days overdue/)).toBeVisible();
+  },
+};
+
+/** With `actions`: a host's own buttons join the foot after the card's, here the way to the page the change landed on. */
+export const WithActions: Story = {
+  args: {
+    ...WithFacts.args,
+    status: 'confirmed',
+    facts: [{ label: 'Status', value: 'Active 9 · Paused 3 → Archived 12' }],
+    actions: <Button variant="primary" size="compact" label="Go to Projects" />,
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('button', { name: 'Go to Projects' })).toBeVisible();
   },
 };
 

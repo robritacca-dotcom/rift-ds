@@ -129,7 +129,7 @@ export default function ElevationPage() {
         <SectionTitle title="Shadow tokens" />
         <p className={styles.sectionNote}>
           Every token is defined per mode, with stronger opacity in dark mode so they still
-          read against the near-black floor. The values below are the base theme’s. A theme
+          read against the charcoal floor. The values below are the base theme’s. A theme
           can soften them, deepen them, or turn them off entirely, and a flat theme lets the
           hairline borders carry the depth alone.
         </p>

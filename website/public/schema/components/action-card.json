@@ -1,6 +1,6 @@
 {
   "$schema": "https://rift-ds.com/schema/component.schema.json",
-  "version": "1.53.0",
+  "version": "1.55.0",
   "kind": "component",
   "name": "ActionCard",
   "label": "Action card",
@@ -35,7 +35,7 @@
           "type": "ActionReadoutFact[]",
           "typeKind": "array",
           "required": false,
-          "description": "What the change will do, a line each, as ActionReadout lists what one did: shown over Confirm, then kept, under the receipt, by the confirmed record. A dismissed or undone card is one row and shows none. Write them for the state the card is in.",
+          "description": "What the change will do, a line each, as ActionReadout lists what one did: shown over Confirm, then kept, under the receipt, by the confirmed card. A dismissed or undone card is one row and shows none. Write them for the state the card is in.",
           "typeRefs": [
             "ActionReadoutFact"
           ]
@@ -45,7 +45,7 @@
           "type": "string | ReactNode",
           "typeKind": "other",
           "required": false,
-          "description": "The mark trailing the title: a Material Symbol name, or your own element."
+          "description": "The mark trailing the title, at the card's top end in every state: a Material Symbol name, or your own element."
         },
         {
           "name": "status",
@@ -102,7 +102,21 @@
           "type": "(() => void)",
           "typeKind": "function",
           "required": false,
-          "description": "Called by Undo on a confirmed card, shown only when this is set. The host reverses the change and sets `status` to `undone`."
+          "description": "Called by Undo, in a confirmed card's foot beside the read-out, shown only when this is set. The host reverses the change and sets `status` to `undone`."
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "typeKind": "reference",
+          "required": false,
+          "description": "The card's body, between its facts and its foot: any of the library's content a change needs shown before it is confirmed (a draft document, a message as it will read, a small table). Kept by the confirmed card; a dismissed or undone card is one row and shows none."
+        },
+        {
+          "name": "actions",
+          "type": "ReactNode",
+          "typeKind": "reference",
+          "required": false,
+          "description": "More actions for the foot, after Confirm and Dismiss, or after the read-out and before Undo, which is always last: the way to the page a change landed on, for instance. Compact Buttons, which the host words and wires. A dismissed or undone card is one row and shows none."
         },
         {
           "name": "confirmLabel",
@@ -133,7 +147,7 @@
           "type": "string",
           "typeKind": "primitive",
           "required": false,
-          "description": "The read-out where Confirm stood, on a confirmed card that keeps its `facts`. Defaults to \"Confirmed\".",
+          "description": "The read-out where Confirm stood, at the foot of a confirmed card beside Undo. Defaults to \"Confirmed\".",
           "default": "Confirmed"
         },
         {
@@ -201,7 +215,7 @@
     }
   ],
   "size": {
-    "gzip": 2346
+    "gzip": 2334
   },
   "alternatives": [
     {

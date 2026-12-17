@@ -1,14 +1,14 @@
 # App toolbar
 
-The bar along the top of an app’s page: the page’s trail, the search, icon controls, the AI button and a primary action, folding in steps as it narrows.
+The bar along the top of an app’s page: its trail, the search, icon controls, a secondary action, the AI button and a primary action, folding as it narrows.
 
-Generated from the rift-ds registry and prop JSDoc, version 1.53.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
+Generated from the rift-ds registry and prop JSDoc, version 1.55.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
 - Category: layout
 - Import: `import { AppToolbar } from 'rift-ds';`
 - Deep import: `import { AppToolbar } from 'rift-ds/components/AppToolbar/AppToolbar';`
 - Rendering: client component (declares 'use client')
-- Size: 20.9 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 21.8 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/app-toolbar
 - Schema: https://rift-ds.com/schema/components/app-toolbar.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -95,6 +95,21 @@ interface AppToolbarAction {
 }
 ```
 
+### AppToolbarAgent
+
+An outside agent shown on the toolbar's secondary action, drawn by AiButton.
+
+```ts
+interface AppToolbarAgent {
+  /** The agent's mark: its host's logo, or a StatusDot in the state's colour for an agent with none. */
+  logo: React.ReactNode;
+  /** What the agent is doing, on the button's ring. */
+  state?: AgentStatusState;
+  /** The colour its ring wears, as any CSS colour (AiButton's `ringColor`). */
+  ringColor?: string;
+}
+```
+
 ### AppToolbarPrimaryAction
 
 The bar's one primary action: a primary Button with a leading icon, last in the row.
@@ -129,6 +144,15 @@ interface AppToolbarSecondaryAction {
   panel?: React.ReactNode;
   /** The panel's accessible name, when the button's label is too short to name it. Defaults to `label`. */
   panelLabel?: string;
+  /**
+   * An agent connected from outside, over MCP for instance, that this action
+   * stands for. Set, the action draws as an AiButton wearing the agent's
+   * `logo` in place of `icon`, with its `state` on the button's ring in the
+   * agent's `ringColor` (AiButton's own props), in both the wide and the
+   * folded form, so the bar shows the outside agent at work beside its own
+   * assistant without reading as it.
+   */
+  agent?: AppToolbarAgent;
 }
 ```
 

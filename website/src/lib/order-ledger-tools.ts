@@ -1,7 +1,7 @@
 /**
  * The model's tools over the order ledger, shared by the table command's route
  * and the merchant sales chat so the two can never disagree about the data. They
- * run on the server over the same seeded rows the browser shows, take only real
+ * run on the server over the same rows the browser shows (the seeded ledger with the visit's edits laid on it), take only real
  * columns and return only what the rows hold. Nothing here writes anything.
  */
 
@@ -9,7 +9,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
 import { LEDGER_COLUMNS, ledgerRows } from "@/data/order-ledger";
-import type { LedgerViewChange } from "./order-ledger-view";
+import type { TableChange } from "./demos/engine/table-change";
 import { withEdit, type OrderEdits } from "./order-actions";
 import type { DataTableColumnType as ColumnType, DataTableFilter as Filter, DataTableFilterOperator as FilterOperator } from "rift-ds/components/DataTable/DataTable";
 import {
@@ -223,7 +223,7 @@ ${COLUMNS.map((col) =>
 
   /** What stops a table change being applied. */
   /** What stops a change to this table being applied: the one check for every table, whoever asks (Rift AI, Larkspur, the table command, an agent's demo_show). */
-  function viewProblems(view: LedgerViewChange) {
+  function viewProblems(view: TableChange) {
     const problems = filterProblems(view.filters ?? []);
     for (const key of [...(view.sorts ?? []).map((sort) => sort.key), ...(view.visibleColumns ?? []), ...(view.pinnedColumns ?? []), ...(view.grouping ?? [])]) {
       if (!BY_KEY.has(key)) problems.push(`The ${table.rowNoun} table has no column ${key}.`);

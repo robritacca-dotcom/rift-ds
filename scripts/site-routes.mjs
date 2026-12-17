@@ -23,6 +23,9 @@ import { isLocalPath } from './local-labs.mjs';
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const appDir = join(repoRoot, 'website', 'src', 'app');
 
+/** True for a `(name)` route-group folder, which adds nothing to a route's path. */
+export const isRouteGroup = (segment) => /^\(.+\)$/.test(segment);
+
 /** True for `[slug]`-style dynamic segments. */
 export const isDynamicSegment = (segment) => segment.startsWith('[');
 
@@ -32,20 +35,36 @@ export const isDynamicSegment = (segment) => segment.startsWith('[');
  * specially — their instances come from a data source, not from files.
  */
 export function siteRoutes() {
-  const routes = [];
+  return [...routeFolders().keys()].sort();
+}
+
+let folders = null;
+/** Every route and the folder its page.tsx is in, which differs from the route when a route group, `(name)`, sits between. */
+function routeFolders() {
+  if (folders) return folders;
+  const found = new Map();
   const walk = (dir, route) => {
     for (const entry of readdirSync(dir)) {
       const path = join(dir, entry);
       if (isLocalPath(path)) continue;
       if (statSync(path).isDirectory()) {
-        walk(path, `${route}/${entry}`);
+        /* A route group, `(name)`, groups pages under a layout without adding to their path, as Next reads it. */
+        walk(path, isRouteGroup(entry) ? route : `${route}/${entry}`);
       } else if (entry === 'page.tsx') {
-        routes.push(route === '' ? '/' : route);
+        found.set(route === '' ? '/' : route, dir);
       }
     }
   };
   walk(appDir, '');
-  return routes.sort();
+  folders = found;
+  return folders;
+}
+
+/** The folder a route's page.tsx is in, for a route siteRoutes() lists. */
+export function routeFolder(route) {
+  const folder = routeFolders().get(route);
+  if (!folder) throw new Error(`site-routes: no page for ${route}`);
+  return folder;
 }
 
 /** Static routes only — the set a cited path can be checked against directly. */

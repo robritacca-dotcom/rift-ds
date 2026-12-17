@@ -58,8 +58,8 @@ export const AwaitingApproval: Story = {
     children: <CodeBlock code={ARGS} language="json" />,
     actions: (
       <>
-        <Button variant="secondary" size="compact" label="Deny" />
         <Button variant="primary" size="compact" label="Allow" />
+        <Button variant="secondary" size="compact" label="Deny" />
       </>
     ),
   },

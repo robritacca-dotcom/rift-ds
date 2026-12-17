@@ -7,7 +7,7 @@ import {
   type QuestionCardLabels,
 } from '../components/QuestionCard/QuestionCard';
 import { useChatWidget } from './context';
-import { isBlockingQuestion } from './questions';
+import { answerLine, isBlockingQuestion } from './questions';
 import { SentContextContext } from './sentContext';
 import type { ChatReply, ChatTurn } from './types';
 
@@ -58,7 +58,8 @@ export function TurnQuestion({
 /**
  * A user turn that answered a set of questions: each question over its
  * answers. One question, with one pick or several, stays the ordinary
- * bubble, its picks joined with commas.
+ * bubble, its picks joined with commas; the message the model reads also
+ * names the question (serializeReply), so a pick is never taken for typed words.
  */
 export function ReplyBody({
   reply,
@@ -70,9 +71,9 @@ export function ReplyBody({
   /** What stands in for a question left without an answer. Defaults to QuestionSummary's "No answer". */
   missingLabel?: string;
 }) {
-  /* One question, however many picks, reads as its answers in a line: the
-     plain text the model receives, commas and all. */
-  if (!reply || reply.items.length === 1) return <>{text}</>;
+  /* One question, however many picks, reads as its answers in a line, commas and all. */
+  if (!reply) return <>{text}</>;
+  if (reply.items.length === 1) return <>{answerLine(reply.items[0].answers)}</>;
   /* The same summary QuestionCard folds a set to, frameless inside the
      bubble: the question and the reply read as one pattern. */
   return <QuestionSummary variant="plain" items={reply.items} missingLabel={missingLabel} />;

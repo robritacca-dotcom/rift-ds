@@ -40,8 +40,8 @@ export default function TemplateToolbar({
   actions,
   secondaryAction,
 }: {
-  /** Opens the template's chat. */
-  onChat: MouseEventHandler<HTMLButtonElement>;
+  /** Opens the screen's chat. A screen with no assistant yet passes none, and the bar draws no AI button. */
+  onChat?: MouseEventHandler<HTMLButtonElement>;
   /** What the template's agent is doing, shown on the AI button. */
   chatState?: AgentStatusState;
   /** Whether the template's chat is open. */

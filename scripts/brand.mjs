@@ -51,8 +51,9 @@ export const ASSISTANT_NAME = 'Rift AI';
  * the corpus's Author section (the footer sits outside app/, so page-prose
  * extraction never sees it), the package's `author` field, the README's
  * author region, the Storybook landing page, llms.txt, the MCP endpoint's
- * browser landing page, the consumer library skill's provenance line, and
- * every shadcn registry item's `author` in the schema's `name <url>` form
+ * browser landing page, the consumer library skill's provenance line, the
+ * site chat's web search, which reads the portfolio as one of its sources
+ * (website/src/lib/site-sources.ts), and every shadcn registry item's `author` in the schema's `name <url>` form
  * (the registry index has no author field). Two hand mirrors, the root
  * package.json's `author` and LICENSE's copyright holder, are held by
  * validate-package-exports.mjs. Deliberately uncredited: the init bin's
@@ -62,6 +63,14 @@ export const ASSISTANT_NAME = 'Rift AI';
  */
 export const AUTHOR_NAME = 'Robert Ritacca';
 export const AUTHOR_URL = 'https://robertritacca.com';
+
+/**
+ * The author's writing, which the site does not link today. Its one use is
+ * as a source the site chat reads (website/src/lib/site-sources.ts), beside
+ * the portfolio and the project's own homes, so a question the writing
+ * answers is answered from it.
+ */
+export const AUTHOR_WRITING_URL = 'https://robertritacca1.substack.com';
 
 /**
  * The published npm package. Also the specifier every import in this

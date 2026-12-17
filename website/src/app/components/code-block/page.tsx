@@ -27,7 +27,7 @@ const USAGE_SNIPPET = `import { Chip } from 'rift-ds/components/Chip/Chip';
 
 const TOKEN_SNIPPET = `/* Semantic tokens reference primitives — never skip a tier */
 --color-action-primary-bg: var(--primitive-teal-08);   /* #0E6E8F */
---color-text-primary: var(--primitive-neutral-09);     /* #050505 */
+--color-text-primary: var(--primitive-neutral-10);     /* #1A1A1A */
 --radius-pill: var(--primitive-radius-pill);           /* 999px */`;
 
 const SCROLL_SNIPPET = `:root {

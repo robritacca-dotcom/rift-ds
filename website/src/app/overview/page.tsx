@@ -238,7 +238,9 @@ export default function AboutDsPage() {
               <li>
                 The chat answers through Claude from the site&apos;s
                 corpus, looking up prop and token contracts when it needs
-                them. Rate limits and a daily budget cap it, and
+                them, and searching Rift&apos;s own sources (the repository,
+                the package and the sites the site links to) for anything
+                the pages do not say. Rate limits and a daily budget cap it, and
                 conversations are kept 30 days, tied to no name.
               </li>
               <li>
@@ -268,9 +270,12 @@ export default function AboutDsPage() {
               Exact facts (a prop&apos;s type or default, a token count, a
               token&apos;s value in a theme) come from lookup tools that
               read the same data <code>/api/mcp</code> serves, and one
-              more reads any other page; each shows in the widget as a
-              trace point. The corpus keeps the chat fluent; the tools
-              keep it exact.
+              more reads any other page. Pointed at something, it opens
+              what it leads to, and for what no page says it searches
+              and reads Rift&apos;s own sources: the repository&apos;s code as
+              the site was built, the npm package and the sites the site
+              links to. Each step shows in the widget as a trace point.
+              The corpus keeps the chat fluent; the tools keep it exact.
             </p>
             <ArchitectureMap
               map={chatExchangeMap}

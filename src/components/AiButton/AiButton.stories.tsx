@@ -1,7 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { AiButton } from './AiButton';
 import { InterruptCard } from '../InterruptCard/InterruptCard';
-import { PixelAvatar } from '../PixelAvatar/PixelAvatar';
+import { StatusDot } from '../StatusDot/StatusDot';
+
+/** The status dot an agent with no logo of its own wears, in its state's colour. */
+const DOT_VARIANT = { idle: 'positive', working: 'info', waiting: 'warning', done: 'positive', error: 'error' } as const;
 
 const meta = {
   title: 'Components/AiButton',
@@ -69,14 +72,21 @@ export const Statuses: Story = {
   ),
 };
 
-/** An agent connected from outside: `logo` puts its mark in the icon seat (a PixelAvatar here, or its host's logo), and every status becomes a ring round it. */
+/** An agent connected from outside: `logo` holds its mark in the icon seat in every state (a status dot here, for an agent with no logo of its own), and the state moves to the ring, in `ringColor` rather than the AI gradient; at rest the ring is a still neutral hairline. */
 export const OutsideAgent: Story = {
   render: () => (
     <div style={{ display: 'grid', gap: 16 }}>
       {(['default', 'compact'] as const).map((size) => (
         <div key={size} style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
           {(['idle', 'working', 'waiting', 'done', 'error'] as const).map((status) => (
-            <AiButton key={status} label="Scout" size={size} state={status} logo={<PixelAvatar name="Scout" variant="tile" round />} />
+            <AiButton
+              key={status}
+              label="Scout"
+              size={size}
+              state={status}
+              ringColor="var(--color-text-primary)"
+              logo={<StatusDot variant={DOT_VARIANT[status]} pulse={status === 'working' || status === 'waiting'} decorative />}
+            />
           ))}
         </div>
       ))}

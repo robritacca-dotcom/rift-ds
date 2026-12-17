@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 import { InspectorSegmentedControl } from './InspectorSegmentedControl';
 
 const meta = {
@@ -75,4 +75,23 @@ export const DisabledOption: Story = {
 
 export const Disabled: Story = {
   args: { disabled: true },
+};
+
+/** The rule that darkens the pill under a hovered chosen chip parses: a :has() nested in another would be thrown away whole. */
+export const ChosenHover: Story = {
+  name: 'Chosen chip hover',
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelector('.ds-inspector-segmented-control--pill-ready')).not.toBeNull());
+    const selectors: string[] = [];
+    const walk = (rules: CSSRuleList) => {
+      for (const rule of Array.from(rules)) {
+        if (rule instanceof CSSStyleRule) selectors.push(rule.selectorText);
+        if ('cssRules' in rule && (rule as CSSGroupingRule).cssRules) walk((rule as CSSGroupingRule).cssRules);
+      }
+    };
+    for (const sheet of Array.from(document.styleSheets)) {
+      try { walk(sheet.cssRules); } catch { /* a cross-origin sheet */ }
+    }
+    await expect(selectors.some((s) => s.includes('segment:hover :checked') && s.includes('__pill'))).toBe(true);
+  },
 };

@@ -10,6 +10,8 @@ export type CellEditorKind =
   | 'text'
   | 'textarea'
   | 'number'
+  | 'currency'
+  | 'duration'
   | 'select'
   | 'multiselect'
   | 'combobox'
@@ -26,7 +28,7 @@ export type CellValue = string | number | boolean | string[] | null | undefined;
 export const LIVE_KINDS: ReadonlySet<CellEditorKind> = new Set(['checkbox', 'switch']);
 
 /** Kinds that a printable key opens with that key as the new value. */
-export const TYPED_KINDS: ReadonlySet<CellEditorKind> = new Set(['text', 'textarea', 'number']);
+export const TYPED_KINDS: ReadonlySet<CellEditorKind> = new Set(['text', 'textarea', 'number', 'currency', 'duration']);
 
 /**
  * The narrowest each compact field still shows a short value whole beside
@@ -39,6 +41,8 @@ export const EDITOR_MIN_WIDTH: Record<Exclude<CellEditorKind, 'checkbox' | 'swit
   text: 96,
   textarea: 160,
   number: 136,
+  currency: 136,
+  duration: 96,
   select: 128,
   combobox: 160,
   multiselect: 200,

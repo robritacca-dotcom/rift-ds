@@ -55,6 +55,10 @@ import { TypedCell } from './TypedCell';
 import { reconcileView, slotStartingView, type TableView } from './views';
 import { NUMERIC_TOTALS, TOTALS, calculate, type Aggregate, type Result, type Total } from './aggregates';
 import { useLinkComponent, type LinkComponent } from '../../behaviors/LinkProvider';
+import { useAppControl } from '../../behaviors/AppControls';
+import { listItems } from '../../behaviors/appControlValues';
+import { headingSlug } from '../../behaviors/headingSlug';
+import { parseDuration } from '../../format/duration';
 import { EDITOR_MIN_WIDTH, LIVE_KINDS, TYPED_KINDS, type CellEditorKind, type CellValue } from './editorKinds';
 import { EmptyState, type EmptyStateProps } from '../EmptyState/EmptyState';
 import { Banner } from '../Banner/Banner';
@@ -67,6 +71,7 @@ import '../../fonts/material-symbols.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { isRtl, logicalArrowKey } from '../../behaviors/direction';
 import { formatPercent } from '../../behaviors/locale';
+import { useFootRowHeight, usePageSticky } from './pageSticky';
 
 export interface DataTableColumn<R extends DataTableRow = DataTableRow> {
   /** Unique column identifier, used as the key into each row's values. */
@@ -118,8 +123,9 @@ export interface DataTableColumn<R extends DataTableRow = DataTableRow> {
   cellText?: DataTableCellText;
   /**
    * Makes the column's cells editable, with one of the library's fields
-   * (`text`, `textarea`, `number`, `select`, `multiselect`, `combobox`,
-   * `tags`, `date`, `time`, `checkbox`, `switch`) or a function that renders
+   * (`text`, `textarea`, `number`, `currency`, `duration`, `select`,
+   * `multiselect`, `combobox`, `tags`, `date`, `time`, `checkbox`, `switch`)
+   * or a function that renders
    * your own editor. A cell reads as text until it is edited; `checkbox` and
    * `switch` are live controls in the cell, saved as they toggle.
    */
@@ -136,7 +142,9 @@ export interface DataTableColumn<R extends DataTableRow = DataTableRow> {
    * What the column holds, which sets everything the column does not set
    * itself: how a cell is drawn (`render` still wins), its alignment, its
    * sort, its filter's conditions, and the editor it opens when `editable`
-   * is set. `text`, `number`, `currency`, `date` (a `YYYY-MM-DD` value),
+   * is set. `text`, `number`, `currency` (a number or a decimal string,
+   * edited in a CurrencyInput), `duration` (whole minutes, read and written
+   * as `1:30`), `date` (a `YYYY-MM-DD` value),
    * `status` (a Badge in the option's `status` role, sorted in the options'
    * order), `person` (an Avatar and the name, or a stack for a list),
    * `tags` (a list, the first two shown), `progress` (0 to 100),
@@ -394,6 +402,8 @@ export interface DataTableColumnLabels {
   totalsValue: (header: string, calculation: string, value: string) => string;
   /** Each calculation's name, as the footer's menu and its caption read it. */
   totals: Record<DataTableTotal, string>;
+  /** The word that leads a totals row whose cells all use one calculation, at the row's start, when its first column totals nothing itself: "Total" for a sum, else the calculation's name. */
+  totalsLead: (calculation: DataTableTotal, name: string) => string;
   /** Accessible name of a row's Edit button, with `editMode="row"`, given the row's name. */
   editRow: (rowName: string) => string;
   /** Accessible name of a row's Save button while it edits, given the row's name. */
@@ -402,6 +412,8 @@ export interface DataTableColumnLabels {
   cancelRow: (rowName: string) => string;
   /** Announced, assertively, when a save fails and the value rolls back, given the column's header and the row's name. */
   saveFailed: (header: string, rowName: string) => string;
+  /** The message a `duration` editor shows when what was typed is not a duration, given the column's header. */
+  invalidDuration: (header: string) => string;
 }
 
 const DEFAULT_COLUMN_LABELS: DataTableColumnLabels = {
@@ -447,6 +459,7 @@ const DEFAULT_COLUMN_LABELS: DataTableColumnLabels = {
   calculate: 'Calculate',
   totalsMenu: (header) => `Calculate ${header}`,
   totalsValue: (header, calculation, value) => `${header}, ${calculation} ${value}`,
+  totalsLead: (calculation, name) => (calculation === 'sum' ? 'Total' : name),
   totals: {
     none: 'None',
     count: 'Count',
@@ -464,7 +477,11 @@ const DEFAULT_COLUMN_LABELS: DataTableColumnLabels = {
   saveRow: (rowName) => `Save ${rowName}`,
   cancelRow: (rowName) => `Cancel editing ${rowName}`,
   saveFailed: (header, rowName) => `${header} for ${rowName} was not saved. The value is back to what it was.`,
+  invalidDuration: (header) => `Enter ${header.toLowerCase()} as hours and minutes, such as 1:30 or 1.5`,
 };
+
+/** The key a row's filler cell is drawn under, among its columns' keys: never a column's own. */
+const FILLER_KEY = '\u0000ds-data-table-filler';
 
 /** The width of the selection and row-grip columns: the control height of a compact row plus its padding. */
 const UTILITY_COLUMN_WIDTH = 40;
@@ -717,6 +734,8 @@ type DataTableOwnProps<R extends DataTableRow = DataTableRow> = {
   onGroupingChange?: (grouping: string[]) => void;
   /** Adds a totals row to the table's foot, sticky at its bottom edge: each cell a menu picking its calculation over every matching row. */
   totalsRow?: boolean;
+  /** The name the table's app controls register under inside an AppControlsProvider (`orders` gives `orders.page`, `orders.selection`), so an app's assistant can set its page, rows per page, groups, totals, end pins, widths and selection. Defaults to the caption, written as a slug, else `table`. */
+  appControlsId?: string;
   /** Each column's footer calculation, by key, for controlled use. A column left out shows its `aggregate`, or nothing. Pair with `onTotalsChange`. */
   totals?: Record<string, DataTableTotal>;
   /** The footer calculations to start with, for uncontrolled use. */
@@ -802,8 +821,22 @@ type DataTableOwnProps<R extends DataTableRow = DataTableRow> = {
   columnMenu?: boolean;
   /** Adds a grip at each row's start to drag it up or down, or move it with Alt+Up and Alt+Down. Off while a sort is active, since the sort owns the order. */
   reorderableRows?: boolean;
-  /** Keeps the header in view while the body scrolls. Takes effect with `maxHeight`, inside the table's own scroll frame. */
+  /**
+   * Keeps the header in view while the rows scroll past it. In a table with a
+   * frame of its own (`maxHeight`, or a virtualised table) it holds at the
+   * frame's top; otherwise it holds against the page's scroll, under whatever
+   * the host pins over the page (AppLayout's app bar, through
+   * `--ds-sticky-top`), and never further than the table's last row. On by
+   * default; stacked phone cards have no header to hold.
+   */
   stickyHeader?: boolean;
+  /**
+   * Keeps the table's foot (the totals row) in view at the bottom of the
+   * screen while the table runs past it, against the page's scroll, and never
+   * above the table's first row. A table with a frame of its own already holds
+   * its totals at the frame's foot. Takes effect with `totalsRow`.
+   */
+  stickyFooter?: boolean;
   /** The table's tallest height before its body scrolls inside its frame (any CSS length, or pixels). */
   maxHeight?: number | string;
   /**
@@ -890,6 +923,15 @@ type DataTableOwnProps<R extends DataTableRow = DataTableRow> = {
   onCellEdit?: (edit: DataTableCellEdit<R>) => void | Promise<unknown>;
   /** Saves one edited row with `editMode="row"`, its changed values together. Without it, each changed cell goes to `onCellEdit`. */
   onRowEdit?: (edit: DataTableRowEdit<R>) => void | Promise<unknown>;
+  /**
+   * Adds a row: shows an Add row button under the table, which calls this.
+   * Rows stay the record, so add the new row to `rows` from here, and return
+   * its id (or a promise of it) to move focus to the new row's first editable
+   * cell (its Edit button with `editMode="row"`), on the page it lands on.
+   */
+  onRowAdd?: () => string | void | Promise<string | void>;
+  /** The Add row button's words. Defaults to "Add row". */
+  addRowLabel?: string;
   /** The filters, for controlled use: conditions on columns, joined with AND. Set from the header menus (with `columnMenu`) or a TableToolbar. */
   filters?: DataTableFilter[];
   /** Starting filters, for uncontrolled use. */
@@ -989,6 +1031,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   defaultGrouping,
   onGroupingChange,
   totalsRow = false,
+  appControlsId: appControlsIdProp,
   totals: totalsProp,
   defaultTotals,
   onTotalsChange,
@@ -1032,7 +1075,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   reorderableColumns = false,
   columnMenu = false,
   reorderableRows = false,
-  stickyHeader = false,
+  stickyHeader = true,
+  stickyFooter = false,
   maxHeight,
   navigation,
   columnWidths,
@@ -1061,6 +1105,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   editMode = 'cell',
   onCellEdit,
   onRowEdit,
+  onRowAdd,
+  addRowLabel = 'Add row',
   manual = false,
   rowCount: rowCountProp,
   loading = false,
@@ -1703,6 +1749,16 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
      and the content would leave the page's edge. Empty, it takes nothing
      when some column has no width. */
   const withFiller = layoutReady || outer;
+  /* The columns in the order a row draws them, with the filler that takes the
+     space a narrower table leaves placed before the columns pinned to the end
+     edge, so those sit at the edge and the space opens between the columns
+     that flow, never between an end column and the row's actions. */
+  const firstEnd = visibleKeys.findIndex((key) => regionOf(key) === 'end');
+  const cellKeys = !withFiller
+    ? visibleKeys
+    : firstEnd < 0
+      ? [...visibleKeys, FILLER_KEY]
+      : [...visibleKeys.slice(0, firstEnd), FILLER_KEY, ...visibleKeys.slice(firstEnd)];
 
   /* A column never gets narrower than its header needs: its padding, a
        little of its label, and the controls it carries, so a resize can
@@ -2272,11 +2328,97 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     grouping: groupingState,
     setGrouping: setGroupingState,
     setAllGroupsOpen: (open: boolean) => setCollapsedGroups(open ? [] : (groups ?? []).map((group) => group.key)),
+    allGroupsOpen: collapsedGroups.length === 0,
+    page: Math.min(page, pageCount),
+    pageCount,
+    setPage: (next: number) => setPage(Math.max(1, Math.min(pageCount, Math.floor(next)))),
+    totals: totalsState,
+    setTotals,
     view: currentView,
     applyView,
     viewMatches: (view: DataTableView) => viewKey(fullView(view)) === currentKey,
     setCommandLanding,
   };
+
+  /* Every control the table draws, registered for an app's assistant (AppControls.tsx): the same setters its pager, menus and checkboxes call. */
+  const controlId = appControlsIdProp ?? ((typeof caption === 'string' && headingSlug(caption)) || 'table');
+  const tableName = typeof caption === 'string' && caption.trim() ? caption.trim() : 'Table';
+  const allColumnKeys = toolbarColumns.map((col) => col.key);
+  const totalChoices = allColumnKeys.flatMap((key) => TOTALS.map((total) => `${key}:${total}`));
+  useAppControl(
+    pageSize !== undefined
+      ? { id: `${controlId}.page`, label: `${tableName} table: page`, does: 'Shows a page of the matching rows.', values: { kind: 'number', min: 1, max: pageCount }, value: String(Math.min(page, pageCount)), set: (value) => tableContext.setPage(Number(value)) }
+      : null,
+  );
+  useAppControl(
+    pageSize !== undefined && pageSizeOptions?.length
+      ? { id: `${controlId}.rows-per-page`, label: `${tableName} table: rows per page`, does: 'Sets how many rows a page shows.', values: pageSizeOptions.map(String), value: String(pageSize), set: (value) => applyView({ ...currentView, pageSize: Number(value) }) }
+      : null,
+  );
+  useAppControl(
+    groupingState.length
+      ? { id: `${controlId}.groups`, label: `${tableName} table: groups`, does: 'Opens or closes every group of rows.', values: ['open', 'closed'], value: collapsedGroups.length ? 'closed' : 'open', set: (value) => tableContext.setAllGroupsOpen(value === 'open') }
+      : null,
+  );
+  useAppControl(
+    totalsRow
+      ? {
+          id: `${controlId}.totals`,
+          label: `${tableName} table: totals row`,
+          does: "Sets the totals row's calculation per column, as column:calculation (none clears one).",
+          values: { kind: 'list', max: allColumnKeys.length, of: totalChoices },
+          value: Object.entries(totalsState).map(([key, total]) => `${key}:${total}`).join(','),
+          set: (value) => setTotals({ ...totalsState, ...Object.fromEntries(listItems(value).map((item) => item.split(':') as [string, Total])) }),
+        }
+      : null,
+  );
+  useAppControl({
+    id: `${controlId}.pin-end`,
+    label: `${tableName} table: columns pinned to the end`,
+    does: 'Pins these columns to the end edge, in order; an empty value unpins them.',
+    values: { kind: 'list', max: allColumnKeys.length, of: allColumnKeys },
+    value: (currentView.columnPinning?.end ?? []).join(','),
+    set: (value) => applyView({ ...currentView, columnPinning: { start: currentView.columnPinning?.start ?? [], end: listItems(value) } }),
+  });
+  useAppControl({
+    id: `${controlId}.column-widths`,
+    label: `${tableName} table: column widths`,
+    does: 'Sets columns to a width in pixels, as column:pixels.',
+    values: { kind: 'list', max: allColumnKeys.length },
+    value: Object.entries(currentView.columnWidths ?? {}).map(([key, width]) => `${key}:${width}`).join(','),
+    set: (value) =>
+      applyView({
+        ...currentView,
+        columnWidths: {
+          ...currentView.columnWidths,
+          ...Object.fromEntries(
+            listItems(value).flatMap((item) => {
+              const [key, width] = item.split(':');
+              const col = byKey.get(key);
+              const px = Number(width);
+              /* Held to the same limits the resize grip is. */
+              return col && Number.isFinite(px) ? [[key, clampWidth(col, px)]] : [];
+            }),
+          ),
+        },
+      }),
+  });
+  useAppControl(
+    selectable
+      ? {
+          id: `${controlId}.selection`,
+          label: `${tableName} table: ticked rows`,
+          does: manual ? 'Ticks these rows by id, all-matching for every match, or none.' : 'Ticks these rows by id, or none.',
+          values: { kind: 'list', max: Math.max(1, rows.length) },
+          /* The whole selection, so an Undo that sets it back restores every tick; every match selected as a query reads all-matching. */
+          value: manual && allMatching ? 'all-matching' : currentSelection.join(','),
+          set: (value) => {
+            if (value === 'all-matching' && manual && setAllMatching) return setAllMatching(true);
+            setSelection(value === 'none' ? [] : listItems(value).filter((id) => matchingIds.includes(id)));
+          },
+        }
+      : null,
+  );
 
   const [menuKey, setMenuKey] = useState<string | null>(null);
   const menuItems = (key: string): DropdownMenuEntry[] => {
@@ -2520,6 +2662,22 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     });
   };
 
+  /* Add row: the host adds the row to `rows` and returns its id, and focus
+     moves to the new row's first editable cell, where Enter, F2 or a typed
+     character edits it. The focus request waits for the row to render. */
+  const addRow = () => {
+    const result = onRowAdd?.();
+    const key = visibleKeys.find((k) => {
+      const col = byKey.get(k);
+      return Boolean(col?.editor) && !col?.compute && col?.editable !== false && !isLive(col);
+    });
+    const take = (id: unknown) => {
+      if (typeof id === 'string') setPendingFocus({ row: id, col: editMode === 'row' ? 'ds-data-table-actions' : (key ?? visibleKeys[0]) });
+    };
+    if (isThenable(result)) void result.then(take);
+    else take(result);
+  };
+
   const setDraft = (key: string, value: DataTableValue) =>
     setEditing((current) => {
       if (!current) return current;
@@ -2545,14 +2703,33 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
       setEditing(null);
       return;
     }
-    const draft = override ? { ...editing.draft, [override.key]: override.value } : editing.draft;
+    const typed = override ? { ...editing.draft, [override.key]: override.value } : editing.draft;
     const errors: Record<string, string> = {};
+    /* What an editor holds while it edits becomes the column's value: the
+       text of a duration its minutes, and the decimal string of a currency
+       field a number again where the column holds numbers. */
+    const draft = Object.fromEntries(
+      Object.entries(typed).map(([key, value]) => {
+        const col = byKey.get(key);
+        const kind = kindOf(col);
+        if (kind === 'duration' && typeof value === 'string') {
+          if (value.trim() === '') return [key, null];
+          const minutes = parseDuration(value);
+          if (minutes === null) errors[key] = labels.invalidDuration(headerText(col ?? { key, header: key }));
+          return [key, minutes ?? value];
+        }
+        if (kind === 'currency' && typeof value === 'string' && typeof row.values[key] === 'number')
+          return [key, value === '' ? null : Number(value)];
+        return [key, value];
+      }),
+    );
     for (const [key, value] of Object.entries(draft)) {
+      if (errors[key]) continue;
       const message = byKey.get(key)?.validate?.(value, row);
       if (message) errors[key] = message;
     }
     if (Object.keys(errors).length > 0) {
-      setEditing({ ...editing, draft, errors });
+      setEditing({ ...editing, draft: typed, errors });
       return;
     }
     save(row, Object.fromEntries(Object.entries(draft).filter(([key, value]) => !sameValue(value, valueOf(row, key)))));
@@ -2634,6 +2811,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   const numericColumn = (col: DataTableColumn<R>) =>
     col.type === 'number' ||
     col.type === 'currency' ||
+    col.type === 'duration' ||
     col.type === 'progress' ||
     (!col.type &&
       rows.some((row) => typeof row.values[col.key] === 'number') &&
@@ -2642,7 +2820,11 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   const resultText = (col: DataTableColumn<R>, result: Result): string => {
     if (!result) return '';
     const amount = (value: number) =>
-      formatNumber(col.type === 'currency' || col.type === 'progress' ? col.type : 'number', value, col.format);
+      formatNumber(
+        col.type === 'currency' || col.type === 'duration' || col.type === 'progress' ? col.type : 'number',
+        value,
+        col.format,
+      );
     if (result.kind === 'amount') return amount(result.value);
     if (result.kind === 'pair') return `${amount(result.value[0])}–${amount(result.value[1])}`;
     if (result.kind === 'percent') return formatPercent(result.value, col.format?.locale ?? locale);
@@ -3065,6 +3247,9 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   const rowCount = visibleRows.length;
   const pageRowSet = new Set(pageRows);
   const scrollsInFrame = virtual || maxHeight !== undefined;
+  /* With no frame to scroll in, the header and the foot hold against the page's scroll (pageSticky.ts). */
+  usePageSticky(stacked || scrollsInFrame ? null : tableEl, { head: stickyHeader, foot: stickyFooter && totalsRow });
+  useFootRowHeight(stacked ? null : tableEl, totalsRow);
   useEffect(() => {
     const node = loadingRef.current;
     if (!node || !hasMore) return;
@@ -3128,7 +3313,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
             </td>
           );
         })}
-        {visibleKeys.map((key, index) => {
+        {cellKeys.map((key, index) => {
+          if (key === FILLER_KEY) return <td key={FILLER_KEY} className={`ds-table__cell ${baseClass}__filler`} role="presentation" aria-hidden="true" />;
           const col = byKey.get(key)!;
           if (index === 0)
             return (
@@ -3188,7 +3374,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
             </td>
           );
         })}
-        {withFiller && <td className={`ds-table__cell ${baseClass}__filler`} role="presentation" aria-hidden="true" />}
+
         {showActions && (
           <td
             className={`ds-table__cell ${baseClass}__actions ${baseClass}__cell--pinned ${baseClass}__cell--pinned-end${actionsEdge}`}
@@ -3201,8 +3387,19 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
 
   /* The totals footer: one cell per column, each a menu picking its
      calculation over every matching row, its result in the column's terms
-     beside the calculation's name. */
-  const totalsFooter = () => (
+     beside the calculation's name. When every total in the row is the same
+     calculation, its name would only repeat in each cell, so the cells show
+     their values alone (the name stays in each one's accessible name); a row
+     that mixes calculations names each. */
+  const totalsFooter = () => {
+    const picks = new Set(visibleKeys.map((key) => totalPick(byKey.get(key)!)).filter((pick) => pick !== 'none'));
+    const oneCalculation = picks.size === 1;
+    /* One calculation is named once, at the row's start, in the first column when it totals nothing itself. */
+    const leadKey = oneCalculation && visibleKeys.length > 0 && totalPick(byKey.get(visibleKeys[0])!) === 'none' ? visibleKeys[0] : null;
+    const shared = oneCalculation ? ([...picks][0] as DataTableTotal) : null;
+    /* The cells name their calculation unless the lead word names it for the row: one calculation and a first column free to carry the word. */
+    const namedByLead = leadKey !== null;
+    return (
     <tfoot className={`${baseClass}__totals`}>
       <tr className="ds-table__row">
         {utilityKeys.map((key) => {
@@ -3211,7 +3408,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
           const pinnedCls = utilityPinned ? ` ${baseClass}__cell--pinned ${baseClass}__cell--pinned-start` : '';
           return <td key={key} className={`ds-table__cell ${baseClass}__utility${pinnedCls}`} style={style} />;
         })}
-        {visibleKeys.map((key) => {
+        {cellKeys.map((key) => {
+          if (key === FILLER_KEY) return <td key={FILLER_KEY} className={`ds-table__cell ${baseClass}__filler`} role="presentation" aria-hidden="true" />;
           const col = byKey.get(key)!;
           const pick = totalPick(col);
           const values = pick === 'none' ? [] : sortedRows.map((row) => row.values[key]);
@@ -3225,10 +3423,16 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
           return (
             <td
               key={key}
-              className={`ds-table__cell${pinClass(key)}`}
+              className={`ds-table__cell${pinClass(key)}${key === leadKey ? ` ${baseClass}__totals-lead-cell` : ''}`}
               style={layoutReady || regionOf(key) !== 'center' ? cellStyle(key) : undefined}
             >
+              {/* The row's one calculation, named once at its start; the cell's own menu takes its place on hover and focus. Each total's own name still says it. */}
               <div className="ds-table__cell-content" style={{ justifyContent: justify(col.align) }}>
+                {key === leadKey && shared ? (
+                  <span className={`${baseClass}__totals-lead`} aria-hidden="true">
+                    {labels.totalsLead(shared, labels.totals[shared])}
+                  </span>
+                ) : null}
                 <DropdownMenu
                   size="compact"
                   align={alignsEnd(col.align) ? 'end' : 'start'}
@@ -3252,7 +3456,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
                         <span className={`${baseClass}__total-name`}>{labels.calculate}</span>
                       ) : (
                         <>
-                          <span className={`${baseClass}__total-name`}>{labels.totals[pick]}</span>
+                          {namedByLead ? null : <span className={`${baseClass}__total-name`}>{labels.totals[pick]}</span>}
                           <span className={`${baseClass}__total-value`}>{text}</span>
                         </>
                       )}
@@ -3263,7 +3467,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
             </td>
           );
         })}
-        {withFiller && <td className={`ds-table__cell ${baseClass}__filler`} role="presentation" aria-hidden="true" />}
+
         {showActions && (
           <td
             className={`ds-table__cell ${baseClass}__actions ${baseClass}__cell--pinned ${baseClass}__cell--pinned-end${actionsEdge}`}
@@ -3272,7 +3476,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
         )}
       </tr>
     </tfoot>
-  );
+    );
+  };
 
   /* Every column a row draws, for a cell that spans them all. */
   const columnCount = utilityKeys.length + visibleKeys.length + (layoutReady ? 1 : 0) + (showActions ? 1 : 0);
@@ -3367,7 +3572,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
             </td>
           );
         })}
-        {visibleKeys.map((key) => {
+        {cellKeys.map((key) => {
+          if (key === FILLER_KEY) return <td key={FILLER_KEY} className={`ds-table__cell ${baseClass}__filler`} role="presentation" aria-hidden="true" />;
           const col = byKey.get(key)!;
           const Cell = col.rowHeader ? 'th' : 'td';
           const kind = kindOf(col);
@@ -3536,6 +3742,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
                           value={editing.draft[key]}
                           label={fieldLabel}
                           options={col.options}
+                          currency={col.format?.currency}
+                          locale={col.format?.locale}
                           error={Boolean(editing.errors[key])}
                           open={editMode === 'cell'}
                           onValueChange={(value) => setDraft(key, value)}
@@ -3549,7 +3757,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
             </Cell>
           );
         })}
-        {withFiller && <td className={`ds-table__cell ${baseClass}__filler`} role="presentation" aria-hidden="true" />}
+
         {showActions && (
           <td
             data-col="ds-data-table-actions"
@@ -3726,14 +3934,17 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
       {utilityKeys.map((key) => (
         <td key={key} className="ds-table__cell" />
       ))}
-      {visibleKeys.map((key) => (
-        <td key={key} className="ds-table__cell">
-          <div className={`${baseClass}__skeleton`}>
-            <Skeleton variant="text" />
-          </div>
-        </td>
-      ))}
-      {withFiller && <td className={`ds-table__cell ${baseClass}__filler`} />}
+      {cellKeys.map((key) =>
+        key === FILLER_KEY ? (
+          <td key={key} className={`ds-table__cell ${baseClass}__filler`} />
+        ) : (
+          <td key={key} className="ds-table__cell">
+            <div className={`${baseClass}__skeleton`}>
+              <Skeleton variant="text" />
+            </div>
+          </td>
+        ),
+      )}
       {showActions && <td className="ds-table__cell" />}
     </tr>
   ));
@@ -3757,6 +3968,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     columnDividers && !frameless && !stacked ? 'ds-table--column-dividers' : '',
     layoutReady ? `${baseClass}__grid--fixed` : '',
     stickyHeader || virtual ? `${baseClass}__grid--sticky` : '',
+    !virtual && maxHeight === undefined && !stacked && stickyHeader ? `${baseClass}__grid--page-head` : '',
+    !virtual && maxHeight === undefined && !stacked && stickyFooter && totalsRow ? `${baseClass}__grid--page-foot` : '',
     stacked ? `${baseClass}__grid--stacked` : '',
     showActions && rowActionsVisibility === 'hover' ? `${baseClass}__grid--actions-hover` : '',
   ]
@@ -3847,13 +4060,12 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
               <thead className={stacked ? 'ds-table__head ds-visually-hidden' : 'ds-table__head'}>
                 <tr className="ds-table__row ds-table__row--header">
                   {utilityKeys.map(utilityHeader)}
-                  {visibleKeys.map(header)}
-                  {withFiller && (
-                    <th
-                      className={`ds-table__header-cell ${baseClass}__filler`}
-                      role="presentation"
-                      aria-hidden="true"
-                    />
+                  {cellKeys.map((key) =>
+                    key === FILLER_KEY ? (
+                      <th key={key} className={`ds-table__header-cell ${baseClass}__filler`} role="presentation" aria-hidden="true" />
+                    ) : (
+                      header(key)
+                    ),
                   )}
                   {showActions && (
                     <th
@@ -3934,6 +4146,12 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
               size="compact"
             />
           ))
+        )}
+
+        {onRowAdd && (
+          <div className={`${baseClass}__add-row`}>
+            <Button variant="tertiary" size="compact" iconLeft="add" label={addRowLabel} onClick={addRow} />
+          </div>
         )}
 
         {(pageSize !== undefined || selectable) && (
@@ -4039,6 +4257,24 @@ export interface DataTableHandle {
   setSelectedIds: (ids: string[]) => void;
   /** Draws skeleton rows in the body while something the reader asked for is on its way (an answer about to change the view), and puts the rows back when it is set false. */
   setPending: (pending: boolean) => void;
+  /** The page shown, from 1 (with `pageSize`; 1 otherwise). */
+  page: number;
+  /** How many pages the matching rows fill. */
+  pageCount: number;
+  /** Shows a page, held between 1 and `pageCount`, firing `onPageChange` as the pager would. */
+  setPage: (page: number) => void;
+  /** Whether every group is open, with `grouping`. */
+  allGroupsOpen: boolean;
+  /** Opens or closes every group at once, as the group header's menu does. */
+  setAllGroupsOpen: (open: boolean) => void;
+  /** The totals row's calculation per column (with `totalsRow`). */
+  totals: Record<string, DataTableTotal>;
+  /** Sets the totals row's calculations, firing `onTotalsChange` as its menu would. */
+  setTotals: (totals: Record<string, DataTableTotal>) => void;
+  /** In manual mode, whether every matching row is selected as a query; absent otherwise. */
+  allMatching?: boolean;
+  /** In manual mode, selects every matching row as a query (true) or clears it; absent otherwise. */
+  setAllMatching?: (on: boolean) => void;
 }
 
 /**
@@ -4060,6 +4296,15 @@ export function useDataTable(): DataTableHandle | null {
         selectedIds: table.selectedIds,
         setSelectedIds: table.setSelectedIds,
         setPending: table.setCommandLanding,
+        page: table.page,
+        pageCount: table.pageCount,
+        setPage: table.setPage,
+        allGroupsOpen: table.allGroupsOpen,
+        setAllGroupsOpen: table.setAllGroupsOpen,
+        totals: table.totals,
+        setTotals: table.setTotals,
+        allMatching: table.allMatching,
+        setAllMatching: table.setAllMatching,
       },
     [table],
   );

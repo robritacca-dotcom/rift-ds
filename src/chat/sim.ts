@@ -49,8 +49,9 @@ export interface ScriptedReply {
   question?: ChatQuestionSet;
   /**
    * The reply to whatever the visitor answers to `question`: one reply for
-   * every answer, or a function of the answer as the message it was sent
-   * as. A scripted prompt that matches the answer exactly still wins.
+   * every answer, or a function of the answer as picked (a lone question's
+   * prompt left off; a set of several arrives as the message it was sent as).
+   * A scripted prompt that matches the answer exactly still wins.
    */
   answered?: ScriptedReply | ((answer: string) => ScriptedReply);
 }
@@ -176,20 +177,28 @@ export function createSimTransport(
     .slice(0, STARTER_COUNT);
   let exchangeCount = 0;
 
+  /* The answer as picked, without the question the widget sends it with (serializeReply): "Go with the Team plan? Compare the plans first" reads as "Compare the plans first". */
+  const answerOf = (content: string, set: ChatQuestionSet | undefined) => {
+    const prompt = set?.questions.length === 1 ? `${set.questions[0].prompt} ` : null;
+    return prompt && content.startsWith(prompt) ? content.slice(prompt.length) : content;
+  };
+
   return async function* simTransport(
     messages: ChatTransportMessage[],
     signal: AbortSignal
   ): AsyncGenerator<ChatEvent> {
     const lastUser = [...messages].reverse().find((m) => m.role === 'user');
-    const prompted = lastUser ? byPrompt.get(normalize(lastUser.content)) : undefined;
-    /* An answer to a scripted question routes to the reply written for it. */
+    /* An answer to a scripted question routes to the reply written for it, unless a scripted prompt matches the answer itself (the message carries the question before it). */
     const previous = messages[messages.length - 2];
-    const asked =
-      !prompted && previous?.role === 'assistant' ? asking.get(normalize(previous.content)) : undefined;
+    const askedBefore = previous?.role === 'assistant' ? asking.get(normalize(previous.content)) : undefined;
+    const prompted = lastUser
+      ? (askedBefore ? byPrompt.get(normalize(answerOf(lastUser.content, askedBefore.question))) : undefined) ?? byPrompt.get(normalize(lastUser.content))
+      : undefined;
+    const asked = prompted ? undefined : askedBefore;
     const answered =
       asked?.answered && lastUser
         ? typeof asked.answered === 'function'
-          ? asked.answered(lastUser.content)
+          ? asked.answered(answerOf(lastUser.content, asked.question))
           : asked.answered
         : undefined;
     if (answered) collect(answered);

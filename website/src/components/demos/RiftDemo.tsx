@@ -32,10 +32,7 @@ import { Button } from "rift-ds/components/Button/Button";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
 import { PageHeader, type PageHeaderProps } from "rift-ds/components/PageHeader/PageHeader";
-import { useToast } from "rift-ds/components/Toast/Toast";
-import { MOTION_ACTION_DISMISS_MS, MOTION_FEEDBACK_RESET_MS } from "rift-ds/tokens/motion";
-import { AgentStatusMark } from "rift-ds/components/AgentStatus/AgentStatus";
-import { AgentLogo } from "./AgentLogo";
+import { useOrderChangeToast } from "@/components/templates/MerchantSales/orderToast";
 import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
 import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
 import TemplateToolbar from "@/components/templates/TemplateShell/TemplateToolbar";
@@ -56,10 +53,11 @@ import { ROW_COUNT } from "@/data/order-ledger";
 import { demoById, type DemoPage } from "@/data/demos";
 import { useDemoStore } from "@/lib/demos/client";
 import { ORDER_ACTIONS } from "@/lib/order-actions";
-import { nextView } from "@/lib/order-ledger-view";
-import { ConnectPanel } from "./ConnectPanel";
+import { nextView } from "@/lib/demos/engine/table-change";
+import { useAgentPageReport, useAgentViewRequests, useConnectAction as useSharedConnectAction } from "./agent";
 import { DemoSearch } from "./DemoSearch";
 import { ActivityPanel, useActivity } from "./ActivityPanel";
+import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControls";
 import { flashRows } from "@/components/templates/MerchantSales/chatFocus";
 import { usePathname, useRouter } from "next/navigation";
 import type { CommandPaletteCommand } from "rift-ds/components/CommandPalette/CommandPalette";
@@ -117,7 +115,6 @@ const sectionsFor = (pages: DemoPage[]): AppSidebarSection[] => [
 ];
 
 /** How often the page reports what it shows, while paired: compared first, sent only when it moved. */
-const REPORT_EVERY = 1000;
 /** How often a picked order checks whether the Sales table has its rows yet. */
 const SHOW_ORDER_CHECK = 100;
 
@@ -141,6 +138,9 @@ type DemoValue = {
   openPage: OpenPage;
   /** Takes the reader to these orders: the Orders page, filtered to them, the rows pulsing. */
   showChange: (ids: string[]) => void;
+  /** When the reader last marked the activity seen: the bell counts what came after, and Rift AI and an agent read that count. */
+  seenAt: number;
+  setSeenAt: (at: number) => void;
 };
 
 type PendingRun = { table: string; run: (table: TableBridge) => void };
@@ -149,7 +149,7 @@ const DemoContext = React.createContext<DemoValue | null>(null);
 
 export function useDemo() {
   const value = React.useContext(DemoContext);
-  if (!value) throw new Error("The Rift demo's pages need RiftDemoProviders, in app/demo/layout.tsx.");
+  if (!value) throw new Error("The Rift demo's pages need RiftDemoProviders, in app/demo/(rift)/layout.tsx.");
   return value;
 }
 
@@ -185,18 +185,22 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
       }),
     [openPage],
   );
+  const [seenAt, setSeenAt] = React.useState(0);
   const value = useMemo(
-    () => ({ demo, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange }),
-    [demo, tableFor, pendingOrder, pendingRun, openPage, showChange],
+    () => ({ demo, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange, seenAt, setSeenAt }),
+    [demo, tableFor, pendingOrder, pendingRun, openPage, showChange, seenAt],
   );
   return (
     <DemoContext.Provider value={value}>
+      {/* Every control on screen registers itself here, the library's own included, for Rift AI and an agent (rift-ds/behaviors/AppControls). */}
+      <AppControlsProvider>
       <OrderEditsProvider store={demo.store ?? undefined}>
-        <MerchantChatProvider bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage}>
+        <MerchantChatProvider bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage} showChange={showChange}>
           <AgentEffects />
           {children}
         </MerchantChatProvider>
       </OrderEditsProvider>
+      </AppControlsProvider>
     </DemoContext.Provider>
   );
 }
@@ -204,8 +208,8 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
 /** What reaches the page from an agent while paired: its changes, the views it asks for, and the page's report back. */
 function AgentEffects() {
   const { demo, bridge, tableFor, openPage, showChange } = useDemo();
-  const { toast, dismiss } = useToast();
-  const { store, onRemote, onShow, shown, report, connection } = demo;
+  const { show: showOrderToast } = useOrderChangeToast();
+  const { store, onRemote } = demo;
 
   /* What an agent changed lands as one toast per arrival, however many steps: who, what, a Show to the orders it touched and one Undo for all of it.
      Its timer holds while the reader is away (holdWhileAway), so it is there when they look back from the agent's reply. */
@@ -218,89 +222,44 @@ function AgentEffects() {
         const undid = batch.filter((entry) => entry.undone);
         const ids = [...new Set(batch.flatMap((entry) => entry.ids))];
         const description = [made.length ? `${who} changed this page: ${made.map(say).join(", then ")}.` : "", undid.length ? `${who} undid: ${undid.map(say).join(", then ")}.` : ""].filter(Boolean).join(" ");
-        const toastId = toast({
-          variant: made.length ? "positive" : "info",
+        /* The same toast the bar's and Rift AI's order changes land with: Show, then Undo for all of it. */
+        showOrderToast({
           description,
-          duration: MOTION_ACTION_DISMISS_MS,
+          variant: made.length ? "positive" : "info",
           holdWhileAway: true,
-          action: (
-            <Stack direction="row" gap="200">
-              {ids.length ? (
-                <Button
-                  /* density: compact by design, a toast's action */
-                  variant="secondary"
-                  tone="neutral"
-                  size="compact"
-                  label="Show"
-                  onClick={() => {
-                    showChange(ids);
-                    dismiss(toastId);
-                  }}
-                />
-              ) : null}
-              {made.length ? (
-                <Button
-                  /* density: compact by design, a toast's action */
-                  variant="secondary"
-                  tone="neutral"
-                  size="compact"
-                  iconLeft="undo"
-                  label="Undo"
-                  onClick={() => {
-                    for (const entry of [...made].reverse()) if (entry.id) store?.undo(entry.id, "bar");
-                    dismiss(toastId);
-                  }}
-                />
-              ) : null}
-            </Stack>
-          ),
+          onShow: ids.length ? () => showChange(ids) : undefined,
+          onUndo: made.length
+            ? () => {
+                for (const entry of [...made].reverse()) if (entry.id) store?.undo(entry.id, "bar");
+              }
+            : undefined,
         });
       }),
-    [onRemote, toast, dismiss, store, showChange],
+    [onRemote, showOrderToast, store, showChange],
   );
 
-  /* A view an agent asked for is applied to the table once; off the table's page, the reader is taken to it first, as the assistant's own "show" does. */
-  useEffect(
-    () =>
-      onShow((request) => {
-        const id = request.table ?? "orders";
-        const table = tableFor(id);
-        if (table) table.applyView(nextView(table.view, request.view));
-        else openPage(tablePageOf(id).path, (drawn) => drawn.applyView(nextView(drawn.view, request.view)), id);
-        shown(request.id);
-      }),
-    [onShow, shown, tableFor, openPage],
-  );
-
-  /* While paired, the page says what it shows, so an agent's "these" means what the person sees. */
-  useEffect(() => {
-    if (connection.status !== "paired") return;
-    const timer = setInterval(() => {
-      const table = bridge.current;
-      report({
-        path: window.location.pathname,
-        selected: table ? table.selectedIds.slice(0, 500) : [],
-        filters: table ? (table.view.filters ?? []).map(({ column, operator, value }) => ({ column, operator, value })) : [],
-        /* Never the table's search: the store keeps no words a visitor typed. */
-        matching: table?.matchingCount ?? 0,
-      });
-    }, REPORT_EVERY);
-    return () => clearInterval(timer);
-  }, [connection.status, report, bridge]);
+  /* A view or a control an agent asked for, and the page's report while paired: the same for every demo (components/demos/agent.tsx). */
+  useAgentViewRequests({ demo, tableFor, openPage, pageOfTable: tablePageOf, defaultTable: "orders" });
+  const selection = useCallback(() => {
+    const table = bridge.current;
+    return {
+      selected: table ? table.selectedIds.slice(0, 500) : [],
+      filters: table ? (table.view.filters ?? []).map(({ column, operator, value }) => ({ column, operator, value })) : [],
+      matching: table?.matchingCount ?? 0,
+    };
+  }, [bridge]);
+  useAgentPageReport({ demo, selection });
 
   return null;
 }
 
 /**
  * The Connect control: the bar's MCP button, a secondary one just before Agent, whose
- * panel pairs the page with an outside agent. Its glyph says whether one is connected;
- * the panel names the code.
- */
-/**
- * The MCP button. Not connected, it wears the connect glyph; paired, the link
- * glyph until an agent joins or calls, then that agent's mark (AgentStatusMark
- * with its host's logo, AgentLogo.tsx) with every state the page can see over
- * MCP, most urgent first: `error` for a beat after a call of its fails, `done`
+ * panel pairs the page with an outside agent and names the code. Not connected, it wears the connect glyph; paired, the link
+ * glyph until an agent joins or calls, then an AiButton wearing that agent's
+ * mark (its host's logo, or the Connect panel's status dot, AgentLogo.tsx) with
+ * every state the page can see over MCP on its ring, in the host's colour, most
+ * urgent first: `error` for a beat after a call of its fails, `done`
  * for a beat after a change of its lands, `waiting` while a preview of its waits
  * to be applied, `working` while its calls are coming in, `idle` otherwise.
  * Thinking happens in the agent's own app, between its calls, so the page never
@@ -309,54 +268,8 @@ function AgentEffects() {
 function useConnectAction(): AppToolbarSecondaryAction {
   const { demo } = useDemo();
   const { getEvents } = useOrderEdits();
-  const paired = demo.connection.status === "paired";
-  const { client, present, waiting, working, failed } = demo.agent;
-  /* A change of the agent's just landed: done, for the feedback beat. */
-  const [acted, setActed] = React.useState(false);
-  const { onRemote } = demo;
-  React.useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const stop = onRemote((batch) => {
-      if (!batch.some((change) => change.source === "mcp")) return;
-      setActed(true);
-      clearTimeout(timer);
-      timer = setTimeout(() => setActed(false), MOTION_FEEDBACK_RESET_MS);
-    });
-    return () => {
-      stop();
-      clearTimeout(timer);
-    };
-  }, [onRemote]);
-  /* Any agent that has joined or called shows its mark: its host's logo once it names itself, a glyph until then. */
-  const shown = paired && (present || client !== null || waiting || working || failed);
-  const state = failed ? "error" : acted ? "done" : waiting ? "waiting" : working ? "working" : "idle";
-  const who = client ?? "An agent";
-  /* The words the panel's status line and the button's name share, so the two never disagree. */
-  const status = {
-    error: `${who} hit a problem`,
-    done: `${who} made a change`,
-    waiting: `${who} is waiting for you`,
-    working: `${who} is working`,
-    idle: `${who} is connected`,
-  }[state];
-  return {
-    label: "MCP",
-    icon: !paired ? "add_link" : shown ? <AgentStatusMark state={state} logo={<AgentLogo client={client} />} /> : "link",
-    panelLabel: !paired
-      ? "Connect an agent over MCP"
-      : shown
-        ? `${status} over MCP: ${demo.code}`
-        : `Connected over MCP: ${demo.code}`,
-    panel: (
-      <ConnectPanel
-        connection={demo.connection}
-        agent={shown ? { state, label: status } : null}
-        onOpen={() => void demo.open(getEvents())}
-        onLeave={demo.leave}
-        howItWorks={pageOf("how-it-works").path}
-      />
-    ),
-  };
+  /* The shared control (components/demos/agent.tsx); opening a store carries the page's own order changes into it. */
+  return useSharedConnectAction({ demo, onOpen: () => void demo.open(getEvents()), howItWorks: pageOf("how-it-works").path });
 }
 
 /**
@@ -371,7 +284,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   /* In a section, the rail marks the section and the page in its panel (the dashboard is the section's own page). */
   const activeKey = section?.id ?? active;
   const activeSubKey = inSection ? (active === section!.id ? `${active}-index` : active) : undefined;
-  const { demo, bridge, setPendingOrder, showChange } = useDemo();
+  const { demo, bridge, setPendingOrder, showChange, seenAt, setSeenAt } = useDemo();
   const { edits, getEvents, reset: resetEdits } = useOrderEdits();
   const router = useRouter();
   const [searching, setSearching] = React.useState(false);
@@ -417,9 +330,31 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     [active, router, setPendingOrder],
   );
   const agentState = useChatAgentState();
-  /* When the reader last marked the activity seen: the bell counts what came after. */
-  const [seenAt, setSeenAt] = React.useState(0);
+  /* The bell counts what came after the reader last marked the activity seen, kept by the providers so Rift AI and an agent read the same count. */
   const activity = useActivity(seenAt);
+  /* The demo's own controls, registered as the library's register theirs (rift-ds/behaviors/AppControls), so Rift AI and an agent read and set them too. */
+  useAppControl({ id: "activity.unseen", label: "Activity: changes not seen", does: "How many changes to the orders the reader has not yet seen in the Activity panel: the bell's count.", values: { kind: "number", min: 0, max: 100000 }, value: String(activity.unread) });
+  useAppControl({ id: "activity.seen", label: "Activity: mark all seen", does: "Marks every change in the Activity panel seen, which clears the bell's count.", values: ["mark-all-seen"], value: "", set: () => setSeenAt(Date.now()) });
+  useAppControl({
+    id: "agent.connection",
+    label: "Outside agent",
+    does: "Connects an outside agent over MCP, which gives the page a code the agent joins with, or disconnects it.",
+    values: ["connected", "disconnected"],
+    value: paired ? "connected" : "disconnected",
+    set: (next) => (next === "connected" ? void demo.open(getEvents()) : demo.leave()),
+  });
+  useAppControl(demo.code ? { id: "agent.code", label: "Outside agent: code", does: "The code an outside agent joins this page with, as the Connect panel shows it.", values: { kind: "text", maxLength: 20 }, value: demo.code } : null);
+  useAppControl({ id: "search.open", label: "Search", does: "Opens or closes the search palette, which finds orders, pages and actions.", values: ["open", "closed"], value: searching ? "open" : "closed", set: (next) => setSearching(next === "open") });
+  useAppControl({
+    id: "page.open",
+    label: "Page",
+    does: "Opens a page by its path: one of the demo's own, or any page of the Rift site, such as / or /components/button.",
+    values: { kind: "text", maxLength: 120 },
+    value: pathname,
+    set: (path) => {
+      if (/^\/[a-z0-9-/]*$/.test(path)) router.push(path);
+    },
+  });
   const sections = useMemo(() => sectionsFor(DEMO.pages), []);
   /* The chat docks in the shell's own mode. */
   const layout = useTemplateLayout();

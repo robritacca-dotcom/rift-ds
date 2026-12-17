@@ -454,7 +454,6 @@ export const RowClick: Story = {
 /** The header holds while the body scrolls inside the table's own frame. */
 export const StickyHeader: Story = {
   args: {
-    stickyHeader: true,
     maxHeight: 220,
     caption: 'Orders',
   },
@@ -585,6 +584,148 @@ export const WeekGrid: Story = {
     await userEvent.type(field, '8{Enter}');
     // The row's total follows the edit.
     await waitFor(() => expect(cell(canvasElement, 'w3', 'total')).toHaveTextContent('36'));
+  },
+};
+
+const lineColumns: DataTableColumn[] = [
+  {
+    key: 'service',
+    header: 'Service',
+    rowHeader: true,
+    editor: 'select',
+    options: [
+      { value: 'Design', label: 'Design' },
+      { value: 'Development', label: 'Development' },
+      { value: 'Workshop', label: 'Workshop' },
+    ],
+  },
+  { key: 'quantity', header: 'Qty', type: 'number', editable: true, width: '96px' },
+  { key: 'rate', header: 'Rate', type: 'currency', format: { currency: 'CAD', locale: 'en-CA' }, editable: true },
+  {
+    key: 'amount',
+    header: 'Amount',
+    type: 'currency',
+    format: { currency: 'CAD', locale: 'en-CA' },
+    compute: (values) => Number(values.quantity ?? 0) * Number(values.rate ?? 0),
+  },
+];
+
+/** An invoice's line items: the rows live in the host, Add row appends one and focuses it, and Remove is a row action. */
+function LineItemsTable() {
+  const [data, setData] = useState<DataTableRow[]>([
+    { id: 'l1', values: { service: 'Design', quantity: 12, rate: 120 } },
+    { id: 'l2', values: { service: 'Development', quantity: 18.5, rate: 140 } },
+  ]);
+  const [next, setNext] = useState(3);
+  return (
+    <DataTable
+      columns={lineColumns}
+      rows={data}
+      caption="Line items"
+      onCellEdit={({ row, key, value }) =>
+        setData((current) =>
+          current.map((r) => (r.id === row.id ? { ...r, values: { ...r.values, [key]: value } } : r)),
+        )
+      }
+      onRowAdd={() => {
+        const id = `l${next}`;
+        setNext(next + 1);
+        setData((current) => [...current, { id, values: { service: 'Workshop', quantity: 1, rate: 0 } }]);
+        return id;
+      }}
+      rowActions={(row) => [
+        {
+          id: 'remove',
+          label: 'Remove',
+          icon: 'delete',
+          inline: true,
+          destructive: true,
+          onSelect: () => setData((current) => current.filter((r) => r.id !== row.id)),
+        },
+      ]}
+    />
+  );
+}
+
+/** Line items: a currency editor for the rate, Add row to append a line (focus moves to its first editable cell), and Remove as a row action. */
+export const LineItems: Story = {
+  render: () => <LineItemsTable />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Add row' }));
+    // Focus moves to the new line's first editable cell.
+    await waitFor(() => expect(cell(canvasElement, 'l3', 'service')).toHaveFocus());
+    cell(canvasElement, 'l3', 'rate').focus();
+    await userEvent.keyboard('{Enter}');
+    const rate = await canvas.findByRole('textbox', { name: /Rate, / });
+    await userEvent.clear(rate);
+    await userEvent.type(rate, '850{Enter}');
+    await waitFor(() => expect(cell(canvasElement, 'l3', 'amount')).toHaveTextContent('$850.00'));
+    await userEvent.click(within(canvasElement.querySelector('tbody tr[data-row="l1"]')!).getByRole('button', { name: /Remove/ }));
+    await waitFor(() => expect(canvasElement.querySelector('tbody tr[data-row="l1"]')).toBeNull());
+  },
+};
+
+const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri'] as const;
+const timeColumns: DataTableColumn[] = [
+  { key: 'project', header: 'Project', rowHeader: true, width: '180px' },
+  ...DAYS.map((day) => ({
+    key: day,
+    header: day.charAt(0).toUpperCase() + day.slice(1),
+    type: 'duration' as const,
+    editable: true,
+    width: '96px',
+    aggregate: 'sum' as const,
+  })),
+  {
+    key: 'total',
+    header: 'Total',
+    type: 'duration' as const,
+    width: '96px',
+    aggregate: 'sum' as const,
+    compute: (values) => DAYS.reduce((sum, day) => sum + Number(values[day] ?? 0), 0),
+  },
+];
+
+/** A week of time: each cell whole minutes, typed as 1:30, 1.5, 1.5h or 90m and written back as 1:30. */
+function TimesheetTable() {
+  const [data, setData] = useState<DataTableRow[]>([
+    { id: 't1', values: { project: 'Atlas site', mon: 240, tue: 180, wed: 0, thu: 300, fri: 120 } },
+    { id: 't2', values: { project: 'Brand refresh', mon: 120, tue: 210, wed: 360, thu: 0, fri: 90 } },
+  ]);
+  return (
+    <DataTable
+      columns={timeColumns}
+      rows={data}
+      caption="Time this week"
+      totalsRow
+      defaultTotals={Object.fromEntries([...DAYS, 'total'].map((day) => [day, 'sum']))}
+      onCellEdit={({ row, key, value }) =>
+        setData((current) =>
+          current.map((r) => (r.id === row.id ? { ...r, values: { ...r.values, [key]: value } } : r)),
+        )
+      }
+    />
+  );
+}
+
+/** Durations: a typed duration in any common form saves as minutes; one that is not a duration keeps the editor open with the message read out. */
+export const Timesheet: Story = {
+  render: () => <TimesheetTable />,
+  play: async ({ canvasElement }) => {
+    await expect(cell(canvasElement, 't1', 'total')).toHaveTextContent('14:00');
+    cell(canvasElement, 't1', 'wed').focus();
+    await userEvent.keyboard('{Enter}');
+    const field = await within(canvasElement).findByRole('textbox', { name: /Wed, Atlas site/ });
+    await userEvent.clear(field);
+    await userEvent.type(field, 'soon{Enter}');
+    await expect(await within(canvasElement).findByRole('alert')).toHaveTextContent('1:30');
+    await userEvent.clear(field);
+    await userEvent.type(field, '2.5h{Enter}');
+    await waitFor(() => expect(cell(canvasElement, 't1', 'wed')).toHaveTextContent('2:30'));
+    await expect(cell(canvasElement, 't1', 'total')).toHaveTextContent('16:30');
+    // The totals row writes its sums as durations too.
+    await expect(canvasElement.querySelector('tfoot')).toHaveTextContent('8:30');
   },
 };
 
@@ -876,6 +1017,34 @@ export const PhoneStack: Story = {
   },
 };
 
+/** Many rows on the page, no frame of their own: the header holds at the page's top as the rows scroll past (`stickyHeader`, on by default), and the totals at the screen's foot until the table's end comes up (`stickyFooter`). */
+export const StickyHeaderAndFooter: Story = {
+  args: {
+    columns: columns.map((col) => (col.key === 'name' ? { ...col, rowHeader: true } : col.key === 'price' ? { ...col, type: 'currency' as const, aggregate: 'sum' as const } : col)),
+    rows: Array.from({ length: 8 }, (_, round) => rows.map((row) => ({ ...row, id: `${row.id}-${round}` }))).flat(),
+    totalsRow: true,
+    stickyFooter: true,
+    defaultPageSize: 100,
+    caption: 'Orders',
+  },
+  play: async ({ canvasElement }) => {
+    const table = canvasElement.querySelector('table')!;
+    const near = (a: number, b: number) => Math.abs(a - b) <= 2;
+    // At the top of the page the table runs past the screen: its totals sit at the screen's foot, over the rows.
+    await waitFor(() => expect(table).toHaveAttribute('data-foot-stuck'));
+    await waitFor(() => expect(near(table.tFoot!.getBoundingClientRect().bottom, window.innerHeight)).toBe(true));
+    // Scrolled into the rows, the header holds at the top, over them.
+    window.scrollTo(0, table.getBoundingClientRect().top + window.scrollY + 300);
+    await waitFor(() => expect(table).toHaveAttribute('data-head-stuck'));
+    await waitFor(() => expect(near(table.tHead!.getBoundingClientRect().top, 0)).toBe(true));
+    // At the table's end the totals sit under the last row again.
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    await waitFor(() => expect(table).not.toHaveAttribute('data-foot-stuck'));
+    await waitFor(() => expect(near(table.tFoot!.getBoundingClientRect().bottom, table.getBoundingClientRect().bottom)).toBe(true));
+    window.scrollTo(0, 0);
+  },
+};
+
 /** Grouped by status: each group a body led by its group row (the value, the count, the column totals), folding on its chevron; `totalsRow` adds a footer whose cells each pick a calculation. */
 export const Grouped: Story = {
   args: {
@@ -906,7 +1075,10 @@ export const Grouped: Story = {
     ]);
     // Each group sums its prices; the footer sums them all.
     await expect(canvas.getByText('$4,354.00')).toBeInTheDocument();
-    await expect(canvasElement.querySelector('tfoot')).toHaveTextContent('Sum$20,262.00');
+    // One calculation in the row, so its name is not repeated in the cell; the cell's name still says it.
+    await expect(canvasElement.querySelector('tfoot')).toHaveTextContent('$20,262.00');
+    await expect(canvasElement.querySelector('tfoot')).not.toHaveTextContent('Sum');
+    await expect(canvas.getByRole('button', { name: /Sum \$20,262\.00/ })).toBeInTheDocument();
     // In grid mode the group rows and the footer sit outside the arrows' reach, so each control is its own Tab stop.
     await expect(canvas.getByRole('grid')).toBeInTheDocument();
     await expect(toggles()[0]).toHaveAttribute('tabindex', '0');
@@ -1620,6 +1792,14 @@ export const FramelessSelectable: Story = {
       await expect(getComputedStyle(firstCellControl(canvasElement, 3)).opacity).toBe('0');
     }
     const boxes = within(canvasElement).getAllByRole('checkbox');
+    // The first row lifted, its tile's top edge runs on across the control: the control's header cell lends its line.
+    // Keyboard focus lifts the row as hover does (a synthetic hover never sets :hover).
+    const controlHeader = canvasElement.querySelector<HTMLElement>('thead tr > :first-child')!;
+    await expect(getComputedStyle(controlHeader).getPropertyValue('--ds-table-line').trim()).toBe('transparent');
+    await userEvent.keyboard('{Shift}');
+    boxes[1].focus();
+    await waitFor(() => expect(getComputedStyle(controlHeader).getPropertyValue('--ds-table-line').trim()).not.toBe('transparent'));
+    boxes[1].blur();
     await userEvent.click(boxes[1]);
     await userEvent.click(boxes[2]);
     await expect(table).toHaveAttribute('data-selecting');
@@ -1627,6 +1807,25 @@ export const FramelessSelectable: Story = {
     // Two selected rows next to each other meet at a seam, not a merged slab.
     const upper = canvasElement.querySelectorAll<HTMLElement>('tbody tr')[0].children[2] as HTMLElement;
     await expect(getComputedStyle(upper).getPropertyValue('--ds-table-line').trim()).not.toBe('transparent');
+  },
+};
+
+/** A frameless totals row is one surface, pinned cells and all, with no line under it: a column scrolling under a pinned total shows no seam. */
+export const FramelessTotals: Story = {
+  name: 'Frameless (totals, pinned end)',
+  args: {
+    columns: columns.map((col) => (col.key === 'price' ? { ...col, type: 'currency' as const, aggregate: 'sum' as const, pin: 'end' as const } : col)),
+    rows: rows.slice(0, 5),
+    frameless: true,
+    totalsRow: true,
+  },
+  decorators: [framelessRoom],
+  play: async ({ canvasElement }) => {
+    const cells = Array.from(canvasElement.querySelectorAll<HTMLElement>('.ds-data-table__totals .ds-table__cell'));
+    await expect(cells.some((cell) => cell.classList.contains('ds-data-table__cell--pinned'))).toBe(true);
+    const fills = new Set(cells.map((cell) => getComputedStyle(cell).backgroundColor));
+    await expect(fills.size).toBe(1);
+    for (const cell of cells) await expect(getComputedStyle(cell).backgroundImage).toBe('none');
   },
 };
 

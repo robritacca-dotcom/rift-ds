@@ -170,7 +170,7 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
     .filter(Boolean)
     .join(' ');
 
-  const textSecondary = getCSSVar('--color-text-secondary', '#303030');
+  const textSecondary = getCSSVar('--color-text-secondary', '#383838');
 
   // Ticks and legend read the caption type token, so a theme's type scale
 
@@ -179,7 +179,7 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
   // hold var(), so the resolved number is read at render.
 
   const textSize = readTokenPx('--font-caption-size', '12px');
-  const gridColor = getCSSVar('--color-divider', 'rgba(214, 214, 214, 0.8)');
+  const gridColor = getCSSVar('--color-divider', 'rgba(214, 214, 214, 0.5)');
   const cursorColor = getCSSVar('--color-bg-container-secondary', '#F1F1F1');
   const defaultColors = getChartSeriesColors();
 

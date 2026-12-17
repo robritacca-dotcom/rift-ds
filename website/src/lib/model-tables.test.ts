@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MODEL_TABLE_IDS, modelTable } from "./model-tables";
-import { LEDGER_TOOLS, VIEW_SCHEMA, ledgerTools } from "./order-ledger-tools";
+import { LEDGER_TOOLS, VIEW_SCHEMA, ledgerTools, withLedgerEdits } from "./order-ledger-tools";
+import { ledgerRows } from "@/data/order-ledger";
 
 describe("the tables the table command drives", () => {
   it.each(MODEL_TABLE_IDS)("%s answers over its own rows and columns", (id) => {
@@ -23,6 +24,17 @@ describe("the tables the table command drives", () => {
     for (const change of [{ sorts: [{ key: "nope", direction: "asc" as const }] }, { visibleColumns: ["nope"] }, { pinnedColumns: ["nope"] }, { grouping: ["nope"] }]) {
       expect(modelTable(id).tools.viewProblems({ ...none, ...change })).toEqual([`The ${modelTable(id).rowNoun} table has no column nope.`]);
     }
+  });
+
+  it("works a rollup out from the visit's edits: an overdue order marked paid leaves its customer's overdue", () => {
+    const overdueOf = (name: string) => modelTable("customers").rows().find((row) => row.id === name)?.values.overdue as number;
+    const counted = new Set(modelTable("customers").rows().map((row) => row.id));
+    const order = ledgerRows().find((row) => row.values.payment === "Overdue" && counted.has(String(row.values.customer)))!;
+    const name = String(order.values.customer);
+    const before = overdueOf(name);
+    const after = withLedgerEdits({ [order.id]: { payment: "Paid" } }, () => overdueOf(name));
+    expect(after).toBeLessThan(before);
+    expect(overdueOf(name)).toBe(before);
   });
 
   it("builds the ledger's tools once: every caller of orders gets the same ones", () => {

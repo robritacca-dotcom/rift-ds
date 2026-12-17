@@ -1,0 +1,43 @@
+/* Fernwork Studio's page parts the library lays out but does not stack: an
+   invoice's document, its head, and the document beside its history. */
+
+/* The document wider than its history, the history under it when narrow. */
+.invoiceGrid {
+  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  align-items: start;
+}
+
+@media (max-width: 1151px) {
+  .invoiceGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.document {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+}
+
+.invoiceHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-300);
+}
+
+/* A table on a page with its heading above it and no frame around it: frameless, so the page itself is its ground. */
+.tableSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+  min-inline-size: 0;
+}
+
+/* A name with its mark before it, in a cell or a page title. */
+.named {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-200);
+  min-inline-size: 0;
+}

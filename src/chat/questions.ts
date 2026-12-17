@@ -143,16 +143,18 @@ export function describeAnswers(set: ChatQuestionSet, answers: ChatQuestionAnswe
 }
 
 /**
- * The answers as the plain message the model reads. One question reads as
- * the answer alone ("Vite", "Components, Tokens"), because the model's own
- * reply just asked it; a set names each question so the answers cannot be
- * paired with the wrong one.
+ * The answers as the plain message the model reads: each question followed by
+ * what was picked ("Which framework? Vite"), one question or a set alike. An
+ * answer alone could read as words typed for their own sake (a picked "Thanks"
+ * taken for thanks, a "None" for a refusal), so it always travels with the
+ * question it answers. The bubble shows the picks alone (ReplyBody).
  */
 export function serializeReply(reply: ChatReply): string {
-  const answered = (labels: string[]) => (labels.length > 0 ? labels.join(', ') : '(no answer)');
-  if (reply.items.length === 1) return answered(reply.items[0].answers);
-  return reply.items.map((item) => `${item.prompt} ${answered(item.answers)}`).join('\n');
+  return reply.items.map((item) => `${item.prompt} ${answerLine(item.answers)}`).join('\n');
 }
+
+/** One question's picks in a line, as the bubble and the model's message write them. */
+export const answerLine = (labels: string[]) => (labels.length > 0 ? labels.join(', ') : '(no answer)');
 
 /**
  * The `ask_user` tool's input schema, for `createChatHandler`. Exported so

@@ -16,7 +16,7 @@ import { guardrails } from '../chat/guardrails';
 import { LEDGER_TODAY } from '@/data/order-ledger';
 import { describeQuery, type ColumnValuesInput, type QueryInput } from '@/lib/order-ledger-tools';
 import { MODEL_TABLE_IDS, modelTable, type ModelTableId } from '@/lib/model-tables';
-import { nextView, type LedgerViewChange } from '@/lib/order-ledger-view';
+import { nextView, type TableChange } from '@/lib/demos/engine/table-change';
 import type { DataTableView as TableView } from 'rift-ds/components/DataTable/DataTable';
 
 export const runtime = 'nodejs';
@@ -42,7 +42,7 @@ const answerSchema = (view: object) => ({
   },
 });
 
-type Answer = { message: string; view: LedgerViewChange };
+type Answer = { message: string; view: TableChange };
 
 const system = (table: ReturnType<typeof modelTable>) => `You drive a data table for someone exploring ${table.about}. They type one instruction; you set the table up to show what they asked for.
 

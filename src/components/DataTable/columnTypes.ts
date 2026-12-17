@@ -11,14 +11,25 @@
  * server's HTML and the browser's first render agree; a column sets its own.
  */
 
-import { formatMoney } from '../../format/money';
+import { compareDecimal, formatMoney } from '../../format/money';
 import { formatRelative } from '../../format/relative';
+import { formatDuration } from '../../format/duration';
 import type { CellEditorKind, CellValue } from './editorKinds';
 import type { FilterKind } from './filterModel';
 
 /** The types a column can be. */
 export type ColumnType =
-  'text' | 'number' | 'currency' | 'date' | 'status' | 'person' | 'tags' | 'progress' | 'checkbox' | 'link';
+  | 'text'
+  | 'number'
+  | 'currency'
+  | 'duration'
+  | 'date'
+  | 'status'
+  | 'person'
+  | 'tags'
+  | 'progress'
+  | 'checkbox'
+  | 'link';
 
 /** How a typed column formats its values. */
 export interface ColumnFormat {
@@ -45,7 +56,8 @@ interface TypeDefaults {
 export const TYPE_DEFAULTS: Record<ColumnType, TypeDefaults> = {
   text: { align: 'start', filter: 'text', editor: 'text' },
   number: { align: 'end', filter: 'number', editor: 'number' },
-  currency: { align: 'end', filter: 'number', editor: 'number' },
+  currency: { align: 'end', filter: 'number', editor: 'currency' },
+  duration: { align: 'end', filter: 'number', editor: 'duration' },
   date: { align: 'start', filter: 'date', editor: 'date' },
   status: { align: 'start', filter: 'enum', editor: 'select' },
   person: { align: 'start', filter: 'enum', editor: 'combobox' },
@@ -78,12 +90,21 @@ export const absoluteDate = (date: Date, format: ColumnFormat | undefined, style
 export const relativeDate = (date: Date, format: ColumnFormat | undefined, now: Date) =>
   formatRelative(date, { now, locale: format?.locale ?? DEFAULT_LOCALE, minUnit: 'day' });
 
-/** A number as its type reads it: grouped, as money, or as a percent of 100. */
-export const formatNumber = (type: ColumnType, value: number, format: ColumnFormat | undefined) => {
+/** A decimal string a `currency` column holds ("1440.00"), as money keeps it. */
+const DECIMAL_TEXT = /^-?\d+(\.\d+)?$/;
+
+/** A number as its type reads it: grouped, as money, as a duration of minutes, or as a percent of 100. A `currency` column also reads a decimal string, the shape money travels in. */
+export const formatNumber = (type: ColumnType, value: number | string, format: ColumnFormat | undefined) => {
   const locale = format?.locale ?? DEFAULT_LOCALE;
   const digits = format?.fractionDigits;
+  if (typeof value === 'string') {
+    return type === 'currency' && DECIMAL_TEXT.test(value)
+      ? formatMoney(value, { currency: format?.currency ?? 'USD', locale, fractionDigits: digits })
+      : value;
+  }
   // A computed cell can divide by nothing; money refuses a number that is not finite, so say it as a number would.
   if (!Number.isFinite(value)) return String(value);
+  if (type === 'duration') return formatDuration(value);
   if (type === 'currency')
     return formatMoney(value, { currency: format?.currency ?? 'USD', locale, fractionDigits: digits });
   if (type === 'progress')
@@ -117,8 +138,11 @@ export const typedText = (
   switch (type) {
     case 'number':
     case 'currency':
+    case 'duration':
     case 'progress':
-      return typeof value === 'number' ? formatNumber(type, value, format) : String(value);
+      return typeof value === 'number' || typeof value === 'string'
+        ? formatNumber(type, value, format)
+        : String(value);
     case 'date': {
       const date = parseDate(value);
       return date ? absoluteDate(date, format, format?.date === 'relative' ? 'long' : undefined) : String(value);
@@ -152,5 +176,13 @@ export const typedComparator = (
   }
   if (type === 'person' || type === 'tags') return (a, b) => base(first(a), first(b));
   if (type === 'checkbox') return (a, b) => Number(b === true) - Number(a === true);
+  // Money held as decimal strings sorts by amount, exactly, never as text.
+  if (type === 'currency')
+    return (a, b) =>
+      (typeof a === 'string' && DECIMAL_TEXT.test(a)) || (typeof b === 'string' && DECIMAL_TEXT.test(b))
+        ? a == null || b == null
+          ? base(a, b)
+          : compareDecimal(String(a), String(b))
+        : base(a, b);
   return base;
 };

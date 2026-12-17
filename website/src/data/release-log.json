@@ -1,6 +1,25 @@
 {
   "releases": [
     {
+      "version": "1.55.0",
+      "date": "2026-12-16",
+      "title": "Glass app chrome",
+      "body": [
+        "AppLayout's bar and side panel are glass in flush and inset: the layout's own surface thinned under a blur, with the page running on under both, padded clear at rest, so what scrolls under the bar and what reaches under an open panel shows through, softened. In inset the scroller now runs up under the bar. Floating keeps its own progressive blur.",
+        "`glass` is a new AppLayout prop, on by default; `glass={false}` keeps the solid bar and side panel of earlier releases. The shell recipe gains `--ds-shell-chrome-fill` and `--ds-shell-chrome-filter`. Nothing is removed or renamed."
+      ]
+    },
+    {
+      "version": "1.54.0",
+      "date": "2026-12-16",
+      "title": "An AI that can reach every control, and find out what it does not know",
+      "body": [
+        "App controls are new in `rift-ds/behaviors/AppControls`: a control registers its id, label, values, value now and a setter while it is mounted, so an app's assistant can reach every control on screen with nothing catalogued by hand. DataTable (under its new `appControlsId`), AppToolbar, the chat and AppSidebar register theirs already, and `useDataTable()` gains the page, the groups, the totals and select-all-matching.",
+        "`createChatHandler` takes `webSearch`: `true` for the open web through Anthropic's own search and fetch, or `{ sources }` for `web_search` and `web_fetch` over only the sites, npm packages and files you name (`siteSource`, `npmSource`, `githubSource`, `filesSource`). A reply that fails before its first word is tried once more, unseen, and a highlight now brings the link or button it sits on as `control`, with `readPageControls` reading every one on the page.",
+        "ActionCard takes host actions in its foot with Undo always last; AiButton, AppToolbar and AgentStatus seat an outside agent's logo with its state on the ring; StatusDot is a true circle in every theme. Nothing is removed or renamed."
+      ]
+    },
+    {
       "version": "1.53.0",
       "date": "2026-12-14",
       "title": "A chat rail that matches the app rail",

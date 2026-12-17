@@ -56,7 +56,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import ts from 'typescript';
-import { siteRoutes, isDynamicSegment } from './site-routes.mjs';
+import { siteRoutes, isDynamicSegment, routeFolder } from './site-routes.mjs';
 import { navLinks } from './nav-links.mjs';
 import { readBreakpoints } from './breakpoint-source.mjs';
 import { buildQualityGate } from './generate-quality-gate.mjs';
@@ -875,8 +875,17 @@ function coLocatedFiles(dir, isRoot) {
 /** Runtime expressions met on corpus routes, so a stale sanction can be found. */
 export const usedRuntimeExpressions = new Set();
 
+/** The folder a route's page lives in, through any route group, `(name)`, between (site-routes.mjs). */
+const folderOf = (segments) => {
+  try {
+    return routeFolder(segments.length ? `/${segments.join('/')}` : '/');
+  } catch {
+    return join(websiteApp, ...segments);
+  }
+};
+
 export const pageProse = (...segments) => {
-  const dir = join(websiteApp, ...segments);
+  const dir = folderOf(segments);
   const sources = [join(dir, 'page.tsx'), ...coLocatedFiles(dir, segments.length === 0)];
   const prose = sources
     .map((path) => extractProse(read(path), path))
@@ -1095,7 +1104,7 @@ function extractFacts(source, fileName) {
  * fails the build rather than slipping through.
  */
 function pageContent(...segments) {
-  const path = join(websiteApp, ...segments, 'page.tsx');
+  const path = join(folderOf(segments), 'page.tsx');
   const facts = extractFacts(read(path), path);
   const factsMarkdown = facts
     .map(({ label, lines }) => `#### ${label}\n\n${lines.join('\n')}`)
@@ -1112,8 +1121,7 @@ export function sanctionedFacts() {
   const values = new Set();
   for (const route of siteRoutes()) {
     if (route.split('/').some(isDynamicSegment)) continue;
-    const segments = route === '/' ? [] : route.slice(1).split('/');
-    const path = join(websiteApp, ...segments, 'page.tsx');
+    const path = join(routeFolder(route), 'page.tsx');
     for (const block of extractFacts(read(path), path)) {
       for (const value of block.values) values.add(value);
     }
@@ -1258,12 +1266,12 @@ function coveredElsewhere() {
  * Routes deliberately absent from the corpus. Every entry needs a reason a
  * stranger could audit; the coverage validator fails on stale entries.
  */
-/* The Rift demo stands apart from the site by the owner's call: nothing on the
-   site presents it, the site chat included, so none of its pages reach the
+/* The demos stand apart from the site by the owner's call: nothing on the
+   site presents them, the site chat included, so none of their pages reach the
    corpus (or the MCP search index and page screens built from it). An agent
-   finds it through the MCP's demo tools, which describe it themselves. */
+   finds them through the MCP's demo tools, which describe them themselves. */
 const DEMO_EXCLUDED =
-  "the Rift demo, kept apart from the site's own pages by the owner's call: its pages are fictional orders and a " +
+  "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a " +
   "guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead";
 
 const EXCLUDED_ROUTES = new Map([
@@ -1289,6 +1297,10 @@ const EXCLUDED_ROUTES = new Map([
     'the table command bench: a fictional order ledger staged to test the toolbar AI command, a labs page outside the IA'],
   ['/labs/agent-mark',
     'the agent mark bench: AgentStatus with a connected agent\'s host icon in every state, a labs page outside the IA'],
+  ['/labs/mcp-button',
+    'the MCP button bench: the demo\'s MCP button as an AiButton holding an outside agent\'s logo, in four ring styles and every state, a labs page outside the IA'],
+  ['/labs/chat-cards',
+    'the chat cards bench: every card a chat reply can carry, with fictional content, in each state, a labs page outside the IA'],
   ['/labs/rtl',
     'the right-to-left bench: the library laid out in placeholder Arabic to test direction, a labs page outside the IA'],
   ['/labs/tables/full',
@@ -1305,6 +1317,8 @@ const EXCLUDED_ROUTES = new Map([
     'the raceway chat lab: a chat-first construction platform over a generated MEP model drawn with xeokit, a noindex surface experiment whose prose is fictional demo data'],
   /* Every page of every demo, from the demo registry, so a page a demo adds is kept out with no line here. */
   ...demoPagePaths(repoRoot).map((path) => [path, DEMO_EXCLUDED]),
+  /* And every other route under /demo (a record's page, a new invoice's editor), since every route there is a demo's. */
+  ...siteRoutes().filter((route) => route.startsWith('/demo/') && !demoPagePaths(repoRoot).includes(route)).map((route) => [route, DEMO_EXCLUDED]),
   ['/templates/analytics',
     'the analytics template rendered full viewport — its prose is fictional demo data; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
   ['/templates/chat-home',

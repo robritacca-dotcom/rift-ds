@@ -9,24 +9,24 @@ colors:
   primary-active: "#5addb6"
   on-primary: "#01342a"
   primary-dark: "#06d6a0"
-  canvas-light: "#eff1f0"
-  canvas-dark: "#050d0b"
+  canvas-light: "#fdfffe"
+  canvas-dark: "#19221f"
   surface: "#fdfffe"
-  surface-dark: "rgba(14, 22, 20, 0.8)"
+  surface-dark: "rgba(32, 40, 38, 0.8)"
   surface-soft: "#eff1f0"
-  ink: "#050d0b"
+  ink: "#19221f"
   ink-dark: "#e8f0ee"
-  display: "#050d0b"
+  display: "#19221f"
   display-dark: "#e8f0ee"
-  heading: "#050d0b"
+  heading: "#19221f"
   heading-dark: "#e8f0ee"
   logo: "#06d6a0"
   logo-dark: "#06d6a0"
   logo-end: "#5addb6"
   logo-end-dark: "#5addb6"
-  text-secondary: "#2e3734"
+  text-secondary: "#363e3c"
   text-tertiary: "#686f6e"
-  border: "#ced6d4"
+  border: "rgba(206, 214, 212, 0.5)"
   input: "#fdfffe"
   error: "#ba4754"
   success: "#05a67c"
@@ -173,18 +173,18 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `primary-hover` | `#41d9ac` | `#41d9ac` | `--color-action-primary-bg-hover` |
 | `primary-active` | `#5addb6` | `#5addb6` | `--color-action-primary-bg-active` |
 | `on-primary` | `#01342a` | `#01342a` | `--color-action-primary-text` |
-| `canvas-light` | `#eff1f0` | `#050d0b` | `--color-bg-page-primary` |
-| `surface` | `#fdfffe` | `rgba(14, 22, 20, 0.8)` | `--color-bg-container-primary` |
-| `surface-soft` | `#eff1f0` | `#2e3734` | `--color-bg-container-secondary` |
-| `ink` | `#050d0b` | `#e8f0ee` | `--color-text-primary` |
-| `display` | `#050d0b` | `#e8f0ee` | `--color-text-display` |
-| `heading` | `#050d0b` | `#e8f0ee` | `--color-text-heading` |
+| `canvas-light` | `#fdfffe` | `#19221f` | `--color-bg-page-primary` |
+| `surface` | `#fdfffe` | `rgba(32, 40, 38, 0.8)` | `--color-bg-container-primary` |
+| `surface-soft` | `#eff1f0` | `#363e3c` | `--color-bg-container-secondary` |
+| `ink` | `#19221f` | `#e8f0ee` | `--color-text-primary` |
+| `display` | `#19221f` | `#e8f0ee` | `--color-text-display` |
+| `heading` | `#19221f` | `#e8f0ee` | `--color-text-heading` |
 | `logo` | `#06d6a0` | `#06d6a0` | `--color-brand-mark` |
 | `logo-end` | `#5addb6` | `#5addb6` | `--color-brand-mark-end` |
-| `text-secondary` | `#2e3734` | `#b5bdbb` | `--color-text-secondary` |
+| `text-secondary` | `#363e3c` | `#b5bdbb` | `--color-text-secondary` |
 | `text-tertiary` | `#686f6e` | `#9ca4a2` | `--color-text-tertiary` |
-| `border` | `#ced6d4` | `#222a28` | `--color-bg-container-border` |
-| `input` | `#fdfffe` | `#050d0b` | `--color-input-bg-primary` |
+| `border` | `rgba(206, 214, 212, 0.5)` | `#29312f` | `--color-bg-container-border` |
+| `input` | `#fdfffe` | `#19221f` | `--color-input-bg-primary` |
 | `error` | `#ba4754` | `#e46e7b` | `--color-status-error-icon` |
 | `success` | `#05a67c` | `#06d6a0` | `--color-status-positive-icon` |
 | `warning` | `#a97441` | `#e09956` | `--color-status-warning-icon` |

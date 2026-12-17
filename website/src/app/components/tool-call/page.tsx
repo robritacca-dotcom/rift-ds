@@ -91,16 +91,16 @@ function ApprovalDemo() {
         status === "pending" ? (
           <>
             <Button
-              variant="secondary"
-              size="compact"
-              label="Deny"
-              onClick={() => setStatus("error")}
-            />
-            <Button
               variant="primary"
               size="compact"
               label="Allow"
               onClick={() => setStatus("success")}
+            />
+            <Button
+              variant="secondary"
+              size="compact"
+              label="Deny"
+              onClick={() => setStatus("error")}
             />
           </>
         ) : (

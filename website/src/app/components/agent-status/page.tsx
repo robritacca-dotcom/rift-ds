@@ -250,8 +250,11 @@ export default function AgentStatusPage() {
           close the ring and breathe the logo and ring together, and done
           closes it in the positive colour. AgentStatusMark takes the same
           prop at icon size, with the ring on the logo&rsquo;s rim inside
-          the icon box, so a button that shows a connected agent keeps a
-          glyph&rsquo;s footprint. Show only the states you can see: an agent
+          the icon box, for an icon seat that shows a connected agent. A
+          button that stands for one is an AI button with a{" "}
+          <code className={styles.code}>logo</code> instead: the logo fills
+          its seat and the state moves to the button&rsquo;s own ring. Show
+          only the states you can see: an agent
           reached over MCP is seen when it calls, so a host may know it is
           working or waiting, but never that it is thinking.
         </p>

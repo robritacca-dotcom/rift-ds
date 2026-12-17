@@ -1,7 +1,7 @@
 {
   "name": "rift-ds",
   "private": true,
-  "version": "1.53.0",
+  "version": "1.55.0",
   "description": "An open-source, AI-native React design system: accessible components on composable tokens, light/dark theming, and CSS-variable overrides.",
   "author": {
     "name": "Robert Ritacca",
@@ -53,6 +53,8 @@
     "./behaviors/deferComponent": "./src/behaviors/deferComponent.ts",
     "./behaviors/VisuallyHidden": "./src/behaviors/VisuallyHidden.tsx",
     "./behaviors/AppShellSize": "./src/behaviors/AppShellSize.tsx",
+    "./behaviors/AppControls": "./src/behaviors/AppControls.tsx",
+    "./behaviors/appControlValues": "./src/behaviors/appControlValues.ts",
     "./chat": "./src/chat/index.ts",
     "./chat/server": "./src/chat/server.ts",
     "./chat/actions": "./src/chat/actions.ts",

@@ -6,8 +6,10 @@
  * so it is checked as untrusted input, and nothing the browser says is passed
  * on as a fact:
  *
- * - The path keeps the package's slug check (`sanitisePath`), and the
- *   highlight the package's `sanitiseSelection`.
+ * - The path keeps the package's slug check (`sanitisePath`), the
+ *   highlight the package's `sanitiseSelection`, and the page's links and
+ *   buttons (read by `readPageControls`, so a thing the visitor names on
+ *   the screen is known without a highlight) `sanitisePageControls`.
  * - The theme, mode and placement are closed values, each kept only when it
  *   is one of its known set.
  * - Everything the screen shows is expanded here from the path, never taken
@@ -33,11 +35,17 @@
  *   components the words name, if they exist, with a token resolved in the
  *   theme on the visitor's screen. A source the browser claims that the
  *   data does not hold is dropped.
+ * - A highlight that sits on a link or a button (`control`, read by the
+ *   package) says where it leads, as the page wrote it. Nothing here says
+ *   what any one control is: the model opens what it leads to with the
+ *   open_link tool (lib/site-open-link.ts), as a person would click it, and
+ *   infers the rest from the page, as the persona's paragraph on what the
+ *   visitor points at (under "The visitor's screen") asks of any element.
  *
  * A plain path string (an older client) still reads as the page alone.
  */
 
-import { sanitisePath, sanitiseSelection, selectionLines, type ChatSelection } from "rift-ds/chat/server";
+import { pageControlLines, sanitisePageControls, sanitisePath, sanitiseSelection, selectionLines, type ChatSelection, type PageControl } from "rift-ds/chat/server";
 import type { ChatTransportMessage } from "rift-ds/chat";
 import { verifyFeedbackReceipt, type FeedbackReceipt } from "@/lib/feedback-receipt";
 import { tokenRegistry } from "rift-ds/tokens/registry";
@@ -69,6 +77,8 @@ interface ScreenState {
 interface SiteContext {
   path: string | null;
   highlight?: ChatSelection;
+  /** The links and buttons the page shows, as the browser read them. */
+  controls?: PageControl[];
   screen?: ScreenState;
   /** Present only on the message a feedback card's Send made, from its checked receipt. */
   feedback?: FeedbackReceipt;
@@ -119,7 +129,7 @@ export function sanitiseSiteContext(value: unknown): string | null {
     const path = sanitisePath(value);
     return path ? JSON.stringify({ path }) : null;
   }
-  let raw: { path?: unknown; highlight?: unknown; screen?: unknown; feedback?: unknown };
+  let raw: { path?: unknown; highlight?: unknown; controls?: unknown; screen?: unknown; feedback?: unknown };
   try {
     raw = JSON.parse(value);
   } catch {
@@ -128,6 +138,8 @@ export function sanitiseSiteContext(value: unknown): string | null {
   const context: SiteContext = { path: sanitisePath(raw?.path) };
   const highlight = sanitiseSelection(raw?.highlight);
   if (highlight) context.highlight = highlight;
+  const controls = sanitisePageControls(raw?.controls);
+  if (controls.length) context.controls = controls;
   const screen = sanitiseScreen(raw?.screen);
   if (screen) context.screen = screen;
   const feedback = verifyFeedbackReceipt(raw?.feedback);
@@ -426,10 +438,11 @@ export function siteFollowupsFocus(context: string): string | null {
 
 /** The trailing system block for a checked context: the visitor's screen, the pages they named, then what they highlighted. */
 export function siteContextBlock(context: string, conversation?: { messages: readonly ChatTransportMessage[] }): string | null {
-  const { path, highlight, screen, feedback } = JSON.parse(context) as SiteContext;
+  const { path, highlight, controls, screen, feedback } = JSON.parse(context) as SiteContext;
   const lines = [...feedbackLines(feedback), "# The visitor's screen", SCREEN_PREAMBLE];
   if (path) {
     lines.push("", `## The page: ${path}`, ...(pageScreenLines(path) ?? ["The site publishes nothing about this page beyond its path."]));
+    lines.push(...pageControlLines(controls ?? []));
     lines.push(...componentPageLines(path));
   }
   lines.push("", "## The chat panel", ...CHAT_PANEL_LINES, ...screenStateLines(screen));
@@ -446,6 +459,9 @@ export function siteContextBlock(context: string, conversation?: { messages: rea
   lines.push(...selectionLines(highlight, { isPublished, where: "the page" }));
   /* Names in the highlight, and in the paragraph or row around it; a section's whole text would name too much. */
   const named = highlight.kind === "heading" ? highlight.text : `${highlight.text} ${highlight.around ?? ""}`;
+  if (highlight.control?.href) {
+    lines.push(`To explain it, open what it leads to with open_link (${JSON.stringify(highlight.control.href)}) before answering, as the visitor would by clicking it.`);
+  }
   const facts = [prop ? propFact(prop) : null, ...namedFacts(named, screen)].filter((fact): fact is string => Boolean(fact));
   if (facts.length) {
     lines.push(

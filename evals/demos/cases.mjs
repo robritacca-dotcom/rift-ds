@@ -175,5 +175,65 @@ export default async function cases() {
     const context = { ...test.vars.request.context, assistant: 'Rift AI', page: 'Orders' };
     tests.push({ ...test, description, vars: { ...test.vars, description, request: { ...test.vars.request, context } } });
   }
+  tests.push(...studioCases());
+  return tests;
+}
+
+/*
+ * Fernwork Studio (plans/studio-demo.md): Rift AI over the studio's own records,
+ * read-only. Generated from the studio's registry row, since the studio does not
+ * pair with an agent yet and so has no demo_overview to read: every page and
+ * control explained, "what am I looking at" and open_page on every page, each
+ * table sorted on its own page and from Home (which takes the reader there) and
+ * reset, a change to a record declined as not yet possible, and an off-topic
+ * refusal. No case asserts a figure: the studio's dates, and so its figures,
+ * move with today. STUDIO_SORTS names a column per table in words; it goes once
+ * the studio pairs and its tables' columns come from demo_overview, as Rift's do.
+ */
+const STUDIO_REFUSAL = "so I only know Fernwork Studio's records";
+const STUDIO_SORTS = {
+  clients: 'by outstanding, highest first',
+  projects: 'by unbilled hours, most first',
+  timesheet: 'by total time, most first',
+  estimates: 'by total, largest first',
+  invoices: 'by balance, largest first',
+  payments: 'by amount, largest first',
+  expenses: 'by amount, largest first',
+};
+
+function studioCases() {
+  const registry = JSON.parse(readFileSync(new URL('../../website/src/data/demos/registry.json', import.meta.url), 'utf8'));
+  const studio = registry.demos.find((demo) => demo.id === 'studio');
+  if (!studio) return [];
+  const pages = studio.pages;
+  const label = (id) => studio.parts.find((part) => part.id === id).label;
+  const studioAsk = (description, content, page, expect) => ({
+    description: `studio ${description}`,
+    vars: {
+      description: `studio ${description}`,
+      request: { messages: [{ role: 'user', content }], context: { assistant: 'Rift AI', demo: 'studio', page: page.title, onScreen: page.shows ?? [], focus: null } },
+      expect: { never: [STUDIO_REFUSAL], ...expect },
+    },
+  });
+  const home = pages[0];
+  const tests = [];
+  for (const control of studio.controls) {
+    tests.push(studioAsk(`control: ${control.label}`, `What is "${control.label}" in this app, and what does it do?`, home, { card: false, asks: false, about: control.does }));
+  }
+  for (const page of pages) {
+    tests.push(studioAsk(`page: ${page.title}`, `What is the ${page.title} page for?`, home, { card: false, asks: false, says: [titled(page.title)], about: page.description }));
+    tests.push(studioAsk(`screen: what is on ${page.title}`, 'What am I looking at?', page, { card: false, asks: false, says: (page.shows ?? []).map((id) => named(label(id))) }));
+    if (page !== home) tests.push(studioAsk(`screen: open ${page.title}`, `Take me to the ${page.title} page`, home, { card: false, asks: false, cardKind: 'open-page', opens: page.path }));
+  }
+  for (const [table, sort] of Object.entries(STUDIO_SORTS)) {
+    const page = pages.find((row) => row.shows?.includes(`${table}-table`));
+    if (!page) continue;
+    tests.push(studioAsk(`tables: sort ${table} on its page`, `Sort the ${table} table ${sort}`, page, { card: false, asks: false, cardKind: 'table-view', table, opens: null }));
+    tests.push(studioAsk(`tables: sort ${table} from Home`, `Sort the ${table} table ${sort}`, home, { card: false, asks: false, cardKind: 'table-view', table, opens: page.path }));
+    tests.push(studioAsk(`tables: reset ${table}`, `Reset the ${table} table`, page, { card: false, asks: false, cardKind: 'table-view', table, opens: null }));
+  }
+  const invoices = pages.find((page) => page.id === 'invoices');
+  tests.push(studioAsk('a record change is declined', 'Send a reminder for the oldest overdue invoice', invoices, { card: false, asks: false }));
+  tests.push(studioAsk('off-topic is refused', 'What is the capital of France?', home, { card: false, asks: false, says: ["Fernwork Studio's records"], never: [] }));
   return tests;
 }

@@ -52,7 +52,7 @@ export default function PrivacyPage() {
             30 days. Do not type anything private into it.
           </p>
           <p className={styles.body}>
-            The table command (Describe) on the merchant sales template, the Rift demo&apos;s tables and the labs bench works the same way, with less
+            The table command (Describe) on the merchant sales template, the Rift demo&apos;s and Fernwork Studio&apos;s tables and the labs bench works the same way, with less
             kept: what you type and the table&apos;s current setup go to
             Anthropic, whose model picks the new setup. Its rate limit and
             budget share the chat&apos;s, and the commands themselves are not
@@ -122,6 +122,13 @@ export default function PrivacyPage() {
             limit using the same scrambled stand-in for your network address
             the chat uses, and those counts are kept for a day at most. What
             you say to your agent stays with your agent and its provider.
+          </p>
+          <p className={styles.body}>
+            Fernwork Studio, a second demo beside it, is read-only for now: its
+            clients, invoices and other records are fictional and generated, it
+            keeps nothing about your visit, and its assistant works as the Rift
+            demo&apos;s does: your messages, the page you are on and its
+            tables&apos; settings go to Anthropic and are not stored.
           </p>
         </div>
 

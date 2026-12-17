@@ -14,15 +14,16 @@
  * so the server and the browser draw the same invoices, overdue or not.
  */
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { ChatLauncher, useChatAgentState, useChatWidget } from "rift-ds/chat";
 import { AppControlsProvider } from "rift-ds/behaviors/AppControls";
 import { Badge } from "rift-ds/components/Badge/Badge";
 import { Banner } from "rift-ds/components/Banner/Banner";
 import { BarChart } from "rift-ds/components/Chart/BarChart";
 import { Button } from "rift-ds/components/Button/Button";
-import { DataTable, type DataTableColumn, type DataTableRow } from "rift-ds/components/DataTable/DataTable";
+import { DataTable, useDataTable, type DataTableColumn, type DataTableRow } from "rift-ds/components/DataTable/DataTable";
 import { DescriptionList } from "rift-ds/components/DescriptionList/DescriptionList";
 import { DocumentViewer } from "rift-ds/components/DocumentViewer/DocumentViewer";
 import { EmptyState } from "rift-ds/components/EmptyState/EmptyState";
@@ -40,7 +41,10 @@ import type { BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
 import { documentTotals, formatMoney, sumDecimal } from "rift-ds/format";
 import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
 import TemplateToolbar from "@/components/templates/TemplateShell/TemplateToolbar";
-import { useTemplateDensity, useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
+import { useTemplateDensity, useTemplateLayout, useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
+import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
+import { OrderEditsProvider } from "@/components/templates/MerchantSales/orderEdits";
+import BrandMark from "@/components/BrandMark/BrandMark";
 import { useTrailInBar } from "@/components/templates/TemplateShell/context";
 import { AppContextProvider, useAppContext } from "@/lib/demos/engine/context";
 import { allDemoPages, demoById, type DemoPage } from "@/data/demos";
@@ -93,14 +97,83 @@ export function useStudioToday() {
 /** The studio's ledger as of its today. */
 export const useStudioLedger = () => studioLedger(useStudioToday());
 
+/** The studio's tables on screen, by id, for the chat to steer; and a change asked for off a table's page, run once the table is drawn there. */
+type StudioValue = {
+  tables: React.RefObject<Map<string, TableBridge>>;
+  pendingRun: { table: string; run: (table: TableBridge) => void } | null;
+  setPendingRun: (run: { table: string; run: (table: TableBridge) => void } | null) => void;
+};
+const StudioContext = React.createContext<StudioValue | null>(null);
+const useStudio = () => {
+  const value = React.useContext(StudioContext);
+  if (!value) throw new Error("Fernwork Studio's pages need StudioDemoProviders, in app/demo/studio/layout.tsx.");
+  return value;
+};
+
+/** How often a change asked for off a table's page checks whether the table has its rows yet. */
+const PENDING_RUN_CHECK = 100;
+
+/**
+ * Everything the studio's pages share: its today, the parts and controls on
+ * screen, and Rift AI, through the same chat host as the Rift demo
+ * (MerchantChatProvider), named for this demo so the route reads the studio's
+ * tables, pages and tools (app/api/merchant-chat). It has no orders: the orders'
+ * edits stay empty, and it pairs with no agent yet.
+ */
 export function StudioDemoProviders({ today, children }: { today: string; children: React.ReactNode }) {
+  const tables = React.useRef(new Map<string, TableBridge>());
+  /* No orders table: the chat's orders bridge stays empty. */
+  const ordersBridge = React.useRef<TableBridge | null>(null);
+  const otherTables = useMemo(() => ({ get: (id: string) => tables.current.get(id) ?? null, drawn: () => [...tables.current.entries()] }), []);
+  const pathname = usePathname();
+  const router = useRouter();
+  const pageTitle = React.useCallback(() => placeOf(pathname, today).trail.at(-1)!.label, [pathname, today]);
+  const [pendingRun, setPendingRun] = React.useState<StudioValue["pendingRun"]>(null);
+  const openPage = React.useCallback<OpenPage>(
+    (path, run, table) => {
+      if (run && table) setPendingRun({ table, run });
+      if (path !== pathname) router.push(path);
+    },
+    [pathname, router],
+  );
+  const value = useMemo(() => ({ tables, pendingRun, setPendingRun }), [pendingRun]);
   return (
     <TodayContext.Provider value={today}>
-      <AppContextProvider>
-        <AppControlsProvider>{children}</AppControlsProvider>
-      </AppContextProvider>
+      <StudioContext.Provider value={value}>
+        <AppContextProvider>
+          <AppControlsProvider>
+            <OrderEditsProvider>
+              <MerchantChatProvider bridge={ordersBridge} tables={otherTables} assistant="Rift AI" demo="studio" pageTitle={pageTitle} openPage={openPage}>
+                {children}
+              </MerchantChatProvider>
+            </OrderEditsProvider>
+          </AppControlsProvider>
+        </AppContextProvider>
+      </StudioContext.Provider>
     </TodayContext.Provider>
   );
+}
+
+/** A drawn table's seat: hands its handle to the chat, and runs what was asked of it from another page once its rows are there. */
+function StudioTableSeat({ id }: { id: string }) {
+  const table = useDataTable();
+  const { tables, pendingRun, setPendingRun } = useStudio();
+  useEffect(() => {
+    if (table) tables.current.set(id, table);
+  });
+  useEffect(() => () => void tables.current.delete(id), [id, tables]);
+  useEffect(() => {
+    if (!pendingRun || pendingRun.table !== id) return;
+    const timer = setInterval(() => {
+      const drawn = tables.current.get(id);
+      if (!drawn || drawn.totalCount === 0) return;
+      clearInterval(timer);
+      setPendingRun(null);
+      pendingRun.run(drawn);
+    }, PENDING_RUN_CHECK);
+    return () => clearInterval(timer);
+  }, [id, pendingRun, setPendingRun, tables]);
+  return null;
 }
 
 /* ------------------------------------------------------------ the frame */
@@ -143,9 +216,29 @@ function StudioMark() {
   );
 }
 
+/** The page's registry row, for the chat's welcome: a record's page asks its list's questions. */
+const registryPageOf = (active: string) => pageOf(active);
+
+/** The assistant: the library's ChatLauncher, opened from the bar's AI button, docked in the shell's own mode, as the Rift demo's is. */
+function StudioChat({ surface, active, title }: { surface: "raised" | "inset" | "flush"; active: string; title: string }) {
+  const page = registryPageOf(active);
+  const pool = useMemo(() => page.chatStarters.map((label) => ({ id: label, label })), [page]);
+  /* The studio's records are fictional; it has no orders. */
+  const widget = { ...useMerchantChatWidgetProps(pool, title, { title: "Rift AI", logo: <BrandMark /> }, `studio-${page.id}`), title: "Agent", disclaimer: "Answers may be wrong. Fictional records only." };
+  useToastsClearOfPanel();
+  return <ChatLauncher fab={false} label="Ask Rift AI" icon={<BrandMark />} widget={widget} surface={surface} />;
+}
+
 export function StudioDemoFrame({ children }: { children: React.ReactNode }) {
   const { active, trail } = placeOf(usePathname(), useStudioToday());
   const sections = useMemo(() => sectionsFor(STUDIO.pages), []);
+  const { open, setOpen, returnFocusRef } = useChatWidget();
+  const agentState = useChatAgentState();
+  const layout = useTemplateLayout();
+  /* Closing hands focus back to whatever opened it. */
+  useEffect(() => {
+    if (!open) returnFocusRef.current?.focus();
+  }, [open, returnFocusRef]);
   return (
     <TemplateShell
       sidebar={{
@@ -158,8 +251,21 @@ export function StudioDemoFrame({ children }: { children: React.ReactNode }) {
       }}
       frame={{ title: STUDIO.label }}
       breadcrumb={trail}
-      /* The bar every app screen carries: the trail and the site's search. No icon controls and no AI button yet: the studio's assistant arrives with the slice that teaches the chat its records. */
-      toolbar={<TemplateToolbar actions={[]} />}
+      assistant={<StudioChat surface={layout === "flush" ? "flush" : layout === "inset" ? "inset" : "raised"} active={active} title={trail.at(-1)!.label} />}
+      /* The bar every app screen carries: the trail, the site's search and the AI button. No icon controls yet: the studio's activity and help arrive with its actions and How it works. */
+      toolbar={
+        <TemplateToolbar
+          actions={[]}
+          chatLabel="Agent"
+          chatIcon={<BrandMark />}
+          chatState={agentState}
+          chatExpanded={open}
+          onChat={(event) => {
+            returnFocusRef.current = event.currentTarget;
+            setOpen(!open);
+          }}
+        />
+      }
     >
       <div className={`${salesStyles.content} ${styles.content}`}>{children}</div>
     </TemplateShell>
@@ -292,16 +398,19 @@ function StudioTableView({ id, links = {} }: { id: StudioTableId; links?: Record
       size={size}
       onSizeChange={setSize}
       toolbar={
-        <TableToolbar
-          /* density: follows its DataTable */
-          command={{
-            onSubmit: async (request) => {
-              const { view, message } = await askTable(id, request);
-              return { view, message };
-            },
-          }}
-          labels={{ search: spec.drawn.searchPlaceholder, commandPlaceholder: spec.drawn.describePlaceholder }}
-        />
+        <>
+          <StudioTableSeat id={id} />
+          <TableToolbar
+            /* density: follows its DataTable */
+            command={{
+              onSubmit: async (request) => {
+                const { view, message } = await askTable(id, request);
+                return { view, message };
+              },
+            }}
+            labels={{ search: spec.drawn.searchPlaceholder, commandPlaceholder: spec.drawn.describePlaceholder }}
+          />
+        </>
       }
     />
   );

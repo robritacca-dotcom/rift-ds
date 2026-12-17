@@ -54,14 +54,14 @@ export const TABLE_CAPABILITIES: TableCapability[] = DEMO_TABLE_IDS.map((id) => 
 }));
 
 /**
- * set_table's input: the table it changes, then one view change. The column
+ * set_table's input for a set of tables: the table it changes, then one view change. The column
  * fields are plain strings rather than a list of every table's keys: that list
  * made the strict tools' grammar too large for the API. execute holds each
  * column to the named table's own (tableViewProblems), and the prompt lists
  * them, so a change still names only real columns, and the schema stays the
  * same size however many tables or columns there are.
  */
-export const SET_TABLE_SCHEMA: object = (() => {
+export function setTableSchemaFor(ids: readonly string[]): object {
   const view = JSON.parse(JSON.stringify(modelTable("orders").tools.VIEW_SCHEMA)) as { required: string[]; properties: Record<string, unknown> };
   const ordersKeys = JSON.stringify(modelTable("orders").tools.KEYS);
   const loosen = (node: unknown): unknown => {
@@ -73,16 +73,22 @@ export const SET_TABLE_SCHEMA: object = (() => {
     return node;
   };
   const loose = loosen(view) as typeof view;
-  return { ...loose, required: ["table", ...loose.required], properties: { table: { type: "string", enum: [...DEMO_TABLE_IDS] }, ...loose.properties } };
-})();
+  return { ...loose, required: ["table", ...loose.required], properties: { table: { type: "string", enum: [...ids] }, ...loose.properties } };
+}
 
-/** reset_table's input: the table it resets. */
-export const RESET_TABLE_SCHEMA = {
+/** reset_table's input for a set of tables: the table it resets. */
+export const resetTableSchemaFor = (ids: readonly string[]) => ({
   type: "object",
   additionalProperties: false,
   required: ["table"],
-  properties: { table: { type: "string", enum: [...DEMO_TABLE_IDS] } },
-};
+  properties: { table: { type: "string", enum: [...ids] } },
+});
+
+/** The Rift demo's set_table input. */
+export const SET_TABLE_SCHEMA: object = setTableSchemaFor(DEMO_TABLE_IDS);
+
+/** The Rift demo's reset_table input. */
+export const RESET_TABLE_SCHEMA = resetTableSchemaFor(DEMO_TABLE_IDS);
 
 /** The tables, as Rift AI's prompt describes them. */
 export const TABLES_PROMPT = [

@@ -19,6 +19,7 @@ import { MERCHANT_KPIS, chartFacts, computeCharts, computeKpis } from "@/data/me
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, planAction, skippedText, withEdit, type OrderActionId } from "./order-actions";
 import { currentLedgerEdits, currentRows } from "./order-ledger-tools";
 import { DEMOS, allDemoPages, demoById, type Demo } from "@/data/demos";
+import { STUDIO_TABLES, STUDIO_TABLE_IDS } from "@/lib/demos/studio/tables";
 
 /* Sized for the page's edits, which ride the same string: every other field is cut to length on its own below. */
 const MAX_CONTEXT_CHARS = 2_000_000;
@@ -220,14 +221,20 @@ function sanitiseSetup(setup: Record<string, unknown>, ownKeys: readonly string[
   };
 }
 
-/* The other tables' setups, by id (lib/demos/tables.ts). */
-function sanitiseOtherTables(value: unknown): Record<string, unknown> | null {
+/* Each demo's drawn tables and their columns, by id: the Rift demo's besides Orders (lib/demos/tables.ts), Fernwork Studio's (lib/demos/studio/tables.ts). */
+const DRAWN_TABLES_BY_DEMO: Record<string, Record<string, readonly string[]>> = {
+  rift: Object.fromEntries(DRAWN_TABLE_IDS.map((id) => [id, DEMO_TABLES[id].columns.map((col) => col.key)])),
+  studio: Object.fromEntries(STUDIO_TABLE_IDS.map((id) => [id, STUDIO_TABLES[id].columns.map((col) => col.key)])),
+};
+
+/* The other tables' setups, by id, held to the named demo's own tables. */
+function sanitiseOtherTables(value: unknown, demo: string): Record<string, unknown> | null {
   if (typeof value !== "object" || value === null) return null;
   const out: Record<string, unknown> = {};
-  for (const id of DRAWN_TABLE_IDS) {
+  for (const [id, keys] of Object.entries(DRAWN_TABLES_BY_DEMO[demo] ?? DRAWN_TABLES_BY_DEMO.rift)) {
     const setup = (value as Record<string, Record<string, unknown> | undefined>)[id];
     if (typeof setup !== "object" || setup === null) continue;
-    out[id] = sanitiseSetup(setup, DEMO_TABLES[id].columns.map((col) => col.key));
+    out[id] = sanitiseSetup(setup, keys);
   }
   return Object.keys(out).length ? out : null;
 }
@@ -258,7 +265,7 @@ export function sanitiseTableContext(value: unknown): string | null {
     ...sanitiseSetup(view, COLUMN_KEYS),
     density: view.size === "compact" ? "compact" : "default",
     /* The setups of the other tables drawn on screen (lib/demos/tables.ts), each held to its own columns. */
-    tables: sanitiseOtherTables(view.tables),
+    tables: sanitiseOtherTables(view.tables, demo?.id ?? "rift"),
     focus: sanitiseFocus(view.focus),
     editedOrders: Object.keys(currentLedgerEdits()).length,
     /* The band as it now reads on the page, once the reader has changed anything: the same function draws it there. */

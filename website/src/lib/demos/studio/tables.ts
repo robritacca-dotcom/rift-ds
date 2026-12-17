@@ -62,7 +62,8 @@ const WIDTH = {
  */
 const REM = 16;
 const HEADER_CONTROLS = 94;
-const LABEL_CHAR = 8.6;
+/* Per character of label at the default density, the wider one (compact text is smaller). */
+const LABEL_CHAR = 9.4;
 const sized = (role: keyof typeof WIDTH, header: string) => {
   const px = Math.max(Math.round(parseFloat(WIDTH[role]) * REM), Math.ceil(header.length * LABEL_CHAR) + HEADER_CONTROLS);
   return { width: `${px}px`, minWidth: px };

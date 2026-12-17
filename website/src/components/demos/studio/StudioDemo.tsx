@@ -14,7 +14,8 @@
  * so the server and the browser draw the same invoices, overdue or not.
  */
 
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useSyncExternalStore } from "react";
+import { BREAKPOINT_MOBILE_PX, mediaAbove } from "rift-ds/tokens/breakpoints";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChatLauncher, useChatAgentState, useChatWidget } from "rift-ds/chat";
@@ -103,6 +104,17 @@ const statusLabel = (status: StudioInvoiceStatus) => INVOICE_STATUS_OPTIONS.find
 const statusTone = (status: StudioInvoiceStatus) => INVOICE_STATUS_OPTIONS.find((option) => option.value === status)!.status;
 const recordPath = (page: (typeof RECORD_PAGES)[number], id: string) => `${pageOf(page).path}/${id}`;
 const invoicePath = (id: string) => recordPath("invoices", id);
+
+/* Room for a frameless table's hanging checkbox: the page's margin reaches the
+   control's 40px only above the mobile step, so below it the checkbox is an
+   ordinary first column rather than hung off the screen's edge. */
+const ROOMY_QUERY = mediaAbove(BREAKPOINT_MOBILE_PX);
+const subscribeRoomy = (change: () => void) => {
+  const media = window.matchMedia(ROOMY_QUERY);
+  media.addEventListener("change", change);
+  return () => media.removeEventListener("change", change);
+};
+const useRoomForOuterControl = () => useSyncExternalStore(subscribeRoomy, () => window.matchMedia(ROOMY_QUERY).matches, () => true);
 
 /* The actions whose params are a document's lines: they open the editor rather than a dialog. */
 const EDITOR_PATHS: Partial<Record<StudioActionId, (id: string) => string>> = {
@@ -593,6 +605,7 @@ function StudioTableView({ id, links = {} }: { id: StudioTableId; links?: Record
     [spec],
   );
   const [size, setSize] = useTemplateTableSize();
+  const roomy = useRoomForOuterControl();
   const { openPage } = useStudio();
   /* A table whose rows have actions (lib/demos/studio/actions.ts names their entity) ticks rows and offers those actions over them. */
   const entity = STUDIO_ACTION_IDS.some((action) => STUDIO_ACTIONS[action].entity === id && !STUDIO_ACTIONS[action].standalone) ? id : null;
@@ -658,7 +671,7 @@ function StudioTableView({ id, links = {} }: { id: StudioTableId; links?: Record
       rowActions={entity ? rowActionsFor : undefined}
       selectable={Boolean(entity)}
       /* The checkbox hangs at the row's start and shows on hover, on focus, when ticked, or while any row is. */
-      outerControl={Boolean(entity)}
+      outerControl={Boolean(entity) && roomy}
       onSelectionChange={entity ? setSelected : undefined}
       multiSort
       columnMenu

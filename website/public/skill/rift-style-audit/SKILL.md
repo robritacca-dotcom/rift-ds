@@ -54,7 +54,7 @@ Generated from the library's registries at version 1.55.0. You scan the project'
    Format, with an invented file:
 
    ```
-   src/components/GadgetTile.css:42 - #050505 → var(--color-text-primary)
+   src/components/GadgetTile.css:42 - #1A1A1A → var(--color-text-primary)
    src/components/GadgetTile.css:17 - #0E6E90 → near-twin of var(--color-action-primary-bg), probably a mistyped copy
    ```
 

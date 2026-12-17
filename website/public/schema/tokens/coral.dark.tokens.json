@@ -712,12 +712,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1882,
-          0.1882,
-          0.1882
+          0.2196,
+          0.2196,
+          0.2196
         ],
         "alpha": 1,
-        "hex": "#303030"
+        "hex": "#383838"
       }
     },
     "neutral-07-a80": {
@@ -725,12 +725,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1882,
-          0.1882,
-          0.1882
+          0.2196,
+          0.2196,
+          0.2196
         ],
         "alpha": 0.8,
-        "hex": "#303030"
+        "hex": "#383838"
       }
     },
     "neutral-08": {
@@ -738,12 +738,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1373,
-          0.1373,
-          0.1373
+          0.1647,
+          0.1647,
+          0.1647
         ],
         "alpha": 1,
-        "hex": "#232323"
+        "hex": "#2a2a2a"
       }
     },
     "neutral-08-a50": {
@@ -751,12 +751,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1373,
-          0.1373,
-          0.1373
+          0.1647,
+          0.1647,
+          0.1647
         ],
         "alpha": 0.5,
-        "hex": "#232323"
+        "hex": "#2a2a2a"
       }
     },
     "neutral-08-a80": {
@@ -764,12 +764,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1373,
-          0.1373,
-          0.1373
+          0.1647,
+          0.1647,
+          0.1647
         ],
         "alpha": 0.8,
-        "hex": "#232323"
+        "hex": "#2a2a2a"
       }
     },
     "neutral-09": {
@@ -777,12 +777,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0549,
-          0.0549
+          0.1294,
+          0.1294,
+          0.1294
         ],
         "alpha": 1,
-        "hex": "#0e0e0e"
+        "hex": "#212121"
       }
     },
     "neutral-09-a01": {
@@ -790,12 +790,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0549,
-          0.0549
+          0.1294,
+          0.1294,
+          0.1294
         ],
         "alpha": 0.01,
-        "hex": "#0e0e0e"
+        "hex": "#212121"
       }
     },
     "neutral-09-a60": {
@@ -803,12 +803,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0549,
-          0.0549
+          0.1294,
+          0.1294,
+          0.1294
         ],
         "alpha": 0.6,
-        "hex": "#0e0e0e"
+        "hex": "#212121"
       }
     },
     "neutral-09-a66": {
@@ -816,12 +816,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0549,
-          0.0549
+          0.1294,
+          0.1294,
+          0.1294
         ],
         "alpha": 0.66,
-        "hex": "#0e0e0e"
+        "hex": "#212121"
       }
     },
     "neutral-09-a80": {
@@ -829,12 +829,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0549,
-          0.0549
+          0.1294,
+          0.1294,
+          0.1294
         ],
         "alpha": 0.8,
-        "hex": "#0e0e0e"
+        "hex": "#212121"
       }
     },
     "neutral-10": {
@@ -842,12 +842,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0196,
-          0.0196,
-          0.0196
+          0.102,
+          0.102,
+          0.102
         ],
         "alpha": 1,
-        "hex": "#050505"
+        "hex": "#1a1a1a"
       }
     },
     "neutral-10-a01": {
@@ -855,12 +855,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0196,
-          0.0196,
-          0.0196
+          0.102,
+          0.102,
+          0.102
         ],
         "alpha": 0.01,
-        "hex": "#050505"
+        "hex": "#1a1a1a"
       }
     },
     "neutral-10-a60": {
@@ -868,12 +868,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0196,
-          0.0196,
-          0.0196
+          0.102,
+          0.102,
+          0.102
         ],
         "alpha": 0.6,
-        "hex": "#050505"
+        "hex": "#1a1a1a"
       }
     },
     "neutral-11": {
@@ -881,12 +881,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0,
-          0,
-          0
+          0.0863,
+          0.0863,
+          0.0863
         ],
         "alpha": 1,
-        "hex": "#000000"
+        "hex": "#161616"
       }
     },
     "orange-00": {
@@ -1886,7 +1886,7 @@
     },
     "action-neutral-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-08}",
+      "$value": "{primitive.neutral-07}",
       "$description": "The outline of a secondary-emphasis button in the neutral tone, matching a SegmentedControl beside it."
     },
     "action-neutral-text": {
@@ -1961,12 +1961,12 @@
     },
     "action-primary-text-tertiary": {
       "$type": "color",
-      "$value": "{primitive.red-06}",
+      "$value": "{primitive.red-05}",
       "$description": "Action-coloured text on the page: tertiary button labels and links, held to 4.5:1 on the page and a card."
     },
     "ai-button-bg": {
       "$type": "color",
-      "$value": "{primitive.true-black}",
+      "$value": "{primitive.neutral-11}",
       "$description": "The AI button’s field: the theme’s extreme surface, brighter than the light page and deeper than the dark one, so the button punches out of what it floats over."
     },
     "ai-gradient-end": {
@@ -2514,7 +2514,7 @@
     },
     "input-border-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-08}",
+      "$value": "{primitive.neutral-07}",
       "$description": "A field’s resting hairline, kept quiet because the field’s own surface marks it out."
     },
     "input-border-selected": {
@@ -2739,7 +2739,7 @@
     },
     "text-error": {
       "$type": "color",
-      "$value": "{primitive.red-06}",
+      "$value": "{primitive.red-05}",
       "$description": "Error text written straight on the page or a card: a field’s error message, or its helper line and counter once the field is in error."
     },
     "text-heading": {

@@ -194,8 +194,10 @@ for (const [title, name] of [
 /* ---------- every fixture and sample: shipped copy, and still readable ---------- */
 
 /* The light-mode action key each shipped sample reads to (spotify is a
-   dark-first file, so its light key is the step adjusted for a light page). */
-const samples = { apple: '#0066CC', meta: '#000000', spotify: '#117835' };
+   dark-first file, so its light key is the step adjusted for a light page:
+   the white page rift paints, where the brighter green holds its edge under
+   a dark label, as Spotify draws it). */
+const samples = { apple: '#0066CC', meta: '#000000', spotify: '#17A74A' };
 /* The logo each sample reads to: Meta keeps `primary` for its cobalt and
    draws its actions in black, so its logo is the cobalt; Apple and Spotify
    colour their actions in their brand, so their logos wear the action. */

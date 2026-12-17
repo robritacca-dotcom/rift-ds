@@ -712,12 +712,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1882,
-          0.1882,
-          0.1882
+          0.2196,
+          0.2196,
+          0.2196
         ],
         "alpha": 1,
-        "hex": "#303030"
+        "hex": "#383838"
       }
     },
     "neutral-07-a80": {
@@ -725,12 +725,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1882,
-          0.1882,
-          0.1882
+          0.2196,
+          0.2196,
+          0.2196
         ],
         "alpha": 0.8,
-        "hex": "#303030"
+        "hex": "#383838"
       }
     },
     "neutral-08": {
@@ -738,12 +738,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1373,
-          0.1373,
-          0.1373
+          0.1647,
+          0.1647,
+          0.1647
         ],
         "alpha": 1,
-        "hex": "#232323"
+        "hex": "#2a2a2a"
       }
     },
     "neutral-08-a50": {
@@ -751,12 +751,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1373,
-          0.1373,
-          0.1373
+          0.1647,
+          0.1647,
+          0.1647
         ],
         "alpha": 0.5,
-        "hex": "#232323"
+        "hex": "#2a2a2a"
       }
     },
     "neutral-08-a80": {
@@ -764,12 +764,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1373,
-          0.1373,
-          0.1373
+          0.1647,
+          0.1647,
+          0.1647
         ],
         "alpha": 0.8,
-        "hex": "#232323"
+        "hex": "#2a2a2a"
       }
     },
     "neutral-09": {
@@ -777,12 +777,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0549,
-          0.0549
+          0.1294,
+          0.1294,
+          0.1294
         ],
         "alpha": 1,
-        "hex": "#0e0e0e"
+        "hex": "#212121"
       }
     },
     "neutral-09-a01": {
@@ -790,12 +790,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0549,
-          0.0549
+          0.1294,
+          0.1294,
+          0.1294
         ],
         "alpha": 0.01,
-        "hex": "#0e0e0e"
+        "hex": "#212121"
       }
     },
     "neutral-09-a60": {
@@ -803,12 +803,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0549,
-          0.0549
+          0.1294,
+          0.1294,
+          0.1294
         ],
         "alpha": 0.6,
-        "hex": "#0e0e0e"
+        "hex": "#212121"
       }
     },
     "neutral-09-a66": {
@@ -816,12 +816,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0549,
-          0.0549
+          0.1294,
+          0.1294,
+          0.1294
         ],
         "alpha": 0.66,
-        "hex": "#0e0e0e"
+        "hex": "#212121"
       }
     },
     "neutral-09-a80": {
@@ -829,12 +829,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0549,
-          0.0549
+          0.1294,
+          0.1294,
+          0.1294
         ],
         "alpha": 0.8,
-        "hex": "#0e0e0e"
+        "hex": "#212121"
       }
     },
     "neutral-10": {
@@ -842,12 +842,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0196,
-          0.0196,
-          0.0196
+          0.102,
+          0.102,
+          0.102
         ],
         "alpha": 1,
-        "hex": "#050505"
+        "hex": "#1a1a1a"
       }
     },
     "neutral-10-a01": {
@@ -855,12 +855,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0196,
-          0.0196,
-          0.0196
+          0.102,
+          0.102,
+          0.102
         ],
         "alpha": 0.01,
-        "hex": "#050505"
+        "hex": "#1a1a1a"
       }
     },
     "neutral-10-a60": {
@@ -868,12 +868,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0196,
-          0.0196,
-          0.0196
+          0.102,
+          0.102,
+          0.102
         ],
         "alpha": 0.6,
-        "hex": "#050505"
+        "hex": "#1a1a1a"
       }
     },
     "neutral-11": {
@@ -881,12 +881,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0,
-          0,
-          0
+          0.0863,
+          0.0863,
+          0.0863
         ],
         "alpha": 1,
-        "hex": "#000000"
+        "hex": "#161616"
       }
     },
     "orange-00": {
@@ -2091,7 +2091,7 @@
     },
     "bg-container-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}",
+      "$value": "{primitive.neutral-02-a50}",
       "$description": "The hairline border on containers and cards."
     },
     "bg-container-inverse": {
@@ -2136,7 +2136,7 @@
     },
     "bg-page-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}",
+      "$value": "{primitive.neutral-00}",
       "$description": "The floor of every screen: the page background everything else sits on."
     },
     "brand-mark": {
@@ -2346,7 +2346,7 @@
     },
     "divider": {
       "$type": "color",
-      "$value": "{primitive.neutral-02-a80}",
+      "$value": "{primitive.neutral-02-a50}",
       "$description": "A rule between sections, horizontal or vertical."
     },
     "file-document": {
@@ -2376,7 +2376,7 @@
     },
     "icon-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-06}",
+      "$value": "{primitive.neutral-07}",
       "$description": "The default icon colour: tertiary buttons, field icons and navigation icons."
     },
     "icon-secondary": {

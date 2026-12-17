@@ -329,7 +329,7 @@ type AppSidebarOwnProps = {
    * How the rail meets the page, one of the three app shell modes. `flush`
    * runs it edge to edge on the shell colour behind a hairline divider,
    * nothing raised. `floating` floats it off the viewport edges as a card of
-   * the crisp app surface beside the same surface: inset with rounded
+   * the shell colour beside the crisp app surface: inset with rounded
    * corners, the divider hairline and the shell shadow (the inset defaults to 20px and is
    * overridable via the --ds-sidebar-float-inset custom property). `inset`
    * runs it flush on the app shell colour, beside a raised content surface
@@ -1409,7 +1409,6 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
               <SegmentedControl
                 // The strip takes the rail's density, as every control in it does.
                 size={size === 'compact' ? 'compact' : 'default'}
-                tone="neutral"
                 fullWidth
                 aria-label={tabsLabel}
                 value={activeTab.key}
@@ -1424,7 +1423,6 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
             <div className={`${baseClass}__tabs-strip ${baseClass}__tabs-strip--collapsed`} inert={showExpanded}>
               <SegmentedControl
                 size={size === 'compact' ? 'compact' : 'default'}
-                tone="neutral"
                 cycle
                 aria-label={tabsLabel}
                 cycleLabel={tabsCycleLabel}

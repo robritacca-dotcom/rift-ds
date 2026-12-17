@@ -556,12 +556,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.9451,
-          0.9451,
-          0.9451
+          0.9608,
+          0.9608,
+          0.9608
         ],
         "alpha": 1,
-        "hex": "#f1f1f1"
+        "hex": "#f5f5f5"
       }
     },
     "neutral-01-a01": {
@@ -569,12 +569,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.9451,
-          0.9451,
-          0.9451
+          0.9608,
+          0.9608,
+          0.9608
         ],
         "alpha": 0.01,
-        "hex": "#f1f1f1"
+        "hex": "#f5f5f5"
       }
     },
     "neutral-01-a60": {
@@ -582,12 +582,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.9451,
-          0.9451,
-          0.9451
+          0.9608,
+          0.9608,
+          0.9608
         ],
         "alpha": 0.6,
-        "hex": "#f1f1f1"
+        "hex": "#f5f5f5"
       }
     },
     "neutral-01-a82": {
@@ -595,12 +595,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.9451,
-          0.9451,
-          0.9451
+          0.9608,
+          0.9608,
+          0.9608
         ],
         "alpha": 0.82,
-        "hex": "#f1f1f1"
+        "hex": "#f5f5f5"
       }
     },
     "neutral-02": {
@@ -608,12 +608,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.8392,
-          0.8392,
-          0.8392
+          0.9176,
+          0.9176,
+          0.9176
         ],
         "alpha": 1,
-        "hex": "#d6d6d6"
+        "hex": "#eaeaea"
       }
     },
     "neutral-02-a50": {
@@ -621,12 +621,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.8392,
-          0.8392,
-          0.8392
+          0.9176,
+          0.9176,
+          0.9176
         ],
         "alpha": 0.5,
-        "hex": "#d6d6d6"
+        "hex": "#eaeaea"
       }
     },
     "neutral-02-a80": {
@@ -634,12 +634,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.8392,
-          0.8392,
-          0.8392
+          0.9176,
+          0.9176,
+          0.9176
         ],
         "alpha": 0.8,
-        "hex": "#d6d6d6"
+        "hex": "#eaeaea"
       }
     },
     "neutral-03": {
@@ -647,12 +647,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.7373,
-          0.7373,
-          0.7373
+          0.8392,
+          0.8392,
+          0.8392
         ],
         "alpha": 1,
-        "hex": "#bcbcbc"
+        "hex": "#d6d6d6"
       }
     },
     "neutral-03-a80": {
@@ -660,12 +660,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.7373,
-          0.7373,
-          0.7373
+          0.8392,
+          0.8392,
+          0.8392
         ],
         "alpha": 0.8,
-        "hex": "#bcbcbc"
+        "hex": "#d6d6d6"
       }
     },
     "neutral-04": {
@@ -712,12 +712,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1882,
-          0.1882,
-          0.1882
+          0.2196,
+          0.2196,
+          0.2196
         ],
         "alpha": 1,
-        "hex": "#303030"
+        "hex": "#383838"
       }
     },
     "neutral-07-a80": {
@@ -725,12 +725,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1882,
-          0.1882,
-          0.1882
+          0.2196,
+          0.2196,
+          0.2196
         ],
         "alpha": 0.8,
-        "hex": "#303030"
+        "hex": "#383838"
       }
     },
     "neutral-08": {
@@ -777,12 +777,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0549,
-          0.0549
+          0.1294,
+          0.1294,
+          0.1294
         ],
         "alpha": 1,
-        "hex": "#0e0e0e"
+        "hex": "#212121"
       }
     },
     "neutral-09-a01": {
@@ -790,12 +790,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0549,
-          0.0549
+          0.1294,
+          0.1294,
+          0.1294
         ],
         "alpha": 0.01,
-        "hex": "#0e0e0e"
+        "hex": "#212121"
       }
     },
     "neutral-09-a60": {
@@ -803,12 +803,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0549,
-          0.0549
+          0.1294,
+          0.1294,
+          0.1294
         ],
         "alpha": 0.6,
-        "hex": "#0e0e0e"
+        "hex": "#212121"
       }
     },
     "neutral-09-a66": {
@@ -816,12 +816,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0549,
-          0.0549
+          0.1294,
+          0.1294,
+          0.1294
         ],
         "alpha": 0.66,
-        "hex": "#0e0e0e"
+        "hex": "#212121"
       }
     },
     "neutral-09-a80": {
@@ -829,12 +829,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0549,
-          0.0549
+          0.1294,
+          0.1294,
+          0.1294
         ],
         "alpha": 0.8,
-        "hex": "#0e0e0e"
+        "hex": "#212121"
       }
     },
     "neutral-10": {
@@ -842,12 +842,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0196,
-          0.0196,
-          0.0196
+          0.102,
+          0.102,
+          0.102
         ],
         "alpha": 1,
-        "hex": "#050505"
+        "hex": "#1a1a1a"
       }
     },
     "neutral-10-a01": {
@@ -855,12 +855,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0196,
-          0.0196,
-          0.0196
+          0.102,
+          0.102,
+          0.102
         ],
         "alpha": 0.01,
-        "hex": "#050505"
+        "hex": "#1a1a1a"
       }
     },
     "neutral-10-a60": {
@@ -868,12 +868,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0196,
-          0.0196,
-          0.0196
+          0.102,
+          0.102,
+          0.102
         ],
         "alpha": 0.6,
-        "hex": "#050505"
+        "hex": "#1a1a1a"
       }
     },
     "neutral-11": {
@@ -881,12 +881,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0,
-          0,
-          0
+          0.0863,
+          0.0863,
+          0.0863
         ],
         "alpha": 1,
-        "hex": "#000000"
+        "hex": "#161616"
       }
     },
     "orange-00": {
@@ -1916,32 +1916,32 @@
     },
     "action-primary-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-08}",
+      "$value": "{primitive.neutral-09}",
       "$description": "The action colour: primary call-to-action fills, focus rings, active field borders, the on state of a control and the selected item of an exclusive set. Never decorative."
     },
     "action-primary-bg-active": {
       "$type": "color",
-      "$value": "{primitive.neutral-10}",
+      "$value": "{primitive.neutral-11}",
       "$description": "The action fill while pressed or active."
     },
     "action-primary-bg-hover": {
       "$type": "color",
-      "$value": "{primitive.neutral-09}",
+      "$value": "{primitive.neutral-10}",
       "$description": "The action fill under the pointer."
     },
     "action-primary-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-09}",
+      "$value": "{primitive.neutral-11}",
       "$description": "The outline of a secondary (outlined) Button or IconButton."
     },
     "action-primary-border-secondary": {
       "$type": "color",
-      "$value": "{primitive.neutral-08}",
+      "$value": "{primitive.neutral-09}",
       "$description": "A brighter action border step: the completed step’s border and connector in Stepper."
     },
     "action-primary-border-tertiary": {
       "$type": "color",
-      "$value": "{primitive.neutral-08}",
+      "$value": "{primitive.neutral-09}",
       "$description": "The hover ring on a RadioButton."
     },
     "action-primary-text": {
@@ -1956,12 +1956,12 @@
     },
     "action-primary-text-secondary": {
       "$type": "color",
-      "$value": "{primitive.neutral-09}",
+      "$value": "{primitive.neutral-11}",
       "$description": "The deepest step of the action ramp as text, in both modes. No component reads it today; it is kept for a consumer’s own action-coloured text."
     },
     "action-primary-text-tertiary": {
       "$type": "color",
-      "$value": "{primitive.neutral-08}",
+      "$value": "{primitive.neutral-10}",
       "$description": "Action-coloured text on the page: tertiary button labels and links, held to 4.5:1 on the page and a card."
     },
     "ai-button-bg": {
@@ -1971,7 +1971,7 @@
     },
     "ai-gradient-end": {
       "$type": "color",
-      "$value": "{primitive.neutral-08}",
+      "$value": "{primitive.neutral-09}",
       "$description": "The last stop of the AI gradient, deeper than the other two. Only ever a gradient stop, never a flat fill."
     },
     "ai-gradient-mid": {
@@ -2175,7 +2175,7 @@
     },
     "bg-container-tertiary": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}",
+      "$value": "{primitive.neutral-03}",
       "$description": "The third surface step: pressed states, control tracks (Slider, ProgressBar, Meter, Spinner, Gauge) and the deepest nesting."
     },
     "bg-glass": {
@@ -2434,12 +2434,12 @@
     },
     "core-ui-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-08}",
+      "$value": "{primitive.neutral-09}",
       "$description": "The core UI colour, the brand’s key outside the action role: the product mark follows it, and it never stands in for the action colour."
     },
     "core-ui-secondary": {
       "$type": "color",
-      "$value": "{primitive.neutral-09}",
+      "$value": "{primitive.neutral-11}",
       "$description": "The core UI colour’s deeper partner, used where the brand colour should appear without meaning “click here”, such as the ambient field’s last light source."
     },
     "count-badge-bg": {
@@ -2454,7 +2454,7 @@
     },
     "divider": {
       "$type": "color",
-      "$value": "{primitive.neutral-03}",
+      "$value": "{primitive.neutral-02}",
       "$description": "A rule between sections, horizontal or vertical."
     },
     "file-document": {
@@ -2484,7 +2484,7 @@
     },
     "icon-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-06}",
+      "$value": "{primitive.neutral-07}",
       "$description": "The default icon colour: tertiary buttons, field icons and navigation icons."
     },
     "icon-secondary": {
@@ -2514,12 +2514,12 @@
     },
     "input-border-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}",
+      "$value": "{primitive.neutral-03}",
       "$description": "A field’s resting hairline, kept quiet because the field’s own surface marks it out."
     },
     "input-border-selected": {
       "$type": "color",
-      "$value": "{primitive.neutral-08}",
+      "$value": "{primitive.neutral-09}",
       "$description": "A focused or active field’s border, in the action colour and held to 3:1."
     },
     "input-indicator-border": {
@@ -2699,7 +2699,7 @@
     },
     "table-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-02-a80}",
+      "$value": "{primitive.neutral-02}",
       "$description": "The outline of a bordered table."
     },
     "table-cell-failed": {
@@ -2709,12 +2709,12 @@
     },
     "table-divider": {
       "$type": "color",
-      "$value": "{primitive.neutral-02-a80}",
+      "$value": "{primitive.neutral-02}",
       "$description": "The line between table rows and under the header."
     },
     "table-header-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-01-a60}",
+      "$value": "{primitive.neutral-02-a50}",
       "$description": "The fill of a table’s header row, a half step off the body in both modes."
     },
     "table-row-hover-bg": {

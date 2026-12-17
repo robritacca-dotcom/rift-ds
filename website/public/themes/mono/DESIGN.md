@@ -4,29 +4,29 @@ name: "Smoke"
 description: "The Smoke theme of rift-ds: its colours, type, shape, space and depth, as the theme resolves them."
 
 colors:
-  primary: "#232323"
-  primary-hover: "#0e0e0e"
-  primary-active: "#050505"
-  on-primary: "#d6d6d6"
+  primary: "#212121"
+  primary-hover: "#1a1a1a"
+  primary-active: "#161616"
+  on-primary: "#eaeaea"
   primary-dark: "#f1f1f1"
   canvas-light: "#ffffff"
-  canvas-dark: "#050505"
+  canvas-dark: "#1a1a1a"
   surface: "#ffffff"
-  surface-dark: "rgba(14, 14, 14, 0.8)"
-  surface-soft: "#f1f1f1"
-  ink: "#050505"
+  surface-dark: "rgba(33, 33, 33, 0.8)"
+  surface-soft: "#f5f5f5"
+  ink: "#1a1a1a"
   ink-dark: "#f1f1f1"
-  display: "#050505"
+  display: "#1a1a1a"
   display-dark: "#f1f1f1"
-  heading: "#050505"
+  heading: "#1a1a1a"
   heading-dark: "#f1f1f1"
-  logo: "#232323"
+  logo: "#212121"
   logo-dark: "#f1f1f1"
-  logo-end: "#050505"
+  logo-end: "#161616"
   logo-end-dark: "#bcbcbc"
-  text-secondary: "#303030"
+  text-secondary: "#383838"
   text-tertiary: "#6d6d6d"
-  border: "#d6d6d6"
+  border: "#eaeaea"
   input: "#ffffff"
   error: "#b61131"
   success: "#0a7553"
@@ -159,7 +159,7 @@ components:
 
 # Smoke theme
 
-Smoke: Montserrat headings over Inter text, #232323 for actions, buttons squared to 5px, 5px inputs and 10px cards. Flat: no shadows at all. Surfaces separate from the page by contrast alone.
+Smoke: Montserrat headings over Inter text, #212121 for actions, buttons squared to 5px, 5px inputs and 10px cards. Flat: no shadows at all. Surfaces separate from the page by contrast alone.
 
 Take it whole: `import 'rift-ds/tokens/presets/presets.css'` after the tokens, then set `data-brand="mono"` on `<html>`. Or take it as a starting point: any token your own CSS sets outranks the theme in light and dark, so keep its colours and change its face, say. See it at https://rift-ds.com/foundations/themes/mono.
 
@@ -169,22 +169,22 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 
 | Role | Light | Dark | Token |
 | --- | --- | --- | --- |
-| `primary` | `#232323` | `#f1f1f1` | `--color-action-primary-bg` |
-| `primary-hover` | `#0e0e0e` | `#d6d6d6` | `--color-action-primary-bg-hover` |
-| `primary-active` | `#050505` | `#bcbcbc` | `--color-action-primary-bg-active` |
-| `on-primary` | `#d6d6d6` | `#303030` | `--color-action-primary-text` |
-| `canvas-light` | `#ffffff` | `#050505` | `--color-bg-page-primary` |
-| `surface` | `#ffffff` | `rgba(14, 14, 14, 0.8)` | `--color-bg-container-primary` |
-| `surface-soft` | `#f1f1f1` | `#303030` | `--color-bg-container-secondary` |
-| `ink` | `#050505` | `#f1f1f1` | `--color-text-primary` |
-| `display` | `#050505` | `#f1f1f1` | `--color-text-display` |
-| `heading` | `#050505` | `#f1f1f1` | `--color-text-heading` |
-| `logo` | `#232323` | `#f1f1f1` | `--color-brand-mark` |
-| `logo-end` | `#050505` | `#bcbcbc` | `--color-brand-mark-end` |
-| `text-secondary` | `#303030` | `#bcbcbc` | `--color-text-secondary` |
+| `primary` | `#212121` | `#f1f1f1` | `--color-action-primary-bg` |
+| `primary-hover` | `#1a1a1a` | `#d6d6d6` | `--color-action-primary-bg-hover` |
+| `primary-active` | `#161616` | `#bcbcbc` | `--color-action-primary-bg-active` |
+| `on-primary` | `#eaeaea` | `#2a2a2a` | `--color-action-primary-text` |
+| `canvas-light` | `#ffffff` | `#1a1a1a` | `--color-bg-page-primary` |
+| `surface` | `#ffffff` | `rgba(33, 33, 33, 0.8)` | `--color-bg-container-primary` |
+| `surface-soft` | `#f5f5f5` | `#383838` | `--color-bg-container-secondary` |
+| `ink` | `#1a1a1a` | `#f1f1f1` | `--color-text-primary` |
+| `display` | `#1a1a1a` | `#f1f1f1` | `--color-text-display` |
+| `heading` | `#1a1a1a` | `#f1f1f1` | `--color-text-heading` |
+| `logo` | `#212121` | `#f1f1f1` | `--color-brand-mark` |
+| `logo-end` | `#161616` | `#bcbcbc` | `--color-brand-mark-end` |
+| `text-secondary` | `#383838` | `#bcbcbc` | `--color-text-secondary` |
 | `text-tertiary` | `#6d6d6d` | `#a2a2a2` | `--color-text-tertiary` |
-| `border` | `#d6d6d6` | `#232323` | `--color-bg-container-border` |
-| `input` | `#ffffff` | `#050505` | `--color-input-bg-primary` |
+| `border` | `#eaeaea` | `#2a2a2a` | `--color-bg-container-border` |
+| `input` | `#ffffff` | `#1a1a1a` | `--color-input-bg-primary` |
 | `error` | `#b61131` | `#f0607c` | `--color-status-error-icon` |
 | `success` | `#0a7553` | `#12c98e` | `--color-status-positive-icon` |
 | `warning` | `#a53e08` | `#f57a3a` | `--color-status-warning-icon` |

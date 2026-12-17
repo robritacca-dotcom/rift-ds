@@ -550,7 +550,7 @@ function landingPage(): string {
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #050505; --tile: #0E0E0E; --border: #232323;
+      --bg: #1A1A1A; --tile: #212121; --border: #2A2A2A;
       --text-1: #F1F1F1; --text-2: #BCBCBC; --text-3: #A2A2A2;
       --teal: #3CA5C6; --code-bg: #161616;
     }

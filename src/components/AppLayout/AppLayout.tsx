@@ -78,7 +78,7 @@ type AppLayoutOwnProps = {
    * modes. `flush` runs the rail edge to edge on the shell
    * colour behind a hairline, the content centred beside it on the crisp
    * app surface, nothing raised. `floating` floats the rail as a card of the
-   * crisp app surface, set off by the divider hairline and the shell shadow, the content centred on the same surface. `inset` runs the rail flush on the shell
+   * shell colour, set off by the divider hairline and the shell shadow, the content centred on the crisp app surface around it. `inset` runs the rail flush on the shell
    * colour and sets the content in a raised surface (hairline and shell
    * shadow) inset from the other edges, which scrolls inside itself, and is
    * the default. How wide the content runs is `width`, apart from the mode.

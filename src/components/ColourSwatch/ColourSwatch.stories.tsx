@@ -77,7 +77,7 @@ export const ThemeAware: Story = {
     cssVar: '--color-text-primary',
     theme: 'dark',
     dark: { primitive: '--neutral--01--', hex: '#F1F1F1', rgb: '241 / 241 / 241' },
-    light: { primitive: '--neutral--10--', hex: '#050505', rgb: '5 / 5 / 5' },
+    light: { primitive: '--neutral--10--', hex: '#1A1A1A', rgb: '26 / 26 / 26' },
   },
 };
 

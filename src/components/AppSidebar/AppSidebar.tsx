@@ -1409,7 +1409,6 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
               <SegmentedControl
                 // The strip takes the rail's density, as every control in it does.
                 size={size === 'compact' ? 'compact' : 'default'}
-                tone="neutral"
                 fullWidth
                 aria-label={tabsLabel}
                 value={activeTab.key}
@@ -1424,7 +1423,6 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
             <div className={`${baseClass}__tabs-strip ${baseClass}__tabs-strip--collapsed`} inert={showExpanded}>
               <SegmentedControl
                 size={size === 'compact' ? 'compact' : 'default'}
-                tone="neutral"
                 cycle
                 aria-label={tabsLabel}
                 cycleLabel={tabsCycleLabel}

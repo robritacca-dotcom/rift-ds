@@ -1057,6 +1057,17 @@
    TOP TABS
    ============================================ */
 
+/* A boxed control on the rail (the tabs' track and cycle circle, a store
+   or profile switcher) fills with the shell's content surface, not the
+   container step: the rail sits on the shell plane, and a theme whose
+   cards take the shell's grey would otherwise sink the box into it.
+   Hover and an open menu keep the control's own fills. */
+.ds-app-sidebar .ds-entity-switcher__trigger:not(:hover, [aria-expanded='true']),
+.ds-app-sidebar .ds-segmented-control:not(.ds-segmented-control--cycle),
+.ds-app-sidebar .ds-segmented-control--cycle .ds-icon-button:not(:hover, :active) {
+  background-color: var(--ds-shell-surface, var(--color-bg-app-surface));
+}
+
 /* The strip and its collapsed form, the cycle circle, share one cell and
    crossfade with the rail, as the footer's two forms do. The strip sits on
    the nav rows' inset. */

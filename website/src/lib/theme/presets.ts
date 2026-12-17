@@ -398,23 +398,12 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--primitive-neutral-02-a80": "rgba(214, 214, 214, 0.8)",
       "--primitive-neutral-03": "#BCBCBC",
       "--primitive-neutral-03-a80": "rgba(188, 188, 188, 0.8)",
-      // Soft charcoal, never black: the deep steps are re-keyed so the
-      // content plane (11) is a near-black inset, the page (10) a step
-      // off it, the shell (09) a lighter charcoal around it, and a card
-      // (09 at 80%) a hair lighter than the inset. 08 is the hairline,
-      // about white at 7% over a card.
-      "--primitive-neutral-08": "#2B2B2B",
-      "--primitive-neutral-08-a50": "rgba(43, 43, 43, 0.5)",
-      "--primitive-neutral-08-a80": "rgba(43, 43, 43, 0.8)",
-      "--primitive-neutral-09": "#222222",
-      "--primitive-neutral-09-a01": "rgba(34, 34, 34, 0.01)",
-      "--primitive-neutral-09-a60": "rgba(34, 34, 34, 0.6)",
-      "--primitive-neutral-09-a66": "rgba(34, 34, 34, 0.66)",
-      "--primitive-neutral-09-a80": "rgba(34, 34, 34, 0.8)",
-      "--primitive-neutral-10": "#1B1B1B",
-      "--primitive-neutral-10-a01": "rgba(27, 27, 27, 0.01)",
-      "--primitive-neutral-10-a60": "rgba(27, 27, 27, 0.6)",
-      "--primitive-neutral-11": "#181818",
+      // The shared scale's 08 comes back for dark mode (the light block
+      // above pins Smoke's key there); the rest of the dark charcoals are
+      // the base theme's.
+      "--primitive-neutral-08": "#2A2A2A",
+      "--primitive-neutral-08-a50": "rgba(42, 42, 42, 0.5)",
+      "--primitive-neutral-08-a80": "rgba(42, 42, 42, 0.8)",
       // The dark ground keeps its own page and the container ramp; the
       // light mode's re-pointing above is undone here, and the rules
       // drop to the hairline.
@@ -422,8 +411,6 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-bg-container-tertiary": "var(--primitive-neutral-08)",
       "--color-bg-container-border": "var(--primitive-neutral-08)",
       "--color-input-border-primary": "var(--primitive-neutral-08)",
-      // The AI entry points sit on the inset charcoal, not true black.
-      "--color-ai-button-bg": "var(--primitive-neutral-11)",
       "--color-divider": "var(--primitive-neutral-08)",
       "--color-table-header-bg": "var(--primitive-neutral-08-a50)",
       "--color-table-divider": "var(--primitive-neutral-08)",
@@ -491,13 +478,12 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       purple: "#8A2EFF",
     }),
     // Light mode sets the main content (the page, an app's surface) on
-    // crisp white, with the app shell and the cards on the grey; dark mode
-    // keeps the base look's planes.
+    // crisp white, with the app shell on the grey and the cards white on
+    // the page; dark mode keeps the base look's planes.
     extraOverrides: {
       "--color-bg-page-primary": "#FFFFFF",
       "--color-bg-app-shell": "var(--primitive-neutral-01)",
       "--color-bg-app-surface": "#FFFFFF",
-      "--color-bg-container-primary-semi": "var(--primitive-neutral-01)",
       // The sent bubble in the action's family, a step deeper than the
       // button, so the person's turn reads as theirs and the send button
       // still reads as the action. Both modes.
@@ -508,7 +494,6 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-bg-page-primary": "var(--primitive-neutral-10)",
       "--color-bg-app-shell": "var(--primitive-neutral-09)",
       "--color-bg-app-surface": "var(--primitive-neutral-11)",
-      "--color-bg-container-primary-semi": "var(--primitive-neutral-09-a60)",
       // The electric key reads thin as a mark on the night ground, so the
       // logo lifts two steps up the ramp, its gradient one more.
       "--color-brand-mark": "var(--primitive-blue-05)",
@@ -693,11 +678,11 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--primitive-neutral-01-a60": "rgba(238, 241, 246, 0.6)",
       "--primitive-neutral-01-a82": "rgba(238, 241, 246, 0.82)",
       // Light mode sets the main content (the page, an app's surface) on
-      // crisp white, with the app shell and the cards on the cool grey.
+      // crisp white, with the app shell on the cool grey and the cards
+      // white on the page.
       "--color-bg-page-primary": "var(--primitive-neutral-00)",
       "--color-bg-app-shell": "var(--primitive-neutral-01)",
       "--color-bg-app-surface": "#FFFFFF",
-      "--color-bg-container-primary-semi": "var(--primitive-neutral-01)",
     },
     // Dark mode keeps standard near-blacks, re-tinted from the slate seed so
     // every grey carries a faint blue cast. Navy has no bright step of its
@@ -713,7 +698,6 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-bg-page-primary": "var(--primitive-neutral-10)",
       "--color-bg-app-shell": "var(--primitive-neutral-09)",
       "--color-bg-app-surface": "var(--primitive-neutral-11)",
-      "--color-bg-container-primary-semi": "var(--primitive-neutral-09-a60)",
       "--color-text-display": "#C9DAF5",
       // On near-black the signal blue sinks a little, so the ring starts
       // one step lighter; the mid stays a saturated blue, never a pale one,
@@ -873,7 +857,6 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-bg-page-primary": "var(--primitive-neutral-10)",
       "--color-bg-app-shell": "var(--primitive-neutral-09)",
       "--color-bg-app-surface": "var(--primitive-neutral-11)",
-      "--color-bg-container-primary-semi": "var(--primitive-neutral-09-a60)",
       "--color-text-display": "var(--color-text-primary)",
     },
     // Bright sextet: the reference's candy-bright secondaries brought up
@@ -902,8 +885,8 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     // derives (Volt and Bubblegum make the same repair).
     extraOverrides: {
       // Light mode flips the action to a deep forest fill under a lime
-      // label (the mark follows), on a crisp white page with light grey
-      // cards and app shell.
+      // label (the mark follows), on a crisp white page with white cards
+      // and a light grey app shell.
       "--color-action-primary-bg": "var(--primitive-green-11)",
       "--color-action-primary-bg-hover": "var(--primitive-green-10)",
       // Pressed sinks below the ramp's darkest step, so it answers apart
@@ -918,11 +901,10 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-chat-bubble-sent-bg": "var(--primitive-green-10)",
       "--color-chat-bubble-sent-text": "var(--primitive-green-07)",
       "--color-bg-page-primary": "var(--primitive-neutral-00)",
-      // Main content on crisp white; the app shell and the cards a whisper
-      // of grey off it.
+      // Main content and cards on crisp white; the app shell a whisper of
+      // grey off it.
       "--color-bg-app-shell": "#F6F6F5",
       "--color-bg-app-surface": "#FFFFFF",
-      "--color-bg-container-primary-semi": "#F6F6F5",
       // Display type in the brand's deep forest, the button fill's step.
       "--color-text-display": "var(--primitive-green-11)",
       "--color-status-positive-text": "var(--primitive-green-10)",
@@ -1065,11 +1047,11 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--font-sub-display-weight": "500",
       "--color-trend-up": "var(--primitive-green-06)",
       // Light mode sets the main content (the page, an app's surface) on
-      // crisp white, with the app shell and the cards on the grey.
+      // crisp white, with the app shell on the grey and the cards white on
+      // the page.
       "--color-bg-page-primary": "#FFFFFF",
       "--color-bg-app-shell": "var(--primitive-neutral-01)",
       "--color-bg-app-surface": "#FFFFFF",
-      "--color-bg-container-primary-semi": "var(--primitive-neutral-01)",
       // The warning status reads the yellow ramp here: the orange and
       // the red are both muted toward the understory and met in the middle,
       // so a warning read as an error. Yellow keeps them apart.
@@ -1087,7 +1069,6 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-bg-page-primary": "var(--primitive-neutral-10)",
       "--color-bg-app-shell": "var(--primitive-neutral-09)",
       "--color-bg-app-surface": "var(--primitive-neutral-11)",
-      "--color-bg-container-primary-semi": "var(--primitive-neutral-09-a60)",
     },
     // Woodland neighbours: every hue muted toward the understory. Green
     // is the action family, left alone.

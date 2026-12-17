@@ -95,7 +95,7 @@ export default function AiButtonPage() {
         </p>
         <p className={styles.introBody}>
           Icon and label on a solid field pushed past the page floor,
-          bright white in light and true black in dark, ringed by the AI
+          bright white in light and the deepest charcoal in dark, ringed by the AI
           gradient turning slowly, with a soft glow of the same gradient
           haloing the edge.
           The treatment is reserved: ordinary actions keep the flat action

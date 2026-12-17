@@ -68,7 +68,6 @@
     --color-ambient-6: #D0F6C5;
     --color-bg-app-shell: #F6F6F5;
     --color-bg-app-surface: #FFFFFF;
-    --color-bg-container-primary-semi: #F6F6F5;
     --color-bg-page-primary: var(--primitive-neutral-00);
     --color-brand-mark-end: var(--color-action-primary-bg);
     --color-chat-bubble-sent-bg: var(--primitive-green-10);
@@ -234,7 +233,6 @@
     --color-action-primary-text-tertiary: var(--primitive-green-07);
     --color-bg-app-shell: var(--primitive-neutral-09);
     --color-bg-app-surface: var(--primitive-neutral-11);
-    --color-bg-container-primary-semi: var(--primitive-neutral-09-a60);
     --color-bg-page-primary: var(--primitive-neutral-10);
     --color-brand-mark-end: var(--color-action-primary-bg-active);
     --color-core-ui-secondary: var(--primitive-green-09);
@@ -276,7 +274,6 @@
     --color-ambient-6: #D0F6C5;
     --color-bg-app-shell: var(--primitive-neutral-09);
     --color-bg-app-surface: var(--primitive-neutral-11);
-    --color-bg-container-primary-semi: var(--primitive-neutral-09-a60);
     --color-bg-page-primary: var(--primitive-neutral-10);
     --color-brand-mark-end: var(--color-action-primary-bg-active);
     --color-chat-bubble-sent-bg: var(--primitive-green-10);

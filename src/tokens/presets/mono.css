@@ -220,7 +220,6 @@
     --color-action-primary-text-active: var(--primitive-neutral-08);
     --color-action-primary-text-secondary: var(--primitive-neutral-06);
     --color-action-primary-text-tertiary: var(--primitive-neutral-01);
-    --color-ai-button-bg: var(--primitive-neutral-11);
     --color-ai-gradient-end: var(--primitive-neutral-03);
     --color-ambient-5: #F6F6F6;
     --color-ambient-6: #F9F9F9;
@@ -251,18 +250,9 @@
     --primitive-neutral-02-a80: rgba(214, 214, 214, 0.8);
     --primitive-neutral-03: #BCBCBC;
     --primitive-neutral-03-a80: rgba(188, 188, 188, 0.8);
-    --primitive-neutral-08: #2B2B2B;
-    --primitive-neutral-08-a50: rgba(43, 43, 43, 0.5);
-    --primitive-neutral-08-a80: rgba(43, 43, 43, 0.8);
-    --primitive-neutral-09: #222222;
-    --primitive-neutral-09-a01: rgba(34, 34, 34, 0.01);
-    --primitive-neutral-09-a60: rgba(34, 34, 34, 0.6);
-    --primitive-neutral-09-a66: rgba(34, 34, 34, 0.66);
-    --primitive-neutral-09-a80: rgba(34, 34, 34, 0.8);
-    --primitive-neutral-10: #1B1B1B;
-    --primitive-neutral-10-a01: rgba(27, 27, 27, 0.01);
-    --primitive-neutral-10-a60: rgba(27, 27, 27, 0.6);
-    --primitive-neutral-11: #181818;
+    --primitive-neutral-08: #2A2A2A;
+    --primitive-neutral-08-a50: rgba(42, 42, 42, 0.5);
+    --primitive-neutral-08-a80: rgba(42, 42, 42, 0.8);
   }
 
   html[data-brand="mono"] [data-theme="dark"], html[data-brand="smoke"] [data-theme="dark"] {
@@ -276,7 +266,6 @@
     --color-action-primary-text-active: var(--primitive-neutral-08);
     --color-action-primary-text-secondary: var(--primitive-neutral-06);
     --color-action-primary-text-tertiary: var(--primitive-neutral-01);
-    --color-ai-button-bg: var(--primitive-neutral-11);
     --color-ai-gradient-end: var(--primitive-neutral-03);
     --color-ambient-1: #C9C9C9;
     --color-ambient-2: #ADADAD;

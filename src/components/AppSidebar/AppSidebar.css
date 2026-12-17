@@ -1061,8 +1061,9 @@
    or profile switcher) fills with the shell's content surface, not the
    container step: the rail sits on the shell plane, and a theme whose
    cards take the shell's grey would otherwise sink the box into it.
-   Hover and an open menu keep the control's own fills. */
-.ds-app-sidebar .ds-entity-switcher__trigger:not(:hover, [aria-expanded='true']),
+   Hover and an open menu keep the control's own fills, and a collapsed
+   switcher keeps its own clear seat: the mark alone, no box. */
+.ds-app-sidebar .ds-entity-switcher:not(.ds-entity-switcher--collapsed, :where([data-expanded='false']) .ds-entity-switcher:not(.ds-entity-switcher--expanded)) .ds-entity-switcher__trigger:not(:hover, [aria-expanded='true']),
 .ds-app-sidebar .ds-segmented-control:not(.ds-segmented-control--cycle),
 .ds-app-sidebar .ds-segmented-control--cycle .ds-icon-button:not(:hover, :active) {
   background-color: var(--ds-shell-surface, var(--color-bg-app-surface));

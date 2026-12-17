@@ -10,9 +10,9 @@ colors:
   on-primary: "#eaeaea"
   primary-dark: "#f1f1f1"
   canvas-light: "#ffffff"
-  canvas-dark: "#1b1b1b"
+  canvas-dark: "#1a1a1a"
   surface: "#ffffff"
-  surface-dark: "rgba(34, 34, 34, 0.8)"
+  surface-dark: "rgba(33, 33, 33, 0.8)"
   surface-soft: "#f5f5f5"
   ink: "#1a1a1a"
   ink-dark: "#f1f1f1"
@@ -172,9 +172,9 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `primary` | `#212121` | `#f1f1f1` | `--color-action-primary-bg` |
 | `primary-hover` | `#1a1a1a` | `#d6d6d6` | `--color-action-primary-bg-hover` |
 | `primary-active` | `#161616` | `#bcbcbc` | `--color-action-primary-bg-active` |
-| `on-primary` | `#eaeaea` | `#2b2b2b` | `--color-action-primary-text` |
-| `canvas-light` | `#ffffff` | `#1b1b1b` | `--color-bg-page-primary` |
-| `surface` | `#ffffff` | `rgba(34, 34, 34, 0.8)` | `--color-bg-container-primary` |
+| `on-primary` | `#eaeaea` | `#2a2a2a` | `--color-action-primary-text` |
+| `canvas-light` | `#ffffff` | `#1a1a1a` | `--color-bg-page-primary` |
+| `surface` | `#ffffff` | `rgba(33, 33, 33, 0.8)` | `--color-bg-container-primary` |
 | `surface-soft` | `#f5f5f5` | `#303030` | `--color-bg-container-secondary` |
 | `ink` | `#1a1a1a` | `#f1f1f1` | `--color-text-primary` |
 | `display` | `#1a1a1a` | `#f1f1f1` | `--color-text-display` |
@@ -183,8 +183,8 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `logo-end` | `#161616` | `#bcbcbc` | `--color-brand-mark-end` |
 | `text-secondary` | `#303030` | `#bcbcbc` | `--color-text-secondary` |
 | `text-tertiary` | `#6d6d6d` | `#a2a2a2` | `--color-text-tertiary` |
-| `border` | `#eaeaea` | `#2b2b2b` | `--color-bg-container-border` |
-| `input` | `#ffffff` | `#1b1b1b` | `--color-input-bg-primary` |
+| `border` | `#eaeaea` | `#2a2a2a` | `--color-bg-container-border` |
+| `input` | `#ffffff` | `#1a1a1a` | `--color-input-bg-primary` |
 | `error` | `#b61131` | `#f0607c` | `--color-status-error-icon` |
 | `success` | `#0a7553` | `#12c98e` | `--color-status-positive-icon` |
 | `warning` | `#a53e08` | `#f57a3a` | `--color-status-warning-icon` |

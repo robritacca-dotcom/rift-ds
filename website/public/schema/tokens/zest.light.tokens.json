@@ -2187,16 +2187,7 @@
     },
     "bg-container-primary-semi": {
       "$type": "color",
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [
-          0.9647,
-          0.9647,
-          0.9608
-        ],
-        "alpha": 1,
-        "hex": "#f6f6f5"
-      },
+      "$value": "{primitive.neutral-00-a90}",
       "$description": "The first container step, slightly translucent: a card or a field that lets a shader or a pattern behind it show through."
     },
     "bg-container-primary-transparent": {

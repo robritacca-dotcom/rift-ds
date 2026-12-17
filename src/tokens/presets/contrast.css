@@ -41,7 +41,6 @@
     --color-ai-gradient-end: var(--primitive-blue-07);
     --color-bg-app-shell: var(--primitive-neutral-01);
     --color-bg-app-surface: #FFFFFF;
-    --color-bg-container-primary-semi: var(--primitive-neutral-01);
     --color-bg-page-primary: #FFFFFF;
     --color-chat-bubble-sent-bg: var(--primitive-blue-08);
     --color-chat-bubble-sent-text: var(--primitive-neutral-00);
@@ -188,7 +187,6 @@
     --color-ai-gradient-end: var(--primitive-blue-08);
     --color-bg-app-shell: var(--primitive-neutral-09);
     --color-bg-app-surface: var(--primitive-neutral-11);
-    --color-bg-container-primary-semi: var(--primitive-neutral-09-a60);
     --color-bg-page-primary: var(--primitive-neutral-10);
     --color-brand-mark: var(--primitive-blue-05);
     --color-brand-mark-end: var(--primitive-blue-04);
@@ -232,7 +230,6 @@
     --color-ai-gradient-end: var(--primitive-blue-08);
     --color-bg-app-shell: var(--primitive-neutral-09);
     --color-bg-app-surface: var(--primitive-neutral-11);
-    --color-bg-container-primary-semi: var(--primitive-neutral-09-a60);
     --color-bg-page-primary: var(--primitive-neutral-10);
     --color-brand-mark: var(--primitive-blue-05);
     --color-brand-mark-end: var(--primitive-blue-04);

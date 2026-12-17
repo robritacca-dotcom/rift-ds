@@ -68,7 +68,6 @@
     --color-ambient-6: #FF5F1F;
     --color-bg-app-shell: var(--primitive-neutral-01);
     --color-bg-app-surface: #FFFFFF;
-    --color-bg-container-primary-semi: var(--primitive-neutral-01);
     --color-bg-page-primary: var(--primitive-neutral-00);
     --color-core-accent-amber: #1E9E8A;
     --color-core-accent-cobalt: #5CC8E8;
@@ -247,7 +246,6 @@
     --color-ai-gradient-start: var(--primitive-blue-06);
     --color-bg-app-shell: var(--primitive-neutral-09);
     --color-bg-app-surface: var(--primitive-neutral-11);
-    --color-bg-container-primary-semi: var(--primitive-neutral-09-a60);
     --color-bg-page-primary: var(--primitive-neutral-10);
     --color-core-ui-secondary: var(--primitive-orange-09);
     --color-input-border-hover: var(--primitive-orange-08);
@@ -308,7 +306,6 @@
     --color-ambient-6: #FF5F1F;
     --color-bg-app-shell: var(--primitive-neutral-09);
     --color-bg-app-surface: var(--primitive-neutral-11);
-    --color-bg-container-primary-semi: var(--primitive-neutral-09-a60);
     --color-bg-page-primary: var(--primitive-neutral-10);
     --color-core-accent-amber: #1E9E8A;
     --color-core-accent-cobalt: #5CC8E8;

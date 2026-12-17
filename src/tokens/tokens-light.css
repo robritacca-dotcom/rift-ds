@@ -412,7 +412,7 @@
   /** The last stop of the AI gradient, deeper than the other two. Only ever a gradient stop, never a flat fill. */
   --color-ai-gradient-end: var(--primitive-teal-07);
   /* The AI button's solid field: pushed past the page floor in the theme's
-     own direction — bright white here, true black in dark — so the entry
+     own direction — bright white here, the deepest charcoal in dark — so the entry
      point punches out of any surface instead of frosting into it. */
   /** The AI button’s field: the theme’s extreme surface, brighter than the light page and deeper than the dark one, so the button punches out of what it floats over. */
   --color-ai-button-bg: var(--primitive-neutral-00);

@@ -7998,7 +7998,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "stickyFooter",
             "type": "boolean",
             "required": false,
-            "description": "Keeps the table's foot (the totals row) in view at the bottom of the\nscreen while the table runs past it, against the page's scroll, and never\nabove the table's first row. A table with a frame of its own already holds\nits totals at the frame's foot.",
+            "description": "Keeps the table's foot (the totals row) in view at the bottom of the\nscreen while the table runs past it, against the page's scroll, and never\nabove the table's first row. A table with a frame of its own already holds\nits totals at the frame's foot. Takes effect with `totalsRow`.",
             "defaultValue": "false"
           },
           {

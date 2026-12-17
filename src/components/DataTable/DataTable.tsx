@@ -402,7 +402,7 @@ export interface DataTableColumnLabels {
   totalsValue: (header: string, calculation: string, value: string) => string;
   /** Each calculation's name, as the footer's menu and its caption read it. */
   totals: Record<DataTableTotal, string>;
-  /** The word that leads a totals row whose cells all use one calculation, at the row's start: "Total" for a sum, else the calculation's name. */
+  /** The word that leads a totals row whose cells all use one calculation, at the row's start, when its first column totals nothing itself: "Total" for a sum, else the calculation's name. */
   totalsLead: (calculation: DataTableTotal, name: string) => string;
   /** Accessible name of a row's Edit button, with `editMode="row"`, given the row's name. */
   editRow: (rowName: string) => string;
@@ -834,7 +834,7 @@ type DataTableOwnProps<R extends DataTableRow = DataTableRow> = {
    * Keeps the table's foot (the totals row) in view at the bottom of the
    * screen while the table runs past it, against the page's scroll, and never
    * above the table's first row. A table with a frame of its own already holds
-   * its totals at the frame's foot.
+   * its totals at the frame's foot. Takes effect with `totalsRow`.
    */
   stickyFooter?: boolean;
   /** The table's tallest height before its body scrolls inside its frame (any CSS length, or pixels). */
@@ -3397,6 +3397,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     /* One calculation is named once, at the row's start, in the first column when it totals nothing itself. */
     const leadKey = oneCalculation && visibleKeys.length > 0 && totalPick(byKey.get(visibleKeys[0])!) === 'none' ? visibleKeys[0] : null;
     const shared = oneCalculation ? ([...picks][0] as DataTableTotal) : null;
+    /* The cells name their calculation unless the lead word names it for the row: one calculation and a first column free to carry the word. */
+    const namedByLead = leadKey !== null;
     return (
     <tfoot className={`${baseClass}__totals`}>
       <tr className="ds-table__row">
@@ -3454,7 +3456,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
                         <span className={`${baseClass}__total-name`}>{labels.calculate}</span>
                       ) : (
                         <>
-                          {oneCalculation ? null : <span className={`${baseClass}__total-name`}>{labels.totals[pick]}</span>}
+                          {namedByLead ? null : <span className={`${baseClass}__total-name`}>{labels.totals[pick]}</span>}
                           <span className={`${baseClass}__total-value`}>{text}</span>
                         </>
                       )}

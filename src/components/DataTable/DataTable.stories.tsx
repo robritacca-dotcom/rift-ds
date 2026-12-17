@@ -454,7 +454,6 @@ export const RowClick: Story = {
 /** The header holds while the body scrolls inside the table's own frame. */
 export const StickyHeader: Story = {
   args: {
-    stickyHeader: true,
     maxHeight: 220,
     caption: 'Orders',
   },

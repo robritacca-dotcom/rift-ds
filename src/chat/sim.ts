@@ -49,8 +49,9 @@ export interface ScriptedReply {
   question?: ChatQuestionSet;
   /**
    * The reply to whatever the visitor answers to `question`: one reply for
-   * every answer, or a function of the answer as the message it was sent
-   * as. A scripted prompt that matches the answer exactly still wins.
+   * every answer, or a function of the answer as picked (a lone question's
+   * prompt left off; a set of several arrives as the message it was sent as).
+   * A scripted prompt that matches the answer exactly still wins.
    */
   answered?: ScriptedReply | ((answer: string) => ScriptedReply);
 }
@@ -187,11 +188,13 @@ export function createSimTransport(
     signal: AbortSignal
   ): AsyncGenerator<ChatEvent> {
     const lastUser = [...messages].reverse().find((m) => m.role === 'user');
-    const prompted = lastUser ? byPrompt.get(normalize(lastUser.content)) : undefined;
-    /* An answer to a scripted question routes to the reply written for it. */
+    /* An answer to a scripted question routes to the reply written for it, unless a scripted prompt matches the answer itself (the message carries the question before it). */
     const previous = messages[messages.length - 2];
-    const asked =
-      !prompted && previous?.role === 'assistant' ? asking.get(normalize(previous.content)) : undefined;
+    const askedBefore = previous?.role === 'assistant' ? asking.get(normalize(previous.content)) : undefined;
+    const prompted = lastUser
+      ? (askedBefore ? byPrompt.get(normalize(answerOf(lastUser.content, askedBefore.question))) : undefined) ?? byPrompt.get(normalize(lastUser.content))
+      : undefined;
+    const asked = prompted ? undefined : askedBefore;
     const answered =
       asked?.answered && lastUser
         ? typeof asked.answered === 'function'

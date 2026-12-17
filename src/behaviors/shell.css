@@ -32,11 +32,12 @@
      CHROME, below), which is a different
      thing: they blur the app's own page as it
      runs under them, never what lies behind.
-   - floating: the rail is a card of the crisp
-     app surface held off the edges by the float
-     gap, set apart by the lighter divider
-     hairline and the shell shadow; the content
-     is crisp on the same surface around it.
+   - floating: the rail is a card of the shell
+     colour, the nav's colour in every mode, held
+     off the edges by the float gap and set apart
+     by the lighter divider hairline and the
+     shell shadow; the content is crisp on the
+     app surface around it.
    - inset: the rail runs flush on the shell
      plane and the content is a raised surface,
      the hairline and the shell shadow, held off
@@ -207,16 +208,17 @@
   --ds-shell-backdrop-filter: blur(40px);
 }
 
-/* Floating: the rail is a card of the page's own crisp surface, set apart
-   by a lighter hairline (the divider) and the shell's shadow rather than by
-   a shell colour. A chat docked beside it sits outside the shell, so it is
+/* Floating: the rail is a card of the shell colour, the fill the nav
+   wears in flush and inset, set apart from the crisp surface around it by
+   that fill, a lighter hairline (the divider) and the shell's shadow. A
+   chat docked beside it sits outside the shell, so it is
    handed the card's fill and edge here (AppLayout.css's docked chat rule
    reads them), as it is handed the compact band above. */
 :where([data-ds-shell='floating']),
 :where(html:has([data-ds-shell='floating']) .ds-chat-launcher__panel) {
   --ds-shell-plane: var(--color-bg-app-surface);
   --ds-shell-surface: var(--color-bg-app-surface);
-  --ds-shell-rail-bg: var(--color-bg-app-surface);
+  --ds-shell-rail-bg: var(--color-bg-app-shell);
   --ds-shell-edge-border: var(--color-divider);
   --ds-shell-rail-divider: transparent;
   --ds-shell-surface-border: transparent;

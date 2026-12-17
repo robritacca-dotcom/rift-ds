@@ -22,6 +22,7 @@ import { ActionReadout } from "rift-ds/components/ActionReadout/ActionReadout";
 import { Banner } from "rift-ds/components/Banner/Banner";
 import { Button } from "rift-ds/components/Button/Button";
 import { Dialog } from "rift-ds/components/Dialog/Dialog";
+import { Dropdown } from "rift-ds/components/Dropdown/Dropdown";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { Text } from "rift-ds/components/Text/Text";
 import { STUDIO_CURRENCY, STUDIO_LOCALE } from "@/data/studio-ledger";
@@ -36,8 +37,14 @@ import { useStudioRecords, type StudioCardState } from "./records";
 
 export const STUDIO_PATH = "/demo/studio";
 
-/* Invoices and estimates, by their ids' prefix: the page, the table and the word for each. */
-const kindOf = (id: string) => (id.startsWith("EST-") ? { page: "estimates", column: "estimate", noun: "estimate" } : { page: "invoices", column: "invoice", noun: "invoice" });
+/* A record's kind by its id's prefix: the page, the table's column and the word for each. */
+const KINDS = [
+  { prefix: "EST-", page: "estimates", column: "estimate", noun: "estimate" },
+  { prefix: "CL-", page: "clients", column: "client", noun: "client" },
+  { prefix: "PR-", page: "projects", column: "project", noun: "project" },
+  { prefix: "EXP-", page: "expenses", column: "expense", noun: "expense" },
+] as const;
+const kindOf = (id: string) => KINDS.find((kind) => id.startsWith(kind.prefix)) ?? { page: "invoices", column: "invoice", noun: "invoice" };
 
 /** "this invoice" or "these 3 estimates", for the reader's confirmation. */
 export const theseRecords = (ids: string[]) => (ids.length === 1 ? `this ${kindOf(ids[0]).noun}` : `these ${ids.length} ${kindOf(ids[0] ?? "").noun}s`);
@@ -79,16 +86,44 @@ export function useStudioChangeToast(openPage?: OpenPage | null) {
  * for, the readout of what it will do, and the verb. The person is the one
  * confirming, so pressing it makes the change, with a toast and Undo.
  */
-export function StudioActionDialog({ action, ids, open, onOpenChange, openPage, size = "default" }: { action: StudioActionId; ids: string[]; open: boolean; onOpenChange: (open: boolean) => void; openPage?: OpenPage | null; size?: "default" | "compact" }) {
+export function StudioActionDialog({
+  action,
+  ids: given,
+  open,
+  onOpenChange,
+  openPage,
+  size = "default",
+  pickFrom,
+}: {
+  action: StudioActionId;
+  ids: string[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  openPage?: OpenPage | null;
+  size?: "default" | "compact";
+  /** With no record named, the records to pick it from (Log time from the Timesheet picks its project): the dialog's first field. */
+  pickFrom?: { label: string; options: { value: string; label: string }[] };
+}) {
   const { today, ledger, propose, run } = useStudioRecords();
   const row = STUDIO_ACTIONS[action];
-  const first = ledger.invoices.find((invoice) => invoice.id === ids[0]) ?? ledger.estimates.find((estimate) => estimate.id === ids[0]);
-  const [values, setValues] = React.useState<ParamValues>(() => (first ? row.defaults(actionValues(first, today), today) : {}));
+  const [picked, setPicked] = React.useState(pickFrom?.options[0]?.value ?? "");
+  const ids = given.length || !pickFrom ? given : picked ? [picked] : [];
+  const recordOf = (id: string | undefined) => (id ? [ledger.invoices, ledger.estimates, ledger.clients, ledger.projects, ledger.expenses].flatMap((list) => list as { id: string }[]).find((record) => record.id === id) : undefined);
+  const first = recordOf(ids[0]);
+  const [values, setValues] = React.useState<ParamValues>(() => (first ? row.defaults(actionValues(first as never, today), today) : row.defaults({ today }, today)));
   const toast = useStudioChangeToast(openPage);
   const proposal = propose(action, ids, values);
   const problems = proposal.ok ? [] : proposal.problems;
   const ready = proposal.ok && proposal.ids.length > 0;
   const fieldLabels = Object.values(row.params ?? {}).map((kind) => `${kind.label} `);
+  /* A field says what is wrong with it once it has been touched: an empty required field is not an error before anyone has filled it. */
+  const [touched, setTouched] = React.useState<Set<string>>(() => new Set());
+  const change = (next: ParamValues) => {
+    setTouched((was) => new Set([...was, ...Object.keys(next).filter((name) => next[name] !== values[name])]));
+    setValues(next);
+  };
+  const touchedLabels = Object.entries(row.params ?? {}).filter(([name]) => touched.has(name)).map(([, kind]) => `${kind.label} `);
+  const shown = problems.filter((problem) => !fieldLabels.some((label) => problem.startsWith(label)) || touchedLabels.some((label) => problem.startsWith(label)));
   const loose = problems.filter((problem) => !fieldLabels.some((label) => problem.startsWith(label)));
 
   const confirm = () => {
@@ -110,7 +145,7 @@ export function StudioActionDialog({ action, ids, open, onOpenChange, openPage, 
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={`${row.label}: ${named(ids)}`}
+      title={ids.length && !pickFrom ? `${row.label}: ${named(ids)}` : row.label}
       description={row.effect?.(ids.length)}
       footer={
         <>
@@ -120,7 +155,8 @@ export function StudioActionDialog({ action, ids, open, onOpenChange, openPage, 
       }
     >
       <Stack gap="400">
-        {row.params ? <ParamForm spec={row.params} values={values} onValuesChange={setValues} problems={problems} currency={STUDIO_CURRENCY} locale={STUDIO_LOCALE} size={size} /> : null}
+        {pickFrom ? <Dropdown /* density: the host's size, which the studio's dialog takes from useTemplateDensity */ size={size} label={pickFrom.label} name="record" options={pickFrom.options} value={picked || undefined} onValueChange={setPicked} /> : null}
+        {row.params ? <ParamForm spec={row.params} values={values} onValuesChange={change} problems={shown} currency={STUDIO_CURRENCY} locale={STUDIO_LOCALE} size={size} /> : null}
         {proposal.ok && proposal.ids.length ? <ActionReadout title={proposal.readout.title} facts={factsOf(proposal.readout)} /> : null}
         {proposal.ok && !proposal.ids.length ? <Text tier="paragraph-sm" tone="neutral">Nothing here can be changed this way now.</Text> : null}
         {/* A refusal no field owns (too many records for an action that takes one) is said here, not lost. */}

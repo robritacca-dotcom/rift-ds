@@ -274,3 +274,55 @@ describe("a draft's lines added to, and a client named", () => {
     expect(proposal.ids).toEqual([client.id]);
   });
 });
+
+describe("time and expenses", () => {
+  const active = seed.projects.find((project) => project.status === "active")!;
+  const complete = seed.projects.find((project) => project.status === "complete")!;
+
+  it("logs time on an active project, unbilled, and the undo takes it back", () => {
+    const proposal = applied(proposeStudio(TODAY, [], "log-time", [active.id], { person: "Kofi Mensah", service: "development", minutes: 150 }, meta()));
+    const after = studioLedgerAt(TODAY, proposal.events);
+    const entry = after.time.at(-1)!;
+    expect(entry).toMatchObject({ person: "Kofi Mensah", project: active.id, client: active.client, service: "development", date: TODAY, minutes: 150, billed: false });
+    expect(entry.id).toMatch(/^T-\d{5}$/);
+    expect(after.time).toHaveLength(seed.time.length + 1);
+    const undo = undoStudioChange(TODAY, proposal.events, proposal.events[0].id, meta());
+    if (!undo.ok) throw new Error(undo.problem);
+    expect(studioLedgerAt(TODAY, [...proposal.events, ...undo.events]).time).toHaveLength(seed.time.length);
+  });
+
+  it("leaves a complete project alone, and refuses minutes out of bounds or a salaried service", () => {
+    expect(applied(proposeStudio(TODAY, [], "log-time", [complete.id], { minutes: 60 }, meta())).skipped).toEqual({ complete: 1 });
+    expect(proposeStudio(TODAY, [], "log-time", [active.id], { minutes: 5 }, meta()).ok).toBe(false);
+    expect(proposeStudio(TODAY, [], "log-time", [active.id], { minutes: 60, service: "workshop" }, meta()).ok).toBe(false);
+  });
+
+  it("adds an expense from nothing, its category from its vendor, and the undo removes it", () => {
+    const proposal = applied(proposeStudio(TODAY, [], "add-expense", [], { vendor: "Monitor", amount: "429.00" }, meta()));
+    const after = studioLedgerAt(TODAY, proposal.events);
+    const expense = after.expenses.at(-1)!;
+    expect(expense).toMatchObject({ vendor: "Monitor", category: "Hardware", amount: "429.00", date: TODAY, project: null, receipt: true });
+    expect(proposal.ids).toEqual([expense.id]);
+    expect(proposal.events[0]).not.toHaveProperty("from");
+    const undo = undoStudioChange(TODAY, proposal.events, proposal.events[0].id, meta());
+    if (!undo.ok) throw new Error(undo.problem);
+    expect(undo.ids).toEqual([expense.id]);
+    expect(studioLedgerAt(TODAY, [...proposal.events, ...undo.events]).expenses).toHaveLength(seed.expenses.length);
+    /* A browser's log is planned again, never taken as sent. */
+    const forged = proposal.events.map((event) => (event.kind === "create" ? { ...event, values: { ...event.values, amount: "1.00" } } : event));
+    expect(studioLedgerAt(TODAY, sanitiseStudioEvents(forged, TODAY)).expenses.at(-1)!.amount).toBe("429.00");
+  });
+
+  it("refuses a vendor not on the list", () => {
+    expect(proposeStudio(TODAY, [], "add-expense", [], { vendor: "Yacht", amount: "10.00" }, meta()).ok).toBe(false);
+  });
+
+  it("moves expenses to a category, leaving alone the ones already in it", () => {
+    const software = seed.expenses.find((expense) => expense.category === "Software")!;
+    const travel = seed.expenses.find((expense) => expense.category === "Travel")!;
+    const proposal = applied(proposeStudio(TODAY, [], "categorise-expense", [software.id, travel.id], { category: "Travel" }, meta()));
+    expect(proposal.ids).toEqual([software.id]);
+    expect(proposal.skipped).toEqual({ "already Travel": 1 });
+    expect(studioLedgerAt(TODAY, proposal.events).expenses.find((expense) => expense.id === software.id)!.category).toBe("Travel");
+  });
+});

@@ -85,11 +85,15 @@ const TARGET_TABLES = {
   invoices: { example: "INV-0142", prefix: "INV-" },
   estimates: { example: "EST-0028", prefix: "EST-" },
   clients: { example: "CL-01", prefix: "CL-" },
+  projects: { example: "PR-01", prefix: "PR-" },
+  expenses: { example: "EXP-0042", prefix: "EXP-" },
 } as const;
 type StudioTargetTable = keyof typeof TARGET_TABLES;
 
 function resolveTargets(events: RecordEvent[], action: StudioActionId, targets: StudioTargets, page: DemoStoreRecord["page"]): string[] {
   /* The table of the records the action acts on: invoices, estimates, or the clients a new document is drafted for. */
+  /* An action on no record (add an expense) takes none. */
+  if (STUDIO_ACTIONS[action].standalone) return [];
   const table = STUDIO_ACTIONS[action].entity as StudioTargetTable;
   const { example, prefix } = TARGET_TABLES[table];
   if (targets.order_ids?.length) throw new DemoStoreError(`Fernwork Studio has invoices, estimates and clients, not orders: name them in record_ids, as ${example}.`);
@@ -114,7 +118,7 @@ export async function previewStudio(code: string, action: string, targets: Studi
   const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
     const events = eventsOf(record);
     const ids = resolveTargets(events, action, targets, record.page);
-    if (!ids.length) return { record, result: { plan_id: null, applies_to: 0, left_alone: "none", next: "Nothing matched." } };
+    if (!ids.length && !STUDIO_ACTIONS[action].standalone) return { record, result: { plan_id: null, applies_to: 0, left_alone: "none", next: "Nothing matched." } };
     const proposal = proposeStudio(utcToday(), events, action, ids, targets.params ?? {}, { source: "mcp", ...(client ? { client } : {}), at: Date.now(), newId: randomUUID });
     if (!proposal.ok) throw new DemoStoreError(proposal.problems.join(" "));
     const row = STUDIO_ACTIONS[action];

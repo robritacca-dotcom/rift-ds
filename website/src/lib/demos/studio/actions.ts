@@ -19,7 +19,7 @@
 import { defineAppAction, type AppActionRow } from "@/lib/demos/engine/actions";
 import type { ParamValues } from "@/lib/demos/engine/params";
 import { compareDecimal } from "rift-ds/format";
-import { STUDIO_CLIENTS, STUDIO_PROJECTS, STUDIO_SERVICES, addDays, studioLine, studioTotal, type StudioEstimateStatus, type StudioInvoiceStatus, type StudioLine } from "@/data/studio-ledger";
+import { EXPENSE_CATEGORIES, STUDIO_CLIENTS, STUDIO_PEOPLE, STUDIO_PROJECTS, STUDIO_SERVICES, VENDORS, addDays, studioLine, studioTotal, type StudioEstimateStatus, type StudioInvoiceStatus, type StudioLine } from "@/data/studio-ledger";
 
 type Values = Record<string, unknown>;
 
@@ -49,7 +49,7 @@ export const VOID_REASONS = [
   { value: "cancelled", label: "Work cancelled" },
 ] as const;
 
-export type StudioActionId = "create-invoice" | "create-estimate" | "edit-draft" | "send" | "remind" | "record-payment" | "void" | "accept-estimate" | "decline-estimate";
+export type StudioActionId = "log-time" | "add-expense" | "categorise-expense" | "create-invoice" | "create-estimate" | "edit-draft" | "send" | "remind" | "record-payment" | "void" | "accept-estimate" | "decline-estimate";
 
 /** How a draft's lines change: the lines given join its own, or become all of them. */
 export const EDIT_MODES = [
@@ -94,6 +94,8 @@ export function linesFrom(params: ParamValues, projectId: unknown): StudioLine[]
 export const linesParam = (lines: readonly StudioLine[]) => lines.map((line) => ({ service: line.service, quantity: line.quantity, rate: line.rate }));
 
 const PROJECT_OPTIONS = STUDIO_PROJECTS.map((project) => ({ value: project.id, label: project.name }));
+/* The category a vendor belongs to. */
+const categoryOf = (vendor: unknown) => EXPENSE_CATEGORIES.find((category) => VENDORS[category].names.includes(String(vendor))) ?? "Office";
 /* A client's project to bill by default: its active one, else its latest. */
 const projectFor = (client: unknown) => {
   const own = STUDIO_PROJECTS.filter((project) => project.client === client);
@@ -104,8 +106,10 @@ const ownProject = (values: Values, params: ParamValues) =>
 
 /** A record an action makes from the one it acts on: the entity, its ids' prefix, and its values from the source and the params. */
 export interface StudioCreates {
-  entity: "payments" | "invoices" | "estimates";
+  entity: "payments" | "invoices" | "estimates" | "time" | "expenses";
   prefix: string;
+  /** Digits in its ids, when not four (time entries carry five). */
+  width?: number;
   build: (source: Values, params: ParamValues) => Values;
 }
 
@@ -115,6 +119,10 @@ export type StudioAction = AppActionRow<Values, Values> & {
   creates?: StudioCreates;
   /** Acts on one record at a time, as an amount bounded by one invoice's balance must. */
   single?: boolean;
+  /** A skip that reads the params as well as the record (already in the category asked for): the reason, or null. */
+  skipWith?: (values: Values, params: ParamValues) => string | null;
+  /** Acts on no record: it makes one from its params alone (an expense, which belongs to no client or project). */
+  standalone?: boolean;
   /** A check across the record and the params that no one param can make (a project of this client's): the problem, or null. */
   check?: (values: Values, params: ParamValues) => string | null;
   /** The params a caller left out, filled from the record and today before they are checked, so the log keeps them whole and a replay never reads today again. */
@@ -126,7 +134,105 @@ const estimateStatusOf = (values: Values) => values.status as StudioEstimateStat
 const OPEN = new Set<StudioInvoiceStatus>(["sent", "viewed", "partly paid", "overdue"]);
 const termsOf = (client: unknown) => STUDIO_CLIENTS.find((row) => row.id === client)?.terms ?? 30;
 
+const CATEGORY_OPTIONS = EXPENSE_CATEGORIES.map((category) => ({ value: category, label: category }));
+const VENDOR_OPTIONS = EXPENSE_CATEGORIES.flatMap((category) => VENDORS[category].names.map((name) => ({ value: name, label: name })));
+const HOURLY_OPTIONS = STUDIO_SERVICES.filter((service) => service.unit === "hour").map((service) => ({ value: service.id, label: service.name }));
+
+/** Whether a receipt is on file for an added expense: the demo's one sample receipt, or none. */
+export const RECEIPT_OPTIONS = [
+  { value: "sample", label: "The sample receipt" },
+  { value: "none", label: "No receipt" },
+] as const;
+
 export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
+  "log-time": {
+    ...defineAppAction<Values, Values>({
+      id: "log-time",
+      description:
+        "Logs time on one active project: who did it, the hourly service, the day (today unless told otherwise) and how long in whole minutes (90 for an hour and a half). The entry is unbilled until invoiced. Acts on the project, by its id (PR-01). Skips complete projects.",
+      label: "Log time",
+      done: "logged",
+      confirm: () => "Yes, log this time",
+      verb: "Log",
+      effect: () => "A time entry is added, unbilled.",
+      icon: "timer",
+      entity: "projects",
+      risk: "safe",
+      undo: "revert",
+      params: {
+        person: { kind: "choice", label: "Person", description: "Who did the work.", options: STUDIO_PEOPLE.map((person) => ({ value: person, label: person })) },
+        service: { kind: "choice", label: "Service", description: "The hourly service the time was spent on.", options: HOURLY_OPTIONS },
+        date: { kind: "date", label: "Date", description: "The day the work was done. Today unless the person names another day.", max: (values) => String(values.today) },
+        minutes: { kind: "minutes", label: "Time", description: "How long, in whole minutes: 90 for an hour and a half, 150 for 2.5 hours.", min: 15, max: 720 },
+      },
+      skip: (values) => (values.status === "complete" ? "complete" : null),
+      apply: () => ({}),
+    }),
+    id: "log-time",
+    single: true,
+    creates: {
+      entity: "time",
+      prefix: "T-",
+      width: 5,
+      build: (project, params) => ({ person: params.person, project: project.id, client: project.client, service: params.service, date: params.date, minutes: params.minutes, billed: false }),
+    },
+    defaults: (_values, today) => ({ person: STUDIO_PEOPLE[0], service: "design", date: today }),
+  },
+  "add-expense": {
+    ...defineAppAction<Values, Values>({
+      id: "add-expense",
+      description:
+        "Adds an expense: what was bought (a vendor from the list, which belongs to one category), the amount in CAD, the day (today unless told otherwise), optionally the project it was spent on, and whether the sample receipt is on file. Acts on no record: record_ids stays empty.",
+      label: "Add expense",
+      done: "added",
+      confirm: () => "Yes, add this expense",
+      verb: "Add",
+      effect: () => "The expense is added to the studio's books.",
+      icon: "receipt",
+      entity: "expenses",
+      risk: "safe",
+      undo: "revert",
+      params: {
+        vendor: { kind: "choice", label: "Vendor", description: `What was bought, from the list: ${EXPENSE_CATEGORIES.map((category) => `${category}: ${VENDORS[category].names.join(", ")}`).join("; ")}.`, options: VENDOR_OPTIONS },
+        amount: { kind: "amount", label: "Amount", description: "What it cost, in CAD.", min: "0.01", max: "50000" },
+        date: { kind: "date", label: "Date", description: "The day it was bought. Today unless the person names another day.", max: (values) => String(values.today) },
+        project: { kind: "choice", label: "Project", description: "The project it was spent on, only when the person names one.", options: PROJECT_OPTIONS, optional: true },
+        receipt: { kind: "choice", label: "Receipt", description: "Whether the sample receipt is on file: sample unless the person says there is none.", options: RECEIPT_OPTIONS },
+      },
+      skip: () => null,
+      apply: () => ({}),
+    }),
+    id: "add-expense",
+    standalone: true,
+    creates: {
+      entity: "expenses",
+      prefix: "EXP-",
+      build: (_source, params) => ({ date: params.date, vendor: params.vendor, category: categoryOf(params.vendor), project: params.project ?? null, amount: params.amount, receipt: params.receipt !== "none" }),
+    },
+    defaults: (_values, today) => ({ date: today, receipt: "sample" }),
+  },
+  "categorise-expense": {
+    ...defineAppAction<Values, Values>({
+      id: "categorise-expense",
+      description: "Moves expenses to a category from the list (Software, Hardware, Travel, Meals, Office, Contractors). Skips ones already in it.",
+      label: "Categorise",
+      done: "categorised",
+      confirm: (these) => `Yes, move ${these}`,
+      verb: "Move",
+      effect: (count) => (count === 1 ? "It moves to the category, and the totals by category follow." : "They move to the category, and the totals by category follow."),
+      icon: "category",
+      entity: "expenses",
+      risk: "safe",
+      undo: "revert",
+      params: { category: { kind: "choice", label: "Category", description: "The category it belongs in.", options: CATEGORY_OPTIONS } },
+      skip: () => null,
+      apply: (_values, params) => ({ category: params?.category }),
+    }),
+    id: "categorise-expense",
+    /* Already in the category is a skip known only once the category is. */
+    skipWith: (values, params) => (values.category === params.category ? `already ${String(params.category)}` : null),
+    defaults: (values) => ({ category: values.category }),
+  },
   "create-invoice": {
     ...defineAppAction<Values, Values>({
       id: "create-invoice",

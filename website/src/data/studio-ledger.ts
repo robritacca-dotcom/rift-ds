@@ -145,8 +145,8 @@ export interface StudioLedger {
   expenses: StudioExpense[];
 }
 
-/* The vendors an expense is paid to, by category: generic, invented names. */
-const VENDORS: Record<(typeof EXPENSE_CATEGORIES)[number], { names: string[]; range: [number, number] }> = {
+/* The vendors an expense is paid to, by category: generic, invented names. Exported as the closed list an added expense picks from. */
+export const VENDORS: Record<(typeof EXPENSE_CATEGORIES)[number], { names: string[]; range: [number, number] }> = {
   Software: { names: ["Design tools licence", "Code hosting", "Font licence", "Stock photo plan", "Prototyping tool"], range: [12, 220] },
   Hardware: { names: ["Monitor", "Laptop", "Drawing tablet", "Keyboard and mouse", "External drive"], range: [80, 2400] },
   Travel: { names: ["Rail fare", "Taxi", "Parking", "Mileage"], range: [9, 180] },
@@ -361,6 +361,25 @@ export function studioLedger(today: string): StudioLedger {
     estimates.push({ id: `EST-${pad(n + 1)}`, client: project.client, project: project.id, issued, validUntil: addDays(issued, 30), state, lines, total: totalOf(lines) });
   }
 
+  /* Expenses: about a hundred over the last twelve months, some on a project, most with a receipt on file. Drawn before the time, whose count follows the weekday, so an expense is the same whatever the day. */
+  const expenses: StudioExpense[] = [];
+  const EXPENSES = 100;
+  for (let n = 0; n < EXPENSES; n++) {
+    const age = Math.round(((EXPENSES - 1 - n) / (EXPENSES - 1)) * 360 + next() * 3);
+    const category = pick(EXPENSE_CATEGORIES);
+    const { names, range } = VENDORS[category];
+    const amount = (range[0] + next() * (range[1] - range[0])).toFixed(2);
+    expenses.push({
+      id: `EXP-${pad(n + 1)}`,
+      date: addDays(today, -age),
+      vendor: pick(names),
+      category,
+      project: category === "Contractors" || category === "Travel" || (category === "Meals" && next() < 0.5) ? pick(projects).id : null,
+      amount,
+      receipt: next() < 0.9,
+    });
+  }
+
   /* Time: twelve weeks of weekdays, each person on one or two active projects a day; anything logged before the last two weeks is billed. */
   const time: StudioTimeEntry[] = [];
   const active = projects.filter((project) => project.status === "active");
@@ -384,25 +403,6 @@ export function studioLedger(today: string): StudioLedger {
         });
       }
     }
-  }
-
-  /* Expenses: about a hundred over the last twelve months, some on a project, most with a receipt on file. */
-  const expenses: StudioExpense[] = [];
-  const EXPENSES = 100;
-  for (let n = 0; n < EXPENSES; n++) {
-    const age = Math.round(((EXPENSES - 1 - n) / (EXPENSES - 1)) * 360 + next() * 3);
-    const category = pick(EXPENSE_CATEGORIES);
-    const { names, range } = VENDORS[category];
-    const amount = (range[0] + next() * (range[1] - range[0])).toFixed(2);
-    expenses.push({
-      id: `EXP-${pad(n + 1)}`,
-      date: addDays(today, -age),
-      vendor: pick(names),
-      category,
-      project: category === "Contractors" || category === "Travel" || (category === "Meals" && next() < 0.5) ? pick(projects).id : null,
-      amount,
-      receipt: next() < 0.9,
-    });
   }
 
   const ledger: StudioLedger = { today, clients: STUDIO_CLIENTS, services: STUDIO_SERVICES, projects, invoices, payments, estimates, time, expenses };

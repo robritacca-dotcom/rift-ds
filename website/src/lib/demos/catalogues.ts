@@ -72,6 +72,8 @@ const STUDIO_CATALOGUE: DemoCatalogue = {
       { name: "invoices", count: ledger.invoices.length, columns: modelTable("invoices").tools.columnsForAgents() },
       { name: "estimates", count: ledger.estimates.length, columns: modelTable("estimates").tools.columnsForAgents() },
       { name: "clients", count: ledger.clients.length, columns: modelTable("clients").tools.columnsForAgents() },
+      { name: "projects", count: ledger.projects.length, columns: modelTable("projects").tools.columnsForAgents() },
+      { name: "expenses", count: ledger.expenses.length, columns: modelTable("expenses").tools.columnsForAgents() },
     ];
   },
   recordWord: (count) => (count === 1 ? "invoice" : "invoices"),

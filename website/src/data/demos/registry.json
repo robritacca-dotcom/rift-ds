@@ -598,7 +598,7 @@
           "id": "assistant",
           "label": "Agent",
           "where": "the top bar",
-          "does": "Opens Rift AI, the studio's own assistant, which answers from its records, filters and sorts its tables, takes you to its pages, and proposes changes on a card you confirm: drafting an invoice or estimate for a client, editing a draft's lines, sending, reminding and recording a payment."
+          "does": "Opens Rift AI, the studio's own assistant, which answers from its records, filters and sorts its tables, takes you to its pages, and proposes changes on a card you confirm: logging time, adding or categorising an expense, drafting an invoice or estimate for a client, editing a draft's lines, sending, reminding and recording a payment."
         },
         {
           "id": "describe",
@@ -622,6 +622,25 @@
             "remind",
             "record-payment",
             "void"
+          ]
+        },
+        {
+          "id": "time-actions",
+          "label": "Log time",
+          "where": "the head of a project's page and of the Timesheet, and the Projects table's row menus",
+          "does": "Logs time on an active project: who did it, the hourly service, the day and how long. It lands unbilled, with a notice: Show, then Undo.",
+          "actions": [
+            "log-time"
+          ]
+        },
+        {
+          "id": "expense-actions",
+          "label": "Add expense and Categorise",
+          "where": "Add expense at the head of the Expenses page; Categorise at the head of an expense's page and in the Expenses table's row menus and bulk bar",
+          "does": "Add expense records what was bought (from a list, which sets its category), what it cost, the day, its project if any, and whether the sample receipt is on file. Categorise moves expenses to another category, leaving alone any already there. Each lands with a notice: Show, then Undo.",
+          "actions": [
+            "add-expense",
+            "categorise-expense"
           ]
         },
         {
@@ -651,6 +670,9 @@
           "where": "in Rift AI's replies",
           "does": "Shows what a change would do (a new invoice or estimate, or a change to existing ones) and what it leaves alone. Nothing changes until you press Confirm; Dismiss puts it away, and after Confirm the card offers Undo.",
           "actions": [
+            "log-time",
+            "add-expense",
+            "categorise-expense",
             "create-invoice",
             "create-estimate",
             "edit-draft",

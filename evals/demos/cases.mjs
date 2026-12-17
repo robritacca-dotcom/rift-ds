@@ -265,6 +265,15 @@ function studioCases() {
     tests.push(act('add a line to a draft', 'Add 2 hours of research to this invoice', STUDIO_INVOICES.draft, 'edit-draft'));
     tests.push(studioAsk("action: a sent invoice's lines are not edited", 'Change this invoice to 3 hours of design', invoices, { card: false, asks: false, noCardKind: 'studio-action' }, on(STUDIO_INVOICES.sent)));
   }
+  /* Time and expenses: time logged on a project, an expense added (on no record), and one moved between categories. EXP-0042 is Meals on any day, PR-02 is active, and Course platform is the one project of that name (three are called Booking flow, which Rift AI rightly asks about). */
+  {
+    const projects = pages.find((page) => page.id === 'projects');
+    const expenses = pages.find((page) => page.id === 'expenses');
+    tests.push(studioAsk('action: log time on this project', 'Log 2.5 hours of development for Kofi today', projects, { card: false, asks: false, cardKind: 'studio-action', cardAction: 'log-time' }, { kind: 'project', id: 'PR-02' }));
+    tests.push(studioAsk('action: log time on a project by name', 'Log 90 minutes of research on Course platform for Sasha', home, { card: false, asks: false, cardKind: 'studio-action', cardAction: 'log-time' }));
+    tests.push(studioAsk('action: add an expense', 'Add an expense: we bought a monitor for $429 today', expenses, { card: false, asks: false, cardKind: 'studio-action', cardAction: 'add-expense' }));
+    tests.push(studioAsk('action: categorise this expense', 'This should be under Office, not Meals', expenses, { card: false, asks: false, cardKind: 'studio-action', cardAction: 'categorise-expense' }, { kind: 'expense', id: 'EXP-0042' }));
+  }
   tests.push(act('record a payment on another invoice links to it', `Record a $100 payment on ${STUDIO_INVOICES.sent}`, null, 'record-payment', `${invoices.path}/${STUDIO_INVOICES.sent}`));
   tests.push(studioAsk('action: a payment over the balance is refused', 'They paid $999,999 on this one', invoices, { card: false, asks: false, noCardKind: 'studio-action' }, on(STUDIO_INVOICES.sent)));
   tests.push(studioAsk('action: a paid invoice is not reminded', 'Send a reminder for this invoice', invoices, { card: false, asks: false, noCardKind: 'studio-action' }, on(STUDIO_INVOICES.paid)));

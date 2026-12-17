@@ -80,6 +80,7 @@ import {
   STUDIO_SERVICES,
   addDays,
   type StudioClient,
+  type StudioExpense as StudioExpenseRecord,
   type StudioLedger,
   type StudioLine,
   type StudioProject,
@@ -111,8 +112,12 @@ const EDITOR_PATHS: Partial<Record<StudioActionId, (id: string) => string>> = {
 };
 
 /* The records an action's entity names, by id: what a table's rows and a page's buttons look up. */
-type ActionRecord = StudioInvoice | StudioEstimate | StudioClient;
-const actionRecords = (ledger: StudioLedger, entity: string): ActionRecord[] => (entity === "invoices" ? ledger.invoices : entity === "estimates" ? ledger.estimates : entity === "clients" ? ledger.clients : []);
+type ActionRecord = StudioInvoice | StudioEstimate | StudioClient | StudioProject | StudioExpenseRecord;
+const actionRecords = (ledger: StudioLedger, entity: string): ActionRecord[] =>
+  entity === "invoices" ? ledger.invoices : entity === "estimates" ? ledger.estimates : entity === "clients" ? ledger.clients : entity === "projects" ? ledger.projects : entity === "expenses" ? ledger.expenses : [];
+/* The actions a record offers, as it stands: its own kind's, not one that acts on no record, and only the ones that would change it. */
+const offeredFor = (entity: string, record: ActionRecord, today: string) =>
+  STUDIO_ACTION_IDS.filter((action) => STUDIO_ACTIONS[action].entity === entity && !STUDIO_ACTIONS[action].standalone && !STUDIO_ACTIONS[action].skip(actionValues(record, today)));
 
 /* ------------------------------------------------------------ today */
 
@@ -590,7 +595,7 @@ function StudioTableView({ id, links = {} }: { id: StudioTableId; links?: Record
   const [size, setSize] = useTemplateTableSize();
   const { openPage } = useStudio();
   /* A table whose rows have actions (lib/demos/studio/actions.ts names their entity) ticks rows and offers those actions over them. */
-  const entity = STUDIO_ACTION_IDS.some((action) => STUDIO_ACTIONS[action].entity === id) ? id : null;
+  const entity = STUDIO_ACTION_IDS.some((action) => STUDIO_ACTIONS[action].entity === id && !STUDIO_ACTIONS[action].standalone) ? id : null;
   const [selected, setSelected] = React.useState<string[]>([]);
   const [dialog, setDialog] = React.useState<{ action: StudioActionId; ids: string[] } | null>(null);
   const router = useRouter();
@@ -604,7 +609,7 @@ function StudioTableView({ id, links = {} }: { id: StudioTableId; links?: Record
   const bulkActions = useMemo(() => {
     if (!entity) return undefined;
     const records = new Map<string, ActionRecord>(actionRecords(ledger, entity).map((record) => [record.id, record]));
-    return STUDIO_ACTION_IDS.filter((action) => STUDIO_ACTIONS[action].entity === entity).map((action) => {
+    return STUDIO_ACTION_IDS.filter((action) => STUDIO_ACTIONS[action].entity === entity && !STUDIO_ACTIONS[action].standalone).map((action) => {
       const row = STUDIO_ACTIONS[action];
       /* Unavailable when none of the ticked rows would change, or when it takes one record and several are ticked. */
       const applies = selected.some((recordId) => {
@@ -626,7 +631,7 @@ function StudioTableView({ id, links = {} }: { id: StudioTableId; links?: Record
       if (!entity) return [];
       const record = actionRecords(ledger, entity).find((candidate) => candidate.id === row.id);
       if (!record) return [];
-      return STUDIO_ACTION_IDS.filter((action) => STUDIO_ACTIONS[action].entity === entity && !STUDIO_ACTIONS[action].skip(actionValues(record, ledger.today))).map((action) => ({
+      return offeredFor(entity, record, ledger.today).map((action) => ({
         id: action,
         label: STUDIO_ACTIONS[action].label,
         icon: STUDIO_ACTIONS[action].icon,
@@ -697,13 +702,13 @@ function ClientMark({ name, size = "sm" }: { name: string; size?: "sm" | "md" | 
 const BAND_PART: Record<string, string> = { invoices: "invoice", clients: "client", projects: "project", estimates: "estimate", payments: "payment", expenses: "expense", timesheet: "timesheet" };
 
 /** A list page: its header, its band of four figures, then its table. */
-function StudioListPage({ page, figures, label, links }: { page: string; figures: BandFigure[]; label: string; links?: Record<string, (row: DataTableRow) => string> }) {
+function StudioListPage({ page, figures, label, links, start }: { page: string; figures: BandFigure[]; label: string; links?: Record<string, (row: DataTableRow) => string>; start?: React.ReactNode }) {
   const density = useTemplateDensity();
   /* A list of documents starts a new one: the editor, with no client picked yet. */
   const fresh = page === "invoices" || page === "estimates" ? { label: page === "invoices" ? "New invoice" : "New estimate", href: `${pageOf(page).path}/new` } : null;
   return (
     <>
-      <StudioPageHeader title={pageOf(page).title} description={pageOf(page).description} actions={fresh ? <Button size={density} variant="primary" iconLeft="add" label={fresh.label} href={fresh.href} linkComponent={Link} /> : undefined} />
+      <StudioPageHeader title={pageOf(page).title} description={pageOf(page).description} actions={fresh ? <Button size={density} variant="primary" iconLeft="add" label={fresh.label} href={fresh.href} linkComponent={Link} /> : start} />
       <StatBandView part={`${BAND_PART[page]}-kpis`} label={label} figures={figures} />
       <StudioTableView id={page as StudioTableId} links={links} />
     </>
@@ -839,6 +844,7 @@ export function StudioExpenses() {
         { icon: "category", label: "Biggest category", value: top[0], caption: money(top[1].toFixed(2)) },
       ]}
       links={{ expense: (row) => recordPath("expenses", String(row.values.expense)) }}
+      start={<StartAction action="add-expense" />}
     />
   );
 }
@@ -859,6 +865,7 @@ export function StudioTimesheet() {
         { icon: "folder_open", label: "Projects", value: count(new Set(week.map((entry) => entry.project)).size), caption: "With time this week" },
         { icon: "hourglass_top", label: "Unbilled", value: hours(unbilledMinutes(ledger)), caption: "Time not yet invoiced" },
       ]}
+      start={<StartAction action="log-time" pickFrom={{ label: "Project", options: ledger.projects.filter((project) => project.status === "active").map((project) => ({ value: project.id, label: project.name })) }} />}
     />
   );
 }
@@ -1045,18 +1052,32 @@ export function StudioInvoice({ id }: { id: string }) {
   );
 }
 
+/** An action a list page starts with no record of its own (Add expense), or one it picks first (Log time, its project): the same dialog every page uses. */
+function StartAction({ action, pickFrom }: { action: StudioActionId; pickFrom?: { label: string; options: { value: string; label: string }[] } }) {
+  const density = useTemplateDensity();
+  const { openPage } = useStudio();
+  const [open, setOpen] = React.useState(false);
+  const row = STUDIO_ACTIONS[action];
+  return (
+    <>
+      <Button size={density} variant="primary" iconLeft={row.icon} label={row.label} onClick={() => setOpen(true)} />
+      {open ? <StudioActionDialog action={action} ids={[]} pickFrom={pickFrom} open onOpenChange={setOpen} openPage={openPage} size={density} /> : null}
+    </>
+  );
+}
+
 /**
  * The actions an invoice takes as it stands, as the page's own buttons: only the
  * ones that would change it (a draft is sent; an open one is reminded or paid),
  * the main one first. Each opens its dialog, the form its params ask for.
  */
-function RecordActions({ record, entity }: { record: ActionRecord; entity: "invoices" | "estimates" | "clients" }) {
+function RecordActions({ record, entity }: { record: ActionRecord; entity: "invoices" | "estimates" | "clients" | "projects" | "expenses" }) {
   const density = useTemplateDensity();
   const { openPage } = useStudio();
   const today = useStudioToday();
   const [acting, setActing] = React.useState<StudioActionId | null>(null);
   /* The record's own kind of action, and only the ones that would change it as it stands. */
-  const offered = STUDIO_ACTION_IDS.filter((action) => STUDIO_ACTIONS[action].entity === entity && !STUDIO_ACTIONS[action].skip(actionValues(record, today)));
+  const offered = offeredFor(entity, record, today);
   /* The step that moves it on is the primary: sending a draft, recording what was paid, accepting an estimate. */
   const primary = (["send", "record-payment", "accept-estimate"] as const).find((action) => offered.includes(action));
   return (
@@ -1467,7 +1488,12 @@ export function StudioProject({ id }: { id: string }) {
       <StudioPageHeader
         title={project.name}
         description={<Link href={recordPath("clients", client.id)}>{client.name}</Link>}
-        actions={<PreviousNext page="projects" ids={ledger.projects.map((row) => row.id)} at={at} noun="project" />}
+        actions={
+          <>
+            <RecordActions record={project} entity="projects" />
+            <PreviousNext page="projects" ids={ledger.projects.map((row) => row.id)} at={at} noun="project" />
+          </>
+        }
       />
       <StatBandView
         part={null}
@@ -1516,7 +1542,12 @@ export function StudioExpense({ id }: { id: string }) {
       <StudioPageHeader
         title={`${expense.vendor}, ${money(expense.amount)}`}
         description={`${expense.id}, ${dateText(expense.date)}`}
-        actions={<PreviousNext page="expenses" ids={ledger.expenses.map((row) => row.id)} at={at} noun="expense" />}
+        actions={
+          <>
+            <RecordActions record={expense} entity="expenses" />
+            <PreviousNext page="expenses" ids={ledger.expenses.map((row) => row.id)} at={at} noun="expense" />
+          </>
+        }
       />
       {!expense.receipt && (
         <Banner variant="warning" title="No receipt on file.">

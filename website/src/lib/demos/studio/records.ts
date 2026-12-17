@@ -39,6 +39,9 @@ import {
   invoiceStatus,
   studioLedger,
   type StudioClient,
+  type StudioExpense,
+  type StudioProject,
+  type StudioTimeEntry,
   type StudioEstimate,
   type StudioInvoice,
   type StudioLedger,
@@ -47,7 +50,7 @@ import {
 import { STUDIO_ACTIONS, isStudioAction, optionLabel, type StudioActionId } from "./actions";
 
 /** The kinds of record a change can touch, the invoices first (a change that names none is theirs). */
-export const STUDIO_ENTITIES = ["invoices", "payments", "estimates"] as const;
+export const STUDIO_ENTITIES = ["invoices", "payments", "estimates", "time", "expenses"] as const;
 type Entity = (typeof STUDIO_ENTITIES)[number];
 
 const indexes = new WeakMap<StudioLedger, Map<string, Map<string, RecordValues>>>();
@@ -100,7 +103,7 @@ export function studioLedgerAt(today: string, events: readonly RecordEvent[] = [
     const state = compareDecimal(balance, "0") <= 0 ? "paid" : compareDecimal(paid, "0") > 0 ? "partly paid" : invoice.state;
     return { ...invoice, paid, balance, state };
   });
-  const ledger: StudioLedger = { ...seed, invoices, payments, estimates: edited<StudioEstimate>("estimates", seed.estimates) };
+  const ledger: StudioLedger = { ...seed, invoices, payments, estimates: edited<StudioEstimate>("estimates", seed.estimates), time: edited<StudioTimeEntry>("time", seed.time), expenses: edited<StudioExpense>("expenses", seed.expenses) };
   ledgers.set(today, { events, ledger });
   return ledger;
 }
@@ -111,14 +114,17 @@ const TARGETS = {
   estimates: { noun: "estimate", list: (ledger: StudioLedger) => ledger.estimates as { id: string }[], status: (record: unknown, today: string) => estimateStatus(record as StudioEstimate, today) },
   /* A client is never changed, only drafted for: a new invoice or estimate is made from it. */
   clients: { noun: "client", list: (ledger: StudioLedger) => ledger.clients as { id: string }[], status: () => "client" },
+  /* A project has time logged on it; an expense is moved between categories. */
+  projects: { noun: "project", list: (ledger: StudioLedger) => ledger.projects as { id: string }[], status: (record: unknown) => (record as StudioProject).status },
+  expenses: { noun: "expense", list: (ledger: StudioLedger) => ledger.expenses as { id: string }[], status: () => "expense" },
 } as const;
 type Target = keyof typeof TARGETS;
 const targetOf = (action: StudioActionId) => STUDIO_ACTIONS[action].entity as Target;
 
 /** A record as an action reads it: its stored values with its status as a reader sees it and the day it is. */
-export const actionValues = (record: StudioInvoice | StudioEstimate | StudioClient, today: string): RecordValues => ({
+export const actionValues = (record: StudioInvoice | StudioEstimate | StudioClient | StudioProject | StudioExpense, today: string): RecordValues => ({
   ...record,
-  status: record.id.startsWith("CL-") ? "client" : record.id.startsWith("EST-") ? estimateStatus(record as StudioEstimate, today) : invoiceStatus(record as StudioInvoice, today),
+  status: record.id.startsWith("PR-") ? (record as StudioProject).status : record.id.startsWith("EXP-") ? "expense" : record.id.startsWith("CL-") ? "client" : record.id.startsWith("EST-") ? estimateStatus(record as StudioEstimate, today) : invoiceStatus(record as StudioInvoice, today),
   today,
 });
 
@@ -173,7 +179,33 @@ export function studioReadout(action: StudioActionId, ids: string[], params: Par
   /* The document a change made: the one in the records after it and not before. */
   const made = <T extends { id: string }>(list: (ledger: StudioLedger) => T[]) => list(after).find((row) => !list(before).some((old) => old.id === row.id));
   const linesWord = (count: number) => `${count} line${count === 1 ? "" : "s"}`;
+  const hoursText = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
   switch (action) {
+    case "log-time": {
+      const project = before.projects.find((row) => row.id === ids[0]);
+      const service = before.services.find((row) => row.id === params.service);
+      const logged = (ledger: StudioLedger) => ledger.time.filter((entry) => entry.project === ids[0] && !entry.billed).reduce((sum, entry) => sum + entry.minutes, 0);
+      return {
+        title: `${hoursText(Number(params.minutes))} ${did ? "logged on" : "on"} ${project?.name ?? ids[0]}`,
+        facts: [fact("Person", String(params.person)), fact("Service", service?.name ?? String(params.service)), fact("Date", date(String(params.date))), fact("Unbilled", `${hoursText(logged(before))} → ${hoursText(logged(after))}`), ...leftAlone],
+      };
+    }
+    case "add-expense": {
+      const made = after.expenses.find((row) => !before.expenses.some((old) => old.id === row.id));
+      const project = params.project ? before.projects.find((row) => row.id === params.project) : undefined;
+      return {
+        title: `${did && made ? `${made.id} added` : "New expense"}: ${String(params.vendor)}, ${money(String(params.amount))}`,
+        facts: [fact("Category", made?.category ?? ""), fact("Date", date(String(params.date))), ...(project ? [fact("Project", project.name)] : []), fact("Receipt", params.receipt === "none" ? "None" : "On file")],
+      };
+    }
+    case "categorise-expense": {
+      const was = before.expenses.filter((row) => ids.includes(row.id));
+      const from = [...new Set(was.map((row) => row.category))].join(", ");
+      return {
+        title: `${ids.length === 1 ? ids[0] : `${ids.length} expenses`} ${did ? "moved to" : "to move to"} ${String(params.category)}`,
+        facts: [fact("Category", `${from} → ${String(params.category)}`), fact("Amount", money(sumDecimal(was.map((row) => row.amount)))), ...leftAlone],
+      };
+    }
     case "create-invoice":
     case "create-estimate": {
       const estimate = action === "create-estimate";
@@ -243,7 +275,12 @@ export function studioReadout(action: StudioActionId, ids: string[], params: Par
 
 /** The undo of a change in words: the records it touched, from what it left them as back to what they are again. */
 export function studioUndoReadout(ids: string[], before: StudioLedger, after: StudioLedger): StudioReadout {
+  /* A record of any kind the undo took away (an added expense, a drafted invoice): removed. */
+  const holds = (ledger: StudioLedger, id: string) => [ledger.invoices, ledger.estimates, ledger.expenses, ledger.time, ledger.payments].some((list) => list.some((row) => row.id === id));
+  const gone = ids.filter((id) => holds(before, id) && !holds(after, id));
+  if (gone.length === ids.length && gone.length) return { title: `${gone.length === 1 ? gone[0] : `${gone.length} records`} removed`, facts: [] };
   const [was, now] = [recordsIn(before, ids), recordsIn(after, ids)];
+  if (!was.length) return { title: `${ids.length === 1 ? (before.projects.find((row) => row.id === ids[0])?.name ?? ids[0]) : `${ids.length} records`} restored`, facts: [] };
   const invoices = (list: typeof was) => list.filter((record): record is StudioInvoice => record.id.startsWith("INV-"));
   const owes = invoices(was).length > 0;
   if (was.length && !now.length) return { title: `${ids.length === 1 ? ids[0] : `${ids.length} records`} removed`, facts: [fact("Status", `${statuses(was, before.today)} → Removed`)] };
@@ -279,12 +316,27 @@ export function studioRecordText(ledger: StudioLedger, kind: string, id: string)
     const projects = ledger.projects.filter((row) => row.client === id).map((row) => `${row.name} (${row.id}, ${row.status})`).join("; ");
     return `${client.name}, net ${client.terms}; projects: ${projects}.`;
   }
+  if (kind === "project") {
+    const project = ledger.projects.find((row) => row.id === id);
+    if (!project) return null;
+    const unbilled = ledger.time.filter((entry) => entry.project === id && !entry.billed).reduce((sum, entry) => sum + entry.minutes, 0);
+    return `${project.name}, ${project.status}, for ${clientName(project.client)} (${project.client}); unbilled time ${Math.floor(unbilled / 60)}:${String(unbilled % 60).padStart(2, "0")}.`;
+  }
+  if (kind === "expense") {
+    const expense = ledger.expenses.find((row) => row.id === id);
+    if (!expense) return null;
+    return `${expense.vendor}, ${money(expense.amount)}, in ${expense.category}, on ${expense.date}${expense.project ? `, for ${projectName(expense.project)}` : ""}; receipt ${expense.receipt ? "on file" : "missing"}.`;
+  }
   return null;
 }
 
 /** A client named by its id or its exact name (case aside), as a reader or an agent may give it: its id, or the words back when it names none. */
 export const studioClientId = (ledger: StudioLedger, named: string) =>
   ledger.clients.find((row) => row.id === named || row.name.toLowerCase() === named.trim().toLowerCase())?.id ?? named;
+
+/** A project named by its id or its exact name (case aside): its id, or the words back when it names none. */
+export const studioProjectId = (ledger: StudioLedger, named: string) =>
+  ledger.projects.find((row) => row.id === named || row.name.toLowerCase() === named.trim().toLowerCase())?.id ?? named;
 
 /* ------------------------------------------------------------ planning */
 
@@ -318,6 +370,20 @@ export interface StudioMeta {
 /** The most records one change may name. */
 export const MAX_STUDIO_TARGETS = 200;
 
+/* An action on no record (add an expense): its params filled and checked against today alone, and the one record it makes. */
+function proposeStandalone(today: string, events: readonly RecordEvent[], action: StudioActionId, rawParams: unknown, meta: StudioMeta, before: StudioLedger): StudioProposal {
+  const row = STUDIO_ACTIONS[action];
+  const given = rawParams && typeof rawParams === "object" && !Array.isArray(rawParams) ? (rawParams as Record<string, unknown>) : {};
+  const filled = { ...row.defaults({ today }, today), ...Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined && value !== null && value !== "")) };
+  const checked = validateParams(row.params, filled, { today });
+  if (!checked.ok) return { ok: false, problems: checked.problems };
+  const { entity, prefix, build, width } = row.creates!;
+  const record = nextId(before[entity].map((row) => row.id), prefix, width);
+  const event: RecordEvent = { kind: "create", id: meta.newId(), action, entity, record, values: build({}, checked.params), params: checked.params, source: meta.source, ...(meta.client ? { client: meta.client } : {}), at: meta.at, ...(meta.group ? { group: meta.group } : {}) };
+  const after = studioLedgerAt(today, [...events, event]);
+  return { ok: true, action, ids: [record], skipped: {}, params: checked.params, readout: studioReadout(action, [record], checked.params, before, after, {}, "will"), events: [event], after };
+}
+
 /**
  * The one dry run: what this action would do to these records, given the log
  * so far and the params a caller sent (any left out filled from the record and
@@ -328,9 +394,10 @@ export function proposeStudio(today: string, events: readonly RecordEvent[], act
   if (!row) return { ok: false, problems: [`No action ${action}.`] };
   const target = TARGETS[targetOf(action)];
   const before = studioLedgerAt(today, events);
-  const byId = new Map(target.list(before).map((record) => [record.id, record as StudioInvoice | StudioEstimate | StudioClient]));
+  const byId = new Map(target.list(before).map((record) => [record.id, record as StudioInvoice | StudioEstimate | StudioClient | StudioProject | StudioExpense]));
+  if (row.standalone) return proposeStandalone(today, events, action, rawParams, meta, before);
   /* A client may be named by its name: every caller (the chat, an agent) plans through here. */
-  const asked = [...new Set(targetOf(action) === "clients" ? rawIds.map((id) => studioClientId(before, id)) : rawIds)].slice(0, MAX_STUDIO_TARGETS);
+  const asked = [...new Set(targetOf(action) === "clients" ? rawIds.map((id) => studioClientId(before, id)) : targetOf(action) === "projects" ? rawIds.map((id) => studioProjectId(before, id)) : rawIds)].slice(0, MAX_STUDIO_TARGETS);
   const unknown = asked.filter((id) => !byId.has(id));
   if (unknown.length) return { ok: false, problems: [`No ${target.noun} ${unknown.slice(0, 3).join(", ")}.`] };
   if (!asked.length) return { ok: false, problems: [`Name the ${target.noun}s.`] };
@@ -356,6 +423,16 @@ export function proposeStudio(today: string, events: readonly RecordEvent[], act
     const problem = row.check?.(actionValues(byId.get(id)!, today), params);
     if (problem) return { ok: false, problems: [problem] };
   }
+  /* A skip that reads the params too (already in the category asked for) leaves those records alone. */
+  if (row.skipWith) {
+    for (const id of [...ids]) {
+      const reason = row.skipWith(actionValues(byId.get(id)!, today), params);
+      if (!reason) continue;
+      skipped[reason] = (skipped[reason] ?? 0) + 1;
+      ids.splice(ids.indexOf(id), 1);
+    }
+    if (!ids.length) return { ok: true, action, ids, skipped, params, readout: { title: "", facts: [] }, events: [], after: before };
+  }
 
   /* What it writes to the records it acts on, if anything, then what it makes from each. */
   const who = { source: meta.source, ...(meta.client ? { client: meta.client } : {}), at: meta.at };
@@ -364,7 +441,7 @@ export function proposeStudio(today: string, events: readonly RecordEvent[], act
   if (row.creates) {
     const { entity, prefix, build } = row.creates;
     const existing = before[entity].map((record) => record.id);
-    for (const id of ids) out.push({ kind: "create", id: meta.newId(), action, entity, record: nextId(existing, prefix), values: build(byId.get(id)! as unknown as RecordValues, params), from: id, params, ...who });
+    for (const id of ids) out.push({ kind: "create", id: meta.newId(), action, entity, record: nextId(existing, prefix, row.creates.width), values: build(byId.get(id)! as unknown as RecordValues, params), from: id, params, ...who });
   }
   /* Several events are one change: grouped under the first one's id, so they are undone together. */
   const group = meta.group ?? (out.length > 1 ? out[0].id : undefined);
@@ -375,7 +452,7 @@ export function proposeStudio(today: string, events: readonly RecordEvent[], act
 
 /** The records a logged change touched: the ones it edited, or the one a created record was made from. */
 export const touchedBy = (event: RecordEvent): string[] =>
-  event.kind === "change" ? event.ids : event.kind === "create" && event.from ? [event.from.startsWith("CL-") ? event.record : event.from] : [];
+  event.kind === "change" ? event.ids : event.kind === "create" ? (event.from && !event.from.startsWith("CL-") ? [event.from] : [event.record]) : [];
 
 /** The events that make up the change a log names by id: it, and every event of its group, in the order they were made. */
 function changeEvents(events: readonly RecordEvent[], id: string): Exclude<RecordEvent, { kind: "undo" }>[] {

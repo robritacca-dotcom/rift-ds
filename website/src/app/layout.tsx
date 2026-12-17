@@ -116,7 +116,7 @@ export const viewport: Viewport = {
   // Matches the white-floor UI: pure white in light, near-black in dark.
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
-    { media: "(prefers-color-scheme: dark)", color: "#050505" },
+    { media: "(prefers-color-scheme: dark)", color: "#1A1A1A" },
   ],
 };
 

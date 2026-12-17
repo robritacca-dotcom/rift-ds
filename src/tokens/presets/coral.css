@@ -252,9 +252,10 @@
     --color-action-primary-border: var(--primitive-red-07);
     --color-action-primary-border-secondary: var(--primitive-red-08);
     --color-action-primary-text-active: var(--primitive-red-01);
-    --color-action-primary-text-tertiary: var(--primitive-red-06);
+    --color-action-primary-text-tertiary: var(--primitive-red-05);
     --color-core-ui-secondary: var(--primitive-red-09);
     --color-input-border-hover: var(--primitive-red-08);
+    --color-text-error: var(--primitive-red-05);
     --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
     --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);
     --shadow-shell: 0 2px 10px rgba(0, 0, 0, 0.35);
@@ -270,7 +271,7 @@
     --color-action-primary-text: var(--primitive-neutral-00);
     --color-action-primary-text-active: var(--primitive-red-01);
     --color-action-primary-text-secondary: var(--primitive-red-10);
-    --color-action-primary-text-tertiary: var(--primitive-red-06);
+    --color-action-primary-text-tertiary: var(--primitive-red-05);
     --color-ai-gradient-end: var(--primitive-red-09);
     --color-ai-gradient-mid: var(--primitive-red-07);
     --color-ai-gradient-start: var(--primitive-red-03);
@@ -292,6 +293,7 @@
     --color-core-ui-secondary: var(--primitive-red-09);
     --color-input-border-hover: var(--primitive-red-08);
     --color-input-border-selected: var(--primitive-red-07);
+    --color-text-error: var(--primitive-red-05);
     --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.45);
     --shadow-modal: 0 12px 48px rgba(0, 0, 0, 0.5);
     --shadow-shell: 0 2px 10px rgba(0, 0, 0, 0.35);

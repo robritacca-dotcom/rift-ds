@@ -738,12 +738,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1333,
-          0.1647,
-          0.1569
+          0.1608,
+          0.1922,
+          0.1843
         ],
         "alpha": 1,
-        "hex": "#222a28"
+        "hex": "#29312f"
       }
     },
     "neutral-08-a50": {
@@ -751,12 +751,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1333,
-          0.1647,
-          0.1569
+          0.1608,
+          0.1922,
+          0.1843
         ],
         "alpha": 0.5,
-        "hex": "#222a28"
+        "hex": "#29312f"
       }
     },
     "neutral-08-a80": {
@@ -764,12 +764,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1333,
-          0.1647,
-          0.1569
+          0.1608,
+          0.1922,
+          0.1843
         ],
         "alpha": 0.8,
-        "hex": "#222a28"
+        "hex": "#29312f"
       }
     },
     "neutral-09": {
@@ -777,12 +777,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0863,
-          0.0784
+          0.1255,
+          0.1569,
+          0.149
         ],
         "alpha": 1,
-        "hex": "#0e1614"
+        "hex": "#202826"
       }
     },
     "neutral-09-a01": {
@@ -790,12 +790,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0863,
-          0.0784
+          0.1255,
+          0.1569,
+          0.149
         ],
         "alpha": 0.01,
-        "hex": "#0e1614"
+        "hex": "#202826"
       }
     },
     "neutral-09-a60": {
@@ -803,12 +803,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0863,
-          0.0784
+          0.1255,
+          0.1569,
+          0.149
         ],
         "alpha": 0.6,
-        "hex": "#0e1614"
+        "hex": "#202826"
       }
     },
     "neutral-09-a66": {
@@ -816,12 +816,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0863,
-          0.0784
+          0.1255,
+          0.1569,
+          0.149
         ],
         "alpha": 0.66,
-        "hex": "#0e1614"
+        "hex": "#202826"
       }
     },
     "neutral-09-a80": {
@@ -829,12 +829,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0549,
-          0.0863,
-          0.0784
+          0.1255,
+          0.1569,
+          0.149
         ],
         "alpha": 0.8,
-        "hex": "#0e1614"
+        "hex": "#202826"
       }
     },
     "neutral-10": {
@@ -842,12 +842,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0196,
-          0.051,
-          0.0431
+          0.098,
+          0.1333,
+          0.1216
         ],
         "alpha": 1,
-        "hex": "#050d0b"
+        "hex": "#19221f"
       }
     },
     "neutral-10-a01": {
@@ -855,12 +855,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0196,
-          0.051,
-          0.0431
+          0.098,
+          0.1333,
+          0.1216
         ],
         "alpha": 0.01,
-        "hex": "#050d0b"
+        "hex": "#19221f"
       }
     },
     "neutral-10-a60": {
@@ -868,12 +868,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0196,
-          0.051,
-          0.0431
+          0.098,
+          0.1333,
+          0.1216
         ],
         "alpha": 0.6,
-        "hex": "#050d0b"
+        "hex": "#19221f"
       }
     },
     "neutral-11": {
@@ -881,12 +881,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0,
-          0.0353,
-          0.0235
+          0.0824,
+          0.1176,
+          0.1098
         ],
         "alpha": 1,
-        "hex": "#000906"
+        "hex": "#151e1c"
       }
     },
     "orange-00": {
@@ -2145,7 +2145,7 @@
     },
     "bg-container-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}",
+      "$value": "{primitive.neutral-02-a50}",
       "$description": "The hairline border on containers and cards."
     },
     "bg-container-inverse": {
@@ -2155,22 +2155,22 @@
     },
     "bg-container-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-00}",
+      "$value": "{primitive.neutral-01}",
       "$description": "The first surface above the page: sidebars, section bands and card fills. It reads as a surface by its contrast with the floor, whichever is lighter."
     },
     "bg-container-primary-semi": {
       "$type": "color",
-      "$value": "{primitive.neutral-00-a90}",
+      "$value": "{primitive.neutral-01-a82}",
       "$description": "The first container step, slightly translucent: a card or a field that lets a shader or a pattern behind it show through."
     },
     "bg-container-primary-transparent": {
       "$type": "color",
-      "$value": "{primitive.neutral-00-a01}",
+      "$value": "{primitive.neutral-01-a01}",
       "$description": "The first container step at near-zero opacity: the clear end of a fade into the container, such as a Timeline connector or Reasoning’s edge."
     },
     "bg-container-secondary": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}",
+      "$value": "{primitive.neutral-02-a50}",
       "$description": "The second surface step: nested containers and divider fills."
     },
     "bg-container-tertiary": {
@@ -2190,7 +2190,7 @@
     },
     "bg-page-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}",
+      "$value": "{primitive.neutral-00}",
       "$description": "The floor of every screen: the page background everything else sits on."
     },
     "brand-mark": {
@@ -2454,7 +2454,7 @@
     },
     "divider": {
       "$type": "color",
-      "$value": "{primitive.neutral-02-a80}",
+      "$value": "{primitive.neutral-02-a50}",
       "$description": "A rule between sections, horizontal or vertical."
     },
     "file-document": {
@@ -2479,7 +2479,7 @@
     },
     "icon-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}",
+      "$value": "{primitive.neutral-02-a50}",
       "$description": "The neutral disc behind an icon in the icon tile pattern. A fill for a small mark, outside the container ramp."
     },
     "icon-primary": {
@@ -2549,7 +2549,7 @@
     },
     "label-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}",
+      "$value": "{primitive.neutral-02-a50}",
       "$description": "The neutral fill behind a small data label, LegendTile’s tile."
     },
     "pixel-ink-1": {
@@ -2634,7 +2634,7 @@
     },
     "status-neutral-bg": {
       "$type": "color",
-      "$value": "{primitive.neutral-01}",
+      "$value": "{primitive.neutral-02-a50}",
       "$description": "The pale fill of a neutral status surface: Badge, Alert, Banner, Toast."
     },
     "status-neutral-border": {
@@ -2694,7 +2694,7 @@
     },
     "table-body-bg": {
       "$type": "color",
-      "$value": "{color.bg-container-primary}",
+      "$value": "{primitive.neutral-00}",
       "$description": "The fill behind a table’s body rows."
     },
     "table-border": {
@@ -2719,7 +2719,7 @@
     },
     "table-row-hover-bg": {
       "$type": "color",
-      "$value": "{color.bg-container-secondary}",
+      "$value": "{color.bg-container-primary}",
       "$description": "A table row under the pointer, kept apart from the header so a hovered row never reads as a second header."
     },
     "table-row-selected-bg": {
@@ -2729,7 +2729,7 @@
     },
     "table-row-stripe-bg": {
       "$type": "color",
-      "$value": "{color.bg-container-secondary}",
+      "$value": "{color.bg-container-primary}",
       "$description": "Every other row of a striped table."
     },
     "text-display": {

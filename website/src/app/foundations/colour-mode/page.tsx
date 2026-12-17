@@ -115,28 +115,28 @@ const ambientColours: SwatchData[] = [
 const pageColours: SwatchData[] = [
   {
     label: "Primary", cssVar: "--color-bg-page-primary",
-    dark: { primitive: "--neutral--10--", hex: "#050505", rgb: "5 / 5 / 5" },
-    light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
+    dark: { primitive: "--neutral--10--", hex: "#1A1A1A", rgb: "26 / 26 / 26" },
+    light: { primitive: "--neutral--00--", hex: "#FFFFFF", rgb: "255 / 255 / 255" },
   },
   {
     label: "Inverse", cssVar: "--color-bg-page-inverse",
     dark: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
-    light: { primitive: "--neutral--10--", hex: "#050505", rgb: "5 / 5 / 5" },
+    light: { primitive: "--neutral--10--", hex: "#1A1A1A", rgb: "26 / 26 / 26" },
   },
   {
     label: "App shell", cssVar: "--color-bg-app-shell",
-    dark: { primitive: "--neutral--09--", hex: "#0E0E0E", rgb: "14 / 14 / 14" },
+    dark: { primitive: "--neutral--09--", hex: "#212121", rgb: "33 / 33 / 33" },
     light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
   },
   {
     label: "App surface", cssVar: "--color-bg-app-surface",
-    dark: { primitive: "--neutral--11--", hex: "#000000", rgb: "0 / 0 / 0" },
+    dark: { primitive: "--neutral--11--", hex: "#161616", rgb: "22 / 22 / 22" },
     light: { primitive: "--neutral--00--", hex: "#FFFFFF", rgb: "255 / 255 / 255" },
   },
   {
     label: "App shell border", cssVar: "--color-bg-app-shell-border",
-    dark: { primitive: "--neutral--08--", hex: "#232323", rgb: "35 / 35 / 35" },
-    light: { primitive: "--neutral--02--", hex: "#D6D6D6", rgb: "214 / 214 / 214" },
+    dark: { primitive: "--neutral--08--", hex: "#2A2A2A", rgb: "42 / 42 / 42" },
+    light: { primitive: "--neutral--02-a50--", hex: "rgba(214,214,214,0.5)", rgb: "214 / 214 / 214" },
   },
 ];
 
@@ -144,42 +144,42 @@ const pageColours: SwatchData[] = [
 const containerColours: SwatchData[] = [
   {
     label: "Primary", cssVar: "--color-bg-container-primary",
-    dark: { primitive: "--neutral--09-a80--", hex: "rgba(14,14,14,0.8)", rgb: "14 / 14 / 14" },
-    light: { primitive: "--neutral--00--", hex: "#FFFFFF", rgb: "255 / 255 / 255" },
+    dark: { primitive: "--neutral--09-a80--", hex: "rgba(33,33,33,0.8)", rgb: "33 / 33 / 33" },
+    light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
   },
   {
     label: "Secondary", cssVar: "--color-bg-container-secondary",
     dark: { primitive: "--neutral--07--", hex: "#303030", rgb: "48 / 48 / 48" },
-    light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
+    light: { primitive: "--neutral--02-a50--", hex: "rgba(214,214,214,0.5)", rgb: "214 / 214 / 214" },
   },
   {
     label: "Tertiary", cssVar: "--color-bg-container-tertiary",
-    dark: { primitive: "--neutral--08--", hex: "#232323", rgb: "35 / 35 / 35" },
+    dark: { primitive: "--neutral--08--", hex: "#2A2A2A", rgb: "42 / 42 / 42" },
     light: { primitive: "--neutral--02--", hex: "#D6D6D6", rgb: "214 / 214 / 214" },
   },
   {
     label: "Inverse", cssVar: "--color-bg-container-inverse",
     dark: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
-    light: { primitive: "--neutral--09--", hex: "#0E0E0E", rgb: "14 / 14 / 14" },
+    light: { primitive: "--neutral--09--", hex: "#212121", rgb: "33 / 33 / 33" },
   },
   {
     label: "Primary Semi", cssVar: "--color-bg-container-primary-semi",
-    dark: { primitive: "--neutral--09-a60--", hex: "rgba(14,14,14,0.6)", rgb: "14 / 14 / 14" },
-    light: { primitive: "--neutral--00-a90--", hex: "rgba(255,255,255,0.9)", rgb: "255 / 255 / 255" },
+    dark: { primitive: "--neutral--09-a60--", hex: "rgba(33,33,33,0.6)", rgb: "33 / 33 / 33" },
+    light: { primitive: "--neutral--01-a82--", hex: "rgba(241,241,241,0.82)", rgb: "241 / 241 / 241" },
   },
   {
     label: "Primary Transparent", cssVar: "--color-bg-container-primary-transparent",
-    dark: { primitive: "--neutral--09-a01--", hex: "rgba(14,14,14,0.01)", rgb: "Transparent" },
-    light: { primitive: "--neutral--00-a01--", hex: "rgba(255,255,255,0.01)", rgb: "Transparent" },
+    dark: { primitive: "--neutral--09-a01--", hex: "rgba(33,33,33,0.01)", rgb: "Transparent" },
+    light: { primitive: "--neutral--01-a01--", hex: "rgba(241,241,241,0.01)", rgb: "Transparent" },
   },
   {
     label: "Border", cssVar: "--color-bg-container-border",
-    dark: { primitive: "--neutral--08--", hex: "#232323", rgb: "35 / 35 / 35" },
-    light: { primitive: "--neutral--02--", hex: "#D6D6D6", rgb: "214 / 214 / 214" },
+    dark: { primitive: "--neutral--08--", hex: "#2A2A2A", rgb: "42 / 42 / 42" },
+    light: { primitive: "--neutral--02-a50--", hex: "rgba(214,214,214,0.5)", rgb: "214 / 214 / 214" },
   },
   {
     label: "Glass", cssVar: "--color-bg-glass",
-    dark: { primitive: "--neutral--09-a66--", hex: "rgba(14,14,14,0.66)", rgb: "14 / 14 / 14" },
+    dark: { primitive: "--neutral--09-a66--", hex: "rgba(33,33,33,0.66)", rgb: "33 / 33 / 33" },
     light: { primitive: "--neutral--00-a90--", hex: "rgba(255,255,255,0.9)", rgb: "255 / 255 / 255" },
   },
 ];
@@ -227,31 +227,31 @@ const chatSurfaceColours: SwatchData[] = [
   {
     label: "Sent bg", cssVar: "--color-chat-bubble-sent-bg",
     dark: { primitive: "--neutral--07--", hex: "#303030", rgb: "48 / 48 / 48" },
-    light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
+    light: { primitive: "--neutral--02-a50--", hex: "rgba(214,214,214,0.5)", rgb: "214 / 214 / 214" },
   },
   {
     label: "Sent text", cssVar: "--color-chat-bubble-sent-text",
     dark: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
-    light: { primitive: "--neutral--10--", hex: "#050505", rgb: "5 / 5 / 5" },
+    light: { primitive: "--neutral--10--", hex: "#1A1A1A", rgb: "26 / 26 / 26" },
   },
   {
     label: "Received bg", cssVar: "--color-chat-bubble-received-bg",
     dark: { primitive: "--neutral--07--", hex: "#303030", rgb: "48 / 48 / 48" },
-    light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
+    light: { primitive: "--neutral--02-a50--", hex: "rgba(214,214,214,0.5)", rgb: "214 / 214 / 214" },
   },
   {
     label: "Received text", cssVar: "--color-chat-bubble-received-text",
     dark: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
-    light: { primitive: "--neutral--10--", hex: "#050505", rgb: "5 / 5 / 5" },
+    light: { primitive: "--neutral--10--", hex: "#1A1A1A", rgb: "26 / 26 / 26" },
   },
   {
     label: "Context bg", cssVar: "--color-chat-context-bg",
-    dark: { primitive: "--neutral--09--", hex: "#0E0E0E", rgb: "14 / 14 / 14" },
+    dark: { primitive: "--neutral--09--", hex: "#212121", rgb: "33 / 33 / 33" },
     light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
   },
   {
     label: "Card bg", cssVar: "--color-chat-card-bg",
-    dark: { primitive: "--neutral--10--", hex: "#050505", rgb: "5 / 5 / 5" },
+    dark: { primitive: "--neutral--10--", hex: "#1A1A1A", rgb: "26 / 26 / 26" },
     light: { primitive: "--neutral--00--", hex: "#FFFFFF", rgb: "255 / 255 / 255" },
   },
 ];
@@ -260,7 +260,7 @@ const chatSurfaceColours: SwatchData[] = [
 const calendarSurfaceColours: SwatchData[] = [
   {
     label: "Cell bg", cssVar: "--color-calendar-cell-bg",
-    dark: { primitive: "--neutral--08-a80--", hex: "rgba(35,35,35,0.8)", rgb: "35 / 35 / 35" },
+    dark: { primitive: "--neutral--08-a80--", hex: "rgba(42,42,42,0.8)", rgb: "42 / 42 / 42" },
     light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
   },
   {
@@ -270,12 +270,12 @@ const calendarSurfaceColours: SwatchData[] = [
   },
   {
     label: "Event bg", cssVar: "--color-calendar-event-bg",
-    dark: { primitive: "--neutral--09-a80--", hex: "rgba(14,14,14,0.8)", rgb: "14 / 14 / 14" },
-    light: { primitive: "--neutral--00--", hex: "#FFFFFF", rgb: "255 / 255 / 255" },
+    dark: { primitive: "--neutral--09-a80--", hex: "rgba(33,33,33,0.8)", rgb: "33 / 33 / 33" },
+    light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
   },
   {
     label: "Event bg hover", cssVar: "--color-calendar-event-bg-hover",
-    dark: { primitive: "--neutral--08-a80--", hex: "rgba(35,35,35,0.8)", rgb: "35 / 35 / 35" },
+    dark: { primitive: "--neutral--08-a80--", hex: "rgba(42,42,42,0.8)", rgb: "42 / 42 / 42" },
     light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
   },
   {
@@ -290,7 +290,7 @@ const textColours: SwatchData[] = [
   {
     label: "Primary", cssVar: "--color-text-primary",
     dark: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
-    light: { primitive: "--neutral--10--", hex: "#050505", rgb: "5 / 5 / 5" },
+    light: { primitive: "--neutral--10--", hex: "#1A1A1A", rgb: "26 / 26 / 26" },
   },
   {
     label: "Secondary", cssVar: "--color-text-secondary",
@@ -309,7 +309,7 @@ const textColours: SwatchData[] = [
   },
   {
     label: "On Inverse", cssVar: "--color-text-on-inverse",
-    dark: { primitive: "--neutral--09--", hex: "#0E0E0E", rgb: "14 / 14 / 14" },
+    dark: { primitive: "--neutral--09--", hex: "#212121", rgb: "33 / 33 / 33" },
     light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
   },
   {
@@ -320,12 +320,12 @@ const textColours: SwatchData[] = [
   {
     label: "Display", cssVar: "--color-text-display",
     dark: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
-    light: { primitive: "--neutral--10--", hex: "#050505", rgb: "5 / 5 / 5" },
+    light: { primitive: "--neutral--10--", hex: "#1A1A1A", rgb: "26 / 26 / 26" },
   },
   {
     label: "Heading", cssVar: "--color-text-heading",
     dark: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
-    light: { primitive: "--neutral--10--", hex: "#050505", rgb: "5 / 5 / 5" },
+    light: { primitive: "--neutral--10--", hex: "#1A1A1A", rgb: "26 / 26 / 26" },
   },
   {
     label: "Brand Mark", cssVar: "--color-brand-mark",
@@ -348,38 +348,38 @@ const textColours: SwatchData[] = [
 const tableColours: SwatchData[] = [
   {
     label: "Body", cssVar: "--color-table-body-bg",
-    dark: { primitive: "--neutral--10--", hex: "#050505", rgb: "5 / 5 / 5" },
+    dark: { primitive: "--neutral--10--", hex: "#1A1A1A", rgb: "26 / 26 / 26" },
     light: { primitive: "--neutral--00--", hex: "#FFFFFF", rgb: "255 / 255 / 255" },
   },
   {
     label: "Header", cssVar: "--color-table-header-bg",
-    dark: { primitive: "--neutral--08-a50--", hex: "rgba(35,35,35,0.5)", rgb: "35 / 35 / 35" },
+    dark: { primitive: "--neutral--08-a50--", hex: "rgba(42,42,42,0.5)", rgb: "42 / 42 / 42" },
     light: { primitive: "--neutral--02-a50--", hex: "rgba(214,214,214,0.5)", rgb: "214 / 214 / 214" },
   },
   {
     label: "Row hover", cssVar: "--color-table-row-hover-bg",
-    dark: { primitive: "--neutral--09-a80--", hex: "rgba(14,14,14,0.8)", rgb: "14 / 14 / 14" },
+    dark: { primitive: "--neutral--09-a80--", hex: "rgba(33,33,33,0.8)", rgb: "33 / 33 / 33" },
     light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
   },
   {
     label: "Row stripe", cssVar: "--color-table-row-stripe-bg",
-    dark: { primitive: "--neutral--09-a60--", hex: "rgba(14,14,14,0.6)", rgb: "14 / 14 / 14" },
+    dark: { primitive: "--neutral--09-a60--", hex: "rgba(33,33,33,0.6)", rgb: "33 / 33 / 33" },
     light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
   },
   {
     label: "Row selected", cssVar: "--color-table-row-selected-bg",
-    dark: { primitive: "--neutral--08-a50--", hex: "rgba(35,35,35,0.5)", rgb: "35 / 35 / 35" },
+    dark: { primitive: "--neutral--08-a50--", hex: "rgba(42,42,42,0.5)", rgb: "42 / 42 / 42" },
     light: { primitive: "--neutral--02--", hex: "#D6D6D6", rgb: "214 / 214 / 214" },
   },
   {
     label: "Divider", cssVar: "--color-table-divider",
-    dark: { primitive: "--neutral--08-a80--", hex: "rgba(35,35,35,0.8)", rgb: "35 / 35 / 35" },
-    light: { primitive: "--neutral--02-a80--", hex: "rgba(214,214,214,0.8)", rgb: "214 / 214 / 214" },
+    dark: { primitive: "--neutral--08-a80--", hex: "rgba(42,42,42,0.8)", rgb: "42 / 42 / 42" },
+    light: { primitive: "--neutral--02-a50--", hex: "rgba(214,214,214,0.5)", rgb: "214 / 214 / 214" },
   },
   {
     label: "Border", cssVar: "--color-table-border",
-    dark: { primitive: "--neutral--08-a80--", hex: "rgba(35,35,35,0.8)", rgb: "35 / 35 / 35" },
-    light: { primitive: "--neutral--02-a80--", hex: "rgba(214,214,214,0.8)", rgb: "214 / 214 / 214" },
+    dark: { primitive: "--neutral--08-a80--", hex: "rgba(42,42,42,0.8)", rgb: "42 / 42 / 42" },
+    light: { primitive: "--neutral--02-a50--", hex: "rgba(214,214,214,0.5)", rgb: "214 / 214 / 214" },
   },
   {
     label: "Cell failed", cssVar: "--color-table-cell-failed",
@@ -402,8 +402,8 @@ const iconColours: SwatchData[] = [
   },
   {
     label: "Background", cssVar: "--color-icon-bg",
-    dark: { primitive: "--neutral--08--", hex: "#232323", rgb: "35 / 35 / 35" },
-    light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
+    dark: { primitive: "--neutral--08--", hex: "#2A2A2A", rgb: "42 / 42 / 42" },
+    light: { primitive: "--neutral--02-a50--", hex: "rgba(214,214,214,0.5)", rgb: "214 / 214 / 214" },
   },
 ];
 
@@ -411,8 +411,8 @@ const iconColours: SwatchData[] = [
 const labelColours: SwatchData[] = [
   {
     label: "Background", cssVar: "--color-label-bg",
-    dark: { primitive: "--neutral--08--", hex: "#232323", rgb: "35 / 35 / 35" },
-    light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
+    dark: { primitive: "--neutral--08--", hex: "#2A2A2A", rgb: "42 / 42 / 42" },
+    light: { primitive: "--neutral--02-a50--", hex: "rgba(214,214,214,0.5)", rgb: "214 / 214 / 214" },
   },
 ];
 
@@ -430,8 +430,8 @@ const overlayControlColours: SwatchData[] = [
   },
   {
     label: "Divider", cssVar: "--color-divider",
-    dark: { primitive: "--neutral--08-a80--", hex: "rgba(35,35,35,0.8)", rgb: "35 / 35 / 35" },
-    light: { primitive: "--neutral--02-a80--", hex: "rgba(214,214,214,0.8)", rgb: "214 / 214 / 214" },
+    dark: { primitive: "--neutral--08-a80--", hex: "rgba(42,42,42,0.8)", rgb: "42 / 42 / 42" },
+    light: { primitive: "--neutral--02-a50--", hex: "rgba(214,214,214,0.5)", rgb: "214 / 214 / 214" },
   },
 ];
 
@@ -490,7 +490,7 @@ const actionPrimaryColours: SwatchData[] = [
   {
     label: "Icon Default", cssVar: "--color-action-icon-default",
     dark: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
-    light: { primitive: "--neutral--10--", hex: "#050505", rgb: "5 / 5 / 5" },
+    light: { primitive: "--neutral--10--", hex: "#1A1A1A", rgb: "26 / 26 / 26" },
   },
   {
     label: "Icon Active", cssVar: "--color-action-icon-active",
@@ -503,23 +503,23 @@ const actionPrimaryColours: SwatchData[] = [
 const actionPassiveColours: SwatchData[] = [
   {
     label: "Background Default", cssVar: "--color-action-passive-bg",
-    dark: { primitive: "--neutral--09-a01--", hex: "rgba(14,14,14,0.01)", rgb: "Transparent" },
+    dark: { primitive: "--neutral--09-a01--", hex: "rgba(33,33,33,0.01)", rgb: "Transparent" },
     light: { primitive: "--neutral--01-a01--", hex: "rgba(241,241,241,0.01)", rgb: "Transparent" },
   },
   {
     label: "Background Hover", cssVar: "--color-action-passive-bg-hover",
-    dark: { primitive: "--neutral--08-a50--", hex: "rgba(35,35,35,0.5)", rgb: "35 / 35 / 35" },
+    dark: { primitive: "--neutral--08-a50--", hex: "rgba(42,42,42,0.5)", rgb: "42 / 42 / 42" },
     light: { primitive: "--neutral--02-a50--", hex: "rgba(214,214,214,0.5)", rgb: "214 / 214 / 214" },
   },
   {
     label: "Background Active", cssVar: "--color-action-passive-bg-active",
-    dark: { primitive: "--neutral--08-a80--", hex: "rgba(35,35,35,0.8)", rgb: "35 / 35 / 35" },
+    dark: { primitive: "--neutral--08-a80--", hex: "rgba(42,42,42,0.8)", rgb: "42 / 42 / 42" },
     light: { primitive: "--neutral--02-a80--", hex: "rgba(214,214,214,0.8)", rgb: "214 / 214 / 214" },
   },
   {
     label: "Text Primary", cssVar: "--color-action-passive-text",
     dark: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
-    light: { primitive: "--neutral--10--", hex: "#050505", rgb: "5 / 5 / 5" },
+    light: { primitive: "--neutral--10--", hex: "#1A1A1A", rgb: "26 / 26 / 26" },
   },
 ];
 
@@ -527,7 +527,7 @@ const actionPassiveColours: SwatchData[] = [
 const actionNeutralColours: SwatchData[] = [
   {
     label: "Background Default", cssVar: "--color-action-neutral-bg",
-    dark: { primitive: "--neutral--08--", hex: "#232323", rgb: "35 / 35 / 35" },
+    dark: { primitive: "--neutral--08--", hex: "#2A2A2A", rgb: "42 / 42 / 42" },
     light: { primitive: "--neutral--02--", hex: "#D6D6D6", rgb: "214 / 214 / 214" },
   },
   {
@@ -543,11 +543,11 @@ const actionNeutralColours: SwatchData[] = [
   {
     label: "Text Primary", cssVar: "--color-action-neutral-text",
     dark: { primitive: "--neutral--00--", hex: "#FFFFFF", rgb: "255 / 255 / 255" },
-    light: { primitive: "--neutral--10--", hex: "#050505", rgb: "5 / 5 / 5" },
+    light: { primitive: "--neutral--10--", hex: "#1A1A1A", rgb: "26 / 26 / 26" },
   },
   {
     label: "Border", cssVar: "--color-action-neutral-border",
-    dark: { primitive: "--neutral--08--", hex: "#232323", rgb: "35 / 35 / 35" },
+    dark: { primitive: "--neutral--08--", hex: "#2A2A2A", rgb: "42 / 42 / 42" },
     light: { primitive: "--neutral--02--", hex: "#D6D6D6", rgb: "214 / 214 / 214" },
   },
 ];
@@ -590,17 +590,17 @@ const actionDestructiveColours: SwatchData[] = [
 const inputColours: SwatchData[] = [
   {
     label: "Background Default", cssVar: "--color-input-bg-primary",
-    dark: { primitive: "--neutral--10--", hex: "#050505", rgb: "5 / 5 / 5" },
+    dark: { primitive: "--neutral--10--", hex: "#1A1A1A", rgb: "26 / 26 / 26" },
     light: { primitive: "--neutral--00--", hex: "#FFFFFF", rgb: "255 / 255 / 255" },
   },
   {
     label: "Background Disabled", cssVar: "--color-input-bg-disabled",
-    dark: { primitive: "--neutral--09--", hex: "#0E0E0E", rgb: "14 / 14 / 14" },
+    dark: { primitive: "--neutral--09--", hex: "#212121", rgb: "33 / 33 / 33" },
     light: { primitive: "--neutral--02--", hex: "#D6D6D6", rgb: "214 / 214 / 214" },
   },
   {
     label: "Border Default", cssVar: "--color-input-border-primary",
-    dark: { primitive: "--neutral--08--", hex: "#232323", rgb: "35 / 35 / 35" },
+    dark: { primitive: "--neutral--08--", hex: "#2A2A2A", rgb: "42 / 42 / 42" },
     light: { primitive: "--neutral--02--", hex: "#D6D6D6", rgb: "214 / 214 / 214" },
   },
   {
@@ -620,13 +620,13 @@ const inputColours: SwatchData[] = [
   },
   {
     label: "Border Disabled", cssVar: "--color-input-border-disabled",
-    dark: { primitive: "--neutral--08--", hex: "#232323", rgb: "35 / 35 / 35" },
+    dark: { primitive: "--neutral--08--", hex: "#2A2A2A", rgb: "42 / 42 / 42" },
     light: { primitive: "--neutral--03--", hex: "#BCBCBC", rgb: "188 / 188 / 188" },
   },
   {
     label: "Text Primary", cssVar: "--color-input-text-primary",
     dark: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
-    light: { primitive: "--neutral--10--", hex: "#050505", rgb: "5 / 5 / 5" },
+    light: { primitive: "--neutral--10--", hex: "#1A1A1A", rgb: "26 / 26 / 26" },
   },
   {
     label: "Text Placeholder", cssVar: "--color-input-text-placeholder",
@@ -669,8 +669,8 @@ const statusColours: StatusSwatchData[] = [
   },
   {
     label: "Neutral", bgVar: "--color-status-neutral-bg", borderVar: "--color-status-neutral-border",
-    dark: { primitive: "--neutral--08--", hex: "#232323", rgb: "35 / 35 / 35" },
-    light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
+    dark: { primitive: "--neutral--08--", hex: "#2A2A2A", rgb: "42 / 42 / 42" },
+    light: { primitive: "--neutral--02-a50--", hex: "rgba(214,214,214,0.5)", rgb: "214 / 214 / 214" },
   },
 ];
 
@@ -751,7 +751,7 @@ const aiColours: SwatchData[] = [
   },
   {
     label: "Button field", cssVar: "--color-ai-button-bg",
-    dark: { primitive: "--true-black--", hex: "#000000", rgb: "0 / 0 / 0" },
+    dark: { primitive: "--neutral--11--", hex: "#161616", rgb: "22 / 22 / 22" },
     light: { primitive: "--neutral--00--", hex: "#FFFFFF", rgb: "255 / 255 / 255" },
   },
 ];
@@ -760,8 +760,8 @@ const aiColours: SwatchData[] = [
 const chartContributionColours: SwatchData[] = [
   {
     label: "Level 0", cssVar: "--color-chart-contribution-0",
-    dark: { primitive: "--neutral--08--", hex: "#232323", rgb: "35 / 35 / 35" },
-    light: { primitive: "--neutral--00--", hex: "#FFFFFF", rgb: "255 / 255 / 255" },
+    dark: { primitive: "--neutral--08--", hex: "#2A2A2A", rgb: "42 / 42 / 42" },
+    light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
   },
   {
     label: "Level 1", cssVar: "--color-chart-contribution-1",
@@ -896,7 +896,7 @@ const countBadgeColours: SwatchData[] = [
   },
   {
     label: "Figures", cssVar: "--color-count-badge-text",
-    dark: { primitive: "--neutral--10--", hex: "#050505", rgb: "5 / 5 / 5" },
+    dark: { primitive: "--neutral--10--", hex: "#1A1A1A", rgb: "26 / 26 / 26" },
     light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
   },
 ];

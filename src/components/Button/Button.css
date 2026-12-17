@@ -193,7 +193,7 @@
 }
 
 .ds-button--tertiary .ds-button__text {
-  /* Figma: --action/passive/text/primary (#050505) */
+  /* Figma: --action/passive/text/primary */
   color: var(--color-action-passive-text);
 }
 

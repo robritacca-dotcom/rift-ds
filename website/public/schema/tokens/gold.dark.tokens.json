@@ -738,12 +738,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1725,
-          0.1647,
-          0.149
+          0.2,
+          0.1922,
+          0.1725
         ],
         "alpha": 1,
-        "hex": "#2c2a26"
+        "hex": "#33312c"
       }
     },
     "neutral-08-a50": {
@@ -751,12 +751,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1725,
-          0.1647,
-          0.149
+          0.2,
+          0.1922,
+          0.1725
         ],
         "alpha": 0.5,
-        "hex": "#2c2a26"
+        "hex": "#33312c"
       }
     },
     "neutral-08-a80": {
@@ -764,12 +764,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1725,
-          0.1647,
-          0.149
+          0.2,
+          0.1922,
+          0.1725
         ],
         "alpha": 0.8,
-        "hex": "#2c2a26"
+        "hex": "#33312c"
       }
     },
     "neutral-09": {
@@ -777,12 +777,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0941,
-          0.0863,
-          0.0706
+          0.1647,
+          0.1569,
+          0.1412
         ],
         "alpha": 1,
-        "hex": "#181612"
+        "hex": "#2a2824"
       }
     },
     "neutral-09-a01": {
@@ -790,12 +790,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0941,
-          0.0863,
-          0.0706
+          0.1647,
+          0.1569,
+          0.1412
         ],
         "alpha": 0.01,
-        "hex": "#181612"
+        "hex": "#2a2824"
       }
     },
     "neutral-09-a60": {
@@ -803,12 +803,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0941,
-          0.0863,
-          0.0706
+          0.1647,
+          0.1569,
+          0.1412
         ],
         "alpha": 0.6,
-        "hex": "#181612"
+        "hex": "#2a2824"
       }
     },
     "neutral-09-a66": {
@@ -816,12 +816,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0941,
-          0.0863,
-          0.0706
+          0.1647,
+          0.1569,
+          0.1412
         ],
         "alpha": 0.66,
-        "hex": "#181612"
+        "hex": "#2a2824"
       }
     },
     "neutral-09-a80": {
@@ -829,12 +829,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0941,
-          0.0863,
-          0.0706
+          0.1647,
+          0.1569,
+          0.1412
         ],
         "alpha": 0.8,
-        "hex": "#181612"
+        "hex": "#2a2824"
       }
     },
     "neutral-10": {
@@ -842,12 +842,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0588,
-          0.051,
-          0.0353
+          0.1373,
+          0.1294,
+          0.1137
         ],
         "alpha": 1,
-        "hex": "#0f0d09"
+        "hex": "#23211d"
       }
     },
     "neutral-10-a01": {
@@ -855,12 +855,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0588,
-          0.051,
-          0.0353
+          0.1373,
+          0.1294,
+          0.1137
         ],
         "alpha": 0.01,
-        "hex": "#0f0d09"
+        "hex": "#23211d"
       }
     },
     "neutral-10-a60": {
@@ -868,12 +868,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0588,
-          0.051,
-          0.0353
+          0.1373,
+          0.1294,
+          0.1137
         ],
         "alpha": 0.6,
-        "hex": "#0f0d09"
+        "hex": "#23211d"
       }
     },
     "neutral-11": {
@@ -881,12 +881,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0392,
-          0.0314,
-          0.0157
+          0.1216,
+          0.1137,
+          0.098
         ],
         "alpha": 1,
-        "hex": "#0a0804"
+        "hex": "#1f1d19"
       }
     },
     "orange-00": {
@@ -1966,7 +1966,7 @@
     },
     "ai-button-bg": {
       "$type": "color",
-      "$value": "{primitive.true-black}",
+      "$value": "{primitive.neutral-11}",
       "$description": "The AI button’s field: the theme’s extreme surface, brighter than the light page and deeper than the dark one, so the button punches out of what it floats over."
     },
     "ai-gradient-end": {

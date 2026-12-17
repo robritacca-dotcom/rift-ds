@@ -187,7 +187,7 @@ export const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(({
   // hold var(), so the resolved number is read at render.
 
   const textSize = readTokenPx('--font-caption-size', '12px');
-  const gridColor = getCSSVar('--color-divider', 'rgba(214, 214, 214, 0.8)');
+  const gridColor = getCSSVar('--color-divider', 'rgba(214, 214, 214, 0.5)');
   const seriesColors = getChartSeriesColors();
   const colorOf = (dataKey: string | undefined) => {
     const index = dataKey === undefined ? -1 : series.findIndex((s) => s.dataKey === dataKey);

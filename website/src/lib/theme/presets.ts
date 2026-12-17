@@ -334,6 +334,11 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--primitive-neutral-02-a80": "rgba(234, 234, 234, 0.8)",
       "--primitive-neutral-03": "#D6D6D6",
       "--primitive-neutral-03-a80": "rgba(214, 214, 214, 0.8)",
+      // The key stays on its own step: the action reads 08 as #232323 in
+      // light mode, where the shared scale has lifted it.
+      "--primitive-neutral-08": "#232323",
+      "--primitive-neutral-08-a50": "rgba(35, 35, 35, 0.5)",
+      "--primitive-neutral-08-a80": "rgba(35, 35, 35, 0.8)",
       "--color-bg-page-primary": "var(--primitive-neutral-00)",
       "--color-bg-container-primary": "var(--primitive-neutral-01)",
       "--color-bg-container-primary-transparent": "var(--primitive-neutral-01-a01)",

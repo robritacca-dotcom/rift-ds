@@ -25,7 +25,7 @@ const allRows = [
   ["--primitive-neutral-02", "#D6D6D6", "Primitive"],
   ["--color-action-primary-bg", "teal-08 light / teal-05 dark", "Semantic"],
   ["--color-divider", "neutral-02-a80", "Semantic"],
-  ["--color-text-primary", "#050505", "Semantic"],
+  ["--color-text-primary", "#1A1A1A", "Semantic"],
   ["--color-bg-page-primary", "#FFFFFF", "Semantic"],
   ["--radius-300", "12px", "Semantic"],
   ["--radius-pill", "999px", "Semantic"],

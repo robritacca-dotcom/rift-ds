@@ -4,9 +4,9 @@ name: "Smoke"
 description: "The Smoke theme of rift-ds: its colours, type, shape, space and depth, as the theme resolves them."
 
 colors:
-  primary: "#232323"
-  primary-hover: "#0e0e0e"
-  primary-active: "#050505"
+  primary: "#212121"
+  primary-hover: "#1a1a1a"
+  primary-active: "#161616"
   on-primary: "#eaeaea"
   primary-dark: "#f1f1f1"
   canvas-light: "#ffffff"
@@ -14,19 +14,19 @@ colors:
   surface: "#f5f5f5"
   surface-dark: "rgba(34, 34, 34, 0.8)"
   surface-soft: "#eaeaea"
-  ink: "#050505"
+  ink: "#1a1a1a"
   ink-dark: "#f1f1f1"
-  display: "#050505"
+  display: "#1a1a1a"
   display-dark: "#f1f1f1"
-  heading: "#050505"
+  heading: "#1a1a1a"
   heading-dark: "#f1f1f1"
-  logo: "#232323"
+  logo: "#212121"
   logo-dark: "#f1f1f1"
-  logo-end: "#050505"
+  logo-end: "#161616"
   logo-end-dark: "#bcbcbc"
   text-secondary: "#303030"
   text-tertiary: "#6d6d6d"
-  border: "#eaeaea"
+  border: "rgba(234, 234, 234, 0.5)"
   input: "#ffffff"
   error: "#b61131"
   success: "#0a7553"
@@ -159,7 +159,7 @@ components:
 
 # Smoke theme
 
-Smoke: Montserrat headings over Inter text, #232323 for actions, buttons squared to 5px, 5px inputs and 10px cards. Flat: no shadows at all. Surfaces separate from the page by contrast alone.
+Smoke: Montserrat headings over Inter text, #212121 for actions, buttons squared to 5px, 5px inputs and 10px cards. Flat: no shadows at all. Surfaces separate from the page by contrast alone.
 
 Take it whole: `import 'rift-ds/tokens/presets/presets.css'` after the tokens, then set `data-brand="mono"` on `<html>`. Or take it as a starting point: any token your own CSS sets outranks the theme in light and dark, so keep its colours and change its face, say. See it at https://rift-ds.com/foundations/themes/mono.
 
@@ -169,21 +169,21 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 
 | Role | Light | Dark | Token |
 | --- | --- | --- | --- |
-| `primary` | `#232323` | `#f1f1f1` | `--color-action-primary-bg` |
-| `primary-hover` | `#0e0e0e` | `#d6d6d6` | `--color-action-primary-bg-hover` |
-| `primary-active` | `#050505` | `#bcbcbc` | `--color-action-primary-bg-active` |
-| `on-primary` | `#eaeaea` | `#303030` | `--color-action-primary-text` |
+| `primary` | `#212121` | `#f1f1f1` | `--color-action-primary-bg` |
+| `primary-hover` | `#1a1a1a` | `#d6d6d6` | `--color-action-primary-bg-hover` |
+| `primary-active` | `#161616` | `#bcbcbc` | `--color-action-primary-bg-active` |
+| `on-primary` | `#eaeaea` | `#2b2b2b` | `--color-action-primary-text` |
 | `canvas-light` | `#ffffff` | `#1b1b1b` | `--color-bg-page-primary` |
 | `surface` | `#f5f5f5` | `rgba(34, 34, 34, 0.8)` | `--color-bg-container-primary` |
 | `surface-soft` | `#eaeaea` | `#303030` | `--color-bg-container-secondary` |
-| `ink` | `#050505` | `#f1f1f1` | `--color-text-primary` |
-| `display` | `#050505` | `#f1f1f1` | `--color-text-display` |
-| `heading` | `#050505` | `#f1f1f1` | `--color-text-heading` |
-| `logo` | `#232323` | `#f1f1f1` | `--color-brand-mark` |
-| `logo-end` | `#050505` | `#bcbcbc` | `--color-brand-mark-end` |
+| `ink` | `#1a1a1a` | `#f1f1f1` | `--color-text-primary` |
+| `display` | `#1a1a1a` | `#f1f1f1` | `--color-text-display` |
+| `heading` | `#1a1a1a` | `#f1f1f1` | `--color-text-heading` |
+| `logo` | `#212121` | `#f1f1f1` | `--color-brand-mark` |
+| `logo-end` | `#161616` | `#bcbcbc` | `--color-brand-mark-end` |
 | `text-secondary` | `#303030` | `#bcbcbc` | `--color-text-secondary` |
 | `text-tertiary` | `#6d6d6d` | `#a2a2a2` | `--color-text-tertiary` |
-| `border` | `#eaeaea` | `#2b2b2b` | `--color-bg-container-border` |
+| `border` | `rgba(234, 234, 234, 0.5)` | `#2b2b2b` | `--color-bg-container-border` |
 | `input` | `#ffffff` | `#1b1b1b` | `--color-input-bg-primary` |
 | `error` | `#b61131` | `#f0607c` | `--color-status-error-icon` |
 | `success` | `#0a7553` | `#12c98e` | `--color-status-positive-icon` |

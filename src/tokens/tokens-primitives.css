@@ -37,18 +37,18 @@
   --primitive-neutral-06: #6D6D6D;
   --primitive-neutral-07: #303030;
   --primitive-neutral-07-a80: rgba(48, 48, 48, 0.8);
-  --primitive-neutral-08: #232323;
-  --primitive-neutral-08-a50: rgba(35, 35, 35, 0.5);
-  --primitive-neutral-08-a80: rgba(35, 35, 35, 0.8);
-  --primitive-neutral-09: #0E0E0E;
-  --primitive-neutral-09-a01: rgba(14, 14, 14, 0.01);
-  --primitive-neutral-09-a80: rgba(14, 14, 14, 0.8);
-  --primitive-neutral-09-a60: rgba(14, 14, 14, 0.6);
-  --primitive-neutral-09-a66: rgba(14, 14, 14, 0.66);
-  --primitive-neutral-10: #050505;
-  --primitive-neutral-10-a60: rgba(5, 5, 5, 0.6);
-  --primitive-neutral-10-a01: rgba(5, 5, 5, 0.01);
-  --primitive-neutral-11: #000000;
+  --primitive-neutral-08: #2A2A2A;
+  --primitive-neutral-08-a50: rgba(42, 42, 42, 0.5);
+  --primitive-neutral-08-a80: rgba(42, 42, 42, 0.8);
+  --primitive-neutral-09: #212121;
+  --primitive-neutral-09-a01: rgba(33, 33, 33, 0.01);
+  --primitive-neutral-09-a80: rgba(33, 33, 33, 0.8);
+  --primitive-neutral-09-a60: rgba(33, 33, 33, 0.6);
+  --primitive-neutral-09-a66: rgba(33, 33, 33, 0.66);
+  --primitive-neutral-10: #1A1A1A;
+  --primitive-neutral-10-a60: rgba(26, 26, 26, 0.6);
+  --primitive-neutral-10-a01: rgba(26, 26, 26, 0.01);
+  --primitive-neutral-11: #161616;
 
   /* Chromatic ramps, 00–11. Step 07 is each ramp's key colour; relative
      luminance decreases strictly from 00 down to 11 (build-enforced by

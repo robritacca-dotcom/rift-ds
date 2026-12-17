@@ -1946,12 +1946,12 @@
     },
     "action-primary-text": {
       "$type": "color",
-      "$value": "{primitive.neutral-07}",
+      "$value": "{primitive.neutral-08}",
       "$description": "Text and icons on the action fill at rest."
     },
     "action-primary-text-active": {
       "$type": "color",
-      "$value": "{primitive.neutral-07}",
+      "$value": "{primitive.neutral-08}",
       "$description": "Text on a hovered or pressed action fill."
     },
     "action-primary-text-secondary": {

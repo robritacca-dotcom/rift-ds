@@ -118,7 +118,7 @@ export const ACTION_COLOR_PRESETS: ReadonlyArray<{
   { label: "Teal 08", hex: "#0E6E8F" },
   { label: "Blue 08", hex: "#163789" },
   { label: "Purple 08", hex: "#7434B3" },
-  { label: "Neutral 08", hex: "#232323", labelDark: "Neutral 02", hexDark: "#D6D6D6" },
+  { label: "Neutral 08", hex: "#2A2A2A", labelDark: "Neutral 02", hexDark: "#D6D6D6" },
 ];
 
 /**
@@ -443,14 +443,14 @@ const NEUTRALS: NeutralDef[] = [
   { step: "05", hex: "#888888" },
   { step: "06", hex: "#6D6D6D" },
   { step: "07", hex: "#303030", alphas: { "-a80": 0.8 } },
-  { step: "08", hex: "#232323", alphas: { "-a50": 0.5, "-a80": 0.8 } },
+  { step: "08", hex: "#2A2A2A", alphas: { "-a50": 0.5, "-a80": 0.8 } },
   {
     step: "09",
-    hex: "#0E0E0E",
+    hex: "#212121",
     alphas: { "-a01": 0.01, "-a80": 0.8, "-a60": 0.6, "-a66": 0.66 },
   },
-  { step: "10", hex: "#050505", alphas: { "-a60": 0.6, "-a01": 0.01 } },
-  { step: "11", hex: "#000000" },
+  { step: "10", hex: "#1A1A1A", alphas: { "-a60": 0.6, "-a01": 0.01 } },
+  { step: "11", hex: "#161616" },
 ];
 
 export const DEFAULT_NEUTRAL_SEED = "#0E6E8F";
@@ -1228,9 +1228,9 @@ export function importedActionColours(opts: {
  * greys would fold the scale, the earlier role is the one kept.
  */
 export const NEUTRAL_ROLE_STEPS: ReadonlyArray<{ cssVar: string; step: string; darkStep: string }> = [
-  { cssVar: "--color-bg-page-primary", step: "01", darkStep: "10" },
+  { cssVar: "--color-bg-page-primary", step: "00", darkStep: "10" },
   { cssVar: "--color-text-primary", step: "10", darkStep: "01" },
-  { cssVar: "--color-bg-container-primary", step: "00", darkStep: "09" },
+  { cssVar: "--color-bg-container-primary", step: "01", darkStep: "09" },
   { cssVar: "--color-bg-container-border", step: "02", darkStep: "08" },
   { cssVar: "--color-text-secondary", step: "07", darkStep: "03" },
   { cssVar: "--color-text-tertiary", step: "06", darkStep: "04" },

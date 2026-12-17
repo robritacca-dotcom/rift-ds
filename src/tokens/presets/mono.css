@@ -47,16 +47,16 @@
 
 @layer rift.preset {
   html[data-brand="mono"], html[data-brand="smoke"], html[data-brand="mono"] [data-theme="light"], html[data-brand="smoke"] [data-theme="light"] {
-    --color-action-primary-bg: var(--primitive-neutral-08);
-    --color-action-primary-bg-active: var(--primitive-neutral-10);
-    --color-action-primary-bg-hover: var(--primitive-neutral-09);
-    --color-action-primary-border: var(--primitive-neutral-09);
-    --color-action-primary-border-secondary: var(--primitive-neutral-08);
-    --color-action-primary-border-tertiary: var(--primitive-neutral-08);
+    --color-action-primary-bg: var(--primitive-neutral-09);
+    --color-action-primary-bg-active: var(--primitive-neutral-11);
+    --color-action-primary-bg-hover: var(--primitive-neutral-10);
+    --color-action-primary-border: var(--primitive-neutral-11);
+    --color-action-primary-border-secondary: var(--primitive-neutral-09);
+    --color-action-primary-border-tertiary: var(--primitive-neutral-09);
     --color-action-primary-text: var(--primitive-neutral-02);
-    --color-action-primary-text-secondary: var(--primitive-neutral-09);
-    --color-action-primary-text-tertiary: var(--primitive-neutral-08);
-    --color-ai-gradient-end: var(--primitive-neutral-08);
+    --color-action-primary-text-secondary: var(--primitive-neutral-11);
+    --color-action-primary-text-tertiary: var(--primitive-neutral-10);
+    --color-ai-gradient-end: var(--primitive-neutral-09);
     --color-ambient-1: #C9C9C9;
     --color-ambient-2: #ADADAD;
     --color-ambient-3: #8F8F8F;
@@ -82,13 +82,13 @@
     --color-core-accent-gold: #F4CF5E;
     --color-core-accent-mint: #3EDDB0;
     --color-core-accent-violet: #9A6BFF;
-    --color-core-ui-primary: var(--primitive-neutral-08);
-    --color-core-ui-secondary: var(--primitive-neutral-09);
+    --color-core-ui-primary: var(--primitive-neutral-09);
+    --color-core-ui-secondary: var(--primitive-neutral-11);
     --color-divider: var(--primitive-neutral-02);
     --color-icon-bg: var(--primitive-neutral-02);
     --color-input-border-hover: var(--primitive-neutral-06);
     --color-input-border-primary: var(--primitive-neutral-03);
-    --color-input-border-selected: var(--primitive-neutral-08);
+    --color-input-border-selected: var(--primitive-neutral-09);
     --color-label-bg: var(--primitive-neutral-02);
     --color-status-error-text: var(--primitive-red-08);
     --color-status-neutral-bg: var(--primitive-neutral-02);
@@ -140,6 +140,9 @@
     --primitive-neutral-02-a80: rgba(234, 234, 234, 0.8);
     --primitive-neutral-03: #D6D6D6;
     --primitive-neutral-03-a80: rgba(214, 214, 214, 0.8);
+    --primitive-neutral-08: #232323;
+    --primitive-neutral-08-a50: rgba(35, 35, 35, 0.5);
+    --primitive-neutral-08-a80: rgba(35, 35, 35, 0.8);
     --primitive-orange-00: #FFFBFA;
     --primitive-orange-01: #FEF6F2;
     --primitive-orange-02: #FCD8C6;
@@ -220,8 +223,8 @@
     --color-action-primary-border: var(--primitive-neutral-01);
     --color-action-primary-border-secondary: var(--primitive-neutral-03);
     --color-action-primary-border-tertiary: var(--primitive-neutral-01);
-    --color-action-primary-text: var(--primitive-neutral-07);
-    --color-action-primary-text-active: var(--primitive-neutral-07);
+    --color-action-primary-text: var(--primitive-neutral-08);
+    --color-action-primary-text-active: var(--primitive-neutral-08);
     --color-action-primary-text-secondary: var(--primitive-neutral-06);
     --color-action-primary-text-tertiary: var(--primitive-neutral-01);
     --color-ai-button-bg: var(--primitive-neutral-11);
@@ -283,8 +286,8 @@
     --color-action-primary-border: var(--primitive-neutral-01);
     --color-action-primary-border-secondary: var(--primitive-neutral-03);
     --color-action-primary-border-tertiary: var(--primitive-neutral-01);
-    --color-action-primary-text: var(--primitive-neutral-07);
-    --color-action-primary-text-active: var(--primitive-neutral-07);
+    --color-action-primary-text: var(--primitive-neutral-08);
+    --color-action-primary-text-active: var(--primitive-neutral-08);
     --color-action-primary-text-secondary: var(--primitive-neutral-06);
     --color-action-primary-text-tertiary: var(--primitive-neutral-01);
     --color-ai-button-bg: var(--primitive-neutral-11);

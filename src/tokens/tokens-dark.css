@@ -96,7 +96,7 @@
   --color-chat-bubble-sent-text: var(--color-text-primary);
   --color-chat-bubble-received-bg: var(--color-bg-container-secondary);
   --color-chat-bubble-received-text: var(--color-text-primary);
-  /* The composer's context note — one step off the #050505 shell */
+  /* The composer's context note — one step off the page floor */
   --color-chat-context-bg: var(--primitive-neutral-09);
   /* The fill every chat card sits on: the crisp end of the neutral ramp,
      white in light and black in dark, so the cards read sharp against
@@ -120,7 +120,7 @@
   --color-scrim: var(--primitive-true-black-strong);
   --color-control-thumb: var(--color-action-primary-text);
 
-  /* Elevation — stronger opacity so shadows read against the #050505 floor */
+  /* Elevation — stronger opacity so shadows read against the charcoal floor */
   --shadow-floating: 0 4px 16px rgba(0, 0, 0, 0.55);
   --shadow-modal: 0 8px 32px rgba(0, 0, 0, 0.6);
   --shadow-shell: 0 1px 6px rgba(0, 0, 0, 0.4);
@@ -212,9 +212,10 @@
   --color-ai-gradient-start: var(--primitive-red-05);
   --color-ai-gradient-mid: var(--primitive-blue-05);
   --color-ai-gradient-end: var(--primitive-teal-07);
-  /* The AI button's solid field: deeper than the neutral-10 page floor, so
-     the pill reads as a cut-out of true darkness under the luminous ring. */
-  --color-ai-button-bg: var(--primitive-true-black);
+  /* The AI button's solid field: the deepest charcoal, a step under the
+     neutral-10 page floor, so the pill reads as a cut-out under the
+     luminous ring without falling to pure black. */
+  --color-ai-button-bg: var(--primitive-neutral-11);
 
   /* Chart - Contribution heatmap ramp (level 0 = none → level 4 = most) */
   --color-chart-contribution-0: var(--primitive-neutral-08);

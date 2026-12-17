@@ -738,12 +738,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1608,
-          0.1451,
-          0.1765
+          0.1882,
+          0.1686,
+          0.2039
         ],
         "alpha": 1,
-        "hex": "#29252d"
+        "hex": "#302b34"
       }
     },
     "neutral-08-a50": {
@@ -751,12 +751,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1608,
-          0.1451,
-          0.1765
+          0.1882,
+          0.1686,
+          0.2039
         ],
         "alpha": 0.5,
-        "hex": "#29252d"
+        "hex": "#302b34"
       }
     },
     "neutral-08-a80": {
@@ -764,12 +764,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1608,
-          0.1451,
-          0.1765
+          0.1882,
+          0.1686,
+          0.2039
         ],
         "alpha": 0.8,
-        "hex": "#29252d"
+        "hex": "#302b34"
       }
     },
     "neutral-09": {
@@ -777,12 +777,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0824,
-          0.0667,
-          0.098
+          0.1529,
+          0.1373,
+          0.1686
         ],
         "alpha": 1,
-        "hex": "#151119"
+        "hex": "#27232b"
       }
     },
     "neutral-09-a01": {
@@ -790,12 +790,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0824,
-          0.0667,
-          0.098
+          0.1529,
+          0.1373,
+          0.1686
         ],
         "alpha": 0.01,
-        "hex": "#151119"
+        "hex": "#27232b"
       }
     },
     "neutral-09-a60": {
@@ -803,12 +803,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0824,
-          0.0667,
-          0.098
+          0.1529,
+          0.1373,
+          0.1686
         ],
         "alpha": 0.6,
-        "hex": "#151119"
+        "hex": "#27232b"
       }
     },
     "neutral-09-a66": {
@@ -816,12 +816,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0824,
-          0.0667,
-          0.098
+          0.1529,
+          0.1373,
+          0.1686
         ],
         "alpha": 0.66,
-        "hex": "#151119"
+        "hex": "#27232b"
       }
     },
     "neutral-09-a80": {
@@ -829,12 +829,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0824,
-          0.0667,
-          0.098
+          0.1529,
+          0.1373,
+          0.1686
         ],
         "alpha": 0.8,
-        "hex": "#151119"
+        "hex": "#27232b"
       }
     },
     "neutral-10": {
@@ -842,12 +842,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.051,
-          0.0314,
-          0.0667
+          0.1294,
+          0.1098,
+          0.1451
         ],
         "alpha": 1,
-        "hex": "#0d0811"
+        "hex": "#211c25"
       }
     },
     "neutral-10-a01": {
@@ -855,12 +855,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.051,
-          0.0314,
-          0.0667
+          0.1294,
+          0.1098,
+          0.1451
         ],
         "alpha": 0.01,
-        "hex": "#0d0811"
+        "hex": "#211c25"
       }
     },
     "neutral-10-a60": {
@@ -868,12 +868,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.051,
-          0.0314,
-          0.0667
+          0.1294,
+          0.1098,
+          0.1451
         ],
         "alpha": 0.6,
-        "hex": "#0d0811"
+        "hex": "#211c25"
       }
     },
     "neutral-11": {
@@ -881,12 +881,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0314,
-          0.0157,
-          0.0471
+          0.1137,
+          0.0941,
+          0.1294
         ],
         "alpha": 1,
-        "hex": "#08040c"
+        "hex": "#1d1821"
       }
     },
     "orange-00": {
@@ -1961,12 +1961,12 @@
     },
     "action-primary-text-tertiary": {
       "$type": "color",
-      "$value": "{primitive.purple-05}",
+      "$value": "{primitive.purple-03}",
       "$description": "Action-coloured text on the page: tertiary button labels and links, held to 4.5:1 on the page and a card."
     },
     "ai-button-bg": {
       "$type": "color",
-      "$value": "{primitive.true-black}",
+      "$value": "{primitive.neutral-11}",
       "$description": "The AI button’s field: the theme’s extreme surface, brighter than the light page and deeper than the dark one, so the button punches out of what it floats over."
     },
     "ai-gradient-end": {
@@ -2519,7 +2519,7 @@
     },
     "input-border-selected": {
       "$type": "color",
-      "$value": "{primitive.purple-07}",
+      "$value": "{primitive.purple-06}",
       "$description": "A focused or active field’s border, in the action colour and held to 3:1."
     },
     "input-indicator-border": {

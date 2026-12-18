@@ -773,6 +773,10 @@ type DataTableOwnProps<R extends DataTableRow = DataTableRow> = {
   caption?: string;
   /** What to render when no rows match — defaults to a built-in empty state. */
   emptyState?: React.ReactNode;
+  /**
+   * Another view of the same rows, drawn in place of the table, its pager and its empty state while the toolbar stays: a timeline, a board or a calendar that the search, the filters and the command still narrow. Render a component that reads the matching rows with `useDataTable()` (`matchingIds`), so both views always show the same rows. Unset, the table draws its rows.
+   */
+  body?: React.ReactNode;
   /** Accessible name of the select-all checkbox in the header, shown with `selectable`. */
   selectAllLabel?: string;
   /**
@@ -1054,6 +1058,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   striped = false,
   caption,
   emptyState,
+  body,
   selectAllLabel = 'Select all rows on this page',
   selectRowLabel = (row: R) => {
     const nameKey = (columnsProp.find((col) => col.rowHeader) ?? columnsProp[0])?.key;
@@ -4022,7 +4027,9 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
             {loadWords.loading}
           </span>
         )}
-        {visibleRows.length > 0 || firstLoad ? (
+        {body !== undefined ? (
+          <div className={`${baseClass}__body`}>{body}</div>
+        ) : visibleRows.length > 0 || firstLoad ? (
           <ScrollRegion
             className={[
               'ds-table__wrapper',
@@ -4148,7 +4155,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
           ))
         )}
 
-        {onRowAdd && (
+        {onRowAdd && body === undefined && (
           <div className={`${baseClass}__add-row`}>
             <Button variant="tertiary" size="compact" iconLeft="add" label={addRowLabel} onClick={addRow} />
           </div>
@@ -4165,7 +4172,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
                   ? null
                   : resultsLabel(matchCount)}
             </span>
-            {pageSize !== undefined && !failedEmpty && (pageCount > 1 || (pageSizeOptions?.length ?? 0) > 0) && (
+            {pageSize !== undefined && body === undefined && !failedEmpty && (pageCount > 1 || (pageSizeOptions?.length ?? 0) > 0) && (
               <div className={`${baseClass}__paging`}>
                 {pageSizeOptions && pageSizeOptions.length > 0 && (
                   <span className={`${baseClass}__page-size`}>

@@ -27,4 +27,4 @@ The seams are closed (`plans/studio-demo.md`, rounds A1 to A3): a demo holds rec
 
 ## Check
 
-Everything `new-demo-page` and `new-demo-action` check, for both demos, and two people on the two demos at once never see each other's changes.
+Everything `new-demo-page` and `new-demo-action` check, for every demo in `website/src/data/demos/registry.json`, and two people on two different demos at once never see each other's changes.

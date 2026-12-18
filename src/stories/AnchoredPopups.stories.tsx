@@ -3,6 +3,7 @@ import { expect, waitFor } from 'storybook/test';
 import { AiButton } from '../components/AiButton/AiButton';
 import { Button } from '../components/Button/Button';
 import { ColorPicker } from '../components/ColorPicker/ColorPicker';
+import { Composer } from '../components/Composer/Composer';
 import { Combobox } from '../components/Combobox/Combobox';
 import { Dropdown } from '../components/Dropdown/Dropdown';
 import { DropdownMenu } from '../components/DropdownMenu/DropdownMenu';
@@ -154,6 +155,31 @@ export const ModelPickerPanel: Story = {
   play: async ({ canvasElement, userEvent }) => {
     await userEvent.click(canvasElement.querySelector('.ds-model-picker__trigger')!);
     await expectEscapes(canvasElement, '.ds-model-picker__panel');
+  },
+};
+
+export const ComposerSourceList: Story = {
+  render: () => (
+    <ClipBox>
+      <Composer
+        mentions={[
+          {
+            trigger: '@',
+            label: 'People',
+            button: { label: 'Mention someone' },
+            items: [
+              { id: 'mira', label: 'Mira Castellan' },
+              { id: 'tobias', label: 'Tobias Renner' },
+            ],
+          },
+        ]}
+      />
+    </ClipBox>
+  ),
+  play: async ({ canvasElement }) => {
+    // The bar sits below the clip's edge, so the button is pressed directly
+    canvasElement.querySelector<HTMLButtonElement>('[aria-label="Mention someone"]')!.click();
+    await expectEscapes(canvasElement, '.ds-composer__picker');
   },
 };
 

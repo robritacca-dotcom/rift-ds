@@ -3,6 +3,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -167,11 +168,7 @@ export interface ChatWidgetProps {
    * without `layout`, and by the other modes.
    */
   backdrop?: ChatBackdrop;
-  /** The host is a phone viewport, where the soft keyboard will claim the
-      lower half of the screen the moment the composer is focused. The
-      welcome screen stacks instead of centring the composer: greeting in
-      the middle of the empty thread, starters directly above the composer,
-      composer pinned to the bottom from the first paint. */
+  /** The host is a phone viewport: the welcome stacks over the composer, which settles on the soft keyboard while it has focus. */
   phone?: boolean;
   /**
    * The header brand name, which also seeds the agent's PixelAvatar.
@@ -618,8 +615,64 @@ export function ChatWidget({
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   /* preventScroll: a panel opening, or a click on its dead space, must not drag the page to the composer. The panel is fixed on the hosts that open it; an example seated in a page would scroll the page otherwise. */
   const focusComposer = () => composerRef.current?.focus({ preventScroll: true });
+  /* A phone's welcome is the phone stack (data-stack): the composer on the
+     floor, with the welcome's items directly above it. A dashboard (a
+     scrolling widget slot) is the one exception: it keeps the centred
+     page at rest, and stacks only while the composer has focus and the soft
+     keyboard is up, when its widgets flow down and away. */
+  const [composerFocused, setComposerFocused] = useState(false);
+  const phonePinned = Boolean(phone && widgetsLayout !== 'scroll');
+  const phoneStack = Boolean(phone && (phonePinned || composerFocused));
+  /* The dashboard's way back from the stack is the same glide reversed.
+     The layout returns to rest at once, and the composer is drawn from
+     where it stood and glides to its resting place (data-stack-leaving, until
+     that transition ends), so the soft keyboard closing under it, which
+     grows the widget, cannot drag it down first. While the keyboard is in
+     play the top region keeps the height it had at rest
+     (--ds-chat-widget-top-rest), so the greeting in it never moves. */
+  const footerRef = useRef<HTMLElement | null>(null);
+  const returnFrom = useRef<number | null>(null);
+  const [phoneLeaving, setPhoneLeaving] = useState(false);
+  const leaveStack = () => {
+    if (phone && !phonePinned && composerFocused) {
+      returnFrom.current = composerBox()?.getBoundingClientRect().top ?? null;
+      setPhoneLeaving(true);
+    }
+    setComposerFocused(false);
+  };
+  const composerBox = () => footerRef.current?.querySelector<HTMLElement>('.ds-chat-widget__composer');
+  const endReturn = (footer: HTMLElement) => {
+    setPhoneLeaving(false);
+    footer.closest<HTMLElement>('.ds-chat-widget')?.style.removeProperty('--ds-chat-widget-top-rest');
+  };
+  useLayoutEffect(() => {
+    const footer = footerRef.current;
+    const box = composerBox();
+    const from = returnFrom.current;
+    if (phoneStack || from === null || !footer || !box) return;
+    returnFrom.current = null;
+    const offset = from - box.getBoundingClientRect().top;
+    if (Math.abs(offset) < 1) {
+      endReturn(footer);
+      return;
+    }
+    // Start from where it stood, then let the transition carry it home
+    box.style.transition = 'none';
+    box.style.translate = `0 ${offset}px`;
+    box.getBoundingClientRect();
+    box.style.transition = '';
+    box.style.translate = '';
+  }, [phoneStack]);
+  /* The stack holds while focus is in the composer or on the starters over
+     it, so a starter reached by Tab is not moved out from under focus. */
+  const inStack = (node: EventTarget | null) =>
+    node instanceof Element &&
+    (node === composerRef.current || node.closest('.ds-chat-widget__starters') !== null);
   useEffect(() => {
-    if (open) focusComposer();
+    /* Not on a phone: there focus raises the soft keyboard, which the
+       visitor asks for by tapping the composer. */
+    if (open && !phone) focusComposer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   /* The files queued on the next message. Sending hands them to the turn,
@@ -995,7 +1048,16 @@ export function ChatWidget({
      Rendered where they show, not reordered with CSS, so the tab order
      follows the visual order in both layouts. */
   const startersNode = isEmpty && showStarters && starters.length > 0 && (
-    <div className="ds-chat-widget__starters">
+    <div
+      className="ds-chat-widget__starters"
+      /* Over the keyboard, a press on a starter keeps the composer's focus,
+         as a messaging app's suggestions do: the keyboard stays up, and
+         nothing moves under the pointer before the click lands. */
+      onMouseDown={phoneStack ? (e) => e.preventDefault() : undefined}
+      onBlur={(e) => {
+        if (phoneStack && !inStack(e.relatedTarget)) leaveStack();
+      }}
+    >
       <PromptSuggestions
         layout={startersLayout}
         numbered={startersLayout === 'list' && startersNumbered}
@@ -1065,7 +1127,8 @@ export function ChatWidget({
           onClick={() => {
             reset();
             setDraft('');
-            focusComposer();
+            /* A phone's new chat opens on the welcome, keyboard down. */
+            if (!phone) focusComposer();
           }}
         />
       )}
@@ -1203,6 +1266,8 @@ export function ChatWidget({
       data-ds-shell-size={shellSize === 'compact' ? 'compact' : undefined}
       data-compact={compact || undefined}
       data-phone={phone || undefined}
+      data-stack={phoneStack || undefined}
+      data-stack-leaving={(phoneLeaving && !phoneStack) || undefined}
       data-widgets={widgetsNode ? widgetsLayout : undefined}
       data-widgets-wide={widgetsNode && widgetsWidth === 'wide' ? '' : undefined}
       data-scrolling={(widgetsNode && widgetsLayout === 'scroll' && rootScrolling) || undefined}
@@ -1367,13 +1432,36 @@ export function ChatWidget({
         </div>
       </div>
 
-      {/* Phone welcome: the starters lead the composer, so the chips sit
-          between the greeting and the input rather than between the input
-          and the keyboard. */}
-      {phone && startersNode}
-      {phone && widgetsLayout === 'fit' && widgetsNode}
+      {/* Phone welcome: the items lead the composer, so they sit between the
+          greeting and the input rather than between the input and the
+          keyboard; the starters closest to it. */}
+      {phonePinned && widgetsNode}
+      {phoneStack && startersNode}
 
-      <footer className="ds-chat-widget__footer">
+      <footer
+        ref={footerRef}
+        className="ds-chat-widget__footer"
+        onFocus={(e) => {
+          if (e.target !== composerRef.current) return;
+          const root = e.currentTarget.closest<HTMLElement>('.ds-chat-widget');
+          const top = root?.querySelector<HTMLElement>('.ds-chat-widget__top');
+          if (phone && !phonePinned && !phoneLeaving && top) {
+            root?.style.setProperty('--ds-chat-widget-top-rest', `${top.offsetHeight}px`);
+          }
+          setComposerFocused(true);
+          setPhoneLeaving(false);
+          /* The welcome page starts again from its top, where the composer
+             settles; a page scrolled down to the widgets would leave it
+             off screen. */
+          if (phone) e.currentTarget.closest('.ds-chat-widget')?.scrollTo({ top: 0 });
+        }}
+        onBlur={(e) => {
+          if (e.target === composerRef.current && !inStack(e.relatedTarget)) leaveStack();
+        }}
+        onTransitionEnd={(e) => {
+          if (e.target === composerBox() && e.propertyName === 'translate') endReturn(e.currentTarget);
+        }}
+      >
         <div className="ds-chat-widget__composer">
           <Composer
             {...composerLabels}
@@ -1436,8 +1524,8 @@ export function ChatWidget({
           widgetsNode ? 'ds-chat-widget__bottom--widgets' : ''
         } ${disclaimer ? '' : 'ds-chat-widget__bottom--bare'}`}
       >
-        {!phone && startersNode}
-        {(!phone || widgetsLayout === 'scroll') && widgetsNode}
+        {!phoneStack && startersNode}
+        {!phonePinned && widgetsNode}
         {disclaimer && (
           <div className="ds-chat-widget__disclaimer-row">
             <p className="ds-chat-widget__disclaimer">{disclaimer}</p>

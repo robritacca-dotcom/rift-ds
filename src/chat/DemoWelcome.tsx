@@ -114,7 +114,14 @@ export function DemoBoard({ onAsk }: { onAsk: (prompt: string) => void }) {
 
       <Widget title="Projects" count={BOARD_PROJECTS.length}>
         {BOARD_PROJECTS.map(([name, state, when]) => (
-          <WidgetRow key={name} leading={<PixelAvatar name={name} />} title={name} description={state} meta={when} />
+          <WidgetRow
+            key={name}
+            leading={<PixelAvatar name={name} />}
+            title={name}
+            description={state}
+            meta={when}
+            onClick={() => onAsk(`Where does ${name} stand?`)}
+          />
         ))}
       </Widget>
 
@@ -164,9 +171,9 @@ export function DemoBoard({ onAsk }: { onAsk: (prompt: string) => void }) {
       </Widget>
 
       <Widget title="This week">
-        <WidgetRow title="Signups" meta="640" />
-        <WidgetRow title="Seats in use" meta="5 of 12" />
-        <WidgetRow title="Messages sent" meta="1,284" />
+        <WidgetRow title="Signups" meta="640" onClick={() => onAsk('How are signups this week?')} />
+        <WidgetRow title="Seats in use" meta="5 of 12" onClick={() => onAsk('Who is using our seats?')} />
+        <WidgetRow title="Messages sent" meta="1,284" onClick={() => onAsk('Who sent the most messages?')} />
       </Widget>
     </WidgetGrid>
   );

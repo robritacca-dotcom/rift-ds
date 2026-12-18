@@ -69,6 +69,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--gap-1000);
+  /* The cap measures the turns, not the gutters around them, so a column
+     capped at the composer's width lines its turns up with the composer's
+     edges. */
+  box-sizing: content-box;
   max-width: var(--ds-chat-thread-content-max-width, none);
   margin-inline: auto;
   /* Roomy bottom padding: the end of a long response rests 40px clear of

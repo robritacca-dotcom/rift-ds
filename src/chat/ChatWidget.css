@@ -85,16 +85,11 @@
   display: contents;
 }
 
-/* Open, the menu says what the button is, so the tooltip stands down. And
-   the trigger holds the passive wash while its menu is up: a control that
-   is open says so. */
+/* Open, the menu says what the button is, so the tooltip stands down. (The
+   trigger holds its hover fill while the menu is up, as every open tertiary
+   IconButton does.) */
 .ds-chat-widget__placement-menu .ds-tooltip:has([aria-expanded="true"]) .ds-tooltip__panel {
   display: none;
-}
-
-.ds-chat-widget__placement-menu .ds-icon-button[aria-expanded="true"],
-.ds-chat-widget__placement-menu .ds-icon-button[aria-expanded="true"]:hover {
-  background-color: var(--color-action-passive-bg-hover);
 }
 
 /* The open-sessions tab strip: its own row under the header, on the shared
@@ -418,9 +413,9 @@
 
 /* The widgets claim their height first, so on a short window an even split
    of what is left would crowd the greeting into the header. The top region
-   keeps room for the header and the greeting. A phone never centres, so it
-   has nothing to protect. */
-.ds-chat-widget[data-widgets="fit"]:not([data-phone]) .ds-chat-widget__top {
+   keeps room for the header and the greeting. A phone with the keyboard up
+   never centres, so it has nothing to protect. */
+.ds-chat-widget[data-widgets="fit"]:not([data-stack]) .ds-chat-widget__top {
   min-height: 236px;
 }
 
@@ -502,10 +497,12 @@
   max-width: 1080px;
 }
 
-/* The phone's bottom-pinned composer has nowhere to pin on a scrolling
-   page, so the greeting goes back to sitting on the composer. */
-.ds-chat-widget[data-widgets="scroll"][data-phone] .ds-chat-widget__welcome {
+/* With the keyboard up, only the composer travels: the greeting holds the
+   place it had at rest, its alignment and padding restated over the phone
+   stack's own. */
+.ds-chat-widget[data-widgets="scroll"][data-phone][data-stack] .ds-chat-widget__welcome {
   justify-content: flex-end;
+  padding-block: var(--padding-500) var(--gap-1000);
 }
 
 /* Widgets are the first dressing to go: they are the tallest, and a window
@@ -517,15 +514,18 @@
 }
 
 /* ============================================
-   WELCOME ON A PHONE — data-phone
-   The soft keyboard claims the lower half of a phone screen the moment the
-   composer is focused, so a phone never centres: the top region takes all
-   the slack, which pins the composer to the bottom from the first paint,
-   the greeting floats in the middle of the empty thread, and the starters
-   render directly above the composer.
+   WELCOME ON A PHONE — data-phone, data-stack
+   A phone's welcome is the phone stack (data-stack): the top region takes
+   all the slack, so the composer rests on the floor, the greeting floats in
+   the middle of the empty thread, and the welcome's items (the widget slot,
+   then the starters) render directly above the composer. A dashboard (a
+   scrolling widget slot) keeps the centred page at rest and becomes the
+   stack only while the composer has focus, since the soft keyboard claims
+   the lower half of the screen then: the composer settles on the keyboard
+   in one flex-grow glide (the bottom region's own transition).
    ============================================ */
 
-.ds-chat-widget[data-phone] .ds-chat-widget__welcome {
+.ds-chat-widget[data-phone][data-stack] .ds-chat-widget__welcome {
   /* Restated, not inherited: the desktop height guard above hides the
      overlay under 580px, which is most phones once the keyboard is up. */
   display: flex;
@@ -533,21 +533,20 @@
   padding-block: var(--padding-400);
 }
 
-.ds-chat-widget[data-phone] .ds-chat-widget__bottom--welcome {
+.ds-chat-widget[data-phone][data-stack] .ds-chat-widget__bottom--welcome {
   flex-grow: 0;
 }
 
+/* On a phone the composer's trip to and from the keyboard settles without
+   the entrance curve's overshoot: it follows the keyboard, it does not
+   arrive. */
 .ds-chat-widget[data-phone] .ds-chat-widget__bottom {
-  transition: none;
+  transition-timing-function: var(--motion-ease-standard);
 }
 
 /* Above the composer: its gap is the block-end padding now. */
-.ds-chat-widget[data-phone] .ds-chat-widget__starters {
+.ds-chat-widget[data-phone][data-stack] .ds-chat-widget__starters {
   display: block;
-  padding-block: 0 var(--gap-400);
-}
-
-.ds-chat-widget[data-phone][data-widgets="fit"] .ds-chat-widget__widgets {
   padding-block: 0 var(--gap-400);
 }
 
@@ -555,22 +554,109 @@
   padding-block: var(--gap-500) var(--padding-500);
 }
 
-.ds-chat-widget[data-phone][data-widgets="scroll"] .ds-chat-widget__bottom--welcome {
+/* A slot that fits rides above the composer in the stack, like the
+   starters, and is not the desktop's first dressing to go on a short
+   window: a phone is always short. */
+.ds-chat-widget[data-phone][data-stack][data-widgets="fit"] .ds-chat-widget__widgets {
+  display: block;
+  padding-block: 0 var(--gap-400);
+}
+
+/* A dashboard with the keyboard up (data-stack on a scrolling slot: the
+   composer has focus on a phone).
+   The welcome gives the screen to the composer, the plain phone stack: the
+   widget slot flows down and away, and the composer settles on the
+   keyboard. The page stops scrolling and the slot leaves the flow, so the
+   bottom region holds only its floor; then the slack the slot leaves is
+   handed from the bottom region to the footer as one flex-grow glide: the
+   footer grows under the composer, which rides its floor down to the
+   keyboard, while the top region, and the greeting in it, holds still. */
+.ds-chat-widget[data-phone][data-stack][data-widgets="scroll"] {
+  overflow-y: hidden;
+  /* The floor fade is for widgets scrolling out through it; the composer
+     rests on the floor now. */
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.ds-chat-widget[data-phone][data-stack][data-widgets="scroll"] .ds-chat-widget__footer {
   flex-grow: 1;
+  justify-content: flex-end;
+  transition: flex-grow var(--motion-duration-slower) var(--motion-ease-standard);
+}
+
+.ds-chat-widget[data-phone][data-stack][data-widgets="scroll"] .ds-chat-widget__bottom {
+  position: relative;
+  flex: 0 1 auto;
+  overflow: hidden;
+  transition: flex-grow var(--motion-duration-slower) var(--motion-ease-standard);
+}
+
+.ds-chat-widget[data-phone][data-stack][data-widgets="scroll"] .ds-chat-widget__widgets {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  opacity: 0;
+  translate: 0 var(--gap-1000);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-duration-slow) var(--motion-ease-standard),
+    translate var(--motion-duration-slower) var(--motion-ease-standard),
+    visibility 0s linear var(--motion-duration-slow);
+}
+
+/* The way back, the same glide reversed (data-stack-leaving): the layout is
+   at rest again, and the script draws the composer from where it stood and
+   lets this transition carry it home, while the slot rises and fades back
+   in below it. The greeting stays shown, since the widget is still short
+   while the keyboard closes. */
+.ds-chat-widget[data-phone][data-stack-leaving][data-widgets="scroll"] .ds-chat-widget__composer {
+  transition: translate var(--motion-duration-slower) var(--motion-ease-standard);
+}
+
+.ds-chat-widget[data-phone][data-stack-leaving][data-widgets="scroll"] .ds-chat-widget__welcome {
+  display: flex;
+}
+
+.ds-chat-widget[data-phone][data-widgets="scroll"] .ds-chat-widget__widgets {
+  transition:
+    opacity var(--motion-duration-slow) var(--motion-ease-standard),
+    translate var(--motion-duration-slower) var(--motion-ease-standard);
+}
+
+/* The top region holds the height it had at rest while the keyboard is in
+   play, so the greeting never moves with the widget's height. */
+.ds-chat-widget[data-phone][data-widgets="scroll"] .ds-chat-widget__top {
+  height: var(--ds-chat-widget-top-rest, max(236px, 36cqh));
+}
+
+/* The greeting takes whatever room the items above the composer leave, and
+   steps aside when that is too little to hold it: a tall slot (a set of
+   cards) on a short phone would otherwise push it up over the header. */
+.ds-chat-widget[data-phone][data-stack]:not([data-widgets="scroll"]) .ds-chat-widget__body {
+  container: ds-chat-widget-greeting / size;
+}
+
+@container ds-chat-widget-greeting (max-height: 199px) {
+  .ds-chat-widget[data-phone][data-stack]:not([data-widgets="scroll"]) .ds-chat-widget__welcome {
+    display: none;
+  }
 }
 
 /* The phone stack needs less height than the centred layout, and it is the
    keyboard, not a short window, that usually takes it away. The greeting
-   steps aside first, the starters only when even they would crowd the
-   composer. */
+   and a fitting slot step aside first, the starters only when even they
+   would crowd the composer. */
 @container ds-chat-widget (max-height: 499px) {
-  .ds-chat-widget[data-phone] .ds-chat-widget__welcome {
+  .ds-chat-widget[data-phone][data-stack]:not([data-widgets="scroll"]) .ds-chat-widget__welcome,
+  .ds-chat-widget[data-phone][data-stack][data-widgets="fit"] .ds-chat-widget__widgets {
     display: none;
   }
 }
 
 @container ds-chat-widget (max-height: 379px) {
-  .ds-chat-widget[data-phone] .ds-chat-widget__starters {
+  .ds-chat-widget[data-phone][data-stack] .ds-chat-widget__starters {
     display: none;
   }
 }

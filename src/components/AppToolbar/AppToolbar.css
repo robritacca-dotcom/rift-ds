@@ -174,22 +174,6 @@
   align-items: center;
 }
 
-/* Pointed at, a control's icon springs a step larger, and settles back as it
-   is pressed: the shell's one hover motion, the rail's rows' own
-   (AppSidebar.css). The AI button keeps its ring instead, and a panel's own
-   buttons, opened from the bar, hold still. */
-.ds-app-toolbar__end :is(.ds-button__icon, .ds-icon-button__icon):not(:where(.ds-popover__panel *)) {
-  transition: scale var(--motion-duration-base) var(--motion-ease-spring);
-}
-
-@media (hover: hover) {
-  .ds-app-toolbar__end
-    :is(.ds-button:not(.ds-button--disabled), .ds-icon-button:not(.ds-icon-button--disabled)):hover:not(:active)
-    :is(.ds-button__icon, .ds-icon-button__icon):not(:where(.ds-popover__panel *)) {
-    scale: 1.1;
-  }
-}
-
 /* A panel the bar opens (a control's, or the secondary action's) stands a
    --gap-200 clear of the bar, room a whole panel needs where a menu hugs its
    trigger. */

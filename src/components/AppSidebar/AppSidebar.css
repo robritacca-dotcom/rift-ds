@@ -604,29 +604,6 @@
   flex-shrink: 0;
 }
 
-/* Pointed at, a button's icon springs a step larger, and settles back as it
-   is pressed: the shell's one hover motion, which AppToolbar's controls
-   share. The individual `scale` property, so a glyph mirrored for
-   right-to-left keeps its own transform; behind a hover query, so a tap
-   never leaves an icon enlarged. */
-.ds-app-sidebar__btn-icon,
-.ds-app-sidebar__toggle .material-symbols-rounded,
-.ds-app-sidebar__section-action .material-symbols-rounded,
-.ds-app-sidebar__profile-more .material-symbols-rounded,
-.ds-app-sidebar__footer-button :is(.ds-button__icon, .ds-icon-button__icon) {
-  transition: scale var(--motion-duration-base) var(--motion-ease-spring);
-}
-
-@media (hover: hover) {
-  .ds-app-sidebar__btn:hover:not(:active) .ds-app-sidebar__btn-icon,
-  .ds-app-sidebar__toggle:hover:not(:active) .material-symbols-rounded,
-  .ds-app-sidebar__section-action:hover:not(:active) .material-symbols-rounded,
-  .ds-app-sidebar__profile-more:hover:not(:active) .material-symbols-rounded,
-  .ds-app-sidebar__footer-button :is(.ds-button, .ds-icon-button):hover:not(:active) :is(.ds-button__icon, .ds-icon-button__icon) {
-    scale: 1.1;
-  }
-}
-
 /* A custom icon (a swatch, an inline mark) takes the glyph's box and
    centres in it, so it sits where a glyph would rather than hugging the
    start of the seat. */

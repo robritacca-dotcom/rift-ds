@@ -17,8 +17,8 @@ npm run dev:eval -w website
 npm run eval:demos
 ```
 
-Results land in `runs/` (gitignored). Each case runs three times, because the
-replies are sampled: read a rate, not a single pass.
+Results land in `runs/` (gitignored). Each case runs once, on Haiku, by the owner's budget rule; the
+replies are sampled, so read a failure before calling it a regression.
 
 ## What it holds the assistant to
 

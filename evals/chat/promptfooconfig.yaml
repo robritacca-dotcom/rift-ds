@@ -12,11 +12,11 @@ providers:
   - id: file://provider.mjs
     label: chat-route
 
-# Three runs per question: same question, different answers — report a rate,
-# not a pass. Concurrency stays low so the first request can write the prompt
+# One run per question, on the owner's budget rule; a case that fails is read,
+# not averaged away. Concurrency stays low so the first request can write the prompt
 # cache before the rest read it.
 evaluateOptions:
-  repeat: 3
+  repeat: 1
   maxConcurrency: 2
 
 defaultTest:

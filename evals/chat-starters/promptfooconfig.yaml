@@ -11,9 +11,9 @@ providers:
   - id: file://provider.mjs
     label: starters-route
 
-# Three runs per focus: the chips are sampled, so report a rate, not a pass.
+# One run per focus, on the owner's budget rule: the chips are sampled, so read a failure before calling it a regression.
 evaluateOptions:
-  repeat: 3
+  repeat: 1
   maxConcurrency: 2
 
 defaultTest:

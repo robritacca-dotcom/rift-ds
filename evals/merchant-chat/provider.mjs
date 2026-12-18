@@ -7,6 +7,8 @@
  * promptfoo expands a top-level array var into one test per item.
  */
 const URL = process.env.MERCHANT_CHAT_URL ?? 'http://localhost:3000/api/merchant-chat';
+/* Haiku by the owner's budget rule, though the page's default is Sonnet; EVAL_MODEL=sonnet measures the default. */
+const MODEL = process.env.EVAL_MODEL ?? 'haiku';
 
 export default class MerchantChatProvider {
   id() {
@@ -18,7 +20,7 @@ export default class MerchantChatProvider {
     const response = await fetch(URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ messages, path: JSON.stringify(page) }),
+      body: JSON.stringify({ messages, path: JSON.stringify(page), model: MODEL }),
     });
     if (!response.ok) return { error: `HTTP ${response.status}` };
     let text = '';

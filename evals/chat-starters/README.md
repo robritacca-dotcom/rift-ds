@@ -12,7 +12,7 @@ parser together.
 
 ```bash
 # 1. Start the dev server with the guardrails open (a run is the cases times
-#    three repeats, more than the per-IP burst limit allows). From an agent
+#    one run each, more than the per-IP burst limit allows). From an agent
 #    session, start the `website-eval` entry in .claude/launch.json.
 npm run dev:eval -w website
 

@@ -9,9 +9,9 @@ providers:
   - id: file://../merchant-chat/provider.mjs
     label: rift-ai-route
 
-# Three runs per case: the replies are sampled, so report a rate, not a pass.
+# One run per case, on Haiku (provider.mjs), the owner's budget rule: the replies are sampled, so read a failure before calling it a regression.
 evaluateOptions:
-  repeat: 3
+  repeat: 1
   maxConcurrency: 2
 
 defaultTest:

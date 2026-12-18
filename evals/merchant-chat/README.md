@@ -41,5 +41,5 @@ make write tools safe to ship:
   clear request never asks.
 
 The focus cases check that a highlighted KPI, a highlighted cell and a ticked
-set are answered about what they are. Each case runs three times; one that
-flickers is borderline, and worth reading rather than averaging away.
+set are answered about what they are. Each case runs once, on Haiku, by the owner's budget rule; one that
+fails may be borderline, and is worth reading and running again alone.

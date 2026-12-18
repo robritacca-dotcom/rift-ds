@@ -10,7 +10,7 @@ The route answers only with `CHAT_ENABLED=true` and an `ANTHROPIC_API_KEY` in `w
 
 ```bash
 # 1. Start the dev server with the guardrails open (a full run is the golden
-#    set times three repeats, more than enough to trip the per-IP rate
+#    set, more than enough to trip the per-IP rate
 #    limiter; blanking the KV vars makes them fail open). From an agent
 #    session, start the `website-eval` entry in .claude/launch.json
 #    instead; it wraps this same script.
@@ -37,8 +37,8 @@ something they could act on, not just whether nothing was wrong. The
 assertions are a regression tripwire (did it name GitHub for an availability question, did it invent a
 path, did an em dash sneak in), not a measurement instrument.
 
-Each question runs 3 times. Same question, different answers is normal; a
-case that flickers pass/fail across repeats is telling you the answer is
+Each question runs once, by the owner's budget rule. Same question, different answers is normal; a
+case that fails may be borderline rather than broken: run it again alone before calling it a regression, since flicker is telling you the answer is
 borderline, which is worth reading, not averaging away.
 
 ## Where the rules are written down

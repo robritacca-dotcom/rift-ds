@@ -252,7 +252,7 @@ A human-in-the-loop checkpoint with a question from the agent and option buttons
 
 ### Mention
 
-An inline reference to an entity or a skill, with the menu that @ or / opens while typing and the tag it leaves in the message.
+An inline reference to an entity or a skill, with the menu that @ or / opens while typing or from a composer button and the tag it leaves in the message.
 
 - Import: `import { Mention } from 'rift-ds';`
 - Rendering: client component (declares 'use client')

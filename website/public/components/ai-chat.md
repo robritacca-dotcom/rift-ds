@@ -29,7 +29,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.55.0. The same dat
 | size | `AppShellSize` | no | `'default'` | The app shell's density: `compact` draws the header's controls at 32px, `default` at 40px. Left out, the nearest AppShellSizeProvider's (AppLayout mounts one). Unrelated to `compact`, the phone insets. |
 | layout | `ChatLayout` | no |  | Seat the widget as a page in one of AppLayout's shell modes, for a host where the chat is the page: `flush` (the rail on the shell colour), `floating` (the rail in a card) or `inset` (the conversation and panels raised). Left out, it draws no shell, as a panel does. Narrow hosts fall back to flush, and phones to the plain full-screen chat. |
 | backdrop | `ChatBackdrop` | no | `'blur'` | What the flush layout lies on: `blur` (the default) frosts whatever is behind the widget, for a chat resting above something; `solid` sets the rail on the shell colour, for a chat that is its own page. Ignored without `layout`, and by the other modes. |
-| phone | `boolean` | no | `false` | The host is a phone viewport, where the soft keyboard will claim the lower half of the screen the moment the composer is focused. The welcome screen stacks instead of centring the composer: greeting in the middle of the empty thread, starters directly above the composer, composer pinned to the bottom from the first paint. |
+| phone | `boolean` | no | `false` | The host is a phone viewport: the welcome stacks over the composer, which settles on the soft keyboard while it has focus. |
 | title | `string` | no | `'Assistant'` | The header brand name, which also seeds the agent's PixelAvatar. Note: not the native `title` tooltip attribute; ChatWidget spreads no native attributes. |
 | flow | `"top-down" \| "bottom-up"` | no | `'top-down'` | Which way the conversation reads. `top-down` (the default) floats each new turn to the top of the thread and streams the answer in below it. `bottom-up` is the classic message thread: turns stack from the bottom, the newest just above the composer, and the view follows the answer. |
 | placeholder | `string` | no | `'Ask anything'` | The composer's placeholder text. |
@@ -922,6 +922,8 @@ type MentionSource = {
   items: MentionItem[];
   /** Accessible name for this source's menu ("People", "Skills"). */
   label?: string;
+  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */
+  button?: { icon?: string | React.ReactNode; label?: string };
 };
 ```
 

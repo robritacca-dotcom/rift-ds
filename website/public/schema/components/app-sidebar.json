@@ -664,7 +664,7 @@
     "note": "In its drawer form (below the mobile breakpoint, or when its host asks) the rail is a modal drawer: opening moves focus inside, Tab stays inside, and Escape closes it. A row with subNav 'menu' takes DropdownMenu's keys, and a profile with actions takes EntitySwitcher's."
   },
   "size": {
-    "gzip": 31597
+    "gzip": 31594
   },
   "alternatives": [
     {

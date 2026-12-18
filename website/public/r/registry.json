@@ -697,7 +697,7 @@
       "name": "mention",
       "type": "registry:ui",
       "title": "Mention",
-      "description": "An inline reference to an entity or a skill, with the menu that @ or / opens while typing and the tag it leaves in the message."
+      "description": "An inline reference to an entity or a skill, with the menu that @ or / opens while typing or from a composer button and the tag it leaves in the message."
     },
     {
       "name": "menubar",

@@ -28,6 +28,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.55.0. The same dat
 | listLabel | `string` | no | `'Model'` | Accessible name of the model list in the open panel. |
 | effortLabel | `string` | no | `'Effort'` | Heading of the effort row, which is also the accessible name of its radio group. |
 | placement | `"top" \| "bottom"` | no | `'bottom'` | Which side of the trigger the panel opens on. In a composer pinned to the bottom of the screen, use `top`. |
+| tooltip | `string \| false` | no |  | The trigger's hover and focus tooltip, saying what the pill does where it shows only a model's name. Defaults to the `placeholder` text; `false` drops it. |
+| tooltipPosition | `"top" \| "bottom" \| "left" \| "right" \| "start" \| "end"` | no | `` the side opposite `placement` `` | Which side the tooltip opens on, away from the panel so the two never cover each other. |
 | size | `"default" \| "compact"` | no | `'default'` | Trigger size, on the row-control scale: `default` is 40px, `compact` 32px, so it lines up with the fields and buttons beside it. |
 | disabled | `boolean` | no | `false` | Whether the whole control is disabled. |
 | className | `string` | no | `''` | Additional CSS classes |

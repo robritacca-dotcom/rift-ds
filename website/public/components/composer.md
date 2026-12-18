@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.55.0. The same dat
 - Import: `import { Composer } from 'rift-ds';`
 - Deep import: `import { Composer } from 'rift-ds/components/Composer/Composer';`
 - Rendering: client component (declares 'use client')
-- Size: 12.0 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 13.0 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/composer
 - Schema: https://rift-ds.com/schema/components/composer.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -51,10 +51,12 @@ Generated from the rift-ds registry and prop JSDoc, version 1.55.0. The same dat
 | attachmentTileLabels | `(Pick<AttachmentTileProps, "uploadingLabel" \| "errorLabel" \| "unavailableLabel" \| "progressLabel"> & { removeLabel?: ((name: string) => string); })` | no |  | The words each queued file's tile writes, merged over the tile's English defaults: its status lines ("Uploading…", "Upload failed", "Unavailable"), its progress spinner's name, and its remove button's name, which is given the file name and defaults to "Remove" followed by it. |
 | formatFileAnnouncement | `((change: { type: "failed" \| "added" \| "removed"; names: string[]; }) => string)` | no | `` ({ type, names, }: { type: 'added' \| 'removed' \| 'failed'; names: string[]; }) => { const list = names.join(', '); if (type === 'added') return `Attached ${list}`; if (type === 'removed') return `Removed ${list}`; return `Could not attach ${list}`; } `` | Builds the sentence announced to assistive technology when files join the queue, leave it, or fail. |
 | attachments | `ReactNode` | no |  | Free-form row rendered above the textarea, after any `files`. Deprecated: Use `files` with `onFilesSelected` and `onFileRemove`, which draw the queue as tiles. |
-| mentions | `MentionSource[]` | no |  | What a person can reference while typing, one source per trigger character: `@` for entities, `/` for skills. Typing a trigger at the start of a word opens a menu of that source's items, filtered as the word grows. Arrows move through it, Enter or Tab writes the choice into the text, Escape closes it. A mention is drawn in the tag colour wherever its exact name stands in the text; the value stays a plain string. |
+| mentions | `MentionSource[]` | no |  | What a person can reference while typing, one source per trigger character: `@` for entities, `/` for skills. Typing a trigger at the start of a word opens a menu of that source's items, filtered as the word grows. Arrows move through it, Enter or Tab writes the choice into the text, Escape closes it. A source that carries `button` also opens its list from a button in the action bar. A mention is drawn in the tag colour wherever its exact name stands in the text; the value stays a plain string. |
 | onMentionSelect | `((item: MentionItem, trigger: string) => void)` | no |  | Fires with the item a person chose from the mention menu, and the trigger that opened it. |
-| mentionPlacement | `"top" \| "bottom"` | no | `'top'` | Which side of the trigger's line the mention menu opens on: `top` lays it over the text above, `bottom` over the text below. `top` suits a composer at the foot of a view. |
+| mentionPlacement | `"top" \| "bottom"` | no | `'top'` | Which side of the trigger's line the mention menu opens on: `top` lays it over the text above, `bottom` over the text below. `top` suits a composer at the foot of a view. A source button's list prefers the same side of its button. |
 | formatMentionAnnouncement | `((count: number) => string)` | no | `` (count: number) => count === 1 ? '1 suggestion' : `${count} suggestions` `` | Builds the sentence announced to assistive technology when the mention menu opens or its matches change. |
+| mentionSearchLabel | `string` | no | `'Search'` | The search field's placeholder and accessible name, at the top of the list a source's button opens. Defaults to "Search". |
+| mentionEmptyLabel | `string` | no | `'No matches'` | Shown in the list a source's button opens when the search matches nothing. Defaults to "No matches". |
 | actions | `ReactNode` | no |  | Leading actions on the left of the action bar, after the attach button (a model picker). |
 | trailingActions | `ReactNode` | no |  | Trailing actions on the right of the action bar, just before the send button (dictation, voice mode). |
 | sendLabel | `string` | no | `'Send message'` | Accessible label for the send button. |
@@ -64,7 +66,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.55.0. The same dat
 
 ## Keyboard
 
-Enter sends, Shift and Enter adds a line, and with a mention list open the arrow keys move through it, Enter or Tab writes the choice and Escape closes it. The component's own stories test these keys.
+Enter sends, Shift and Enter adds a line, and with a mention list open the arrow keys move through it, Enter or Tab writes the choice and Escape closes it. A source's button opens its list with a search field that takes focus: the arrow keys move through the list, Enter writes the choice, and Escape closes it and returns focus to the button. The component's own stories test these keys.
 
 ## Types
 
@@ -185,6 +187,8 @@ type MentionSource = {
   items: MentionItem[];
   /** Accessible name for this source's menu ("People", "Skills"). */
   label?: string;
+  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */
+  button?: { icon?: string | React.ReactNode; label?: string };
 };
 ```
 

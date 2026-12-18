@@ -116,6 +116,29 @@
           "default": "bottom"
         },
         {
+          "name": "tooltip",
+          "type": "string | false",
+          "typeKind": "other",
+          "required": false,
+          "description": "The trigger's hover and focus tooltip, saying what the pill does where it shows only a model's name. Defaults to the `placeholder` text; `false` drops it."
+        },
+        {
+          "name": "tooltipPosition",
+          "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | \"start\" | \"end\"",
+          "typeKind": "enum",
+          "values": [
+            "bottom",
+            "end",
+            "left",
+            "right",
+            "start",
+            "top"
+          ],
+          "required": false,
+          "description": "Which side the tooltip opens on, away from the panel so the two never cover each other.",
+          "defaultExpression": "the side opposite `placement`"
+        },
+        {
           "name": "size",
           "type": "\"default\" | \"compact\"",
           "typeKind": "enum",
@@ -190,6 +213,6 @@
     }
   ],
   "size": {
-    "gzip": 10575
+    "gzip": 10617
   }
 }

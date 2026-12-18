@@ -270,7 +270,7 @@
           "type": "MentionSource[]",
           "typeKind": "array",
           "required": false,
-          "description": "What a person can reference while typing, one source per trigger\ncharacter: `@` for entities, `/` for skills. Typing a trigger at the\nstart of a word opens a menu of that source's items, filtered as the\nword grows. Arrows move through it, Enter or Tab writes the choice into\nthe text, Escape closes it. A mention is drawn in the tag colour\nwherever its exact name stands in the text; the value stays a plain\nstring.",
+          "description": "What a person can reference while typing, one source per trigger\ncharacter: `@` for entities, `/` for skills. Typing a trigger at the\nstart of a word opens a menu of that source's items, filtered as the\nword grows. Arrows move through it, Enter or Tab writes the choice into\nthe text, Escape closes it. A source that carries `button` also opens\nits list from a button in the action bar. A mention is drawn in the tag colour\nwherever its exact name stands in the text; the value stays a plain\nstring.",
           "typeRefs": [
             "MentionSource"
           ]
@@ -294,7 +294,7 @@
             "top"
           ],
           "required": false,
-          "description": "Which side of the trigger's line the mention menu opens on: `top` lays\nit over the text above, `bottom` over the text below. `top` suits a\ncomposer at the foot of a view.",
+          "description": "Which side of the trigger's line the mention menu opens on: `top` lays\nit over the text above, `bottom` over the text below. `top` suits a\ncomposer at the foot of a view. A source button's list prefers the\nsame side of its button.",
           "default": "top"
         },
         {
@@ -304,6 +304,22 @@
           "required": false,
           "description": "Builds the sentence announced to assistive technology when the mention menu opens or its matches change.",
           "defaultExpression": "(count: number) =>\n  count === 1 ? '1 suggestion' : `${count} suggestions`"
+        },
+        {
+          "name": "mentionSearchLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The search field's placeholder and accessible name, at the top of the list a source's button opens. Defaults to \"Search\".",
+          "default": "Search"
+        },
+        {
+          "name": "mentionEmptyLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Shown in the list a source's button opens when the search matches nothing. Defaults to \"No matches\".",
+          "default": "No matches"
         },
         {
           "name": "actions",
@@ -384,7 +400,7 @@
     },
     "MentionSource": {
       "kind": "type",
-      "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Accessible name for this source's menu (\"People\", \"Skills\"). */\n  label?: string;\n};",
+      "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Accessible name for this source's menu (\"People\", \"Skills\"). */\n  label?: string;\n  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */\n  button?: { icon?: string | React.ReactNode; label?: string };\n};",
       "description": "Everything one trigger character opens: `@` for entities, `/` for skills.",
       "refs": [
         "MentionItem"
@@ -398,10 +414,10 @@
   },
   "keys": {
     "by": "component",
-    "note": "Enter sends, Shift and Enter adds a line, and with a mention list open the arrow keys move through it, Enter or Tab writes the choice and Escape closes it."
+    "note": "Enter sends, Shift and Enter adds a line, and with a mention list open the arrow keys move through it, Enter or Tab writes the choice and Escape closes it. A source's button opens its list with a search field that takes focus: the arrow keys move through the list, Enter writes the choice, and Escape closes it and returns focus to the button."
   },
   "size": {
-    "gzip": 12049
+    "gzip": 12968
   },
   "alternatives": [
     {

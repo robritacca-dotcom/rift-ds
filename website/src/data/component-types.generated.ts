@@ -1036,7 +1036,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "MentionSource": {
         "kind": "type",
-        "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Accessible name for this source's menu (\"People\", \"Skills\"). */\n  label?: string;\n};",
+        "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Accessible name for this source's menu (\"People\", \"Skills\"). */\n  label?: string;\n  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */\n  button?: { icon?: string | React.ReactNode; label?: string };\n};",
         "description": "Everything one trigger character opens: `@` for entities, `/` for skills.",
         "refs": [
           "MentionItem"
@@ -2246,7 +2246,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "MentionSource": {
         "kind": "type",
-        "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Accessible name for this source's menu (\"People\", \"Skills\"). */\n  label?: string;\n};",
+        "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Accessible name for this source's menu (\"People\", \"Skills\"). */\n  label?: string;\n  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */\n  button?: { icon?: string | React.ReactNode; label?: string };\n};",
         "description": "Everything one trigger character opens: `@` for entities, `/` for skills.",
         "refs": [
           "MentionItem"
@@ -4699,7 +4699,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "MentionSource": {
         "kind": "type",
-        "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Accessible name for this source's menu (\"People\", \"Skills\"). */\n  label?: string;\n};",
+        "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Accessible name for this source's menu (\"People\", \"Skills\"). */\n  label?: string;\n  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */\n  button?: { icon?: string | React.ReactNode; label?: string };\n};",
         "description": "Everything one trigger character opens: `@` for entities, `/` for skills.",
         "refs": [
           "MentionItem"

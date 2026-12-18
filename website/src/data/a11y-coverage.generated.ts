@@ -17,7 +17,7 @@ export interface A11yCoverage {
 }
 
 export const a11yCoverage: A11yCoverage = {
-  "stories": 2020,
+  "stories": 2022,
   "storiedComponents": 207,
   "behaviourModules": 27,
   "modalOverlays": [
@@ -41,6 +41,7 @@ export const a11yCoverage: A11yCoverage = {
     "Colour picker",
     "Combobox",
     "Command palette",
+    "Composer",
     "Context menu",
     "Dialog",
     "Drawer",

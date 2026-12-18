@@ -6754,7 +6754,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "mentions",
             "type": "MentionSource[]",
             "required": false,
-            "description": "What a person can reference while typing, one source per trigger\ncharacter: `@` for entities, `/` for skills. Typing a trigger at the\nstart of a word opens a menu of that source's items, filtered as the\nword grows. Arrows move through it, Enter or Tab writes the choice into\nthe text, Escape closes it. A mention is drawn in the tag colour\nwherever its exact name stands in the text; the value stays a plain\nstring.",
+            "description": "What a person can reference while typing, one source per trigger\ncharacter: `@` for entities, `/` for skills. Typing a trigger at the\nstart of a word opens a menu of that source's items, filtered as the\nword grows. Arrows move through it, Enter or Tab writes the choice into\nthe text, Escape closes it. A source that carries `button` also opens\nits list from a button in the action bar. A mention is drawn in the tag colour\nwherever its exact name stands in the text; the value stays a plain\nstring.",
             "typeRefs": [
               "MentionSource"
             ]
@@ -6772,7 +6772,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "mentionPlacement",
             "type": "\"top\" | \"bottom\"",
             "required": false,
-            "description": "Which side of the trigger's line the mention menu opens on: `top` lays\nit over the text above, `bottom` over the text below. `top` suits a\ncomposer at the foot of a view.",
+            "description": "Which side of the trigger's line the mention menu opens on: `top` lays\nit over the text above, `bottom` over the text below. `top` suits a\ncomposer at the foot of a view. A source button's list prefers the\nsame side of its button.",
             "values": [
               "bottom",
               "top"
@@ -6785,6 +6785,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Builds the sentence announced to assistive technology when the mention menu opens or its matches change.",
             "defaultValue": "(count: number) =>\n  count === 1 ? '1 suggestion' : `${count} suggestions`"
+          },
+          {
+            "name": "mentionSearchLabel",
+            "type": "string",
+            "required": false,
+            "description": "The search field's placeholder and accessible name, at the top of the list a source's button opens. Defaults to \"Search\".",
+            "defaultValue": "'Search'"
+          },
+          {
+            "name": "mentionEmptyLabel",
+            "type": "string",
+            "required": false,
+            "description": "Shown in the list a source's button opens when the search matches nothing. Defaults to \"No matches\".",
+            "defaultValue": "'No matches'"
           },
           {
             "name": "actions",
@@ -14689,7 +14703,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "Mention",
     "slug": "mention",
     "category": "ai",
-    "description": "An inline reference to an entity or a skill, with the menu that @ or / opens while typing and the tag it leaves in the message.",
+    "description": "An inline reference to an entity or a skill, with the menu that @ or / opens while typing or from a composer button and the tag it leaves in the message.",
     "client": true,
     "importPath": "rift-ds/components/Mention/Mention",
     "barrel": "main",
@@ -15182,6 +15196,27 @@ export const componentApi: readonly ComponentApiEntry[] = [
               "top"
             ],
             "defaultValue": "'bottom'"
+          },
+          {
+            "name": "tooltip",
+            "type": "string | false",
+            "required": false,
+            "description": "The trigger's hover and focus tooltip, saying what the pill does where it shows only a model's name. Defaults to the `placeholder` text; `false` drops it."
+          },
+          {
+            "name": "tooltipPosition",
+            "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | \"start\" | \"end\"",
+            "required": false,
+            "description": "Which side the tooltip opens on, away from the panel so the two never cover each other.",
+            "values": [
+              "bottom",
+              "end",
+              "left",
+              "right",
+              "start",
+              "top"
+            ],
+            "defaultValue": "the side opposite `placement`"
           },
           {
             "name": "size",
@@ -26845,7 +26880,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "phone",
             "type": "boolean",
             "required": false,
-            "description": "The host is a phone viewport, where the soft keyboard will claim the\nlower half of the screen the moment the composer is focused. The\nwelcome screen stacks instead of centring the composer: greeting in\nthe middle of the empty thread, starters directly above the composer,\ncomposer pinned to the bottom from the first paint.",
+            "description": "The host is a phone viewport: the welcome stacks over the composer, which settles on the soft keyboard while it has focus.",
             "defaultValue": "false"
           },
           {

@@ -1,6 +1,6 @@
 # Mention
 
-An inline reference to an entity or a skill, with the menu that @ or / opens while typing and the tag it leaves in the message.
+An inline reference to an entity or a skill, with the menu that @ or / opens while typing or from a composer button and the tag it leaves in the message.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.55.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
@@ -80,6 +80,8 @@ type MentionSource = {
   items: MentionItem[];
   /** Accessible name for this source's menu ("People", "Skills"). */
   label?: string;
+  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */
+  button?: { icon?: string | React.ReactNode; label?: string };
 };
 ```
 

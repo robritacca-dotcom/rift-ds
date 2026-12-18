@@ -356,13 +356,14 @@ export default function PlaygroundPage() {
   const [chatFlow, setChatFlow] = useState<"top-down" | "bottom-up">("top-down");
   /* The app shell the widget draws (design.md's App shells): flush, the
      chat page's default, floating or inset; flush alone takes the backdrop
-     lever (a chat's only, blur by default). */
-  const [chatShell, setChatShell] = useState<ChatLayout>("flush");
+     lever (a chat's only, blur by default). The stage opens inset, at the
+     compact density below. */
+  const [chatShell, setChatShell] = useState<ChatLayout>("inset");
   const [chatBackdrop, setChatBackdrop] = useState<ChatBackdrop>("blur");
   /* The shell's density (ChatWidget's `size`), the templates' Layout
      panel's second group: the header's controls and the history rail at
      32px, and the flush band a step shorter. */
-  const [chatDensity, setChatDensity] = useState<AppShellSize>("default");
+  const [chatDensity, setChatDensity] = useState<AppShellSize>("compact");
   /* The chat card's own shader: off by default. On, the Shaders view's
      pick paints inside the card, under the welcome, and frosts over once a
      conversation starts (views/ChatView.tsx). */
@@ -389,7 +390,8 @@ export default function PlaygroundPage() {
     setWelcome("dashboard");
     setWelcomeText(DEFAULT_WELCOME_TEXT);
     setChatFlow("top-down");
-    setChatShell("flush");
+    setChatShell("inset");
+    setChatDensity("compact");
     setChatBackdrop("blur");
     setChatShader(false);
     setRailProjects(true);

@@ -289,9 +289,13 @@
 }
 
 /* The OS status bar: time, cutout, signal — set dressing sized to the real
-   thing (a 390pt iPhone status area is ~54pt tall). */
+   thing (a 390pt iPhone status area is ~54pt tall). The OS strips paint
+   above the app: the chat's blur backdrop is a fixed layer, and the
+   screen's backdrop filter makes the screen its containing block, so it
+   spans the whole screen and would tint the strips and the keyboard. */
 .statusBar {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -331,8 +335,11 @@
   --icon-size: var(--icon-size-500);
 }
 
-/* The home-indicator strip (the swipe-up bar). */
+/* The home-indicator strip (the swipe-up bar), above the app like the
+   status bar. */
 .homeBar {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -513,3 +520,4 @@
   border-radius: var(--radius-pill);
   background-color: var(--color-brand-mark);
 }
+

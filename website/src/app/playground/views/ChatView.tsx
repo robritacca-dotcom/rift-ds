@@ -31,6 +31,20 @@ import shaded from "@/components/StagedShader/ShadedChat.module.css";
 /** The composer's placeholder when the Placeholder lever is empty. The
     simulated stage has mentions on, so its line says how to reach them;
     the live stage has none to offer and keeps the plain ask. */
+
+/* The playground gives each source a button (a source has none unless its
+   host asks): @ for people and files, / for skills, each opening its
+   list with a search at the top. Only their accessible names are set here;
+   the marks are the composer's own. */
+const MENTION_BUTTON_LABELS: Record<string, string> = {
+  "@": "Mention a person or file",
+  "/": "Use a skill",
+};
+const PLAYGROUND_MENTIONS = DEMO_MENTIONS.map((source) => ({
+  ...source,
+  button: { label: MENTION_BUTTON_LABELS[source.trigger] },
+}));
+
 export const defaultChatPlaceholder = (simulated: boolean) =>
   simulated ? "Ask anything, @ for entities or / for commands" : "Ask anything";
 
@@ -72,11 +86,11 @@ export const DEFAULT_WELCOME_DESCRIPTION =
   "Ask about your workspace, your plan or your team. Nothing changes until you confirm it.";
 
 export const DEFAULT_WELCOME_TEXT: ChatWelcomeText = {
-  logo: false,
-  align: "start",
-  greeting: true,
+  logo: true,
+  align: "center",
+  greeting: false,
   tagline: true,
-  taglineSource: "text",
+  taglineSource: "greeting",
   taglineText: "",
   description: false,
   descriptionText: "",
@@ -648,7 +662,14 @@ export default function ChatView({
             />
           ) : undefined
         }
-        widgetsLayout={welcome === "dashboard" ? "scroll" : "fit"}
+        /* A scrolling slot keeps a phone's welcome centred at rest, the
+           items below the composer, and stacks only with the keyboard up.
+           The dashboard always scrolls; the cards are too tall to ride
+           above a phone's composer, so on a phone they take the same
+           treatment. */
+        widgetsLayout={
+          welcome === "dashboard" || (welcome === "cards" && (isDevice || phoneViewport)) ? "scroll" : "fit"
+        }
         widgetsWidth={welcome === "dashboard" ? "wide" : "column"}
         /* The Welcome text levers: an empty typed field keeps the default
            copy, and a piece switched off is left out. */
@@ -746,7 +767,7 @@ export default function ChatView({
         fileAttachments={simControls}
         /* Mentions ride the same switch: mock people, files and skills on
            the simulated stage, nothing on the live one. */
-        mentions={simControls ? DEMO_MENTIONS : undefined}
+        mentions={simControls ? PLAYGROUND_MENTIONS : undefined}
         composerActions={
           simControls ? (
             /* Working mock: the panel opens and the pill follows the choice,

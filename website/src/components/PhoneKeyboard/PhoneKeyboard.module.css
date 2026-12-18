@@ -2,8 +2,12 @@
 
 /* Closed to no height, it rises while a field has focus and takes that
    height from the app above it, so the composer rides up the way it does
-   over a real soft keyboard. */
+   over a real soft keyboard. It is OS chrome, so it paints above the app:
+   a chat's blur backdrop is a fixed layer, and a phone screen with a
+   backdrop filter contains it, so it would otherwise lie over the keys. */
 .keyboard {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-rows: 0fr;
   flex-shrink: 0;

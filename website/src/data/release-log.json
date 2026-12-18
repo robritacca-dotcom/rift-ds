@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.56.0",
+      "date": "2026-12-18",
+      "title": "Softer surfaces, and composer source buttons",
+      "body": [
+        "Every theme's surfaces are softer. Dark mode's deepest steps are soft charcoals, so no surface is pure black, and light mode draws white cards on a white page, parted by a quiet hairline. Outline buttons and field edges move up a step to hold on the dark cards, the default icon colour in light mode is the secondary text's, and Volt is redrawn as a trading floor in one electric yellow over cool slate.",
+        "A `MentionSource` with a `button` gets one in Composer's action bar, opening its list with a search at the top; its mark defaults to an @ or a / drawn to match the attach button. ModelPicker takes `tooltip` and `tooltipPosition`, and ChatWidget on a phone stacks the welcome over the composer.",
+        "DataTable's header now stays in view by default as the page scrolls (`stickyHeader={false}` keeps it in the flow), and `stickyFooter` holds the totals row. DataTable also gains a currency editor, a duration column and `onRowAdd`; ActionCard takes a body; `rift-ds/format` adds `documentTotals`, `parseDuration` and `formatDuration`. Nothing is removed or renamed."
+      ]
+    },
+    {
       "version": "1.55.0",
       "date": "2026-12-16",
       "title": "Glass app chrome",

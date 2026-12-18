@@ -17,7 +17,7 @@
       "html": 84000
     },
     "/blueprints/design": {
-      "html": 693500
+      "html": 697500
     },
     "/components": {
       "js": 647000,
@@ -137,6 +137,9 @@
     },
     "/foundations/layout": {
       "html": 33600
+    },
+    "/labs/bento": {
+      "js": 488500
     },
     "/labs/marketing": {
       "js": 615000,

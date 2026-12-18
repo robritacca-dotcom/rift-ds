@@ -49,7 +49,9 @@
   padding: 0 var(--padding-300);
 }
 
-.ds-model-picker__trigger:hover {
+.ds-model-picker__trigger:hover,
+/* Held while its panel is open, as an icon button holds for its menu */
+.ds-model-picker__trigger[aria-expanded='true'] {
   background-color: var(--color-action-passive-bg-hover);
 }
 

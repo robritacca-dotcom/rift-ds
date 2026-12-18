@@ -203,7 +203,10 @@
 }
 
 /* Interactive hover/active */
-.ds-icon-button--tertiary:not(.ds-icon-button--disabled):hover {
+.ds-icon-button--tertiary:not(.ds-icon-button--disabled):hover,
+/* A menu it opened is showing: the button holds its hover fill until the
+   menu closes, so the eye can tell which control the menu belongs to */
+.ds-icon-button--tertiary:not(.ds-icon-button--disabled)[aria-expanded='true'] {
   background-color: var(--color-action-passive-bg-hover);
 }
 

@@ -3,6 +3,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { ChosenMark } from '../Dropdown/Dropdown';
 import { SegmentedControl } from '../SegmentedControl/SegmentedControl';
+import { Tooltip } from '../Tooltip/Tooltip';
 import { useLayer } from '../../behaviors/useLayer';
 import { useTypeahead } from '../../behaviors/typeahead';
 import { useAnchoredPosition } from '../../behaviors/useAnchoredPosition';
@@ -67,6 +68,13 @@ type ModelPickerOwnProps = {
   effortLabel?: string;
   /** Which side of the trigger the panel opens on. In a composer pinned to the bottom of the screen, use `top`. */
   placement?: 'bottom' | 'top';
+  /** The trigger's hover and focus tooltip, saying what the pill does where it shows only a model's name. Defaults to the `placeholder` text; `false` drops it. */
+  tooltip?: string | false;
+  /**
+   * Which side the tooltip opens on, away from the panel so the two never cover each other.
+   * @default the side opposite `placement`
+   */
+  tooltipPosition?: 'top' | 'bottom' | 'left' | 'right' | 'start' | 'end';
   /** Trigger size, on the row-control scale: `default` is 40px, `compact` 32px, so it lines up with the fields and buttons beside it. */
   size?: 'default' | 'compact';
   /** Whether the whole control is disabled. */
@@ -105,6 +113,8 @@ export const ModelPicker = React.forwardRef<HTMLDivElement, ModelPickerProps>(
       listLabel = 'Model',
       effortLabel = 'Effort',
       placement = 'bottom',
+      tooltip,
+      tooltipPosition,
       size = 'default',
       disabled = false,
       className = '',
@@ -278,36 +288,47 @@ export const ModelPicker = React.forwardRef<HTMLDivElement, ModelPickerProps>(
       .filter(Boolean)
       .join(' ');
 
+    const tooltipContent = tooltip === false ? null : (tooltip ?? placeholder);
+    const trigger = (
+      <button
+        ref={triggerRef}
+        type="button"
+        className={`${baseClass}__trigger`}
+        disabled={disabled}
+        // A select-only combobox, Dropdown's pattern: aria-activedescendant
+        // is not allowed on a plain button, so the open list failed axe.
+        role="combobox"
+        aria-expanded={isOpen}
+        aria-haspopup="listbox"
+        aria-controls={isOpen ? listboxId : undefined}
+        aria-activedescendant={activeOptionId}
+        aria-label={ariaLabelAttr ?? placeholder}
+        aria-labelledby={ariaLabelledBy}
+        aria-describedby={ariaDescribedBy}
+        onClick={() => {
+          setIsOpen((prev) => !prev);
+          setFocusedIndex(-1);
+        }}
+        onKeyDown={handleTriggerKeyDown}
+      >
+        <span className={`${baseClass}__trigger-label`}>
+          {selectedModel ? selectedModel.label : placeholder}
+        </span>
+        <span className={`${baseClass}__chevron material-symbols-rounded`} aria-hidden="true">
+          expand_more
+        </span>
+      </button>
+    );
+
     return (
       <div {...rest} ref={setRootRef} className={classes}>
-        <button
-          ref={triggerRef}
-          type="button"
-          className={`${baseClass}__trigger`}
-          disabled={disabled}
-          // A select-only combobox, Dropdown's pattern: aria-activedescendant
-          // is not allowed on a plain button, so the open list failed axe.
-          role="combobox"
-          aria-expanded={isOpen}
-          aria-haspopup="listbox"
-          aria-controls={isOpen ? listboxId : undefined}
-          aria-activedescendant={activeOptionId}
-          aria-label={ariaLabelAttr ?? placeholder}
-          aria-labelledby={ariaLabelledBy}
-          aria-describedby={ariaDescribedBy}
-          onClick={() => {
-            setIsOpen((prev) => !prev);
-            setFocusedIndex(-1);
-          }}
-          onKeyDown={handleTriggerKeyDown}
-        >
-          <span className={`${baseClass}__trigger-label`}>
-            {selectedModel ? selectedModel.label : placeholder}
-          </span>
-          <span className={`${baseClass}__chevron material-symbols-rounded`} aria-hidden="true">
-            expand_more
-          </span>
-        </button>
+        {tooltipContent ? (
+          <Tooltip content={tooltipContent} position={tooltipPosition ?? (placement === 'top' ? 'bottom' : 'top')}>
+            {trigger}
+          </Tooltip>
+        ) : (
+          trigger
+        )}
 
         {isOpen && (
           <div ref={panelRef} className={`${baseClass}__panel`}>

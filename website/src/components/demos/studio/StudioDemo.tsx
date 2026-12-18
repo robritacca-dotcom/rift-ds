@@ -14,12 +14,15 @@
  * so the server and the browser draw the same invoices, overdue or not.
  */
 
-import React, { useEffect, useMemo, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { BREAKPOINT_MOBILE_PX, mediaAbove } from "rift-ds/tokens/breakpoints";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChatLauncher, useChatAgentState, useChatWidget } from "rift-ds/chat";
-import { AppControlsProvider } from "rift-ds/behaviors/AppControls";
+import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControls";
+import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
+import { ScheduleToolbar } from "rift-ds/components/ScheduleToolbar/ScheduleToolbar";
+import { TimesheetTimeline } from "./TimesheetTimeline";
 import { Badge } from "rift-ds/components/Badge/Badge";
 import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
 import { Avatar } from "rift-ds/components/Avatar/Avatar";
@@ -89,7 +92,7 @@ import {
   type StudioInvoice,
   type StudioInvoiceStatus,
 } from "@/data/studio-ledger";
-import { ESTIMATE_STATUS_OPTIONS, INVOICE_STATUS_OPTIONS, STUDIO_TABLES, weekOf, type StudioTable, type StudioTableId } from "@/lib/demos/studio/tables";
+import { ESTIMATE_STATUS_OPTIONS, INVOICE_STATUS_OPTIONS, STUDIO_TABLES, payPeriods, timeIn, timesheetRows, type StudioTable, type StudioTableId } from "@/lib/demos/studio/tables";
 import { askTable } from "@/lib/order-ledger-command";
 import { StatBandView, type BandFigure } from "../StatBand";
 import salesStyles from "@/components/templates/MerchantSales/MerchantSales.module.css";
@@ -575,11 +578,11 @@ function OverdueList({ size }: { size: "default" | "compact" }) {
  * command's route), search, filters, columns and density. `links` turns a
  * column's value into a link to the record it names.
  */
-function StudioTableView({ id, links = {} }: { id: StudioTableId; links?: Record<string, (row: DataTableRow) => string> }) {
+function StudioTableView({ id, links = {}, rowsOf, caption, body, toolbarActions }: { id: StudioTableId; links?: Record<string, (row: DataTableRow) => string>; /** The rows in place of the spec's own, for a page that narrows them (the Timesheet's pay period). */ rowsOf?: (ledger: StudioLedger) => DataTableRow[]; /** The caption in place of the spec's, to match those rows. */ caption?: string; /** Another view of the same rows in the table's place, its toolbar kept (DataTable's `body`). */ body?: React.ReactNode; /** Controls at the end of the table's toolbar (a view switch). */ toolbarActions?: React.ReactNode }) {
   useAppContext(`${id}-table`);
   const ledger = useStudioLedger();
   const spec: StudioTable = STUDIO_TABLES[id];
-  const rows = useMemo(() => spec.rows(ledger), [spec, ledger]);
+  const rows = useMemo(() => (rowsOf ?? spec.rows)(ledger), [rowsOf, spec, ledger]);
   const columns = useMemo<DataTableColumn[]>(
     () =>
       spec.columns.map((col) => {
@@ -660,11 +663,12 @@ function StudioTableView({ id, links = {} }: { id: StudioTableId; links?: Record
       frameless
       columns={columns}
       rows={rows}
-      caption={spec.drawn.caption}
+      caption={caption ?? spec.drawn.caption}
       defaultSort={spec.sort}
       defaultPageSize={25}
       /* The header holds under the page's bar as the rows scroll (DataTable's default), and the totals at the screen's foot. */
       stickyFooter={spec.drawn.totals}
+      body={body}
       /* A row that leads somewhere (its record's page, or a payment's invoice) is a link from end to end. */
       rowHref={links[spec.rowKey]}
       /* Each row's own actions, as it stands: the ones that would change it, in the same dialog the bar and the record's page open. */
@@ -694,6 +698,7 @@ function StudioTableView({ id, links = {} }: { id: StudioTableId; links?: Record
             }}
             labels={{ search: spec.drawn.searchPlaceholder, commandPlaceholder: spec.drawn.describePlaceholder }}
             bulkActions={bulkActions}
+            actions={toolbarActions}
           />
         </>
       }
@@ -715,7 +720,7 @@ function ClientMark({ name, size = "sm" }: { name: string; size?: "sm" | "md" | 
 const BAND_PART: Record<string, string> = { invoices: "invoice", clients: "client", projects: "project", estimates: "estimate", payments: "payment", expenses: "expense", timesheet: "timesheet" };
 
 /** A list page: its header, its band of four figures, then its table. */
-function StudioListPage({ page, figures, label, links, start }: { page: string; figures: BandFigure[]; label: string; links?: Record<string, (row: DataTableRow) => string>; start?: React.ReactNode }) {
+function StudioListPage({ page, figures, label, links, start, body }: { page: string; figures: BandFigure[]; label: string; links?: Record<string, (row: DataTableRow) => string>; start?: React.ReactNode; /** Drawn in place of the page's table, for a page that offers another view of its rows. */ body?: React.ReactNode }) {
   const density = useTemplateDensity();
   /* A list of documents starts a new one: the editor, with no client picked yet. */
   const fresh = page === "invoices" || page === "estimates" ? { label: page === "invoices" ? "New invoice" : "New estimate", href: `${pageOf(page).path}/new` } : null;
@@ -723,7 +728,7 @@ function StudioListPage({ page, figures, label, links, start }: { page: string; 
     <>
       <StudioPageHeader title={pageOf(page).title} description={pageOf(page).description} actions={fresh ? <Button size={density} variant="primary" iconLeft="add" label={fresh.label} href={fresh.href} linkComponent={Link} /> : start} />
       <StatBandView part={`${BAND_PART[page]}-kpis`} label={label} figures={figures} />
-      <StudioTableView id={page as StudioTableId} links={links} />
+      {body ?? <StudioTableView id={page as StudioTableId} links={links} />}
     </>
   );
 }
@@ -864,24 +869,101 @@ export function StudioExpenses() {
 
 export function StudioTimesheet() {
   const ledger = useStudioLedger();
-  const days = weekOf(ledger.today);
-  const week = ledger.time.filter((entry) => days.includes(entry.date));
+  const density = useTemplateDensity();
+  /* The pay periods, newest first: this week, then every week back to the first with time logged. Both views and the band read the one picked. */
+  const periods = useMemo(() => payPeriods(ledger), [ledger]);
+  const [periodStart, setPeriodStart] = React.useState<string | null>(null);
+  const days = periods.find((week) => week[0] === periodStart) ?? periods[0];
+  const thisWeek = days === periods[0];
+  const entries = useMemo(() => timeIn(ledger, days), [ledger, days]);
+  const rowsOf = useCallback((current: StudioLedger) => timesheetRows(current, days), [days]);
   const perPerson = new Map<string, number>();
-  for (const entry of week) perPerson.set(entry.person, (perPerson.get(entry.person) ?? 0) + entry.minutes);
+  for (const entry of entries) perPerson.set(entry.person, (perPerson.get(entry.person) ?? 0) + entry.minutes);
+  const periodText = (week: readonly string[]) => periodFormat.formatRange(new Date(`${week[0]}T00:00:00Z`), new Date(`${week[4]}T00:00:00Z`));
+  const step = (direction: -1 | 1) => {
+    /* Newest first, so going back is a later index; held at either end. */
+    const at = periods.indexOf(days) - direction;
+    setPeriodStart(periods[Math.min(Math.max(at, 0), periods.length - 1)][0]);
+  };
+  useAppControl({
+    id: "timesheet.period",
+    label: "Timesheet: pay period",
+    does: "Picks the pay period (a week, Monday to Friday) the Timesheet's figures, table and timeline show, by its Monday.",
+    values: periods.map((week) => week[0]),
+    value: days[0],
+    set: (next) => setPeriodStart(next),
+    valueLabel: (value) => periodText(periods.find((week) => week[0] === value) ?? periods[0]),
+  });
+  /* The period as a table of durations or as a timeline of who worked on what, each day; registered so Rift AI and an agent can switch it too. */
+  const [view, setView] = React.useState<"table" | "timeline">("table");
+  useAppControl({
+    id: "timesheet.view",
+    label: "Timesheet: view",
+    does: "Shows the pay period's time as a table of durations per person and project, or as a timeline with one row per person and each entry a bar on its day. The table's search and filters narrow both.",
+    values: ["table", "timeline"],
+    value: view,
+    set: (next) => setView(next === "timeline" ? "timeline" : "table"),
+    valueLabel: (value) => (value === "timeline" ? "Timeline" : "Table"),
+  });
+  const when = thisWeek ? "this week" : "in this period";
   return (
     <StudioListPage
       page="timesheet"
-      label="This week's time in figures"
+      label="The pay period's time in figures"
       figures={[
-        { icon: "timer", label: "This week", value: hours(week.reduce((total, entry) => total + entry.minutes, 0)), caption: `From ${dateText(days[0])}` },
+        { icon: "timer", label: thisWeek ? "This week" : "Logged", value: hours(entries.reduce((total, entry) => total + entry.minutes, 0)), caption: `From ${dateText(days[0])}` },
         { icon: "group", label: "People logging", value: count(perPerson.size), caption: `Of ${count(STUDIO_PEOPLE.length)}` },
-        { icon: "folder_open", label: "Projects", value: count(new Set(week.map((entry) => entry.project)).size), caption: "With time this week" },
+        { icon: "folder_open", label: "Projects", value: count(new Set(entries.map((entry) => entry.project)).size), caption: `With time ${when}` },
         { icon: "hourglass_top", label: "Unbilled", value: hours(unbilledMinutes(ledger)), caption: "Time not yet invoiced" },
       ]}
       start={<StartAction action="log-time" pickFrom={{ label: "Project", options: ledger.projects.filter((project) => project.status === "active").map((project) => ({ value: project.id, label: project.name })) }} />}
+      body={
+        <>
+          <ScheduleToolbar
+            title={periodText(days)}
+            titleAs="h2"
+            size={density}
+            todayLabel="This week"
+            previousLabel="Previous week"
+            nextLabel="Next week"
+            onToday={() => setPeriodStart(null)}
+            onStep={step}
+            actions={
+              <Dropdown
+                size={density}
+                aria-label="Pay period"
+                value={days[0]}
+                onValueChange={setPeriodStart}
+                options={periods.map((week, i) => ({ value: week[0], label: i === 0 ? `This week (${periodText(week)})` : periodText(week) }))}
+              />
+            }
+          />
+          <StudioTableView
+            id="timesheet"
+            rowsOf={rowsOf}
+            caption={thisWeek ? undefined : `Time for ${periodText(days)}`}
+            body={view === "timeline" ? <TimesheetTimeline ledger={ledger} days={days} entries={entries} /> : undefined}
+            toolbarActions={
+              <SegmentedControl
+                aria-label="View"
+                size={density}
+                value={view}
+                onValueChange={(next) => setView(next === "timeline" ? "timeline" : "table")}
+                segments={[
+                  { value: "table", label: "Table", icon: "table_rows" },
+                  { value: "timeline", label: "Timeline", icon: "view_timeline" },
+                ]}
+              />
+            }
+          />
+        </>
+      }
     />
   );
 }
+
+/** A pay period as the toolbar names it: "Dec 14 – 18, 2026". */
+const periodFormat = new Intl.DateTimeFormat(STUDIO_LOCALE, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 /* ------------------------------------------------------------ an invoice */
 

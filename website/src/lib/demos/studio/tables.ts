@@ -279,16 +279,30 @@ export const TIMESHEET_COLUMNS: DataTableColumn[] = [
   { key: "total", header: "Total", type: "duration", sortable: true, aggregate: "sum", width: "96px" },
 ];
 
-/** This week's time, one row per person and project, a duration per weekday. */
-export function timesheetRows(ledger: StudioLedger): DataTableRow[] {
-  const today = ledger.today;
+/**
+ * The pay periods time can be looked at by: every week (Monday to Friday) from
+ * the first one with time logged to the week holding today, newest first.
+ */
+export function payPeriods(ledger: StudioLedger): string[][] {
+  const first = ledger.time.reduce((min, entry) => (entry.date < min ? entry.date : min), ledger.today);
+  const weeks: string[][] = [];
+  for (let week = weekOf(ledger.today); week[4] >= first; week = weekOf(addDays(week[0], -7))) weeks.push(week);
+  return weeks;
+}
+
+/** A Timesheet row’s id: one row per person and project, so the timeline finds the entries behind a row the table matches. */
+export const timesheetRowId = (entry: { person: string; project: string }) => `${entry.person}:${entry.project}`;
+
+/** The time entries logged on a week's days: the one list the Timesheet's table and its timeline both draw. */
+export const timeIn = (ledger: StudioLedger, days: readonly string[]) => ledger.time.filter((entry) => days.includes(entry.date));
+
+/** A week's time (this week's unless named), one row per person and project, a duration per weekday. */
+export function timesheetRows(ledger: StudioLedger, days: readonly string[] = weekOf(ledger.today)): DataTableRow[] {
   const { client, project } = names(ledger);
-  const days = weekOf(today);
   const rows = new Map<string, DataTableRow>();
-  for (const entry of ledger.time) {
+  for (const entry of timeIn(ledger, days)) {
     const day = days.indexOf(entry.date);
-    if (day < 0) continue;
-    const id = `${entry.person}:${entry.project}`;
+    const id = timesheetRowId(entry);
     const row = rows.get(id) ?? { id, values: { project: project.get(entry.project), person: entry.person, client: client.get(entry.client), ...Object.fromEntries(DAY_KEYS.map((key) => [key, null])), total: 0 } };
     const key = DAY_KEYS[day];
     row.values[key] = (Number(row.values[key]) || 0) + entry.minutes;

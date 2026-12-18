@@ -151,6 +151,16 @@
   container-type: inline-size;
 }
 
+/* BODY: another view of the same rows (`body`), in the frame's place under
+   the toolbar. It lays its own content out; the column gives it the
+   table's gap between its parts. */
+.ds-data-table__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-200);
+  min-inline-size: 0;
+}
+
 /* Fixed widths: every column holds its own width exactly, and a filler
    column takes whatever the frame has left over, so the header band and
    the rows always run the frame's full width. Wider than the frame, the

@@ -144,7 +144,7 @@ It builds on `defineAction` from `rift-ds/chat/actions`. Sequences (several acti
 - **The seed is shared and read-only**, generated the same way every time, so it costs nothing per visitor.
 - **Local until an agent joins.** A visitor who never connects an agent keeps their edits in the browser; no server store exists. A store opens only when they connect or an agent calls `demo_start`, and their edits go up into it then.
 - **Paired: one store per code** (`RIFT-…`) in Redis. The page, Rift AI and the agent all read and write it. Joining by code is also how two people share one on purpose.
-- **Structured values only:** ids, action ids, numbers, enum values, never free text, so a store can't carry prompt injection to the next reader. Size-capped, expiring a day after its last change.
+- **Structured values only:** ids, action ids, numbers, enum values, never free text, so a store can't carry prompt injection to the next reader. The one exception (owner, 2026-12-17): an agent's message to the page's assistant and that assistant's reply, the last few, length-capped, kept so the agent that sent it can read the answer, and handed back as data, never instructions. Size-capped, expiring a day after its last change.
 - **Reads go through edits:** the seed with the store's edits applied.
 - **Plans:** a preview stores its plan under a short-lived id, and an apply runs the stored plan, never fresh arguments, so what was confirmed is what runs. A stale or spent plan is refused.
 - **Versions:** every write bumps the store's version. A plan whose targets changed since its preview is refused and previewed again; unrelated changes don't block it. Undo reverses the latest change, whoever made it, and says whose it was.
@@ -191,7 +191,7 @@ Two ways to pair: **agent first** ("show me the Rift demo" → list → start �
 ## The security and privacy boundary
 
 - **The docs tools** keep their rule word for word: they read only generated, published data, call no model and are unmetered. Their search reads the consumer-only index, never the maintainer sources.
-- **The demo tools** read only seeded, fictional data, write only to a store that expires, store structured values only, never read the corpus, maintainer sources, feedback or any other store, call no model, and sit behind the guardrails. A demo action changes state inside the demo only: never a message, an email, or money outside it.
+- **The demo tools** read only seeded, fictional data, write only to a store that expires, store structured values only (and an agent's messages to the page's assistant with its replies, as data), never read the corpus, maintainer sources, feedback or any other store, call no model, and sit behind the guardrails. A demo action changes state inside the demo only: never a message, an email, or money outside it.
 - **Rift AI's docs tools** read only what the MCP's docs tools read.
 - **Live context** is structured values, rebuilt and capped on the server, quoted as data.
 - **The manifest** is generated from the owner's registries, so it is published data like the rest. Off-site links in a reply stay plain text.

@@ -7891,6 +7891,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "What to render when no rows match — defaults to a built-in empty state."
           },
           {
+            "name": "body",
+            "type": "ReactNode",
+            "required": false,
+            "description": "Another view of the same rows, drawn in place of the table, its pager and its empty state while the toolbar stays: a timeline, a board or a calendar that the search, the filters and the command still narrow. Render a component that reads the matching rows with `useDataTable()` (`matchingIds`), so both views always show the same rows. Unset, the table draws its rows."
+          },
+          {
             "name": "selectAllLabel",
             "type": "string",
             "required": false,

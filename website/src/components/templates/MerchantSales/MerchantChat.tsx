@@ -45,6 +45,7 @@ import { ChatReceipt } from "./ChatReceipt";
 import { showOrdersIn, useOrderChangeToast } from "./orderToast";
 import { AppContextProvider, useAppContextReader } from "@/lib/demos/engine/context";
 import { controlFact, isSetting, useControlChange } from "./controlChange";
+import { createAgentMessageSlot, takeAgentMessage } from "@/lib/demos/agentMessage";
 import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
 
 /** Where a change lives when it is off the reader's screen: the page the route named, from the app's manifest. */
@@ -570,6 +571,8 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
   const stagedRecord = React.useRef<OrderCardData | null>(null);
   const stagedReadout = React.useRef<ActionReadout | null>(null);
   const stagedCard = React.useRef<{ kind: string; data: unknown } | null>(null);
+  /* The message going now, when an agent sent it (lib/demos/agentMessage.ts): the request says so, and the reply goes back to the agent. */
+  const agentMessage = React.useMemo(() => createAgentMessageSlot(), []);
 
   const undo = React.useCallback(
     (id: string, before: TableView, open?: OpenTarget) => {
@@ -593,10 +596,14 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
         /* The table's setup when the page has one; the rest (the focus, the edits, the changes, who the
            assistant is and the page) always, so a page without a table (the Rift demo's Home) still has it. */
         const view = bridge.current?.view;
-        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), ...context?.() });
+        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), agentMessage: agentMessage.get() ?? undefined, ...context?.() });
       },
     });
     return async function* merchantTransport(messages, signal) {
+      /* Only the newest message can be the agent's, and only with the words the page was handed. */
+      const latest = messages.at(-1);
+      const fromAgent = latest?.role === "user" ? takeAgentMessage(latest.content) : null;
+      agentMessage.set(fromAgent);
       /* A confirmation's reply opens with the change's record, worked out on the page, as a lead card under the model's thinking line. */
       const record = stagedRecord.current;
       stagedRecord.current = null;
@@ -670,6 +677,12 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
           }
         }
       } finally {
+        agentMessage.set(null);
+        /* The agent reads the reply from the store, on the message it sent; a reply the store cannot take leaves the page as it is. */
+        const code = fromAgent ? storeCode?.() : null;
+        if (fromAgent && code && words.trim() && !signal.aborted) {
+          void fetch("/api/demos/store", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "reply", code, id: fromAgent.id, text: words }) }).catch(() => {});
+        }
         flashRows(namedOrders(words));
         if (change) {
           /* In Describe's order: the skeleton, the new rows, then the toast. */
@@ -688,7 +701,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
         }
       }
     };
-  }, [bridge, tables, tableFor, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, demo, pageTitle, readOnScreen, openPage, controlChange, controlLog, context]);
+  }, [bridge, tables, tableFor, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, demo, pageTitle, readOnScreen, openPage, controlChange, controlLog, context, agentMessage]);
 
   const changes = React.useMemo(
     () => ({

@@ -12,8 +12,11 @@
  * page and here. So it stores ids, action names and numbers only, never words a
  * visitor typed, and nothing in it can carry an instruction to the next reader.
  * Beside the log it keeps what the page last reported (where it is, what is
- * ticked), a view an agent asked the page to show, and an agent's previews
- * awaiting apply.
+ * ticked), a view an agent asked the page to show, an agent's previews
+ * awaiting apply, and the last few messages an agent sent the page's own
+ * assistant through the chat, each with that assistant's reply
+ * (its conversation field): the one place words are kept, an agent's and
+ * a model's, never a visitor's, held so the agent can read the answer.
  *
  * Every write is compare-and-set on the store's version, so the page, its chat
  * and an agent acting at the same moment never overwrite each other: a writer
@@ -84,6 +87,25 @@ export interface StoredPlan {
 }
 
 /**
+ * A message an agent sent the page's assistant (demo_show setting chat.message),
+ * and the assistant's reply once the page has it, kept by the request's id so the
+ * reply lands on the message it answers.
+ */
+export interface AgentExchange {
+  id: string;
+  client?: string;
+  message: string;
+  reply?: string;
+  at: number;
+  repliedAt?: number;
+}
+
+/** Exchanges a store keeps, the oldest dropped first. */
+export const MAX_EXCHANGES = 6;
+/** The longest reply a store keeps, in characters. */
+export const MAX_REPLY_CHARS = 2000;
+
+/**
  * An agent's latest call over MCP, so the page can show it at work: when it
  * called, the last name it gave, and whether that call failed. A time, a name
  * and a flag; never what it asked.
@@ -106,6 +128,8 @@ export interface DemoStoreRecord {
   plans: Record<string, StoredPlan>;
   /** The agent's latest call, when one has called. */
   agent?: AgentBeat;
+  /** What an agent said to the page's assistant and what it answered, oldest first. */
+  conversation?: AgentExchange[];
 }
 
 /** Why a store operation was refused, in words a person or an agent can act on. */

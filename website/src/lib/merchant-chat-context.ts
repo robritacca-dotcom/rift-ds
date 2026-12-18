@@ -275,6 +275,14 @@ function sanitiseOtherTables(value: unknown, demo: string): Record<string, unkno
   return Object.keys(out).length ? out : null;
 }
 
+/** An agent's message mark, rebuilt: the name it gave, held to letters, digits and a few marks as the MCP keeps one (null when it gave none); null when the message was the reader's. */
+export function sanitiseAgentMessage(value: unknown): { from: string | null } | null {
+  if (typeof value !== "object" || value === null) return null;
+  const from = (value as { from?: unknown }).from;
+  const name = typeof from === "string" ? from.replace(/[^\w .-]/g, "").trim().slice(0, 40) : "";
+  return { from: name || null };
+}
+
 export function sanitiseTableContext(value: unknown): string | null {
   if (typeof value !== "string" || value.length > MAX_CONTEXT_CHARS) return null;
   let view: Record<string, unknown>;
@@ -317,6 +325,8 @@ export function sanitiseTableContext(value: unknown): string | null {
     ticked: sanitiseTicked(view.ticked, demo?.id),
     /* Every control on the reader's screen and its value now, as its registration reports it (lib/demos/controls.ts); null from a page without them (the template). */
     controls: sanitiseControls(view.controls),
+    /* When this message was an outside agent's, sent through the chat (lib/demos/agentMessage.ts): the name it gave, held to the shape the MCP allows, and the store's id for it. */
+    agentMessage: sanitiseAgentMessage(view.agentMessage),
     /* The controls Rift AI set in this conversation, oldest first, each by its label and its from-to. */
     controlChanges: Array.isArray(view.controlChanges)
       ? (view.controlChanges as Record<string, unknown>[]).slice(-20).flatMap((entry) => (typeof entry?.label === "string" && typeof entry.change === "string" ? [{ label: entry.label.slice(0, 80), change: entry.change.slice(0, 160), undone: entry.undone === true }] : []))

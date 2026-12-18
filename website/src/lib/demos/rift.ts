@@ -14,7 +14,7 @@
  * so what was confirmed is what runs.
  */
 
-import { sanitiseControls, type ControlRequest } from "./controls";
+import { CHAT_MESSAGE_CONTROL, sanitiseControls, type ControlRequest } from "./controls";
 import { randomUUID } from "node:crypto";
 import { ROW_COUNT, ledgerRows } from "@/data/order-ledger";
 import {
@@ -35,7 +35,7 @@ import {
   type OrderEdits,
 } from "@/lib/order-actions";
 import { filterProblems, ledgerColumnsForAgents, matchingRows, withLedgerEdits } from "@/lib/order-ledger-tools";
-import { DemoStoreError, PLAN_TTL_MS, codePrefix, readStore, updateStore, type DemoStoreRecord, type PageState, type ShowRequest } from "./store";
+import { DemoStoreError, MAX_EXCHANGES, MAX_REPLY_CHARS, PLAN_TTL_MS, codePrefix, readStore, updateStore, type DemoStoreRecord, type PageState, type ShowRequest } from "./store";
 import type { DataTableFilter as Filter } from "rift-ds/components/DataTable/DataTable";
 import type { TableChange } from "@/lib/demos/engine/table-change";
 
@@ -370,8 +370,22 @@ export async function undoLatest(code: string, client: string | undefined) {
 /** Asks the page to show a view of its table; the page applies it once. */
 export async function requestView(code: string, view: TableChange, client: string | undefined, table = "orders", controls: ControlRequest[] = []) {
   const show: ShowRequest = { id: randomUUID(), table, view, ...(controls.length ? { controls } : {}), ...(client ? { client } : {}), at: Date.now() };
-  await updateStore(code, (record) => ({ record: { ...record, show }, result: null }));
-  return { requested: true, next: "The page applies it within a few seconds, if it is open." };
+  /* A message to the page's assistant is kept by the request's id, so its reply can land beside it. */
+  const message = controls.find((request) => request.control === CHAT_MESSAGE_CONTROL)?.value.trim();
+  await updateStore(code, (record) => ({
+    record: { ...record, show, ...(message ? { conversation: [...(record.conversation ?? []), { id: show.id, ...(client ? { client } : {}), message, at: show.at }].slice(-MAX_EXCHANGES) } : {}) },
+    result: null,
+  }));
+  return { requested: true, id: show.id, next: "The page applies it within a few seconds, if it is open." };
+}
+
+/** The page's assistant answered an agent's message: the reply is kept on that message, once, for the agent to read. */
+export async function pageReply(code: string, id: unknown, text: unknown) {
+  if (typeof id !== "string" || typeof text !== "string" || !text.trim()) throw new DemoStoreError("A reply needs the message's id and its text.");
+  return updateStore(code, (record) => {
+    const conversation = (record.conversation ?? []).map((exchange) => (exchange.id === id && exchange.reply === undefined ? { ...exchange, reply: text.trim().slice(0, MAX_REPLY_CHARS), repliedAt: Date.now() } : exchange));
+    return { record: { ...record, conversation }, result: null };
+  });
 }
 
 /** Reads a store for an agent: its log and what the page last reported. */

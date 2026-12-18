@@ -21,6 +21,8 @@ const MAX_CONTROLS = 120;
 const MAX_REQUESTS = 10;
 /** The longest value a request may carry: a message to the chat is the longest a control takes. */
 export const MAX_CONTROL_VALUE = 500;
+/** The control that sends the page's chat a message (rift-ds/chat's ChatProvider registers it): an agent's is kept with its reply in the store. */
+export const CHAT_MESSAGE_CONTROL = "chat.message";
 
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.slice(0, max) : "");
 

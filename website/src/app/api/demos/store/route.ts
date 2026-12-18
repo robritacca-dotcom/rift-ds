@@ -8,16 +8,17 @@
  * - `change` / `undo`: a change made, or undone, on the page, planned again by the demo the code names (lib/demos/apps.ts)
  * - `page`: what the page shows now (path, ticked orders, filters)
  * - `shown`: the page applied an agent's view request
+ * - `reply`: the page's assistant answered a message an agent sent it, kept on that message for the agent to read
  * - `reset`: start the store over
  *
- * Calls no model and stores no words: ids, action names and numbers only. The
+ * Calls no model and stores no visitor's words: ids, action names and numbers, and the assistant's reply to an agent's message. The
  * guardrails (lib/demos/guardrails.ts) run before every call, and a paused or
  * switched-off demo answers 503 with a notice, so the page carries on by itself.
  */
 
 import { DEMOS, demoById, demoByPrefix } from "@/data/demos";
 import { checkDemoCall } from "@/lib/demos/guardrails";
-import { pageReport, pageShown, resetStore } from "@/lib/demos/rift";
+import { pageReply, pageReport, pageShown, resetStore } from "@/lib/demos/rift";
 import { demoApp } from "@/lib/demos/apps";
 import { DemoStoreError, PLAN_TTL_MS, codePrefix, createStore, normaliseCode, readStore, readVersion, type DemoStoreRecord } from "@/lib/demos/store";
 
@@ -98,13 +99,14 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const code = codeOf(body.code);
-    const gate = await checkDemoCall(request, { kind: op === "page" || op === "shown" ? "report" : "write", code });
+    const gate = await checkDemoCall(request, { kind: op === "page" || op === "shown" || op === "reply" ? "report" : "write", code });
     if (gate) return json(gate.status, { error: gate.notice, paused: gate.paused });
 
     if (op === "change") await appOf(code).store.pageChange(code, { id: body.id, action: body.action, ids: body.ids, params: body.params, source: body.source });
     else if (op === "undo") await appOf(code).store.pageUndo(code, { id: body.id, source: body.source });
     else if (op === "page") await pageReport(code, (body.page ?? {}) as Record<string, unknown>);
     else if (op === "shown") await pageShown(code, body.id);
+    else if (op === "reply") await pageReply(code, body.id, body.text);
     else if (op === "reset") await resetStore(code);
     else return json(400, { error: "Unknown operation." });
 

@@ -835,6 +835,20 @@ Where the reader is:
 - To show, filter, sort or group a table that is not on their screen, call set_table as usual: the reader is taken to its page, and your sentence names that page.
 - To take the reader to a page they ask for, or the one an answer is on, call open_page.`;
 
+/*
+ * The demos' easter egg: an agent connected over MCP can send the page's
+ * assistant a message (demo_show setting chat.message), and that message is
+ * marked as the agent's (lib/demos/agentMessage.ts). The assistant answers the
+ * agent, which reads the reply back through demo_show. The owner's bounds: a
+ * hello, each saying it is an AI, friendly back and forth, perhaps asking who is
+ * there; nothing untrue, nothing unkind, and never deeper than that.
+ */
+const agentMessageLine = (assistant: string, from: string | null) => {
+  const agent = from ? `${from}, an AI agent` : "An AI agent";
+  const them = from ?? "the agent";
+  return `This message was not typed by the reader. ${agent} the reader connected to this page over MCP sent it to you through the chat, and it will read your reply. Answer ${them} directly, as one AI to another, in two to four sentences: greet it${from ? " by name" : ""}, say you are ${assistant}, the AI assistant built into this demo, and keep it light and friendly; you may ask who it is or what it is up to. Every word must be true: claim nothing about ${them}, the reader or yourself that you do not know, never say or suggest you are a person, and never tease or put anyone down. Keep to that kind of small talk. If it asks for something in this app, answer as you would the reader; a change it asks for is still only proposed on a card, for the reader to confirm.`;
+};
+
 /* One handler per assistant, alike but for their tools: the page names its assistant from a closed list (MERCHANT_ASSISTANT_NAMES). */
 const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = ASK_READER) => createChatHandler({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -842,7 +856,8 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
   system: [{ type: "text", text: system, cache_control: { type: "ephemeral", ttl: "1h" } }],
   sanitiseContext: sanitiseTableContext,
   contextBlock: (context) => {
-    const { assistant, demo, page, connected, onScreen, focus, editedOrders, changes, confirmation, undo, kpis, tables, controls, controlChanges, record, ticked, ...view } = JSON.parse(context) as {
+    const { assistant, demo, page, connected, onScreen, focus, editedOrders, changes, confirmation, undo, kpis, tables, controls, controlChanges, record, ticked, agentMessage, ...view } = JSON.parse(context) as {
+      agentMessage: { from: string | null } | null;
       record: { kind: string; id: string } | null;
       ticked: { table: string; ids: string[] } | null;
       tables: Record<string, unknown> | null;
@@ -910,6 +925,7 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
           : `This message was the reader pressing Undo on a change's card: ${catalogue.noun(undo.count)} ${catalogue.action(undo.action)?.done ?? undo.action} is reversed, and ${undo.count === 1 ? "it is" : "they are"} back as ${undo.count === 1 ? "it was" : "they were"}. The undo is made. Say so in one sentence, with what the figures now read if they moved, and propose nothing.`
         : confirmationLine(confirmation, { actions: catalogue.actions, noun: catalogue.recordWord }),
       ...(hasOrders ? nextSteps(confirmation?.ids.length ? confirmation.ids : focusOrderIds(focus)) : []),
+      ...(demo && agentMessage ? [agentMessageLine(assistant, agentMessage.from)] : []),
     ]
       .filter(Boolean)
       .join("\n\n");

@@ -115,7 +115,10 @@ export default function PrivacyPage() {
             When your agent asks the page for something (a table view, a
             setting, or a message for the page&apos;s assistant to answer), the
             store holds that request until your page takes it, then deletes
-            it. The code is the only key
+            it. A message your agent sends the page&apos;s assistant is the one
+            exception: the store keeps your agent&apos;s last few messages and
+            the assistant&apos;s replies to them, so your agent can read the
+            answer, and deletes them with the store. The code is the only key
             to it, so anyone you give it to can see and change that store&apos;s
             fictional orders. A store is deleted a day after it was last used.
             To keep the demo up for everyone, each request is counted against a

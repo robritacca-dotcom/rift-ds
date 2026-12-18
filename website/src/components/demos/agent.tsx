@@ -24,6 +24,8 @@ import { MOTION_ACTION_DISMISS_MS, MOTION_FEEDBACK_RESET_MS } from "rift-ds/toke
 import { useControlChange } from "@/components/templates/MerchantSales/controlChange";
 import type { OpenPage, TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
 import { describeViewChange, nextView } from "@/lib/demos/engine/table-change";
+import { markAgentMessage } from "@/lib/demos/agentMessage";
+import { CHAT_MESSAGE_CONTROL } from "@/lib/demos/controls";
 import type { useDemoStore } from "@/lib/demos/client";
 import { agentMark } from "./AgentLogo";
 import { ConnectPanel } from "./ConnectPanel";
@@ -66,7 +68,11 @@ export function useAgentViewRequests({
         const id = request.table ?? defaultTable;
         const who = request.client ?? "Your agent";
         /* Any control on screen, by its registration. A value that no longer fits is skipped; the agent sees the page's controls again on its next read. */
-        for (const { control, value } of request.controls ?? []) controlChange.apply(control, value, { who, holdWhileAway: true });
+        for (const { control, value } of request.controls ?? []) {
+          /* A message to the chat is marked as the agent's, so the assistant answers it by name and its reply goes back to the agent (lib/demos/agentMessage.ts). */
+          if (control === CHAT_MESSAGE_CONTROL) markAgentMessage({ id: request.id, from: request.client ?? "" }, value);
+          controlChange.apply(control, value, { who, holdWhileAway: true });
+        }
         /* A request that only set controls leaves the tables alone. */
         if (Object.values(request.view).every((value) => value === null)) {
           shown(request.id);

@@ -21,6 +21,8 @@ import '../../behaviors/visually-hidden.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { mirrorClass } from '../../behaviors/direction';
 import { TextSwap } from '../../behaviors/TextSwap';
+import { useLayer } from '../../behaviors/useLayer';
+import { useAnchoredPosition } from '../../behaviors/useAnchoredPosition';
 
 /** Props owned by Composer itself — everything else falls through to the <textarea>. */
 type ComposerOwnProps = {
@@ -176,7 +178,8 @@ type ComposerOwnProps = {
    * character: `@` for entities, `/` for skills. Typing a trigger at the
    * start of a word opens a menu of that source's items, filtered as the
    * word grows. Arrows move through it, Enter or Tab writes the choice into
-   * the text, Escape closes it. A mention is drawn in the tag colour
+   * the text, Escape closes it. A source that carries `button` also opens
+   * its list from a button in the action bar. A mention is drawn in the tag colour
    * wherever its exact name stands in the text; the value stays a plain
    * string.
    */
@@ -186,11 +189,16 @@ type ComposerOwnProps = {
   /**
    * Which side of the trigger's line the mention menu opens on: `top` lays
    * it over the text above, `bottom` over the text below. `top` suits a
-   * composer at the foot of a view.
+   * composer at the foot of a view. A source button's list prefers the
+   * same side of its button.
    */
   mentionPlacement?: 'top' | 'bottom';
   /** Builds the sentence announced to assistive technology when the mention menu opens or its matches change. */
   formatMentionAnnouncement?: (count: number) => string;
+  /** The search field's placeholder and accessible name, at the top of the list a source's button opens. Defaults to "Search". */
+  mentionSearchLabel?: string;
+  /** Shown in the list a source's button opens when the search matches nothing. Defaults to "No matches". */
+  mentionEmptyLabel?: string;
   /** Leading actions on the left of the action bar, after the attach button (a model picker). */
   actions?: React.ReactNode;
   /**
@@ -237,6 +245,34 @@ const defaultMentionAnnouncement = (count: number) =>
 const replaceRange = (node: HTMLTextAreaElement, text: string, start: number, end: number) => {
   node.setRangeText(text, start, end, 'end');
   node.dispatchEvent(new Event('input', { bubbles: true }));
+};
+
+/* A source button's default mark: its trigger, drawn to sit with the attach
+   button's plus. The icon font's at-sign is set smaller, since it fills its
+   whole box where the plus sits well inside it; the font has no slash, so
+   that one is drawn, a single stroke as tall as the plus's arms and as
+   heavy as its strokes at the theme's icon weight; any other trigger is
+   the character itself. */
+const TriggerGlyph = ({ trigger }: { trigger: string }) => {
+  if (trigger === '@') {
+    return (
+      <span className="ds-composer__trigger-glyph ds-composer__trigger-glyph--at material-symbols-rounded" aria-hidden="true">
+        alternate_email
+      </span>
+    );
+  }
+  if (trigger === '/') {
+    return (
+      <svg className="ds-composer__trigger-glyph ds-composer__trigger-glyph--slash" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M14.5 6 9.5 18" />
+      </svg>
+    );
+  }
+  return (
+    <span className="ds-composer__trigger-glyph ds-composer__trigger-glyph--char" aria-hidden="true">
+      {trigger}
+    </span>
+  );
 };
 
 const dragCarriesFiles = (event: React.DragEvent) =>
@@ -298,6 +334,8 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
       onMentionSelect,
       mentionPlacement = 'top',
       formatMentionAnnouncement = defaultMentionAnnouncement,
+      mentionSearchLabel = 'Search',
+      mentionEmptyLabel = 'No matches',
       actions,
       trailingActions,
       sendLabel = 'Send message',
@@ -478,11 +516,114 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
       );
     }, [mentionStart, currentValue]);
 
+    /* The source buttons. A source with a `button` gets one in the action
+       bar, and pressing it opens that source's list over the bar with a
+       search field at its top, since there is no typed word to filter by.
+       The field takes focus and owns the keys while the list is open; the
+       choice is written in at the caret the textarea last held, as a typed
+       mention would be, and focus goes back to the text. Escape or a press
+       outside closes it and hands focus back to the button. */
+    const buttonSources = mentionSources.filter((source) => source.button);
+    const [pickerTrigger, setPickerTrigger] = useState<string | null>(null);
+    const [pickerQuery, setPickerQuery] = useState('');
+    const [pickerActive, setPickerActive] = useState(0);
+    const pickerRef = useRef<HTMLDivElement | null>(null);
+    const pickerButtons = useRef(new Map<string, HTMLButtonElement | null>());
+    const pickerMenuId = useId();
+    // The button that opened the list, which the list is placed against
+    const pickerAnchorRef = useRef<HTMLElement | null>(null);
+    const typedOnce = useRef(false);
+    const pickerSource = buttonSources.find((source) => source.trigger === pickerTrigger);
+    const pickerOpen = Boolean(pickerSource) && !disabled;
+    const pickerMatches = pickerSource ? filterMentionItems(pickerSource.items, pickerQuery) : [];
+    const pickerChoosable = pickerMatches.filter((item) => !item.disabled);
+    const pickerItem = pickerChoosable[Math.min(pickerActive, pickerChoosable.length - 1)];
+    const pickerButton = () => (pickerTrigger ? pickerButtons.current.get(pickerTrigger) : null);
+
+    const closePicker = () => {
+      setPickerTrigger(null);
+      setPickerQuery('');
+      setPickerActive(0);
+    };
+    const togglePicker = (trigger: string) => {
+      if (pickerTrigger === trigger) {
+        closePicker();
+        return;
+      }
+      pickerAnchorRef.current = pickerButtons.current.get(trigger) ?? null;
+      setPickerTrigger(trigger);
+      setPickerQuery('');
+      setPickerActive(0);
+    };
+
+    useLayer({
+      open: pickerOpen,
+      onDismiss: closePicker,
+      dismissOnOutsidePress: true,
+      getElements: () => [pickerRef.current, pickerButton()],
+      returnFocus: pickerButton,
+    });
+
+    /* Opened from the button, as the ModelPicker beside it opens from its
+       pill: the shared anchored placement, on the `mentionPlacement` side,
+       flipped when that side has no room. */
+    useAnchoredPosition({
+      open: pickerOpen,
+      anchorRef: pickerAnchorRef,
+      panelRef: pickerRef,
+      side: mentionPlacement,
+      align: 'start',
+      gapProperty: '--gap-050',
+    });
+
+    const choosePicked = (item: MentionItem) => {
+      const node = textareaRef.current;
+      if (!node || !pickerTrigger) return;
+      const text = node.value;
+      // Where the caret last stood; a field never typed in takes it at the end
+      const at = typedOnce.current ? Math.min(node.selectionEnd, text.length) : text.length;
+      // A mention starts a word: a space first when it would run into one
+      const lead = at > 0 && !/\s/.test(text[at - 1]) ? ' ' : '';
+      const written = insertMention(text, { trigger: pickerTrigger, start: at, end: at }, item);
+      const inserted = written.value.slice(at, written.value.length - (text.length - at));
+      const trigger = pickerTrigger;
+      closePicker();
+      node.focus({ preventScroll: true });
+      pendingCaret.current = at + lead.length + inserted.length;
+      replaceRange(node, lead + inserted, at, at);
+      onMentionSelect?.(item, trigger);
+    };
+
+    const handlePickerKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.nativeEvent.isComposing) return;
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && pickerChoosable.length > 0) {
+        e.preventDefault();
+        const at = pickerItem ? pickerChoosable.indexOf(pickerItem) : 0;
+        const step = e.key === 'ArrowDown' ? 1 : -1;
+        setPickerActive((at + step + pickerChoosable.length) % pickerChoosable.length);
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (pickerItem) choosePicked(pickerItem);
+        return;
+      }
+      if (e.key === 'Escape') {
+        // Handled here, so a chat around the composer does not hear it too
+        e.preventDefault();
+        e.stopPropagation();
+        pickerButton()?.focus({ preventScroll: true });
+        closePicker();
+      }
+    };
+
     /* Say what changed in the queue. The tiles appear and vanish silently
        for a screen-reader user otherwise: a paste or a drop moves no focus. */
     const previousFiles = useRef<AttachmentItem[]>(queued);
     const announceRef = useRef(formatFileAnnouncement);
-    announceRef.current = formatFileAnnouncement;
+    useLayoutEffect(() => {
+      announceRef.current = formatFileAnnouncement;
+    });
     useEffect(() => {
       const before = previousFiles.current;
       const now = files ?? [];
@@ -624,6 +765,7 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
     const handleFocus = (e: React.FocusEvent<HTMLTextAreaElement>) => {
       onFocus?.(e);
       setFocused(true);
+      typedOnce.current = true;
       if (mentionsArmed) setCaret(readCaret(e.currentTarget));
     };
 
@@ -691,7 +833,7 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
        shape rather than the text line inside it. */
     const handleShellClick = (e: React.MouseEvent<HTMLDivElement>) => {
       const target = e.target as HTMLElement;
-      if (target.closest('button, a, textarea, input, select, [role="button"]')) return;
+      if (target.closest(`button, a, textarea, input, select, [role="button"], .${baseClass}__picker`)) return;
       textareaRef.current?.focus();
     };
 
@@ -861,8 +1003,57 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
           />
         )}
 
+        {pickerOpen && pickerSource && (
+          <div
+            ref={pickerRef}
+            className={`${baseClass}__picker ${baseClass}__picker--${mentionPlacement}`}
+            onBlur={(e) => {
+              // Tabbing away from the list closes it; focus has gone on by itself
+              const next = e.relatedTarget as Node | null;
+              if (next && !pickerRef.current?.contains(next) && next !== pickerButton()) closePicker();
+            }}
+          >
+            <div className={`${baseClass}__picker-search`}>
+              <span className="material-symbols-rounded" aria-hidden="true">
+                search
+              </span>
+              <input
+                className={`${baseClass}__picker-input`}
+                type="text"
+                role="combobox"
+                aria-label={mentionSearchLabel}
+                placeholder={mentionSearchLabel}
+                aria-expanded="true"
+                aria-autocomplete="list"
+                aria-controls={pickerMatches.length > 0 ? mentionListboxId(pickerMenuId) : undefined}
+                aria-activedescendant={pickerItem ? mentionOptionId(pickerMenuId, pickerItem.id) : undefined}
+                value={pickerQuery}
+                autoFocus
+                onChange={(e) => {
+                  setPickerQuery(e.target.value);
+                  setPickerActive(0);
+                }}
+                onKeyDown={handlePickerKeyDown}
+              />
+            </div>
+            <MentionMenu
+              id={pickerMenuId}
+              className={`${baseClass}__picker-menu`}
+              items={pickerMatches}
+              activeId={pickerItem?.id}
+              query={pickerQuery}
+              label={pickerSource.label}
+              emptyText={mentionEmptyLabel}
+              onActiveChange={(id) =>
+                setPickerActive(Math.max(0, pickerChoosable.findIndex((item) => item.id === id)))
+              }
+              onSelect={choosePicked}
+            />
+          </div>
+        )}
+
         <div className={`${baseClass}__footer`}>
-          {(actions || (armed && attachButton)) && (
+          {(actions || (armed && attachButton) || buttonSources.length > 0) && (
             <div className={`${baseClass}__actions`}>
               {armed && attachButton && (
                 <IconButton
@@ -874,6 +1065,22 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
                   onClick={() => fileInputRef.current?.click()}
                 />
               )}
+              {buttonSources.map((source) => (
+                <IconButton
+                  key={source.trigger}
+                  ref={(node: HTMLButtonElement | null) => {
+                    pickerButtons.current.set(source.trigger, node);
+                  }}
+                  icon={source.button?.icon ?? <TriggerGlyph trigger={source.trigger} />}
+                  variant="tertiary"
+                  size={size}
+                  label={source.button?.label ?? source.label ?? source.trigger}
+                  disabled={disabled}
+                  aria-haspopup="listbox"
+                  aria-expanded={pickerTrigger === source.trigger}
+                  onClick={() => togglePicker(source.trigger)}
+                />
+              ))}
               {actions}
             </div>
           )}

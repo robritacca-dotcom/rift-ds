@@ -32,6 +32,8 @@ export type MentionSource = {
   items: MentionItem[];
   /** Accessible name for this source's menu ("People", "Skills"). */
   label?: string;
+  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */
+  button?: { icon?: string | React.ReactNode; label?: string };
 };
 
 /** A trigger being typed: where it starts, and what has been typed after it. */

@@ -664,7 +664,8 @@
       "description": "An auto-growing message input with send and stop states, a page-context note, a file tray fed by picker, paste and drop, and Enter-to-send.",
       "category": "ai",
       "client": true,
-      "keys": { "by": "component", "note": "Enter sends, Shift and Enter adds a line, and with a mention list open the arrow keys move through it, Enter or Tab writes the choice and Escape closes it." },
+      "families": ["popup"],
+      "keys": { "by": "component", "note": "Enter sends, Shift and Enter adds a line, and with a mention list open the arrow keys move through it, Enter or Tab writes the choice and Escape closes it. A source's button opens its list with a search field that takes focus: the arrow keys move through the list, Enter writes the choice, and Escape closes it and returns focus to the button." },
       "alternatives": [
         { "name": "Textarea", "when": "the field is part of a form" }
       ]
@@ -1404,7 +1405,7 @@
       "name": "Mention",
       "label": "Mention",
       "slug": "mention",
-      "description": "An inline reference to an entity or a skill, with the menu that @ or / opens while typing and the tag it leaves in the message.",
+      "description": "An inline reference to an entity or a skill, with the menu that @ or / opens while typing or from a composer button and the tag it leaves in the message.",
       "category": "ai",
       "client": true,
       "keys": { "by": "component", "note": "The list of suggestions is driven from the field it belongs to: the arrow keys move, Enter chooses and Escape closes." }

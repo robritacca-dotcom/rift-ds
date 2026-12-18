@@ -629,6 +629,113 @@
 }
 
 /* ============================================
+   TRIGGER GLYPHS
+   A source button's default mark, sized against the attach button's plus:
+   the plus's arms span 12 of the icon's 24 units, so each glyph is held to
+   about that height and centred in the icon box.
+   ============================================ */
+
+.ds-composer__trigger-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  line-height: 1;
+}
+
+/* The icon font's at-sign runs to the edges of its box: two thirds of the
+   icon size inks it about as tall as the plus. */
+.ds-composer__trigger-glyph--at {
+  font-size: calc(var(--icon-size) * 2 / 3);
+}
+
+/* One stroke in the text colour, with the plus's own weight: about 0.72 of
+   a unit at icon weight 200 and 1.08 at 400, measured from the font. */
+.ds-composer__trigger-glyph--slash {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: calc(0.36 + var(--material-symbols-weight, 200) * 0.0018);
+}
+
+.ds-composer__trigger-glyph--char {
+  font-family: var(--font-paragraph-family);
+  font-size: calc(var(--icon-size) * 2 / 3);
+  font-weight: var(--font-paragraph-weight);
+}
+
+/* ============================================
+   SOURCE PICKER
+   The list a source's button opens: the mention menu's floating surface,
+   placed against the button that opened it by the shared anchored position, with a
+   search field at its top in place of the typed word. The surface is the
+   panel's; the menu inside it draws only its rows.
+   ============================================ */
+
+.ds-composer__picker {
+  z-index: var(--layer-dropdown);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: var(--ds-mention-menu-width, 320px);
+  max-width: calc(100vw - 2 * var(--gap-400));
+  background-color: var(--color-bg-page-primary);
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-300);
+  box-shadow: var(--shadow-floating);
+  overflow: hidden;
+  cursor: default;
+  animation: ds-composer-picker-appear var(--motion-duration-fast) var(--motion-ease-entrance);
+}
+
+@keyframes ds-composer-picker-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+
+.ds-composer__picker-search {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-200);
+  /* The icon side steps one padding down, as on every box that shows one */
+  padding: var(--padding-200) var(--padding-300) var(--padding-200) var(--padding-200);
+  border-block-end: var(--border-025) solid var(--color-divider);
+  color: var(--color-text-tertiary);
+  --icon-size: var(--icon-size-500);
+}
+
+.ds-composer__picker-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  /* ds-allow(focus): the panel's one field, inside the composer shell, whose :focus-within border is the focus treatment */
+  outline: none;
+  background-color: transparent;
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  font-weight: var(--font-paragraph-sm-weight);
+  line-height: var(--font-paragraph-sm-line-height);
+  letter-spacing: var(--font-paragraph-sm-letter-spacing);
+  color: var(--color-input-text-primary);
+}
+
+.ds-composer__picker-input::placeholder {
+  color: var(--color-input-text-placeholder);
+}
+
+.ds-composer__picker-menu.ds-composer__picker-menu {
+  width: 100%;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+}
+
+/* ============================================
    FOOTER ROW
    ============================================ */
 

@@ -127,7 +127,7 @@ export const EmptyMenu: Story = {
   render: () => <MentionMenu items={[]} emptyText="No matches" />,
 };
 
-const ComposerDemo = (args: ComposerProps) => {
+const ComposerDemo = ({ sources = SOURCES, ...args }: ComposerProps & { sources?: MentionSource[] }) => {
   const [value, setValue] = useState(args.defaultValue ?? '');
   return (
     <div style={{ width: '560px', maxWidth: '100%', paddingTop: '280px' }}>
@@ -140,7 +140,7 @@ const ComposerDemo = (args: ComposerProps) => {
           args.onSubmit?.(sent);
           setValue('');
         }}
-        mentions={SOURCES}
+        mentions={sources}
       />
     </div>
   );
@@ -228,6 +228,66 @@ export const Keyboard: Story = {
     await userEvent.clear(field);
     await userEvent.type(field, 'src/to');
     await expect(canvas.queryByRole('listbox')).not.toBeInTheDocument();
+
+    // Rest: an empty field
+    await userEvent.clear(field);
+    field.blur();
+  },
+};
+
+/* Each source with a button of its own: the default mark is the trigger,
+   drawn to sit with the attach button's plus. */
+const BUTTON_SOURCES: MentionSource[] = [
+  { ...PEOPLE, button: { label: 'Mention a person or file' } },
+  { ...SKILLS, button: { label: 'Use a skill' } },
+];
+const onButtonSelect = fn();
+
+/**
+ * A source with a `button` gets one in the action bar beside the attach
+ * button. Pressed, it opens its list from the button with a search at the
+ * top; Enter writes the choice at the caret, and Escape hands focus back to
+ * the button.
+ */
+export const SourceButtons: Story = {
+  parameters: { layout: 'padded' },
+  render: () => (
+    <ComposerDemo
+      sources={BUTTON_SOURCES}
+      placeholder="Ask anything, @ for people or / for skills"
+      onFilesSelected={fn()}
+      onMentionSelect={onButtonSelect}
+      onSubmit={fn()}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    onButtonSelect.mockClear();
+    const canvas = within(canvasElement);
+    const field = canvas.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
+    const at = canvas.getByRole('button', { name: 'Mention a person or file' });
+    const slash = canvas.getByRole('button', { name: 'Use a skill' });
+    await expect(at).toHaveAttribute('aria-expanded', 'false');
+
+    // Pressed, the list opens with its search focused
+    await userEvent.click(at);
+    const search = await canvas.findByRole('combobox', { name: 'Search' });
+    await expect(search).toHaveFocus();
+    await expect(at).toHaveAttribute('aria-expanded', 'true');
+
+    // The search narrows it, Enter writes the choice and focus goes back to the text
+    await userEvent.type(search, 'ines');
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(field).toHaveValue('@Ines Okonjo '));
+    await expect(onButtonSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'ines' }), '@');
+    await expect(field).toHaveFocus();
+    await expect(at).toHaveAttribute('aria-expanded', 'false');
+
+    // Escape closes the other source's list and hands focus back to its button
+    await userEvent.click(slash);
+    await canvas.findByRole('combobox', { name: 'Search' });
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(canvas.queryByRole('combobox', { name: 'Search' })).not.toBeInTheDocument());
+    await expect(slash).toHaveFocus();
 
     // Rest: an empty field
     await userEvent.clear(field);

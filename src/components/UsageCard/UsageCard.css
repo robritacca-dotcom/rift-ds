@@ -25,7 +25,7 @@
 }
 
 .ds-usage-card .ds-chart__header-text {
-  gap: var(--ds-chat-card-gap-subline);
+  gap: var(--ds-chat-card-gap-text);
 }
 
 .ds-usage-card .ds-chart__title {

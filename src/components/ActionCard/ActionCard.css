@@ -22,9 +22,6 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  /* The detail is the title's subline, set straight under it; the buttons
-     stand a block's seam off them. */
-  gap: var(--ds-chat-card-gap-subline);
   width: 100%;
   min-width: 0;
   padding: var(--ds-chat-card-edge) var(--ds-chat-card-inset);
@@ -74,6 +71,8 @@
 }
 
 .ds-action-card__detail {
+  /* Off the title by the seam it keeps from what is below it. */
+  margin-block-start: var(--ds-chat-card-gap-text);
   font-family: var(--font-paragraph-sm-family);
   font-size: var(--font-paragraph-sm-size);
   font-weight: var(--font-paragraph-sm-weight);

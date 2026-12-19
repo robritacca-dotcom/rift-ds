@@ -75,8 +75,9 @@
 .ds-interrupt-card__heading {
   display: flex;
   flex-direction: column;
-  /* The description is the title's subline, set straight under it. */
-  gap: var(--ds-chat-card-gap-subline);
+  /* The description stands off the title by the seam it keeps from the
+     buttons below it. */
+  gap: var(--ds-chat-card-gap-text);
   min-width: 0;
 }
 
@@ -108,9 +109,9 @@
    ============================================ */
 
 .ds-interrupt-card__detail {
-  /* Under the heading's 8px, so what the question covers sits 8px under
-     it like the description does; 8px below meets the footer's 8px. */
-  padding: 0 var(--ds-chat-card-inset) var(--padding-200);
+  /* 8px above meets the heading's 8px and 8px below the footer's, the
+     card's one 16px seam on both sides. */
+  padding: var(--padding-200) var(--ds-chat-card-inset);
 }
 
 .ds-interrupt-card__detail > :first-child {

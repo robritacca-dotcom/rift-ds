@@ -223,7 +223,9 @@
   margin-top: 0;
 }
 
+/* The entry takes the line's width, so its content can reach the far edge. */
 .ds-timeline--company .ds-timeline__content {
+  flex: 1;
   gap: var(--gap-200);
 }
 

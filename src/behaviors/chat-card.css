@@ -54,13 +54,14 @@
   --ds-chat-card-inset: var(--padding-500);
   --ds-chat-card-edge: var(--padding-400);
 
-  /* Rhythm, three steps: a title's subline (a description, detail, meta or
-     subtitle line) sits straight under it, its leading the only space; a
-     body under that (a description under a meta line, a list of facts)
-     stands a text gap off; blocks (text to buttons) a block gap apart. */
+  /* Rhythm: one seam between everything a card stacks (its title, the text
+     under it, a list of facts, its buttons), so text stands as far from the
+     title above as from the buttons below. Only a label that belongs to the
+     title (a meta or subtitle line) sits straight under it, its leading the
+     only space. */
   --ds-chat-card-gap-subline: 0;
-  --ds-chat-card-gap-text: var(--gap-300);
-  --ds-chat-card-gap-block: var(--gap-500);
+  --ds-chat-card-gap-text: var(--ds-chat-card-gap-block);
+  --ds-chat-card-gap-block: var(--gap-400);
 
   /* One-row cards: a compact control and this much above and below, so a
      label row and a row holding a button are one height. */
@@ -133,6 +134,11 @@
 .ds-chat-card-readout--positive {
   --ds-chat-card-readout-bg: var(--color-status-positive-bg);
   --ds-chat-card-readout-text: var(--color-status-positive-text);
+}
+
+.ds-chat-card-readout--warning {
+  --ds-chat-card-readout-bg: var(--color-status-warning-bg);
+  --ds-chat-card-readout-text: var(--color-status-warning-text);
 }
 
 .ds-chat-card-readout--error {

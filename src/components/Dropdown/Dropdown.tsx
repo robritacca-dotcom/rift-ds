@@ -28,6 +28,13 @@ export interface DropdownOption {
    * or custom element (ReactNode).
    */
   icon?: string | React.ReactNode;
+  /**
+   * The status this option stands for, when the choice itself is one
+   * (Blocked, Ask first, Always allow). Its icon takes the status colour in
+   * the list, and the closed trigger takes it while the option is selected.
+   * The label still has to say the status: colour never carries it alone.
+   */
+  variant?: 'info' | 'positive' | 'warning' | 'error' | 'neutral';
   /** A second line under the label, in the option row only: an account number, a person's email. */
   description?: string;
   /**
@@ -409,7 +416,13 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
           // The trigger carries the field's id, so the label's htmlFor and an
           // ErrorSummary link to the field both find a node to land on.
           id={inputId}
-          className={`${baseClass}__trigger`}
+          className={[
+            `${baseClass}__trigger`,
+            // An inert field wears the disabled colours, as every field does.
+            selectedOption?.variant && !disabled ? `${baseClass}__trigger--status ${baseClass}__status--${selectedOption.variant}` : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
           role="combobox"
           aria-required={required || undefined}
           aria-expanded={isOpen}
@@ -491,6 +504,7 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
                               className={[
                                 `${baseClass}__option`,
                                 option.value === value ? `${baseClass}__option--selected` : '',
+                                option.variant ? `${baseClass}__option--status ${baseClass}__status--${option.variant}` : '',
                                 option.disabled ? `${baseClass}__option--disabled` : '',
                                 myIndex === focusedIndex ? `${baseClass}__option--focused` : '',
                               ]
@@ -520,6 +534,7 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
                     className={[
                       `${baseClass}__option`,
                       option.value === value ? `${baseClass}__option--selected` : '',
+                                option.variant ? `${baseClass}__option--status ${baseClass}__status--${option.variant}` : '',
                       option.disabled ? `${baseClass}__option--disabled` : '',
                       index === focusedIndex ? `${baseClass}__option--focused` : '',
                     ]

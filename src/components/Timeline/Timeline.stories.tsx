@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
+import { Icon } from '../Icon/Icon';
+import { List, ListItem } from '../List/List';
 import { Timeline, type TimelineCompany } from './Timeline';
 
 /** Self-contained placeholder logo — a rounded tile with an initial, no external assets. */
@@ -157,6 +159,29 @@ export const Company: Story = {
   args: {
     variant: 'company',
     items: COMPANY_ITEMS,
+  },
+};
+
+/** A log by day: each day is the start of a stem, with an Icon tile for its marker and any `content` beside it. */
+export const DayLog: Story = {
+  args: {
+    variant: 'company',
+    'aria-label': 'Changes by day',
+    items: [
+      ['Today', ['INV-0137 voided', 'Monitor added, $240.00', '1:30 logged on Booking flow']],
+      ['Yesterday', ['INV-0136 reminded']],
+      ['Dec 17', ['EST-0028 accepted', 'INV-0134 sent']],
+    ].map(([day, changes]) => ({
+      name: day as string,
+      logo: <Icon name="calendar_today" size="500" tile style={{ '--ds-icon-tile-size': '32px' } as React.CSSProperties} />,
+      content: (
+        <List variant="plain" size="compact">
+          {(changes as string[]).map((change) => (
+            <ListItem key={change}>{change}</ListItem>
+          ))}
+        </List>
+      ),
+    })),
   },
 };
 

@@ -192,13 +192,19 @@ export const ChatThread = React.forwardRef<HTMLDivElement, ChatThreadProps>(
        column, not the scroll range: the trailing spacer adds dead space
        below the last turn, and dead space is not something to scroll to. */
     const [canScrollDown, setCanScrollDown] = useState(false);
+    /* Read after every render, so it asks for another only when the answer has
+       changed: an update that changes nothing still counts towards React's limit
+       on nested ones, and a long streamed reply reaches it. */
+    const couldScrollDown = useRef(false);
     const updateJump = () => {
       const container = scrollRef.current;
       const content = contentRef.current;
       if (!container || !content) return;
       const remaining = content.offsetHeight - container.scrollTop - container.clientHeight;
       const next = remaining > JUMP_THRESHOLD_PX;
-      setCanScrollDown((prev) => (prev === next ? prev : next));
+      if (next === couldScrollDown.current) return;
+      couldScrollDown.current = next;
+      setCanScrollDown(next);
     };
 
     /** Keep the internal ref (used for anchoring) while honouring a forwarded one. */

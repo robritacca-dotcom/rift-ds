@@ -5,6 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
 import { Timeline } from "rift-ds/components/Timeline/Timeline";
+import { Icon } from "rift-ds/components/Icon/Icon";
+import { List, ListItem } from "rift-ds/components/List/List";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import PageLinks from "../../../components/PageLinks/PageLinks";
 import styles from "./page.module.css";
@@ -90,6 +92,23 @@ const EXPERIENCE = [
   },
 ];
 
+/** Each day starts a stem, and its changes sit beside it as the entry's `content`. */
+const DAY_LOG = [
+  { day: "Today", changes: ["INV-0137 voided", "Monitor added, $240.00", "1:30 logged on Booking flow"] },
+  { day: "Yesterday", changes: ["INV-0136 reminded"] },
+  { day: "Dec 17", changes: ["EST-0028 accepted", "INV-0134 sent"] },
+].map(({ day, changes }) => ({
+  name: day,
+  logo: <Icon name="calendar_today" tone="neutral" />,
+  content: (
+    <List variant="plain">
+      {changes.map((change) => (
+        <ListItem key={change}>{change}</ListItem>
+      ))}
+    </List>
+  ),
+}));
+
 export default function TimelinePage() {
   return (
     <div className={styles.dsContent}>
@@ -149,6 +168,12 @@ export default function TimelinePage() {
       <section className={styles.section}>
         <SectionTitle title="Company: grouped roles" />
         <Timeline variant="company" items={EXPERIENCE} />
+      </section>
+
+      {/* A log by day */}
+      <section className={styles.section}>
+        <SectionTitle title="Company: a log by day" />
+        <Timeline variant="company" aria-label="Changes by day" items={DAY_LOG} />
       </section>
 
       <ComponentInstallStrip slug="timeline" />

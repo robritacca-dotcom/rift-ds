@@ -6,8 +6,8 @@ import '../../behaviors/visually-hidden.css';
 import '../../fonts/material-symbols.css';
 import { mirrorClass } from '../../behaviors/direction';
 
-/** The status an answered card records: an approval, a refusal, or neither. */
-export type InterruptCardAnsweredVariant = 'positive' | 'error' | 'neutral';
+/** The status an answered card records: an approval, one that holds only for now, a refusal, or none of them. */
+export type InterruptCardAnsweredVariant = 'positive' | 'warning' | 'error' | 'neutral';
 
 /** One choice the card offers, rendered as a Button in the options footer. */
 export interface InterruptCardOption {
@@ -35,6 +35,12 @@ export interface InterruptCardOption {
    * "Denied" for "Deny". Defaults to `label`.
    */
   answeredLabel?: string;
+  /**
+   * A Material Symbol for the answered card's read-out once this option is
+   * chosen, in place of its check or cross: the one a settings page shows the
+   * same choice with, so the two read as one thing.
+   */
+  answeredIcon?: string;
 }
 
 /** The status an answered option records, from its own or its emphasis. */
@@ -181,7 +187,7 @@ export const InterruptCard = React.forwardRef<HTMLDivElement, InterruptCardProps
             {/* The recipe's read-out, in the status the choice records. */}
             <span className={`ds-chat-card-readout ds-chat-card-readout--${answeredVariantOf(chosen)} ${baseClass}__readout ${baseClass}__readout--${answeredVariantOf(chosen)}`}>
               <span className={`ds-chat-card-readout__icon ${baseClass}__readout-icon material-symbols-rounded`} aria-hidden="true">
-                {answeredVariantOf(chosen) === 'error' ? 'close' : 'check'}
+                {chosen?.answeredIcon ?? (answeredVariantOf(chosen) === 'error' ? 'close' : 'check')}
               </span>
               {echoedLabel}
             </span>

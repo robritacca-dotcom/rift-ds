@@ -81,8 +81,14 @@
 .ds-dropdown__value-icon {
   --icon-size: var(--icon-size-500);
   color: var(--color-icon-primary);
-  vertical-align: text-bottom;
   margin-inline-end: var(--gap-100);
+  /* As tall as the value's line and centred in it, so an icon, named or passed
+     as a node, never stretches the line and pushes the text off centre. */
+  display: inline-flex;
+  align-items: center;
+  height: 1lh;
+  line-height: inherit;
+  vertical-align: top;
 }
 
 /* ============================================
@@ -279,12 +285,76 @@
    ============================================ */
 
 /* ============================================
+   STATUS — an option's `variant`
+   ============================================ */
+
+.ds-dropdown__status--info {
+  --ds-dropdown-status-bg: var(--color-status-info-bg);
+  --ds-dropdown-status-border: var(--color-status-info-border);
+  --ds-dropdown-status-text: var(--color-status-info-text);
+  --ds-dropdown-status-icon: var(--color-status-info-icon);
+}
+
+.ds-dropdown__status--positive {
+  --ds-dropdown-status-bg: var(--color-status-positive-bg);
+  --ds-dropdown-status-border: var(--color-status-positive-border);
+  --ds-dropdown-status-text: var(--color-status-positive-text);
+  --ds-dropdown-status-icon: var(--color-status-positive-icon);
+}
+
+.ds-dropdown__status--warning {
+  --ds-dropdown-status-bg: var(--color-status-warning-bg);
+  --ds-dropdown-status-border: var(--color-status-warning-border);
+  --ds-dropdown-status-text: var(--color-status-warning-text);
+  --ds-dropdown-status-icon: var(--color-status-warning-icon);
+}
+
+.ds-dropdown__status--error {
+  --ds-dropdown-status-bg: var(--color-status-error-bg);
+  --ds-dropdown-status-border: var(--color-status-error-border);
+  --ds-dropdown-status-text: var(--color-status-error-text);
+  --ds-dropdown-status-icon: var(--color-status-error-icon);
+}
+
+.ds-dropdown__status--neutral {
+  --ds-dropdown-status-bg: var(--color-status-neutral-bg);
+  --ds-dropdown-status-border: var(--color-status-neutral-border);
+  --ds-dropdown-status-text: var(--color-status-neutral-text);
+  --ds-dropdown-status-icon: var(--color-status-neutral-icon);
+}
+
+/* Colour alone: the box, its type and its icon are any dropdown's. The focus
+   and open borders stay the field's own. */
+.ds-dropdown__trigger--status {
+  background-color: var(--ds-dropdown-status-bg);
+}
+
+.ds-dropdown__trigger--status:not(:focus-visible, [aria-expanded='true']) {
+  border-color: var(--ds-dropdown-status-border);
+}
+
+.ds-dropdown__trigger--status:hover:not(:focus-visible, [aria-expanded='true']) {
+  border-color: var(--ds-dropdown-status-text);
+}
+
+.ds-dropdown__trigger--status .ds-dropdown__value,
+.ds-dropdown__trigger--status .ds-dropdown__chevron {
+  color: var(--ds-dropdown-status-text);
+}
+
+.ds-dropdown__trigger--status .ds-dropdown__value-icon,
+.ds-dropdown__option--status .ds-dropdown__option-icon {
+  color: var(--ds-dropdown-status-icon);
+}
+
+/* ============================================
    ERROR STATE
    ============================================ */
 
 /* The hover rule above is more specific, so the error border names it too. */
 .ds-dropdown--error .ds-dropdown__trigger,
-.ds-dropdown--error .ds-dropdown__trigger:hover:not(:focus-visible) {
+.ds-dropdown--error .ds-dropdown__trigger:hover:not(:focus-visible),
+.ds-dropdown--error .ds-dropdown__trigger--status:not(:focus-visible, [aria-expanded='true']) {
   border-color: var(--color-status-error-border);
 }
 

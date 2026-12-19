@@ -36,12 +36,14 @@ export interface TimelineRole {
 
 /** A company/tool entry grouping one or more roles under a logo (`company` variant). */
 export interface TimelineCompany {
-  /** Company or tool name shown beside the logo */
-  name: string;
-  /** Image node used as the marker (e.g. an `<img>` / framework image element) */
+  /** What the entry groups under, shown beside its marker: a company or tool name, or a day. Pass a Heading to put it in the page's outline. */
+  name: React.ReactNode;
+  /** The marker at the top of the entry's stem, 32px: a logo image, or an Icon tile for an entry that has none, such as a day. */
   logo?: React.ReactNode;
   /** One or more roles nested under this entry */
-  roles: TimelineRole[];
+  roles?: TimelineRole[];
+  /** Anything else the entry holds beside its stem, after any roles: a day's list of changes. */
+  content?: React.ReactNode;
 }
 
 /** Default variant — a flat sequence of steps/events with dot, badge, or icon markers. */
@@ -113,13 +115,13 @@ const CompanyTimeline = React.forwardRef<HTMLOListElement, Extract<TimelineProps
     return (
       <ol {...rest} ref={ref} className={classes}>
         {items.map((company, index) => (
-          <li key={`${company.name}-${index}`} className={`${BASE_CLASS}__item`}>
+          <li key={index} className={`${BASE_CLASS}__item`}>
             <span className={`${BASE_CLASS}__marker ${BASE_CLASS}__marker--logo`} aria-hidden="true">
               {company.logo}
             </span>
             <div className={`${BASE_CLASS}__content`}>
               <span className={`${BASE_CLASS}__company-name`}>{company.name}</span>
-              <div className={`${BASE_CLASS}__roles`}>
+              {company.roles && company.roles.length > 0 && <div className={`${BASE_CLASS}__roles`}>
                 {company.roles.map((role, roleIndex) => (
                   <div key={`${role.title}-${roleIndex}`} className={`${BASE_CLASS}__role`}>
                     <div className={`${BASE_CLASS}__role-header`}>
@@ -141,7 +143,8 @@ const CompanyTimeline = React.forwardRef<HTMLOListElement, Extract<TimelineProps
                     )}
                   </div>
                 ))}
-              </div>
+              </div>}
+              {company.content}
             </div>
           </li>
         ))}

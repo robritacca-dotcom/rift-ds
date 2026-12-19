@@ -172,6 +172,25 @@ export default function DropdownPage() {
         </div>
       </section>
 
+      {/* Status options */}
+      <section className={styles.section}>
+        <SectionTitle title="Status options" />
+        <div className={styles.variantRow}>
+          <div className={styles.variantItem}>
+            <Dropdown
+              label="Send invoice"
+              defaultValue="ask"
+              options={[
+                { label: "Blocked", value: "block", icon: "block", variant: "error" },
+                { label: "Ask first", value: "ask", icon: "front_hand", variant: "warning" },
+                { label: "Always allow", value: "always", icon: "done_all", variant: "positive" },
+              ]}
+              helperText="For choices that are statuses. The field takes the colour of the one picked."
+            />
+          </div>
+        </div>
+      </section>
+
       {/* States */}
       <section className={styles.section}>
         <SectionTitle title="States" />

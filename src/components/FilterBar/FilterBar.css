@@ -152,7 +152,7 @@
 .ds-filter-bar__option {
   display: flex;
   align-items: center;
-  gap: var(--gap-100);
+  gap: var(--gap-200); /* 8px, as Checkbox sets its label from its box */
   padding: var(--padding-150) var(--padding-200);
   border-radius: var(--radius-200);
   font-family: var(--font-paragraph-sm-family);

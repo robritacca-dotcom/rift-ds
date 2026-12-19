@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import { Dropdown } from './Dropdown';
 
 const sampleOptions = [
@@ -273,5 +273,36 @@ export const RichOptions: Story = {
     await expect(options[1]).toHaveTextContent('48 members');
     // The trigger keeps to the mark and the label.
     await expect(within(canvasElement).getByRole('combobox')).not.toHaveTextContent('Lisbon');
+  },
+};
+
+/**
+ * Options that are statuses: each one's icon takes its colour in the list, and
+ * the closed trigger takes the selected one's. The label still says it in words.
+ */
+export const StatusOptions: Story = {
+  args: {
+    label: 'Send invoice',
+    defaultValue: 'ask',
+    options: [
+      { label: 'Blocked', value: 'block', icon: 'block', variant: 'error' },
+      { label: 'Ask first', value: 'ask', icon: 'front_hand', variant: 'warning' },
+      { label: 'Always allow', value: 'always', icon: 'done_all', variant: 'positive' },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('combobox');
+    await expect(trigger).toHaveClass('ds-dropdown__status--warning');
+    await userEvent.click(trigger);
+    await userEvent.click(within(canvasElement).getByRole('option', { name: /Blocked/ }));
+    await expect(trigger).toHaveClass('ds-dropdown__status--error');
+    await expect(trigger).not.toHaveClass('ds-dropdown__status--warning');
+    // The icon and the words share the box's centre line.
+    const centre = (element: Element) => {
+      const { top, height } = element.getBoundingClientRect();
+      return top + height / 2;
+    };
+    const icon = trigger.querySelector('.ds-dropdown__value-icon')!;
+    await expect(Math.abs(centre(icon) - centre(trigger))).toBeLessThan(0.5);
   },
 };

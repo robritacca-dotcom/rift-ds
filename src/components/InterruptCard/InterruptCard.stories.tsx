@@ -75,6 +75,20 @@ export const Answered: Story = {
   },
 };
 
+/** An answer that a settings page also shows: `answeredIcon` and `answeredVariant` give the read-out that page's own icon and colour. */
+export const AnsweredAsSetting: Story = {
+  args: {
+    title: 'Let the agent send invoices?',
+    description: 'Always allow stops it asking again. You still confirm each change.',
+    value: 'once',
+    options: [
+      { value: 'once', label: 'Allow once', variant: 'primary', answeredLabel: 'Allowed once', answeredVariant: 'warning', answeredIcon: 'check' },
+      { value: 'always', label: 'Always allow', answeredLabel: 'Always allowed', answeredVariant: 'positive', answeredIcon: 'done_all' },
+      { value: 'no', label: 'Keep blocked', answeredLabel: 'Kept blocked', answeredVariant: 'error', answeredIcon: 'block' },
+    ],
+  },
+};
+
 /** Fully controlled wiring: `onValueChange` reports the choice and `value` renders it. */
 const InteractiveDemo = () => {
   const [value, setValue] = useState<string | undefined>(undefined);

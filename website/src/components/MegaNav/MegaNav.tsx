@@ -12,8 +12,6 @@ import BrandMark from "@/components/BrandMark/BrandMark";
 import ThemeToggle from "../ThemeToggle/ThemeToggle";
 import BrandSwitcher from "../BrandSwitcher/BrandSwitcher";
 import BackgroundSwitcher from "../BackgroundSwitcher/BackgroundSwitcher";
-import LayoutSwitcher from "../LayoutSwitcher/LayoutSwitcher";
-import { useInSiteFrame } from "../SiteFrame/context";
 import { openSitePalette } from "../SitePalette/palette-bus";
 import { deferComponent, usePreloadWhenIdle } from "rift-ds/behaviors/deferComponent";
 import { getNavSections, type MegaShowcase } from "@/config/navigation";
@@ -45,8 +43,6 @@ export default function MegaNav() {
   const pathname = usePathname() ?? "/";
   const [menuOpen, setMenuOpen] = useState(false);
   const { setOpen: setChatOpen, returnFocusRef } = useChatWidget();
-  // Inside SiteFrame the bar offers the frame's layout switcher.
-  const inFrame = useInSiteFrame();
   usePreloadWhenIdle(DeferredShowcaseCover.preload);
   // On a phone the drawer is the whole screen, with room to name what
   // Resources holds; the Appearance rows show at every width.
@@ -154,7 +150,6 @@ export default function MegaNav() {
           <CommandPaletteTrigger size="compact" className={styles.searchBtn} onClick={openSitePalette} />
           {chatButton}
           <BrandSwitcher size="compact" className={styles.barOnly} />
-          {inFrame && <LayoutSwitcher size="compact" className={styles.desktopOnly} />}
           <BackgroundSwitcher size="compact" className={styles.barOnly} />
           <ThemeToggle size="compact" className={styles.barOnly} />
         </>
@@ -164,7 +159,6 @@ export default function MegaNav() {
           <CommandPaletteTrigger size="compact" iconOnly onClick={openSitePalette} />
           {chatButton}
           <BrandSwitcher size="compact" className={styles.barOnly} />
-          {inFrame && <LayoutSwitcher size="compact" className={styles.desktopOnly} />}
           <BackgroundSwitcher size="compact" className={styles.barOnly} />
           <ThemeToggle size="compact" menu className={styles.barOnly} />
         </>

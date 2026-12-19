@@ -3,7 +3,7 @@
 /**
  * SiteFrame: the site's chrome as the library's SiteLayout, around every
  * framed page (SiteFrameMount in the root layout). The real header
- * (MegaNav, with the layout switcher this frame enables), a sidebar of the
+ * (MegaNav), a sidebar of the
  * section's pages (the library's SideNav by default, or the site's own
  * Sidebar, by `settings.sidebar`), the page's article, the on-this-page
  * rail (the library's AnchorNav reading the article's h2s) and the real
@@ -24,8 +24,6 @@ import MegaNav from "@/components/MegaNav/MegaNav";
 import Sidebar, { type SidebarLink, type SidebarLinkGroup } from "@/components/Sidebar/Sidebar";
 import SiteFooter from "@/components/SiteFooter/SiteFooter";
 import { SITE_FRAME, type SiteFrameSettings } from "@/config/site-frame";
-import { useSiteFrameLayout } from "@/lib/siteFrameLayout";
-import { SiteFrameContext } from "./context";
 import styles from "./SiteFrame.module.css";
 
 /** A section's pages, in the shape both sidebars read. */
@@ -45,10 +43,7 @@ export interface SiteFrameProps {
   currentHref: string;
   /** Show the on-this-page rail (a page with sections to jump between). */
   onThisPage?: boolean;
-  /**
-   * The settings to draw with. Left out, the site's own (SITE_FRAME) with
-   * the reader's layout pick (the header's layout switcher) over them.
-   */
+  /** The settings to draw with; the site's own (SITE_FRAME) by default. */
   settings?: SiteFrameSettings;
   /** The id of the main region, the root layout's skip link target. */
   mainId?: string;
@@ -69,11 +64,9 @@ export default function SiteFrame({
   nav,
   currentHref,
   onThisPage = false,
-  settings: settingsProp,
+  settings = SITE_FRAME,
   mainId = "main-content",
 }: SiteFrameProps) {
-  const layout = useSiteFrameLayout();
-  const settings = settingsProp ?? { ...SITE_FRAME, ...layout };
   const mark = (link: SidebarLink) => ({ ...link, active: link.href === currentHref || undefined });
   const sidebar = !nav ? undefined : settings.sidebar === "site" ? (
     <div className={styles.siteSidebar}>
@@ -87,13 +80,12 @@ export default function SiteFrame({
   );
 
   return (
-    <SiteFrameContext.Provider value>
     <SiteLayout
       className={styles.frame}
       width={settings.width}
       // The narrow step is a reading width for an article beside a sidebar;
       // a page with no sidebar (the home page, privacy, the templates index)
-      // keeps the default step's full width in either layout.
+      // keeps the default step's full width.
       containedWidth={nav ? settings.containedWidth : "default"}
       sidebarDock={settings.sidebarDock}
       asidePlacement={settings.asidePlacement}
@@ -114,6 +106,5 @@ export default function SiteFrame({
     >
       {children}
     </SiteLayout>
-    </SiteFrameContext.Provider>
   );
 }

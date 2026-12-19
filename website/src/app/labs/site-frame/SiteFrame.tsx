@@ -25,7 +25,6 @@ import { ASSISTANT_NAME } from "@/config/brand.generated";
 import SiteFrame, { type SiteFrameNav } from "@/components/SiteFrame/SiteFrame";
 import { componentsSidebarGroups } from "@/config/navigation";
 import { SITE_FRAME, type SiteFrameSettings } from "@/config/site-frame";
-import { setSiteFrameLayout, useSiteFrameLayout } from "@/lib/siteFrameLayout";
 import styles from "./SiteFrame.module.css";
 
 const BASE = "/labs/site-frame";
@@ -52,14 +51,9 @@ export default function SiteFrameLab({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? BASE;
   const kind = pathname === BASE ? "home" : pathname === `${BASE}/components` ? "index" : "sub";
 
-  // The frame and its contained size are the reader's layout pick, shared
-  // with the header's layout switcher; the other levers are the lab's own.
-  const [own, setOwn] = useState<SiteFrameSettings>(SITE_FRAME);
-  const layout = useSiteFrameLayout();
-  const settings: SiteFrameSettings = { ...own, ...layout };
+  const [settings, setSettings] = useState<SiteFrameSettings>(SITE_FRAME);
   const set = <K extends keyof SiteFrameSettings>(key: K) => (value: SiteFrameSettings[K]) => {
-    if (key === "sidebarDock" || key === "containedWidth") setSiteFrameLayout({ [key]: value });
-    else setOwn((current) => ({ ...current, [key]: value }));
+    setSettings((current) => ({ ...current, [key]: value }));
   };
   const { width, containedWidth, sidebarDock: dock, asidePlacement, sidebar: sidebarKind } = settings;
   // null until the reader toggles it: open on a wide window and folded below

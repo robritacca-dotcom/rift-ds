@@ -9,8 +9,7 @@
  * The frame reads everything from config: each route's sidebar is the nav
  * list that holds it (siteFrameNavFor), its rail follows
  * src/config/anchor-nav.ts (siteFrameRailFor), and SITE_FRAME below sets
- * how it lays out, with the reader's layout pick (the header's layout
- * switcher, lib/siteFrameLayout.ts) over the dock and the contained size.
+ * how it lays out, the same for every reader.
  * /labs/site-frame hosts three pages with a lever panel over every setting.
  */
 
@@ -43,17 +42,14 @@ export type SiteFrameSettings = {
 };
 
 /**
- * The settings the frame draws with: the page contained beside its
- * sidebar, the library's SideNav as the sidebar, the rail floating at the
- * edge. The
- * reader's layout pick (the header's layout switcher, offered only inside
- * the frame; lib/siteFrameLayout.ts holds the presets and the stored pick)
- * overrides `sidebarDock` and `containedWidth`.
+ * The settings the frame draws with: the header, the sidebar and the footer
+ * edge to edge, the article in the narrow step's 1080px reading column, the
+ * library's SideNav as the sidebar, the rail floating at the edge.
  */
 export const SITE_FRAME: SiteFrameSettings = {
   width: "contained",
-  containedWidth: "default",
-  sidebarDock: "content",
+  containedWidth: "narrow",
+  sidebarDock: "edge",
   asidePlacement: "edge",
   sidebar: "side-nav",
 };
@@ -104,43 +100,3 @@ export function siteFrameNavFor(pathname: string): SiteFrameNavSource | undefine
  */
 export const siteFrameRailFor = (pathname: string) =>
   !ANCHOR_NAV_EXCLUDED_ROUTES.has(pathname) && !ANCHOR_NAV_SELF_MANAGED_ROUTES.has(pathname);
-
-/**
- * Where the reader's layout pick is kept, and the attribute that carries
- * its dock on <html> before React runs. The root layout's pre-paint script
- * copies a stored `edge` dock onto the attribute, so a returning reader who
- * picked Full width never sees the contained header first;
- * SiteFrame.module.css draws the header and footer full width from it until
- * the frame hydrates with the same pick. lib/siteFrameLayout keeps the
- * attribute in step with every later change.
- */
-export const SITE_FRAME_DOCK_KEY = "site-frame-dock";
-export const SITE_FRAME_SIZE_KEY = "site-frame-size";
-export const SITE_FRAME_DOCK_ATTR = "data-site-frame-dock";
-
-/** The pairing of the dock and the contained size a reader picks between. */
-export type SiteFrameLayout = Pick<SiteFrameSettings, "sidebarDock" | "containedWidth">;
-
-/** The presets the header's layout switcher offers, in its order. */
-export const SITE_FRAME_LAYOUTS = [
-  {
-    id: "contained",
-    label: "Contained",
-    description: "Centred on the page, the sidebar beside it",
-    icon: "width_normal",
-    layout: { sidebarDock: "content", containedWidth: "default" },
-  },
-  {
-    id: "full",
-    label: "Full width",
-    description: "Edge to edge, a narrow reading column",
-    icon: "width_full",
-    layout: { sidebarDock: "edge", containedWidth: "narrow" },
-  },
-] as const satisfies readonly { id: string; label: string; description: string; icon: string; layout: SiteFrameLayout }[];
-
-/** The preset a layout matches, if it is one. */
-export const presetFor = (layout: SiteFrameLayout) =>
-  SITE_FRAME_LAYOUTS.find(
-    (preset) => preset.layout.sidebarDock === layout.sidebarDock && preset.layout.containedWidth === layout.containedWidth
-  );

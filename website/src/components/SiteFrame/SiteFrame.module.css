@@ -6,10 +6,9 @@
   /* The site header's bar is 78px: set once here, on the frame, so MegaNav's
      SiteHeader and SiteLayout's sticky columns read the same height. */
   --ds-site-header-height: 78px;
-  /* The Full width layout's step is narrower than the Contained layout's
-     1440px, and up to 1440px the two draw the same, so the header's menu
-     hangs from the pills only past it, as a contained bar's never needs
-     to. The width is the Contained preset's (SITE_FRAME_LAYOUTS). */
+  /* The frame's narrow step would hang the header's menu from the pills
+     sooner than the bar needs: up to the default step's 1440px a full-width
+     bar draws the same as a contained one, so it hangs only past it. */
   --ds-site-header-menu-hang-from: 1440px;
   /* The headroom the site's pages had before the frame: the body's gap under
      the header (--gap-2000) plus the old frame's top padding (--gap-1000),
@@ -92,22 +91,5 @@
   .frame.frame {
     width: calc(100% + var(--primitive-padding-400) * 2);
     margin: 0 calc(-1 * var(--primitive-padding-400)) calc(-1 * var(--primitive-padding-500));
-  }
-}
-
-/* A reader who picked Full width: the root layout's pre-paint script marks
-   <html> with the stored edge dock before React runs, and these rules draw
-   the header and footer full width, with the edge gutter, from the first
-   paint. Once the frame hydrates SiteLayout draws the same from the pick
-   (an edge dock takes both to the window's edges), so nothing moves.
-   lib/siteFrameLayout drops the mark on a switch back to Contained. */
-:global(html[data-site-frame-dock="edge"]) .frame :global(.ds-site-layout__header),
-:global(html[data-site-frame-dock="edge"]) .frame :global(.ds-site-layout__footer) {
-  --ds-shell-content-max: none;
-}
-
-@media (min-width: 960px) {
-  :global(html[data-site-frame-dock="edge"]) .frame.frame {
-    --ds-shell-gutter: var(--ds-site-layout-edge-gutter, calc(var(--padding-500) + var(--padding-300)));
   }
 }

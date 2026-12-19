@@ -31,7 +31,7 @@ export default function PrivacyPage() {
           <h2 className={styles.sectionTitle}>Your picks</h2>
           <p className={styles.body}>
             The site remembers what you pick for it: light or dark, the
-            theme, the background, the page layout, and a template&apos;s
+            theme, the background, and a template&apos;s
             shell, width and backdrop.
             They stay in your browser&apos;s local storage, on this device,
             and are never sent anywhere.

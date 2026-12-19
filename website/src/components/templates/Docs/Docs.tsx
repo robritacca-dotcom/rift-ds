@@ -17,12 +17,10 @@
  *   lays out through SiteLayout rather than TemplateShell, and takes none of
  *   the app shell modes (App shells, Site shells on /foundations/layout).
  * - **The layout switcher is live.** A Layout icon button in the header, the
- *   theme picker's form, opens a menu of the site frame's two layouts, the
- *   same presets the site's own header offers (lib/siteFrameLayout):
+ *   theme picker's form, opens a menu of two layouts (LAYOUTS below):
  *   Contained, the page centred with the sidebar beside it, and Full width,
  *   edge to edge over the narrow step's 1080px reading column. The header,
- *   the sidebar and the footer move as one with it. Desktop only, as on the
- *   site: below the tablet step both draw the same. It opens on Full width
+ *   the sidebar and the footer move as one with it. Desktop only: below the tablet step both draw the same. It opens on Full width
  *   with the floating rail; a full-width header's mega menus open under its
  *   pills at the contained width, over a blur.
  * - **Code is highlighted on the server.** The route calls `highlight()`
@@ -94,7 +92,6 @@ import TemplateAssistant, { type TemplateAssistantSuggestion } from "../Template
 import { FigmaIcon, StorybookIcon } from "../../BrandIcons/BrandIcons";
 import { ProductMark } from "../ProductMark/ProductMark";
 import { useIsStaged, useStagedProductName } from "../useStagedProductName";
-import { SITE_FRAME_LAYOUTS } from "@/lib/siteFrameLayout";
 import { BUTTON_SCHEMA, PAGE_MARKDOWN, USAGE, VARIANTS } from "./docsSamples";
 import styles from "./Docs.module.css";
 
@@ -233,14 +230,33 @@ export interface DocsProps {
   variantLines?: CodeLine[];
 }
 
+/** The layouts the header's Layout menu offers, each a pairing of SiteLayout's dock and contained step. */
+const LAYOUTS = [
+  {
+    id: "contained",
+    label: "Contained",
+    description: "Centred on the page, the sidebar beside it",
+    icon: "width_normal",
+    sidebarDock: "content",
+    containedWidth: "default",
+  },
+  {
+    id: "full",
+    label: "Full width",
+    description: "Edge to edge, a narrow reading column",
+    icon: "width_full",
+    sidebarDock: "edge",
+    containedWidth: "narrow",
+  },
+] as const;
+
 export default function Docs({ usageLines, variantLines }: DocsProps) {
   const product = useStagedProductName(PRODUCT);
   const staged = useIsStaged();
-  // The site frame's two layout presets (lib/siteFrameLayout), offered by
-  // the header's Layout menu as the site's own layout switcher offers them;
+  // The two layouts the header's Layout menu offers;
   // the page width and the rail's placement stay fixed for the demo.
-  const [layoutId, setLayoutId] = useState<(typeof SITE_FRAME_LAYOUTS)[number]["id"]>("full");
-  const layout = SITE_FRAME_LAYOUTS.find((preset) => preset.id === layoutId) ?? SITE_FRAME_LAYOUTS[0];
+  const [layoutId, setLayoutId] = useState<(typeof LAYOUTS)[number]["id"]>("full");
+  const layout = LAYOUTS.find((preset) => preset.id === layoutId) ?? LAYOUTS[0];
   const [chatOpen, setChatOpen] = useState(false);
   // At the dock threshold the panel docks and the page gives up its width;
   // below it the panel overlays (or takes over a phone), and the page stays.
@@ -268,7 +284,7 @@ export default function Docs({ usageLines, variantLines }: DocsProps) {
   };
 
   const layoutItems: DropdownMenuEntry[] = [
-    ...SITE_FRAME_LAYOUTS.map((preset) => ({
+    ...LAYOUTS.map((preset) => ({
       label: preset.label,
       description: preset.description,
       icon: preset.icon,
@@ -293,9 +309,9 @@ export default function Docs({ usageLines, variantLines }: DocsProps) {
     <SiteLayout
       className={[styles.layout, chatOpen && chatDocks ? styles.layoutChatOpen : ""].filter(Boolean).join(" ")}
       width="contained"
-      containedWidth={layout.layout.containedWidth}
+      containedWidth={layout.containedWidth}
       readingWidth
-      sidebarDock={layout.layout.sidebarDock}
+      sidebarDock={layout.sidebarDock}
       asidePlacement="edge"
       mainId="docs-main"
       header={

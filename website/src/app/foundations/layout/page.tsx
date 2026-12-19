@@ -1,6 +1,5 @@
 import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
 import PageLinks from "@/components/PageLinks/PageLinks";
-import { SITE_FRAME_LAYOUTS } from "@/config/site-frame";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import { Badge } from "rift-ds/components/Badge/Badge";
 import { Table } from "rift-ds/components/Table/Table";
@@ -268,25 +267,8 @@ export default function LayoutPage() {
       <section className={styles.group}>
         <SectionTitle title="Site frame" />
         <p className={styles.groupNote}>
-          This site&apos;s pages are laid out by the package&apos;s SiteLayout, the Site shells below, mounted once around every page so the header, the sidebar, the on-this-page rail and the footer never redraw as you move between pages. Each page draws only its article. The sidebar is the section that holds the page, and the header&apos;s layout switcher, on a desktop, picks between the two layouts below; they belong to the site, not the package.
+          This site&apos;s pages are laid out by the package&apos;s SiteLayout, the Site shells below, mounted once around every page so the header, the sidebar, the on-this-page rail and the footer never redraw as you move between pages. Each page draws only its article. The header, the sidebar and the footer run edge to edge, and the article holds a narrow 1080px reading column. The sidebar is the section that holds the page. A page with no sidebar, such as the home page, takes the wider contained width.
         </p>
-        <Table
-          columns={[
-            { key: "layout", header: "Layout" },
-            { key: "what", header: "What it sets" },
-          ]}
-          rows={SITE_FRAME_LAYOUTS.map((preset) => ({
-            id: preset.id,
-            cells: {
-              layout: preset.label,
-              what:
-                preset.layout.sidebarDock === "edge"
-                  ? "The header, the sidebar and the footer run edge to edge; the article holds a narrow 1080px reading column"
-                  : "The header, the sidebar and the page centre together at the contained width",
-            },
-          }))}
-          bordered
-        />
       </section>
 
       <section className={styles.group}>

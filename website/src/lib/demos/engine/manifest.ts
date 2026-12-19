@@ -19,6 +19,8 @@
  * four characters each.
  */
 
+import { allows, canRead, type AccessNeeds, type AppAccess, type AppFeature, type Consequence } from "./permissions";
+
 /** One page of the app. */
 export interface AppPage {
   id: string;
@@ -31,6 +33,8 @@ export interface AppPage {
   parent?: string;
   /** The ids of the parts it draws. */
   shows?: string[];
+  /** The feature whose permission opens it; null for a page open to everyone, said outright. */
+  feature: string | null;
 }
 
 /** A part of the app an assistant may be asked about, drawn by one or more pages and reported as on screen while it is (engine/context.tsx). */
@@ -40,6 +44,8 @@ export interface AppPart {
   label: string;
   /** What it shows, in a line. */
   about: string;
+  /** The feature whose data it draws; null when it draws none's. */
+  feature: string | null;
 }
 
 /** One control a person can press, written for a person. */
@@ -65,6 +71,10 @@ export interface AppAction {
   destructive: boolean;
   /** The kind of record it acts on. */
   entity?: string;
+  /** The permission it takes. */
+  needs: AccessNeeds;
+  /** How much it matters: whether an assistant or an agent asks first. */
+  consequence: Consequence;
   /** Whether it can be undone, and if not, why. */
   undo?: "revert" | { irreversible: string };
   /** What it takes beyond its targets, as JSON Schema (lib/demos/engine/params.ts), for an action that takes anything. */
@@ -93,6 +103,8 @@ export interface AppEntityColumn {
 /** A kind of record the app holds. */
 export interface AppEntity {
   name: string;
+  /** The feature it belongs to. */
+  feature: string;
   count: number;
   columns: AppEntityColumn[];
 }
@@ -102,6 +114,8 @@ export interface AppManifestInput {
   name: string;
   /** What the app is, in a sentence or two: always sent, so an assistant knows where it is. */
   summary: string;
+  /** The major features, the units permissions are given over. */
+  features: AppFeature[];
   /** The parts the pages draw. */
   parts?: AppPart[];
   pages: AppPage[];
@@ -144,7 +158,18 @@ export function defineAppManifest(input: AppManifestInput): AppManifest {
   const pageIds = new Set(manifest.pages.map((page) => page.id));
   const partIds = new Set(manifest.parts.map((part) => part.id));
 
+  const featureIds = new Set(manifest.features.map((feature) => feature.id));
+  const belongs = (what: string, feature: unknown) => {
+    if (feature === undefined) problems.push(`The ${what} names no feature, so nothing says who may see it (null when everyone may).`);
+    else if (feature !== null && !featureIds.has(feature as string)) problems.push(`The ${what} belongs to "${String(feature)}", which is not a feature.`);
+  };
+  for (const page of manifest.pages) belongs(`page "${page.id}"`, page.feature);
+  for (const part of manifest.parts) belongs(`part "${part.id}"`, part.feature);
+  for (const entity of manifest.entities) belongs(`entity "${entity.name}"`, entity.feature);
+  for (const action of manifest.actions) for (const feature of Object.keys(action.needs ?? {})) belongs(`action "${action.id}"`, feature);
+
   for (const [what, values] of [
+    ["feature id", manifest.features.map((feature) => feature.id)],
     ["page id", manifest.pages.map((page) => page.id)],
     ["page path", manifest.pages.map((page) => page.path)],
     ["part id", manifest.parts.map((part) => part.id)],
@@ -188,6 +213,30 @@ export function defineAppManifest(input: AppManifestInput): AppManifest {
 
   if (problems.length) throw new AppManifestError(problems);
   return manifest;
+}
+
+/**
+ * The manifest as someone with this access sees the app: the pages, parts and
+ * records of what they can read, the actions they can take (less any `blocked`), and the controls
+ * and workflows still of use. What is left out was never there for them.
+ */
+export function manifestFor(manifest: AppManifest, access: AppAccess, blocked: (action: string) => boolean = () => false): AppManifest {
+  const parts = manifest.parts.filter((part) => canRead(access, part.feature));
+  const partIds = new Set(parts.map((part) => part.id));
+  const pages = manifest.pages.filter((page) => canRead(access, page.feature)).map((page) => (page.shows ? { ...page, shows: page.shows.filter((id) => partIds.has(id)) } : page));
+  const actions = manifest.actions.filter((action) => allows(access, action.needs) && !blocked(action.id));
+  const actionIds = new Set(actions.map((action) => action.id));
+  return {
+    ...manifest,
+    features: manifest.features.filter((feature) => canRead(access, feature.id)),
+    parts,
+    pages,
+    actions,
+    /* A control for actions alone goes with them; one that keeps some keeps only those. */
+    controls: manifest.controls.filter((control) => !control.actions?.length || control.actions.some((id) => actionIds.has(id))).map((control) => (control.actions ? { ...control, actions: control.actions.filter((id) => actionIds.has(id)) } : control)),
+    workflows: manifest.workflows.filter((workflow) => workflow.steps.every((id) => actionIds.has(id))),
+    entities: manifest.entities.filter((entity) => canRead(access, entity.feature)),
+  };
 }
 
 /** The parts of a manifest an assistant can be told. */

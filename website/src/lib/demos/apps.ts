@@ -24,9 +24,10 @@ import type { ControlRequest } from "./controls";
 import type { DemoStoreRecord } from "./store";
 import * as rift from "./rift";
 import * as studio from "./studio/store";
-import { withStudioEvents } from "./studio/current";
+import { currentStudioAccess, withStudioEvents } from "./studio/current";
+import { canReadTable } from "./studio/access";
 import type { RecordEvent } from "./engine/records";
-import { STUDIO_TABLES, STUDIO_TABLE_IDS } from "./studio/tables";
+import { STUDIO_TABLES, STUDIO_TABLE_IDS, partOfTable } from "./studio/tables";
 import { utcToday } from "@/data/studio-ledger";
 import { modelTable } from "@/lib/model-tables";
 
@@ -47,7 +48,8 @@ export interface DemoAppStore {
   preview(code: string, action: string, targets: Record<string, unknown>, client?: string): Promise<unknown>;
   previewSequence(code: string, steps: Record<string, unknown>[], client?: string): Promise<unknown>;
   planSummary(code: string, planId: string): Promise<string | null>;
-  apply(code: string, planId: string, client?: string): Promise<unknown>;
+  /** `confirmed`: the server itself saw the person agree, in the agent's own app. */
+  apply(code: string, planId: string, client?: string, confirmed?: boolean): Promise<unknown>;
   undo(code: string, client?: string): Promise<unknown>;
   requestView(code: string, view: TableChange, client: string | undefined, table: string, controls: ControlRequest[]): Promise<unknown>;
   noteAgentCall(code: string, client: string | undefined, failed: boolean): Promise<void>;
@@ -76,6 +78,10 @@ export interface DemoApp extends DemoCatalogue {
   tables: { ids: readonly string[]; problems: (table: string, view: TableChange) => string[]; forAgents: () => unknown };
   reads: DemoAppReads;
   store: DemoAppStore;
+  /** Runs a read as the agent: over the store's records, with only what the person lets it see. */
+  asAgent: <T>(record: DemoStoreRecord, read: () => T) => T;
+  /** The tables the one now asking may read. */
+  readable: () => readonly string[];
 }
 
 /* A table's rows matching filters and a search, sorted and cut to a limit: the one listing every demo's other tables share. */
@@ -136,7 +142,12 @@ const riftApp: DemoApp = {
     pageChange: (code, input) => rift.pageChange(code, input as Parameters<typeof rift.pageChange>[1]),
     pageUndo: (code, input) => rift.pageUndo(code, input as Parameters<typeof rift.pageUndo>[1]),
   },
+  /* One person, who sees everything, and so does their agent. */
+  asAgent: (record, read) => withLedgerEdits(rift.storeEdits(record).edits, read),
+  readable: () => CHANGEABLE_TABLES,
 };
+
+const readableTables = () => STUDIO_TABLE_IDS.filter((id) => canReadTable(id, currentStudioAccess()));
 
 const studioApp: DemoApp = {
   ...demoCatalogue("studio")!,
@@ -147,11 +158,11 @@ const studioApp: DemoApp = {
   },
   shownColumns: STUDIO_TABLES.invoices.columns.map((col) => col.key),
   agentGuide:
-    "Read with demo_query, naming a table (clients, projects, timesheet, estimates, invoices, payments or expenses; invoices when none), by that table's own columns as tables lists them; with list_orders it returns the matching rows. Change invoices and estimates in two steps: demo_preview with an action, its records in record_ids (invoices as INV-0142, estimates as EST-0028), by filters and a search on that action's table, or selected for the rows the person has ticked (page.selected_orders lists them), and the action's params (actions lists each one's; leave one out for its default), which changes nothing; then demo_apply once the person agrees. One change at a time. demo_undo reverses the latest change. Nothing leaves the demo: sending an invoice or a reminder changes its state here and sends no email. demo_show changes a table's view on the person's page, naming the table; off its page, the person is taken to it. Every control on the person's screen is listed under page.controls with its value now and what it accepts; demo_show's controls sets any settable one by its id; setting chat.message sends Rift AI, the page's own assistant, that message as yours, and demo_show returns its answer as reply: write it out word for word to the person, labelled as Rift AI's, and your own messages too. Money is CAD, invoice and estimate totals include 13% HST, and dates move with today.",
+    "Read with demo_query, naming a table (clients, projects, timesheet, estimates, invoices, payments or expenses, and activity, the log of every change; invoices when none), by that table's own columns as tables lists them; with list_orders it returns the matching rows. Change invoices and estimates in two steps: demo_preview with an action, its records in record_ids (invoices as INV-0142, estimates as EST-0028), by filters and a search on that action's table, or selected for the rows the person has ticked (page.selected_orders lists them), and the action's params (actions lists each one's; leave one out for its default), which changes nothing; then demo_apply once the person agrees. One change at a time, and three actions are whole workflows applied and undone as one: chase-overdue finds every invoice past due itself (leave record_ids out), bill-time bills a client's unbilled time (record_ids the client, as CL-01), and invoice-deposit accepts an estimate and invoices a deposit. demo_undo reverses the latest change. What you may do is the person's to set: your_access lists your level of each feature (blocked, read or write), and what is blocked is not there for you. The first time you use an action whose consequence is major, or read payments, their page asks them whether you may, and your call waits for the answer: tell them to look at the page. Always allowed lets you use that action without being asked about it again; it never replaces showing the person each change first. You cannot change these settings. Nothing leaves the demo: sending an invoice or a reminder changes its state here and sends no email. demo_show changes a table's view on the person's page, naming the table; off its page, the person is taken to it. Every control on the person's screen is listed under page.controls with its value now and what it accepts; demo_show's controls sets any settable one by its id; setting chat.message sends Rift AI, the page's own assistant, that message as yours, and demo_show returns its answer as reply: write it out word for word to the person, labelled as Rift AI's, and your own messages too. Money is CAD, invoice and estimate totals include 13% HST, and dates move with today.",
   tables: {
     ids: STUDIO_TABLE_IDS,
-    problems: (table, view) => tableViewProblems(table as ModelTableId, view),
-    forAgents: () => Object.fromEntries(STUDIO_TABLE_IDS.map((id) => [id, { columns: modelTable(id).tools.columnsForAgents(), page_part: `${id}-table` }])),
+    problems: (table, view) => (table === "activity" ? ["The activity log is drawn as a feed, so it has no view to set: read it with demo_query."] : tableViewProblems(table as ModelTableId, view)),
+    forAgents: () => Object.fromEntries(readableTables().map((id) => [id, { columns: modelTable(id).tools.columnsForAgents(), page_part: partOfTable(id) }])),
   },
   /* Its records read through the store's log (lib/demos/studio/current.ts): the "edits" its store hands over are that log. */
   reads: {
@@ -173,6 +184,8 @@ const studioApp: DemoApp = {
     pageChange: studio.studioPageChange,
     pageUndo: studio.studioPageUndo,
   },
+  asAgent: (record, read) => withStudioEvents(record.events, read, { settings: record.settings, who: "agent" }),
+  readable: readableTables,
 };
 
 /** Every demo's working parts, by id. A demo in the registry with no row here has nothing to run, and the manifest test says so. */

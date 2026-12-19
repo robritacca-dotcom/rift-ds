@@ -15,6 +15,13 @@ import Anthropic from '@anthropic-ai/sdk';
 import { guardrails } from '../chat/guardrails';
 import { LEDGER_TODAY } from '@/data/order-ledger';
 import { describeQuery, type ColumnValuesInput, type QueryInput } from '@/lib/order-ledger-tools';
+import { demoById } from '@/data/demos';
+import { accessOf, sanitiseSettings, type AccessSettings } from '@/lib/demos/access';
+import { normaliseCode, readStore } from '@/lib/demos/store';
+import { STUDIO_ACTION_IDS } from '@/lib/demos/studio/actions';
+import { canReadTable } from '@/lib/demos/studio/access';
+import { withStudioEvents } from '@/lib/demos/studio/current';
+import { STUDIO_TABLE_IDS } from '@/lib/demos/studio/tables';
 import { MODEL_TABLE_IDS, modelTable, type ModelTableId } from '@/lib/model-tables';
 import { nextView, type TableChange } from '@/lib/demos/engine/table-change';
 import type { DataTableView as TableView } from 'rift-ds/components/DataTable/DataTable';
@@ -23,7 +30,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-const MODEL = 'claude-sonnet-5-5';
+/* Haiku on a dev server, where every command is a test (lib/chat-model.ts). */
+const MODEL = process.env.NODE_ENV === 'development' ? 'claude-haiku-5-5' : 'claude-sonnet-5-5';
 const MAX_TURNS = 6;
 /* Lookups stop here and the model must answer: at low effort Sonnet can re-run a query it already has the answer to until the turns run out. */
 const MAX_LOOKUP_TURNS = 3;
@@ -56,7 +64,25 @@ Before answering, use query_data whenever the instruction depends on the data: a
 
 message is one or two plain sentences saying what the table now shows and, if you looked anything up, what you found, with the figures. If part of the request can't be done with these controls (editing data, charts, totals footers), do what you can and say which part you left out. If the instruction has nothing to do with the table, leave every view field null and say so.`;
 
+/** Who is asking, for one of Fernwork Studio's tables: the settings its page holds, or its store's once it has one, so the model is told of, and reads, only what they may see. */
+async function viewerOf(body: { store?: unknown; settings?: unknown }): Promise<{ settings: AccessSettings }> {
+  const studio = demoById('studio')!;
+  const code = normaliseCode(body.store);
+  const held = code ? await readStore(code).then((record) => record.settings, () => undefined) : undefined;
+  return { settings: held ?? sanitiseSettings(studio, STUDIO_ACTION_IDS, body.settings) };
+}
+
 export async function POST(request: Request) {
+  const body = await request.clone().json().catch(() => null);
+  if ((STUDIO_TABLE_IDS as readonly unknown[]).includes(body?.table)) {
+    const viewer = await viewerOf(body);
+    if (!canReadTable(body.table, accessOf('studio', viewer.settings, 'person'))) return Response.json({ error: 'You have no access to that table.' }, { status: 403 });
+    return withStudioEvents([], () => answer(request), { ...viewer, who: 'person' });
+  }
+  return answer(request);
+}
+
+async function answer(request: Request) {
   const started = Date.now();
   if (process.env.CHAT_ENABLED !== 'true' || !process.env.ANTHROPIC_API_KEY)
     return Response.json({ error: 'The table command is switched off right now.' }, { status: 503 });
@@ -127,13 +153,13 @@ export async function POST(request: Request) {
 
       const textBlock = response.content.find((block) => block.type === 'text');
       if (!textBlock || textBlock.type !== 'text') return Response.json({ error: 'The model gave no answer. The table has not changed.' }, { status: 502 });
-      let answer: Answer;
+      let reply: Answer;
       try {
-        answer = JSON.parse(textBlock.text) as Answer;
+        reply = JSON.parse(textBlock.text) as Answer;
       } catch {
-        return Response.json({ error: 'The model gave no answer. The table has not changed.' }, { status: 502 });
+        return Response.json({ error: 'The model gave no reply. The table has not changed.' }, { status: 502 });
       }
-      const problems = table.tools.viewProblems(answer.view);
+      const problems = table.tools.viewProblems(reply.view);
       if (problems.length) {
         steps.push('corrected its own filters');
         messages.push({ role: 'user', content: `That setup can't be applied: ${problems.join(' ')} Answer again.` });
@@ -143,14 +169,14 @@ export async function POST(request: Request) {
       let applied: ReturnType<typeof nextView>;
       let matching: number;
       try {
-        applied = nextView(view, answer.view, table.tools.KEYS);
+        applied = nextView(view, reply.view, table.tools.KEYS);
         matching = table.tools.matchingRows(applied.filters ?? []).length;
       } catch {
         return Response.json({ error: 'That request could not be read.' }, { status: 400 });
       }
       return Response.json({
         view: applied,
-        message: answer.message,
+        message: reply.message,
         trace: { steps, turns: turn + 1, ms: Date.now() - started, usage, matching },
       });
     }

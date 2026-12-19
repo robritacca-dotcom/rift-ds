@@ -19,10 +19,11 @@ const manifestOf = (demo: Demo): AppManifest => {
   return defineAppManifest({
     name: demo.label,
     summary: demo.pitch,
+    features: demo.features,
     parts: demo.parts,
     pages: demo.pages.flatMap((page) => [
-      { id: page.id, title: page.title, path: page.path, description: page.description, shows: page.shows },
-      ...(page.children ?? []).map((child) => ({ id: child.id, title: child.title, path: child.path, description: child.description, parent: page.id, shows: child.shows })),
+      { id: page.id, title: page.title, path: page.path, description: page.description, feature: page.feature, shows: page.shows },
+      ...(page.children ?? []).map((child) => ({ id: child.id, title: child.title, path: child.path, description: child.description, parent: page.id, feature: child.feature, shows: child.shows })),
     ]),
     controls: demo.controls,
     actions: catalogue.manifestActions(),

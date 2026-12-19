@@ -161,7 +161,7 @@ const handler = createChatHandler({
     { value: "sonnet", id: "claude-sonnet-5-5", label: "Sonnet 5.5", description: "", adaptiveThinking: true },
     { value: "haiku", id: "claude-haiku-5-5", label: "Haiku 5.5", description: "", adaptiveThinking: true },
   ],
-  defaultModel: "sonnet",
+  defaultModel: process.env.NODE_ENV === "development" ? "haiku" : "sonnet",
   budgetModel: "haiku",
   tools: [OPEN_MODEL, MOVE_VIEW],
   maxModelCalls: 5,

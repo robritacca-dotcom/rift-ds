@@ -20,6 +20,17 @@ A workflow is a sequence of actions the catalogue already has, run in order, eac
 1. **The row.** In `website/src/data/demos/registry.json`, add to the demo's `workflows`: `id`, `label`, `description` (what it does and when to use it, for a model and a person, at most 512 characters) and `steps`, two to four action ids in order. The manifest refuses a step that is not an action.
 2. **A starter, if it is worth offering.** A line in the demo's `starters` that asks for it in a person's words.
 
+## In Fernwork Studio
+
+A workflow there is a row of `website/src/lib/demos/studio/actions.ts`, not of the registry's `workflows`, because its steps cross several kinds of record:
+
+1. **The row**, as `new-demo-action` writes one: what it edits (`apply`) or makes (`creates`). Add `find` when it finds its own records (everything overdue), and `then` for the steps after its own, over the record it made.
+2. **Its words**: a case in `studioReadout` (`website/src/lib/demos/studio/records.ts`).
+3. **Its control** in the registry's `controls`, where a person starts it.
+4. **Its tests**: a case in `website/src/lib/demos/studio/round-trip.test.ts` (the types ask for it) and in `evals/demos/cases.mjs`.
+
+It previews, applies and undoes as one change on every surface, and needs no tool, card or route edit.
+
 ## What follows with no edit
 
 Rift AI is told it (the manifest's workflows) and proposes it with `propose_order_sequence`: one card, one Confirm, one Undo. An agent reads it in `demo_overview` and previews it with `demo_preview`'s `steps`; `demo_apply` makes it whole or not at all, with the native confirm where the client has one; `demo_undo` takes it all back. `eval:demos` asks for it by name on an order every step changes.

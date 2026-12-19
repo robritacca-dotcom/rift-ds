@@ -40,6 +40,8 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
     effect: (count) => (count === 1 ? "It moves to Shipped today." : "They move to Shipped today."),
     icon: "local_shipping",
     entity: "orders",
+    needs: { orders: "write" },
+    consequence: "major",
     risk: "safe",
     undo: "revert",
     skip: (values) =>
@@ -56,6 +58,8 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
     effect: (count) => (count === 1 ? "If it was paid, it is refunded." : "Any that were paid are refunded."),
     icon: "cancel",
     entity: "orders",
+    needs: { orders: "write" },
+    consequence: "major",
     risk: "destructive",
     undo: "revert",
     skip: (values) =>
@@ -72,6 +76,8 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
     effect: (count) => (count === 1 ? "Its payment is marked refunded, for the order's full amount." : "Each payment is marked refunded, for the order's full amount."),
     icon: "undo",
     entity: "orders",
+    needs: { orders: "write" },
+    consequence: "major",
     risk: "destructive",
     undo: "revert",
     skip: (values) => (values.payment === "Refunded" ? "already refunded" : values.payment === "Paid" ? null : "not paid"),

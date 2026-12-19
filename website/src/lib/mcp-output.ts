@@ -78,6 +78,7 @@ export const MCP_OUTPUT = {
     about: z.string().optional(),
     parts: list.optional(),
     pages: list.optional(),
+    your_access: record.optional().describe("Your level of each feature: blocked, read or write, as the person set it"),
     entity: record.optional(),
     tables: record.optional().describe("Every table demo_show can change, by id, with its columns"),
     controls: list.optional(),
@@ -95,6 +96,8 @@ export const MCP_OUTPUT = {
     rows: list.optional().describe("With list_orders on a table other than the orders: the matching rows"),
     results: list.optional(),
     value: z.unknown().optional(),
+    needs_approval: z.boolean().optional().describe("True when the person is being asked on their page; call again once they answer"),
+    declined: z.boolean().optional(),
   }),
   demo_show: shape({
     requested: z.boolean().optional(),
@@ -112,6 +115,8 @@ export const MCP_OUTPUT = {
     will: z.unknown().optional(),
   }),
   demo_apply: shape({
+    needs_approval: z.boolean().optional().describe("True when the person is being asked on their page whether you may; call again with the same plan_id once they answer"),
+    ask_id: z.string().optional(),
     applied: z.boolean().optional(),
     declined: z.boolean().optional().describe("True when the person declined the client's own confirm: nothing changed"),
     change_id: z.string().optional(),

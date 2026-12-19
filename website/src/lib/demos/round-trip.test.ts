@@ -151,6 +151,17 @@ describe("demo round trip", () => {
     expect(applied.body.error).toMatch(/changed since the preview/);
   });
 
+  it("refuses a plan whose orders changed in a way the action would still fit", async () => {
+    const store = await openStore();
+    /* Paid and not yet shipped: refunding one leaves it still open to fulfil, but it is no longer the order the person agreed to ship. */
+    const [id] = ledgerRows()
+      .filter((row) => ORDER_ACTIONS.refund.skip(row.values) === null && ORDER_ACTIONS.fulfil.skip(row.values) === null)
+      .map((row) => row.id);
+    const preview = read(await demoPreview({ store, action: "fulfil", order_ids: [id] }));
+    await pageChange(store, { id: "page-change-0003", action: "refund", ids: [id], source: "bar" });
+    expect(read(await demoApply({ store, plan_id: preview.body.plan_id })).body.error).toMatch(/changed since the preview/);
+  });
+
   it("reads through the store's changes", async () => {
     const store = await openStore();
     const ids = targets("fulfil");

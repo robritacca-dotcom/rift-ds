@@ -35,7 +35,7 @@ import {
   type OrderEdits,
 } from "@/lib/order-actions";
 import { filterProblems, ledgerColumnsForAgents, matchingRows, withLedgerEdits } from "@/lib/order-ledger-tools";
-import { DemoStoreError, MAX_EXCHANGES, MAX_REPLY_CHARS, PLAN_TTL_MS, codePrefix, readStore, updateStore, type DemoStoreRecord, type PageState, type ShowRequest } from "./store";
+import { DemoStoreError, MAX_EXCHANGES, MAX_REPLY_CHARS, PLAN_TTL_MS, codePrefix, readStore, sameValues, updateStore, type DemoStoreRecord, type PageState, type ShowRequest } from "./store";
 import type { DataTableFilter as Filter } from "rift-ds/components/DataTable/DataTable";
 import type { TableChange } from "@/lib/demos/engine/table-change";
 
@@ -194,7 +194,7 @@ export async function pageShown(code: string, id: unknown) {
 
 /** Starts the store over: every change gone, the code still the same. */
 export async function resetStore(code: string) {
-  return updateStore(code, (record) => ({ record: { ...record, events: [], plans: {}, show: null }, result: null }));
+  return updateStore(code, (record) => ({ record: { ...record, events: [], plans: {}, show: null, settings: undefined, asks: undefined }, result: null }));
 }
 
 /* ------------------------------------------------------------ an agent */
@@ -232,7 +232,7 @@ export async function previewAction(code: string, action: OrderActionId, targets
       return { record, result: { plan_id: null, applies_to: 0, left_alone: skipped || "none", next: ids.length ? `None of these orders can be ${ORDER_ACTIONS[action].done}.` : "No orders matched." } };
     }
     const planId = randomUUID();
-    record.plans[planId] = { action, ids: plan.ids, skipped: plan.skipped, at: Date.now(), ...(client ? { client } : {}) };
+    record.plans[planId] = { action, ids: plan.ids, skipped: plan.skipped, at: Date.now(), seen: record.events.length, ...(client ? { client } : {}) };
     return {
       record,
       result: {
@@ -268,7 +268,7 @@ export async function previewSequence(code: string, steps: SequenceTargets[], cl
     if (!plans.some((plan) => plan.ids.length)) return { record, result: { plan_id: null, steps: described, next: "None of the steps would change any order." } };
     const planId = randomUUID();
     const all = [...new Set(plans.flatMap((plan) => plan.ids))];
-    record.plans[planId] = { action: plans[0].action, ids: all, skipped: {}, at: Date.now(), ...(client ? { client } : {}), steps: plans.map(({ action, ids }) => ({ action, ids })) };
+    record.plans[planId] = { action: plans[0].action, ids: all, skipped: {}, at: Date.now(), seen: record.events.length, ...(client ? { client } : {}), steps: plans.map(({ action, ids }) => ({ action, ids })) };
     return {
       record,
       result: {
@@ -312,6 +312,13 @@ export async function planSummary(code: string, planId: string): Promise<string 
   return `${ORDER_ACTIONS[plan.action].label}: ${count(plan.ids.length)}${facts.length ? ` (${facts.map(([label, value]) => `${label}: ${value}`).join("; ")})` : ""}. Make this change in the Rift demo?`;
 }
 
+/** Whether any order a held plan changes reads differently now than at its preview: an action that would still fit it is not the change the person agreed to. */
+function movedSince(record: DemoStoreRecord, held: { ids: string[]; seen: number }) {
+  const then = storeEdits({ ...record, events: record.events.slice(0, held.seen) }).edits;
+  const now = storeEdits(record).edits;
+  return held.ids.some((id) => !sameValues({ ...baseValues(id), ...then[id] }, { ...baseValues(id), ...now[id] }));
+}
+
 /** Applies a previewed change, if the orders are still as the preview found them. */
 export async function applyPlan(code: string, planId: string, client: string | undefined) {
   const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
@@ -321,7 +328,7 @@ export async function applyPlan(code: string, planId: string, client: string | u
     if (held.steps) {
       /* A sequence applies whole or not at all: every step must still change the orders it did at the preview. */
       const plans = sequenceOver(edits, held.steps.map((step) => ({ action: step.action as OrderActionId, ids: step.ids })));
-      if (plans.some((plan, index) => plan.ids.length !== held.steps![index].ids.length)) {
+      if (movedSince(record, held) || plans.some((plan, index) => plan.ids.length !== held.steps![index].ids.length)) {
         delete record.plans[planId];
         throw new DemoStoreError("These orders changed since the preview, so nothing was applied. Preview the sequence again.", 409);
       }
@@ -334,7 +341,7 @@ export async function applyPlan(code: string, planId: string, client: string | u
       return { record, result: { applied: true, change_id: group, did, next: "It shows on the page now, where the person can undo it. demo_undo reverses every step." } };
     }
     const plan = planOver(edits, held.action as OrderActionId, held.ids);
-    if (plan.ids.length !== held.ids.length) {
+    if (movedSince(record, held) || plan.ids.length !== held.ids.length) {
       delete record.plans[planId];
       throw new DemoStoreError("These orders changed since the preview, so nothing was applied. Preview the change again.", 409);
     }

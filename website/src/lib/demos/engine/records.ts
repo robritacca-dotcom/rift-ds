@@ -24,6 +24,8 @@
  *   before entities existed (the Rift demo's) replays as it always did.
  */
 
+import type { Approved } from "./permissions";
+
 export type RecordValues = Record<string, unknown>;
 export type RecordEdit = Record<string, unknown>;
 /** Edits by record id. */
@@ -45,6 +47,10 @@ export type RecordEvent =
       params?: Record<string, unknown>;
       source: ChangeSource;
       client?: string;
+      /** The person it was made by or for, by id, in an app with more than one. */
+      user?: string;
+      /** How an assistant's or an agent's change was let through: allowed once, or always allowed. */
+      approved?: Approved;
       at: number;
       /** The sequence it was a step of: its steps are undone together. */
       group?: string;
@@ -63,10 +69,14 @@ export type RecordEvent =
       params?: Record<string, unknown>;
       source: ChangeSource;
       client?: string;
+      /** The person it was made by or for, by id, in an app with more than one. */
+      user?: string;
+      /** How an assistant's or an agent's change was let through: allowed once, or always allowed. */
+      approved?: Approved;
       at: number;
       group?: string;
     }
-  | { kind: "undo"; id: string; change: string; source: ChangeSource; client?: string; at: number };
+  | { kind: "undo"; id: string; change: string; source: ChangeSource; client?: string; user?: string; at: number };
 
 /** A demo's entities, as the engine reads them. */
 export interface RecordModel {

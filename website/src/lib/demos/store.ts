@@ -30,6 +30,7 @@
  */
 
 import type { ControlReading, ControlRequest } from "./controls";
+import type { AccessSettings } from "./access";
 import { Redis } from "@upstash/redis";
 import type { RecordEvent } from "@/lib/demos/engine/records";
 import type { TableChange } from "@/lib/demos/engine/table-change";
@@ -78,6 +79,8 @@ export interface StoredPlan {
   ids: string[];
   skipped: Record<string, number>;
   at: number;
+  /** How many events the log held at the preview, so an apply can tell whether a record it changes has moved since. */
+  seen: number;
   /** The name the agent gave when it previewed, so the page can show who is waiting. */
   client?: string;
   /** The action's params as the validator left them, for an action that takes any (lib/demos/engine/params.ts). */
@@ -85,6 +88,12 @@ export interface StoredPlan {
   /** A sequence's steps, in order, each with the orders it changes; the top-level action and ids are its first step's and every order it touches. */
   steps?: { action: string; ids: string[] }[];
 }
+
+/** Whether two readings of a record's values agree, whatever order their keys were written in. */
+export const sameValues = (a: object, b: object) => {
+  const ordered = (values: object) => JSON.stringify(Object.entries(values).filter(([, value]) => value !== undefined).sort(([x], [y]) => (x < y ? -1 : 1)));
+  return ordered(a) === ordered(b);
+};
 
 /**
  * A message an agent sent the page's assistant (demo_show setting chat.message),
@@ -116,6 +125,21 @@ export interface AgentBeat {
   failed?: boolean;
 }
 
+/** Something an agent wants the person's say on: a change its plan holds, or reading a feature. Answered on the page (lib/demos/approvals.ts). */
+export interface AccessAsk {
+  id: string;
+  kind: "act" | "read";
+  /** The action and the plan it waits on, for a change. */
+  action?: string;
+  plan?: string;
+  /** The feature, for a read. */
+  feature?: string;
+  client?: string;
+  at: number;
+  /** Set once the person has answered, and spent by the agent's next call. */
+  answer?: "once" | "no";
+}
+
 export interface DemoStoreRecord {
   demo: string;
   code: string;
@@ -126,6 +150,10 @@ export interface DemoStoreRecord {
   page: PageState | null;
   show: ShowRequest | null;
   plans: Record<string, StoredPlan>;
+  /** Who the page is viewing as and what they let the assistant and the agent do (lib/demos/access.ts); the demo's defaults when absent. */
+  settings?: AccessSettings;
+  /** What an agent is waiting for the person to allow. */
+  asks?: Record<string, AccessAsk>;
   /** The agent's latest call, when one has called. */
   agent?: AgentBeat;
   /** What an agent said to the page's assistant and what it answered, oldest first. */
@@ -274,10 +302,10 @@ export const codePrefix = (code: string) => code.split("-")[0];
 /* ------------------------------------------------------------ operations */
 
 /** Opens a new store for a demo, optionally seeded with the changes the page already made. */
-export async function createStore(demo: string, prefix: string, events: RecordEvent[] = []): Promise<DemoStoreRecord> {
+export async function createStore(demo: string, prefix: string, events: RecordEvent[] = [], settings?: AccessSettings): Promise<DemoStoreRecord> {
   const store = backend();
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    const record: DemoStoreRecord = { demo, code: randomCode(prefix), version: 1, createdAt: Date.now(), events, page: null, show: null, plans: {} };
+    const record: DemoStoreRecord = { demo, code: randomCode(prefix), version: 1, createdAt: Date.now(), events, page: null, show: null, plans: {}, ...(settings ? { settings } : {}) };
     if (await store.create(record)) return record;
   }
   throw new DemoStoreError("Could not open a store just now. Try again.", 503);
@@ -305,7 +333,7 @@ export async function updateStore<T>(code: string, change: (record: DemoStoreRec
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const current = await readStore(code);
     const { record, result } = change(structuredClone(current));
-    const next: DemoStoreRecord = { ...record, version: current.version + 1, plans: prunePlans(record.plans) };
+    const next: DemoStoreRecord = { ...record, version: current.version + 1, plans: prunePlans(record.plans), ...(record.asks ? { asks: Object.fromEntries(Object.entries(record.asks).filter(([, ask]) => Date.now() - ask.at < PLAN_TTL_MS).slice(-MAX_PLANS)) } : {}) };
     checkSize(next);
     if (await store.swap(current.version, next)) return { record: next, result };
   }

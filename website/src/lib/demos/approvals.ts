@@ -1,0 +1,64 @@
+/**
+ * Asking the person, for an agent over MCP: a change or a read that needs their
+ * say is held in the demo's store as an `ask`, the page shows it, and only the
+ * page's answer lets it through. An agent saying the person agreed is never
+ * taken as their answer. Allowed once lets one call through and is spent;
+ * always is kept in the settings, where the Permissions page lists it.
+ * Server only.
+ */
+
+import { randomUUID } from "node:crypto";
+import { demoById } from "@/data/demos";
+import { defaultSettings, settingsKey } from "./access";
+import { approvalKey, choose } from "./engine/permissions";
+import { DemoStoreError, readStore, updateStore, type AccessAsk, type DemoStoreRecord } from "./store";
+
+type Wanted = { kind: "act"; action: string; plan: string; client?: string } | { kind: "read"; feature: string; client?: string };
+
+const sameAsk = (ask: AccessAsk, wanted: Wanted) => ask.kind === wanted.kind && (wanted.kind === "act" ? ask.plan === wanted.plan : ask.feature === wanted.feature);
+
+/** What the person has said to this: their answer, spent as it is read, or the ask now waiting for them. Changes the record it is given. */
+export function settleAsk(record: DemoStoreRecord, wanted: Wanted): { answer: "once" | "no" } | { waiting: string } {
+  record.asks ??= {};
+  const found = Object.values(record.asks).find((ask) => sameAsk(ask, wanted));
+  if (found?.answer) {
+    delete record.asks[found.id];
+    return { answer: found.answer };
+  }
+  if (found) return { waiting: found.id };
+  const id = randomUUID();
+  record.asks[id] = { id, at: Date.now(), ...wanted };
+  return { waiting: id };
+}
+
+/** The person's answer, from the page. Always is kept for the agent, and lets this one through too. */
+export async function answerAsk(code: string, id: unknown, answer: unknown) {
+  if (answer !== "once" && answer !== "always" && answer !== "no") throw new DemoStoreError("That is not an answer.");
+  return updateStore(code, (record) => {
+    const ask = typeof id === "string" ? record.asks?.[id] : undefined;
+    if (!ask) return { record, result: null };
+    if (answer === "always") {
+      const settings = (record.settings ??= structuredClone(defaultSettings(demoById(record.demo)!)));
+      const key = ask.kind === "act" ? approvalKey.act(ask.action!) : approvalKey.read(ask.feature!);
+      const whose = settingsKey(settings, "agent");
+      settings[whose] = choose(settings[whose], key, "always");
+    }
+    record.asks![ask.id] = { ...ask, answer: answer === "no" ? "no" : "once" };
+    return { record, result: null };
+  });
+}
+
+const WAIT_MS = 20_000;
+const POLL_MS = 700;
+
+/** Waits for the person to answer, while their page is open to ask on. Returns false when they have not yet. */
+export async function waitForAnswer(code: string, id: string): Promise<boolean> {
+  const started = Date.now();
+  if (!(await readStore(code)).page) return false;
+  while (Date.now() - started < WAIT_MS) {
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    const ask = (await readStore(code)).asks?.[id];
+    if (!ask || ask.answer) return true;
+  }
+  return false;
+}

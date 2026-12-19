@@ -21,32 +21,53 @@ import { randomUUID } from "node:crypto";
 import { utcToday } from "@/data/studio-ledger";
 import type { ChangeSource, RecordEvent } from "@/lib/demos/engine/records";
 import { modelTable } from "@/lib/model-tables";
+import { demoById } from "@/data/demos";
+import { accessOf, actorSettings, type AccessSettings } from "@/lib/demos/access";
+import { settleAsk } from "@/lib/demos/approvals";
+import { allows, standingApproval, type Approved } from "@/lib/demos/engine/permissions";
 import { skippedText } from "rift-ds/chat/actions";
 import type { DataTableFilter as Filter } from "rift-ds/components/DataTable/DataTable";
 import { STUDIO_ACTIONS, isStudioAction, type StudioActionId } from "./actions";
+import { actionRefusal } from "./access";
 import { withStudioEvents } from "./current";
-import { proposeStudio, sanitiseStudioEvents, standingChanges, studioLedgerAt, studioLog, studioReadout, studioUndoReadout, undoStudioChange, type StudioReadout } from "./records";
-import { DemoStoreError, PLAN_TTL_MS, readStore, updateStore, type DemoStoreRecord } from "../store";
+import { actionValues, proposeStudio, sanitiseStudioEvents, standingChanges, studioChangeLog, studioEventReadout, studioLedgerAt, studioLog, studioReadout, studioUndoReadout, undoStudioChange, type StudioReadout } from "./records";
+import { DemoStoreError, PLAN_TTL_MS, readStore, sameValues, updateStore, type DemoStoreRecord } from "../store";
 
 const eventsOf = (record: DemoStoreRecord) => record.events as RecordEvent[];
+const STUDIO = demoById("studio")!;
+
+/** Refuses an action someone may not take, in words to pass on. */
+function permit(settings: AccessSettings | undefined, who: "person" | "assistant" | "agent", action: StudioActionId, once = false) {
+  const refusal = actionRefusal(settings, who, action, once);
+  if (refusal) throw new DemoStoreError(refusal, 403);
+}
+/** The person a change is made by or for, as the store knows them. */
+const userOf = (record: DemoStoreRecord) => record.settings?.role ?? STUDIO.roles[0].id;
 
 /** The store's log as the chat, the page and an agent read it. */
 export const studioStoreLog = (record: DemoStoreRecord) =>
   studioLog(utcToday(), eventsOf(record)).map(({ id, action, count, source, client, undone }) => ({ id, action, count, source, ...(client ? { client } : {}), ...(undone ? { undone } : {}) }));
 
-/** Reads a store for an agent: its log, and its log again as the "edits" its reads go through. */
+/** Reads a store for an agent: its latest changes in words, and its log again as the "edits" its reads go through. */
 export async function describeStudioStore(code: string) {
   const record = await readStore(code);
-  return { record, log: studioStoreLog(record), edits: eventsOf(record) };
+  const access = accessOf(STUDIO.id, record.settings, "agent");
+  const seen = studioChangeLog(utcToday(), eventsOf(record)).filter((entry) => isStudioAction(entry.action) && allows(access, Object.fromEntries(Object.keys(STUDIO_ACTIONS[entry.action].needs).map((feature) => [feature, "read" as const]))));
+  return { record, log: seen, edits: eventsOf(record) };
 }
 
 const readoutText = (value: StudioReadout) => ({ title: value.title, facts: Object.fromEntries(value.facts) });
-const named = (ids: string[]) => (ids.length === 1 ? ids[0] : `${ids.length} ${ids[0]?.startsWith("EST-") ? "estimates" : "invoices"}`);
 
 /* ------------------------------------------------------------ the page */
 
 const CHANGE_ID = /^[A-Za-z0-9-]{8,64}$/;
 const pageSource = (value: unknown): ChangeSource => (value === "chat" ? "chat" : "bar");
+
+/* The change is named by the id the page gave it; the rest of its events take fresh ones. */
+const nameFirst = (id: string) => {
+  let first = true;
+  return () => (first ? ((first = false), id) : randomUUID());
+};
 
 /** A log the page made before it opened a store, rebuilt rather than trusted. */
 export const sanitiseStudioPageEvents = (value: unknown) => sanitiseStudioEvents(value, utcToday());
@@ -59,7 +80,12 @@ export async function studioPageChange(code: string, input: Record<string, unkno
   return updateStore(code, (record) => {
     const events = eventsOf(record);
     if (events.some((event) => event.id === input.id)) return { record, result: null };
-    const proposal = proposeStudio(utcToday(), events, input.action as StudioActionId, ids, input.params, { source: pageSource(input.source), at: Date.now(), newId: () => input.id as string });
+    const action = input.action as StudioActionId;
+    const source = pageSource(input.source);
+    permit(record.settings, source === "chat" ? "assistant" : "person", action, input.once === true);
+    /* A card's change says how its function was let through; always is taken only when the settings say so. */
+    const approved: Approved | undefined = source === "chat" ? (standingApproval(actorSettings(record.settings, "assistant"), STUDIO_ACTIONS[action]) ?? "once") : undefined;
+    const proposal = proposeStudio(utcToday(), events, input.action as StudioActionId, ids, input.params, { source, at: Date.now(), newId: nameFirst(input.id as string), user: userOf(record), ...(approved ? { approved } : {}) });
     if (proposal.ok && proposal.events.length) record.events.push(...proposal.events);
     return { record, result: null };
   });
@@ -69,7 +95,9 @@ export async function studioPageChange(code: string, input: Record<string, unkno
 export async function studioPageUndo(code: string, input: Record<string, unknown>) {
   if (typeof input.id !== "string" || !CHANGE_ID.test(input.id)) throw new DemoStoreError("That undo names no valid change.");
   return updateStore(code, (record) => {
-    const undone = undoStudioChange(utcToday(), eventsOf(record), input.id as string, { source: pageSource(input.source), at: Date.now(), newId: randomUUID });
+    const made = eventsOf(record).find((event) => event.id === input.id);
+    if (made && made.kind !== "undo" && isStudioAction(made.action)) permit(record.settings, "person", made.action);
+    const undone = undoStudioChange(utcToday(), eventsOf(record), input.id as string, { source: pageSource(input.source), at: Date.now(), newId: randomUUID, user: userOf(record) });
     if (undone.ok) record.events.push(...undone.events);
     return { record, result: null };
   });
@@ -90,7 +118,33 @@ const TARGET_TABLES = {
 } as const;
 type StudioTargetTable = keyof typeof TARGET_TABLES;
 
-function resolveTargets(events: RecordEvent[], action: StudioActionId, targets: StudioTargets, page: DemoStoreRecord["page"]): string[] {
+/** Records in words: the one by its id, or how many of their own kind. */
+const named = (ids: string[]) => {
+  if (ids.length === 1) return ids[0];
+  const kind = Object.entries(TARGET_TABLES).find(([, { prefix }]) => ids.every((id) => id.startsWith(prefix)));
+  return `${ids.length} ${kind?.[0] ?? "records"}`;
+};
+
+/** Whether the change a held plan would make now is the one its preview showed: a workflow reads more than the records it names (a client's time), so its readout is compared whole. */
+function sameReadout(events: RecordEvent[], held: { action: string; ids: string[]; seen: number; params?: Record<string, unknown> }, now: StudioReadout) {
+  const row = STUDIO_ACTIONS[held.action as StudioActionId];
+  if (!row.then && !row.find) return true;
+  const then = proposeStudio(utcToday(), events.slice(0, held.seen), row.id, held.ids, held.params ?? {}, { source: "mcp", at: 0, newId: randomUUID });
+  return then.ok && JSON.stringify(then.readout) === JSON.stringify(now);
+}
+
+/** Whether any record a held plan changes reads differently now than at its preview: a person's edit in between is never written over. */
+function movedSince(events: RecordEvent[], held: { action: string; ids: string[]; seen: number }) {
+  const row = STUDIO_ACTIONS[held.action as StudioActionId];
+  if (row.standalone) return false;
+  const today = utcToday();
+  const recordsAt = (log: RecordEvent[]) => new Map(studioLedgerAt(today, log)[row.entity as StudioTargetTable].map((record) => [record.id, actionValues(record, today)]));
+  const then = recordsAt(events.slice(0, held.seen));
+  const now = recordsAt(events);
+  return held.ids.some((id) => !sameValues(then.get(id) ?? {}, now.get(id) ?? {}));
+}
+
+function resolveTargets(events: RecordEvent[], action: StudioActionId, targets: StudioTargets, page: DemoStoreRecord["page"], settings: AccessSettings | undefined): string[] {
   /* The table of the records the action acts on: invoices, estimates, or the clients a new document is drafted for. */
   /* An action on no record (add an expense) takes none. */
   if (STUDIO_ACTIONS[action].standalone) return [];
@@ -105,11 +159,15 @@ function resolveTargets(events: RecordEvent[], action: StudioActionId, targets: 
     return ticked;
   }
   const filters = targets.filters ?? [];
+  /* A workflow that finds its own records is named by its params alone. */
+  if (!filters.length && !targets.search && STUDIO_ACTIONS[action].find) return [];
   if (!filters.length && !targets.search) throw new DemoStoreError(`Name the ${table}: record_ids, or filters and a search on the ${table} table.`);
-  const tools = modelTable(table).tools;
-  const problems = tools.filterProblems(filters);
-  if (problems.length) throw new DemoStoreError(problems.join(" "));
-  return withStudioEvents(events, () => tools.matchingRows(filters, targets.search ?? "").map((row) => row.id));
+  return withStudioEvents(events, () => {
+    const tools = modelTable(table).tools;
+    const problems = tools.filterProblems(filters);
+    if (problems.length) throw new DemoStoreError(problems.join(" "));
+    return tools.matchingRows(filters, targets.search ?? "").map((row) => row.id);
+  }, { settings, who: "agent" });
 }
 
 /** Plans an agent's change and holds it for apply. Changes nothing. */
@@ -117,15 +175,16 @@ export async function previewStudio(code: string, action: string, targets: Studi
   if (!isStudioAction(action)) throw new DemoStoreError(`No action ${action}.`);
   const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
     const events = eventsOf(record);
-    const ids = resolveTargets(events, action, targets, record.page);
-    if (!ids.length && !STUDIO_ACTIONS[action].standalone) return { record, result: { plan_id: null, applies_to: 0, left_alone: "none", next: "Nothing matched." } };
+    permit(record.settings, "agent", action);
+    const ids = resolveTargets(events, action, targets, record.page, record.settings);
+    if (!ids.length && !STUDIO_ACTIONS[action].standalone && !STUDIO_ACTIONS[action].find) return { record, result: { plan_id: null, applies_to: 0, left_alone: "none", next: "Nothing matched." } };
     const proposal = proposeStudio(utcToday(), events, action, ids, targets.params ?? {}, { source: "mcp", ...(client ? { client } : {}), at: Date.now(), newId: randomUUID });
     if (!proposal.ok) throw new DemoStoreError(proposal.problems.join(" "));
     const row = STUDIO_ACTIONS[action];
     const left = skippedText(proposal.skipped);
     if (!proposal.ids.length) return { record, result: { plan_id: null, applies_to: 0, left_alone: left || "none", next: `None of these can be ${row.done}.` } };
     const planId = randomUUID();
-    record.plans[planId] = { action, ids: proposal.ids, skipped: proposal.skipped, params: proposal.params, at: Date.now(), ...(client ? { client } : {}) };
+    record.plans[planId] = { action, ids: proposal.ids, skipped: proposal.skipped, params: proposal.params, at: Date.now(), seen: events.length, ...(client ? { client } : {}) };
     return {
       record,
       result: {
@@ -138,7 +197,7 @@ export async function previewStudio(code: string, action: string, targets: Studi
         will: readoutText(proposal.readout),
         record_ids: proposal.ids.slice(0, 50),
         params: proposal.params,
-        next: "Nothing has changed. Show the person what will change; demo_apply with this plan_id makes it once they agree.",
+        next: `Nothing has changed. Show the person what will change; demo_apply with this plan_id makes it once they agree.${standingApproval(actorSettings(record.settings, "agent"), row) ? "" : ` They have not yet let you ${row.label.toLowerCase()}, so their page asks them when you call demo_apply, and the call waits for their answer.`}`,
       },
     };
   });
@@ -156,16 +215,33 @@ export async function studioPlanSummary(code: string, planId: string): Promise<s
   return `${STUDIO_ACTIONS[held.action].label}: ${named(proposal.ids)}${facts.length ? ` (${facts.map(([label, value]) => `${label}: ${value}`).join("; ")})` : ""}. Make this change in Fernwork Studio?`;
 }
 
-/** Applies a previewed change, if the invoices are still as the preview found them. */
-export async function applyStudio(code: string, planId: string, client: string | undefined) {
+/**
+ * Applies a previewed change, if the invoices are still as the preview found
+ * them and the person lets the agent use this function: always allowed,
+ * confirmed in the agent's own app (`confirmed`,
+ * which the server saw itself), or answered on their page. Otherwise it changes
+ * nothing and returns the ask now waiting for them.
+ */
+export async function applyStudio(code: string, planId: string, client: string | undefined, confirmed = false) {
   const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
     const held = record.plans[planId];
     if (!held || Date.now() - held.at > PLAN_TTL_MS || !isStudioAction(held.action)) throw new DemoStoreError("That preview has expired or was already applied. Preview the change again.", 410);
     const events = eventsOf(record);
+    permit(record.settings, "agent", held.action);
+    const standing = standingApproval(actorSettings(record.settings, "agent"), STUDIO_ACTIONS[held.action]);
     const before = studioLedgerAt(utcToday(), events);
-    const proposal = proposeStudio(utcToday(), events, held.action, held.ids, held.params ?? {}, { source: "mcp", ...(client ? { client } : {}), at: Date.now(), newId: randomUUID });
+    const proposal = proposeStudio(utcToday(), events, held.action, held.ids, held.params ?? {}, { source: "mcp", ...(client ? { client } : {}), at: Date.now(), newId: randomUUID, user: userOf(record), approved: standing ?? "once" });
+    if (!proposal.ok || proposal.ids.length !== held.ids.length || movedSince(events, held) || !sameReadout(events, held, proposal.readout)) throw new DemoStoreError("These records changed since the preview, so nothing was applied. Preview the change again.", 409);
+    if (!standing && !confirmed) {
+      const settled = settleAsk(record, { kind: "act", action: held.action, plan: planId, ...(client ? { client } : {}) });
+      if ("waiting" in settled)
+        return { record, result: { applied: false, needs_approval: true, ask_id: settled.waiting, next: "Nothing has changed. The person is being asked on their page whether you may. Tell them, then call demo_apply again with the same plan_id." } };
+      if (settled.answer === "no") {
+        delete record.plans[planId];
+        return { record, result: { applied: false, declined: true, next: "The person said no, so nothing changed. Do not ask again unless they bring it up." } };
+      }
+    }
     delete record.plans[planId];
-    if (!proposal.ok || proposal.ids.length !== held.ids.length) throw new DemoStoreError("These records changed since the preview, so nothing was applied. Preview the change again.", 409);
     record.events.push(...proposal.events);
     return {
       record,
@@ -186,19 +262,20 @@ export async function undoStudio(code: string, client: string | undefined) {
     const events = eventsOf(record);
     const latest = standingChanges(utcToday(), events).at(-1);
     if (!latest) throw new DemoStoreError("There is no change to undo.", 409);
-    const undone = undoStudioChange(utcToday(), events, latest.id, { source: "mcp", ...(client ? { client } : {}), at: Date.now(), newId: randomUUID });
+    if (isStudioAction(latest.action)) permit(record.settings, "agent", latest.action);
+    const undone = undoStudioChange(utcToday(), events, latest.id, { source: "mcp", ...(client ? { client } : {}), at: Date.now(), newId: randomUUID, user: userOf(record) });
     if (!undone.ok) throw new DemoStoreError(undone.problem, 409);
     const before = studioLedgerAt(utcToday(), events);
     record.events.push(...undone.events);
     const after = studioLedgerAt(utcToday(), eventsOf(record));
     const madeBy = latest.source === "mcp" ? (latest.client ?? "an agent") : latest.source === "chat" ? "the person, on Rift AI's card" : "the person, on the page";
-    const change = `${named(undone.ids)} ${STUDIO_ACTIONS[latest.action as StudioActionId]?.done ?? latest.action}`;
+    const change = studioEventReadout(utcToday(), events, latest.id)?.title || `${named(undone.ids)} ${STUDIO_ACTIONS[latest.action as StudioActionId]?.done ?? latest.action}`;
     return { record, result: { undone: true, change, made_by: madeBy, now: readoutText(studioUndoReadout(undone.ids, before, after)) } };
   });
   return result;
 }
 
-/** Several changes in one plan come with the studio's workflows (plans/studio-demo.md, Phase 3); until then, one at a time. */
+/** The studio's several-step changes are its workflows, each one action; any other run of steps is taken one at a time. */
 export async function previewStudioSequence(): Promise<never> {
-  throw new DemoStoreError("Fernwork Studio takes one change at a time for now: preview each with action, and apply it before the next.");
+  throw new DemoStoreError("Fernwork Studio takes one change at a time: preview each with action, and apply it before the next. Its workflows (chase-overdue, bill-time, invoice-deposit) are single actions that make several changes together.");
 }

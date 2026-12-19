@@ -6,6 +6,7 @@
  */
 
 import registry from "./demos/registry.json";
+import type { AppAccess, AppFeature } from "@/lib/demos/engine/permissions";
 
 export interface DemoPage {
   id: string;
@@ -27,6 +28,8 @@ export interface DemoPage {
    * whose index is an overview and which stays off Home.
    */
   kind?: "data" | "guide";
+  /** The feature whose permission opens it (`features` on the demo); null for a page open to everyone. */
+  feature: string | null;
   /** The parts (`parts` on the demo) this page draws, so an assistant knows where each one is. */
   shows?: string[];
   /**
@@ -48,6 +51,18 @@ export interface DemoPart {
   label: string;
   /** What it shows, in a line. */
   about: string;
+  /** The feature whose data it draws; null when it draws none's. */
+  feature: string | null;
+}
+
+/** Someone who uses the demo's app: who they are, and their level of each feature. Fictional. */
+export interface DemoRole {
+  id: string;
+  /** The person's name. */
+  person: string;
+  label: string;
+  about: string;
+  access: AppAccess;
 }
 
 /**
@@ -85,6 +100,10 @@ export interface Demo {
   /** The prefix of this demo's store codes, as in RIFT-KX7Q2A. */
   codePrefix: string;
   pitch: string;
+  /** The app's major features, the units a permission is given over (lib/demos/engine/permissions.ts). */
+  features: AppFeature[];
+  /** Who can use it, the first being who a visit starts as. */
+  roles: DemoRole[];
   /** The parts its pages draw, each named once; a page's `shows` lists the ones it has. */
   parts: DemoPart[];
   pages: DemoPage[];

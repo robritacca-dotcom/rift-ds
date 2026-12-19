@@ -74,7 +74,8 @@ export const MERCHANT_CHAT_MODELS: ChatModelOption[] = [
     adaptiveThinking: true,
   },
 ];
-export const MERCHANT_DEFAULT_MODEL = "sonnet";
+/** Sonnet on the live site; Haiku on a dev server, where every chat is a test and is billed all the same (owner, 2026-12-19). The picker still offers both. */
+export const MERCHANT_DEFAULT_MODEL = process.env.NODE_ENV === "development" ? "haiku" : "sonnet";
 export const MERCHANT_BUDGET_MODEL = "haiku";
 
 /** What serves when the budget has headroom and the visitor has not chosen. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEMOS, allDemoPages } from "@/data/demos";
 import { STARTER_COUNT } from "rift-ds/chat";
-import { AppManifestError, MANIFEST_BUDGET, defineAppManifest, manifestText, pagesShowing, type AppManifestInput } from "./engine/manifest";
+import { AppManifestError, MANIFEST_BUDGET, defineAppManifest, manifestFor, manifestText, pagesShowing, type AppManifestInput } from "./engine/manifest";
 import { demoManifest } from "./manifest";
 import { demoCatalogue } from "./catalogues";
 import { MODEL_TABLE_IDS } from "@/lib/model-tables";
@@ -11,9 +11,10 @@ import { ORDER_ACTIONS } from "@/lib/order-actions";
 const base: AppManifestInput = {
   name: "Shop",
   summary: "A shop's back office.",
-  pages: [{ id: "orders", title: "Orders", path: "/orders", description: "Every order." }],
+  features: [{ id: "orders", label: "Orders", about: "Every order." }],
+  pages: [{ id: "orders", title: "Orders", path: "/orders", description: "Every order.", feature: "orders" }],
   controls: [{ id: "bar", label: "The bar", where: "the table", does: "Ships orders.", actions: ["ship"] }],
-  actions: [{ id: "ship", label: "Ship", description: "Ships orders.", destructive: false }],
+  actions: [{ id: "ship", label: "Ship", description: "Ships orders.", destructive: false, needs: { orders: "write" }, consequence: "major" }],
   entities: [],
 };
 
@@ -35,11 +36,11 @@ describe("defineAppManifest", () => {
 
   it("refuses a duplicate id or path, and a page inside a page that does not exist", () => {
     expect(() => defineAppManifest({ ...base, pages: [...base.pages, { ...base.pages[0], id: "again" }] })).toThrow(/page path "\/orders"/);
-    expect(() => defineAppManifest({ ...base, pages: [...base.pages, { id: "x", title: "X", path: "/x", description: "X.", parent: "nowhere" }] })).toThrow(/inside "nowhere"/);
+    expect(() => defineAppManifest({ ...base, pages: [...base.pages, { id: "x", title: "X", path: "/x", description: "X.", feature: null, parent: "nowhere" }] })).toThrow(/inside "nowhere"/);
   });
 
   it("refuses a page showing a part that does not exist, and a part no page shows", () => {
-    const parts = [{ id: "table", label: "the table", about: "Every order." }];
+    const parts = [{ id: "table", label: "the table", about: "Every order.", feature: "orders" }];
     expect(() => defineAppManifest({ ...base, parts, pages: [{ ...base.pages[0], shows: ["chart"] }] })).toThrow(/shows "chart"/);
     expect(() => defineAppManifest({ ...base, parts })).toThrow(/part "table" is on no page/);
     expect(pagesShowing(defineAppManifest({ ...base, parts, pages: [{ ...base.pages[0], shows: ["table"] }] }), "table").map((page) => page.id)).toEqual(["orders"]);
@@ -49,6 +50,25 @@ describe("defineAppManifest", () => {
     expect(() => defineAppManifest({ ...base, summary: "x".repeat(MANIFEST_BUDGET.summaryTokens * 4 + 4) })).toThrow(AppManifestError);
     expect(() => defineAppManifest({ ...base, controls: [{ ...base.controls[0], does: "x".repeat(MANIFEST_BUDGET.lineChars + 1) }] })).toThrow(/over 512 characters/);
     expect(() => defineAppManifest({ ...base, actions: [{ ...base.actions[0], description: " " }] })).toThrow(/no description/);
+  });
+});
+
+describe("a manifest's permissions", () => {
+  it("refuses a page, a part or an action that names no feature, or one that is not there", () => {
+    expect(() => defineAppManifest({ ...base, pages: [{ ...base.pages[0], feature: undefined as never }] })).toThrow(/page "orders" names no feature/);
+    expect(() => defineAppManifest({ ...base, parts: [{ id: "t", label: "t", about: "T." } as never], pages: [{ ...base.pages[0], shows: ["t"] }] })).toThrow(/part "t" names no feature/);
+    expect(() => defineAppManifest({ ...base, actions: [{ ...base.actions[0], needs: { refunds: "write" } }] })).toThrow(/"refunds", which is not a feature/);
+  });
+
+  it("is the app as each person sees it: nothing blocked, and no action they cannot take", () => {
+    const manifest = defineAppManifest(base);
+    expect(manifestFor(manifest, { orders: "write" })).toEqual(manifest);
+    expect(manifestFor(manifest, { orders: "read" })).toMatchObject({ pages: [{ id: "orders" }], actions: [], controls: [] });
+    expect(manifestFor(manifest, {})).toMatchObject({ features: [], pages: [], actions: [], controls: [] });
+  });
+
+  it.each(DEMOS.flatMap((demo) => demo.roles.map((role) => [`${demo.id}/${role.id}`, demo, role] as const)))("%s sets every feature's level", (_name, demo, role) => {
+    expect(Object.keys(role.access).sort()).toEqual(demo.features.map((feature) => feature.id).sort());
   });
 });
 
@@ -91,7 +111,7 @@ describe("every demo's manifest", () => {
 });
 
 describe("defineAppAction", () => {
-  const row = { id: "ship", label: "Ship", done: "shipped", confirm: (these: string) => `Yes, ship ${these}`, icon: "local_shipping", entity: "orders", skip: () => null, apply: () => ({}) };
+  const row = { id: "ship", label: "Ship", done: "shipped", confirm: (these: string) => `Yes, ship ${these}`, icon: "local_shipping", entity: "orders", needs: { orders: "write" as const }, consequence: "major" as const, skip: () => null, apply: () => ({}) };
 
   it("derives the card's tone from the risk and keeps the required fields", () => {
     const action = defineAppAction({ ...row, description: "Ships orders.", risk: "destructive", undo: "revert" });
@@ -103,6 +123,10 @@ describe("defineAppAction", () => {
   it("refuses an empty description, and an irreversible action with no reason", () => {
     expect(() => defineAppAction({ ...row, description: " ", risk: "safe", undo: "revert" })).toThrow(/no description/);
     expect(() => defineAppAction({ ...row, description: "Ships orders.", risk: "safe", undo: { irreversible: "" } })).toThrow(/gives no reason/);
+  });
+
+  it("refuses an action that needs write on nothing", () => {
+    expect(() => defineAppAction({ ...row, needs: { orders: "read" }, description: "Ships orders.", risk: "safe", undo: "revert" })).toThrow(/needs write/);
   });
 
   it("holds every catalogue action to the row", () => {

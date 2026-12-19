@@ -1,6 +1,6 @@
 # Master plan
 
-Status: 2026-12-15. This file is the one plan. It replaces plans 1, 2 and 3 in this folder, and the plans kept on one machine only (the demos-over-MCP plan, the post-launch MVP, the reference-app side plan and the print-shop demo plan). It lives in the repo so every machine reads the same plan. Update it in the same change as the work, and don't keep a second plan anywhere else.
+Status: 2026-12-19. This file is the one plan. It replaces plans 1, 2 and 3 in this folder, and the plans kept on one machine only (the demos-over-MCP plan, the post-launch MVP, the reference-app side plan and the print-shop demo plan). It lives in the repo so every machine reads the same plan. Update it in the same change as the work, and don't keep a second plan anywhere else.
 
 ## The goal
 
@@ -17,9 +17,67 @@ All three fit together in three parts:
 
 Two files, one plan: this one owns the order of work, the status and the open decisions; [`ai-layer.md`](ai-layer.md) owns the design of Rift AI, the MCP and `rift-ds/app` (its principles, UX baseline, page awareness, architecture, security boundary, published shape). Read both before working on the demo or the AI layer.
 
+## The sequence now (owner, 2026-12-19)
+
+This section sets the order. Where the phases below disagree, it wins; they keep the detail. The aim is a Rift AI and MCP layer that is bulletproof and fully consumable, proved on the two demos as they are, then on a real app. No new demo screens until step 4 is done, the activity log's page apart, and the Rift demo's Phase 4 ([`demo-ia.md`](demo-ia.md)) stays paused.
+
+1. **Bulletproof the layer on both demos.** Rounds 5 and 6 below, with Studio's round A4 (`studio-demo.md`). Open:
+   - [x] every action of both demos through the MCP tools (2026-12-19; `round-trip.test.ts` in each demo), and Studio's twelve over the real endpoint with the page open
+   - [ ] the same for every table, and one hand pass of the Rift demo's actions in the browser
+   - [ ] a test that the strict tools stay under the API's limits
+   - [ ] an agent's limits keyed on the store code; two stores kept apart; the kill switch leaving the page working
+   - [ ] safe retries: a repeated `demo_apply` returns the first result rather than "already applied", and `demo_undo` can name the change it takes back, so a retry never undoes a second one
+   - [x] Fixed 2026-12-19 (a render's own measure now updates only on a change; release note due): `ChatThread`'s scroll handler sets state often enough for React to warn "Maximum update depth exceeded" (seen 2026-12-19 in Studio's chat; the chat kept working)
+2. **Studio's three workflows.** [x] Done 2026-12-19 (`studio-demo.md`, Phase 3): several changes across records on one card, with one Confirm and one Undo, from the page, Rift AI and an agent.
+3. **Permissions and the activity log** (owner, 2026-12-19). [x] Built 2026-12-19 in the engine and shown in Studio (`studio-demo.md`); the rules are ai-layer.md's principles 10 and 11. Every page, part and action must name its permission, and no change can skip the log. Left for later:
+   - [ ] the Rift demo declares its features, and has one person who sees everything: no Permissions page or person's name there yet
+   - [ ] which records of a feature a person may see (their own clients, say), the second check in principle 10
+   - [ ] the two screens as blocks, with step 4
+4. **Publish `rift-ds/app`** (Phase 2 below): the names (decision 1), the neutral contracts, the scaffold, the recipes as consumer skills, and the proof from a fresh app outside this repo. This is what makes the layer consumable.
+5. **The true library gaps the fork needs** (below). They touch other files, so they can run alongside steps 1 to 4.
+6. **The fork: Freshbos, rebuilt as a Rift product.**
+
+### The fork, and its definition of done
+
+[Freshbos](https://github.com/wesbos/freshbos) (MIT) is an open-source invoicing and accounting app. The fork goes all the way (owner, 2026-12-19): never Freshbos with Rift jammed in, but its good parts under a full Rift app.
+
+- **Kept:** its server, database, accounting logic, sign-in and roles, payments, imports, bank feeds, receipt scanning, and its general structure.
+- **Replaced:** every screen, the shell, the client portal, sign-in and onboarding. None of its UI code or styles is left at the end. Old screens survive only as scaffolding while their replacements are built.
+- **The whole AI layer, not a chat added on:** the app manifest, the action catalogue, the tables and controls registries, Rift AI, live context, and its MCP moved onto the same catalogue, so a person, Rift AI and an agent make the same change with the same preview, Confirm, notice and Undo. An action that cannot be undone (an email sent) says so before Confirm.
+- **Built on the published package only.** A gap is fixed in rift-ds.
+- **Its own name**, with Freshbos's licence and credits kept.
+- **First slice:** the shell, the invoice list, one invoice and "record payment", from the page, Rift AI and an agent.
+
+### What Freshbos's MCP teaches the recipe
+
+An audit of its source (2026-12-19, commit `860b659`; nothing was run). It is not built from a registry for agents: about 300 operations feed its HTTP API, and 39 MCP tools are written by hand beside them, so the two have already drifted apart. Ours is ahead on design (one row reaches every surface; preview, Confirm and undo on every change). Its strength is what a real app needs, and four things must be in `rift-ds/app`'s contract before its names are permanent:
+
+1. **Identity comes from the connection, never an argument.** The handler is given the user, the client and what they may do; `agent_name` stays a label for demos with no sign-in.
+2. **Permission on the action row, checked twice** (built 2026-12-19): what the caller cannot do is left out of the overview, and refused again on preview and apply.
+3. **Safe retries:** a repeated call returns the first result.
+4. **Before and after values, with a version per record**, returned by the store. A real database cannot replay a log over a seed as the demos do, so a row also needs asynchronous plan, execute and reverse steps.
+
+Later: paging on the query tool, and a connected-apps page recipe. To avoid: a tool per feature, free-form `data` objects, and permissions typed as paths beside each tool.
+
+For the fork, its operations are what our catalogue rows call; they carry no label, risk, readout or undo, so each business action gets a row, and a test holds every writing operation to a row or a stated exclusion.
+
+### The true library gaps
+
+From a read of Freshbos's source against rift-ds 1.56.0 (2026-12-19; its largest files were skimmed, nothing was run). A gap is only what cannot reasonably be composed. Nothing blocks the rebuild outright, and `Board`, the editable `DescriptionList` and the `record` block are not needed for it.
+
+| Order | Gap | The fix |
+|---|---|---|
+| 1 | `DataTable`'s `currency` editor does not take the column's `fractionDigits` or a negative, so editing a four-decimal rate would round it | Pass both through to `CurrencyInput` |
+| 2 | `Combobox` cannot keep text that is not in its list (an item name, a vendor, a merchant), nor can DataTable's `combobox` editor | A prop |
+| 3 | `Table` cannot pin its first column on a wide statement | A prop |
+| 4 | `TimePicker` shows nothing for a time off its step (9:07) | Show the value; allow typing |
+| 5 | `DateInput` follows the browser's date order, not the app's locale | A typed mode |
+| 6 | No rich text editor (proposals, agreements) | A new component, its own piece of work |
+
 ## Where things stand
 
-- **The package:** rift-ds 1.53.0 (2026-12-14). Every package change on main up to then is released.
+- **The package:** rift-ds 1.56.0 (2026-12-18). Every package change on main up to then is released.
+- **Fernwork Studio** (`/demo/studio`, [`studio-demo.md`](studio-demo.md)) is the second demo, live with every screen and all twelve of its single actions.
 - **One shell:** done. Every template, the demo and the app-shell block draw the library's `AppLayout`, and `TemplateShell` is a thin wrapper over it.
 - **The Rift demo** (`/demo`) is live. It has three areas:
   - **Home**, which sums every section.
@@ -170,7 +228,7 @@ Each page and action is a one-line ask through the recipes, on the published pac
 3. **Agent allowlist:** whether an outside agent may use every action. Today it can use all three.
 4. **The template's route:** keep Larkspur and Rift AI on one route with the Rift-only additions gated, or split the demo's chat out.
 5. **Named workflows:** which ones the demo offers.
-6. **The business:** go, adjust or pivot on Northlight Prints. Needed before Phase 4.
+6. **The business:** decided 2026-12-16, keep the current generic sales business (`demo-ia.md`).
 7. **Home's cards:** fixed or editable. Recommended: fixed.
 8. **Host logos in the package:** decided 2026-12-15 by the owner: **ship them.** The connect control ships a small set of agent hosts' marks (Claude, ChatGPT, Cursor), matched to the agent's self-reported name, each shown only beside that host's own name; any other agent gets the status dot in its state's colour (revised from a PixelAvatar, 2026-12-15), and a consumer can still pass their own through the `logo` slot. Until Phase 2, the marks live in the site (`website/public/demos/agents/`), used by the demo and the AgentStatus and AiButton pages.
 9. **The order document:** read-only or editable. Recommended: read-only first.

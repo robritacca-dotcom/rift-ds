@@ -136,7 +136,8 @@ export default function PrivacyPage() {
             (invoices, estimates, time and expenses, new ones included: their
             ids and the ids of the clients or projects they belong to, action
             names, and an amount, a date, a quantity or an option picked from
-            a list, never your typed words) with what the Rift demo&apos;s store holds,
+            a list, never your typed words), and what you have allowed its assistant
+            and your agent to do, with what the Rift demo&apos;s store holds,
             for a day after its last use. Sending an invoice or a reminder
             changes it in the demo only: no email is sent.
           </p>

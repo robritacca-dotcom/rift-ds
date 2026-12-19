@@ -120,7 +120,7 @@ describe("the action row", () => {
       description: "Records a payment against a sent invoice.",
       entity: "invoices",
       risk: "safe",
-      undo: "revert",
+      undo: "revert", needs: { invoices: "write" }, consequence: "minor",
       params: PAYMENT,
       skip: (values) => (values.status === "sent" ? null : "not sent"),
       apply: (values, params) => {

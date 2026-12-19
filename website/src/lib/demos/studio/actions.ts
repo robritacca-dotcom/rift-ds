@@ -8,6 +8,11 @@
  * lib/demos/engine/params.ts), and what it writes; lib/demos/studio/records.ts
  * plans, replays and words it.
  *
+ * A workflow is a row like any other: its own edit or record, then its
+ * follow-on steps (`then`) over what it made, and the records it finds for
+ * itself when none are named (`find`). All of it is one change under one group,
+ * so the form, the card, an agent's preview and the undo need nothing new.
+ *
  * Three kinds of change: one that edits the records it acts on (send, remind,
  * categorise); one that creates a record from the record it is about
  * (`creates`: a payment, whose invoice's paid, balance and status follow from
@@ -21,8 +26,8 @@
 
 import { defineAppAction, type AppActionRow } from "@/lib/demos/engine/actions";
 import type { ParamValues } from "@/lib/demos/engine/params";
-import { compareDecimal } from "rift-ds/format";
-import { EXPENSE_CATEGORIES, STUDIO_CLIENTS, STUDIO_PEOPLE, STUDIO_PROJECTS, STUDIO_SERVICES, VENDORS, addDays, studioLine, studioTotal, type StudioEstimateStatus, type StudioInvoiceStatus, type StudioLine } from "@/data/studio-ledger";
+import { compareDecimal, documentTotals, multiplyDecimal } from "rift-ds/format";
+import { EXPENSE_CATEGORIES, STUDIO_CLIENTS, STUDIO_PEOPLE, STUDIO_PROJECTS, STUDIO_SERVICES, STUDIO_CURRENCY, VENDORS, addDays, daysOverdue, mondayOf, studioLine, studioTotal, type StudioEstimateStatus, type StudioInvoiceStatus, type StudioInvoice, type StudioLedger, type StudioLine, type StudioTimeEntry } from "@/data/studio-ledger";
 
 type Values = Record<string, unknown>;
 
@@ -52,7 +57,7 @@ export const VOID_REASONS = [
   { value: "cancelled", label: "Work cancelled" },
 ] as const;
 
-export type StudioActionId = "log-time" | "add-expense" | "categorise-expense" | "create-invoice" | "create-estimate" | "edit-draft" | "send" | "remind" | "record-payment" | "void" | "accept-estimate" | "decline-estimate";
+export type StudioActionId = "log-time" | "add-expense" | "categorise-expense" | "create-invoice" | "create-estimate" | "edit-draft" | "send" | "remind" | "record-payment" | "void" | "accept-estimate" | "decline-estimate" | "chase-overdue" | "bill-time" | "invoice-deposit";
 
 /** How a draft's lines change: the lines given join its own, or become all of them. */
 export const EDIT_MODES = [
@@ -113,8 +118,11 @@ export interface StudioCreates {
   prefix: string;
   /** Digits in its ids, when not four (time entries carry five). */
   width?: number;
-  build: (source: Values, params: ParamValues) => Values;
+  build: (source: Values, params: ParamValues, ledger: StudioLedger) => Values;
 }
+
+/** A workflow's follow-on step: an edit to records of one kind, by an action's own row. */
+export type StudioStep = { action: StudioActionId; entity: "invoices" | "time"; ids: string[]; params: ParamValues };
 
 export type StudioAction = AppActionRow<Values, Values> & {
   id: StudioActionId;
@@ -123,7 +131,13 @@ export type StudioAction = AppActionRow<Values, Values> & {
   /** Acts on one record at a time, as an amount bounded by one invoice's balance must. */
   single?: boolean;
   /** A skip that reads the params as well as the record (already in the category asked for): the reason, or null. */
-  skipWith?: (values: Values, params: ParamValues) => string | null;
+  skipWith?: (values: Values, params: ParamValues, ledger: StudioLedger) => string | null;
+  /** The records it finds for itself when a caller names none (every invoice past due), given the params as sent over its defaults. */
+  find?: (ledger: StudioLedger, params: ParamValues) => string[];
+  /** A workflow's steps after its own, over the record it made and the ones beside it: part of the same change, undone with it. */
+  then?: (at: { source: Values; made: string | undefined; params: ParamValues; ledger: StudioLedger }) => StudioStep[];
+  /** Whether a page should offer it on this record, when that turns on more than the record (a client's unbilled time). */
+  offered?: (values: Values, ledger: StudioLedger) => boolean;
   /** Acts on no record: it makes one from its params alone (an expense, which belongs to no client or project). */
   standalone?: boolean;
   /** A check across the record and the params that no one param can make (a project of this client's): the problem, or null. */
@@ -140,6 +154,48 @@ const termsOf = (client: unknown) => STUDIO_CLIENTS.find((row) => row.id === cli
 const CATEGORY_OPTIONS = EXPENSE_CATEGORIES.map((category) => ({ value: category, label: category }));
 const VENDOR_OPTIONS = EXPENSE_CATEGORIES.flatMap((category) => VENDORS[category].names.map((name) => ({ value: name, label: name })));
 const HOURLY_OPTIONS = STUDIO_SERVICES.filter((service) => service.unit === "hour").map((service) => ({ value: service.id, label: service.name }));
+
+/** How long past due an invoice is before a chase takes it in. */
+export const OVERDUE_OPTIONS = [
+  { value: "1", label: "Any days" },
+  { value: "30", label: "30 days or more" },
+  { value: "60", label: "60 days or more" },
+  { value: "90", label: "90 days or more" },
+] as const;
+
+/** Which unbilled time a bill takes in. */
+export const BILL_PERIODS = [
+  { value: "week", label: "This week" },
+  { value: "all", label: "Everything unbilled" },
+] as const;
+
+/** Where a bill leaves its invoice. */
+export const BILL_NEXT = [
+  { value: "send", label: "Send it" },
+  { value: "draft", label: "Leave it a draft" },
+] as const;
+
+export const DEPOSIT_OPTIONS = [
+  { value: "25", label: "25%" },
+  { value: "50", label: "50%" },
+] as const;
+
+/** The unbilled time a bill takes in: one project's, the first with any (an invoice bills one project), over the period up to the invoice's date. */
+export function billedTime(ledger: StudioLedger, client: unknown, params: ParamValues): StudioTimeEntry[] {
+  const until = String(params.issuedOn);
+  const from = params.period === "all" ? "" : mondayOf(until);
+  const open = ledger.time.filter((entry) => entry.client === client && !entry.billed && entry.date >= from && entry.date <= until);
+  return open.filter((entry) => entry.project === open[0].project);
+}
+
+/** Whole minutes as the hours an invoice line bills. */
+const hoursOf = (minutes: number) => String(Number((minutes / 60).toFixed(2)));
+
+/** An estimate's deposit as one line: a share of its lines, before tax. */
+function depositLine(estimate: Values, share: unknown): StudioLine {
+  const { subtotal } = documentTotals({ lines: ((estimate.lines as StudioLine[]) ?? []).map(({ quantity, rate }) => ({ quantity, rate })), currency: STUDIO_CURRENCY });
+  return { id: "L1", service: "deposit", description: `Deposit, ${String(share)}% of ${String(estimate.id)}`, quantity: "1", rate: multiplyDecimal(subtotal, String(Number(share) / 100), { fractionDigits: 2 }) };
+}
 
 /** Whether a receipt is on file for an added expense: the demo's one sample receipt, or none. */
 export const RECEIPT_OPTIONS = [
@@ -160,6 +216,8 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       effect: () => "A time entry is added, unbilled.",
       icon: "timer",
       entity: "projects",
+      needs: { time: "write", projects: "read" },
+      consequence: "minor",
       risk: "safe",
       undo: "revert",
       params: {
@@ -193,6 +251,8 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       effect: () => "The expense is added to the studio's books.",
       icon: "receipt",
       entity: "expenses",
+      needs: { expenses: "write", projects: "read" },
+      consequence: "minor",
       risk: "safe",
       undo: "revert",
       params: {
@@ -225,6 +285,8 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       effect: (count) => (count === 1 ? "It moves to the category, and the totals by category follow." : "They move to the category, and the totals by category follow."),
       icon: "category",
       entity: "expenses",
+      needs: { expenses: "write" },
+      consequence: "minor",
       risk: "safe",
       undo: "revert",
       params: { category: { kind: "choice", label: "Category", description: "The category it belongs in.", options: CATEGORY_OPTIONS } },
@@ -248,6 +310,8 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       effect: () => "A draft invoice is made, ready to check and send.",
       icon: "note_add",
       entity: "clients",
+      needs: { invoices: "write", clients: "read", projects: "read" },
+      consequence: "minor",
       risk: "safe",
       undo: "revert",
       params: {
@@ -285,6 +349,8 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       effect: () => "A draft estimate is made, valid for 30 days.",
       icon: "request_quote",
       entity: "clients",
+      needs: { estimates: "write", clients: "read", projects: "read" },
+      consequence: "minor",
       risk: "safe",
       undo: "revert",
       params: {
@@ -321,6 +387,8 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       effect: () => "Its lines are replaced and its total follows.",
       icon: "edit_note",
       entity: "invoices",
+      needs: { invoices: "write", projects: "read" },
+      consequence: "minor",
       risk: "safe",
       undo: "revert",
       params: {
@@ -352,6 +420,8 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       effect: (count) => (count === 1 ? "It moves to Sent and falls due after the client's terms. No email leaves the demo." : "They move to Sent and fall due after each client's terms. No email leaves the demo."),
       icon: "send",
       entity: "invoices",
+      needs: { invoices: "write" },
+      consequence: "major",
       risk: "safe",
       undo: "revert",
       params: {
@@ -379,6 +449,8 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       effect: (count) => (count === 1 ? "The reminder is logged on the invoice. No email leaves the demo." : "A reminder is logged on each invoice. No email leaves the demo."),
       icon: "notifications_active",
       entity: "invoices",
+      needs: { invoices: "write" },
+      consequence: "major",
       risk: "safe",
       undo: "revert",
       params: {
@@ -403,6 +475,8 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       effect: () => "The payment is added and the invoice's balance falls by its amount.",
       icon: "payments",
       entity: "invoices",
+      needs: { payments: "write", invoices: "read" },
+      consequence: "major",
       risk: "safe",
       undo: "revert",
       params: {
@@ -436,6 +510,8 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       effect: (count) => (count === 1 ? "It becomes Void and nothing is owed on it." : "They become Void and nothing is owed on them."),
       icon: "block",
       entity: "invoices",
+      needs: { invoices: "write" },
+      consequence: "major",
       risk: "destructive",
       undo: "revert",
       params: {
@@ -460,6 +536,9 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       effect: () => "It becomes Accepted, and a draft invoice is made from its lines, ready to send.",
       icon: "task_alt",
       entity: "estimates",
+      needs: { estimates: "write", invoices: "write" },
+      consequence: "major",
+      uses: ["create-invoice"],
       risk: "safe",
       undo: "revert",
       params: {
@@ -491,6 +570,8 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       effect: (count) => (count === 1 ? "It becomes Declined." : "They become Declined."),
       icon: "do_not_disturb_on",
       entity: "estimates",
+      needs: { estimates: "write" },
+      consequence: "major",
       risk: "safe",
       undo: "revert",
       skip: (values) => (estimateStatusOf(values) === "sent" || estimateStatusOf(values) === "expired" ? null : estimateStatusOf(values) === "draft" ? "not sent yet" : `already ${estimateStatusOf(values)}`),
@@ -498,6 +579,127 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
     }),
     id: "decline-estimate",
     defaults: () => ({}),
+  },
+  /* ---------------------------------------------------------- workflows */
+  "chase-overdue": {
+    ...defineAppAction<Values, Values>({
+      id: "chase-overdue",
+      description:
+        "A workflow: sends one reminder on every invoice past due by at least the days given (30 unless told otherwise), in one tone (firm unless told otherwise). It finds the invoices itself, so leave record_ids empty; name some only to chase just those. Nothing leaves the demo: no email is sent.",
+      label: "Chase overdue",
+      done: "chased",
+      confirm: () => "Yes, send these reminders",
+      verb: "Send reminders",
+      effect: () => "A reminder is logged on every invoice it finds, as one change. No email leaves the demo.",
+      icon: "campaign",
+      entity: "invoices",
+      needs: { invoices: "write" },
+      consequence: "major",
+      uses: ["remind"],
+      risk: "safe",
+      undo: "revert",
+      params: {
+        over: { kind: "choice", label: "Overdue by", description: "How long past due an invoice is before it is chased, in days: 1, 30, 60 or 90.", options: OVERDUE_OPTIONS },
+        template: { kind: "choice", label: "Tone", description: "How firm the reminders are.", options: REMINDER_TEMPLATES },
+        remindedOn: { kind: "date", label: "Sent on", description: "The day the reminders go. Today unless the person names another day.", max: (values) => String(values.today) },
+      },
+      skip: (values) => (statusOf(values) === "overdue" ? null : "not overdue"),
+      apply: (_values, params) => ({ remindedOn: params?.remindedOn, reminder: params?.template }),
+    }),
+    id: "chase-overdue",
+    find: (ledger, params) => ledger.invoices.filter((invoice) => daysOverdue(invoice, ledger.today) >= Number(params.over)).map((invoice) => invoice.id),
+    skipWith: (values, params) => (daysOverdue(values as unknown as StudioInvoice, String(values.today)) >= Number(params.over) ? null : `under ${String(params.over)} days overdue`),
+    defaults: (_values, today) => ({ over: "30", template: "firm", remindedOn: today }),
+  },
+  "bill-time": {
+    ...defineAppAction<Values, Values>({
+      id: "bill-time",
+      description:
+        "A workflow: bills a client's unbilled time as one change. Makes an invoice with one line per service from the time logged this week (or everything unbilled), marks that time billed, and sends the invoice (or leaves it a draft to check). Acts on the client, by its id (CL-01). Bills one project's time. Nothing leaves the demo.",
+      label: "Bill time",
+      done: "billed",
+      confirm: () => "Yes, bill this time",
+      verb: "Bill",
+      effect: () => "An invoice is made from the time, and that time is marked billed, as one change. No email leaves the demo.",
+      icon: "request_page",
+      entity: "clients",
+      needs: { invoices: "write", time: "write", clients: "read", projects: "read" },
+      consequence: "major",
+      uses: ["create-invoice", "send"],
+      risk: "safe",
+      undo: "revert",
+      params: {
+        period: { kind: "choice", label: "Time", description: "week: the time logged this week, Monday to today. all: every unbilled entry. This week unless the person says otherwise.", options: BILL_PERIODS },
+        next: { kind: "choice", label: "Then", description: "send: the invoice is sent. draft: it stays a draft, when the person wants to check it first or asks only to draft it.", options: BILL_NEXT },
+        issuedOn: { kind: "date", label: "Dated", description: "The invoice's date. Today unless the person names another day.", max: (values) => String(values.today) },
+      },
+      skip: () => null,
+      /* Its own edit is to the time entries its step marks; the client it acts on is never changed. */
+      apply: (values) => ("billed" in values ? { billed: true } : {}),
+    }),
+    id: "bill-time",
+    single: true,
+    skipWith: (values, params, ledger) => (billedTime(ledger, values.id, params).length ? null : params.period === "all" ? "no unbilled time" : "no unbilled time this week"),
+    offered: (values, ledger) => ledger.time.some((entry) => entry.client === values.id && !entry.billed),
+    creates: {
+      entity: "invoices",
+      prefix: "INV-",
+      build: (client, params, ledger) => {
+        const entries = billedTime(ledger, client.id, params);
+        const project = entries[0]?.project;
+        const lines = linesFrom(
+          { lines: [...new Set(entries.map((entry) => entry.service))].map((service) => ({ service, quantity: hoursOf(entries.filter((entry) => entry.service === service).reduce((sum, entry) => sum + entry.minutes, 0)) })) },
+          project,
+        );
+        const issued = String(params.issuedOn);
+        const total = studioTotal(lines);
+        return { client: client.id, project, issued, due: addDays(issued, termsOf(client.id)), state: "draft", lines, total, paid: "0.00", balance: total };
+      },
+    },
+    then: ({ source, made, params, ledger }) => [
+      { action: "bill-time", entity: "time", ids: billedTime(ledger, source.id, params).map((entry) => entry.id), params },
+      ...(params.next === "send" && made ? [{ action: "send" as const, entity: "invoices" as const, ids: [made], params: { template: "standard", sentOn: params.issuedOn } }] : []),
+    ],
+    defaults: (_values, today) => ({ period: "week", next: "send", issuedOn: today }),
+  },
+  "invoice-deposit": {
+    ...defineAppAction<Values, Values>({
+      id: "invoice-deposit",
+      description:
+        "A workflow: marks a sent estimate accepted and invoices a deposit on it as one change, half unless told 25%, on one line, sent that day. Use it when a client says yes and a deposit is asked for; accept-estimate invoices the whole estimate instead. Skips drafts, expired estimates and ones already accepted or declined. Nothing leaves the demo.",
+      label: "Accept and invoice deposit",
+      done: "accepted",
+      confirm: () => "Yes, accept it and invoice the deposit",
+      verb: "Accept and send",
+      effect: () => "It becomes Accepted, and an invoice for the deposit is made and sent, as one change. No email leaves the demo.",
+      icon: "price_check",
+      entity: "estimates",
+      needs: { estimates: "write", invoices: "write" },
+      consequence: "major",
+      uses: ["accept-estimate", "create-invoice", "send"],
+      risk: "safe",
+      undo: "revert",
+      params: {
+        deposit: { kind: "choice", label: "Deposit", description: "The share of the estimate to invoice now, in percent: 25 or 50. Half unless the person says otherwise.", options: DEPOSIT_OPTIONS },
+        acceptedOn: { kind: "date", label: "Accepted on", description: "The day the client accepted it, from its issue date to today. Today unless the person names another day.", min: (values) => String(values.issued), max: (values) => String(values.today) },
+      },
+      skip: (values) => (estimateStatusOf(values) === "sent" ? null : estimateStatusOf(values) === "draft" ? "not sent yet" : estimateStatusOf(values) === "expired" ? "expired" : `already ${estimateStatusOf(values)}`),
+      apply: (_values, params) => ({ state: "accepted", acceptedOn: params?.acceptedOn }),
+    }),
+    id: "invoice-deposit",
+    single: true,
+    creates: {
+      entity: "invoices",
+      prefix: "INV-",
+      build: (estimate, params) => {
+        const issued = String(params.acceptedOn);
+        const lines = [depositLine(estimate, params.deposit)];
+        const total = studioTotal(lines);
+        return { client: estimate.client, project: estimate.project, issued, due: addDays(issued, termsOf(estimate.client)), state: "draft", lines, total, paid: "0.00", balance: total, estimate: estimate.id };
+      },
+    },
+    then: ({ made, params }) => (made ? [{ action: "send", entity: "invoices", ids: [made], params: { template: "thanks", sentOn: params.acceptedOn } }] : []),
+    defaults: (_values, today) => ({ deposit: "50", acceptedOn: today }),
   },
 };
 

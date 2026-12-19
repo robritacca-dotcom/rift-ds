@@ -205,6 +205,9 @@ export const daysBetween = (a: string, b: string) => Math.round((toTime(b) - toT
 /** Today in UTC, as the server reads it. */
 export const utcToday = () => new Date().toISOString().slice(0, 10);
 
+/** The Monday of a day's week. */
+export const mondayOf = (date: string) => addDays(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
+
 /* ------------------------------------------------------------ the seed */
 
 /** A small seeded generator (mulberry32), so every call builds the same ledger. */

@@ -12,7 +12,7 @@
  */
 
 import type { DataTableColumn, DataTableRow } from "rift-ds/components/DataTable/DataTable";
-import { STUDIO_CURRENCY, STUDIO_LOCALE, EXPENSE_CATEGORIES, addDays, daysOverdue, estimateStatus, invoiceStatus, type StudioLedger } from "@/data/studio-ledger";
+import { STUDIO_CURRENCY, STUDIO_LOCALE, EXPENSE_CATEGORIES, addDays, mondayOf, daysOverdue, estimateStatus, invoiceStatus, type StudioLedger } from "@/data/studio-ledger";
 import { sumDecimal } from "rift-ds/format";
 
 /** One studio table, as the Rift demo's rows are. */
@@ -22,6 +22,8 @@ export interface StudioTable {
   about: string;
   columns: DataTableColumn[];
   rows: (ledger: StudioLedger) => DataTableRow[];
+  /** The feature a column is worked out from, when not the table's own: without it, the column is gone (lib/demos/studio/access.ts). */
+  columnFeatures?: Partial<Record<string, string>>;
   sort: { key: string; direction: "asc" | "desc" };
   drawn: { caption: string; searchPlaceholder: string; describePlaceholder: string; totals?: boolean };
 }
@@ -264,8 +266,7 @@ export function expenseRows(ledger: StudioLedger): DataTableRow[] {
 
 /** The weekdays of the week holding today, Monday first, as YYYY-MM-DD. */
 export function weekOf(today: string): string[] {
-  const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
-  const monday = addDays(today, -weekday);
+  const monday = mondayOf(today);
   return [0, 1, 2, 3, 4].map((day) => addDays(monday, day));
 }
 
@@ -298,6 +299,51 @@ export function timesheetRows(ledger: StudioLedger): DataTableRow[] {
   return [...rows.values()];
 }
 
+/** One line of the activity log, in words, as lib/demos/studio/activity.ts works it out. */
+export interface StudioActivityRow {
+  id: string;
+  /** When, as an ISO time. */
+  at: string;
+  change: string;
+  detail: string;
+  /** The same, a label and a value each, as the change's own card lists them. */
+  facts: [string, string][];
+  person: string;
+  through: string;
+  area: string;
+  allowed: string | null;
+  state: "stands" | "undone" | "undo";
+  /** The change it made or took back, for its Undo , the action, and the records it is about, for Show. */
+  name: string;
+  action: string;
+  records: string[];
+}
+
+const activities = new WeakMap<StudioLedger, () => StudioActivityRow[]>();
+/** Ties a ledger to the log it was made from; the ledger carries no log of its own. */
+export const setActivity = (ledger: StudioLedger, read: () => StudioActivityRow[]) => void activities.set(ledger, read);
+export const activityIn = (ledger: StudioLedger) => activities.get(ledger)?.() ?? [];
+
+export const ACTIVITY_STATE_OPTIONS = [
+  { value: "stands", label: "Stands", status: "positive" },
+  { value: "undone", label: "Undone", status: "neutral" },
+  { value: "undo", label: "Undo", status: "info" },
+] as const;
+
+export const ACTIVITY_COLUMNS: DataTableColumn[] = [
+  { key: "change", header: "Change", rowHeader: true, sortable: true, pin: "start", width: "280px", minWidth: 200 },
+  { key: "at", header: "When", type: "text", sortable: true, width: "170px", minWidth: 150 },
+  { key: "detail", header: "What changed", type: "text", width: "360px", minWidth: 220 },
+  { key: "person", header: "Person", type: "text", sortable: true, groupable: true, ...sized("name", "Person") },
+  { key: "through", header: "Through", type: "text", sortable: true, groupable: true, ...sized("word", "Through") },
+  { key: "area", header: "Feature", type: "text", sortable: true, groupable: true, ...sized("word", "Feature") },
+  { key: "allowed", header: "Permission", type: "text", sortable: true, groupable: true, ...sized("word", "Permission") },
+  { key: "state", header: "State", type: "status", sortable: true, groupable: true, options: [...ACTIVITY_STATE_OPTIONS], ...sized("status", "State"), pin: "end" },
+];
+
+export const activityRows = (ledger: StudioLedger): DataTableRow[] =>
+  activityIn(ledger).map(({ id, at, change, detail, person, through, area, allowed, state }) => ({ id, values: { change, at, detail, person, through, area, allowed, state } }));
+
 export const STUDIO_TABLES = {
   invoices: {
     rowNoun: "invoices",
@@ -305,6 +351,7 @@ export const STUDIO_TABLES = {
     about: "Fernwork Studio's invoices over the last eighteen months, one row each, in CAD with 13% HST",
     columns: INVOICE_COLUMNS,
     rows: invoiceRows,
+    columnFeatures: { client: "clients", project: "projects" },
     sort: { key: "issued", direction: "desc" },
     drawn: {
       caption: "Invoices",
@@ -319,6 +366,7 @@ export const STUDIO_TABLES = {
     about: "Fernwork Studio's clients, one row each, with what each has been billed, owes and has overdue, in CAD",
     columns: CLIENT_COLUMNS,
     rows: clientRows,
+    columnFeatures: { projects: "projects", invoices: "invoices", billed: "invoices", outstanding: "invoices", overdue: "invoices" },
     sort: { key: "outstanding", direction: "desc" },
     drawn: { caption: "Clients", searchPlaceholder: "Search clients", describePlaceholder: "Clients with money overdue, most first", totals: true },
   },
@@ -328,6 +376,7 @@ export const STUDIO_TABLES = {
     about: "Fernwork Studio's projects, one row each, with hours logged in the last twelve weeks, unbilled hours, and what each has billed and is owed, in CAD",
     columns: PROJECT_COLUMNS,
     rows: projectRows,
+    columnFeatures: { client: "clients", hours: "time", unbilled: "time", billed: "invoices", outstanding: "invoices" },
     sort: { key: "unbilled", direction: "desc" },
     drawn: { caption: "Projects", searchPlaceholder: "Search projects", describePlaceholder: "Active projects with unbilled hours", totals: true },
   },
@@ -337,6 +386,7 @@ export const STUDIO_TABLES = {
     about: "Fernwork Studio's estimates over the last eighteen months, one row each, in CAD with 13% HST; a sent estimate past its valid-until date has expired",
     columns: ESTIMATE_COLUMNS,
     rows: estimateRows,
+    columnFeatures: { client: "clients", project: "projects" },
     sort: { key: "issued", direction: "desc" },
     drawn: { caption: "Estimates", searchPlaceholder: "Search estimates", describePlaceholder: "Estimates still out, largest first", totals: true },
   },
@@ -346,6 +396,7 @@ export const STUDIO_TABLES = {
     about: "every payment Fernwork Studio has received, one row each, with the invoice it paid, in CAD",
     columns: PAYMENT_COLUMNS,
     rows: paymentRows,
+    columnFeatures: { client: "clients", invoice: "invoices" },
     sort: { key: "paidOn", direction: "desc" },
     drawn: { caption: "Payments", searchPlaceholder: "Search payments", describePlaceholder: "Card payments this year, by client", totals: true },
   },
@@ -355,6 +406,7 @@ export const STUDIO_TABLES = {
     about: "Fernwork Studio's expenses over the last twelve months, one row each, with its category, its project where it had one, and whether a receipt is on file, in CAD",
     columns: EXPENSE_COLUMNS,
     rows: expenseRows,
+    columnFeatures: { project: "projects" },
     sort: { key: "date", direction: "desc" },
     drawn: { caption: "Expenses", searchPlaceholder: "Search expenses", describePlaceholder: "Expenses with no receipt, largest first", totals: true },
   },
@@ -364,10 +416,24 @@ export const STUDIO_TABLES = {
     about: "this week's time at Fernwork Studio, one row per person and project, minutes per weekday and in total",
     columns: TIMESHEET_COLUMNS,
     rows: timesheetRows,
+    columnFeatures: { client: "clients" },
     sort: { key: "total", direction: "desc" },
     drawn: { caption: "This week's time", searchPlaceholder: "Search the timesheet", describePlaceholder: "Group by person, most time first", totals: true },
+  },
+  activity: {
+    rowNoun: "activity entries",
+    rowKey: "change",
+    about: "every change made to Fernwork Studio's records in this visit, since it opened or was last reset (none to start with), one row each, the undos too: when (UTC), what it changed, who it was made by or for, through what (the page, Rift AI or an agent by name) and whether it still stands",
+    columns: ACTIVITY_COLUMNS,
+    rows: activityRows,
+    sort: { key: "at", direction: "desc" },
+    drawn: { caption: "Activity", searchPlaceholder: "Search the activity", describePlaceholder: "What Claude changed, newest first" },
   },
 } satisfies Record<string, StudioTable>;
 
 export type StudioTableId = keyof typeof STUDIO_TABLES;
 export const STUDIO_TABLE_IDS = Object.keys(STUDIO_TABLES) as StudioTableId[];
+/** The ones a page draws as a table, whose view can be set: the activity log is read as a table and drawn as a feed. */
+export const STUDIO_DRAWN_TABLE_IDS = STUDIO_TABLE_IDS.filter((id) => id !== "activity");
+/** The registry part a table is on its page. */
+export const partOfTable = (id: StudioTableId) => (id === "activity" ? "activity-log" : `${id}-table`);

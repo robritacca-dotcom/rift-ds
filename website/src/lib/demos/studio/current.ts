@@ -4,21 +4,50 @@
  * or a store's, for an agent) replayed over it. Rift AI's tools and the MCP
  * demo tools run inside `withStudioEvents`, so every table they read
  * (lib/model-tables.ts) counts what the visit changed, the way the Rift
- * demo's orders are read through `withLedgerEdits`. Server only.
+ * demo's orders are read through `withLedgerEdits`. It also holds who is
+ * asking: every read takes out what they may not see (lib/demos/studio/access.ts),
+ * and a run inside another keeps the outer one's unless it names its own. Server only.
  */
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import { utcToday } from "@/data/studio-ledger";
 import type { RecordEvent } from "@/lib/demos/engine/records";
+import { demoById } from "@/data/demos";
+import { accessOf, actorSettings, type AccessSettings } from "@/lib/demos/access";
+import { DEFAULT_ACTOR, type Actor, type AppAccess } from "@/lib/demos/engine/permissions";
+import { ledgerFor } from "./access";
 import { studioLedgerAt } from "./records";
 
-const studioEvents = new AsyncLocalStorage<readonly RecordEvent[]>();
+/** Who a request reads for: the person's settings, whether their assistant or an agent is asking, and any read they have just allowed once. */
+export interface StudioViewer {
+  settings?: AccessSettings;
+  who: "person" | Actor;
+  /** What the person has just allowed, for this request, by key (`approvalKey`). */
+  passes?: readonly string[];
+}
 
-/** Runs `fn` with the studio's records read through these changes. */
-export const withStudioEvents = <T,>(events: readonly RecordEvent[], fn: () => T): T => studioEvents.run(events, fn);
+const request = new AsyncLocalStorage<{ events: readonly RecordEvent[]; viewer: StudioViewer }>();
+const PERSON: StudioViewer = { who: "person" };
+
+/** Runs `fn` with the studio's records read through these changes, as this viewer may see them. */
+export const withStudioEvents = <T,>(events: readonly RecordEvent[], fn: () => T, viewer?: StudioViewer): T => request.run({ events, viewer: viewer ?? request.getStore()?.viewer ?? PERSON }, fn);
 
 /** The changes the current request reads the studio through. */
-export const currentStudioEvents = (): readonly RecordEvent[] => studioEvents.getStore() ?? [];
+export const currentStudioEvents = (): readonly RecordEvent[] => request.getStore()?.events ?? [];
 
-/** The studio's records as the current request sees them, as of the server's today. */
-export const currentStudioLedger = () => studioLedgerAt(utcToday(), currentStudioEvents());
+export const currentStudioViewer = (): StudioViewer => request.getStore()?.viewer ?? PERSON;
+
+/** What the current request's viewer may do. */
+export const currentStudioAccess = (): AppAccess => accessOf("studio", currentStudioViewer().settings, currentStudioViewer().who);
+
+/** What the person lets the one asking do; nobody's default for the person, who never asks. */
+export const currentActorSettings = () => {
+  const { settings, who } = currentStudioViewer();
+  return who === "person" ? DEFAULT_ACTOR : actorSettings(settings, who);
+};
+
+/** A feature of the studio's registry row. */
+export const studioFeature = (id: string) => demoById("studio")!.features.find((feature) => feature.id === id);
+
+/** The studio's records as the current request may see them, as of the server's today. */
+export const currentStudioLedger = () => ledgerFor(studioLedgerAt(utcToday(), currentStudioEvents()), currentStudioAccess());

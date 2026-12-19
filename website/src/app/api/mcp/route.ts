@@ -54,6 +54,7 @@ import { ORDER_ACTIONS, ORDER_ACTION_IDS } from "@/lib/order-actions";
 import { MCP_OUTPUT, structured } from "@/lib/mcp-output";
 import { acceptedContent, inputRequired, inputResponse } from "@modelcontextprotocol/server";
 import { confirmsNatively, demoConfirmQuestion, demoDeclined, demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
+import { paramsInput, recordIdsInput } from "@/lib/demos/mcp-input";
 
 /** The bare host, for prose that names the site rather than links it. */
 const SITE_HOST = new URL(SITE_URL).host;
@@ -404,7 +405,7 @@ const handler = createMcpHandler(
           "Show the person the result, then call demo_apply with its plan_id only once they agree.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
-          action: z.string().max(20).optional().describe(`The action's id, for one change: ${ORDER_ACTION_IDS.join(", ")} (demo_overview describes each)`),
+          action: z.string().max(20).optional().describe(`The action's id, for one change, from demo_overview's actions: ${ORDER_ACTION_IDS.join(", ")} in the Rift demo; another demo lists its own`),
           steps: z
             .array(
               z.object({
@@ -420,8 +421,8 @@ const handler = createMcpHandler(
             .optional()
             .describe("Several changes in order, in place of action: 2 to 4 steps"),
           order_ids: z.array(z.string().max(20)).max(ROW_COUNT).optional().describe("Order ids, e.g. ORD-0001234"),
-          record_ids: z.array(z.string().max(20)).max(200).optional().describe("In a demo of other records, their ids, e.g. INV-0142 or EST-0028 in Fernwork Studio"),
-          params: z.record(z.string().max(30), z.union([z.string().max(40), z.number()])).optional().describe("What the action takes beyond its records, by name, as demo_overview lists them under actions (an amount as \"250.00\", a date as YYYY-MM-DD, a choice by its value); leave one out for its default"),
+          record_ids: recordIdsInput.optional().describe("In a demo of other records, their ids, e.g. INV-0142 or EST-0028 in Fernwork Studio"),
+          params: paramsInput.optional().describe("What the action takes beyond its records, by name, as demo_overview lists them under actions (an amount as \"250.00\", a date as YYYY-MM-DD, a choice by its value, line items as a list of objects such as {\"service\": \"design\", \"quantity\": \"3\"}); leave one out for its default"),
           filters: filterSchema.optional().describe("Every order meeting these conditions"),
           search: z.string().max(200).optional().describe("Every order matching this text, with the filters"),
           selected: z.boolean().optional().describe("True for the records the person has ticked on the page (orders, or a studio's invoices or estimates)"),
@@ -439,7 +440,7 @@ const handler = createMcpHandler(
         title: "Apply a previewed change",
         description:
           "Makes the change a demo_preview planned, by its plan_id, and only if those records have not changed since. " +
-          "Call it only after the person has seen the preview and agreed. The change shows on their page at once, where they can undo it. " +
+          "Call it only after the person has seen the preview and agreed. Where the person has not yet allowed you this action, their page asks them and the call waits for the answer. The change shows on their page at once, where they can undo it. " +
           "A client that can confirm natively (protocol 2026-07-28, with elicitation) is asked to show the person the change and their answer decides it; a decline changes nothing.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
@@ -450,6 +451,7 @@ const handler = createMcpHandler(
       },
       async (input, ctx) => {
         /* A client that can confirm natively shows the person what the plan will do and asks, mid-call (protocol 2026-07-28); others keep preview, then apply. */
+        let confirmed = false;
         if (confirmsNatively(ctx.mcpReq.envelope as Record<string, unknown> | undefined)) {
           const response = inputResponse(ctx.mcpReq.inputResponses, "confirm");
           /* A decline or a cancel is the person's answer: nothing changes. */
@@ -461,8 +463,9 @@ const handler = createMcpHandler(
             return inputRequired({ inputRequests: { confirm: inputRequired.elicit({ message: String(asked.structuredContent.question), requestedSchema: CONFIRM_SCHEMA }) } });
           }
           if (answer.confirm !== true) return demoDeclined();
+          confirmed = true;
         }
-        return demoApply(input);
+        return demoApply(input, confirmed);
       }
     );
 

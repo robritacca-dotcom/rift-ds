@@ -11,6 +11,13 @@
  *   order card (components/templates/MerchantSales/MerchantChat.tsx): planned
  *   again over the page as it is, Confirm sends the reader's own message and the
  *   reply opens with the record (`record`), Undo the same way back.
+ *   The first time Rift AI uses a function, it asks for that
+ *   first and alone (`PermissionAsk`): Allow once, Always allow or Don't allow.
+ *   Allowed, the reply opens with this same card for the change it was about,
+ *   and from then on an always allowed function goes straight to the card.
+ * - `StudioPermissionCard`: the same ask, to read a feature the person holds close.
+ * - `AgentAskDialog`: an outside agent asking the same, over the page, since its
+ *   own chat is elsewhere; its call waits for the answer.
  * - `useStudioChangeToast`: the one toast a change lands with, whoever made it
  *   (ai-layer principle 8): its words, Show (the invoice it changed) and Undo.
  */
@@ -18,6 +25,7 @@
 import React from "react";
 import { useChatWidget, useTurnAwaiting } from "rift-ds/chat";
 import { ActionCard } from "rift-ds/components/ActionCard/ActionCard";
+import { InterruptCard, type InterruptCardOption } from "rift-ds/components/InterruptCard/InterruptCard";
 import { ActionReadout } from "rift-ds/components/ActionReadout/ActionReadout";
 import { Banner } from "rift-ds/components/Banner/Banner";
 import { Button } from "rift-ds/components/Button/Button";
@@ -29,6 +37,9 @@ import { STUDIO_CURRENCY, STUDIO_LOCALE } from "@/data/studio-ledger";
 import { STUDIO_ACTIONS, type StudioActionId } from "@/lib/demos/studio/actions";
 import { actionValues, type StudioReadout } from "@/lib/demos/studio/records";
 import type { ParamValues } from "@/lib/demos/engine/params";
+import { demoById } from "@/data/demos";
+import { approvalKey } from "@/lib/demos/engine/permissions";
+import type { AgentAsk } from "@/lib/demos/client";
 import { nextView } from "@/lib/demos/engine/table-change";
 import { useChatChanges, type ChatRenderers, type OpenPage } from "@/components/templates/MerchantSales/MerchantChat";
 import { useOrderChangeToast } from "@/components/templates/MerchantSales/orderToast";
@@ -76,7 +87,8 @@ export function useStudioChangeToast(openPage?: OpenPage | null) {
   );
   /* An undo refused (a payment stands on an invoice the change drafted) says why, and offers no second way back. */
   const refused = React.useCallback((problem: string) => show({ description: problem, variant: "info" }), [show]);
-  return { show: notify, withdraw, refused };
+  const goTo = React.useCallback((ids: string[]) => showRecords(openPage, ids), [openPage]);
+  return { show: notify, withdraw, refused, goTo };
 }
 
 /* ------------------------------------------------------------ the page */
@@ -168,20 +180,11 @@ export function StudioActionDialog({
 
 /* ------------------------------------------------------------ the chat */
 
-export type StudioCardData = { id: string; action: StudioActionId; ids: string[]; params: ParamValues; skipped?: Record<string, number>; open?: { title: string; path: string } };
+export type StudioCardData = { id: string; action: StudioActionId; ids: string[]; params: ParamValues; skipped?: Record<string, number>; open?: { title: string; path: string }; /** The reader has just allowed the function on its own card, so this one shows the change. */ allowed?: boolean };
 
-/**
- * Rift AI's proposal of a studio change, as the library's ActionCard: planned
- * again over the page as it is now, so a change made in between is counted;
- * confirmed only by its Confirm, which runs the change through the same path
- * the page's own dialog takes.
- */
-export function StudioActionCard({ id, action, ids, params, record = false, open }: StudioCardData & { record?: boolean }) {
-  const records = useStudioRecords();
-  const { cards, setCard, propose, run, markConfirmation, markUndo } = records;
+/** Sends a card's press as the reader's message. */
+function useSay() {
   const { send, streaming } = useChatWidget();
-  const chat = useChatChanges();
-  const toast = useStudioChangeToast(chat?.openPage);
   /* A press made while the reply carrying this card still arrives waits for it to end: a press is never left unsaid. */
   const queued = React.useRef<string | null>(null);
   const say = (text: string) => {
@@ -194,6 +197,22 @@ export function StudioActionCard({ id, action, ids, params, record = false, open
     queued.current = null;
     send(text);
   }, [streaming, send]);
+  return say;
+}
+
+/**
+ * Rift AI's proposal of a studio change, as the library's ActionCard: planned
+ * again over the page as it is now, so a change made in between is counted;
+ * confirmed only by its Confirm, which runs the change through the same path
+ * the page's own dialog takes.
+ */
+function ChangeCard({ id, action, ids, params, record = false, open, allowed = false }: StudioCardData & { record?: boolean }) {
+  const records = useStudioRecords();
+  const { cards, setCard, propose, run, markConfirmation, markUndo } = records;
+  const { streaming } = useChatWidget();
+  const chat = useChatChanges();
+  const toast = useStudioChangeToast(chat?.openPage);
+  const say = useSay();
 
   const row = STUDIO_ACTIONS[action];
   const state = cards[id] as StudioCardState | undefined;
@@ -204,7 +223,18 @@ export function StudioActionCard({ id, action, ids, params, record = false, open
   const title = `${row.label}: ${named(ids)}`;
   const facts = proposal?.ok && proposal.ids.length ? factsOf(proposal.readout) : confirmed ? factsOf(confirmed.readout) : undefined;
   /* A proposal the invoices have moved past since it was made says why, and offers no Confirm. */
-  const stale = proposal && (!proposal.ok ? proposal.problems.join(" ") : !proposal.ids.length ? "These invoices have changed since, so nothing here would change now." : null);
+  const stale = proposal && (!proposal.ok ? proposal.problems.join(" ") : !proposal.ids.length ? "This has changed since, so nothing here would change now." : null);
+
+  const confirm = () => {
+    const made = run(action, ids, params, "chat", allowed);
+    if ("problems" in made) return toast.refused(made.problems.join(" "));
+    setCard(id, { status: "confirmed", change: made.change, readout: made.readout });
+    /* The confirmation is the reader's own message: the reply opens with the record, and the request says it came from the card. */
+    chat?.stageCard({ kind: "studio-record", data: { id, action, ids: made.ids, params } satisfies StudioCardData });
+    markConfirmation({ action, count: made.ids.length, ids: made.ids });
+    say(row.confirm(theseRecords(made.ids)));
+    toast.show({ key: id, description: `${made.readout.title}.`, ids: made.ids, onUndo: () => undo(made, { withdrawToast: false }) });
+  };
 
   const undo = (made: { change: string }, ways: { withdrawToast: boolean }) => {
     const undone = records.undoChange(made.change, "chat");
@@ -232,20 +262,7 @@ export function StudioActionCard({ id, action, ids, params, record = false, open
       tone={row.destructive ? "destructive" : "default"}
       status={status}
       receipt={record && confirmed ? confirmed.readout.title : title}
-      onConfirm={
-        stale
-          ? undefined
-          : () => {
-              const made = run(action, ids, params, "chat");
-              if ("problems" in made) return;
-              setCard(id, { status: "confirmed", change: made.change, readout: made.readout });
-              /* The confirmation is the reader's own message: the reply opens with the record, and the request says it came from the card. */
-              chat?.stageCard({ kind: "studio-record", data: { id, action, ids: made.ids, params } satisfies StudioCardData });
-              markConfirmation({ action, count: made.ids.length, ids: made.ids });
-              say(row.confirm(theseRecords(made.ids)));
-              toast.show({ key: id, description: `${made.readout.title}.`, ids: made.ids, onUndo: () => undo(made, { withdrawToast: false }) });
-            }
-      }
+      onConfirm={stale ? undefined : confirm}
       onDismiss={() => {
         setCard(id, { status: "cancelled" });
         markUndo({ action, count: ids.length, dismissed: true });
@@ -256,10 +273,140 @@ export function StudioActionCard({ id, action, ids, params, record = false, open
   );
 }
 
+const STUDIO = demoById("studio")!;
+const featureLabel = (id: string | undefined) => STUDIO.features.find((feature) => feature.id === id)?.label.toLowerCase() ?? "this";
+/* Answered, each wears its setting's colour on the Permissions page: one check for once, two for always, and the block its own sign. */
+const PERMISSION_OPTIONS: InterruptCardOption[] = [
+  { value: "once", label: "Allow once", variant: "primary", answeredIcon: "check", answeredLabel: "Allowed once", answeredVariant: "warning" },
+  { value: "always", label: "Always allow", answeredIcon: "done_all", answeredLabel: "Always allowed", answeredVariant: "positive" },
+  { value: "no", label: "Don't allow", answeredIcon: "close", answeredLabel: "Not allowed", answeredVariant: "neutral" },
+];
+
+/* Asked for something blocked: the same three answers, led by the one that leaves it as it is. */
+const BLOCKED_OPTIONS: InterruptCardOption[] = [
+  { value: "no", label: "Keep blocked", variant: "primary", answeredIcon: "block", answeredLabel: "Kept blocked", answeredVariant: "error" },
+  { value: "once", label: "Allow once", answeredIcon: "check", answeredLabel: "Allowed once", answeredVariant: "warning" },
+  { value: "always", label: "Always allow", answeredIcon: "done_all", answeredLabel: "Always allowed", answeredVariant: "positive" },
+];
+
+/** Rift AI asking whether it may do something at all, before anything about one change: the answer is the reader's own message. */
+function PermissionAsk({ id, title, description, words, options = PERMISSION_OPTIONS, onAllow, onRefuse }: { id: string; title: string; description: string; words: Record<string, string>; options?: InterruptCardOption[]; onAllow: (answer: "once" | "always") => void; onRefuse?: () => void }) {
+  const { answers, setAnswer } = useStudioRecords();
+  const say = useSay();
+  const answer = answers[id];
+  useTurnAwaiting(!answer, id);
+  return (
+    <InterruptCard
+      title={title}
+      description={description}
+      icon="lock_open"
+      options={options}
+      value={answer}
+      onValueChange={(next) => {
+        setAnswer(id, next);
+        if (next === "once" || next === "always") onAllow(next);
+        else onRefuse?.();
+        say(words[next]);
+      }}
+    />
+  );
+}
+
+/** Asking to read a feature: allowed, the reply carries on with what the reader first asked. */
+export function StudioPermissionCard({ id, feature }: { id: string; feature: string }) {
+  const { allow, settings } = useStudioRecords();
+  const label = featureLabel(feature);
+  return (
+    <PermissionAsk
+      id={id}
+      title={`Let Rift AI read ${label}?`}
+      description={`Always allow stops it asking again${settings.synced ? ", here and over MCP" : ""}.`}
+      words={{ once: `Yes, read ${label} this once`, always: `Yes, always read ${label}`, no: `No, don't read ${label}` }}
+      onAllow={(answer) => allow(approvalKey.read(feature), answer)}
+    />
+  );
+}
+
+/**
+ * A change Rift AI proposes. The first use of a function asks for
+ * the function alone; allowed, the reply to that answer opens with the change's
+ * own card (`allowed`), the one every later use goes straight to. Asked for
+ * something the reader blocked, it asks the same way rather than refusing them:
+ * once lets this change through and leaves the block, always lifts it. Blocked
+ * with another action, it can only be let through once: that block is lifted on
+ * the Permissions page, not from here.
+ */
+export function StudioActionCard(props: StudioCardData) {
+  const { id, action, ids, allowed } = props;
+  const { answers, setAnswer, cards, approval, blocked, allow, markUndo, settings } = useStudioRecords();
+  const chat = useChatChanges();
+  const { label } = STUDIO_ACTIONS[action];
+  if (!answers[id] && (allowed || cards[id] || approval(action) !== null)) return <ChangeCard {...props} />;
+  /* What blocked it when it was answered, so an answered card keeps its words once the block is lifted. */
+  const by = (answers[id] ? answers[`${id}:by`] || null : blocked(action)) as StudioActionId | null;
+  const withAnother = by !== null && by !== action;
+  const both = settings.synced ? ", here and over MCP" : "";
+  return (
+    <PermissionAsk
+      id={id}
+      title={by ? `${label} is blocked. Keep it blocked?` : `Let Rift AI use ${label}?`}
+      description={
+        withAnother
+          ? `It includes ${STUDIO_ACTIONS[by].label}, which you blocked. Allow once leaves that blocked. You still confirm the change.`
+          : by
+            ? `Allow once leaves it blocked after this. Always allow unblocks it${both}. You still confirm each change.`
+            : `Always allow stops it asking again${both}. You still confirm each change.`
+      }
+      words={{ once: `Yes, allow ${label} this once`, always: `Yes, always allow ${label}`, no: by ? `No, keep ${label} blocked` : `No, don't allow ${label}` }}
+      options={withAnother ? BLOCKED_OPTIONS.filter((option) => option.value !== "always") : by ? BLOCKED_OPTIONS : undefined}
+      onAllow={(answer) => {
+        if (by) setAnswer(`${id}:by`, by);
+        allow(approvalKey.act(action), answer);
+        chat?.stageCard({ kind: "studio-action", data: { ...props, id: crypto.randomUUID(), allowed: true } satisfies StudioCardData });
+      }}
+      onRefuse={() => {
+        if (by) setAnswer(`${id}:by`, by);
+        markUndo({ action, count: ids.length, dismissed: true });
+      }}
+    />
+  );
+}
+
+/** An agent waiting on the person, over the page: what it wants, what that would do, and the same three answers. One at a time, the oldest first. */
+export function AgentAskDialog({ asks, answer, size }: { asks: AgentAsk[]; answer: (id: string, reply: "once" | "always" | "no") => void; size?: "default" | "compact" }) {
+  const { propose, settings } = useStudioRecords();
+  const [ask] = asks;
+  if (!ask) return null;
+  const who = ask.client ?? "Your agent";
+  const row = ask.action ? STUDIO_ACTIONS[ask.action as StudioActionId] : null;
+  const proposal = row ? propose(row.id, ask.ids ?? [], ask.params) : null;
+  const reply = (value: "once" | "always" | "no") => answer(ask.id, value);
+  /* An always is kept for both while their permissions are in step, so it says so. */
+  const stops = settings.synced ? "it and Rift AI" : "it";
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => !open && reply("no")}
+      title={row ? `Let ${who} use ${row.label}?` : `Let ${who} read ${featureLabel(ask.feature)}?`}
+      description={row ? `${who} has not used it before. Allow once makes the change below. Always allow also stops ${stops} asking for ${row.label}.` : `Allow once lets it read them now. Always allow stops ${stops} asking.`}
+      footer={
+        <>
+          <Button variant="secondary" tone="neutral" size={size} label="Don't allow" onClick={() => reply("no")} />
+          <Button variant="secondary" size={size} label="Always allow" onClick={() => reply("always")} />
+          <Button variant="primary" tone={row?.destructive ? "destructive" : "default"} size={size} label="Allow once" onClick={() => reply("once")} />
+        </>
+      }
+    >
+      {proposal?.ok && proposal.ids.length ? <ActionReadout title={proposal.readout.title} facts={factsOf(proposal.readout)} /> : null}
+    </Dialog>
+  );
+}
+
 /** The studio's cards, for the chat host's renderers. */
 export const STUDIO_RENDERERS: ChatRenderers = {
   "studio-action": (data) => <StudioActionCard {...(data as StudioCardData)} />,
-  "studio-record": (data) => <StudioActionCard {...(data as StudioCardData)} record />,
+  "studio-permission": (data) => <StudioPermissionCard {...(data as { id: string; feature: string })} />,
+  "studio-record": (data) => <ChangeCard {...(data as StudioCardData)} record />,
   "studio-readout": (data) => {
     const readout = data as StudioReadout;
     return <ActionReadout title={readout.title} facts={factsOf(readout)} />;

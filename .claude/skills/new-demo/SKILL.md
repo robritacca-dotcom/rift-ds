@@ -21,7 +21,7 @@ The seams are closed (`plans/studio-demo.md`, rounds A1 to A3): a demo holds rec
 
 ## Then the rows
 
-1. The registry row: `id` (permanent: it is in every store code), `label`, `codePrefix`, `pitch`, `parts`, `pages`, `controls`, `instructions`, `workflows`, `starters`, `listed`.
+1. The registry row: `id` (permanent: it is in every store code), `label`, `codePrefix`, `pitch`, `features` (the major features permissions are given over, `sensitive` for one an assistant asks before reading), `roles` (who can use it, each with a level for every feature; one role means no permissions to set), `parts`, `pages`, `controls`, `instructions`, `workflows`, `starters`, `listed`.
 2. Its catalogue row in `website/src/lib/demos/catalogues.ts`, its app row in `website/src/lib/demos/apps.ts`, `new-demo-action` for each action, and its ledger of fictional records.
 3. Its pages, with `new-demo-page` for each.
 

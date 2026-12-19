@@ -11,8 +11,9 @@
  */
 
 import { DEMO_TABLES, DEMO_TABLE_IDS, type DemoTable, type DemoTableId } from "@/lib/demos/tables";
-import { STUDIO_TABLES, STUDIO_TABLE_IDS, type StudioTableId } from "@/lib/demos/studio/tables";
-import { currentStudioLedger } from "@/lib/demos/studio/current";
+import { STUDIO_TABLE_IDS, type StudioTableId } from "@/lib/demos/studio/tables";
+import { studioTableFor } from "@/lib/demos/studio/access";
+import { currentStudioAccess, currentStudioLedger } from "@/lib/demos/studio/current";
 import { ledgerRows } from "@/data/order-ledger";
 import { currentLedgerEdits, currentRows, ledgerTools, tableTools, type ModelTable } from "./order-ledger-tools";
 import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
@@ -42,18 +43,29 @@ const SPECS = Object.fromEntries([
     const rows = id === "orders" ? currentRows : rowsOf(table);
     return [id, { columns: table.columns as unknown as ModelTable["columns"], rows, rowNoun: table.rowNoun, about: table.about, rowKey: table.rowKey }];
   }),
-  /* A studio table's rows as of the server's today, as its page reads them as of the today the server sent. */
-  ...STUDIO_TABLE_IDS.map((id) => {
-    const table = STUDIO_TABLES[id];
-    return [id, { columns: table.columns as unknown as ModelTable["columns"], rows: () => table.rows(currentStudioLedger()), rowNoun: table.rowNoun, about: table.about, rowKey: table.rowKey }];
-  }),
-]) as Record<ModelTableId, TableSpec>;
+]) as Record<DemoTableId, TableSpec>;
 
 /* The ledger's tools are the ones order-ledger-tools.ts already built, so "orders" has one set of tools, not two. */
 const built = new Map<ModelTableId, ReturnType<typeof tableTools>>([["orders", ledgerTools]]);
 
+/* A studio table's rows as of the server's today, as its page reads them as of the today the server sent, with only what the one asking may see: one set of tools per set of columns. */
+const studioBuilt = new Map<string, TableSpec & { tools: ReturnType<typeof tableTools> }>();
+function studioModelTable(id: StudioTableId) {
+  const { columns, rows, rowNoun, about, rowKey } = studioTableFor(id, currentStudioAccess());
+  const key = `${id}:${columns.map((column) => column.key).join(",")}`;
+  let made = studioBuilt.get(key);
+  if (!made) {
+    const spec: TableSpec = { columns: columns as unknown as ModelTable["columns"], rows: () => rows(currentStudioLedger()), rowNoun, about, rowKey };
+    studioBuilt.set(key, (made = { ...spec, tools: tableTools(spec) }));
+  }
+  return made;
+}
+
+const isStudioTable = (id: ModelTableId): id is StudioTableId => (STUDIO_TABLE_IDS as readonly string[]).includes(id);
+
 /** A table's spec and its tools, built on first use. */
 export function modelTable(id: ModelTableId) {
+  if (isStudioTable(id)) return studioModelTable(id);
   const spec = SPECS[id];
   let tools = built.get(id);
   if (!tools) built.set(id, (tools = tableTools(spec)));

@@ -19,10 +19,14 @@ import type { QueryInput } from "@/lib/order-ledger-tools";
 import type { TableChange } from "@/lib/demos/engine/table-change";
 import { checkDemoCall, type DemoCallKind } from "./guardrails";
 import { demoManifest } from "./manifest";
+import { manifestFor } from "./engine/manifest";
+import { asksToRead, blockedBy } from "./engine/permissions";
+import { accessOf, actorSettings, agentSeesLess, hasPermissions } from "./access";
+import { settleAsk, waitForAnswer } from "./approvals";
 import { structured } from "@/lib/mcp-output";
 import type { SequenceTargets, Targets } from "./rift";
 import { demoApp, type DemoApp } from "./apps";
-import { DemoStoreError, codePrefix, createStore, normaliseCode, readStore } from "./store";
+import { DemoStoreError, codePrefix, createStore, normaliseCode, readStore, updateStore, type DemoStoreRecord } from "./store";
 import { CHAT_MESSAGE_CONTROL, controlRequestsOf } from "./controls";
 
 const mcpRequest = new AsyncLocalStorage<Request>();
@@ -139,8 +143,17 @@ export const demoOverview = (input: { store: string; agent_name?: string }) =>
     const { code, app } = storeOf(input.store);
     const { record, log, edits } = await app.store.describe(code);
     /* What the demo is comes from its app manifest (lib/demos/manifest.ts), the same one its own assistant reads. */
-    const manifest = demoManifest(record.demo);
-    const [orders] = manifest.entities;
+    /* As the person lets this agent see it: what is blocked was never there. */
+    const access = accessOf(record.demo, record.settings, "agent");
+    const whole = demoManifest(record.demo);
+    const settings = actorSettings(record.settings, "agent");
+    const blocked = (id: string) => blockedBy(settings, app.action(id) ? { id, uses: app.action(id)!.uses } : { id }) !== null;
+    const manifest = manifestFor(whole, access, blocked);
+    const shut = whole.actions.filter((action) => blocked(action.id)).map((action) => action.label);
+    const tables = app.asAgent(record, () => app.tables.forAgents()) as Record<string, { columns?: unknown }>;
+    const main = manifest.entities.find((entity) => entity.name in tables);
+    const onPage = record.page && whole.pages.find((page) => record.page!.path === page.path || record.page!.path.startsWith(`${page.path}/`) && page.feature !== null);
+    const pageShut = Boolean(onPage && !manifest.pages.some((page) => page.id === onPage.id));
     return {
       store: code,
       demo: manifest.name,
@@ -148,12 +161,16 @@ export const demoOverview = (input: { store: string; agent_name?: string }) =>
       today: app.today,
       parts: manifest.parts,
       pages: manifest.pages.map((page) => ({ id: page.id, title: page.title, about: page.description, url: pageLink(page.path, code), ...(page.shows?.length ? { shows: page.shows } : {}) })),
-      entity: { name: orders.name, count: orders.count, columns: orders.columns, shown_on_page: app.shownColumns, filtering: "Each filter names a column, one of that column's operators, and a value: a choice column (such as status) takes isAnyOf or isNoneOf with a list of its choices; dates are YYYY-MM-DD." },
+      ...(hasPermissions(demoById(record.demo)) ? { your_access: access } : {}),
+      ...(main ? { entity: { name: main.name, count: main.count, columns: tables[main.name].columns ?? main.columns, shown_on_page: app.shownColumns, filtering: "Each filter names a column, one of that column's operators, and a value: a choice column (such as status) takes isAnyOf or isNoneOf with a list of its choices; dates are YYYY-MM-DD." } } : {}),
       controls: manifest.controls.map(({ label, where, does, actions }) => ({ label, where, does, ...(actions ? { actions } : {}) })),
       actions: manifest.actions,
+      ...(shut.length ? { blocked_actions: `${shut.join(", ")}. The person blocked these for you on the Permissions page, and only they can allow them.` } : {}),
       ...(manifest.workflows.length ? { workflows: manifest.workflows } : {}),
       rules: manifest.instructions,
-      page: record.page
+      page: pageShut
+        ? "The person is on a page you have no access to."
+        : record.page
         ? {
             open_on: record.page.path,
             selected_orders: record.page.selected,
@@ -165,11 +182,11 @@ export const demoOverview = (input: { store: string; agent_name?: string }) =>
         : "The page has not reported yet: it may not be open.",
       /* The orders' edits count the orders changed; a demo of several kinds of record counts its changes that stand. */
       ...(app.tables.ids.includes("orders") ? { orders_changed: Object.keys(edits as object).length } : { changes_standing: log.filter((entry) => !entry.undone).length }),
-      recent_changes: log.slice(-10).map((entry) => ({ change: `${app.noun(entry.count)} ${app.action(entry.action)?.done ?? entry.action}`, by: entry.source === "mcp" ? (entry.client ?? "an agent") : entry.source === "chat" ? "the page's chat" : "the person", undone: Boolean(entry.undone) })),
+      recent_changes: log.slice(-10).map((entry) => ({ change: "text" in entry ? String(entry.text) : `${app.noun(entry.count, entry.action)} ${app.action(entry.action)?.done ?? entry.action}`, by: entry.source === "mcp" ? (entry.client ?? "an agent") : entry.source === "chat" ? "the page's chat" : "the person", undone: Boolean(entry.undone) })),
       /* What the agent said to the page's assistant and what it answered, as data. */
       ...(record.conversation?.length ? { conversation: record.conversation.slice(-3).map((entry) => ({ you_said: entry.message, ...(entry.reply ? { reply: entry.reply, reply_from: PAGE_ASSISTANT } : { reply: null }) })) } : {}),
       how: app.agentGuide,
-      tables: app.tables.forAgents(),
+      tables,
     };
   }, agentName(input.agent_name));
 
@@ -178,9 +195,35 @@ type QueryArgs = { store: string; agent_name?: string; table?: string; filters?:
 export const demoQuery = (input: QueryArgs) =>
   guarded("agent", input.store, async () => {
     const { code, app } = storeOf(input.store);
-    const { edits } = await app.store.describe(code);
+    const { edits, record } = await app.store.describe(code);
     const table = input.table ?? undefined;
-    if (table !== undefined && !app.tables.ids.includes(table)) throw new DemoStoreError(`No table ${table}. The tables are ${app.tables.ids.join(", ")}.`);
+    readableTable(app, record, table);
+    const held = await askToRead(code, record, table, agentName(input.agent_name));
+    if (held) return held;
+    return app.asAgent(record, () => queryAs(app, edits, table, input));
+  }, agentName(input.agent_name));
+
+/** Refuses a table the agent may not read in the words a table that does not exist gets. */
+function readableTable(app: DemoApp, record: DemoStoreRecord, table: string | undefined) {
+  const readable = app.asAgent(record, app.readable);
+  const asked = table ?? app.tables.ids[0];
+  if (!readable.includes(asked)) throw new DemoStoreError(`No table ${asked} for you. The tables you can read are ${readable.join(", ") || "none"}.`);
+}
+
+/** Reading a sensitive feature the person has not let the agent read: asks them on their page and waits a little for the answer. Null once it may be read. */
+async function askToRead(code: string, record: DemoStoreRecord, table: string | undefined, client: string | undefined): Promise<Record<string, unknown> | null> {
+  const demo = demoById(record.demo)!;
+  const part = demo.parts.find((row) => row.id === `${table ?? demoApp(demo.id)!.tables.ids[0]}-table`);
+  const feature = demo.features.find((row) => row.id === part?.feature);
+  if (!hasPermissions(demo) || !feature || !asksToRead(actorSettings(record.settings, "agent"), feature)) return null;
+  const settle = async () => (await updateStore(code, (current) => ({ record: current, result: settleAsk(current, { kind: "read", feature: feature.id, ...(client ? { client } : {}) }) }))).result;
+  let settled = await settle();
+  if ("waiting" in settled && (await waitForAnswer(code, settled.waiting))) settled = await settle();
+  if ("waiting" in settled) return { needs_approval: true, next: `The person is being asked on their page whether you may read ${feature.label.toLowerCase()}. Tell them, then call demo_query again.` };
+  return settled.answer === "no" ? { declined: true, next: `The person said no to you reading ${feature.label.toLowerCase()}. Do not ask again unless they bring it up.` } : null;
+}
+
+function queryAs(app: DemoApp, edits: unknown, table: string | undefined, input: QueryArgs) {
     if (input.list_orders) {
       const { matching, rows } = app.reads.list(edits, { filters: input.filters ?? [], search: input.search ?? "", sortBy: input.sort_by, order: input.order ?? "desc", limit: Math.min(input.limit ?? 10, MAX_ROWS) }, table);
       /* The orders keep their own keys; any other table's rows are rows. */
@@ -197,7 +240,7 @@ export const demoQuery = (input: QueryArgs) =>
     }, table) as Record<string, unknown>;
     if ("error" in result) throw new DemoStoreError(String(result.error));
     return result;
-  }, agentName(input.agent_name));
+}
 
 export const demoShow = (input: { store: string; table?: string; filters?: TableChange["filters"]; search?: string; sorts?: TableChange["sorts"]; grouping?: string[]; controls?: unknown; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
@@ -213,12 +256,15 @@ export const demoShow = (input: { store: string; table?: string; filters?: Table
     };
     /* The same check Rift AI's table tools run (lib/demos/table-capabilities.ts). */
     const table = input.table ?? app.tables.ids[0];
-    if (!app.tables.ids.includes(table)) throw new DemoStoreError(`No table ${table}. The tables are ${app.tables.ids.join(", ")}.`);
-    const problems = app.tables.problems(table, view);
+    const record = await readStore(code);
+    readableTable(app, record, table);
+    const problems = app.asAgent(record, () => app.tables.problems(table, view));
     if (problems.length) throw new DemoStoreError(problems.join(" "));
     /* Any control on the page, by the id its page reported (page.controls in demo_overview); the page checks each value against the control's own registration. */
     const { requests, problems: controlProblems } = controlRequestsOf(input.controls);
     if (controlProblems.length) throw new DemoStoreError(controlProblems.join(" "));
+    /* Rift AI answers with what it may see: an agent allowed less never asks it. */
+    if (requests.some((request) => request.control === CHAT_MESSAGE_CONTROL) && agentSeesLess(record.demo, record.settings)) throw new DemoStoreError(`${PAGE_ASSISTANT} can see more here than you can, so you cannot message it while your access is limited.`);
     const asked = (await app.store.requestView(code, view, agentName(input.agent_name), table, requests)) as { requested: boolean; id: string; next: string };
     /* A message to the page's assistant: wait for its answer, so the agent hears back in this call. */
     return requests.some((request) => request.control === CHAT_MESSAGE_CONTROL) ? awaitReply(code, asked) : asked;
@@ -260,10 +306,14 @@ export const demoPreview = (input: { store: string; action?: string; steps?: Seq
     return app.store.preview(code, input.action, { order_ids: input.order_ids, record_ids: input.record_ids, filters: input.filters, search: input.search, selected: input.selected, params: input.params }, agentName(input.agent_name));
   }, agentName(input.agent_name));
 
-export const demoApply = (input: { store: string; plan_id: string; agent_name?: string }) =>
+/** `confirmed`: the person agreed in the agent's own app, in an exchange the server saw (a native confirm), never on the agent's word. */
+export const demoApply = (input: { store: string; plan_id: string; agent_name?: string }, confirmed = false) =>
   guarded("agent", input.store, async () => {
     const { code, app } = storeOf(input.store);
-    return app.store.apply(code, input.plan_id, agentName(input.agent_name));
+    const apply = async () => (await app.store.apply(code, input.plan_id, agentName(input.agent_name), confirmed)) as { needs_approval?: boolean; ask_id?: string };
+    const first = await apply();
+    /* Waiting on the person: their answer, if it comes while their page is open, settles this same call. */
+    return first.needs_approval && first.ask_id && (await waitForAnswer(code, first.ask_id)) ? apply() : first;
   }, agentName(input.agent_name));
 
 /** The question a client that can confirm natively shows the person before demo_apply runs: what the plan will do. */

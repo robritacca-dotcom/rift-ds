@@ -20,11 +20,11 @@ export async function askOrderLedger(request: TableToolbarCommandRequest) {
 }
 
 /** The same command over one of the tables the route can drive, by its id (lib/model-tables.ts, which refuses any other): the ledger, the Rift demo's rollups, or one of Fernwork Studio's tables. */
-export async function askTable(table: string, { text, view, signal }: TableToolbarCommandRequest) {
+export async function askTable(table: string, { text, view, signal }: TableToolbarCommandRequest, viewer?: { store: string | null; settings: unknown }) {
   const response = await fetch("/api/table-command", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ text, view, table }),
+    body: JSON.stringify({ text, view, table, ...(viewer ?? {}) }),
     signal,
   });
   // A platform error page is not JSON; an empty message lets the toolbar say its own.

@@ -30,6 +30,7 @@ import type { OrderEditsStore } from "@/components/templates/MerchantSales/order
 import type { StudioRecordsStore } from "@/components/demos/studio/records";
 import type { RecordEvent } from "@/lib/demos/engine/records";
 import type { PageState, ShowRequest } from "./store";
+import type { AccessSettings } from "./access";
 import { demoById } from "@/data/demos";
 /** Where a paired tab keeps its store's code across reloads: one key per demo (the Rift demo's kept its first name), so a tab of one demo never rejoins another's store. */
 const storeKeyOf = (demo: string) => (demo === "rift" ? "rift-demo-store" : `${demo}-demo-store`);
@@ -44,7 +45,10 @@ const baseValues = (id: string) => (byId ??= new Map(ledgerRows().map((row) => [
 /** A change made elsewhere (an agent's), as the page announces it: its log entry and the orders it touched. */
 export type RemoteChange = ChangeLogEntry & { ids: string[] };
 
-type Snapshot = { version: number; events: RecordEvent[]; log: ChangeLogEntry[]; page: PageState | null; show: ShowRequest | null; waiting?: number; waitingClient?: string | null; agent?: { client: string | null; ago: number; failed: boolean } | null };
+/** Something an agent waits for the person to allow, as the page is told it: a change it previewed, or a feature to read. */
+export type AgentAsk = { id: string; kind: "act" | "read"; client: string | null; feature?: string; action?: string; ids?: string[]; params?: Record<string, unknown> };
+
+type Snapshot = { version: number; settings?: AccessSettings | null; asks?: AgentAsk[]; events: RecordEvent[]; log: ChangeLogEntry[]; page: PageState | null; show: ShowRequest | null; waiting?: number; waitingClient?: string | null; agent?: { client: string | null; ago: number; failed: boolean } | null };
 
 /**
  * The agent on the other end of a paired store, as far as the page can tell:
@@ -135,6 +139,7 @@ export function useDemoStore(demo: string) {
   const shownIds = React.useRef(new Set<string>());
   const [page, setPage] = React.useState<PageState | null>(null);
   const [agent, setAgent] = React.useState<ConnectedAgent>(NO_AGENT);
+  const [asks, setAsks] = React.useState<AgentAsk[]>([]);
 
   /* A newer snapshot replaces the page's state; an older one (a poll that raced a write) is ignored. */
   const adopt = React.useCallback((snapshot: Snapshot) => {
@@ -142,6 +147,7 @@ export function useDemoStore(demo: string) {
     if (previous && snapshot.version <= previous.version) return;
     latest.current = snapshot;
     setPage(snapshot.page);
+    setAsks((current) => (JSON.stringify(current) === JSON.stringify(snapshot.asks ?? []) ? current : (snapshot.asks ?? [])));
     /* The log as the server read it, through the demo's own records. */
     const log = snapshot.log;
     const next = agentOf({ log, show: snapshot.show, waiting: snapshot.waiting, waitingClient: snapshot.waitingClient, agent: snapshot.agent });
@@ -166,12 +172,12 @@ export function useDemoStore(demo: string) {
     setConnection({ status: "refused", notice: error instanceof Error ? error.message : "The demo store did not answer." });
   }, [demo]);
 
-  /** Opens a store seeded with the page's changes so far. */
+  /** Opens a store seeded with the page's changes so far, and its permission settings where the demo has them. */
   const open = React.useCallback(
-    async (events: readonly RecordEvent[]) => {
+    async (events: readonly RecordEvent[], settings?: AccessSettings) => {
       setConnection({ status: "opening" });
       try {
-        const opened = await call({ op: "open", demo, events });
+        const opened = await call({ op: "open", demo, events, ...(settings ? { settings } : {}) });
         const snapshot = await fetchSnapshot(opened.code!, -1);
         latest.current = null;
         adopt(snapshot);
@@ -213,6 +219,7 @@ export function useDemoStore(demo: string) {
     sessionStorage.removeItem(storeKeyOf(demo));
     latest.current = null;
     setAgent(NO_AGENT);
+    setAsks([]);
     setConnection({ status: "local" });
   }, [demo]);
 
@@ -284,7 +291,8 @@ export function useDemoStore(demo: string) {
     return {
       change: (intent) => send({ op: "change", ...intent }),
       undo: (id, source) => send({ op: "undo", id, source }),
-      subscribe: (listener) => follow((snapshot) => listener(snapshot.events)),
+      settings: (settings) => send({ op: "settings", settings }),
+      subscribe: (listener) => follow((snapshot) => listener(snapshot.events, snapshot.settings ?? null)),
     };
   }, [code, send, follow, demo]);
 
@@ -320,8 +328,16 @@ export function useDemoStore(demo: string) {
   }, []);
   const shown = React.useCallback((id: string) => send({ op: "shown", id }), [send]);
   const reset = React.useCallback(() => send({ op: "reset" }), [send]);
+  /** The person's answer to something an agent asked to do or read. */
+  const answer = React.useCallback(
+    (id: string, reply: "once" | "always" | "no") => {
+      setAsks((current) => current.filter((ask) => ask.id !== id));
+      send({ op: "answer", id, answer: reply });
+    },
+    [send],
+  );
 
-  return { connection, code, store, records, open, join, leave, report, onRemote, onShow, shown, reset, page, agent };
+  return { connection, code, store, records, open, join, leave, report, onRemote, onShow, shown, reset, page, agent, asks, answer };
 }
 
 async function fetchSnapshot(code: string, since: number): Promise<Snapshot> {

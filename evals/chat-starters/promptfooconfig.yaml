@@ -24,7 +24,7 @@ defaultTest:
       value: file://assert-starters.mjs
     # The half a word list cannot see: a question that leans, or reads awkwardly.
     - type: llm-rubric
-      provider: anthropic:messages:claude-sonnet-5-5
+      provider: anthropic:messages:claude-haiku-5-5
       value: >-
         These are starter questions shown on chips when a reader points an
         assistant at something on a page. Pass only if every question is

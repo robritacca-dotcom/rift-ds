@@ -35,9 +35,153 @@
 }
 
 /* A name with its mark before it, in a cell or a page title. */
-.named {
+/* The Permissions page's pick-one over its table, at its own width. */
+.permissionControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-300);
+}
+
+.permissionName {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-100);
+}
+
+.permissionUnder {
+  display: none;
+}
+
+/* A row with words in place of its menu stays as tall as the rest. */
+.permissionWords {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--control-height-compact);
+}
+
+/* On a phone the category and the consequence sit under the action's name and their columns go, so every setting stays on screen. */
+@media (max-width: 600px) {
+  .permissionUnder {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-100) var(--gap-200);
+  }
+
+  .permissionTable :is(th, td):is(:nth-child(2), :nth-child(3)) {
+    display: none;
+  }
+
+  .permissionTable,
+  .permissionTable table {
+    min-inline-size: 0;
+  }
+
+  .permissionTable :is(th, td) {
+    white-space: normal;
+  }
+
+  .permissionTable :is(th, td):first-child {
+    padding-inline-start: 0;
+  }
+}
+
+/* The day's marker: its number, on the tile the sources beside it sit on. */
+.activityDay {
   display: inline-flex;
   align-items: center;
-  gap: var(--gap-200);
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-icon-bg);
+  color: var(--color-text-primary);
+  font: var(--font-paragraph-sm-emphasis-weight) var(--font-paragraph-sm-emphasis-size) / 1 var(--font-paragraph-sm-emphasis-family);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A day's changes: one line each, the whole line its button. */
+.activityList {
+  display: flex;
+  flex-direction: column;
+  /* Out by the row's own padding, so the icons line up under the day. */
+  margin: 0 calc(-1 * var(--padding-300));
+  padding: 0;
+  list-style: none;
+}
+
+.activityRow {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-300);
+  inline-size: 100%;
+  min-block-size: var(--control-height-default);
+  padding: var(--padding-200) var(--padding-300);
+  border: 0;
+  border-radius: var(--radius-300);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.activityRow:hover {
+  background-color: var(--color-action-passive-bg-hover);
+}
+
+.activityRow:focus-visible {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: -2px;
+}
+
+.activityWords {
+  flex: 1;
   min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* An AI's mark in the seat a person's initials take, at the small Avatar's size and corner. */
+.activitySource {
+  --activity-source: 32px; /* ds-allow(icon-size): the small Avatar's box, which it stands in for */
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--activity-source);
+  block-size: var(--activity-source);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-icon-bg);
+  overflow: hidden;
+}
+
+.activitySource svg {
+  inline-size: var(--icon-size-500);
+  block-size: var(--icon-size-500);
+}
+
+.activitySource img {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* An entry's facts, drawn as a chat card draws its own: the labels one column, as wide as the longest. */
+.activityFacts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--gap-200) var(--gap-500);
+  margin: 0;
+  font: var(--font-paragraph-sm-weight) var(--font-paragraph-sm-size) / var(--font-paragraph-sm-line-height) var(--font-paragraph-sm-family);
+}
+
+.activityFacts dt {
+  color: var(--color-text-secondary);
+}
+
+.activityFacts dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
 }

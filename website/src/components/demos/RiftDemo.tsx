@@ -29,6 +29,7 @@ import type { BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
 import type { AppToolbarSecondaryAction } from "rift-ds/components/AppToolbar/AppToolbar";
 import { Button } from "rift-ds/components/Button/Button";
+import { useToast } from "rift-ds/components/Toast/Toast";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
 import { PageHeader, type PageHeaderProps } from "rift-ds/components/PageHeader/PageHeader";
@@ -293,9 +294,12 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   /* Reset, from the bar on every page: the orders, the store, the focus, and the Orders table when it is on screen. */
   const { setFocus } = useChatFocus();
   const [confirmingReset, setConfirmingReset] = React.useState(false);
+  const { dismissAll } = useToast();
   const resetAll = () => {
     resetEdits();
     demo.reset();
+    /* A toast still up offers to undo a change that is gone. */
+    dismissAll();
     setFocus(null);
     if (bridge.current) resetOrdersTable(bridge.current);
   };

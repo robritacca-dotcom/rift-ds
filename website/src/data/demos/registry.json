@@ -5,46 +5,84 @@
       "label": "Rift demo",
       "codePrefix": "RIFT",
       "pitch": "A small business's sales dashboard over a ledger of fictional orders, which you can change from the page, its own chat, or an agent such as Claude over MCP.",
+      "features": [
+        {
+          "id": "orders",
+          "label": "Orders",
+          "about": "The orders, the sales figures and charts worked out from them, and every change to an order."
+        },
+        {
+          "id": "customers",
+          "label": "Customers",
+          "about": "What each customer has bought."
+        },
+        {
+          "id": "products",
+          "label": "Products",
+          "about": "What each product has sold."
+        }
+      ],
+      "roles": [
+        {
+          "id": "owner",
+          "person": "You",
+          "label": "Owner",
+          "about": "Sees and changes everything.",
+          "access": {
+            "orders": "write",
+            "customers": "write",
+            "products": "write"
+          }
+        }
+      ],
       "parts": [
         {
           "id": "kpis",
           "label": "the KPI band",
-          "about": "October's net revenue, orders, average order and margin against September."
+          "about": "October's net revenue, orders, average order and margin against September.",
+          "feature": "orders"
         },
         {
           "id": "charts",
           "label": "the two charts",
-          "about": "Net revenue and orders by month over the last twelve months, orders split by channel."
+          "about": "Net revenue and orders by month over the last twelve months, orders split by channel.",
+          "feature": "orders"
         },
         {
           "id": "orders-table",
           "label": "the orders table",
-          "about": "Every order, to search, filter, sort, group, tick and change."
+          "about": "Every order, to search, filter, sort, group, tick and change.",
+          "feature": "orders"
         },
         {
           "id": "order-kpis",
           "label": "the orders band",
-          "about": "October's orders still open, the money overdue on them, the share of finished orders delivered on time and the share cancelled, against September."
+          "about": "October's orders still open, the money overdue on them, the share of finished orders delivered on time and the share cancelled, against September.",
+          "feature": "orders"
         },
         {
           "id": "customer-kpis",
           "label": "the customers band",
-          "about": "October's active customers, the share of revenue from the ten largest, revenue per customer and average NPS on finished orders, against September."
+          "about": "October's active customers, the share of revenue from the ten largest, revenue per customer and average NPS on finished orders, against September.",
+          "feature": "customers"
         },
         {
           "id": "customers-table",
           "label": "the customers table",
-          "about": "One row per customer who ordered in the last 12 months: segment, region, account owner, orders, net revenue, margin, overdue amount, NPS and last order. Read-only; changes are made to orders."
+          "about": "One row per customer who ordered in the last 12 months: segment, region, account owner, orders, net revenue, margin, overdue amount, NPS and last order. Read-only; changes are made to orders.",
+          "feature": "customers"
         },
         {
           "id": "product-kpis",
           "label": "the products band",
-          "about": "October's units sold, revenue per unit, return rate on finished orders and average discount, against September."
+          "about": "October's units sold, revenue per unit, return rate on finished orders and average discount, against September.",
+          "feature": "products"
         },
         {
           "id": "products-table",
           "label": "the products table",
-          "about": "One row per product sold in the last 12 months: category, orders, units, net revenue, margin, average discount and return rate. Read-only; changes are made to orders."
+          "about": "One row per product sold in the last 12 months: category, orders, units, net revenue, margin, average discount and return rate. Read-only; changes are made to orders.",
+          "feature": "products"
         }
       ],
       "pages": [
@@ -54,6 +92,7 @@
           "title": "Home",
           "icon": "home",
           "description": "Every section's headline figures in one place.",
+          "feature": null,
           "chatStarters": [
             "How is Oct going so far?",
             "What changed since Sep?",
@@ -73,6 +112,7 @@
           "title": "Sales",
           "icon": "monitoring",
           "description": "The month's sales against the last, the year by channel, and the key figures of every page in Sales.",
+          "feature": "orders",
           "chatStarters": [
             "How does Oct compare to Sep?",
             "Which channel grew the most?",
@@ -96,6 +136,7 @@
               "title": "Orders",
               "icon": "receipt_long",
               "description": "Every order, to filter, ask about, fulfil, cancel or refund.",
+              "feature": "orders",
               "chatStarters": [
                 "Show only overdue orders",
                 "Show orders over $50,000",
@@ -117,6 +158,7 @@
               "title": "Customers",
               "icon": "group",
               "description": "Every customer who ordered in the last 12 months, added up from their orders.",
+              "feature": "customers",
               "chatStarters": [
                 "Who are the top customers?",
                 "Who owes the most?",
@@ -137,6 +179,7 @@
               "title": "Products",
               "icon": "inventory_2",
               "description": "Every product sold in the last 12 months, added up from its orders.",
+              "feature": "products",
               "chatStarters": [
                 "What sold best in Oct?",
                 "Which product has top margin?",
@@ -160,6 +203,7 @@
           "icon": "school",
           "kind": "guide",
           "description": "How the demo works, and the system it is built with.",
+          "feature": null,
           "chatStarters": [
             "How does this demo work?",
             "What can an agent do here?",
@@ -174,6 +218,7 @@
               "title": "Connect an agent",
               "icon": "add_link",
               "description": "Set up Claude or another agent, hand it this demo, and what to try.",
+              "feature": null,
               "chatStarters": [
                 "How do I connect Claude?",
                 "What does the store code do?",
@@ -187,6 +232,7 @@
               "title": "Behind the scenes",
               "icon": "account_tree",
               "description": "What happens between an agent's request and the change on the page.",
+              "feature": null,
               "chatStarters": [
                 "What happens when I confirm?",
                 "Can an agent act without me?",
@@ -200,6 +246,7 @@
               "title": "The design system",
               "icon": "palette",
               "description": "The tokens, themes, shell and components every page here is drawn with.",
+              "feature": null,
               "chatStarters": [
                 "Which components are here?",
                 "How do themes work here?",
@@ -213,6 +260,7 @@
               "title": "The AI layer",
               "icon": "auto_awesome",
               "description": "The assistant, the actions it shares with the page, and how agents reach it.",
+              "feature": null,
               "chatStarters": [
                 "How does Rift AI see the page?",
                 "What can Rift AI change?",
@@ -323,91 +371,198 @@
       "label": "Fernwork Studio",
       "codePrefix": "FERN",
       "pitch": "A small design and development studio's invoicing over fictional clients, invoices and payments in CAD: send and chase invoices and record payments from the page, its own assistant, or an agent such as Claude over MCP, and undo any of it.",
+      "features": [
+        {
+          "id": "clients",
+          "label": "Clients",
+          "about": "The clients, their contacts and their terms."
+        },
+        {
+          "id": "projects",
+          "label": "Projects",
+          "about": "The projects and which client each is for."
+        },
+        {
+          "id": "time",
+          "label": "Time",
+          "about": "Hours logged, billed and unbilled."
+        },
+        {
+          "id": "estimates",
+          "label": "Estimates",
+          "about": "Estimates and their totals."
+        },
+        {
+          "id": "invoices",
+          "label": "Invoices",
+          "about": "Invoices, what is owed and how late it is."
+        },
+        {
+          "id": "payments",
+          "label": "Payments",
+          "about": "Money received."
+        },
+        {
+          "id": "expenses",
+          "label": "Expenses",
+          "about": "What the studio has spent."
+        }
+      ],
+      "roles": [
+        {
+          "id": "owner",
+          "person": "Ana Ferreira",
+          "label": "Owner",
+          "about": "Sees and changes everything.",
+          "access": {
+            "clients": "write",
+            "projects": "write",
+            "time": "write",
+            "estimates": "write",
+            "invoices": "write",
+            "payments": "write",
+            "expenses": "write"
+          }
+        },
+        {
+          "id": "bookkeeper",
+          "person": "Nadia Osei",
+          "label": "Bookkeeper",
+          "about": "Runs the money: invoices, payments and expenses. Reads the rest.",
+          "access": {
+            "clients": "read",
+            "projects": "read",
+            "time": "read",
+            "estimates": "read",
+            "invoices": "write",
+            "payments": "write",
+            "expenses": "write"
+          }
+        },
+        {
+          "id": "designer",
+          "person": "Sasha Lindgren",
+          "label": "Designer",
+          "about": "Logs time on projects. Sees no money.",
+          "access": {
+            "clients": "read",
+            "projects": "read",
+            "time": "write",
+            "estimates": "blocked",
+            "invoices": "blocked",
+            "payments": "blocked",
+            "expenses": "blocked"
+          }
+        }
+      ],
       "parts": [
         {
           "id": "studio-kpis",
           "label": "the money band",
-          "about": "What is owed, what is overdue, what was paid in the last 30 days and how many drafts wait, as of today."
+          "about": "What is owed, what is overdue, what was paid in the last 30 days and how many drafts wait, as of today.",
+          "feature": "invoices"
         },
         {
           "id": "aging-chart",
           "label": "the aging chart",
-          "about": "What clients owe, split by how late it is: current, 1 to 30, 31 to 60, 61 to 90 and over 90 days."
+          "about": "What clients owe, split by how late it is: current, 1 to 30, 31 to 60, 61 to 90 and over 90 days.",
+          "feature": "invoices"
         },
         {
           "id": "overdue-list",
           "label": "the overdue list",
-          "about": "Every overdue invoice, the latest first, with its client, balance and days overdue."
+          "about": "Every overdue invoice, the latest first, with its client, balance and days overdue.",
+          "feature": "invoices"
         },
         {
           "id": "invoice-kpis",
           "label": "the invoice figures",
-          "about": "How many invoices there are, how many are open, what is outstanding and what is overdue."
+          "about": "How many invoices there are, how many are open, what is outstanding and what is overdue.",
+          "feature": "invoices"
         },
         {
           "id": "invoices-table",
           "label": "the invoices table",
-          "about": "Every invoice over eighteen months, one row each: client, project, status, issued and due dates, days overdue, total and balance."
+          "about": "Every invoice over eighteen months, one row each: client, project, status, issued and due dates, days overdue, total and balance.",
+          "feature": "invoices"
         },
         {
           "id": "client-kpis",
           "label": "the client figures",
-          "about": "How many clients there are, how many owe money or pay late, and what they owe in all."
+          "about": "How many clients there are, how many owe money or pay late, and what they owe in all.",
+          "feature": "clients"
         },
         {
           "id": "clients-table",
           "label": "the clients table",
-          "about": "Every client, one row each: contact, city, terms, projects, invoices, what each was billed, owes and has overdue."
+          "about": "Every client, one row each: contact, city, terms, projects, invoices, what each was billed, owes and has overdue.",
+          "feature": "clients"
         },
         {
           "id": "project-kpis",
           "label": "the project figures",
-          "about": "Active projects, hours logged in the last four weeks, unbilled hours and what is outstanding."
+          "about": "Active projects, hours logged in the last four weeks, unbilled hours and what is outstanding.",
+          "feature": "projects"
         },
         {
           "id": "projects-table",
           "label": "the projects table",
-          "about": "Every project, one row each: its client, status, hours in the last twelve weeks, unbilled hours, what it billed and is owed."
+          "about": "Every project, one row each: its client, status, hours in the last twelve weeks, unbilled hours, what it billed and is owed.",
+          "feature": "projects"
         },
         {
           "id": "timesheet-kpis",
           "label": "the week's figures",
-          "about": "Hours logged this week, how many people and projects logged time, and the hours not yet billed."
+          "about": "Hours logged this week, how many people and projects logged time, and the hours not yet billed.",
+          "feature": "time"
         },
         {
           "id": "timesheet-table",
           "label": "the timesheet",
-          "about": "This week's time, one row per person and project, a duration for each weekday and a total."
+          "about": "This week's time, one row per person and project, a duration for each weekday and a total.",
+          "feature": "time"
         },
         {
           "id": "estimate-kpis",
           "label": "the estimate figures",
-          "about": "How many estimates there are, how many are out and what they are worth, and the share accepted."
+          "about": "How many estimates there are, how many are out and what they are worth, and the share accepted.",
+          "feature": "estimates"
         },
         {
           "id": "estimates-table",
           "label": "the estimates table",
-          "about": "Every estimate over eighteen months: client, project, status (expired when past its valid-until date), dates and total."
+          "about": "Every estimate over eighteen months: client, project, status (expired when past its valid-until date), dates and total.",
+          "feature": "estimates"
         },
         {
           "id": "payment-kpis",
           "label": "the payment figures",
-          "about": "What arrived in the last 30 days and the last year, how many payments, and the average days from issue to paid."
+          "about": "What arrived in the last 30 days and the last year, how many payments, and the average days from issue to paid.",
+          "feature": "payments"
         },
         {
           "id": "payments-table",
           "label": "the payments table",
-          "about": "Every payment received: the day, the client, the invoice it paid, the method and the amount."
+          "about": "Every payment received: the day, the client, the invoice it paid, the method and the amount.",
+          "feature": "payments"
         },
         {
           "id": "expense-kpis",
           "label": "the expense figures",
-          "about": "What was spent in the last 30 days and the last year, how many expenses have no receipt, and the biggest category."
+          "about": "What was spent in the last 30 days and the last year, how many expenses have no receipt, and the biggest category.",
+          "feature": "expenses"
         },
         {
           "id": "expenses-table",
           "label": "the expenses table",
-          "about": "Every expense over the last year: the day, what it was, its category, its project where it had one, whether a receipt is on file, and the amount."
+          "about": "Every expense over the last year: the day, what it was, its category, its project where it had one, whether a receipt is on file, and the amount.",
+          "feature": "expenses"
+        },
+        {
+          "id": "activity-log",
+          "label": "the activity log",
+          "about": "Every change to the records, newest first: when, what, by whom, through the page, Rift AI or an agent, and whether it still stands. Each opens its details, with Undo for a change made in this visit.",
+          "feature": null
         }
       ],
       "pages": [
@@ -417,6 +572,7 @@
           "title": "Home",
           "icon": "home",
           "description": "What the studio is owed, how late it is, and what is overdue.",
+          "feature": null,
           "shows": [
             "studio-kpis",
             "aging-chart",
@@ -439,6 +595,7 @@
           "title": "Clients",
           "icon": "groups",
           "description": "Every client, with what each owes and how late.",
+          "feature": "clients",
           "shows": [
             "client-kpis",
             "clients-table"
@@ -460,6 +617,7 @@
           "title": "Projects",
           "icon": "folder_open",
           "description": "Every project, with its time, its unbilled hours and its money.",
+          "feature": "projects",
           "shows": [
             "project-kpis",
             "projects-table"
@@ -481,6 +639,7 @@
           "title": "Timesheet",
           "icon": "timer",
           "description": "This week's time, by person and project, day by day.",
+          "feature": "time",
           "shows": [
             "timesheet-kpis",
             "timesheet-table"
@@ -502,6 +661,7 @@
           "title": "Estimates",
           "icon": "request_quote",
           "description": "Every estimate, with its status and its total.",
+          "feature": "estimates",
           "shows": [
             "estimate-kpis",
             "estimates-table"
@@ -523,6 +683,7 @@
           "title": "Invoices",
           "icon": "receipt_long",
           "description": "Every invoice, with its client, status, dates and balance.",
+          "feature": "invoices",
           "shows": [
             "invoice-kpis",
             "invoices-table"
@@ -544,6 +705,7 @@
           "title": "Payments",
           "icon": "payments",
           "description": "Every payment received, with the invoice it paid.",
+          "feature": "payments",
           "shows": [
             "payment-kpis",
             "payments-table"
@@ -565,6 +727,7 @@
           "title": "Expenses",
           "icon": "shopping_cart",
           "description": "Every expense, with its category and its receipt.",
+          "feature": "expenses",
           "shows": [
             "expense-kpis",
             "expenses-table"
@@ -578,6 +741,41 @@
             "Show contractor costs",
             "Spending by project",
             "Hide expenses with receipts"
+          ]
+        },
+        {
+          "id": "activity",
+          "path": "/demo/studio/activity",
+          "title": "Activity",
+          "icon": "history",
+          "description": "Every change to the records, newest first: when, what it changed, who made it and through what.",
+          "feature": null,
+          "shows": [
+            "activity-log"
+          ],
+          "chatStarters": [
+            "What has changed today?",
+            "What did Claude change?",
+            "What still stands?",
+            "What did Rift AI do?",
+            "Which changes were undone?",
+            "Who changed an invoice?"
+          ]
+        },
+        {
+          "id": "permissions",
+          "path": "/demo/studio/permissions",
+          "title": "Permissions",
+          "icon": "shield_person",
+          "description": "What Rift AI and an agent over MCP may see and change for you, and what each asks about first.",
+          "feature": null,
+          "chatStarters": [
+            "What do you ask me about?",
+            "What can an agent do?",
+            "Can an agent be read only?",
+            "What can you change for me?",
+            "Who can send invoices?",
+            "What can Claude always do?"
           ]
         }
       ],
@@ -658,17 +856,36 @@
           "id": "estimate-actions",
           "label": "An estimate's actions",
           "where": "the head of an estimate's page",
-          "does": "Offers what a sent estimate can take: Accept estimate, which marks it accepted and drafts an invoice from its lines ready to send, and Decline estimate. Each lands with a notice: Show, then Undo, which takes back the drafted invoice too.",
+          "does": "Offers what a sent estimate can take: Accept estimate, which marks it accepted and drafts an invoice from its lines ready to send; Accept and invoice deposit, which accepts it and sends an invoice for part of it; and Decline estimate. Each lands with a notice: Show, then Undo, which takes back the invoice too.",
           "actions": [
             "accept-estimate",
+            "invoice-deposit",
             "decline-estimate"
+          ]
+        },
+        {
+          "id": "chase-overdue",
+          "label": "Chase overdue",
+          "where": "the head of the Invoices page",
+          "does": "Sends one reminder on every invoice past due by the days you pick (30 unless you change it), in one tone, as one change. The form shows how many it found and what they owe first. It lands with a notice: Show, then Undo, which takes every reminder back. No email is sent.",
+          "actions": [
+            "chase-overdue"
+          ]
+        },
+        {
+          "id": "bill-time",
+          "label": "Bill time",
+          "where": "the head of a client's page and the Clients table's row menus, while the client has unbilled time",
+          "does": "Turns a client's unbilled time into an invoice, one line per service, marks that time billed and sends the invoice, as one change. You pick this week or everything unbilled, and whether to send it or leave it a draft. It lands with a notice: Show, then Undo, which removes the invoice and frees the time.",
+          "actions": [
+            "bill-time"
           ]
         },
         {
           "id": "rift-ai-card",
           "label": "Rift AI's proposal card",
           "where": "in Rift AI's replies",
-          "does": "Shows what a change would do (a new invoice or estimate, or a change to existing ones) and what it leaves alone. Nothing changes until you press Confirm; Dismiss puts it away, and after Confirm the card offers Undo.",
+          "does": "Shows what a change would do and what it leaves alone, and asks first. Allow once makes it; Always allow makes it and stops asking for that action, which the Permissions page lists; Don't allow puts it away. After a change the card offers Undo.",
           "actions": [
             "log-time",
             "add-expense",
@@ -681,8 +898,23 @@
             "record-payment",
             "void",
             "accept-estimate",
-            "decline-estimate"
+            "decline-estimate",
+            "chase-overdue",
+            "bill-time",
+            "invoice-deposit"
           ]
+        },
+        {
+          "id": "activity-entry",
+          "label": "An activity entry",
+          "where": "the Activity page",
+          "does": "Opens what a change did, who made it, through what and when, and whether its permission was once or always. The log is read only: a change is undone from its toast, its card in the chat, or by asking, and an undo is a line of its own."
+        },
+        {
+          "id": "ai-permissions",
+          "label": "What AI may do",
+          "where": "the Permissions page, for Rift AI and for an agent over MCP apart, or both the same while Sync permissions is on, as it starts",
+          "does": "One table, a row for each action with the section it changes as its category. Each is Blocked, Ask first or Always allow. Every one starts on Ask first. Blocking one also blocks the ones that do its work, so blocking Send invoice stops Bill time. Everything the person can read, both can read. Only a person can change it."
         },
         {
           "id": "back",

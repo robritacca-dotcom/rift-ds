@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { compareDecimal, subtractDecimal } from "rift-ds/format";
-import { addDays, invoiceStatus, studioLedger } from "@/data/studio-ledger";
+import { addDays, daysOverdue, invoiceStatus, mondayOf, studioLedger, studioTotal } from "@/data/studio-ledger";
 import type { RecordEvent } from "@/lib/demos/engine/records";
 import { proposeStudio, sanitiseStudioEvents, standingChanges, studioLedgerAt, studioLog, undoStudioChange } from "./records";
 
@@ -324,5 +324,83 @@ describe("time and expenses", () => {
     expect(proposal.ids).toEqual([software.id]);
     expect(proposal.skipped).toEqual({ "already Travel": 1 });
     expect(studioLedgerAt(TODAY, proposal.events).expenses.find((expense) => expense.id === software.id)!.category).toBe("Travel");
+  });
+});
+
+describe("workflows", () => {
+  const undone = (events: RecordEvent[]) => {
+    const undo = undoStudioChange(TODAY, events, events[0].id, meta());
+    if (!undo.ok) throw new Error(undo.problem);
+    return studioLedgerAt(TODAY, [...events, ...undo.events]);
+  };
+  const owing = seed.time.find((entry) => !entry.billed)!.client;
+  const openTime = (ledger: ReturnType<typeof studioLedger>, client = owing) => ledger.time.filter((entry) => entry.client === client && !entry.billed);
+
+  it("chases every invoice past due by the days asked, and only those", () => {
+    for (const over of ["1", "30", "90"]) {
+      const proposal = applied(proposeStudio(TODAY, [], "chase-overdue", [], { over }, meta()));
+      expect(proposal.ids).toEqual(seed.invoices.filter((invoice) => daysOverdue(invoice, TODAY) >= Number(over)).map((invoice) => invoice.id));
+      const after = studioLedgerAt(TODAY, proposal.events);
+      expect(proposal.ids.every((id) => find(after, id).reminder === "firm" && find(after, id).remindedOn === TODAY)).toBe(true);
+      expect(undone(proposal.events)).toEqual(seed);
+    }
+  });
+
+  it("chases only the ones named, leaving alone any not late enough", () => {
+    const worst = seed.invoices.find((invoice) => daysOverdue(invoice, TODAY) >= 30)!;
+    const proposal = applied(proposeStudio(TODAY, [], "chase-overdue", [worst.id, open.id], {}, meta()));
+    expect(proposal.ids).toEqual([worst.id]);
+    expect(Object.values(proposal.skipped)).toEqual([1]);
+  });
+
+  it("finds nothing once there is nothing left to find", () => {
+    const log: RecordEvent[] = [];
+    for (const invoice of seed.invoices.filter((row) => daysOverdue(row, TODAY) >= 90)) log.push(...applied(proposeStudio(TODAY, [...log], "record-payment", [invoice.id], {}, meta())).events);
+    expect(log.length).toBeGreaterThan(0);
+    expect(applied(proposeStudio(TODAY, log, "chase-overdue", [], { over: "90" }, meta())).ids).toEqual([]);
+  });
+
+  it("bills a client's time: one line a service, the time marked, the invoice sent, and one undo for all of it", () => {
+    const entries = openTime(seed).filter((entry) => entry.project === openTime(seed)[0].project);
+    const proposal = applied(proposeStudio(TODAY, [], "bill-time", [owing], { period: "all" }, meta()));
+    expect(new Set(proposal.events.map((event) => (event.kind === "undo" ? null : event.group))).size).toBe(1);
+    const after = studioLedgerAt(TODAY, proposal.events);
+    const invoice = after.invoices.at(-1)!;
+    expect(invoice).toMatchObject({ client: owing, state: "sent", issued: TODAY, total: studioTotal(invoice.lines) });
+    expect(new Set(invoice.lines.map((line) => line.service)).size).toBe(invoice.lines.length);
+    expect(invoice.lines.reduce((sum, line) => sum + Number(line.quantity), 0)).toBeCloseTo(entries.reduce((sum, entry) => sum + entry.minutes, 0) / 60, 1);
+    expect(entries.every((entry) => after.time.find((row) => row.id === entry.id)!.billed)).toBe(true);
+    expect(undone(proposal.events)).toEqual(seed);
+    /* The same time is never billed twice. */
+    expect(applied(proposeStudio(TODAY, proposal.events, "bill-time", [owing], { period: "all" }, meta())).ids).toEqual([]);
+  });
+
+  it("bills this week only unless told otherwise, and can leave a draft", () => {
+    const proposal = applied(proposeStudio(TODAY, [], "bill-time", [owing], { next: "draft" }, meta()));
+    const after = studioLedgerAt(TODAY, proposal.events);
+    if (proposal.ids.length) expect(after.invoices.at(-1)!.state).toBe("draft");
+    const marked = openTime(seed).filter((entry) => after.time.find((row) => row.id === entry.id)!.billed);
+    expect(marked.every((entry) => entry.date >= mondayOf(TODAY))).toBe(true);
+  });
+
+  it("accepts an estimate and sends a deposit for half, and goes back whole, but not past a payment", () => {
+    const estimate = seed.estimates.find((row) => row.state === "sent" && row.validUntil >= TODAY)!;
+    const proposal = applied(proposeStudio(TODAY, [], "invoice-deposit", [estimate.id], {}, meta()));
+    const after = studioLedgerAt(TODAY, proposal.events);
+    const invoice = after.invoices.at(-1)!;
+    expect(after.estimates.find((row) => row.id === estimate.id)!.state).toBe("accepted");
+    expect(invoice).toMatchObject({ state: "sent", estimate: estimate.id });
+    expect(Math.abs(Number(invoice.total) - Number(estimate.total) / 2)).toBeLessThanOrEqual(0.02);
+    expect(undone(proposal.events)).toEqual(seed);
+    const payment = applied(proposeStudio(TODAY, proposal.events, "record-payment", [invoice.id], { amount: "10.00" }, meta()));
+    expect(undoStudioChange(TODAY, [...proposal.events, ...payment.events], proposal.events[0].id, meta()).ok).toBe(false);
+  });
+
+  it("is rebuilt whole from a browser's log, never taken as sent", () => {
+    for (const [action, ids] of [["bill-time", [owing]], ["chase-overdue", []]] as const) {
+      const { events } = applied(proposeStudio(TODAY, [], action, ids, action === "bill-time" ? { period: "all" } : {}, meta()));
+      const forged = events.map((event) => (event.kind === "create" ? { ...event, values: { ...event.values, total: "1.00" } } : event));
+      expect(studioLedgerAt(TODAY, sanitiseStudioEvents(forged, TODAY))).toEqual(studioLedgerAt(TODAY, [...events]));
+    }
   });
 });

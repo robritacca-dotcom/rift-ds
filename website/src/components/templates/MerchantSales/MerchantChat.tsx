@@ -41,6 +41,8 @@ import { useOrderEdits } from "./orderEdits";
 import type { MerchantAssistantName } from "@/lib/merchant-chat-context";
 import { ORDER_ACTIONS, planOrderSequence, readoutFor, skippedText, theseOrders, undoReadoutFor, type ActionPlan, type ActionReadout, type OrderActionId } from "@/lib/order-actions";
 import { confirmSequence } from "rift-ds/chat/actions";
+import { PermissionGate, useDemoPermissions } from "@/components/demos/permissionGate";
+import { standingApproval } from "@/lib/demos/engine/permissions";
 import { ChatReceipt } from "./ChatReceipt";
 import { showOrdersIn, useOrderChangeToast } from "./orderToast";
 import { AppContextProvider, useAppContextReader } from "@/lib/demos/engine/context";
@@ -264,7 +266,76 @@ const ReadoutBlock = ({ readout }: { readout: ActionReadout }) => (
 
 const factsOf = (readout: ActionReadout) => readout.facts.map(([label, value]) => ({ label, value }));
 
-type OrderCardData = ActionPlan & { id: string };
+/** `allowed`: the functions the reader has just let Rift AI use, on the card before this one (a demo's permissions). */
+type OrderCardData = ActionPlan & { id: string; allowed?: string[] };
+
+/**
+ * Sends a card's press as the reader's message. One made while the reply that
+ * carries the card is still arriving waits for it to end: the chat takes one
+ * message at a time, and a press must never go unsaid.
+ */
+function useSay() {
+  const { send, streaming } = useChatWidget();
+  const queued = React.useRef<string | null>(null);
+  const say = (text: string) => {
+    if (streaming) queued.current = text;
+    else send(text);
+  };
+  React.useEffect(() => {
+    if (streaming || queued.current === null) return;
+    const text = queued.current;
+    queued.current = null;
+    send(text);
+  }, [streaming, send]);
+  return say;
+}
+
+/** How a change on Rift AI's card was let through, where the page keeps permissions; nothing on the template, which has none. */
+function useApproval() {
+  const gate = useDemoPermissions();
+  return (action: OrderActionId) => (gate ? (standingApproval(gate.assistant, ORDER_ACTIONS[action]) ?? "once") : undefined);
+}
+
+/** An order change Rift AI proposes, behind what the reader lets it use; on the template, the card alone. */
+function OrderActionCard(props: OrderCardData & { record?: boolean; open?: OpenTarget }) {
+  const { cards, markUndo } = useOrderEdits();
+  const changes = React.useContext(ChangesContext);
+  const say = useSay();
+  if (props.record) return <OrderChangeCard {...props} />;
+  return (
+    <PermissionGate
+      id={props.id}
+      actions={[props.action]}
+      allowed={props.allowed}
+      settled={Boolean(cards[props.id])}
+      say={say}
+      onAllowed={(allowed) => changes?.stageCard({ kind: "order-action", data: { ...props, id: crypto.randomUUID(), allowed } })}
+      onRefused={() => markUndo({ action: props.action, count: props.ids.length, dismissed: true })}
+    >
+      <OrderChangeCard {...props} />
+    </PermissionGate>
+  );
+}
+
+/** The same for several changes in order: each function not yet allowed is asked for in turn, then the whole sequence is confirmed once. */
+function OrderSequenceCard(props: SequenceCardData) {
+  const { cards, markUndo } = useOrderEdits();
+  const changes = React.useContext(ChangesContext);
+  const say = useSay();
+  return (
+    <PermissionGate
+      id={props.id}
+      actions={props.steps.map((step) => step.action)}
+      allowed={props.allowed}
+      settled={Boolean(cards[props.id])}
+      say={say}
+      onAllowed={(allowed) => changes?.stageCard({ kind: "order-sequence", data: { ...props, id: crypto.randomUUID(), allowed } })}
+      onRefused={() => markUndo({ action: props.steps[0].action, count: new Set(props.steps.flatMap((step) => step.ids)).size, dismissed: true })}
+    >
+      <OrderStepsCard {...props} />
+    </PermissionGate>
+  );
+}
 
 /**
  * A change the assistant proposed, as the library's ActionCard, carrying the
@@ -279,22 +350,11 @@ type OrderCardData = ActionPlan & { id: string };
  * reversed on the page, the press is sent as the reader's message, marked so the route knows it is
  * made, and the reply says so under its own status line.
  */
-function OrderActionCard({ id, action, ids, skipped, record = false, open }: OrderCardData & { record?: boolean; open?: OpenTarget }) {
+function OrderChangeCard({ id, action, ids, skipped, record = false, open }: OrderCardData & { record?: boolean; open?: OpenTarget }) {
+  const approvedFor = useApproval();
   const { plan, run, valuesOf, cards, setCard, markConfirmation, markUndo } = useOrderEdits();
-  const { send, streaming } = useChatWidget();
-  /* A press made while the reply that carries this card is still arriving waits for it to end:
-     the chat takes one message at a time, and a press must never go unsaid. */
-  const queued = React.useRef<string | null>(null);
-  const say = (text: string) => {
-    if (streaming) queued.current = text;
-    else send(text);
-  };
-  React.useEffect(() => {
-    if (streaming || queued.current === null) return;
-    const text = queued.current;
-    queued.current = null;
-    send(text);
-  }, [streaming, send]);
+  const { streaming } = useChatWidget();
+  const say = useSay();
   const changes = React.useContext(ChangesContext);
   const { show: showOrderToast, withdraw: withdrawOrderToast } = useOrderChangeToast();
   const state = cards[id] as (typeof cards)[string] | undefined;
@@ -338,7 +398,7 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
         const now = plan(action, ids);
         /* Read before the change lands: the readout says what the orders were and what they became. */
         const readout = readoutFor(now, now.ids.map((orderId) => valuesOf(orderId) ?? {}));
-        const undo = run(now, "chat");
+        const undo = run(now, "chat", approvedFor(action));
         setCard(id, { status: "confirmed", undo, readout });
         changes?.showOrders(now.ids);
         /* The confirmation is the reader's own message, so the reply answers it, opening with the record. */
@@ -389,30 +449,21 @@ function OrderActionCard({ id, action, ids, skipped, record = false, open }: Ord
   );
 }
 
-type SequenceCardData = { id: string; steps: { action: OrderActionId; ids: string[]; skipped: ActionPlan["skipped"] }[]; open?: OpenTarget };
+type SequenceCardData = { id: string; allowed?: string[]; steps: { action: OrderActionId; ids: string[]; skipped: ActionPlan["skipped"] }[]; open?: OpenTarget };
 
 /**
  * Several changes in order, proposed on one card and confirmed once: the action
- * cycle of OrderActionCard over a sequence. Each step is planned again at
+ * cycle of OrderChangeCard over a sequence. Each step is planned again at
  * Confirm over the orders as the steps before it leave them (planOrderSequence),
  * runs through the same action the bar uses, and the whole sequence is one
  * confirmation (confirmSequence) and one Undo, which takes the steps back in
  * reverse.
  */
-function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
+function OrderStepsCard({ id, steps, open }: SequenceCardData) {
+  const approvedFor = useApproval();
   const { valuesOf, run, cards, setCard, markConfirmation, markUndo } = useOrderEdits();
-  const { send, streaming } = useChatWidget();
-  const queued = React.useRef<string | null>(null);
-  const say = (text: string) => {
-    if (streaming) queued.current = text;
-    else send(text);
-  };
-  React.useEffect(() => {
-    if (streaming || queued.current === null) return;
-    const text = queued.current;
-    queued.current = null;
-    send(text);
-  }, [streaming, send]);
+  const { streaming } = useChatWidget();
+  const say = useSay();
   const changes = React.useContext(ChangesContext);
   const { show: showOrderToast, withdraw: withdrawOrderToast } = useOrderChangeToast();
   const state = cards[id] as (typeof cards)[string] | undefined;
@@ -452,7 +503,7 @@ function OrderSequenceCard({ id, steps, open }: SequenceCardData) {
         onConfirm={() => {
           const now = planOrderSequence(steps, ordersOf()).filter((plan) => plan.ids.length);
           if (!now.length) return;
-          const undos = now.map((plan) => run(plan, "chat"));
+          const undos = now.map((plan) => run(plan, "chat", approvedFor(plan.action)));
           const readout: ActionReadout = {
             title: `${now.length} changes made`,
             facts: now.map((plan) => [ORDER_ACTIONS[plan.action].label, `${count(plan.ids.length)} ${ORDER_ACTIONS[plan.action].done}`]),

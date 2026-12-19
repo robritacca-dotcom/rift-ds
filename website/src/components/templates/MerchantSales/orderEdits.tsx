@@ -41,8 +41,8 @@ type EditsValue = {
   plan: (action: OrderActionId, ids: string[]) => ActionPlan;
   /** An order's values now, edits included. */
   valuesOf: (id: string) => Record<string, unknown> | undefined;
-  /** Makes the change and returns its undo. */
-  run: (plan: ActionPlan, source: ChangeLogEntry["source"]) => () => void;
+  /** Makes the change and returns its undo. `approved`: how the person let Rift AI use it, for a change made on its card in a demo. */
+  run: (plan: ActionPlan, source: ChangeLogEntry["source"], approved?: "once" | "always") => () => void;
   getLog: () => ChangeLogEntry[];
   /** The changes and undos made on this page, in order: what a store opened now starts from. */
   getEvents: () => ChangeEvent[];
@@ -76,7 +76,7 @@ type EditsValue = {
  */
 export interface OrderEditsStore {
   /** Sends a change the page made, under the id the page gave it. */
-  change: (entry: { id: string; action: OrderActionId; ids: string[]; source: ChangeLogEntry["source"] }) => void;
+  change: (entry: { id: string; action: OrderActionId; ids: string[]; source: ChangeLogEntry["source"]; /** The person let Rift AI use it this once. */ once?: boolean }) => void;
   /** Sends an undo of the change with this id. */
   undo: (id: string, source: ChangeLogEntry["source"]) => void;
   /** Calls back with the store's state now and every time it moves (its edits, the chat's log, and the changes themselves, in order); returns the unsubscribe. */
@@ -164,14 +164,14 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
   }, [store, setEdits, setEvents]);
 
   const run = React.useCallback(
-    (next: ActionPlan, source: ChangeLogEntry["source"]) => {
+    (next: ActionPlan, source: ChangeLogEntry["source"], approved?: "once" | "always") => {
       const id = newChangeId();
       const applied: AppliedChange = applyChange(next, baseValues, editsRef.current);
       logRef.current = [...logRef.current, { id, action: next.action, count: next.ids.length, source }];
-      setEvents([...eventsRef.current, { kind: "change", id, action: next.action, ids: next.ids, source, at: Date.now() }]);
+      setEvents([...eventsRef.current, { kind: "change", id, action: next.action, ids: next.ids, source, at: Date.now(), ...(approved ? { approved } : {}) }]);
       /* Drawn at once, and sent: the store's next state confirms it, or replaces it with what it holds. */
       setEdits(applied.edits);
-      store?.change({ id, action: next.action, ids: next.ids, source });
+      store?.change({ id, action: next.action, ids: next.ids, source, ...(approved === "once" ? { once: true } : {}) });
       /* Undo puts back the orders this change touched that still hold what it wrote (revertChange). */
       return () => {
         if (store) {

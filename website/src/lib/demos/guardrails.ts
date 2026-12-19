@@ -68,9 +68,9 @@ const tenMinuteKey = () => Math.floor(Date.now() / 600_000);
 export const PAUSE_KEY = "demos:paused";
 const OPEN_PAUSE_KEY = "demos:paused:open";
 
-/* Per visitor, per kind of call: a poll every two seconds is thirty a minute, so its limit leaves room for two tabs. */
+/* Per visitor, per kind of call: a poll every two seconds is thirty a minute, and the page reads its agents and permissions every few seconds beside it, so its limit leaves room for two tabs. */
 const LIMITS: Record<DemoCallKind, { minute: number; day: number }> = {
-  poll: { minute: 90, day: 20_000 },
+  poll: { minute: 120, day: 20_000 },
   open: { minute: 3, day: 30 },
   write: { minute: 30, day: 600 },
   report: { minute: 60, day: 5_000 },

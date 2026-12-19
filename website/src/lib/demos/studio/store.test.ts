@@ -25,7 +25,7 @@ const invoiceIn = async (code: string, id: string) => (await ledgerOf(code)).inv
 describe("an agent over a studio store", () => {
   it("previews, applies only as previewed, and undoes", async () => {
     const { code } = await createStore("studio", "FERN");
-    await allowEverything(code);
+    await allowEverything(code, "Claude");
     await expect(previewStudio(code, "record-payment", { record_ids: [open.id], params: { amount: "999999.00" } }, "Claude")).rejects.toThrow(`Amount must be at most ${open.balance}.`);
     const preview = (await previewStudio(code, "record-payment", { record_ids: [open.id], params: { amount: "10.00", method: "card" } }, "Claude")) as { plan_id: string };
     expect((await readStore(code)).events).toHaveLength(0);
@@ -40,7 +40,7 @@ describe("an agent over a studio store", () => {
 
   it("refuses an apply when the invoices moved since the preview", async () => {
     const { code } = await createStore("studio", "FERN");
-    await allowEverything(code);
+    await allowEverything(code, "Claude");
     const preview = (await previewStudio(code, "send", { record_ids: [draft.id] }, "Claude")) as { plan_id: string };
     await studioPageChange(code, { id: "page-change-0001", action: "send", ids: [draft.id], params: {}, source: "bar" });
     await expect(applyStudio(code, preview.plan_id, "Claude")).rejects.toThrow("changed since the preview");

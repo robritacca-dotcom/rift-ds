@@ -13,18 +13,9 @@ import { ledgerColumnsForAgents } from "@/lib/order-ledger-tools";
 import type { AppAction, AppEntity } from "./engine/manifest";
 import { STUDIO_ACTIONS, STUDIO_ACTION_IDS, isStudioAction } from "./studio/actions";
 import { paramsSchema } from "./engine/params";
+import type { DemoCatalogueAction } from "./action-rows";
 import { studioLedger, utcToday } from "@/data/studio-ledger";
 import { modelTable } from "@/lib/model-tables";
-
-/** One action as the surfaces word it. */
-export interface DemoCatalogueAction {
-  /** Its name, "Fulfil". */
-  label: string;
-  /** What it did, as past tense after a count: "fulfilled". */
-  done: string;
-  /** Other actions whose work it also does (engine/actions.ts). */
-  uses?: readonly string[];
-}
 
 export interface DemoCatalogue {
   /** Every action's id, in the catalogue's order. */

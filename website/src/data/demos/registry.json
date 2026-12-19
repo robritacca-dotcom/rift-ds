@@ -83,6 +83,12 @@
           "label": "the products table",
           "about": "One row per product sold in the last 12 months: category, orders, units, net revenue, margin, average discount and return rate. Read-only; changes are made to orders.",
           "feature": "products"
+        },
+        {
+          "id": "activity-log",
+          "label": "the activity log",
+          "about": "Every change to the orders, newest first: when, what, by whom, through the page, Rift AI or an agent, and whether it still stands.",
+          "feature": null
         }
       ],
       "pages": [
@@ -197,6 +203,41 @@
           ]
         },
         {
+          "id": "activity",
+          "path": "/demo/activity",
+          "title": "Activity",
+          "icon": "history",
+          "description": "Every change to the orders, newest first: what it was, who made it and through what.",
+          "feature": null,
+          "shows": [
+            "activity-log"
+          ],
+          "chatStarters": [
+            "What has changed today?",
+            "What did Claude change?",
+            "Which changes were undone?",
+            "What did Rift AI do?",
+            "What still stands?",
+            "Who changed an order?"
+          ]
+        },
+        {
+          "id": "permissions",
+          "path": "/demo/permissions",
+          "title": "Permissions",
+          "icon": "shield_person",
+          "description": "Every agent that may act for you, Rift AI first, and what each may do without asking.",
+          "feature": null,
+          "chatStarters": [
+            "What do you ask me about?",
+            "What can an agent do?",
+            "Who can cancel orders?",
+            "What can you change for me?",
+            "How do I block refunds?",
+            "What can Claude always do?"
+          ]
+        },
+        {
           "id": "how-it-works",
           "path": "/demo/how-it-works",
           "title": "How it works",
@@ -282,7 +323,7 @@
           "id": "connect",
           "label": "MCP",
           "where": "the top bar, just before Agent, on every page",
-          "does": "Hands this page to your own agent, such as Claude, over MCP, through a demo store named by a code (RIFT- and six characters) that keeps the changes made so far. Once an agent joins, it wears the agent's logo (or a status dot) and shows what the agent is doing on its ring; its panel gives the prompt to paste into the agent, the code and the MCP address to copy, a setup guide, and Disconnect. The store keeps order ids and action names only, and goes a day after its last change."
+          "does": "Hands this page to your own agent, such as Claude, over MCP, through a demo store named by a code (RIFT- and six characters) that keeps the changes made so far. Once an agent joins, it wears the agent's logo (or a status dot) and shows what the agent is doing on its ring; its panel gives the prompt to paste into the agent, the code and the MCP address to copy, a setup guide, and Disconnect all. The store keeps order ids and action names only, and goes a day after its last change."
         },
         {
           "id": "agent-change",
@@ -341,12 +382,24 @@
           "id": "rift-ai-card",
           "label": "Rift AI's proposal card",
           "where": "in Rift AI's replies",
-          "does": "Shows what a change would do and what it leaves alone. Nothing changes until you press Confirm; Dismiss puts it away, and after Confirm the card offers Undo.",
+          "does": "Asks first whether Rift AI may use that kind of change: Allow once, Always allow, which the Permissions page lists, or Don't allow. Then shows what the change would do and what it leaves alone. Nothing changes until you press Confirm; Dismiss puts it away, and after Confirm the card offers Undo.",
           "actions": [
             "fulfil",
             "cancel",
             "refund"
           ]
+        },
+        {
+          "id": "agents",
+          "label": "Agents",
+          "where": "the Permissions page",
+          "does": "Lists every agent that may act for the person, Rift AI first, with how it connects, whether it is connected or disconnected, and when it was last used. Manage opens what one may do, with Disconnect, which ends its access at once, or Reconnect agent and Remove once it is disconnected. Connect an agent gives the code a new one joins with."
+        },
+        {
+          "id": "ai-permissions",
+          "label": "Permissions",
+          "where": "the Permissions page, opened with Manage on an agent's row",
+          "does": "One table, a row for each action. Each is Blocked, Ask first or Always allow, and every one starts on Ask first. Rift AI has its own and so does each connected agent. Everything the person can read, they can read. Only a person can change it."
         },
         {
           "id": "back",
@@ -767,7 +820,7 @@
           "path": "/demo/studio/permissions",
           "title": "Permissions",
           "icon": "shield_person",
-          "description": "What Rift AI and an agent over MCP may see and change for you, and what each asks about first.",
+          "description": "Every agent that may act for you, Rift AI first, and what each may do without asking.",
           "feature": null,
           "chatStarters": [
             "What do you ask me about?",
@@ -911,10 +964,16 @@
           "does": "Opens what a change did, who made it, through what and when, and whether its permission was once or always. The log is read only: a change is undone from its toast, its card in the chat, or by asking, and an undo is a line of its own."
         },
         {
+          "id": "agents",
+          "label": "Agents",
+          "where": "the Permissions page",
+          "does": "Lists every agent that may act for the person, Rift AI first, with how it connects, whether it is connected or disconnected, and when it was last used. Manage opens what one may do, with Disconnect, which ends its access at once, or Reconnect agent and Remove once it is disconnected. Connect an agent gives the code a new one joins with."
+        },
+        {
           "id": "ai-permissions",
           "label": "What AI may do",
-          "where": "the Permissions page, for Rift AI and for an agent over MCP apart, or both the same while Sync permissions is on, as it starts",
-          "does": "One table, a row for each action with the section it changes as its category. Each is Blocked, Ask first or Always allow. Every one starts on Ask first. Blocking one also blocks the ones that do its work, so blocking Send invoice stops Bill time. Everything the person can read, both can read. Only a person can change it."
+          "where": "the Permissions page, opened with Manage on an agent's row",
+          "does": "One table, a row for each action with the section it changes as its category. Each is Blocked, Ask first or Always allow, and every one starts on Ask first. Blocking one also blocks the ones that do its work, so blocking Send invoice stops Bill time. Rift AI has its own and so does each connected agent. Everything the person can read, they can read. Only a person can change it."
         },
         {
           "id": "back",

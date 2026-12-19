@@ -13,7 +13,7 @@ import { useApp } from 'rift-ds/app/client';
 import { PermissionsTable } from './PermissionsTable';
 
 /** Your own agent's, unless a connected one is named by its id. Nothing for one that is not connected: it has none. */
-export function AppPermissionsPanel({ actor = 'assistant', narrow = false }: { actor?: string; narrow?: boolean }) {
+export function AppPermissionsPanel({ actor = 'assistant', narrow = false, size }: { actor?: string; narrow?: boolean; size?: 'default' | 'compact' }) {
   const { state, error, setPermission } = useApp();
   if (error) return <Banner variant="error" title={error} />;
   if (!state) return <Skeleton variant="rectangular" height="280px" />;
@@ -22,6 +22,7 @@ export function AppPermissionsPanel({ actor = 'assistant', narrow = false }: { a
   return (
     <PermissionsTable
       narrow={narrow}
+      size={size}
       subject={state.agents.find((agent) => agent.id === actor)?.name ?? state.assistant}
       rows={rows}
       onPermissionChange={(id, permission) => void setPermission(id, permission, actor)}

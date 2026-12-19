@@ -76,7 +76,7 @@
     {
       "name": "permissions",
       "label": "AI permissions",
-      "description": "Every agent in one table, your own and each one connected over MCP, and behind each row what it may do: Blocked, Ask first or Always allow for each action.",
+      "description": "Every agent in one table, your own first, and what each may do: Blocked, Ask first or Always allow. Reads the app `init app --ai` writes.",
       "route": "/permissions",
       "files": [
         "app/permissions/page.tsx",
@@ -105,7 +105,7 @@
     {
       "name": "activity",
       "label": "Activity log",
-      "description": "Every change by day on a timeline, with who made it and through what, a year on a graph and filters, filled by a chat’s confirmed cards.",
+      "description": "Every change by day on a timeline, with who made it and through what, a year on a graph, and filters. Reads the app `init app --ai` writes.",
       "route": "/activity",
       "files": [
         "app/activity/page.tsx",

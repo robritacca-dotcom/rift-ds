@@ -98,7 +98,7 @@
     },
     "/docs": {
       "title": "Docs",
-      "text": "The hub for using the system: getting started, the AI chat, blocks, the schemas, the specs, skills, loops and the release log.",
+      "text": "The hub for using the system: getting started, the AI chat, AI actions, blocks, the schemas, the specs, skills, loops and the release log.",
       "chips": [
         {
           "id": "start",

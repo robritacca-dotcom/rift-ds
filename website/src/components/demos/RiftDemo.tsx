@@ -52,10 +52,14 @@ import styles from "./RiftDemo.module.css";
 import salesStyles from "@/components/templates/MerchantSales/MerchantSales.module.css";
 import { ROW_COUNT } from "@/data/order-ledger";
 import { demoById, type DemoPage } from "@/data/demos";
-import { useDemoStore } from "@/lib/demos/client";
-import { ORDER_ACTIONS } from "@/lib/order-actions";
+import { useDemoStore, type AgentAsk } from "@/lib/demos/client";
+import { ORDER_ACTIONS, readoutFor, type OrderActionId } from "@/lib/order-actions";
+import type { RecordEvent } from "@/lib/demos/engine/records";
+import { useDemoPermissions } from "./permissionGate";
+import { DemoAppProvider, useHeldRecords, usePermissionsTrail } from "./permissions";
+import { InPageLinks } from "../../../../src/cli/templates/blocks/components/blocks/inPage";
 import { nextView } from "@/lib/demos/engine/table-change";
-import { useAgentPageReport, useAgentViewRequests, useConnectAction as useSharedConnectAction } from "./agent";
+import { AgentAskDialog, useAgentPageReport, useAgentViewRequests, useConnectAction as useSharedConnectAction } from "./agent";
 import { DemoSearch } from "./DemoSearch";
 import { ActivityPanel, useActivity } from "./ActivityPanel";
 import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControls";
@@ -64,7 +68,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { CommandPaletteCommand } from "rift-ds/components/CommandPalette/CommandPalette";
 
 const DEMO = demoById("rift")!;
-const pageOf = (id: string) => allDemoPages(DEMO).find((page) => page.id === id)!;
+export const pageOf = (id: string) => allDemoPages(DEMO).find((page) => page.id === id)!;
 /** The page that draws a table, by the table's id (lib/demos/tables.ts, or "orders"): the first page whose parts include it. */
 const tablePageOf = (table: string) => allDemoPages(DEMO).find((page) => page.shows?.includes(tablePart(table))) ?? pageOf("orders");
 /** The section a page sits in, for the rail and the trail. */
@@ -92,7 +96,8 @@ function placeOf(pathname: string) {
  * and always on a phone), so the trail is always whole in exactly one place.
  */
 export function DemoPageHeader(props: Omit<PageHeaderProps, "breadcrumb" | "breadcrumbFromBar" | "linkComponent">) {
-  const { trail } = placeOf(usePathname());
+  const place = placeOf(usePathname());
+  const trail = usePermissionsTrail(place.active, place.trail);
   return <PageHeader {...props} breadcrumb={trail} breadcrumbFromBar={useTrailInBar()} linkComponent={Link} />;
 }
 
@@ -195,15 +200,46 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
     <DemoContext.Provider value={value}>
       {/* Every control on screen registers itself here, the library's own included, for Rift AI and an agent (rift-ds/behaviors/AppControls). */}
       <AppControlsProvider>
+      <DemoAppProvider demo={DEMO.id} handle={demo}>
       <OrderEditsProvider store={demo.store ?? undefined}>
-        <MerchantChatProvider bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage} showChange={showChange}>
+        <RiftChatHost bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage} showChange={showChange}>
           <AgentEffects />
           {children}
-        </MerchantChatProvider>
+        </RiftChatHost>
       </OrderEditsProvider>
+      </DemoAppProvider>
       </AppControlsProvider>
     </DemoContext.Provider>
   );
+}
+
+/** Rift AI over the orders: the template's chat host, told with each request what the reader lets it do, and the page's log handed to the Activity page. */
+function RiftChatHost(props: React.ComponentProps<typeof MerchantChatProvider>) {
+  const { assistant, takePasses } = useDemoPermissions()!;
+  const { events, undoChange } = useOrderEdits();
+  const undo = useCallback((id: string) => undoChange(id, "bar"), [undoChange]);
+  useHeldRecords(events as readonly RecordEvent[], undo);
+  const context = useCallback(() => ({ settings: { assistant }, passes: takePasses() }), [assistant, takePasses]);
+  return <MerchantChatProvider {...props} context={context} />;
+}
+
+/** How the demo connects an agent, from the bar or the Permissions page: opening a store carries the page's own order changes into it, and what the reader let Rift AI do. */
+export function useRiftConnect() {
+  const { demo } = useDemo();
+  const { getEvents } = useOrderEdits();
+  const { permissions } = useDemoPermissions()!;
+  return { onOpen: () => void demo.open(getEvents(), permissions()), howItWorks: pageOf("how-it-works").path };
+}
+
+/** What an agent waits to be allowed would do to the orders, in the actions' own words. */
+function useRiftAskReadout() {
+  const { plan, valuesOf } = useOrderEdits();
+  return (ask: AgentAsk) => {
+    if (!ask.action || !ask.ids?.length) return null;
+    const planned = plan(ask.action as OrderActionId, ask.ids);
+    const readout = readoutFor(planned, planned.ids.map((id) => valuesOf(id) ?? {}), "will");
+    return { title: readout.title, facts: readout.facts.map(([label, value]) => ({ label, value })) };
+  };
 }
 
 /** What reaches the page from an agent while paired: its changes, the views it asks for, and the page's report back. */
@@ -268,9 +304,7 @@ function AgentEffects() {
  */
 function useConnectAction(): AppToolbarSecondaryAction {
   const { demo } = useDemo();
-  const { getEvents } = useOrderEdits();
-  /* The shared control (components/demos/agent.tsx); opening a store carries the page's own order changes into it. */
-  return useSharedConnectAction({ demo, onOpen: () => void demo.open(getEvents()), howItWorks: pageOf("how-it-works").path });
+  return useSharedConnectAction({ demo, ...useRiftConnect() });
 }
 
 /**
@@ -281,12 +315,16 @@ function useConnectAction(): AppToolbarSecondaryAction {
 export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   /* Mounted once, in the demo's layout, so the rail, its panel and the assistant hold still between pages; the page in front is read from the path. */
   const pathname = usePathname();
-  const { active, section, inSection, trail } = placeOf(pathname);
+  const { active, section, inSection, trail: placed } = placeOf(pathname);
+  const trail = usePermissionsTrail(active, placed);
+  const { onOpen: connectAgent } = useRiftConnect();
+  const agentReadout = useRiftAskReadout();
+  const permissions = useDemoPermissions()!;
   /* In a section, the rail marks the section and the page in its panel (the dashboard is the section's own page). */
   const activeKey = section?.id ?? active;
   const activeSubKey = inSection ? (active === section!.id ? `${active}-index` : active) : undefined;
   const { demo, bridge, setPendingOrder, showChange, seenAt, setSeenAt } = useDemo();
-  const { edits, getEvents, reset: resetEdits } = useOrderEdits();
+  const { edits, reset: resetEdits } = useOrderEdits();
   const router = useRouter();
   const [searching, setSearching] = React.useState(false);
   const { open, setOpen, returnFocusRef } = useChatWidget();
@@ -297,6 +335,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   const { dismissAll } = useToast();
   const resetAll = () => {
     resetEdits();
+    permissions.reset();
     demo.reset();
     /* A toast still up offers to undo a change that is gone. */
     dismissAll();
@@ -320,10 +359,10 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     () => [
       paired
         ? { id: "disconnect", label: "Disconnect the agent", icon: "link_off", keywords: ["agent", "mcp", "claude"], onSelect: demo.leave }
-        : { id: "connect", label: "Connect an agent", icon: "add_link", keywords: ["agent", "mcp", "claude", "pair"], onSelect: () => void demo.open(getEvents()) },
+        : { id: "connect", label: "Connect an agent", icon: "add_link", keywords: ["agent", "mcp", "claude", "pair"], onSelect: connectAgent },
       { id: "chat", label: "Ask Rift AI", icon: <BrandMark />, keywords: ["chat", "assistant", "ai"], onSelect: () => setOpen(true) },
     ],
-    [paired, demo, getEvents, setOpen],
+    [paired, demo, connectAgent, setOpen],
   );
   /* Picking an order shows it on the Sales page, going there first from anywhere else. */
   const showOrder = useCallback(
@@ -345,7 +384,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     does: "Connects an outside agent over MCP, which gives the page a code the agent joins with, or disconnects it.",
     values: ["connected", "disconnected"],
     value: paired ? "connected" : "disconnected",
-    set: (next) => (next === "connected" ? void demo.open(getEvents()) : demo.leave()),
+    set: (next) => (next === "connected" ? connectAgent() : demo.leave()),
   });
   useAppControl(demo.code ? { id: "agent.code", label: "Outside agent: code", does: "The code an outside agent joins this page with, as the Connect panel shows it.", values: { kind: "text", maxLength: 20 }, value: demo.code } : null);
   useAppControl({ id: "search.open", label: "Search", does: "Opens or closes the search palette, which finds orders, pages and actions.", values: ["open", "closed"], value: searching ? "open" : "closed", set: (next) => setSearching(next === "open") });
@@ -367,7 +406,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     if (!open) returnFocusRef.current?.focus();
   }, [open, returnFocusRef]);
   return (
-    <>
+    <InPageLinks>
       {/* The site's one app shell, AppLayout underneath, as every template's is. */}
       <TemplateShell
         sidebar={{
@@ -427,7 +466,8 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
       </TemplateShell>
       <DemoSearch open={searching} onOpenChange={setSearching} pages={allDemoPages(DEMO)} edits={edits} onShowOrder={showOrder} actions={searchActions} />
       <ResetDemoDialog open={confirmingReset} onOpenChange={setConfirmingReset} reset={resetAll} changed={Object.keys(edits).length > 0} />
-    </>
+      <AgentAskDialog demo={DEMO.id} handle={demo} readout={agentReadout} />
+    </InPageLinks>
   );
 }
 

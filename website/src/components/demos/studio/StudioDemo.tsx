@@ -3,12 +3,11 @@
 /**
  * Fernwork Studio, the second demo (plans/studio-demo.md): its providers, its
  * frame and its pages, on the same TemplateShell as the Rift demo, drawn only
- * from the library. This slice reads: Home (what is owed and how late), the
- * Invoices table (with Describe), and an invoice's own page, whose document is
- * assembled from Heading, Badge, DescriptionList and Table rather than a
- * component of its own. Its assistant and an agent's pairing arrive with the
- * slice that teaches the chat route its records; until then the frame offers
- * only what works.
+ * from the library: Home (what is owed and how late), a page for each kind of
+ * record with its table, each record's own page, and Activity and Permissions.
+ * An invoice's document is assembled from Heading, Badge, DescriptionList and
+ * Table rather than a component of its own. Rift AI and the bar's MCP button are
+ * the Rift demo's, over the studio's records.
  *
  * The ledger is read as of the `today` the server sent (app/demo/studio/layout.tsx),
  * so the server and the browser draw the same invoices, overdue or not.
@@ -51,7 +50,10 @@ import { useTemplateDensity, useTemplateLayout, useTemplateTableSize } from "@/c
 import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
 import { OrderEditsProvider } from "@/components/templates/MerchantSales/orderEdits";
 import { StudioRecordsProvider, useStudioRecords } from "./records";
-import { AgentAskDialog, STUDIO_RENDERERS, StudioActionDialog, useStudioChangeToast } from "./StudioActions";
+import { STUDIO_RENDERERS, StudioActionDialog, useStudioAskReadout, useStudioChangeToast } from "./StudioActions";
+import { DemoAppProvider, usePermissionsTrail } from "../permissions";
+import { useDemoPermissions } from "../permissionGate";
+import { InPageLinks } from "../../../../../src/cli/templates/blocks/components/blocks/inPage";
 import { MAX_STUDIO_LINES, STUDIO_ACTIONS, STUDIO_ACTION_IDS, linesFrom, linesParam, optionLabel, type StudioActionId } from "@/lib/demos/studio/actions";
 import type { ParamSpec, ParamValues } from "@/lib/demos/engine/params";
 import { ParamForm } from "../ParamForm";
@@ -59,7 +61,7 @@ import { Dropdown } from "rift-ds/components/Dropdown/Dropdown";
 import { actionValues, studioEventReadout } from "@/lib/demos/studio/records";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import { useDemoStore } from "@/lib/demos/client";
-import { useAgentPageReport, useAgentViewRequests, useConnectAction, type DemoStoreHandle } from "../agent";
+import { AgentAskDialog, useAgentPageReport, useAgentViewRequests, useConnectAction, type DemoStoreHandle } from "../agent";
 import { useTrailInBar } from "@/components/templates/TemplateShell/context";
 import { AppContextProvider, useAppContext } from "@/lib/demos/engine/context";
 import { allDemoPages, demoById, type DemoPage } from "@/data/demos";
@@ -202,6 +204,7 @@ export function StudioDemoProviders({ today, children }: { today: string; childr
       <StudioContext.Provider value={value}>
         <AppContextProvider>
           <AppControlsProvider>
+            <DemoAppProvider demo="studio" handle={demo}>
             <StudioRecordsProvider today={today} store={demo.records}>
               <OrderEditsProvider>
                 <StudioChatHost bridge={ordersBridge} tables={otherTables} storeCode={storeCode} pageTitle={pageTitle} openPage={openPage}>
@@ -210,6 +213,7 @@ export function StudioDemoProviders({ today, children }: { today: string; childr
                 </StudioChatHost>
               </OrderEditsProvider>
             </StudioRecordsProvider>
+            </DemoAppProvider>
           </AppControlsProvider>
         </AppContextProvider>
       </StudioContext.Provider>
@@ -223,7 +227,8 @@ export function StudioDemoProviders({ today, children }: { today: string; childr
  * through them) and drawing the studio's own cards.
  */
 function StudioChatHost({ children, ...props }: Omit<React.ComponentProps<typeof MerchantChatProvider>, "assistant" | "demo" | "context" | "renderers">) {
-  const { getEvents, takeConfirmation, takeUndo, takePasses, settings } = useStudioRecords();
+  const { getEvents, takeConfirmation, takeUndo, settings } = useStudioRecords();
+  const { takePasses } = useDemoPermissions()!;
   const { tables } = useStudio();
   const pathname = usePathname();
   const context = React.useCallback(() => {
@@ -425,28 +430,27 @@ export function StudioDemoFrame({ children }: { children: React.ReactNode }) {
   const place = placeOf(usePathname(), useStudioToday());
   const { active } = place;
   const { dismissAll } = useToast();
-  const { access, settings } = useStudioRecords();
+  const { access } = useStudioRecords();
   /* A page of a blocked feature is not in the rail, and its address says so and names nothing on it. */
   const shut = !canRead(access, pageOf(active).feature);
-  const trail = shut ? [{ label: pageOf(active).title }] : place.trail;
+  const whole = usePermissionsTrail(active, place.trail);
+  const trail = shut ? [{ label: pageOf(active).title }] : whole;
+  const agentReadout = useStudioAskReadout();
   const sections = useMemo(() => sectionsFor(STUDIO.pages.filter((page) => canRead(access, page.feature))), [access]);
   const { open, setOpen, returnFocusRef } = useChatWidget();
   const agentState = useChatAgentState();
   const { demo } = useStudio();
-  const { getEvents, events, reset: resetRecords } = useStudioRecords();
+  const { events, reset: resetRecords } = useStudioRecords();
   const [confirmingReset, setConfirmingReset] = React.useState(false);
   /* The bar's MCP button, as on the Rift demo; the studio has no How it works page yet. A store opened now starts from the changes the page already made. */
-  const connectAction = useConnectAction({
-    demo,
-    onOpen: () => void demo.open(getEvents(), settings),
-    intro: "Let an agent such as Claude read these records over MCP, send and chase invoices and record payments, while you watch and can undo each change.",
-  });
+  const connectAction = useConnectAction({ demo, ...useStudioConnect() });
   const layout = useTemplateLayout();
   /* Closing hands focus back to whatever opened it. */
   useEffect(() => {
     if (!open) returnFocusRef.current?.focus();
   }, [open, returnFocusRef]);
   return (
+    <InPageLinks>
     <TemplateShell
       sidebar={{
         sections,
@@ -479,7 +483,7 @@ export function StudioDemoFrame({ children }: { children: React.ReactNode }) {
       }
     >
       <div className={`${salesStyles.content} ${styles.content}`}>{shut ? <NoAccess page={pageOf(active).title} /> : children}</div>
-      <AgentAskDialog asks={demo.asks} answer={demo.answer} />
+      <AgentAskDialog demo="studio" handle={demo} readout={agentReadout} />
       <StudioResetDialog
         open={confirmingReset}
         onOpenChange={setConfirmingReset}
@@ -493,7 +497,19 @@ export function StudioDemoFrame({ children }: { children: React.ReactNode }) {
         }}
       />
     </TemplateShell>
+    </InPageLinks>
   );
+}
+
+/** How the studio connects an agent, from the bar or the Permissions page: its store starts from the changes the page already made, and what the person let Rift AI do. */
+export function useStudioConnect() {
+  const { demo } = useStudio();
+  const { getEvents } = useStudioRecords();
+  const { permissions } = useDemoPermissions()!;
+  return {
+    onOpen: () => void demo.open(getEvents(), permissions()),
+    intro: "Let an agent such as Claude read these records over MCP, send and chase invoices and record payments, while you watch and can undo each change.",
+  };
 }
 
 /** A page the person viewing has no access to: what it is, who they are, and where that is set. */
@@ -520,7 +536,8 @@ type StudioFigure = BandFigure & { feature?: string };
 
 /** A studio page's header, with its trail shown in the page only while the bar has given it up. */
 export function StudioPageHeader(props: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode }) {
-  const { trail } = placeOf(usePathname(), useStudioToday());
+  const place = placeOf(usePathname(), useStudioToday());
+  const trail = usePermissionsTrail(place.active, place.trail);
   return <PageHeader {...props} breadcrumb={trail} breadcrumbFromBar={useTrailInBar()} linkComponent={Link} />;
 }
 

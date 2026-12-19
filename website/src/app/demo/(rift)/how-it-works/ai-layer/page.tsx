@@ -63,7 +63,7 @@ export default function AiLayerPage() {
 
       <Part id="confirm" title="Nothing changes on words alone" links={[{ href: "/demo/how-it-works/behind-the-scenes", label: "Behind the scenes" }]}>
         <p>
-          The assistant proposes a change on a card that says what it will do, and only your Confirm on that card applies it; typing yes does not. An agent works the same way: it previews a change first and can apply only the change it previewed, and only if the orders have not moved since. Every change, from anyone, can be undone.
+          The first time the assistant would use a kind of change, it asks whether it may: once, always, or not at all. Then it proposes the change on a card that says what it will do, and only your Confirm on that card applies it; typing yes does not. An agent works the same way: it previews a change first and can apply only the change it previewed, and only if the orders have not moved since. Every change, from anyone, can be undone.
         </p>
       </Part>
 
@@ -73,9 +73,9 @@ export default function AiLayerPage() {
         </p>
       </Part>
 
-      <Part id="agents" title="Agents" links={[{ href: "/demo/how-it-works/connect", label: "Connect an agent" }]}>
+      <Part id="agents" title="Agents" links={[{ href: "/demo/how-it-works/connect", label: "Connect an agent" }, { href: "/demo/permissions", label: "Permissions" }, { href: "/docs/ai-actions", label: "How to build this" }]}>
         <p>
-          An agent such as Claude reaches the same orders, the same actions and the same undo through this site&apos;s MCP server. It sees what you have ticked and how your table is filtered, and its changes show on your page with its name and an Undo.
+          An agent such as Claude reaches the same orders, the same actions and the same undo through this site&apos;s MCP server. It sees what you have ticked and how your table is filtered, and its changes show on your page with its name and an Undo. The Permissions page lists every agent that has joined, each with permissions of its own, and Disconnect there ends its access at once.
         </p>
       </Part>
     </>

@@ -77,7 +77,7 @@ export function ConnectPanel({ connection, agent, onOpen, onLeave, howItWorks, i
               Set up an agent, step by step
             </Link>
           )}
-          <Button /* density: compact by design, inside the Connect popover */ variant="tertiary" size="compact" label="Disconnect" iconLeft="link_off" onClick={onLeave} />
+          <Button /* density: compact by design, inside the Connect popover */ variant="tertiary" size="compact" label="Disconnect all" iconLeft="link_off" onClick={onLeave} />
         </Stack>
       </Stack>
     );

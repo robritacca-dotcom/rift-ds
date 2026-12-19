@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ledgerRows } from "@/data/order-ledger";
 import { ORDER_ACTION_IDS, ORDER_ACTIONS, planOrderSequence, type OrderActionId } from "@/lib/order-actions";
 import { confirmsNatively, demoApply, demoConfirmQuestion, demoDeclined, demoPreview, demoQuery, demoStart, demoUndo } from "./mcp";
+import { allowEverything } from "./studio/testing";
 import { pageChange, pageReport, storeEdits } from "./rift";
 import { readStore } from "./store";
 
@@ -17,9 +18,11 @@ import { readStore } from "./store";
 type Result = { content: { text: string }[]; isError?: boolean };
 const read = (result: Result) => ({ error: Boolean(result.isError), body: JSON.parse(result.content[0].text) });
 
+/* A store whose agent may already use everything: what asks first is agents.test.ts's. */
 async function openStore() {
-  const { body } = read(await demoStart({ demo: "rift" }));
-  return body.store as string;
+  const store = read(await demoStart({ demo: "rift", agent_name: "Test agent" })).body.store as string;
+  await allowEverything(store, "Test agent");
+  return store;
 }
 
 /* Three orders each action applies to, read from the seeded ledger. */

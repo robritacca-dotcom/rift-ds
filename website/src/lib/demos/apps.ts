@@ -21,6 +21,7 @@ import { CHANGEABLE_TABLES, tableViewProblems, tablesForAgents } from "./table-c
 import type { ModelTableId } from "@/lib/model-tables";
 import type { TableChange } from "./engine/table-change";
 import type { ControlRequest } from "./controls";
+import type { AccessSettings } from "./access";
 import type { DemoStoreRecord } from "./store";
 import * as rift from "./rift";
 import * as studio from "./studio/store";
@@ -42,7 +43,7 @@ export interface DemoAppReads {
 /** What a demo's store does when a page, its chat or an agent changes it (lib/demos/rift.ts is the Rift demo's). */
 export interface DemoAppStore {
   /** The store's record, its change log and its edits. */
-  describe(code: string): Promise<{ record: DemoStoreRecord; log: { action: string; count: number; source: string; client?: string; undone?: boolean }[]; edits: unknown }>;
+  describe(code: string, settings?: AccessSettings): Promise<{ record: DemoStoreRecord; log: { action: string; count: number; source: string; client?: string; undone?: boolean }[]; edits: unknown }>;
   /** The edits a record's log rebuilds. */
   edits(record: DemoStoreRecord): unknown;
   preview(code: string, action: string, targets: Record<string, unknown>, client?: string): Promise<unknown>;
@@ -80,7 +81,7 @@ export interface DemoApp extends DemoCatalogue {
   reads: DemoAppReads;
   store: DemoAppStore;
   /** Runs a read as the agent: over the store's records, with only what the person lets it see. */
-  asAgent: <T>(record: DemoStoreRecord, read: () => T) => T;
+  asAgent: <T>(record: DemoStoreRecord, settings: AccessSettings, read: () => T) => T;
   /** The tables the one now asking may read. */
   readable: () => readonly string[];
 }
@@ -144,7 +145,7 @@ const riftApp: DemoApp = {
     pageUndo: (code, input) => rift.pageUndo(code, input as Parameters<typeof rift.pageUndo>[1]),
   },
   /* One person, who sees everything, and so does their agent. */
-  asAgent: (record, read) => withLedgerEdits(rift.storeEdits(record).edits, read),
+  asAgent: (record, _settings, read) => withLedgerEdits(rift.storeEdits(record).edits, read),
   readable: () => CHANGEABLE_TABLES,
 };
 
@@ -185,7 +186,7 @@ const studioApp: DemoApp = {
     pageChange: studio.studioPageChange,
     pageUndo: studio.studioPageUndo,
   },
-  asAgent: (record, read) => withStudioEvents(record.events, read, { settings: record.settings, who: "agent" }),
+  asAgent: (record, settings, read) => withStudioEvents(record.events, read, { settings, who: "agent" }),
   readable: readableTables,
 };
 

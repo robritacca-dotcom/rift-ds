@@ -7,6 +7,8 @@
 
 import { describe, expect, it } from "vitest";
 import { DEMOS } from "@/data/demos";
+import { demoDefinition } from "./app";
+import { demoLog } from "./log";
 import { demoCatalogue } from "./catalogues";
 import { DEMO_APP_IDS, demoApp } from "./apps";
 import { demoManifest } from "./manifest";
@@ -23,6 +25,11 @@ describe("every demo has its working parts", () => {
     expect(app!.actionIds).toEqual(catalogue!.actionIds);
     for (const id of app!.actionIds) expect(app!.action(id)?.done).toBeTruthy();
     expect(app!.tables.ids.length).toBeGreaterThan(0);
+  });
+
+  it.each(DEMOS.map((demo) => demo.id))("%s is an app of the framework, with every action in it and an empty log to start", (id) => {
+    expect(demoDefinition(id).actions.map((action) => action.id).sort()).toEqual([...demoCatalogue(id)!.actionIds].sort());
+    expect(demoLog(id, [])).toEqual([]);
   });
 
   it("names no app the registry lacks", () => {

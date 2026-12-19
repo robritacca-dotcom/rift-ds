@@ -1,9 +1,9 @@
 /**
- * A demo's permission settings (lib/demos/engine/permissions.ts): who the visit
- * is viewing as, and what that person lets the demo's assistant and a connected
- * agent do. The page holds them until an agent connects; then the store does
- * (lib/demos/store.ts), and the server reads them from there for every change,
- * read and answer. Every value is picked from a closed list.
+ * A demo's permission settings as its checks read them
+ * (lib/demos/engine/permissions.ts): who the visit is viewing as, and what that
+ * person lets the demo's assistant and the agent now calling do. They are kept by
+ * the app framework (rift-ds/app, through lib/demos/app.ts), one set for the
+ * assistant and one for each agent; this is one reading of them.
  *
  * A demo has no sign-in: its store's code is the only key, and its fictional
  * records are in the page's own script. So the person's role here shows how
@@ -18,21 +18,14 @@ import { DEFAULT_ACTOR, isNarrower, narrow, sanitiseActor, type Actor, type Acto
 export interface AccessSettings {
   role: string;
   assistant: ActorSettings;
+  /** The agent making the call, when one is: each has its own (lib/demos/agents.ts). */
   agent: ActorSettings;
-  /** Whether an agent follows Rift AI's settings, as it does until the person turns this off. Its own are kept for then. */
-  synced: boolean;
 }
 
-/** Whose settings an actor goes by: its own, or Rift AI's for an agent kept in step with it. */
-export const settingsKey = (settings: AccessSettings | undefined, who: Actor): Actor => (settings?.synced === false ? who : "assistant");
+/** The settings an actor goes by. */
+export const actorSettings = (settings: AccessSettings | undefined, who: Actor): ActorSettings => settings?.[who] ?? DEFAULT_ACTOR;
 
-/** The settings an actor goes by. Every check reads them here, so none can miss the sync. */
-export const actorSettings = (settings: AccessSettings | undefined, who: Actor): ActorSettings => settings?.[settingsKey(settings, who)] ?? DEFAULT_ACTOR;
-
-/** Whether a demo lets its permissions be set: one with a single role has nothing to show, and its agent's changes are confirmed in the agent's own app. */
-export const hasPermissions = (demo: Demo | undefined) => (demo?.roles.length ?? 0) > 1;
-
-export const defaultSettings = (demo: Demo): AccessSettings => ({ role: demo.roles[0].id, assistant: DEFAULT_ACTOR, agent: DEFAULT_ACTOR, synced: true });
+export const defaultSettings = (demo: Demo): AccessSettings => ({ role: demo.roles[0].id, assistant: DEFAULT_ACTOR, agent: DEFAULT_ACTOR });
 
 export const roleOf = (demo: Demo, settings: AccessSettings | undefined): DemoRole => demo.roles.find((role) => role.id === settings?.role) ?? demo.roles[0];
 
@@ -54,6 +47,5 @@ export function sanitiseSettings(demo: Demo, actions: readonly string[], value: 
     role: demo.roles.some((role) => role.id === sent.role) ? (sent.role as string) : demo.roles[0].id,
     assistant: sanitiseActor(sent.assistant, demo.features, actions),
     agent: sanitiseActor(sent.agent, demo.features, actions),
-    synced: sent.synced !== false,
   };
 }

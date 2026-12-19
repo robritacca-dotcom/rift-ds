@@ -299,7 +299,7 @@ export function timesheetRows(ledger: StudioLedger): DataTableRow[] {
   return [...rows.values()];
 }
 
-/** One line of the activity log, in words, as lib/demos/studio/activity.ts works it out. */
+/** One line of the activity log, in words, as lib/demos/studio/records.ts works it out. */
 export interface StudioActivityRow {
   id: string;
   /** When, as an ISO time. */

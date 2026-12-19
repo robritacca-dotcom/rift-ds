@@ -66,7 +66,8 @@ export function activityOf(events: readonly RecordEvent[], model: RecordModel): 
       source: event.source,
       ...(event.client ? { client: event.client } : {}),
       ...(event.kind !== "undo" && event.approved ? { approved: event.approved } : {}),
-      stands: event.kind === "undo" || applied.has(change),
+      /* By its first event: a group may be named by an id of its own. */
+      stands: event.kind === "undo" || applied.has(event.id),
       before: index,
       after: index + 1,
     });

@@ -11,6 +11,8 @@
  * seeded ledger by `replayChanges` (lib/order-actions.ts), the same way on the
  * page and here. So it stores ids, action names and numbers only, never words a
  * visitor typed, and nothing in it can carry an instruction to the next reader.
+ * The app framework keeps the agents that have joined, and what the person lets
+ * each one and the assistant do, in the same record (lib/demos/agents.ts).
  * Beside the log it keeps what the page last reported (where it is, what is
  * ticked), a view an agent asked the page to show, an agent's previews
  * awaiting apply, and the last few messages an agent sent the page's own
@@ -30,9 +32,9 @@
  */
 
 import type { ControlReading, ControlRequest } from "./controls";
-import type { AccessSettings } from "./access";
 import { Redis } from "@upstash/redis";
 import type { RecordEvent } from "@/lib/demos/engine/records";
+import type { AppAccess } from "@/lib/demos/engine/permissions";
 import type { TableChange } from "@/lib/demos/engine/table-change";
 
 /** A day after the last write, a store is gone. */
@@ -87,6 +89,8 @@ export interface StoredPlan {
   params?: Record<string, unknown>;
   /** A sequence's steps, in order, each with the orders it changes; the top-level action and ids are its first step's and every order it touches. */
   steps?: { action: string; ids: string[] }[];
+  /** The functions the person has let this one change use, as they answered for each. */
+  allowed?: string[];
 }
 
 /** Whether two readings of a record's values agree, whatever order their keys were written in. */
@@ -135,6 +139,8 @@ export interface AccessAsk {
   /** The feature, for a read. */
   feature?: string;
   client?: string;
+  /** The agent asking, by its id. */
+  agent?: string;
   at: number;
   /** Set once the person has answered, and spent by the agent's next call. */
   answer?: "once" | "no";
@@ -152,8 +158,14 @@ export interface DemoStoreRecord {
   plans: Record<string, StoredPlan>;
   /** What the last few applies and undos by an agent did, by the preview or the change each named, so one asked again answers the same and changes nothing more. */
   results?: Record<string, Record<string, unknown>>;
-  /** Who the page is viewing as and what they let the assistant and the agent do (lib/demos/access.ts); the demo's defaults when absent. */
-  settings?: AccessSettings;
+  /** What the app framework keeps of this store (lib/demos/agents.ts): its agents, and what the person lets each one and the assistant do. */
+  app?: { values: Record<string, { value: unknown; until?: number }>; lists: Record<string, unknown[]> };
+  /** The key each agent was given as it connected, by the name it gave. */
+  agentKeys?: Record<string, string>;
+  /** Who the page is viewing as, and the most an actor may have of each feature, where a demo sets either (engine/permissions.ts). */
+  access?: { role?: string; limits?: Record<string, AppAccess> };
+  /** The sensitive features each agent may always read, by its id. */
+  reads?: Record<string, string[]>;
   /** What an agent is waiting for the person to allow. */
   asks?: Record<string, AccessAsk>;
   /** The agent's latest call, when one has called. */
@@ -304,10 +316,10 @@ export const codePrefix = (code: string) => code.split("-")[0];
 /* ------------------------------------------------------------ operations */
 
 /** Opens a new store for a demo, optionally seeded with the changes the page already made. */
-export async function createStore(demo: string, prefix: string, events: RecordEvent[] = [], settings?: AccessSettings): Promise<DemoStoreRecord> {
+export async function createStore(demo: string, prefix: string, events: RecordEvent[] = []): Promise<DemoStoreRecord> {
   const store = backend();
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    const record: DemoStoreRecord = { demo, code: randomCode(prefix), version: 1, createdAt: Date.now(), events, page: null, show: null, plans: {}, ...(settings ? { settings } : {}) };
+    const record: DemoStoreRecord = { demo, code: randomCode(prefix), version: 1, createdAt: Date.now(), events, page: null, show: null, plans: {} };
     if (await store.create(record)) return record;
   }
   throw new DemoStoreError("Could not open a store just now. Try again.", 503);

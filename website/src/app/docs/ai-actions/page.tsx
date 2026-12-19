@@ -40,7 +40,7 @@ export const products = defineFeature({
     records.action({
       id: 'edit-product',
       label: 'Edit product',
-      description: 'Changes a product: its name, its price or its stock.',
+      description: 'Changes a product: its price or its stock.',
       done: 'updated',
       icon: 'edit',
       params: {
@@ -73,9 +73,9 @@ const SERVER_SNIPPET = `export const server = createAppServer({
   handlers: { 'email-customer': (changes, { key }) => sendEmail(changes, key) },
 });
 
-createAppHandler(server);            // /api/app   the pages and the cards
-createChatHandler({ app: server });  // /api/chat  the assistant
-createAppMcpHandler(server);         // /api/mcp   outside agents`;
+createAppHandler(server);                            // /api/app   the pages and the cards
+createChatHandler({ app: server, system, models });  // /api/chat  the assistant, its voice and its model
+createAppMcpHandler(server);                         // /api/mcp   outside agents`;
 
 const FOLLOWS = [
   { id: "page", gets: "A page", how: "A table of its records and a button for each action, with its form already filled in. Replace it with your own design when you are ready." },
@@ -224,7 +224,7 @@ export default function AiActionsPage() {
         <CodeBlock code={SERVER_SNIPPET} language="ts" showCopy />
         <p className={s.sectionNote}>
           <code>read</code> decides what exists for a person: leave a record out and neither the
-          assistant nor an agent acting for them can see it. A store is six small functions, so your
+          assistant nor an agent acting for them can see it. A store is five small functions, so your
           own database can be one.
         </p>
       </section>

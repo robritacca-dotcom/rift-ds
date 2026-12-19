@@ -17,7 +17,9 @@
  */
 
 import React, { useEffect } from "react";
+import { ActionReadout } from "rift-ds/components/ActionReadout/ActionReadout";
 import { Button } from "rift-ds/components/Button/Button";
+import { Dialog } from "rift-ds/components/Dialog/Dialog";
 import type { AppToolbarSecondaryAction } from "rift-ds/components/AppToolbar/AppToolbar";
 import { useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS, MOTION_FEEDBACK_RESET_MS } from "rift-ds/tokens/motion";
@@ -26,7 +28,9 @@ import type { OpenPage, TableBridge } from "@/components/templates/MerchantSales
 import { describeViewChange, nextView } from "@/lib/demos/engine/table-change";
 import { markAgentMessage } from "@/lib/demos/agentMessage";
 import { CHAT_MESSAGE_CONTROL } from "@/lib/demos/controls";
-import type { useDemoStore } from "@/lib/demos/client";
+import type { AgentAsk, useDemoStore } from "@/lib/demos/client";
+import { actionRows } from "@/lib/demos/action-rows";
+import { demoById } from "@/data/demos";
 import { agentMark } from "./AgentLogo";
 import { ConnectPanel } from "./ConnectPanel";
 
@@ -191,4 +195,32 @@ export function useConnectAction({ demo, onOpen, howItWorks, intro }: { demo: De
     panelLabel: !paired ? "Connect an agent over MCP" : shown ? `${status} over MCP: ${demo.code}` : `Connected over MCP: ${demo.code}`,
     panel: <ConnectPanel connection={demo.connection} agent={shown ? { state, label: status } : null} onOpen={onOpen} onLeave={demo.leave} howItWorks={howItWorks} intro={intro} />,
   };
+}
+
+/** An agent waiting on the person, over the page, since its own chat is elsewhere: what it wants, what that would do, and the same three answers as a card. One at a time, the oldest first; its call waits for the answer. */
+export function AgentAskDialog({ demo, handle, readout, size }: { demo: string; handle: DemoStoreHandle; /** What the change would do, in the demo's own words. */ readout: (ask: AgentAsk) => { title: string; facts: { label: string; value: string }[] } | null; size?: "default" | "compact" }) {
+  const [ask] = handle.asks;
+  if (!ask) return null;
+  const who = ask.client ?? "Your agent";
+  const action = ask.action ? actionRows(demo)[ask.action] : undefined;
+  const feature = demoById(demo)!.features.find((row) => row.id === ask.feature)?.label.toLowerCase() ?? "this";
+  const will = action ? readout(ask) : null;
+  const reply = (value: "once" | "always" | "no") => handle.answer(ask.id, value);
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => !open && reply("no")}
+      title={action ? `Let ${who} use ${action.label}?` : `Let ${who} read ${feature}?`}
+      description={action ? `${who} has not used it before. Allow once makes the change below. Always allow also stops it asking for ${action.label}.` : "Allow once lets it read them now. Always allow stops it asking."}
+      footer={
+        <>
+          <Button variant="secondary" tone="neutral" size={size} label="Don't allow" onClick={() => reply("no")} />
+          <Button variant="secondary" size={size} label="Always allow" onClick={() => reply("always")} />
+          <Button variant="primary" tone={action?.destructive ? "destructive" : "default"} size={size} label="Allow once" onClick={() => reply("once")} />
+        </>
+      }
+    >
+      {will ? <ActionReadout title={will.title} facts={will.facts} /> : null}
+    </Dialog>
+  );
 }

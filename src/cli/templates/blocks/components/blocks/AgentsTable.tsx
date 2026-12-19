@@ -6,6 +6,7 @@
  * Permissions page (AppPermissions.tsx). This file is yours.
  */
 
+import type { ReactNode } from 'react';
 import { Button } from 'rift-ds/components/Button/Button';
 import { DataTable, type DataTableProps } from 'rift-ds/components/DataTable/DataTable';
 import { Icon } from 'rift-ds/components/Icon/Icon';
@@ -27,7 +28,7 @@ const day = (at: string) => new Intl.DateTimeFormat('en-US', { dateStyle: 'mediu
 export type AgentRow = { id: string; values: { name: string; kind: string; status: string; used: string; since: string } };
 
 /** Every agent, your own first. On a phone each row stacks into a card. Any prop of the table can be given, its columns too. */
-export function AgentsTable(props: Partial<DataTableProps<AgentRow>>) {
+export function AgentsTable({ mark = <Icon name="auto_awesome" size="500" />, size = 'compact', ...props }: Partial<DataTableProps<AgentRow>> & { /** Your own agent's mark. */ mark?: ReactNode; size?: 'default' | 'compact' }) {
   const { state, error, refresh } = useApp();
   /* Your own agent is last used when it last changed something. */
   const ownUse = state?.log.find((entry) => entry.source === 'assistant')?.at;
@@ -57,7 +58,7 @@ export function AgentsTable(props: Partial<DataTableProps<AgentRow>>) {
           rowHeader: true,
           render: ({ id, values }) => (
             <span className={styles.agent}>
-              {id === HOST ? <Icon name="auto_awesome" size="500" /> : <AgentMark name={values.name} />}
+              {id === HOST ? mark : <AgentMark name={values.name} />}
               {values.name}
             </span>
           ),
@@ -79,7 +80,7 @@ export function AgentsTable(props: Partial<DataTableProps<AgentRow>>) {
           key: 'manage',
           header: 'Actions',
           align: 'end',
-          render: ({ id, values }) => <Button size="compact" variant="secondary" tone="neutral" label="Manage" aria-label={`Manage ${values.name}`} onClick={() => openView(id)} />,
+          render: ({ id, values }) => <Button size={size} variant="secondary" tone="neutral" label="Manage" aria-label={`Manage ${values.name}`} onClick={() => openView(id)} />,
         },
       ]}
       rows={rows}

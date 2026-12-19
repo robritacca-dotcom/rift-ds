@@ -37,6 +37,7 @@ export default function Page() {
           numbered
           items={[
             { title: "Preview", description: "Your agent asks for a preview. The server works out the change over the orders as they are now and holds the plan under an id. Nothing changes." },
+            { title: "Permission", description: "The first time an agent would use a kind of change, your page asks whether it may: once, always, or not at all. One you blocked is refused at once, and an agent you disconnected can do nothing." },
             { title: "Agree and apply", description: "You agree, and the agent applies that plan by its id. The server works the plan out again and applies it only if those orders have not moved since the preview." },
             { title: "Log", description: "The change goes into the store’s log, which keeps order ids and action names only, never words anyone typed." },
             { title: "Show", description: "The page notices the store moved, rebuilds the orders from the log, and shows the change with an Undo." },

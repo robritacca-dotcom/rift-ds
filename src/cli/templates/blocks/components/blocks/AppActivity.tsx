@@ -11,24 +11,24 @@ import { PageHeader } from 'rift-ds/components/PageHeader/PageHeader';
 import { Skeleton } from 'rift-ds/components/Skeleton/Skeleton';
 import { Stack } from 'rift-ds/components/Stack/Stack';
 import { useApp } from 'rift-ds/app/client';
-import { ActivityLog } from './ActivityLog';
+import { ActivityLog, type ActivityLogProps } from './ActivityLog';
 import { AgentMark } from './AgentMark';
 
-/** The log, without a page's title. */
-export function AppActivityPanel({ narrow = false }: { narrow?: boolean }) {
+/** The log, without a page's title. Any prop of the ActivityLog can be given. */
+export function AppActivityPanel(props: Partial<ActivityLogProps>) {
   const { state, error } = useApp();
   if (error) return <Banner variant="error" title={error} />;
   if (!state) return <Skeleton variant="rectangular" height="280px" />;
   const { log, features, assistant } = state;
   return (
     <ActivityLog
-      narrow={narrow}
       entries={log.map((entry) => ({ ...entry, categories: [entry.category] }))}
       today={new Date().toISOString().slice(0, 10)}
       people={[...new Set(log.map((entry) => entry.person))]}
       categories={features.map((feature) => feature.label)}
       assistantName={assistant}
       markOf={(entry) => (entry.source === 'agent' ? <AgentMark name={entry.client ?? 'Agent'} /> : undefined)}
+      {...props}
     />
   );
 }

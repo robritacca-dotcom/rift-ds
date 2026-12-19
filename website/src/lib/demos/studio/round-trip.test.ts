@@ -55,8 +55,8 @@ const CASES: Record<StudioActionId, { record_ids: string[]; params?: Record<stri
 
 /* The person has already allowed the agent every action, so these hold the actions themselves; permissions.test.ts holds the asking. */
 const openStore = async () => {
-  const store = read(await demoStart({ demo: "studio" })).body.store as string;
-  await allowEverything(store);
+  const store = read(await demoStart({ demo: "studio", agent_name: "Test agent" })).body.store as string;
+  await allowEverything(store, "Test agent");
   return store;
 };
 const ledgerOf = async (store: string) => studioLedgerAt(today, (await readStore(store)).events as RecordEvent[]);

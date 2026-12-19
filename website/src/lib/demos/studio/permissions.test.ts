@@ -9,7 +9,8 @@
 import { describe, expect, it } from "vitest";
 import { demoById } from "@/data/demos";
 import { studioLedger, utcToday } from "@/data/studio-ledger";
-import { accessOf, actorSettings, defaultSettings, sanitiseSettings } from "../access";
+import { UNNAMED_AGENT, agentOn, assistantSettings, demoServerFor, personOf, resetPermissions, welcomeAgents } from "../agents";
+import { accessOf, defaultSettings, sanitiseSettings } from "../access";
 import { answerAsk } from "../approvals";
 import { ACCESS_LEVELS, allows, approvalKey, choose, narrow, standingApproval, type AccessLevel, type AppAccess } from "../engine/permissions";
 import type { RecordEvent } from "../engine/records";
@@ -20,7 +21,7 @@ import { STUDIO_ACTIONS, STUDIO_ACTION_IDS, type StudioActionId } from "./action
 import { studioLedgerAt } from "./records";
 import { studioPageChange, studioPageUndo } from "./store";
 import { STUDIO_TABLES, STUDIO_TABLE_IDS, activityIn } from "./tables";
-import { allowEverything, setSettings } from "./testing";
+import { allowEverything, limitTo, setPermission, viewAs } from "./testing";
 
 type Result = { content: { text: string }[]; isError?: boolean };
 const read = (result: Result) => ({ error: Boolean(result.isError), body: JSON.parse(result.content[0].text) });
@@ -30,36 +31,57 @@ const seed = studioLedger(today);
 const open = seed.invoices.find((invoice) => invoice.state === "sent" && Number(invoice.paid) === 0)!;
 const all = (level: AccessLevel): AppAccess => Object.fromEntries(STUDIO.features.map((feature) => [feature.id, level]));
 const openStore = async () => read(await demoStart({ demo: "studio" })).body.store as string;
-const limitTo = (store: string, limit: AppAccess) => setSettings(store, (settings) => ({ ...settings, synced: false, agent: { ...settings.agent, limit } }));
 const tableOf = (feature: string) => (feature === "time" ? "timesheet" : feature);
 
-describe("an agent kept in step with Rift AI", () => {
-  const sync = (store: string, synced: boolean) => setSettings(store, (settings) => ({ ...settings, synced }));
-  const limitAssistant = (store: string, limit: AppAccess) => setSettings(store, (settings) => ({ ...settings, assistant: { ...settings.assistant, limit } }));
+describe("each agent has permissions of its own", () => {
+  const standing = async (store: string, client?: string) => (await agentOn(store, client)).settings.agent;
 
-  it("goes by Rift AI's access from the start, and by its own once the sync is off", async () => {
+  it("an always given to one is nobody else's: not Rift AI's, not a second agent's", async () => {
     const store = await openStore();
-    await limitAssistant(store, { ...all("write"), expenses: "blocked" });
-    const sees = async () => "expenses" in read(await demoOverview({ store })).body.tables;
-    expect(await sees()).toBe(false);
-    await sync(store, false);
-    expect(await sees()).toBe(true);
-  });
-
-  it("keeps an always on the settings the two share, and leaves the agent's own alone", async () => {
-    const store = await openStore();
-    const { plan_id } = read(await demoPreview({ store, action: "void", record_ids: [open.id], params: { reason: "duplicate" } })).body;
-    await demoApply({ store, plan_id });
+    const { plan_id } = read(await demoPreview({ store, action: "void", record_ids: [open.id], params: { reason: "duplicate" }, agent_name: "Claude" })).body;
+    await demoApply({ store, plan_id, agent_name: "Claude" });
     const ask = Object.values((await readStore(store)).asks ?? {})[0];
     await answerAsk(store, ask.id, "always");
-    const { settings } = await readStore(store);
-    expect(settings!.assistant.always).toContain(approvalKey.act("void"));
-    expect(settings!.agent.always).not.toContain(approvalKey.act("void"));
+    expect((await standing(store, "Claude")).always).toEqual([approvalKey.act("void")]);
+    expect((await standing(store, "ChatGPT")).always).toEqual([]);
+    expect((await assistantSettings(store)).assistant.always).toEqual([]);
+    expect((await demoServerFor(store).state(personOf(store))).agents.map((agent) => agent.name)).toContain("Claude");
   });
 
-  it("is on unless a page's settings turn it off", () => {
-    expect(sanitiseSettings(STUDIO, STUDIO_ACTION_IDS, {}).synced).toBe(true);
-    expect(sanitiseSettings(STUDIO, STUDIO_ACTION_IDS, { synced: false }).synced).toBe(false);
+  it("a disconnected agent can do nothing, reads included, until the person reconnects it, and then starts on Ask first", async () => {
+    const store = await openStore();
+    const server = demoServerFor(store);
+    const claude = await agentOn(store, "Claude");
+    await setPermission(store, "Claude", "void", "always");
+    const { plan_id } = read(await demoPreview({ store, action: "void", record_ids: [open.id], agent_name: "Claude" })).body;
+    await server.disconnect(personOf(store), claude.id);
+    for (const call of [demoOverview({ store, agent_name: "Claude" }), demoQuery({ store, agent_name: "Claude" }), demoApply({ store, plan_id, agent_name: "Claude" }), demoUndo({ store, agent_name: "Claude" }), demoStart({ code: store, agent_name: "Claude" })])
+      expect(read(await call).body.error).toMatch(/disconnected you/);
+    expect((await readStore(store)).events).toEqual([]);
+    expect(read(await demoOverview({ store, agent_name: "ChatGPT" })).error).toBe(false);
+    await server.connect(personOf(store), "Claude", { agent: claude.id });
+    expect(read(await demoOverview({ store, agent_name: "Claude" })).error).toBe(false);
+    expect((await standing(store, "Claude")).always).toEqual([]);
+  });
+
+  it("a removed agent stays out until the person connects an agent again", async () => {
+    const store = await openStore();
+    const server = demoServerFor(store);
+    await server.remove(personOf(store), (await agentOn(store, "Claude")).id);
+    expect((await server.state(personOf(store))).agents.map((agent) => agent.name)).not.toContain("Claude");
+    expect(read(await demoOverview({ store, agent_name: "Claude" })).body.error).toMatch(/removed you/);
+    await welcomeAgents(store);
+    expect(read(await demoOverview({ store, agent_name: "Claude" })).error).toBe(false);
+  });
+
+  it("starting over puts every permission back to Ask first and keeps the agents", async () => {
+    const store = await openStore();
+    await setPermission(store, "assistant", "send", "always");
+    await setPermission(store, "Claude", "void", "blocked");
+    await resetPermissions(store);
+    const { permissions, agents } = await demoServerFor(store).state(personOf(store));
+    expect(Object.values(permissions).flat().every((row) => row.permission === "ask")).toBe(true);
+    expect(agents.find((agent) => agent.name === "Claude")?.status).toBe("connected");
   });
 });
 
@@ -100,7 +122,8 @@ describe("what an agent may do, feature by feature", () => {
 
   it("never has more than the person it acts for", async () => {
     const store = await openStore();
-    await setSettings(store, (settings) => ({ ...settings, role: "designer", agent: { ...settings.agent, limit: all("write") } }));
+    await viewAs(store, "designer");
+    await limitTo(store, all("write"));
     expect(read(await demoOverview({ store })).body.your_access).toEqual(STUDIO.roles.find((role) => role.id === "designer")!.access);
     expect(narrow({ a: "read" }, { a: "write" })).toEqual({ a: "read" });
   });
@@ -113,7 +136,7 @@ describe("what an agent may do, feature by feature", () => {
 });
 
 describe("the person is asked before a function of consequence", () => {
-  const voiding = async (store: string) => read(await demoPreview({ store, action: "void", record_ids: [open.id], agent_name: "Claude" })).body.plan_id as string;
+  const voiding = async (store: string) => read(await demoPreview({ store, action: "void", record_ids: [open.id] })).body.plan_id as string;
   const askOf = async (store: string) => Object.values((await readStore(store)).asks ?? {}).find((ask) => !ask.answer)!;
 
   it("holds the change until they answer, and an agent calling again is not an answer", async () => {
@@ -132,7 +155,7 @@ describe("the person is asked before a function of consequence", () => {
     expect(read(await demoApply({ store, plan_id })).body.applied).toBe(true);
     await demoUndo({ store });
     expect(read(await demoApply({ store, plan_id: await voiding(store) })).body.needs_approval).toBe(true);
-    expect(actorSettings((await readStore(store)).settings, "agent").always).toEqual([]);
+    expect((await agentOn(store, undefined)).settings.agent.always).toEqual([]);
   });
 
   it("always allow is kept for that function, and each change is still previewed", async () => {
@@ -141,7 +164,7 @@ describe("the person is asked before a function of consequence", () => {
     await demoApply({ store, plan_id });
     await answerAsk(store, (await askOf(store)).id, "always");
     expect(read(await demoApply({ store, plan_id })).body.applied).toBe(true);
-    expect(actorSettings((await readStore(store)).settings, "agent").always).toEqual([approvalKey.act("void")]);
+    expect((await agentOn(store, undefined)).settings.agent.always).toEqual([approvalKey.act("void")]);
     await demoUndo({ store });
     expect(read(await demoApply({ store, plan_id: await voiding(store) })).body.applied).toBe(true);
     /* Another function is another question. */
@@ -208,12 +231,13 @@ describe("the person, and Rift AI for them", () => {
   it("a page's change is held to the person's own access, and Rift AI's to its own", async () => {
     const store = await openStore();
     const change = (source: string, id: string) => studioPageChange(store, { id, action: "remind", ids: [open.id], params: {}, source });
-    await setSettings(store, (settings) => ({ ...settings, role: "designer" }));
+    await viewAs(store, "designer");
     await expect(change("bar", "page-change-0030")).rejects.toThrow(/No access to invoices/);
-    await setSettings(store, (settings) => ({ ...settings, role: "owner", assistant: { ...settings.assistant, limit: { ...all("write"), invoices: "read" } } }));
+    await viewAs(store, "owner");
+    await limitTo(store, { ...all("write"), invoices: "read" }, "assistant");
     await expect(change("chat", "page-change-0031")).rejects.toThrow(/Read only access/);
     await change("bar", "page-change-0032");
-    await setSettings(store, (settings) => ({ ...settings, role: "designer" }));
+    await viewAs(store, "designer");
     await expect(studioPageUndo(store, { id: "page-change-0032", source: "bar" })).rejects.toThrow(/No access/);
   });
 
@@ -222,7 +246,7 @@ describe("the person, and Rift AI for them", () => {
     const change = (id: string) => studioPageChange(store, { id, action: "remind", ids: [open.id], params: {}, source: "chat" });
     await change("page-change-0033");
     await studioPageUndo(store, { id: "page-change-0033", source: "bar" });
-    await setSettings(store, (settings) => ({ ...settings, assistant: choose(settings.assistant, approvalKey.act("remind"), "always") }));
+    await setPermission(store, "assistant", "remind", "always");
     await change("page-change-0034");
     const { events } = await readStore(store);
     expect(events.find((event) => event.id === "page-change-0033")).toMatchObject({ approved: "once", user: "owner" });
@@ -242,7 +266,10 @@ describe("the person, and Rift AI for them", () => {
 });
 
 describe("an action the person blocked", () => {
-  const block = (store: string, ...ids: string[]) => setSettings(store, (settings) => ids.reduce((made, id) => ({ ...made, assistant: choose(made.assistant, approvalKey.act(id), "block") }), settings));
+  /* For both, as the person would on each of their pages. */
+  const block = async (store: string, id: string) => {
+    for (const who of ["assistant", UNNAMED_AGENT]) await setPermission(store, who, id, "blocked");
+  };
   const refusal = async (store: string, action: string) => read(await demoPreview({ store, action, record_ids: ["INV-0001"] })).body.error;
 
   it.each(STUDIO_ACTION_IDS)("%s: an agent is not offered it and is refused, and so is all that does its work", async (id) => {
@@ -273,13 +300,13 @@ describe("an action the person blocked", () => {
     expect((await readStore(store)).events).toHaveLength(1);
     expect((await readStore(store)).events[0]).toMatchObject({ approved: "once" });
     await expect(change("page-change-0061")).rejects.toThrow(/blocked/);
-    await setSettings(store, (settings) => ({ ...settings, role: "designer" }));
+    await viewAs(store, "designer");
     await expect(change("page-change-0062", true)).rejects.toThrow(/No access/);
   });
 
   it("an agent with less than Rift AI cannot have it do what the agent may not", async () => {
     const store = await openStore();
-    await setSettings(store, (settings) => ({ ...settings, synced: false, agent: choose(settings.agent, approvalKey.act("void"), "block") }));
+    await setPermission(store, UNNAMED_AGENT, "void", "blocked");
     expect(read(await demoShow({ store, controls: { "chat.message": "Void it for me" } } as never)).error).toBe(true);
   });
 
@@ -302,9 +329,9 @@ describe("the activity log", () => {
 
   it("has one line for each change and one for each undo, with who, through what and how it was allowed", async () => {
     const store = await openStore();
-    await allowEverything(store);
+    await allowEverything(store, "Claude");
     for (const [action, input] of Object.entries(CASES)) {
-      const { plan_id } = read(await demoPreview({ store, action, ...input })).body;
+      const { plan_id } = read(await demoPreview({ store, action, ...input, agent_name: "Claude" })).body;
       await demoApply({ store, plan_id, agent_name: "Claude" });
     }
     await demoUndo({ store, agent_name: "Claude" });

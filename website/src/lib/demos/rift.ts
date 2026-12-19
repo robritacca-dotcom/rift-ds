@@ -14,6 +14,10 @@
  * so what was confirmed is what runs.
  */
 
+import { agentOn, assistantSettings, type DemoAgent } from "./agents";
+import { actorSettings } from "./access";
+import { settleAsk } from "./approvals";
+import { blockedBy, standingApproval, type ActorSettings, type Approved } from "./engine/permissions";
 import { CHAT_MESSAGE_CONTROL, sanitiseControls, type ControlRequest } from "./controls";
 import { randomUUID } from "node:crypto";
 import { ROW_COUNT, ledgerRows } from "@/data/order-ledger";
@@ -89,6 +93,29 @@ const SOURCES = new Set(["bar", "chat"]);
 const CHANGE_ID = /^[A-Za-z0-9-]{8,64}$/;
 const MAX_EVENTS_IN = 200;
 
+/**
+ * How an action is let through for whoever acts for the person, or a refusal in
+ * words: blocked, or not allowed yet and not let through just now (`once`).
+ */
+function permitted(settings: ActorSettings, action: OrderActionId, who: string, once = false): Approved {
+  const standing = standingApproval(settings, ORDER_ACTIONS[action]);
+  if (!once && blockedBy(settings, ORDER_ACTIONS[action])) throw new DemoStoreError(`${ORDER_ACTIONS[action].label} is blocked for ${who} on the Permissions page. Only the person can allow it there.`, 403);
+  if (!standing && !once) throw new DemoStoreError(`${who} needs the person's permission to use ${ORDER_ACTIONS[action].label} first.`, 403);
+  return standing ?? "once";
+}
+
+/** Refuses an agent an action the person blocked it from. */
+function notBlocked(agent: DemoAgent, action: OrderActionId) {
+  if (blockedBy(agent.settings.agent, ORDER_ACTIONS[action])) throw new DemoStoreError(`${ORDER_ACTIONS[action].label} is blocked for you on the Permissions page. Only the person can allow it there.`, 403);
+}
+
+/** The first of these actions the agent has to ask for, null when it may use them all. */
+const firstToAsk = (agent: DemoAgent, actions: readonly OrderActionId[]) => [...new Set(actions)].find((action) => !standingApproval(agent.settings.agent, ORDER_ACTIONS[action])) ?? null;
+const askNext = (agent: DemoAgent, actions: readonly OrderActionId[]) => {
+  const first = firstToAsk(agent, actions);
+  return first ? ` They have not yet let you use ${ORDER_ACTIONS[first].label}, so their page asks them when you call demo_apply, and the call waits for their answer.` : "";
+};
+
 /** Changes the page made before it opened a store, as it sent them: kept only where every part is real. */
 export function sanitiseEvents(value: unknown): ChangeEvent[] {
   if (!Array.isArray(value)) return [];
@@ -111,17 +138,19 @@ export function sanitiseEvents(value: unknown): ChangeEvent[] {
 }
 
 /** A change made on the page: planned again here, so only orders it applies to are written. */
-export async function pageChange(code: string, input: { id: unknown; action: unknown; ids: unknown; source: unknown }) {
+export async function pageChange(code: string, input: { id: unknown; action: unknown; ids: unknown; source: unknown; once?: unknown }) {
   if (typeof input.id !== "string" || !CHANGE_ID.test(input.id)) throw new DemoStoreError("That change has no valid id.");
   if (!ORDER_ACTION_IDS.includes(input.action as OrderActionId)) throw new DemoStoreError("That action does not exist.");
   const action = input.action as OrderActionId;
   const ids = Array.isArray(input.ids) ? [...new Set(input.ids.slice(0, ROW_COUNT).filter(isOrder))] : [];
   const source = input.source === "chat" ? "chat" : "bar";
+  /* The person's own press needs no permission; one made through Rift AI goes by what they let it do. */
+  const approved = source === "chat" ? permitted(actorSettings(await assistantSettings(code), "assistant"), action, "Rift AI", input.once === true) : undefined;
   return updateStore(code, (record) => {
     if (record.events.some((event) => event.id === input.id)) return { record, result: null };
     const plan = planOver(storeEdits(record).edits, action, ids);
     if (!plan.ids.length) return { record, result: null };
-    record.events.push({ kind: "change", id: input.id as string, action, ids: plan.ids, source, at: Date.now() });
+    record.events.push({ kind: "change", id: input.id as string, action, ids: plan.ids, source, at: Date.now(), ...(approved ? { approved } : {}) });
     return { record, result: null };
   });
 }
@@ -132,8 +161,9 @@ export async function pageUndo(code: string, input: { id: unknown; source: unkno
   const source = input.source === "chat" ? "chat" : "bar";
   return updateStore(code, (record) => {
     const { applied } = replayChanges(changesOf(record), baseValues);
-    if (!applied.has(input.id as string)) return { record, result: null };
-    record.events.push({ kind: "undo", id: randomUUID(), change: input.id as string, source, at: Date.now() });
+    /* A sequence is named by its group and goes back whole, its latest step first. */
+    const steps = changesOf(record).filter((event) => event.kind === "change" && applied.has(event.id) && (event.id === input.id || event.group === input.id)).reverse();
+    for (const step of steps) record.events.push({ kind: "undo", id: randomUUID(), change: step.id, source, at: Date.now() });
     return { record, result: null };
   });
 }
@@ -194,7 +224,7 @@ export async function pageShown(code: string, id: unknown) {
 
 /** Starts the store over: every change gone, the code still the same. */
 export async function resetStore(code: string) {
-  return updateStore(code, (record) => ({ record: { ...record, events: [], plans: {}, show: null, settings: undefined, asks: undefined }, result: null }));
+  return updateStore(code, (record) => ({ record: { ...record, events: [], plans: {}, show: null, asks: undefined }, result: null }));
 }
 
 /* ------------------------------------------------------------ an agent */
@@ -223,6 +253,8 @@ export async function noteAgentCall(code: string, client: string | undefined, fa
 /** Plans an agent's change and holds it for apply. Changes nothing. */
 export async function previewAction(code: string, action: OrderActionId, targets: Targets, client?: string) {
   if (!ORDER_ACTION_IDS.includes(action)) throw new DemoStoreError(`No action ${action}. The actions are ${ORDER_ACTION_IDS.join(", ")}.`);
+  const agent = await agentOn(code, client);
+  notBlocked(agent, action);
   const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
     const { edits } = storeEdits(record);
     const ids = resolveTargets(record, edits, targets);
@@ -232,7 +264,7 @@ export async function previewAction(code: string, action: OrderActionId, targets
       return { record, result: { plan_id: null, applies_to: 0, left_alone: skipped || "none", next: ids.length ? `None of these orders can be ${ORDER_ACTIONS[action].done}.` : "No orders matched." } };
     }
     const planId = randomUUID();
-    record.plans[planId] = { action, ids: plan.ids, skipped: plan.skipped, at: Date.now(), seen: record.events.length, ...(client ? { client } : {}) };
+    record.plans[planId] = { action, ids: plan.ids, skipped: plan.skipped, at: Date.now(), seen: record.events.length, client: agent.name };
     return {
       record,
       result: {
@@ -244,7 +276,7 @@ export async function previewAction(code: string, action: OrderActionId, targets
         destructive: Boolean(ORDER_ACTIONS[action].destructive),
         will: readoutText(readout(edits, plan, "will")),
         order_ids: plan.ids.slice(0, 50),
-        next: "Nothing has changed. Show the person what will change; demo_apply with this plan_id makes it once they agree.",
+        next: `Nothing has changed. Show the person what will change; demo_apply with this plan_id makes it once they agree.${askNext(agent, [action])}`,
       },
     };
   });
@@ -261,6 +293,8 @@ export const MAX_SEQUENCE_STEPS = 4;
 export async function previewSequence(code: string, steps: SequenceTargets[], client?: string) {
   if (steps.length < 2 || steps.length > MAX_SEQUENCE_STEPS) throw new DemoStoreError(`A sequence has 2 to ${MAX_SEQUENCE_STEPS} steps. For one change, give action instead of steps.`);
   for (const step of steps) if (!ORDER_ACTION_IDS.includes(step.action)) throw new DemoStoreError(`No action ${step.action}. The actions are ${ORDER_ACTION_IDS.join(", ")}.`);
+  const agent = await agentOn(code, client);
+  for (const step of steps) notBlocked(agent, step.action);
   const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
     const { edits } = storeEdits(record);
     const plans = sequenceOver(edits, steps.map((step) => ({ action: step.action, ids: resolveTargets(record, edits, step) })));
@@ -268,14 +302,14 @@ export async function previewSequence(code: string, steps: SequenceTargets[], cl
     if (!plans.some((plan) => plan.ids.length)) return { record, result: { plan_id: null, steps: described, next: "None of the steps would change any order." } };
     const planId = randomUUID();
     const all = [...new Set(plans.flatMap((plan) => plan.ids))];
-    record.plans[planId] = { action: plans[0].action, ids: all, skipped: {}, at: Date.now(), seen: record.events.length, ...(client ? { client } : {}), steps: plans.map(({ action, ids }) => ({ action, ids })) };
+    record.plans[planId] = { action: plans[0].action, ids: all, skipped: {}, at: Date.now(), seen: record.events.length, client: agent.name, steps: plans.map(({ action, ids }) => ({ action, ids })) };
     return {
       record,
       result: {
         plan_id: planId,
         steps: described,
         destructive: plans.some((plan) => ORDER_ACTIONS[plan.action].destructive),
-        next: "Nothing has changed. Show the person each step, in order; demo_apply with this plan_id makes them all once they agree, and demo_undo takes them all back.",
+        next: `Nothing has changed. Show the person each step, in order; demo_apply with this plan_id makes them all once they agree, and demo_undo takes them all back.${askNext(agent, steps.map((step) => step.action))}`,
       },
     };
   });
@@ -320,7 +354,8 @@ function movedSince(record: DemoStoreRecord, held: { ids: string[]; seen: number
 }
 
 /** Applies a previewed change, if the orders are still as the preview found them. */
-export async function applyPlan(code: string, planId: string, client: string | undefined) {
+export async function applyPlan(code: string, planId: string, client: string | undefined, confirmed = false) {
+  const agent = await agentOn(code, client);
   const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
     /* Asked again, as after a dropped connection: the first answer, and no second change. */
     const again = record.results?.[planId];
@@ -328,6 +363,24 @@ export async function applyPlan(code: string, planId: string, client: string | u
     const held = record.plans[planId];
     if (!held || Date.now() - held.at > PLAN_TTL_MS) throw new DemoStoreError("That preview has expired or was already applied. Preview the change again.", 410);
     const { edits } = storeEdits(record);
+    const actions = [...new Set((held.steps?.map((step) => step.action) ?? [held.action]) as OrderActionId[])];
+    for (const action of actions) notBlocked(agent, action);
+    /* Each function not always allowed is asked for on the person's page, one at a time, unless they agreed in the agent's own app just now. */
+    const settle = () => {
+      if (confirmed) return null;
+      for (const action of actions.filter((id) => !standingApproval(agent.settings.agent, ORDER_ACTIONS[id]) && !held.allowed?.includes(id))) {
+        const settled = settleAsk(record, { kind: "act", action, plan: planId, client: agent.name, agent: agent.id });
+        if ("waiting" in settled)
+          return { applied: false, needs_approval: true, ask_id: settled.waiting, next: "Nothing has changed. The person is being asked on their page whether you may. Tell them, then call demo_apply again with the same plan_id." };
+        if (settled.answer === "no") {
+          delete record.plans[planId];
+          return { applied: false, declined: true, next: "The person said no, so nothing changed. Do not ask again unless they bring it up." };
+        }
+        held.allowed = [...(held.allowed ?? []), action];
+      }
+      return null;
+    };
+    const approvedFor = (action: OrderActionId): Approved => standingApproval(agent.settings.agent, ORDER_ACTIONS[action]) ?? "once";
     if (held.steps) {
       /* A sequence applies whole or not at all: every step must still change the orders it did at the preview. */
       const plans = sequenceOver(edits, held.steps.map((step) => ({ action: step.action as OrderActionId, ids: step.ids })));
@@ -335,9 +388,11 @@ export async function applyPlan(code: string, planId: string, client: string | u
         delete record.plans[planId];
         throw new DemoStoreError("These orders changed since the preview, so nothing was applied. Preview the sequence again.", 409);
       }
+      const stopped = settle();
+      if (stopped) return { record, result: stopped };
       const group = randomUUID();
       const did = plans.filter((plan) => plan.ids.length).map((plan) => {
-        record.events.push({ kind: "change", id: randomUUID(), action: plan.action, ids: plan.ids, source: "mcp", ...(client ? { client } : {}), at: Date.now(), group });
+        record.events.push({ kind: "change", id: randomUUID(), approved: approvedFor(plan.action), action: plan.action, ids: plan.ids, source: "mcp", client: agent.name, at: Date.now(), group });
         return `${plan.ids.length} ${plan.ids.length === 1 ? "order" : "orders"} ${ORDER_ACTIONS[plan.action].done}`;
       });
       delete record.plans[planId];
@@ -350,8 +405,10 @@ export async function applyPlan(code: string, planId: string, client: string | u
       delete record.plans[planId];
       throw new DemoStoreError("These orders changed since the preview, so nothing was applied. Preview the change again.", 409);
     }
+    const stopped = settle();
+    if (stopped) return { record, result: stopped };
     const id = randomUUID();
-    record.events.push({ kind: "change", id, action: plan.action, ids: plan.ids, source: "mcp", ...(client ? { client } : {}), at: Date.now() });
+    record.events.push({ kind: "change", id, approved: approvedFor(plan.action), action: plan.action, ids: plan.ids, source: "mcp", client: agent.name, at: Date.now() });
     delete record.plans[planId];
     const result = { applied: true, change_id: id, did: readoutText(readout(edits, plan, "did")), next: "It shows on the page now, where the person can undo it. demo_undo with this change_id reverses it." };
     keepResult(record, planId, result);
@@ -362,6 +419,7 @@ export async function applyPlan(code: string, planId: string, client: string | u
 
 /** Undoes the change named, or the store's latest that still stands, whoever made it. Named and asked again, it answers the same and never takes back a second. */
 export async function undoLatest(code: string, client: string | undefined, change_id?: string) {
+  const agent = await agentOn(code, client);
   const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
     const again = change_id ? record.results?.[`undo:${change_id}`] : undefined;
     if (again) return { record, result: again };
@@ -372,9 +430,10 @@ export async function undoLatest(code: string, client: string | undefined, chang
     const undone = latest.group
       ? changesOf(record).filter((event): event is Extract<ChangeEvent, { kind: "change" }> => event.kind === "change" && event.group === latest.group && applied.has(event.id)).reverse()
       : [latest];
+    for (const event of undone) notBlocked(agent, event.action);
     const ids = [...new Set(undone.flatMap((event) => Object.keys(applied.get(event.id)!.written)))];
     const before = ids.map((id) => valuesIn(edits)(id) ?? {});
-    for (const event of undone) record.events.push({ kind: "undo", id: randomUUID(), change: event.id, source: "mcp", ...(client ? { client } : {}), at: Date.now() });
+    for (const event of undone) record.events.push({ kind: "undo", id: randomUUID(), change: event.id, source: "mcp", client: agent.name, at: Date.now() });
     const after = replayChanges(changesOf(record), baseValues).edits;
     const madeBy = latest.source === "mcp" ? (latest.client ?? "an agent") : latest.source === "chat" ? "the page's chat" : "the person, from the selection bar";
     const change = undone.map((event) => `${event.ids.length} ${event.ids.length === 1 ? "order" : "orders"} ${ORDER_ACTIONS[event.action].done}`).reverse().join(", then ");

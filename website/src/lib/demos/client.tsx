@@ -30,7 +30,7 @@ import type { OrderEditsStore } from "@/components/templates/MerchantSales/order
 import type { StudioRecordsStore } from "@/components/demos/studio/records";
 import type { RecordEvent } from "@/lib/demos/engine/records";
 import type { PageState, ShowRequest } from "./store";
-import type { AccessSettings } from "./access";
+import type { ActionPermissions } from "rift-ds/chat/actions";
 import { demoById } from "@/data/demos";
 /** Where a paired tab keeps its store's code across reloads: one key per demo (the Rift demo's kept its first name), so a tab of one demo never rejoins another's store. */
 const storeKeyOf = (demo: string) => (demo === "rift" ? "rift-demo-store" : `${demo}-demo-store`);
@@ -48,7 +48,7 @@ export type RemoteChange = ChangeLogEntry & { ids: string[] };
 /** Something an agent waits for the person to allow, as the page is told it: a change it previewed, or a feature to read. */
 export type AgentAsk = { id: string; kind: "act" | "read"; client: string | null; feature?: string; action?: string; ids?: string[]; params?: Record<string, unknown> };
 
-type Snapshot = { version: number; settings?: AccessSettings | null; asks?: AgentAsk[]; events: RecordEvent[]; log: ChangeLogEntry[]; page: PageState | null; show: ShowRequest | null; waiting?: number; waitingClient?: string | null; agent?: { client: string | null; ago: number; failed: boolean } | null };
+type Snapshot = { version: number; asks?: AgentAsk[]; events: RecordEvent[]; log: ChangeLogEntry[]; page: PageState | null; show: ShowRequest | null; waiting?: number; waitingClient?: string | null; agent?: { client: string | null; ago: number; failed: boolean } | null };
 
 /**
  * The agent on the other end of a paired store, as far as the page can tell:
@@ -172,12 +172,12 @@ export function useDemoStore(demo: string) {
     setConnection({ status: "refused", notice: error instanceof Error ? error.message : "The demo store did not answer." });
   }, [demo]);
 
-  /** Opens a store seeded with the page's changes so far, and its permission settings where the demo has them. */
+  /** Opens a store seeded with the page's changes so far, and what the person had let Rift AI do. */
   const open = React.useCallback(
-    async (events: readonly RecordEvent[], settings?: AccessSettings) => {
+    async (events: readonly RecordEvent[], permissions?: ActionPermissions) => {
       setConnection({ status: "opening" });
       try {
-        const opened = await call({ op: "open", demo, events, ...(settings ? { settings } : {}) });
+        const opened = await call({ op: "open", demo, events, ...(permissions ? { permissions } : {}) });
         const snapshot = await fetchSnapshot(opened.code!, -1);
         latest.current = null;
         adopt(snapshot);
@@ -291,8 +291,7 @@ export function useDemoStore(demo: string) {
     return {
       change: (intent) => send({ op: "change", ...intent }),
       undo: (id, source) => send({ op: "undo", id, source }),
-      settings: (settings) => send({ op: "settings", settings }),
-      subscribe: (listener) => follow((snapshot) => listener(snapshot.events, snapshot.settings ?? null)),
+      subscribe: (listener) => follow((snapshot) => listener(snapshot.events)),
     };
   }, [code, send, follow, demo]);
 
@@ -328,6 +327,8 @@ export function useDemoStore(demo: string) {
   }, []);
   const shown = React.useCallback((id: string) => send({ op: "shown", id }), [send]);
   const reset = React.useCallback(() => send({ op: "reset" }), [send]);
+  /** Connect an agent was pressed: one the person removed may join again. */
+  const invite = React.useCallback(() => send({ op: "invite" }), [send]);
   /** The person's answer to something an agent asked to do or read. */
   const answer = React.useCallback(
     (id: string, reply: "once" | "always" | "no") => {
@@ -337,7 +338,7 @@ export function useDemoStore(demo: string) {
     [send],
   );
 
-  return { connection, code, store, records, open, join, leave, report, onRemote, onShow, shown, reset, page, agent, asks, answer };
+  return { connection, code, store, records, open, join, leave, report, onRemote, onShow, shown, reset, page, agent, asks, answer, invite, follow };
 }
 
 async function fetchSnapshot(code: string, since: number): Promise<Snapshot> {

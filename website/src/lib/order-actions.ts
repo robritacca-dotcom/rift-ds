@@ -158,7 +158,7 @@ export function revertChange(current: OrderEdits, change: Pick<AppliedChange, "w
 
 /** One entry in a held change log: a change (an action over orders) or the undo of one, in the order they were made. */
 export type ChangeEvent =
-  | { kind: "change"; id: string; action: OrderActionId; ids: string[]; source: ChangeLogEntry["source"]; client?: string; at: number; /** The sequence it was a step of: its steps are undone together. */ group?: string }
+  | { kind: "change"; id: string; action: OrderActionId; ids: string[]; source: ChangeLogEntry["source"]; client?: string; at: number; /** How an assistant's or an agent's change was let through. */ approved?: "once" | "always"; /** The sequence it was a step of: its steps are undone together. */ group?: string }
   | { kind: "undo"; id: string; change: string; source: ChangeLogEntry["source"]; client?: string; at: number };
 
 /**

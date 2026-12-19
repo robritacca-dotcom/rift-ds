@@ -9,8 +9,8 @@
  * - `page`: what the page shows now (path, ticked orders, filters)
  * - `shown`: the page applied an agent's view request
  * - `reply`: the page's assistant answered a message an agent sent it, kept on that message for the agent to read
- * - `settings`: who the page is viewing as and what they let the assistant and the agent do (lib/demos/access.ts)
  * - `answer`: the person's answer to something an agent asked to do or read (lib/demos/approvals.ts)
+ * - `invite`: the person pressed Connect an agent, so one they removed may join again
  * - `reset`: start the store over
  *
  * Calls no model and stores no visitor's words: ids, action names and numbers, and the assistant's reply to an agent's message. The
@@ -22,9 +22,9 @@ import { DEMOS, demoById, demoByPrefix } from "@/data/demos";
 import { checkDemoCall } from "@/lib/demos/guardrails";
 import { pageReply, pageReport, pageShown, resetStore } from "@/lib/demos/rift";
 import { demoApp } from "@/lib/demos/apps";
-import { hasPermissions, sanitiseSettings } from "@/lib/demos/access";
+import { carryPermissions, resetPermissions, welcomeAgents } from "@/lib/demos/agents";
 import { answerAsk } from "@/lib/demos/approvals";
-import { DemoStoreError, PLAN_TTL_MS, codePrefix, createStore, normaliseCode, readStore, readVersion, updateStore, type DemoStoreRecord } from "@/lib/demos/store";
+import { DemoStoreError, PLAN_TTL_MS, codePrefix, createStore, normaliseCode, readStore, readVersion, type DemoStoreRecord } from "@/lib/demos/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -67,7 +67,7 @@ function pageSnapshot(record: DemoStoreRecord) {
   const live = Object.values(record.plans ?? {}).filter((plan) => Date.now() - plan.at <= PLAN_TTL_MS).sort((a, b) => b.at - a.at);
   /* What an agent is waiting for the person to allow, as ids and closed values: the page words the change from its own records. */
   const asks = Object.values(record.asks ?? {}).filter((ask) => !ask.answer).map(({ id, kind, action, feature, client, plan }) => ({ id, kind, client: client ?? null, ...(feature ? { feature } : {}), ...(action && plan && record.plans[plan] ? { action, ids: record.plans[plan].ids, params: record.plans[plan].params ?? {} } : {}) }));
-  return { settings: record.settings ?? null, asks, version: record.version, events: record.events, log, page: record.page, show: record.show, waiting: live.length, waitingClient: live.find((plan) => plan.client)?.client ?? null, agent: record.agent ? { client: record.agent.client ?? null, ago: Date.now() - record.agent.at, failed: Boolean(record.agent.failed) } : null };
+  return { asks, version: record.version, events: record.events, log, page: record.page, show: record.show, waiting: live.length, waitingClient: live.find((plan) => plan.client)?.client ?? null, agent: record.agent ? { client: record.agent.client ?? null, ago: Date.now() - record.agent.at, failed: Boolean(record.agent.failed) } : null };
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -100,7 +100,9 @@ export async function POST(request: Request): Promise<Response> {
       if (gate) return json(gate.status, { error: gate.notice, paused: gate.paused });
       const app = demoApp(demo.id);
       if (!app) return json(404, { error: "No such demo." });
-      const record = await createStore(demo.id, demo.codePrefix, app.store.sanitiseEvents(body.events), hasPermissions(demo) ? sanitiseSettings(demo, app.actionIds, body.settings) : undefined);
+      const record = await createStore(demo.id, demo.codePrefix, app.store.sanitiseEvents(body.events));
+      /* What the person had let Rift AI do before the store opened goes with it. */
+      await carryPermissions(record.code, body.permissions);
       return json(200, { code: record.code, version: record.version });
     }
 
@@ -113,13 +115,12 @@ export async function POST(request: Request): Promise<Response> {
     else if (op === "page") await pageReport(code, (body.page ?? {}) as Record<string, unknown>);
     else if (op === "shown") await pageShown(code, body.id);
     else if (op === "reply") await pageReply(code, body.id, body.text);
-    else if (op === "settings") {
-      const demo = demoByPrefix(codePrefix(code))!;
-      if (!hasPermissions(demo)) return json(400, { error: "That demo has no permissions to set." });
-      await updateStore(code, (record) => ({ record: { ...record, settings: sanitiseSettings(demo, appOf(code).actionIds, body.settings) }, result: null }));
-    } else if (op === "answer") await answerAsk(code, body.id, body.answer);
-    else if (op === "reset") await resetStore(code);
-    else return json(400, { error: "Unknown operation." });
+    else if (op === "answer") await answerAsk(code, body.id, body.answer);
+    else if (op === "invite") await welcomeAgents(code);
+    else if (op === "reset") {
+      await resetStore(code);
+      await resetPermissions(code);
+    } else return json(400, { error: "Unknown operation." });
 
     return json(200, pageSnapshot(await readStore(code)));
   } catch (error) {

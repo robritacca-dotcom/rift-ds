@@ -98,7 +98,8 @@ export default function PrivacyPage() {
             template&apos;s does: your messages go to Anthropic and are not
             stored. With your messages it sends the settings of the
             page&apos;s controls (such as its theme, its density and which
-            panels are open), which are not stored either.
+            panels are open) and what you have let the assistant do, which are
+            not stored either.
           </p>
           <p className={styles.body}>
             Connecting an agent opens a store for your page on this site, named
@@ -111,7 +112,10 @@ export default function PrivacyPage() {
             such as its theme, its density and whether a panel is open), and
             the previews an agent is waiting to apply, under its name. It also
             keeps when your agent last called and whether that call failed, so
-            the page can show it at work. It never keeps anything you type.
+            the page can show it at work. It keeps the list of agents that have
+            joined, by the name each gives, whether you have disconnected one,
+            and what you have allowed each of them and the assistant to do. It
+            never keeps anything you type.
             When your agent asks the page for something (a table view, a
             setting, or a message for the page&apos;s assistant to answer), the
             store holds that request until your page takes it, then deletes
@@ -136,9 +140,8 @@ export default function PrivacyPage() {
             (invoices, estimates, time and expenses, new ones included: their
             ids and the ids of the clients or projects they belong to, action
             names, and an amount, a date, a quantity or an option picked from
-            a list, never your typed words), and what you have allowed its assistant
-            and your agent to do, with what the Rift demo&apos;s store holds,
-            for a day after its last use. Sending an invoice or a reminder
+            a list, never your typed words), with what the Rift demo&apos;s store
+            holds, for a day after its last use. Sending an invoice or a reminder
             changes it in the demo only: no email is sent.
           </p>
         </div>

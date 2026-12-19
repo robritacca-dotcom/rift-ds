@@ -17,7 +17,8 @@ import { LEDGER_TODAY } from '@/data/order-ledger';
 import { describeQuery, type ColumnValuesInput, type QueryInput } from '@/lib/order-ledger-tools';
 import { demoById } from '@/data/demos';
 import { accessOf, sanitiseSettings, type AccessSettings } from '@/lib/demos/access';
-import { normaliseCode, readStore } from '@/lib/demos/store';
+import { assistantSettings } from '@/lib/demos/agents';
+import { normaliseCode } from '@/lib/demos/store';
 import { STUDIO_ACTION_IDS } from '@/lib/demos/studio/actions';
 import { canReadTable } from '@/lib/demos/studio/access';
 import { withStudioEvents } from '@/lib/demos/studio/current';
@@ -68,7 +69,7 @@ message is one or two plain sentences saying what the table now shows and, if yo
 async function viewerOf(body: { store?: unknown; settings?: unknown }): Promise<{ settings: AccessSettings }> {
   const studio = demoById('studio')!;
   const code = normaliseCode(body.store);
-  const held = code ? await readStore(code).then((record) => record.settings, () => undefined) : undefined;
+  const held = code ? await assistantSettings(code).catch(() => undefined) : undefined;
   return { settings: held ?? sanitiseSettings(studio, STUDIO_ACTION_IDS, body.settings) };
 }
 

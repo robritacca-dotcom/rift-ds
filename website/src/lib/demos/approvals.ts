@@ -8,14 +8,12 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { demoById } from "@/data/demos";
-import { defaultSettings, settingsKey } from "./access";
-import { approvalKey, choose } from "./engine/permissions";
+import { demoServerFor, personOf } from "./agents";
 import { DemoStoreError, readStore, updateStore, type AccessAsk, type DemoStoreRecord } from "./store";
 
-type Wanted = { kind: "act"; action: string; plan: string; client?: string } | { kind: "read"; feature: string; client?: string };
+type Wanted = { kind: "act"; action: string; plan: string; client?: string; agent?: string } | { kind: "read"; feature: string; client?: string; agent?: string };
 
-const sameAsk = (ask: AccessAsk, wanted: Wanted) => ask.kind === wanted.kind && (wanted.kind === "act" ? ask.plan === wanted.plan : ask.feature === wanted.feature);
+const sameAsk = (ask: AccessAsk, wanted: Wanted) => ask.kind === wanted.kind && (wanted.kind === "act" ? ask.plan === wanted.plan && ask.action === wanted.action : ask.feature === wanted.feature && ask.agent === wanted.agent);
 
 /** What the person has said to this: their answer, spent as it is read, or the ask now waiting for them. Changes the record it is given. */
 export function settleAsk(record: DemoStoreRecord, wanted: Wanted): { answer: "once" | "no" } | { waiting: string } {
@@ -34,15 +32,13 @@ export function settleAsk(record: DemoStoreRecord, wanted: Wanted): { answer: "o
 /** The person's answer, from the page. Always is kept for the agent, and lets this one through too. */
 export async function answerAsk(code: string, id: unknown, answer: unknown) {
   if (answer !== "once" && answer !== "always" && answer !== "no") throw new DemoStoreError("That is not an answer.");
+  /* Always is the framework's to keep, for the agent that asked and no other, and is kept before its waiting call is let go on. */
+  const waiting = typeof id === "string" ? (await readStore(code)).asks?.[id] : undefined;
+  if (answer === "always" && waiting?.kind === "act" && waiting.agent) await demoServerFor(code).setPermission(personOf(code), waiting.agent, waiting.action!, "always");
   return updateStore(code, (record) => {
     const ask = typeof id === "string" ? record.asks?.[id] : undefined;
     if (!ask) return { record, result: null };
-    if (answer === "always") {
-      const settings = (record.settings ??= structuredClone(defaultSettings(demoById(record.demo)!)));
-      const key = ask.kind === "act" ? approvalKey.act(ask.action!) : approvalKey.read(ask.feature!);
-      const whose = settingsKey(settings, "agent");
-      settings[whose] = choose(settings[whose], key, "always");
-    }
+    if (answer === "always" && ask.kind === "read" && ask.agent) record.reads = { ...record.reads, [ask.agent]: [...new Set([...(record.reads?.[ask.agent] ?? []), ask.feature!])] };
     record.asks![ask.id] = { ...ask, answer: answer === "no" ? "no" : "once" };
     return { record, result: null };
   });

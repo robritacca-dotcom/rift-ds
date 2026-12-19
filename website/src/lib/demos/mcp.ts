@@ -21,7 +21,8 @@ import { checkDemoCall, type DemoCallKind } from "./guardrails";
 import { demoManifest } from "./manifest";
 import { manifestFor } from "./engine/manifest";
 import { asksToRead, blockedBy } from "./engine/permissions";
-import { accessOf, actorSettings, agentSeesLess, hasPermissions } from "./access";
+import { accessOf, actorSettings, agentSeesLess } from "./access";
+import { agentOn, assistantSettings, type DemoAgent } from "./agents";
 import { settleAsk, waitForAnswer } from "./approvals";
 import { structured } from "@/lib/mcp-output";
 import type { SequenceTargets, Targets } from "./rift";
@@ -119,6 +120,7 @@ export const demoStart = (input: { demo?: string; code?: string; agent_name?: st
     if (input.code) {
       const { code, app } = storeOf(input.code);
       const record = await readStore(code);
+      await agentOn(code, agentName(input.agent_name));
       /* Joining is an agent arriving: the person's page shows its mark from now, named when it gave its name. */
       await app.store.noteAgentCall(code, agentName(input.agent_name), false).catch(() => undefined);
       const demo = demoById(record.demo)!;
@@ -129,6 +131,7 @@ export const demoStart = (input: { demo?: string; code?: string; agent_name?: st
     const app = demo ? demoApp(demo.id) : undefined;
     if (!demo || !app) throw new DemoStoreError(`No demo ${input.demo}. demo_list names them.`);
     const record = await createStore(demo.id, demo.codePrefix);
+    await agentOn(record.code, agentName(input.agent_name));
     await app.store.noteAgentCall(record.code, agentName(input.agent_name), false).catch(() => undefined);
     return {
       store: record.code,
@@ -141,16 +144,17 @@ export const demoStart = (input: { demo?: string; code?: string; agent_name?: st
 export const demoOverview = (input: { store: string; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
     const { code, app } = storeOf(input.store);
-    const { record, log, edits } = await app.store.describe(code);
+    const agent = await agentOn(code, agentName(input.agent_name));
+    const { record, log, edits } = await app.store.describe(code, agent.settings);
     /* What the demo is comes from its app manifest (lib/demos/manifest.ts), the same one its own assistant reads. */
     /* As the person lets this agent see it: what is blocked was never there. */
-    const access = accessOf(record.demo, record.settings, "agent");
+    const access = accessOf(record.demo, agent.settings, "agent");
     const whole = demoManifest(record.demo);
-    const settings = actorSettings(record.settings, "agent");
+    const settings = actorSettings(agent.settings, "agent");
     const blocked = (id: string) => blockedBy(settings, app.action(id) ? { id, uses: app.action(id)!.uses } : { id }) !== null;
     const manifest = manifestFor(whole, access, blocked);
     const shut = whole.actions.filter((action) => blocked(action.id)).map((action) => action.label);
-    const tables = app.asAgent(record, () => app.tables.forAgents()) as Record<string, { columns?: unknown }>;
+    const tables = app.asAgent(record, agent.settings, () => app.tables.forAgents()) as Record<string, { columns?: unknown }>;
     const main = manifest.entities.find((entity) => entity.name in tables);
     const onPage = record.page && whole.pages.find((page) => record.page!.path === page.path || record.page!.path.startsWith(`${page.path}/`) && page.feature !== null);
     const pageShut = Boolean(onPage && !manifest.pages.some((page) => page.id === onPage.id));
@@ -161,7 +165,7 @@ export const demoOverview = (input: { store: string; agent_name?: string }) =>
       today: app.today,
       parts: manifest.parts,
       pages: manifest.pages.map((page) => ({ id: page.id, title: page.title, about: page.description, url: pageLink(page.path, code), ...(page.shows?.length ? { shows: page.shows } : {}) })),
-      ...(hasPermissions(demoById(record.demo)) ? { your_access: access } : {}),
+      your_access: access,
       ...(main ? { entity: { name: main.name, count: main.count, columns: tables[main.name].columns ?? main.columns, shown_on_page: app.shownColumns, filtering: "Each filter names a column, one of that column's operators, and a value: a choice column (such as status) takes isAnyOf or isNoneOf with a list of its choices; dates are YYYY-MM-DD." } } : {}),
       controls: manifest.controls.map(({ label, where, does, actions }) => ({ label, where, does, ...(actions ? { actions } : {}) })),
       actions: manifest.actions,
@@ -195,28 +199,29 @@ type QueryArgs = { store: string; agent_name?: string; table?: string; filters?:
 export const demoQuery = (input: QueryArgs) =>
   guarded("agent", input.store, async () => {
     const { code, app } = storeOf(input.store);
-    const { edits, record } = await app.store.describe(code);
+    const agent = await agentOn(code, agentName(input.agent_name));
+    const { edits, record } = await app.store.describe(code, agent.settings);
     const table = input.table ?? undefined;
-    readableTable(app, record, table);
-    const held = await askToRead(code, record, table, agentName(input.agent_name));
+    readableTable(app, record, table, agent);
+    const held = await askToRead(code, record, table, agent);
     if (held) return held;
-    return app.asAgent(record, () => queryAs(app, edits, table, input));
+    return app.asAgent(record, agent.settings, () => queryAs(app, edits, table, input));
   }, agentName(input.agent_name));
 
 /** Refuses a table the agent may not read in the words a table that does not exist gets. */
-function readableTable(app: DemoApp, record: DemoStoreRecord, table: string | undefined) {
-  const readable = app.asAgent(record, app.readable);
+function readableTable(app: DemoApp, record: DemoStoreRecord, table: string | undefined, agent: DemoAgent) {
+  const readable = app.asAgent(record, agent.settings, app.readable);
   const asked = table ?? app.tables.ids[0];
   if (!readable.includes(asked)) throw new DemoStoreError(`No table ${asked} for you. The tables you can read are ${readable.join(", ") || "none"}.`);
 }
 
 /** Reading a sensitive feature the person has not let the agent read: asks them on their page and waits a little for the answer. Null once it may be read. */
-async function askToRead(code: string, record: DemoStoreRecord, table: string | undefined, client: string | undefined): Promise<Record<string, unknown> | null> {
+async function askToRead(code: string, record: DemoStoreRecord, table: string | undefined, agent: DemoAgent): Promise<Record<string, unknown> | null> {
   const demo = demoById(record.demo)!;
   const part = demo.parts.find((row) => row.id === `${table ?? demoApp(demo.id)!.tables.ids[0]}-table`);
   const feature = demo.features.find((row) => row.id === part?.feature);
-  if (!hasPermissions(demo) || !feature || !asksToRead(actorSettings(record.settings, "agent"), feature)) return null;
-  const settle = async () => (await updateStore(code, (current) => ({ record: current, result: settleAsk(current, { kind: "read", feature: feature.id, ...(client ? { client } : {}) }) }))).result;
+  if (!feature || !asksToRead(actorSettings(agent.settings, "agent"), feature)) return null;
+  const settle = async () => (await updateStore(code, (current) => ({ record: current, result: settleAsk(current, { kind: "read", feature: feature.id, client: agent.name, agent: agent.id }) }))).result;
   let settled = await settle();
   if ("waiting" in settled && (await waitForAnswer(code, settled.waiting))) settled = await settle();
   if ("waiting" in settled) return { needs_approval: true, next: `The person is being asked on their page whether you may read ${feature.label.toLowerCase()}. Tell them, then call demo_query again.` };
@@ -245,6 +250,7 @@ function queryAs(app: DemoApp, edits: unknown, table: string | undefined, input:
 export const demoShow = (input: { store: string; table?: string; filters?: TableChange["filters"]; search?: string; sorts?: TableChange["sorts"]; grouping?: string[]; controls?: unknown; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
     const { code, app } = storeOf(input.store);
+    const agent = await agentOn(code, agentName(input.agent_name));
     const view: TableChange = {
       search: input.search ?? null,
       filters: input.filters ?? null,
@@ -257,14 +263,14 @@ export const demoShow = (input: { store: string; table?: string; filters?: Table
     /* The same check Rift AI's table tools run (lib/demos/table-capabilities.ts). */
     const table = input.table ?? app.tables.ids[0];
     const record = await readStore(code);
-    readableTable(app, record, table);
-    const problems = app.asAgent(record, () => app.tables.problems(table, view));
+    readableTable(app, record, table, agent);
+    const problems = app.asAgent(record, agent.settings, () => app.tables.problems(table, view));
     if (problems.length) throw new DemoStoreError(problems.join(" "));
     /* Any control on the page, by the id its page reported (page.controls in demo_overview); the page checks each value against the control's own registration. */
     const { requests, problems: controlProblems } = controlRequestsOf(input.controls);
     if (controlProblems.length) throw new DemoStoreError(controlProblems.join(" "));
     /* Rift AI answers with what it may see: an agent allowed less never asks it. */
-    if (requests.some((request) => request.control === CHAT_MESSAGE_CONTROL) && agentSeesLess(record.demo, record.settings)) throw new DemoStoreError(`${PAGE_ASSISTANT} can see more here than you can, so you cannot message it while your access is limited.`);
+    if (requests.some((request) => request.control === CHAT_MESSAGE_CONTROL) && agentSeesLess(record.demo, { ...agent.settings, assistant: (await assistantSettings(code)).assistant })) throw new DemoStoreError(`${PAGE_ASSISTANT} can see more here than you can, so you cannot message it while your access is limited.`);
     const asked = (await app.store.requestView(code, view, agentName(input.agent_name), table, requests)) as { requested: boolean; id: string; next: string };
     /* A message to the page's assistant: wait for its answer, so the agent hears back in this call. */
     return requests.some((request) => request.control === CHAT_MESSAGE_CONTROL) ? awaitReply(code, asked) : asked;
@@ -307,13 +313,18 @@ export const demoPreview = (input: { store: string; action?: string; steps?: Seq
   }, agentName(input.agent_name));
 
 /** `confirmed`: the person agreed in the agent's own app, in an exchange the server saw (a native confirm), never on the agent's word. */
+/** How long a call may have waited before it stops asking for a further function: one more wait still ends inside the route's time. */
+const APPROVAL_WAIT_MS = 8_000;
+
 export const demoApply = (input: { store: string; plan_id: string; agent_name?: string }, confirmed = false) =>
   guarded("agent", input.store, async () => {
     const { code, app } = storeOf(input.store);
     const apply = async () => (await app.store.apply(code, input.plan_id, agentName(input.agent_name), confirmed)) as { needs_approval?: boolean; ask_id?: string };
-    const first = await apply();
-    /* Waiting on the person: their answer, if it comes while their page is open, settles this same call. */
-    return first.needs_approval && first.ask_id && (await waitForAnswer(code, first.ask_id)) ? apply() : first;
+    let answer = await apply();
+    /* Waiting on the person: their answer, if it comes while their page is open, settles this same call. Several changes ask for each function in turn, while the call has time left. */
+    const started = Date.now();
+    while (answer.needs_approval && answer.ask_id && Date.now() - started < APPROVAL_WAIT_MS && (await waitForAnswer(code, answer.ask_id))) answer = await apply();
+    return answer;
   }, agentName(input.agent_name));
 
 /** Whether this preview was already applied, so a repeated call is answered as the first was, with nothing more to confirm. */

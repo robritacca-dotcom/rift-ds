@@ -54,8 +54,10 @@ import { lookupComponent, searchSite } from "@/lib/site-tools";
 import { STUDIO_ACTIONS, STUDIO_ACTION_IDS, isStudioAction, type StudioActionId } from "@/lib/demos/studio/actions";
 import { currentActorSettings, currentStudioAccess, currentStudioViewer, studioFeature, type StudioViewer } from "@/lib/demos/studio/current";
 import { actionRefusal, canReadTable, featureOfTable, usableActions } from "@/lib/demos/studio/access";
-import { accessOf, defaultSettings, sanitiseSettings } from "@/lib/demos/access";
-import { allows, approvalKey, canSee, asksToRead, levelOf, stepFor, type AppAccess } from "@/lib/demos/engine/permissions";
+import { accessOf, sanitiseSettings } from "@/lib/demos/access";
+import { assistantSettings } from "@/lib/demos/agents";
+import { currentDemoViewer, withDemoViewer } from "@/lib/demos/viewer";
+import { allows, approvalKey, canSee, DEFAULT_ACTOR, asksToRead, blockedBy, levelOf, sanitiseActor, stepFor, type ActorSettings, type AppAccess } from "@/lib/demos/engine/permissions";
 import { manifestFor } from "@/lib/demos/engine/manifest";
 import { proposeStudio, sanitiseStudioEvents, studioChangeLog, studioRecordText } from "@/lib/demos/studio/records";
 import { currentStudioEvents, currentStudioLedger, withStudioEvents } from "@/lib/demos/studio/current";
@@ -330,6 +332,24 @@ const FIND_ORDERS: ChatTool = {
   tracePoint: () => "Looked up the orders",
 };
 
+/* The orders' functions the reader allowed with this very message, on a demo. */
+const passedOrderActions = () => ORDER_ACTION_IDS.filter((id) => currentDemoViewer()?.passes.includes(approvalKey.act(id)));
+const ALREADY_OPEN = JSON.stringify({ proposed: 0, next: "The card for this change already opens your reply and waits for the reader. Say so in one short sentence." });
+
+/** What a proposal's card asks first, where the reader's permissions ask for anything: the functions not allowed yet, in words for the model; null when the card shows the change. */
+function permissionNext(actions: readonly OrderActionId[], tool: ChatToolContext): string | null {
+  const viewer = currentDemoViewer();
+  if (!viewer) return null;
+  const from = (contextOf(tool) as { agentMessage?: unknown }).agentMessage ? ("agent" as const) : ("person" as const);
+  const action = [...new Set(actions)].find((id) => stepFor(viewer.assistant, ORDER_ACTIONS[id], { from }).step !== "confirm");
+  if (!action) return null;
+  const { label } = ORDER_ACTIONS[action];
+  const blocked = blockedBy(viewer.assistant, ORDER_ACTIONS[action]) !== null;
+  return blocked
+    ? `Nothing has changed yet. The reader blocked ${label} for you, and a card now asks whether to allow it. Say in one short sentence that it is blocked and they can allow it on the card, then check the change before it is made, and nothing else about the change.`
+    : `Nothing has changed yet. The reader has not let you use ${label} before, so a card asks them for that alone. Say in one short sentence that you need their permission for that first, and nothing about the change itself: once they allow it, a card shows it for them to confirm.`;
+}
+
 const PROPOSE_ORDER_ACTION: ChatTool = {
   definition: {
     name: "propose_order_action",
@@ -350,6 +370,7 @@ const PROPOSE_ORDER_ACTION: ChatTool = {
   execute: (args, tool) => {
     const { action, target, order_ids } = args as { action: OrderActionId; target: "focus" | "table" | "orders"; order_ids: string[] };
     if (!ORDER_ACTION_IDS.includes(action)) return `That action does not exist. Use ${ORDER_ACTION_IDS.join(", ")}.`;
+    if (passedOrderActions().includes(action)) return ALREADY_OPEN;
     const table = tableOf(tool);
     const ids =
       target === "focus" ? focusIdsOf(tool)
@@ -368,7 +389,7 @@ const PROPOSE_ORDER_ACTION: ChatTool = {
         proposed: plan.ids.length,
         action: ORDER_ACTIONS[action].label,
         skipped: skipped || "none",
-        next: `Nothing has changed yet. Say in a sentence what will change and that it waits for the reader to confirm on the card.${open ? ` The orders table is on the ${open.title} page, not this one: once confirmed, the card links there, and the reader stays where they are.` : ""}`,
+        next: permissionNext([action], tool) ?? `Nothing has changed yet. Say in a sentence what will change and that it waits for the reader to confirm on the card.${open ? ` The orders table is on the ${open.title} page, not this one: once confirmed, the card links there, and the reader stays where they are.` : ""}`,
       }),
       card: { kind: "order-action", data: { id: randomUUID(), ...plan, ...(open ? { open } : {}) } },
     };
@@ -455,6 +476,7 @@ const PROPOSE_ORDER_SEQUENCE: ChatTool = {
     const raw = (args as { steps?: { action: OrderActionId; target: "focus" | "table" | "orders"; order_ids: string[] }[] }).steps ?? [];
     if (raw.length < 2 || raw.length > MAX_SEQUENCE_STEPS) return `A sequence has 2 to ${MAX_SEQUENCE_STEPS} steps. For one change, use propose_order_action.`;
     if (raw.some((step) => !ORDER_ACTION_IDS.includes(step.action))) return `A step names an action that does not exist. Use ${ORDER_ACTION_IDS.join(", ")}.`;
+    if (passedOrderActions().length) return ALREADY_OPEN;
     const table = tableOf(tool);
     const steps = raw.map((step) => ({
       action: step.action,
@@ -470,7 +492,7 @@ const PROPOSE_ORDER_SEQUENCE: ChatTool = {
     return {
       text: JSON.stringify({
         steps: plans.map((plan) => ({ action: ORDER_ACTIONS[plan.action].label, changes: plan.ids.length, skipped: skippedText(plan.skipped) || "none" })),
-        next: `Nothing has changed yet. Say in a sentence or two what each step will change, in order, and that it waits for the reader to confirm the sequence once on the card.${open ? ` The orders table is on the ${open.title} page, not this one: once confirmed, the card links there.` : ""}`,
+        next: permissionNext(plans.map((plan) => plan.action), tool) ?? `Nothing has changed yet. Say in a sentence or two what each step will change, in order, and that it waits for the reader to confirm the sequence once on the card.${open ? ` The orders table is on the ${open.title} page, not this one: once confirmed, the card links there.` : ""}`,
       }),
       card: { kind: "order-sequence", data: { id: randomUUID(), steps: plans.map(({ action, ids, skipped }) => ({ action, ids, skipped })), ...(open ? { open } : {}) } },
     };
@@ -1007,7 +1029,7 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
         ? undo.dismissed
           ? `This message was the reader pressing Dismiss on the card that proposed ${catalogue.action(undo.action)?.label.toLowerCase() ?? undo.action} for ${catalogue.noun(undo.count, undo.action)}. The card is put away and nothing changed. Say so in one sentence, never tell them to dismiss it, and propose nothing.`
           : `This message was the reader pressing Undo on a change's card: ${catalogue.noun(undo.count, undo.action)} ${catalogue.action(undo.action)?.done ?? undo.action} is reversed, and ${undo.count === 1 ? "it is" : "they are"} back as ${undo.count === 1 ? "it was" : "they were"}. The undo is made. Say so in one sentence, with what the figures now read if they moved, and propose nothing.`
-        : demo === STUDIO_DEMO && !confirmation && (passedActions().length || passedFeatures().length)
+        : !confirmation && ((demo === STUDIO_DEMO && (passedActions().length || passedFeatures().length)) || passedOrderActions().length)
           ? ""
           : confirmationLine(confirmation, { actions: catalogue.actions, noun: (count) => catalogue.recordWord(count, confirmation?.action) }),
       ...(hasOrders ? nextSteps(confirmation?.ids.length ? confirmation.ids : focusOrderIds(focus)) : []),
@@ -1018,6 +1040,12 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
       ...(demo === STUDIO_DEMO
         ? passedActions().map((id) => `The reader's message is their press on the permission card, and the press has already set it: you may now use ${STUDIO_ACTIONS[id].label} for this. Never say you cannot set it or tell them where to. Nothing else has changed yet: your reply already opens with the card that shows the change they asked for, and it waits for their Confirm. Say in one short sentence that it is ready for them to check and confirm, and call no tool.`)
         : []),
+      /* On the Rift demo a change of several steps may still have another function to ask for, so the card that opens the reply is only said to be theirs. */
+      ...passedOrderActions().map((id) => `The reader's message is their press on the permission card, and the press has already set it: you may now use ${ORDER_ACTIONS[id].label} for this. Never say you cannot set it or tell them where to. No order has changed yet: your reply already opens with the next card, which waits for them. Say in one short sentence that it is ready for them to check, and call no tool.`),
+      ...(() => {
+        const held = demo && demo !== STUDIO_DEMO ? ORDER_ACTION_IDS.filter((id) => blockedBy(currentDemoViewer()?.assistant ?? DEFAULT_ACTOR, ORDER_ACTIONS[id])) : [];
+        return held.length ? [`The reader has blocked you from these on the Permissions page: ${held.map((id) => ORDER_ACTIONS[id].label).join(", ")}. Asked for one, still propose it: nothing happens, and its card says it is blocked and asks whether to allow it. Never refuse it yourself.`] : [];
+      })(),
       ...(demo && agentMessage ? [agentMessageLine(assistant, agentMessage.from)] : []),
     ]
       .filter(Boolean)
@@ -1091,7 +1119,7 @@ export async function POST(request: Request): Promise<Response> {
       try {
         const record = await readStore(studioCode);
         events = record.events as RecordEvent[];
-        settings = record.settings ?? defaultSettings(studio);
+        settings = await assistantSettings(studioCode);
       } catch {
         /* A store that has gone: the page's own log. */
       }
@@ -1103,14 +1131,18 @@ export async function POST(request: Request): Promise<Response> {
   /* On a demo page paired with a store (lib/demos/store.ts), the store's edits are the ledger's, so an agent's
      changes count too; the page's own copy of them is not trusted. Anywhere else, the edits the page sent. */
   const code = normaliseCode(context.store);
+  /* What the reader lets Rift AI do on the demo: the store's word for it once there is one, otherwise the page's, rebuilt from the catalogue. */
+  const sent = { assistant: sanitiseActor((context.settings as { assistant?: unknown } | undefined)?.assistant, [], ORDER_ACTION_IDS), passes: Array.isArray(context.passes) ? ORDER_ACTION_IDS.map(approvalKey.act).filter((key) => (context.passes as unknown[]).includes(key)) : [] };
+  const viewing = <T,>(assistant: ActorSettings, run: () => T) => (demo ? withDemoViewer({ ...sent, assistant }, run) : run());
   if (code) {
     try {
       const record = await readStore(code);
-      return withLedgerEdits(storeEdits(record).edits, () => handler(request));
+      const { assistant } = await assistantSettings(code);
+      return viewing(assistant, () => withLedgerEdits(storeEdits(record).edits, () => handler(request)));
     } catch {
       /* A store that has gone: the page's own edits, as on the template. */
     }
   }
   const edits = sanitiseEdits(context.edits, isRealOrder);
-  return withLedgerEdits(edits, () => handler(request));
+  return viewing(sent.assistant, () => withLedgerEdits(edits, () => handler(request)));
 }

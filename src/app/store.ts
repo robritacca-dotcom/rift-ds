@@ -2,7 +2,7 @@
  * Where an app keeps what it must remember between requests, and where its
  * records live.
  *
- * `AppStore` is six small operations, so any key-value store or a single SQL
+ * `AppStore` is five small operations, so any key-value store or a single SQL
  * table can be one; every rule about permissions, previews, retries and the log
  * is written once above it (server.ts) and never in an adapter. The one promise
  * an adapter must keep is that `set` with `ifAbsent` is atomic: of two callers

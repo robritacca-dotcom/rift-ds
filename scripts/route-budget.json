@@ -60,43 +60,43 @@
       "html": 355000
     },
     "/demo": {
-      "js": 632000,
+      "js": 651000,
       "css": 192000
     },
     "/demo/how-it-works": {
-      "js": 632000,
+      "js": 651000,
       "css": 192000
     },
     "/demo/how-it-works/ai-layer": {
-      "js": 632000,
+      "js": 651000,
       "css": 192000
     },
     "/demo/how-it-works/behind-the-scenes": {
-      "js": 632000,
+      "js": 651000,
       "css": 192000
     },
     "/demo/how-it-works/connect": {
-      "js": 634000,
+      "js": 652500,
       "css": 192000
     },
     "/demo/how-it-works/design-system": {
-      "js": 632000,
+      "js": 651000,
       "css": 192000
     },
     "/demo/sales": {
-      "js": 632000,
+      "js": 651000,
       "css": 192000
     },
     "/demo/sales/customers": {
-      "js": 632000,
+      "js": 651000,
       "css": 192000
     },
     "/demo/sales/orders": {
-      "js": 632000,
+      "js": 651000,
       "css": 192000
     },
     "/demo/sales/products": {
-      "js": 632000,
+      "js": 651000,
       "css": 192000
     },
     "/docs/blocks/activity": {
@@ -159,7 +159,7 @@
       "html": 33600
     },
     "/labs/bento": {
-      "js": 490500
+      "js": 492000
     },
     "/labs/marketing": {
       "js": 615000,
@@ -218,6 +218,14 @@
     },
     "/docs/ai-actions": {
       "css": 168500
+    },
+    "/demo/activity": {
+      "js": 664000,
+      "css": 184000
+    },
+    "/demo/permissions": {
+      "js": 664000,
+      "css": 184000
     }
   },
   "images": {

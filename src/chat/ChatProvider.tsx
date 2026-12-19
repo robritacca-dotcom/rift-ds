@@ -28,6 +28,8 @@ import type { ChatArtifact, ChatFeedbackVerdict, ChatPageAction, ChatTransport }
 import { warnOnce } from '../behaviors/devWarning';
 import { DEFAULT_PLACEHOLDER_COPY, useChat, type ChatPlaceholderCopy } from './useChat';
 import { useLinkComponent } from '../behaviors/LinkProvider';
+import { OPEN_PAGE_ACTION, type AppChangeCardCopy } from './changeCard';
+import { appRenderers } from './deferredAppChange';
 import { useAppControl } from '../behaviors/AppControls';
 
 /* The default answer link renders through the app's router when a
@@ -43,6 +45,17 @@ function DefaultChatLink({ href, children, onNavigate }: Parameters<ChatLinkRend
     <Link href={href} onClick={onNavigate}>
       {children}
     </Link>
+  );
+}
+
+/* Opens a page the way a link on it would, by pressing one: the app's own router takes it, so the chat and the page's state stay, with no navigate function to hand over. */
+function PageOpener({ path }: { path: string }) {
+  const Link = useLinkComponent();
+  const link = useRef<HTMLAnchorElement>(null);
+  useEffect(() => link.current?.click(), []);
+  return (
+    // eslint-disable-next-line react-hooks/static-components
+    <Link ref={link} href={path} hidden tabIndex={-1} aria-hidden="true" />
   );
 }
 
@@ -113,6 +126,8 @@ export interface ChatProviderProps {
   feedback?: FeedbackSink | string | false;
   /** Draws `card` events by kind. */
   renderers?: ChatCardRenderers;
+  /** Replacement words for the cards an app's changes are drawn on (rift-ds/app), merged over the English defaults. Pass a stable object. */
+  changeCopy?: Partial<AppChangeCardCopy>;
   /** Draws an artifact's preview by kind, for artifacts that are live React content rather than a document or a URL. */
   artifactRenderers?: ChatArtifactRenderers;
   /**
@@ -149,6 +164,7 @@ export function ChatProvider({
   fallbackFollowups = DEFAULT_FALLBACK_FOLLOWUPS,
   feedback = '/api/chat/feedback',
   renderers,
+  changeCopy,
   artifactRenderers,
   renderLink = defaultRenderLink,
   isInternalHref = isInternalPath,
@@ -177,9 +193,16 @@ export function ChatProvider({
     () => (wrapTransport ? wrapTransport(fallbackTransport) : fallbackTransport),
     [wrapTransport, fallbackTransport]
   );
+  const [opening, setOpening] = useState<{ id: string; path: string } | null>(null);
   const runPageAction = useCallback(
     (action: ChatPageAction) => {
       const handler = pageActions?.[action.name];
+      if (!handler && action.name === OPEN_PAGE_ACTION) {
+        const path = (action.input as { path?: unknown } | null)?.path;
+        /* A page of this site and nothing else: the path came over the network. */
+        if (typeof path === 'string' && isInternalPath(path)) setOpening({ id: action.id, path });
+        return;
+      }
       if (!handler) {
         warnOnce(`ChatProvider: no pageActions handler named "${action.name}", so the action was ignored.`);
         return;
@@ -394,7 +417,8 @@ export function ChatProvider({
     },
   });
 
-  const renderersValue = useMemo(() => renderers ?? {}, [renderers]);
+  /* The app's cards are known to every chat; a host's own renderer of the same kind wins. */
+  const renderersValue = useMemo(() => ({ ...appRenderers(changeCopy), ...renderers }), [renderers, changeCopy]);
   const artifactRenderersValue = useMemo(() => artifactRenderers ?? {}, [artifactRenderers]);
 
   const value = useMemo<ChatWidgetContextValue>(
@@ -465,5 +489,10 @@ export function ChatProvider({
     ]
   );
 
-  return <ChatWidgetContext.Provider value={value}>{children}</ChatWidgetContext.Provider>;
+  return (
+    <ChatWidgetContext.Provider value={value}>
+      {children}
+      {opening ? <PageOpener key={opening.id} path={opening.path} /> : null}
+    </ChatWidgetContext.Provider>
+  );
 }

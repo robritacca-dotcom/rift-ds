@@ -4412,6 +4412,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
           "PromptSuggestion"
         ]
       },
+      "AppChangeCardCopy": {
+        "kind": "interface",
+        "definition": "interface AppChangeCardCopy {\n  /** The permission card's question, given the assistant's name and the action's. */\n  askTitle: (assistant: string, action: string) => string;\n  askDetail: string;\n  /** Asked for something the person blocked. */\n  blockedTitle: (action: string) => string;\n  blockedDetail: string;\n  /** Blocked because it does the work of another action that is. */\n  blockedByDetail: (other: string) => string;\n  once: string;\n  always: string;\n  refuse: string;\n  keepBlocked: string;\n  answered: { once: string; always: string; refuse: string; keepBlocked: string };\n  /** What each press says, as the person's message. */\n  say: { once: (action: string) => string; always: (action: string) => string; refuse: (action: string) => string; confirm: (title: string) => string; dismiss: string; undo: string };\n  /** A change that can never be undone says so before Confirm. */\n  irreversible: (reason: string) => string;\n}",
+        "description": "The words the cards use, each with an English default."
+      },
       "AppShellSize": {
         "kind": "type",
         "definition": "type AppShellSize = 'default' | 'compact';",
@@ -4625,7 +4630,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "ChatTransportMessage": {
         "kind": "interface",
-        "definition": "interface ChatTransportMessage {\n  role: 'user' | 'assistant';\n  content: string;\n  /**\n   * What was attached to a user message: names and kinds, never bytes. The\n   * scripted transport reads it to answer about the files. The fetch\n   * transport drops it before the request is built, so nothing about an\n   * attachment reaches the server.\n   */\n  attachments?: { name: string; kind: AttachmentItem['kind']; size?: number }[];\n  /** Record the request's context on this message (`send`'s `keepContext`). */\n  keepContext?: boolean;\n  /** The context a `keepContext` message was sent with, as `getContext` read it then; sent with it on every later request and sanitised like `path`. */\n  context?: string | null;\n}",
+        "definition": "interface ChatTransportMessage {\n  role: 'user' | 'assistant';\n  content: string;\n  /**\n   * What was attached to a user message: names and kinds, never bytes. The\n   * scripted transport reads it to answer about the files. The fetch\n   * transport drops it before the request is built, so nothing about an\n   * attachment reaches the server.\n   */\n  attachments?: { name: string; kind: AttachmentItem['kind']; size?: number }[];\n  /** The change a card's press was about (`send`'s `change`): the preview's id and nothing more, which the server looks up for itself. */\n  change?: string;\n  /** Record the request's context on this message (`send`'s `keepContext`). */\n  keepContext?: boolean;\n  /** The context a `keepContext` message was sent with, as `getContext` read it then; sent with it on every later request and sanitised like `path`. */\n  context?: string | null;\n}",
         "refs": [
           "AttachmentItem",
           "FileKind"

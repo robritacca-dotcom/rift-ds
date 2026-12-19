@@ -22,6 +22,8 @@
  * owns the segment config and the environment reads.
  */
 import Anthropic from '@anthropic-ai/sdk';
+import type { AppPerson, AppPreview, AppServer } from '../app/server';
+import { APP_CHANGE_CARD_KIND, OPEN_PAGE_ACTION } from './changeCard';
 import { ASK_USER_INPUT_SCHEMA, sanitizeQuestionSet } from './questions';
 import { SUGGESTION_MAX_CHARS, fitsChip } from './suggestions';
 import { createWebSearch, type WebSearch, type WebSearchOptions } from './webSearch';
@@ -286,6 +288,16 @@ export interface ChatHandlerOptions {
   budgetModel?: string;
   tools?: ChatTool[];
   /**
+   * The app (rift-ds/app/server), and the whole of the wiring for a chat that
+   * can act in it: the chat finds its records, proposes its actions on cards,
+   * opens its pages and says what was done, held to what the person allows.
+   * A feature added to the app reaches the chat with nothing changed here.
+   * `system` is then only your own words: the app's features and the rules for
+   * proposing a change are added for you. Someone `person` does not know gets
+   * the chat without the app.
+   */
+  app?: AppServer;
+  /**
    * Web search, so the model can find out what it does not hold: `true` for
    * the open web (Anthropic's web search and fetch, run on Anthropic's
    * side), or `{ sources }` to search and read only the sources named (a
@@ -324,6 +336,9 @@ export interface ChatHandlerOptions {
   waitUntil?: (promise: Promise<unknown>) => void;
 }
 
+/** A change as the chat's card carries it: its preview's id, and how it stood when the card was sent. The card reads it afresh. */
+const changeCard = (preview: AppPreview): ChatCard => ({ kind: APP_CHANGE_CARD_KIND, data: preview });
+
 const NDJSON_HEADERS = {
   'Content-Type': 'application/x-ndjson; charset=utf-8',
   'Cache-Control': 'no-store',
@@ -358,7 +373,7 @@ export function sanitisePath(value: unknown): string | null {
 const MAX_MESSAGE_CONTEXT_CHARS = 8000;
 
 type ParsedBody =
-  | { ok: true; messages: ChatTransportMessage[]; path: string | null; model: ChatModelOption | null }
+  | { ok: true; messages: ChatTransportMessage[]; path: string | null; model: ChatModelOption | null; change: string | null }
   | { ok: false; status: number; reason: string };
 
 function parseBody(
@@ -416,7 +431,8 @@ function parseBody(
   // value or nothing. An unrecognised one falls back to the tier default.
   const requested =
     typeof model === 'string' ? (models.find((option) => option.value === model) ?? null) : null;
-  return { ok: true, messages: trimmed, path, model: requested };
+  const { change } = payload as { change?: unknown };
+  return { ok: true, messages: trimmed, path, model: requested, change: typeof change === 'string' && /^[0-9a-f-]{36}$/i.test(change) ? change : null };
 }
 
 /* Summarised thinking arrives as prose. Each finished sentence becomes one
@@ -536,8 +552,29 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     return tier === 'reduced' ? budgetModel : defaultModel;
   };
 
-  const runTool = async (name: string, input: unknown, toolContext: ChatToolContext): Promise<ChatToolResult> => {
+  const { app } = options;
+  /* All of it comes with the app's server, so a chat without one carries none of it. */
+  const ofApp = app ? app.chat.tools : [];
+  const appToolByName = new Map(ofApp.map((tool) => [tool.name, tool]));
+  for (const tool of ofApp) if (toolByName.has(tool.name)) throw new Error(`createChatHandler: \`tools\` has a tool named "${tool.name}", which the app brings.`);
+  /* Ahead of the host's own blocks, so a cache breakpoint on the last of them covers these too. */
+  const appBlocks: SystemBlocks = app ? [{ type: 'text', text: app.chat.system }] : [];
+  const withAppTools: Anthropic.Messages.ToolUnion[] = [
+    ...ofApp.map((tool) => ({ name: tool.name, description: tool.description, input_schema: tool.input as unknown as Anthropic.Messages.Tool.InputSchema })),
+    ...toolDefinitions,
+  ];
+
+  const runTool = async (name: string, input: unknown, toolContext: ChatToolContext, person: AppPerson | null): Promise<ChatToolResult> => {
     const args = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>;
+    const own = person ? appToolByName.get(name) : undefined;
+    if (own && person) {
+      const result = await own.run(args, { person });
+      return {
+        text: result.text,
+        ...(result.preview ? { card: changeCard(result.preview) } : {}),
+        ...(result.open ? { actions: [{ name: OPEN_PAGE_ACTION, input: { path: result.open.path } }] } : {}),
+      };
+    }
     const tool = toolByName.get(name);
     if (!tool) return { text: JSON.stringify({ error: `Unknown tool ${JSON.stringify(name)}.` }) };
     try {
@@ -619,15 +656,25 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     const upstream = new AbortController();
     request.signal.addEventListener('abort', () => upstream.abort());
 
+    /* Who this is for is the server's own reading of the session, and what a card's press did is the store's. */
+    const person = app ? await Promise.resolve(app.whoIs(request)).catch(() => null) : null;
+    const pressed: AppPreview | null = app && person && parsed.change ? await app.look(person, parsed.change).catch(() => null) : null;
+    const requestTools = person ? withAppTools : toolDefinitions;
+
     const systemBase = toBlocks(
       typeof options.system === 'function' ? options.system({ path: parsed.path }) : options.system
     );
     /* One per request: every tool call in the reply shares its scratch object. */
     const toolContext: ChatToolContext = { context: parsed.path, request: {} };
     const trailing = parsed.path ? contextBlock(parsed.path, { messages: parsed.messages }) : null;
-    const system: SystemBlocks = trailing
-      ? [...systemBase, { type: 'text', text: trailing }]
-      : systemBase;
+    const appLines = app && person ? await app.chat.lines(person, { path: parsed.path, preview: pressed }).catch(() => null) : null;
+    const system: SystemBlocks = [
+      ...(person ? appBlocks : []),
+      ...systemBase,
+      /* The app's own line says where the person is, and in more detail. */
+      ...(trailing && (!appLines || options.contextBlock) ? [{ type: 'text' as const, text: trailing }] : []),
+      ...(appLines ? [{ type: 'text' as const, text: appLines }] : []),
+    ];
 
     const body = new ReadableStream<Uint8Array>({
       async start(controller) {
@@ -653,6 +700,8 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
           send({ type: 'model', label: serving.label });
           send({ type: 'models', default: tierDefault, locked: lockedValues });
           const leads = options.lead ? await Promise.resolve(options.lead(toolContext)).catch(() => [] as ChatCard[]) : [];
+          /* A press on the app's card: the reply opens with what it led to, the change to confirm or the record of it. */
+          if (pressed && (pressed.status === 'confirmed' || (pressed.status === 'open' && pressed.step.step === 'confirm'))) send({ type: 'card', card: { ...changeCard(pressed), lead: true } });
           for (const card of leads) send({ type: 'card', card: { ...card, lead: true } });
 
           const reasoning = createReasoningBuffer(limits.maxTracePoints, (point) =>
@@ -693,8 +742,8 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
                           output_config: { effort },
                         }
                       : {}),
-                    ...(toolDefinitions.length > 0 ? { tools: toolDefinitions } : {}),
-                    ...(lastCall && toolDefinitions.length > 0 ? { tool_choice: { type: 'none' as const } } : {}),
+                    ...(requestTools.length > 0 ? { tools: requestTools } : {}),
+                    ...(lastCall && requestTools.length > 0 ? { tool_choice: { type: 'none' as const } } : {}),
                     system,
                     messages: working,
                   },
@@ -794,9 +843,9 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
               send({
                 type: 'status',
                 label: copy.lookingUp,
-                point: toolByName.get(block.name)?.tracePoint?.(args) ?? `Used ${block.name}`,
+                point: appToolByName.get(block.name)?.trace(args) ?? toolByName.get(block.name)?.tracePoint?.(args) ?? `Used ${block.name}`,
               });
-              const result = await runTool(block.name, block.input, toolContext);
+              const result = await runTool(block.name, block.input, toolContext, person);
               if (result.card) send({ type: 'card', card: result.card });
               for (const action of result.actions ?? []) {
                 send({ type: 'action', action: { ...action, id: action.id ?? crypto.randomUUID() } });

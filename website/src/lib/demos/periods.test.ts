@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { daysOf, inPeriod } from "./periods";
+import { daysOf, inPeriod } from "../../../../src/cli/templates/blocks/components/blocks/periods";
 
-describe("the plain periods", () => {
+describe("the periods the activity log filters by", () => {
   it.each([
     ["today", "2026-12-19", "2026-12-19", "2026-12-19"],
     ["yesterday", "2026-12-19", "2026-12-18", "2026-12-18"],

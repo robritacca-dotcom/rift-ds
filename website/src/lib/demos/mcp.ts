@@ -316,6 +316,15 @@ export const demoApply = (input: { store: string; plan_id: string; agent_name?: 
     return first.needs_approval && first.ask_id && (await waitForAnswer(code, first.ask_id)) ? apply() : first;
   }, agentName(input.agent_name));
 
+/** Whether this preview was already applied, so a repeated call is answered as the first was, with nothing more to confirm. */
+export const alreadyApplied = async ({ store, plan_id }: { store: string; plan_id: string }): Promise<boolean> => {
+  try {
+    return Boolean((await readStore(storeOf(store).code)).results?.[plan_id]);
+  } catch {
+    return false;
+  }
+};
+
 /** The question a client that can confirm natively shows the person before demo_apply runs: what the plan will do. */
 export const demoConfirmQuestion = (input: { store: string; plan_id: string }) =>
   guarded("agent", input.store, async () => {
@@ -341,8 +350,8 @@ export function confirmsNatively(envelope: Record<string, unknown> | undefined):
   return Boolean(capabilities?.elicitation);
 }
 
-export const demoUndo = (input: { store: string; agent_name?: string }) =>
+export const demoUndo = (input: { store: string; change_id?: string; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
     const { code, app } = storeOf(input.store);
-    return app.store.undo(code, agentName(input.agent_name));
+    return app.store.undo(code, agentName(input.agent_name), input.change_id);
   }, agentName(input.agent_name));

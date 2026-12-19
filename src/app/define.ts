@@ -1,0 +1,640 @@
+/**
+ * An app, declared once as the features a builder is making. This is the whole
+ * of the wiring: name a feature, its records and what can be done to them, and
+ * the rest follows from it with nothing else to register.
+ *
+ *   features/invoicing.ts
+ *     const invoices = defineEntity<Invoice>('invoices', {
+ *       one: 'invoice', many: 'invoices', name: (invoice) => invoice.number,
+ *       fields: { status: 'Status', balance: { label: 'Owed', format: 'money', currency: 'CAD' } },
+ *     });
+ *     export const invoicing = defineFeature({
+ *       id: 'invoicing', label: 'Invoicing', icon: 'receipt', path: '/invoices',
+ *       records: [invoices],
+ *       actions: [
+ *         invoices.action({
+ *           id: 'void-invoice', label: 'Void invoice', done: 'voided', icon: 'block',
+ *           description: 'Cancels invoices so nothing is owed on them.',
+ *           skip: (invoice) => (invoice.status === 'paid' ? 'already paid' : null),
+ *           apply: () => ({ status: 'void', balance: '0.00' }),
+ *         }),
+ *       ],
+ *     });
+ *
+ *   app.ts
+ *     export const app = defineApp({ name: 'Acme', features: [invoicing, expenses, time] });
+ *
+ * What follows from that:
+ *   permissions   a row for each action, on Ask first, under its feature
+ *   the chat      can find each record, propose each action, and open each page
+ *   MCP           the same records and actions, for an outside agent
+ *   the cards     permission, then from → to, then the record with Undo
+ *   activity      a line for every change and every undo, whoever made it
+ *
+ * A malformed app throws as it is defined, naming what is wrong and where, so a
+ * mistake is found when the app starts and not in a conversation.
+ *
+ * `planChange` is the one dry run: who a change applies to, who it leaves alone
+ * and why, and exactly what it would write. It writes nothing. No dependencies,
+ * so a page and its server share all of this.
+ */
+
+import { compareDecimal, formatMoney, sumDecimal } from '../format';
+import { checkParamSpec, validateParams, type ParamSpec, type ParamsOf, type ParamValues } from './params';
+
+/** A record's fields. */
+export type RecordValues = Record<string, unknown>;
+
+/** A record and its id. */
+export interface ActionRecord<Values = RecordValues> {
+  id: string;
+  values: Values;
+}
+
+/** One thing that changes. A change made is a list of these, and its undo is the same list turned round. */
+export type RecordChange =
+  | { kind: 'edit'; entity: string; id: string; /** The fields as they were, and nothing else. */ before: RecordValues; /** The same fields as they will be. */ after: RecordValues }
+  | { kind: 'create'; entity: string; id: string; values: RecordValues }
+  | { kind: 'remove'; entity: string; id: string; values: RecordValues };
+
+/** One line of what moved: a label, and "Sent → Void". */
+export interface ChangeFact {
+  label: string;
+  value: string;
+}
+
+/** How a field is named and written wherever a change is shown. A plain string is its label. */
+export interface EntityField {
+  label: string;
+  /** How its value is written. Left out, it is written as it is. */
+  format?: 'money' | 'date' | 'number' | 'minutes' | ((value: unknown) => string);
+  /** The currency of a `money` field, as "USD". */
+  currency?: string;
+  /** Words for stored values: `{ sent: 'Sent' }`. */
+  options?: Readonly<Record<string, string>>;
+  /** Left out of the change's facts, and of what the assistant reads. */
+  hidden?: boolean;
+}
+
+export interface EntityInput<Values> {
+  /** The word for one: "invoice". */
+  one: string;
+  /** The word for several: "invoices". */
+  many: string;
+  /** What a person calls a record: its number, its name. Its id when left out. */
+  name?: (values: Values, id: string) => string;
+  /** The fields to name in a change, by key. A field left out is named from its key. */
+  fields?: { readonly [Key in keyof Values]?: string | EntityField };
+  /** Sample records, for `createMemoryData` to start a test app from. They ship with the page, so nothing real belongs here. */
+  sample?: readonly ActionRecord<Values>[];
+  /** The id of a new record, given the ids there are. A random one when left out. */
+  nextId?: (ids: readonly string[]) => string;
+}
+
+/** How a change is taken back: by undoing it, or not at all, for the reason given. */
+export type ActionUndo = 'revert' | { irreversible: string };
+
+/** What a wider change is worked out from. */
+export interface AlsoContext<Values, Params> {
+  /** The records the action acts on, as they were. Empty for one that acts on none. */
+  records: readonly ActionRecord<Values>[];
+  params: Params;
+  /** Every record of a kind the action names in `reads`. */
+  all: <Other = RecordValues>(entity: string) => readonly ActionRecord<Other>[];
+  /** A new record's id. */
+  newId: (entity: string) => string;
+  /** Today, as YYYY-MM-DD. */
+  today: string;
+}
+
+/** A further change an action makes beside its own: an edit to another record, or a new one. */
+export type AlsoChange = { entity: string; id: string; set: RecordValues } | { entity: string; id?: string; create: RecordValues };
+
+export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
+  /** A stable id the server, the page and the log share: "void-invoice". */
+  id: string;
+  /** The action's name, and its card's title: "Void invoice". */
+  label: string;
+  /** When to use it, written for a model choosing among actions. */
+  description: string;
+  /** What was done, after the record's name: "voided". */
+  done: string;
+  /** A Material Symbol. */
+  icon: string;
+  /** What the change does, in a line on its card, given how many it changes. */
+  effect?: string | ((count: number) => string);
+  /** Drawn as destructive on its card. */
+  destructive?: boolean;
+  /** A few words for its row on the Permissions page, when a person deciding needs more than its name. */
+  details?: string;
+  /** How it is taken back. `revert` when left out. */
+  undo?: ActionUndo;
+  /** Other actions whose work it also does, so blocking one of them blocks this. */
+  uses?: readonly string[];
+  /** Where it sits on the Permissions and Activity pages. Its feature's label when left out. */
+  category?: string;
+  /** What it takes beyond the records: an amount, a date, a choice. */
+  params?: Spec;
+  /** The params a caller left out, given the first record (none for an action that acts on none) and today. */
+  defaults?: (values: Values | undefined, today: string) => Partial<ParamsOf<Spec>>;
+  /** Acts on one record at a time, as an amount up to one invoice's balance must. */
+  single?: boolean;
+  /** Why a record is left alone ("already paid"), or null when the action applies. */
+  skip?: (values: Values, params: ParamsOf<Spec>) => string | null;
+  /** What it writes to each record it applies to. */
+  apply?: (values: Values, params: ParamsOf<Spec>) => Partial<Values>;
+  /** Makes a new record from the params alone, so it acts on no record ("Add expense"). */
+  create?: (params: ParamsOf<Spec>, context: AlsoContext<Values, ParamsOf<Spec>>) => Values;
+  /** The records it acts on when a caller names none ("everything past due"). */
+  find?: (records: readonly ActionRecord<Values>[], params: ParamsOf<Spec>, today: string) => readonly string[];
+  /** The other kinds of record `also` and `create` read through `all`. */
+  reads?: readonly string[];
+  /** What else changes with it: a payment added beside the invoice it pays, time marked billed. One change, undone together. */
+  also?: (context: AlsoContext<Values, ParamsOf<Spec>>) => readonly AlsoChange[];
+  /** A problem no one param shows (a project that is not this client's), or null. */
+  check?: (context: { records: readonly ActionRecord<Values>[]; params: ParamsOf<Spec>; today: string }) => string | null;
+}
+
+/** An action as the app holds it, every default filled in. */
+export interface AppAction {
+  id: string;
+  entity: string;
+  label: string;
+  description: string;
+  done: string;
+  icon: string;
+  effect?: (count: number) => string;
+  destructive: boolean;
+  details?: string;
+  undo: ActionUndo;
+  uses: readonly string[];
+  /** The feature it belongs to, by id. */
+  feature: string;
+  /** Where it sits on the Permissions and Activity pages: its feature's label, unless it names another. */
+  category: string;
+  params: ParamSpec;
+  single: boolean;
+  /** Acts on no record: it makes one. */
+  standalone: boolean;
+  /** Finds its own records when none are named. */
+  finds: boolean;
+  reads: readonly string[];
+  defaults: (values: RecordValues | undefined, today: string) => ParamValues;
+  skip: (values: RecordValues, params: ParamValues) => string | null;
+  apply: (values: RecordValues, params: ParamValues) => RecordValues;
+  create?: (params: ParamValues, context: AlsoContext<RecordValues, ParamValues>) => RecordValues;
+  find?: (records: readonly ActionRecord[], params: ParamValues, today: string) => readonly string[];
+  also?: (context: AlsoContext<RecordValues, ParamValues>) => readonly AlsoChange[];
+  check?: (context: { records: readonly ActionRecord[]; params: ParamValues; today: string }) => string | null;
+}
+
+/** A kind of record as the app reads it. */
+export interface AppEntity {
+  id: string;
+  one: string;
+  many: string;
+  name: (values: RecordValues, id: string) => string;
+  fields: Readonly<Record<string, EntityField>>;
+  nextId?: (ids: readonly string[]) => string;
+  sample: readonly ActionRecord[];
+}
+
+/** A kind of record, and the way its actions are declared. */
+export interface Entity<Values = RecordValues> extends AppEntity {
+  /** Declares an action on these records, typed by them and by its own params. */
+  action: <const Spec extends ParamSpec = Record<never, never>>(input: EntityActionInput<Values, Spec>) => AppAction;
+}
+
+/** Something a person might ask for, short enough for a chip (30 characters). With an action, a chat with no model behind it can carry it out. */
+export interface AppPrompt {
+  say: string;
+  action?: string;
+  records?: readonly string[];
+  params?: ParamValues;
+}
+
+/** One feature of an app: what a person would call a part of it. Permissions, the chat, MCP and the activity log all read it. */
+export interface AppFeature {
+  id: string;
+  /** Its name: "Invoicing". Its actions sit under it on the Permissions and Activity pages. */
+  label: string;
+  /** What it is for, in a line, for an assistant and an agent. */
+  about?: string;
+  /** A Material Symbol. */
+  icon?: string;
+  /** Its page. The assistant can open it, and a nav can be drawn from it. */
+  path?: string;
+  /** The kinds of record it keeps. */
+  records: readonly AppEntity[];
+  /** What can be done in it. */
+  actions: readonly AppAction[];
+  /** Things to ask the assistant for: the chat's starters, and what a chat with no model yet can play. */
+  prompts: readonly AppPrompt[];
+}
+
+/** An app: its features, and everything worked out from them. */
+export interface AppDefinition {
+  /** The app's name. */
+  name: string;
+  /** The name of the app's own assistant, the host agent: its chat, its tab on Permissions and its lines in the log go by it. "Assistant" when left out. */
+  assistant: string;
+  features: readonly AppFeature[];
+  entities: readonly AppEntity[];
+  actions: readonly AppAction[];
+  entity: (id: string) => AppEntity | undefined;
+  action: (id: string) => AppAction | undefined;
+}
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const ID = /^[a-z][a-z0-9-]*$/;
+
+/** Declares a kind of record: its words, its fields, and (through `.action`) what can be done to it. */
+export function defineEntity<Values extends object = RecordValues>(id: string, input: EntityInput<Values>): Entity<Values> {
+  const fields = Object.fromEntries(Object.entries(input.fields ?? {}).map(([key, field]) => [key, typeof field === 'string' ? { label: field } : (field as EntityField)]));
+  return {
+    id,
+    one: input.one,
+    many: input.many,
+    sample: (input.sample ?? []) as readonly ActionRecord[],
+    name: (input.name as AppEntity['name'] | undefined) ?? ((_values, recordId) => recordId),
+    fields,
+    ...(input.nextId ? { nextId: input.nextId } : {}),
+    action: (given) => {
+      const row = given as unknown as EntityActionInput<RecordValues>;
+      const { effect } = row;
+      return {
+        id: row.id,
+        entity: id,
+        label: row.label,
+        description: row.description,
+        done: row.done,
+        icon: row.icon,
+        ...(effect ? { effect: typeof effect === 'string' ? () => effect : effect } : {}),
+        destructive: row.destructive ?? false,
+        ...(row.details ? { details: row.details } : {}),
+        undo: row.undo ?? 'revert',
+        uses: row.uses ?? [],
+        feature: '',
+        category: row.category ?? '',
+        params: row.params ?? {},
+        single: row.single ?? false,
+        standalone: Boolean(row.create),
+        finds: Boolean(row.find),
+        reads: row.reads ?? [],
+        defaults: (row.defaults as AppAction['defaults'] | undefined) ?? (() => ({})),
+        skip: (row.skip as AppAction['skip'] | undefined) ?? (() => null),
+        apply: (row.apply as AppAction['apply'] | undefined) ?? (() => ({})),
+        ...(row.create ? { create: row.create as AppAction['create'] } : {}),
+        ...(row.find ? { find: row.find as AppAction['find'] } : {}),
+        ...(row.also ? { also: row.also as AppAction['also'] } : {}),
+        ...(row.check ? { check: row.check as AppAction['check'] } : {}),
+      };
+    },
+  };
+}
+
+/** The most characters an action's description may run to: every one rides on every chat request. */
+const MAX_DESCRIPTION = 512;
+
+/** Declares a feature: its records and its actions, with its name as their category. */
+export function defineFeature(input: Omit<AppFeature, 'records' | 'actions' | 'prompts'> & { records?: readonly AppEntity[]; actions?: readonly AppAction[]; prompts?: readonly AppPrompt[] }): AppFeature {
+  return {
+    ...input,
+    records: input.records ?? [],
+    prompts: input.prompts ?? [],
+    actions: (input.actions ?? []).map((action) => ({ ...action, feature: input.id, category: action.category || input.label })),
+  };
+}
+
+/** Declares the app from its features, checked as it is defined: every problem found, in one error. */
+export function defineApp({ name, assistant = 'Assistant', features }: { name: string; assistant?: string; features: readonly AppFeature[] }): AppDefinition {
+  const entities = features.flatMap((feature) => feature.records);
+  const actions = features.flatMap((feature) => feature.actions);
+  const byEntity = new Map(entities.map((entity) => [entity.id, entity]));
+  const byAction = new Map(actions.map((action) => [action.id, action]));
+  const problems: string[] = [];
+  if (byEntity.size !== entities.length) problems.push('two kinds of record share an id');
+  if (byAction.size !== actions.length) problems.push('two actions share an id');
+  if (new Set(features.map((feature) => feature.id)).size !== features.length) problems.push('two features share an id');
+  for (const feature of features) {
+    if (!ID.test(feature.id)) problems.push(`the feature "${feature.id}" needs a lowercase id, words joined by hyphens`);
+    for (const prompt of feature.prompts) if (prompt.action && !byAction.has(prompt.action)) problems.push(`the prompt "${prompt.say}" asks for "${prompt.action}", which is not an action`);
+    if (feature.path !== undefined && !/^\/[A-Za-z0-9/_-]*$/.test(feature.path)) problems.push(`the feature "${feature.id}" needs a path on this site, as "/invoices"`);
+  }
+  for (const entity of entities) if (!ID.test(entity.id)) problems.push(`the record kind "${entity.id}" needs a lowercase id, words joined by hyphens`);
+  for (const action of actions) {
+    const at = `the action "${action.id}"`;
+    if (!ID.test(action.id)) problems.push(`${at} needs a lowercase id, words joined by hyphens`);
+    if (!byEntity.has(action.entity)) problems.push(`${at} acts on "${action.entity}", which is not in \`entities\``);
+    if (!action.description?.trim()) problems.push(`${at} has no description, so an assistant cannot tell when to use it`);
+    else if (action.description.length > MAX_DESCRIPTION) problems.push(`${at} has a description over ${MAX_DESCRIPTION} characters`);
+    for (const used of action.uses) if (!byAction.has(used)) problems.push(`${at} says it uses "${used}", which is not an action`);
+    for (const read of action.reads) if (!byEntity.has(read)) problems.push(`${at} reads "${read}", which is not in \`entities\``);
+    if (typeof action.undo === 'object' && !action.undo.irreversible.trim()) problems.push(`${at} cannot be undone but gives no reason`);
+    if (action.standalone && action.find) problems.push(`${at} both creates a record and finds records to change`);
+    for (const [name, kind] of Object.entries(action.params)) if (kind.kind === 'record' && !byEntity.has(kind.entity)) problems.push(`${at}'s param "${name}" names "${kind.entity}", which is not in \`entities\``);
+    try {
+      checkParamSpec(action.id, action.params);
+    } catch (error) {
+      problems.push((error as Error).message);
+    }
+  }
+  if (problems.length) throw new Error(`The app ${problems.length === 1 ? 'has a problem' : `has ${problems.length} problems`}: ${problems.join('; ')}.`);
+  return { name, assistant, features, entities, actions, entity: (id) => byEntity.get(id), action: (id) => byAction.get(id) };
+}
+
+/* ============================================
+   What moved, in words
+   ============================================ */
+
+/** Whether two values are the same, read by their contents. */
+export function sameValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (a instanceof Date || b instanceof Date) return a instanceof Date && b instanceof Date && a.getTime() === b.getTime();
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return (a ?? null) === (b ?? null);
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const [left, right] = [a as RecordValues, b as RecordValues];
+  return [...new Set([...Object.keys(left), ...Object.keys(right)])].every((key) => sameValue(left[key], right[key]));
+}
+
+/* "billedOn" and "billed_on" read as "Billed on". */
+const worded = (key: string) => capital(key.replace(/[_-]+/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase());
+const fieldOf = (entity: AppEntity, key: string): EntityField => entity.fields[key] ?? { label: worded(key) };
+const DECIMAL = /^-?\d+(\.\d+)?$/;
+
+/** A field's value as a person reads it. */
+export function writeValue(field: EntityField, value: unknown, locale = 'en-US'): string {
+  if (typeof field.format === 'function') return field.format(value);
+  if (value === null || value === undefined || value === '') return 'None';
+  if (field.options && String(value) in field.options) return field.options[String(value)];
+  if (field.format === 'money' && DECIMAL.test(String(value))) return field.currency ? formatMoney(String(value), { currency: field.currency, locale }) : String(value);
+  if (field.format === 'number' && Number.isFinite(Number(value))) return Number(value).toLocaleString(locale);
+  if (field.format === 'minutes' && Number.isFinite(Number(value))) return `${Math.floor(Number(value) / 60)}:${String(Number(value) % 60).padStart(2, '0')}`;
+  if (field.format === 'date') {
+    const date = new Date(String(value).length === 10 ? `${String(value)}T00:00:00Z` : String(value));
+    if (!Number.isNaN(date.getTime())) return date.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  }
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (Array.isArray(value)) return value.length === 1 ? '1 item' : `${value.length} items`;
+  if (typeof value === 'object') return 'Set';
+  const text = String(value);
+  /* A stored word ("partly paid") starts a fact as a word does; anything else is left as it is. */
+  return /^[a-z][a-z ]*$/.test(text) ? capital(text) : text;
+}
+
+/** A record's name, as a person calls it. */
+export const nameOf = (entity: AppEntity, record: ActionRecord) => entity.name(record.values, record.id);
+const counted = (entity: AppEntity, count: number, locale: string) => `${count.toLocaleString(locale)} ${count === 1 ? entity.one : entity.many}`;
+
+/* The fields of one kind's edits, as facts: one record's own from → to, or what several share. */
+function editFacts(entity: AppEntity, edits: readonly Extract<RecordChange, { kind: 'edit' }>[], locale: string): ChangeFact[] {
+  const keys = [...new Set(edits.flatMap((edit) => Object.keys(edit.after)))].filter((key) => !fieldOf(entity, key).hidden);
+  return keys.flatMap((key) => {
+    const field = fieldOf(entity, key);
+    const touched = edits.filter((edit) => key in edit.after);
+    const [first] = touched;
+    const write = (value: unknown) => writeValue(field, value, locale);
+    const sameBefore = touched.every((edit) => sameValue(edit.before[key], first.before[key]));
+    const sameAfter = touched.every((edit) => sameValue(edit.after[key], first.after[key]));
+    if (sameBefore && sameAfter) return [{ label: field.label, value: `${write(first.before[key])} → ${write(first.after[key])}` }];
+    /* Money several records move is worth its sum. */
+    if (field.format === 'money' && touched.every((edit) => DECIMAL.test(String(edit.before[key] ?? '0')) && DECIMAL.test(String(edit.after[key] ?? '0'))))
+      return [{ label: field.label, value: `${write(sumDecimal(touched.map((edit) => String(edit.before[key] ?? '0'))))} → ${write(sumDecimal(touched.map((edit) => String(edit.after[key] ?? '0'))))}` }];
+    return [{ label: field.label, value: sameAfter ? write(first.after[key]) : 'Changed on each' }];
+  });
+}
+
+/** What a change does, a line for each thing that moves: the facts on its card and in the log. */
+export function changeFacts(app: AppDefinition, action: AppAction, changes: readonly RecordChange[], locale = 'en-US'): ChangeFact[] {
+  const facts: ChangeFact[] = [];
+  const kinds = [...new Set([action.entity, ...changes.map((change) => change.entity)])];
+  for (const kind of kinds) {
+    const entity = app.entity(kind);
+    if (!entity) continue;
+    const own = kind === action.entity;
+    const edits = changes.filter((change): change is Extract<RecordChange, { kind: 'edit' }> => change.kind === 'edit' && change.entity === kind);
+    const made = changes.filter((change): change is Extract<RecordChange, { kind: 'create' }> => change.kind === 'create' && change.entity === kind);
+    if (own) {
+      if (edits.length > 1) facts.push({ label: capital(entity.many), value: edits.length.toLocaleString(locale) });
+      facts.push(...editFacts(entity, edits, locale));
+    } else if (edits.length === 1) facts.push(...editFacts(entity, edits, locale).map((fact) => ({ label: `${capital(entity.one)} ${fact.label.toLowerCase()}`, value: fact.value })));
+    else if (edits.length > 1) facts.push({ label: capital(entity.many), value: `${edits.length.toLocaleString(locale)} changed` });
+    if (made.length === 1 && (own && action.standalone))
+      facts.push(...Object.entries(made[0].values).filter(([key, value]) => key in entity.fields && !entity.fields[key].hidden && value !== null && value !== undefined).map(([key, value]) => ({ label: fieldOf(entity, key).label, value: writeValue(fieldOf(entity, key), value, locale) })));
+    else if (made.length === 1) facts.push({ label: `New ${entity.one}`, value: nameOf(entity, made[0]) });
+    else if (made.length > 1) facts.push({ label: capital(entity.many), value: `${made.length.toLocaleString(locale)} added` });
+  }
+  return facts;
+}
+
+/* ============================================
+   The dry run
+   ============================================ */
+
+export interface ChangePlanInput {
+  action: string;
+  /** The records it acts on: ids, or the names a person calls them. Empty for one that finds its own or makes one. */
+  ids?: readonly string[];
+  params?: unknown;
+  /** Every record of each kind the plan reads, as `planReads` lists them. */
+  records: Readonly<Record<string, readonly ActionRecord[]>>;
+  today: string;
+  newId?: (entity: string) => string;
+  locale?: string;
+}
+
+export interface ChangePlan {
+  action: string;
+  /** The records it acts on that it applies to. */
+  ids: string[];
+  params: ParamValues;
+  /** How many it leaves alone, by reason. */
+  skipped: Record<string, number>;
+  changes: RecordChange[];
+  /** "Void invoice: INV-1042". */
+  title: string;
+  /** "INV-1042 voided". */
+  done: string;
+  effect?: string;
+  facts: ChangeFact[];
+}
+
+/** The kinds of record planning an action reads, its own first. */
+export const planReads = (action: AppAction) => [
+  ...new Set([action.entity, ...action.reads, ...Object.values(action.params).flatMap((kind) => (kind.kind === 'record' ? [kind.entity] : []))]),
+];
+
+/** What an action's params start from: the record's own fields of the same names, then the action's defaults. An edit that names one field leaves the others as they are. */
+export function startingParams(action: AppAction, records: readonly ActionRecord[], today: string): ParamValues {
+  const [first] = records;
+  const held = Object.fromEntries(
+    Object.keys(action.params)
+      .filter((name) => first && first.values[name] !== null && first.values[name] !== undefined && records.every((record) => sameValue(record.values[name], first.values[name])))
+      .map((name) => [name, first.values[name]])
+  );
+  return { ...held, ...action.defaults(first?.values, today) };
+}
+
+/** One record's params, checked: what it starts from, under what was given. A value left out keeps the record's own; one given empty is cleared, as null, or refused when it is required. */
+export function paramsFor(action: AppAction, record: ActionRecord | undefined, given: ParamValues, today: string) {
+  const checked = validateParams(action.params, { ...startingParams(action, record ? [record] : [], today), ...given }, record?.values ?? {});
+  if (checked.ok) for (const [name, kind] of Object.entries(action.params)) if (kind.optional && (given[name] === null || given[name] === '')) checked.params[name] = null;
+  return checked;
+}
+
+/**
+ * Works out a change and makes none: who it applies to, who it leaves alone and
+ * why, every record it would change, and how that reads. A plan with no changes
+ * is an answer ("already paid"); a problem is something the caller must fix.
+ */
+export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: true; plan: ChangePlan } | { ok: false; problems: string[] } {
+  const { records, today, locale = 'en-US' } = input;
+  const fail = (...problems: string[]) => ({ ok: false as const, problems });
+  const action = app.action(input.action);
+  if (!action) return fail(`There is no action "${input.action}". The actions are ${app.actions.map((row) => row.id).join(', ')}.`);
+  const entity = app.entity(action.entity)!;
+  const own = records[action.entity] ?? [];
+
+  /* An id first, then a name as a person says it, so "invoice 1042" typed into a tool still finds its record. */
+  const find = (kind: string, asked: string) => {
+    const list = records[kind] ?? [];
+    const exact = list.find((record) => record.id === asked);
+    if (exact) return exact;
+    const said = asked.trim().toLowerCase();
+    const named = list.filter((record) => nameOf(app.entity(kind)!, record).toLowerCase() === said);
+    return named.length === 1 ? named[0] : undefined;
+  };
+
+  const asked = [...new Set((input.ids ?? []).map(String))];
+  const unknown = action.standalone ? [] : asked.filter((id) => !find(action.entity, id));
+  if (unknown.length) return fail(`No ${entity.one} is named ${unknown.slice(0, 5).join(', ')}.`);
+  let targets = action.standalone ? [] : [...new Map(asked.map((id) => find(action.entity, id)!).map((record) => [record.id, record])).values()];
+
+  const given: ParamValues = { ...(typeof input.params === 'object' && input.params !== null && !Array.isArray(input.params) ? (input.params as ParamValues) : {}) };
+  for (const [key, value] of Object.entries(given)) if (value === undefined) delete given[key];
+  for (const [name, kind] of Object.entries(action.params)) {
+    if (kind.kind !== 'record' || given[name] === undefined || given[name] === null || given[name] === '') continue;
+    const named = find(kind.entity, String(given[name]));
+    if (!named) return fail(`${kind.label}: no ${app.entity(kind.entity)!.one} is named ${String(given[name])}.`);
+    given[name] = named.id;
+  }
+  const checked = paramsFor(action, targets[0], given, today);
+  if (!checked.ok) return fail(...checked.problems);
+  const params = checked.params;
+
+  if (!targets.length && action.find) {
+    const found = new Set(action.find(own, params, today));
+    targets = own.filter((record) => found.has(record.id));
+  } else if (!targets.length && !action.standalone) return fail(`Name the ${entity.one} to change.`);
+  if (action.single && targets.length > 1) return fail(`${action.label} takes one ${entity.one} at a time.`);
+
+  /* Each record is changed by its own params: what was left out is that record's own, and a bound is its own too. */
+  const its = new Map<string, ParamValues>();
+  for (const target of targets) {
+    const own = paramsFor(action, target, given, today);
+    if (!own.ok) return fail(...own.problems.map((problem) => (targets.length > 1 ? `${nameOf(entity, target)}: ${problem}` : problem)));
+    its.set(target.id, own.params);
+  }
+
+  const skipped: Record<string, number> = {};
+  const leave = (reason: string) => {
+    skipped[reason] = (skipped[reason] ?? 0) + 1;
+  };
+  const takes = targets.filter((target) => {
+    const reason = action.skip(target.values, its.get(target.id)!);
+    if (reason) leave(reason);
+    return !reason;
+  });
+  const problem = action.check?.({ records: takes, params, today });
+  if (problem) return fail(problem);
+
+  const taken = Object.fromEntries(Object.entries(records).map(([kind, list]) => [kind, list.map((record) => record.id)]));
+  const newId = (kind: string) => {
+    const next = app.entity(kind)?.nextId;
+    const id = next ? next(taken[kind] ?? []) : (input.newId?.(kind) ?? globalThis.crypto.randomUUID());
+    (taken[kind] ??= []).push(id);
+    return id;
+  };
+  const context = {
+    records: takes,
+    params,
+    all: ((kind: string) => records[kind] ?? []) as AlsoContext<RecordValues, ParamValues>['all'],
+    newId,
+    today,
+  };
+
+  const edits = new Map<string, Extract<RecordChange, { kind: 'edit' }>>();
+  const changes: RecordChange[] = [];
+  const edit = (kind: string, record: ActionRecord, set: RecordValues) => {
+    const key = `${kind}/${record.id}`;
+    const held = edits.get(key);
+    const before: RecordValues = { ...held?.before };
+    const after: RecordValues = { ...held?.after };
+    for (const [field, value] of Object.entries(set)) {
+      const was = field in before ? before[field] : (record.values[field] ?? null);
+      if (sameValue(was, value)) {
+        delete before[field];
+        delete after[field];
+      } else {
+        before[field] = was;
+        after[field] = value;
+      }
+    }
+    if (held) Object.assign(held, { before, after });
+    else {
+      const change = { kind: 'edit' as const, entity: kind, id: record.id, before, after };
+      edits.set(key, change);
+      changes.push(change);
+    }
+  };
+  for (const target of takes) edit(action.entity, target, action.apply(target.values, its.get(target.id)!));
+  if (action.create) changes.push({ kind: 'create', entity: action.entity, id: newId(action.entity), values: action.create(params, context) });
+  if (takes.length || action.standalone)
+    for (const more of action.also?.(context) ?? []) {
+      if ('create' in more) changes.push({ kind: 'create', entity: more.entity, id: more.id ?? newId(more.entity), values: more.create });
+      else {
+        const record = (records[more.entity] ?? []).find((row) => row.id === more.id);
+        if (!record) return fail(`${action.label} changes ${more.entity} ${more.id}, which it did not read. Name "${more.entity}" in its \`reads\`.`);
+        edit(more.entity, record, more.set);
+      }
+    }
+  const real = changes.filter((change) => change.kind !== 'edit' || Object.keys(change.after).length);
+
+  /* A record nothing would change on is left alone, unless something beside it changes with it. */
+  const ids = takes.filter((target) => action.also || real.some((change) => change.entity === action.entity && change.id === target.id)).map((target) => target.id);
+  for (let index = ids.length; index < takes.length; index += 1) leave('already so');
+
+  const shown = takes.filter((target) => ids.includes(target.id));
+  const named = shown.length === 1 ? nameOf(entity, shown[0]) : counted(entity, shown.length, locale);
+  return {
+    ok: true,
+    plan: {
+      action: action.id,
+      ids,
+      /* For several records, only what was asked for: the rest is each one's own. */
+      params: targets.length > 1 ? given : params,
+      skipped,
+      changes: real,
+      title: action.standalone ? action.label : `${action.label}: ${named}`,
+      done: action.standalone ? `${capital(entity.one)} ${action.done}` : `${named} ${action.done}`,
+      ...(action.effect ? { effect: action.effect(action.standalone ? 1 : shown.length) } : {}),
+      facts: changeFacts(app, action, real, locale),
+    },
+  };
+}
+
+/** The same change turned round, in reverse order: what an undo writes. */
+export const reverseChanges = (changes: readonly RecordChange[]): RecordChange[] =>
+  [...changes].reverse().map((change) =>
+    change.kind === 'edit'
+      ? { ...change, before: change.after, after: change.before }
+      : change.kind === 'create'
+        ? { kind: 'remove', entity: change.entity, id: change.id, values: change.values }
+        : { kind: 'create', entity: change.entity, id: change.id, values: change.values }
+  );
+
+/* Kept for `find_records`, which compares amounts as decimals and everything else by its own order. */
+export const compareValues = (a: unknown, b: unknown): number => {
+  if (DECIMAL.test(String(a)) && DECIMAL.test(String(b))) return compareDecimal(String(a), String(b));
+  return String(a ?? '').localeCompare(String(b ?? ''), 'en', { numeric: true });
+};

@@ -35,7 +35,7 @@ import {
   type OrderEdits,
 } from "@/lib/order-actions";
 import { filterProblems, ledgerColumnsForAgents, matchingRows, withLedgerEdits } from "@/lib/order-ledger-tools";
-import { DemoStoreError, MAX_EXCHANGES, MAX_REPLY_CHARS, PLAN_TTL_MS, codePrefix, readStore, sameValues, updateStore, type DemoStoreRecord, type PageState, type ShowRequest } from "./store";
+import { DemoStoreError, MAX_EXCHANGES, MAX_REPLY_CHARS, PLAN_TTL_MS, codePrefix, readStore, sameValues, keepResult, updateStore, type DemoStoreRecord, type PageState, type ShowRequest } from "./store";
 import type { DataTableFilter as Filter } from "rift-ds/components/DataTable/DataTable";
 import type { TableChange } from "@/lib/demos/engine/table-change";
 
@@ -322,6 +322,9 @@ function movedSince(record: DemoStoreRecord, held: { ids: string[]; seen: number
 /** Applies a previewed change, if the orders are still as the preview found them. */
 export async function applyPlan(code: string, planId: string, client: string | undefined) {
   const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
+    /* Asked again, as after a dropped connection: the first answer, and no second change. */
+    const again = record.results?.[planId];
+    if (again) return { record, result: again };
     const held = record.plans[planId];
     if (!held || Date.now() - held.at > PLAN_TTL_MS) throw new DemoStoreError("That preview has expired or was already applied. Preview the change again.", 410);
     const { edits } = storeEdits(record);
@@ -338,7 +341,9 @@ export async function applyPlan(code: string, planId: string, client: string | u
         return `${plan.ids.length} ${plan.ids.length === 1 ? "order" : "orders"} ${ORDER_ACTIONS[plan.action].done}`;
       });
       delete record.plans[planId];
-      return { record, result: { applied: true, change_id: group, did, next: "It shows on the page now, where the person can undo it. demo_undo reverses every step." } };
+      const result = { applied: true, change_id: group, did, next: "It shows on the page now, where the person can undo it. demo_undo with this change_id reverses every step." };
+      keepResult(record, planId, result);
+      return { record, result };
     }
     const plan = planOver(edits, held.action as OrderActionId, held.ids);
     if (movedSince(record, held) || plan.ids.length !== held.ids.length) {
@@ -348,17 +353,21 @@ export async function applyPlan(code: string, planId: string, client: string | u
     const id = randomUUID();
     record.events.push({ kind: "change", id, action: plan.action, ids: plan.ids, source: "mcp", ...(client ? { client } : {}), at: Date.now() });
     delete record.plans[planId];
-    return { record, result: { applied: true, change_id: id, did: readoutText(readout(edits, plan, "did")), next: "It shows on the page now, where the person can undo it. demo_undo reverses it." } };
+    const result = { applied: true, change_id: id, did: readoutText(readout(edits, plan, "did")), next: "It shows on the page now, where the person can undo it. demo_undo with this change_id reverses it." };
+    keepResult(record, planId, result);
+    return { record, result };
   });
   return result;
 }
 
-/** Undoes the store's latest change that still stands, whoever made it. */
-export async function undoLatest(code: string, client: string | undefined) {
-  const { result } = await updateStore(code, (record) => {
+/** Undoes the change named, or the store's latest that still stands, whoever made it. Named and asked again, it answers the same and never takes back a second. */
+export async function undoLatest(code: string, client: string | undefined, change_id?: string) {
+  const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
+    const again = change_id ? record.results?.[`undo:${change_id}`] : undefined;
+    if (again) return { record, result: again };
     const { applied, edits } = replayChanges(changesOf(record), baseValues);
-    const latest = [...changesOf(record)].reverse().find((event): event is Extract<ChangeEvent, { kind: "change" }> => event.kind === "change" && applied.has(event.id));
-    if (!latest) throw new DemoStoreError("There is no change to undo.", 409);
+    const latest = [...changesOf(record)].reverse().find((event): event is Extract<ChangeEvent, { kind: "change" }> => event.kind === "change" && applied.has(event.id) && (!change_id || event.id === change_id || event.group === change_id));
+    if (!latest) throw new DemoStoreError(change_id ? "No change by that change_id still stands, so nothing was undone." : "There is no change to undo.", 409);
     /* A step of a sequence takes the whole sequence back with it, latest step first. */
     const undone = latest.group
       ? changesOf(record).filter((event): event is Extract<ChangeEvent, { kind: "change" }> => event.kind === "change" && event.group === latest.group && applied.has(event.id)).reverse()
@@ -369,7 +378,9 @@ export async function undoLatest(code: string, client: string | undefined) {
     const after = replayChanges(changesOf(record), baseValues).edits;
     const madeBy = latest.source === "mcp" ? (latest.client ?? "an agent") : latest.source === "chat" ? "the page's chat" : "the person, from the selection bar";
     const change = undone.map((event) => `${event.ids.length} ${event.ids.length === 1 ? "order" : "orders"} ${ORDER_ACTIONS[event.action].done}`).reverse().join(", then ");
-    return { record, result: { undone: true, change, made_by: madeBy, now: readoutText(undoReadoutFor(before, ids.map((id) => valuesIn(after)(id) ?? {}))) } };
+    const result = { undone: true, change, made_by: madeBy, now: readoutText(undoReadoutFor(before, ids.map((id) => valuesIn(after)(id) ?? {}))) };
+    keepResult(record, `undo:${latest.group ?? latest.id}`, result);
+    return { record, result };
   });
   return result;
 }

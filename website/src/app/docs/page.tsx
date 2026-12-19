@@ -82,6 +82,19 @@ export default function DocsPage() {
           </div>
         </TocCard>
 
+        {/* AI actions */}
+        <TocCard disc href="/docs/ai-actions" title="AI actions">
+          {/* A permissions table: an action and its setting on each row */}
+          <div className={kit.frame} aria-hidden="true">
+            {[40, 32, 36].map((w) => (
+              <div key={w} className={`${kit.row} ${styles.schemaRow}`}>
+                <span className={`${kit.bar} ${kit.barStrong}`} style={{ width: `${w}px` }} />
+                <span className={kit.bar} style={{ width: "18px" }} />
+              </div>
+            ))}
+          </div>
+        </TocCard>
+
         {/* Blocks */}
         <TocCard disc href="/docs/blocks" title="Blocks">
           {/* A page assembled from blocks */}

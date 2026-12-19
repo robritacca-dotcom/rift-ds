@@ -34,7 +34,8 @@ import type { StudioLedger } from "@/data/studio-ledger";
 import { demoById } from "@/data/demos";
 import { accessOf, defaultSettings, roleOf, type AccessSettings } from "@/lib/demos/access";
 import { actionRefusal } from "@/lib/demos/studio/access";
-import { blockedBy, choose, standingApproval, type AppAccess, type Approved } from "@/lib/demos/engine/permissions";
+import { choose, standingApproval, stepFor, type AppAccess } from "@/lib/demos/engine/permissions";
+import type { ActionStep } from "rift-ds/chat/actions";
 import { STUDIO_ACTIONS } from "@/lib/demos/studio/actions";
 import { ledgerFor } from "@/lib/demos/studio/access";
 
@@ -72,10 +73,8 @@ type RecordsValue = {
   setSettings: (settings: AccessSettings) => void;
   /** What the person viewing may do. */
   access: AppAccess;
-  /** How Rift AI may use an action without asking for it first; null when it must ask. */
-  approval: (action: StudioActionId) => Exclude<Approved, "once"> | null;
-  /** The action whose block stops Rift AI using this one: itself, or one whose work it does. */
-  blocked: (action: StudioActionId) => StudioActionId | null;
+  /** What happens next when the person asks Rift AI for an action (`nextActionStep`): ask them for it, or show the change. */
+  step: (action: StudioActionId, allowedOnce?: boolean) => ActionStep;
   /** The person's answer to Rift AI asking whether it may use an action or read a feature (`approvalKey`): always is kept, and either goes with the next message. */
   allow: (key: string, answer: "once" | "always") => void;
   takePasses: () => string[];
@@ -205,8 +204,7 @@ export function StudioRecordsProvider({ today, store, children }: { today: strin
       settings,
       setSettings,
       access,
-      approval: (action) => (blockedBy(held.current.assistant, STUDIO_ACTIONS[action]) ? null : standingApproval(held.current.assistant, STUDIO_ACTIONS[action])),
-      blocked: (action) => blockedBy(held.current.assistant, STUDIO_ACTIONS[action]) as StudioActionId | null,
+      step: (action, allowedOnce) => stepFor(held.current.assistant, STUDIO_ACTIONS[action], { from: "person", allowedOnce }),
       allow: (key, answer) => {
         if (answer === "always") setSettings(withAlways(key));
         passes.current = [key];

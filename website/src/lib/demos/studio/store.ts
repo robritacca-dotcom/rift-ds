@@ -24,14 +24,14 @@ import { modelTable } from "@/lib/model-tables";
 import { demoById } from "@/data/demos";
 import { accessOf, actorSettings, type AccessSettings } from "@/lib/demos/access";
 import { settleAsk } from "@/lib/demos/approvals";
-import { allows, standingApproval, type Approved } from "@/lib/demos/engine/permissions";
+import { allows, standingApproval, stepFor, type Approved } from "@/lib/demos/engine/permissions";
 import { skippedText } from "rift-ds/chat/actions";
 import type { DataTableFilter as Filter } from "rift-ds/components/DataTable/DataTable";
 import { STUDIO_ACTIONS, isStudioAction, type StudioActionId } from "./actions";
 import { actionRefusal } from "./access";
 import { withStudioEvents } from "./current";
 import { actionValues, proposeStudio, sanitiseStudioEvents, standingChanges, studioChangeLog, studioEventReadout, studioLedgerAt, studioLog, studioReadout, studioUndoReadout, undoStudioChange, type StudioReadout } from "./records";
-import { DemoStoreError, PLAN_TTL_MS, readStore, sameValues, updateStore, type DemoStoreRecord } from "../store";
+import { DemoStoreError, PLAN_TTL_MS, readStore, sameValues, keepResult, updateStore, type DemoStoreRecord } from "../store";
 
 const eventsOf = (record: DemoStoreRecord) => record.events as RecordEvent[];
 const STUDIO = demoById("studio")!;
@@ -224,15 +224,19 @@ export async function studioPlanSummary(code: string, planId: string): Promise<s
  */
 export async function applyStudio(code: string, planId: string, client: string | undefined, confirmed = false) {
   const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
+    /* Asked again, as after a dropped connection: the first answer, and no second change. */
+    const again = record.results?.[planId];
+    if (again) return { record, result: again };
     const held = record.plans[planId];
     if (!held || Date.now() - held.at > PLAN_TTL_MS || !isStudioAction(held.action)) throw new DemoStoreError("That preview has expired or was already applied. Preview the change again.", 410);
     const events = eventsOf(record);
     permit(record.settings, "agent", held.action);
     const standing = standingApproval(actorSettings(record.settings, "agent"), STUDIO_ACTIONS[held.action]);
+    const step = stepFor(actorSettings(record.settings, "agent"), STUDIO_ACTIONS[held.action], { from: "agent", allowedOnce: confirmed });
     const before = studioLedgerAt(utcToday(), events);
     const proposal = proposeStudio(utcToday(), events, held.action, held.ids, held.params ?? {}, { source: "mcp", ...(client ? { client } : {}), at: Date.now(), newId: randomUUID, user: userOf(record), approved: standing ?? "once" });
     if (!proposal.ok || proposal.ids.length !== held.ids.length || movedSince(events, held) || !sameReadout(events, held, proposal.readout)) throw new DemoStoreError("These records changed since the preview, so nothing was applied. Preview the change again.", 409);
-    if (!standing && !confirmed) {
+    if (step.step !== "confirm") {
       const settled = settleAsk(record, { kind: "act", action: held.action, plan: planId, ...(client ? { client } : {}) });
       if ("waiting" in settled)
         return { record, result: { applied: false, needs_approval: true, ask_id: settled.waiting, next: "Nothing has changed. The person is being asked on their page whether you may. Tell them, then call demo_apply again with the same plan_id." } };
@@ -243,25 +247,29 @@ export async function applyStudio(code: string, planId: string, client: string |
     }
     delete record.plans[planId];
     record.events.push(...proposal.events);
-    return {
-      record,
-      result: {
+    const result = {
         applied: true,
         change_id: proposal.events[0].id,
         did: readoutText(studioReadout(held.action, proposal.ids, proposal.params, before, proposal.after, proposal.skipped, "did")),
-        next: "It shows on the person's page now, where they can undo it. demo_undo reverses it.",
-      },
-    };
+        next: "It shows on the person's page now, where they can undo it. demo_undo with this change_id reverses it.",
+      };
+    keepResult(record, planId, result);
+    return { record, result };
   });
   return result;
 }
 
-/** Undoes the store's latest change that still stands, whoever made it, whole (an accepted estimate and the invoice it drafted go back together). */
-export async function undoStudio(code: string, client: string | undefined) {
-  const { result } = await updateStore(code, (record) => {
+/** Undoes the change named, or the store's latest that still stands, whoever made it. Named and asked again, it answers the same and never takes back a second. It goes back whole (an accepted estimate and the invoice it drafted go back together). */
+export async function undoStudio(code: string, client: string | undefined, change_id?: string) {
+  const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
+    const again = change_id ? record.results?.[`undo:${change_id}`] : undefined;
+    if (again) return { record, result: again };
     const events = eventsOf(record);
-    const latest = standingChanges(utcToday(), events).at(-1);
-    if (!latest) throw new DemoStoreError("There is no change to undo.", 409);
+    /* A change of several events is named by its first, or by the group they share. */
+    const named_ = change_id ? events.find((event) => event.id === change_id) : undefined;
+    const standing = standingChanges(utcToday(), events);
+    const latest = change_id ? standing.find((change) => change.id === change_id || (named_ && "group" in named_ && named_.group === change.id)) : standing.at(-1);
+    if (!latest) throw new DemoStoreError(change_id ? "No change by that change_id still stands, so nothing was undone." : "There is no change to undo.", 409);
     if (isStudioAction(latest.action)) permit(record.settings, "agent", latest.action);
     const undone = undoStudioChange(utcToday(), events, latest.id, { source: "mcp", ...(client ? { client } : {}), at: Date.now(), newId: randomUUID, user: userOf(record) });
     if (!undone.ok) throw new DemoStoreError(undone.problem, 409);
@@ -270,7 +278,9 @@ export async function undoStudio(code: string, client: string | undefined) {
     const after = studioLedgerAt(utcToday(), eventsOf(record));
     const madeBy = latest.source === "mcp" ? (latest.client ?? "an agent") : latest.source === "chat" ? "the person, on Rift AI's card" : "the person, on the page";
     const change = studioEventReadout(utcToday(), events, latest.id)?.title || `${named(undone.ids)} ${STUDIO_ACTIONS[latest.action as StudioActionId]?.done ?? latest.action}`;
-    return { record, result: { undone: true, change, made_by: madeBy, now: readoutText(studioUndoReadout(undone.ids, before, after)) } };
+    const result = { undone: true, change, made_by: madeBy, now: readoutText(studioUndoReadout(undone.ids, before, after)) };
+    keepResult(record, `undo:${change_id ?? latest.id}`, result);
+    return { record, result };
   });
   return result;
 }

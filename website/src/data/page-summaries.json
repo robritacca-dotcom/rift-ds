@@ -274,6 +274,52 @@
         }
       ]
     },
+    "/docs/ai-actions": {
+      "title": "AI actions",
+      "text": "Declare a feature, its records and its actions. The chat, MCP, permissions and the activity log come with it, and every change is confirmed and undoable.",
+      "chips": [
+        {
+          "id": "difference",
+          "label": "Permission or confirmation?",
+          "prompt": "What is the difference between permission and confirmation for an AI action?"
+        },
+        {
+          "id": "blocked",
+          "label": "What does Blocked do?",
+          "prompt": "What happens when an assistant or an outside agent is asked for a blocked action?"
+        }
+      ],
+      "starters": [
+        {
+          "id": "difference",
+          "label": "Permission or confirmation?"
+        },
+        {
+          "id": "blocked",
+          "label": "What does Blocked do?"
+        },
+        {
+          "id": "log",
+          "label": "What comes with a feature?"
+        },
+        {
+          "id": "server",
+          "label": "What does the server check?"
+        },
+        {
+          "id": "blocks",
+          "label": "How do I start an app?"
+        },
+        {
+          "id": "agents",
+          "label": "How are agents held back?"
+        },
+        {
+          "id": "uses",
+          "label": "Can I use only the chat?"
+        }
+      ]
+    },
     "/docs/shaders": {
       "title": "Shaders",
       "text": "How to paint a WebGL scene of your own with Shader scene: the GLSL it needs, the colours and helpers it is handed, and the passes over it.",

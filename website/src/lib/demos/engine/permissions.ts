@@ -35,8 +35,13 @@
  * its own confirmation, always allowed or not: the first time, the function is asked for alone, and then
  * the change is shown.
  *
- * Incubated in the package's shape: pure, and it imports nothing.
+ * The decision itself is the package's (`nextActionStep`, rift-ds/chat/actions):
+ * what this file adds is access by feature, reads, and settings for two actors.
+ *
+ * Incubated in the package's shape: pure, and it imports only the package.
  */
+
+import { actionBlockedBy, nextActionStep, permissionOf, type ActionPermissions, type ActionRequest, type ActionStep, type PermittedAction } from "rift-ds/chat/actions";
 
 export type AccessLevel = "blocked" | "read" | "write";
 export const ACCESS_LEVELS: readonly AccessLevel[] = ["blocked", "read", "write"];
@@ -127,12 +132,21 @@ export const choose = (settings: ActorSettings, key: string, asking: "ask" | "al
   always: asking === "always" ? [...new Set([...settings.always, key])] : settings.always.filter((entry) => entry !== key),
 });
 
+/** The settings as the package's decision reads them: by action id, the features' keys left out. */
+export function actionPermissions(settings: ActorSettings): ActionPermissions {
+  const prefix = approvalKey.act("");
+  const ids = (keys: readonly string[] = []) => keys.filter((key) => key.startsWith(prefix)).map((key) => key.slice(prefix.length));
+  return { always: ids(settings.always), blocked: ids(settings.block) };
+}
+
 /** The action whose block stops this one: itself, or one whose work it does. Null when none does. */
-export const blockedBy = (settings: ActorSettings, action: { id: string; uses?: readonly string[] }): string | null =>
-  [action.id, ...(action.uses ?? [])].find((id) => settings.block?.includes(approvalKey.act(id))) ?? null;
+export const blockedBy = (settings: ActorSettings, action: PermittedAction): string | null => actionBlockedBy(actionPermissions(settings), action);
+
+/** What happens next when an action is asked for: refuse, ask for the function, or show the change to confirm. The one decision the chat route, the page's card and an agent's apply all read (rift-ds/chat/actions). */
+export const stepFor = (settings: ActorSettings, action: PermittedAction, request: ActionRequest): ActionStep => nextActionStep(actionPermissions(settings), action, request);
 
 /** Whether an actor may use an action without asking for it first: only where the person said always. Null when they must be asked, as every action starts. */
-export const standingApproval = (settings: ActorSettings, action: { id: string }): "always" | null => (settings.always.includes(approvalKey.act(action.id)) ? "always" : null);
+export const standingApproval = (settings: ActorSettings, action: PermittedAction): "always" | null => (permissionOf(actionPermissions(settings), action) === "always" ? "always" : null);
 
 /** Whether reading a feature must be asked about first. */
 export const asksToRead = (settings: ActorSettings, feature: AppFeature | undefined) => Boolean(feature?.sensitive) && !settings.always.includes(approvalKey.read(feature!.id));

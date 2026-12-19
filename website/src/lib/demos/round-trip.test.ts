@@ -86,11 +86,14 @@ describe("demo round trip", () => {
       expect((await readStore(store)).agent).toMatchObject({ client: "Test agent" });
       expect((await readStore(store)).agent?.failed).toBeUndefined();
 
+      /* Asked again, as after a dropped connection: the same answer, and no second change. */
       const again = read(await demoApply({ store, plan_id: preview.body.plan_id }));
-      expect(again.error).toBe(true);
+      expect(again.body).toEqual(applied.body);
+      expect(storeEdits(await readStore(store)).edits).toEqual(after.edits);
 
-      const undone = read(await demoUndo({ store }));
+      const undone = read(await demoUndo({ store, change_id: applied.body.change_id }));
       expect(undone.error).toBe(false);
+      expect(read(await demoUndo({ store, change_id: applied.body.change_id })).body).toEqual(undone.body);
       expect(storeEdits(await readStore(store)).edits).toEqual({});
     });
   }

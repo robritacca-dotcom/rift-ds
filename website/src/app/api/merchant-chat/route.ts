@@ -55,7 +55,7 @@ import { STUDIO_ACTIONS, STUDIO_ACTION_IDS, isStudioAction, type StudioActionId 
 import { currentActorSettings, currentStudioAccess, currentStudioViewer, studioFeature, type StudioViewer } from "@/lib/demos/studio/current";
 import { actionRefusal, canReadTable, featureOfTable, usableActions } from "@/lib/demos/studio/access";
 import { accessOf, defaultSettings, sanitiseSettings } from "@/lib/demos/access";
-import { allows, approvalKey, canSee, asksToRead, levelOf, standingApproval, type AppAccess } from "@/lib/demos/engine/permissions";
+import { allows, approvalKey, canSee, asksToRead, levelOf, stepFor, type AppAccess } from "@/lib/demos/engine/permissions";
 import { manifestFor } from "@/lib/demos/engine/manifest";
 import { proposeStudio, sanitiseStudioEvents, studioChangeLog, studioRecordText } from "@/lib/demos/studio/records";
 import { currentStudioEvents, currentStudioLedger, withStudioEvents } from "@/lib/demos/studio/current";
@@ -792,7 +792,6 @@ const proposeStudioChange = (): ChatTool => ({
     if (passedActions().includes(action)) return JSON.stringify({ proposed: 0, next: "The card for this change already opens your reply and waits for Confirm. Say so in one short sentence." });
     /* The reader may let their own request past a block; an agent's, sent through this chat, stays refused. */
     const fromAgent = Boolean((contextOf(tool) as { agentMessage?: unknown }).agentMessage);
-    const isBlocked = blockedActions().includes(action);
     const refusal = actionRefusal(currentStudioViewer().settings, currentStudioViewer().who, action, !fromAgent);
     if (refusal) return JSON.stringify({ proposed: 0, refused: refusal, next: "Nothing was proposed. Say in a sentence that the reader's permissions do not allow it, and which." });
     const sent = contextOf(tool) as { tables?: Record<string, { filters?: Filters; search?: string }> | null; record?: { kind: string; id: string } | null };
@@ -818,7 +817,9 @@ const proposeStudioChange = (): ChatTool => ({
     const drafted = proposal.events.find((event) => event.kind === "create" && (!event.from || event.from.startsWith("CL-")));
     const one = drafted?.kind === "create" ? drafted.record : proposal.ids.length === 1 ? proposal.ids[0] : null;
     /* Not always allowed: the page asks for the function before it shows the change. */
-    const first = isBlocked || standingApproval(currentActorSettings(), STUDIO_ACTIONS[action]) === null;
+    const step = stepFor(currentActorSettings(), STUDIO_ACTIONS[action], { from: fromAgent ? "agent" : "person" });
+    const first = step.step !== "confirm";
+    const isBlocked = step.step === "ask" && step.because === "blocked";
     const open = one ? (sent.record?.id === one ? null : { title: one, path: studioPath(one) }) : offScreen(tool, `${table}-table`);
     return {
       text: JSON.stringify({

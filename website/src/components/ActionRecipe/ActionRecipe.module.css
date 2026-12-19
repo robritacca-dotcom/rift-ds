@@ -1,0 +1,129 @@
+/* The path: three screens of one app, in order. */
+.path {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1000);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-400);
+}
+
+/* A mock app screen: its page, and the chat docked beside it. 580px holds the tallest card with its messages. */
+.screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  overflow: hidden;
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-600);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+  min-inline-size: 0;
+  padding: var(--padding-500);
+  border-inline-end: var(--border-025) solid var(--color-bg-container-border);
+}
+
+.pageTitle {
+  margin: 0;
+  color: var(--color-text-heading);
+  font-family: var(--font-heading-3-family);
+  font-size: var(--font-heading-3-size);
+  font-weight: var(--font-heading-3-weight);
+  line-height: var(--font-heading-3-line-height);
+}
+
+.dock {
+  block-size: 580px;
+  min-inline-size: 0;
+}
+
+.stepHead {
+  display: flex;
+  gap: var(--gap-300);
+}
+
+.number {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-icon-bg);
+  color: var(--color-text-primary);
+  font-size: var(--font-paragraph-sm-emphasis-size);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+}
+
+.stepTitle {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-family: var(--font-title-body-family);
+  font-size: var(--font-title-body-size);
+  font-weight: var(--font-title-body-weight);
+  line-height: var(--font-title-body-line-height);
+}
+
+.stepNote {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--font-paragraph-sm-line-height);
+}
+
+/* The live pair: the chat, and what it feeds. */
+.live {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--gap-500);
+  align-items: start;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+}
+
+.chat > :first-child {
+  block-size: 620px;
+}
+
+.reset {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.fed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+  min-inline-size: 0;
+}
+
+@media (max-width: 959px) {
+  .screen,
+  .live {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Stacked, the chat leads: it is what happens first, and the page follows from it. */
+  .dock {
+    order: -1;
+    border-block-end: var(--border-025) solid var(--color-bg-container-border);
+  }
+
+  .page {
+    border-inline-end: none;
+  }
+}

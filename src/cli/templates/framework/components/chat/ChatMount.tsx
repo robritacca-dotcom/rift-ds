@@ -1,0 +1,35 @@
+'use client';
+
+/**
+ * The chat, and the notices for every change. Until a key is set it plays the
+ * features' own prompts as a script: only the model is missing, so permissions,
+ * changes, undo and the activity log are all real. Set ANTHROPIC_API_KEY,
+ * CHAT_ENABLED=true and NEXT_PUBLIC_CHAT_DEMO=false to go live.
+ */
+import { useMemo } from 'react';
+import { AppLive, createAppScript, promptsOf, scriptOf, useAppConnection } from 'rift-ds/app/client';
+import { ChatLauncher, ChatProvider } from 'rift-ds/chat';
+import 'rift-ds/chat/chat.css';
+import { app } from '../../features';
+import { CHAT_MODELS, DEFAULT_CHAT_MODEL } from './models';
+
+const SCRIPTED = process.env.NEXT_PUBLIC_CHAT_DEMO !== 'false';
+
+const WIDGET = {
+  title: app.assistant,
+  tagline: 'What should change?',
+  starters: promptsOf(app).map(({ say }) => ({ id: say, label: say })),
+  ...(SCRIPTED ? {} : { models: CHAT_MODELS, defaultModel: DEFAULT_CHAT_MODEL }),
+  disclaimer: SCRIPTED ? 'Playing a script until a model is connected.' : 'Answers may be wrong. Changes wait for your Confirm.',
+};
+
+export function ChatMount() {
+  const connection = useAppConnection();
+  const script = useMemo(() => (SCRIPTED ? createAppScript(connection, scriptOf(app)) : undefined), [connection]);
+  return (
+    <ChatProvider transport={script} followups={SCRIPTED ? false : '/api/chat/followups'} feedback={SCRIPTED ? false : '/api/chat/feedback'}>
+      <ChatLauncher label={`Ask ${app.assistant}`} widget={WIDGET} />
+      <AppLive />
+    </ChatProvider>
+  );
+}

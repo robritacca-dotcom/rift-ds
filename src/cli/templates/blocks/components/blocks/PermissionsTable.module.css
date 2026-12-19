@@ -1,0 +1,74 @@
+/* The permissions table. Wide, each fact has its column; on a phone, or in a
+   narrow panel, the category and details move under the action's name and
+   their columns go, so every setting stays on screen. */
+
+.name {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-100);
+}
+
+.under {
+  display: none;
+  color: var(--color-text-secondary);
+}
+
+/* Words in place of a setting keep the row as tall as the rest. */
+.words {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--control-height-compact);
+  color: var(--color-text-secondary);
+}
+
+.narrow .under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-100) var(--gap-200);
+}
+
+.narrow :is(th, td):not(:first-child, :last-child) {
+  display: none;
+}
+
+.narrow,
+.narrow table {
+  min-inline-size: 0;
+}
+
+.narrow :is(th, td) {
+  white-space: normal;
+}
+
+/* A frameless table reaches past its column for its hovered row; in a panel that reach is cut, so the panel never scrolls sideways. */
+.panel {
+  min-inline-size: 0;
+  overflow-x: clip;
+}
+
+@media (max-width: 600px) {
+  .under {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-100) var(--gap-200);
+  }
+
+  .table :is(th, td):not(:first-child, :last-child) {
+    display: none;
+  }
+
+  .table,
+  .table table {
+    min-inline-size: 0;
+  }
+
+  .table :is(th, td) {
+    white-space: normal;
+  }
+
+  .table :is(th, td):first-child {
+    padding-inline-start: 0;
+  }
+}

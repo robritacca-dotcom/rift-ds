@@ -11,13 +11,13 @@
       "css": 191000
     },
     "/blueprints/claude": {
-      "html": 89500
+      "html": 92000
     },
     "/blueprints/content-design": {
       "html": 84000
     },
     "/blueprints/design": {
-      "html": 697500
+      "html": 699500
     },
     "/components": {
       "js": 647000,
@@ -25,9 +25,9 @@
       "html": 184000
     },
     "/components/ai-chat": {
-      "js": 613000,
+      "js": 627000,
       "css": 182000,
-      "html": 82000
+      "html": 83000
     },
     "/components/app-layout": {
       "html": 34500
@@ -99,47 +99,67 @@
       "js": 632000,
       "css": 192000
     },
+    "/docs/blocks/activity": {
+      "css": 192500,
+      "js": 516000
+    },
     "/docs/blocks/app-shell": {
-      "css": 184000
+      "css": 192500,
+      "js": 497500
     },
     "/docs/blocks/dashboard": {
-      "css": 184000
+      "css": 192500,
+      "js": 497500
     },
     "/docs/blocks/docs": {
-      "css": 184000
+      "css": 192500,
+      "js": 497500
     },
     "/docs/blocks/docs-index": {
-      "css": 184000
+      "css": 192500,
+      "js": 497500
     },
     "/docs/blocks/landing": {
-      "css": 184000
+      "css": 192500,
+      "js": 497500
     },
     "/docs/blocks/notifications": {
-      "css": 184000
+      "css": 192500,
+      "js": 497500
+    },
+    "/docs/blocks/permissions": {
+      "css": 192500,
+      "js": 516000
     },
     "/docs/blocks/planner": {
-      "css": 184000
+      "css": 192500,
+      "js": 497500
     },
     "/docs/blocks/pricing": {
-      "css": 184000
+      "css": 192500,
+      "js": 497500
     },
     "/docs/blocks/settings": {
-      "css": 184000
+      "css": 192500,
+      "js": 497500
     },
     "/docs/blocks/shader-scene": {
-      "css": 184000
+      "css": 192500,
+      "js": 497500
     },
     "/docs/blocks/sign-in": {
-      "css": 184000
+      "css": 192500,
+      "js": 497500
     },
     "/docs/blocks/sign-up": {
-      "css": 184000
+      "css": 192500,
+      "js": 497500
     },
     "/foundations/layout": {
       "html": 33600
     },
     "/labs/bento": {
-      "js": 488500
+      "js": 490500
     },
     "/labs/marketing": {
       "js": 615000,
@@ -147,7 +167,8 @@
     },
     "/labs/raceway-chat": {
       "js": 577000,
-      "html": 54000
+      "html": 54000,
+      "css": 154500
     },
     "/labs/site-frame": {
       "js": 679000,
@@ -174,7 +195,7 @@
     },
     "/skills": {
       "html": 189000,
-      "js": 489000
+      "js": 493000
     },
     "/templates/analytics": {
       "js": 726000,
@@ -194,6 +215,9 @@
     },
     "/templates/workspace": {
       "css": 160000
+    },
+    "/docs/ai-actions": {
+      "css": 168500
     }
   },
   "images": {

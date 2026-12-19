@@ -338,12 +338,13 @@ export function StudioPermissionCard({ id, feature }: { id: string; feature: str
  */
 export function StudioActionCard(props: StudioCardData) {
   const { id, action, ids, allowed } = props;
-  const { answers, setAnswer, cards, approval, blocked, allow, markUndo, settings } = useStudioRecords();
+  const { answers, setAnswer, cards, step, allow, markUndo, settings } = useStudioRecords();
   const chat = useChatChanges();
   const { label } = STUDIO_ACTIONS[action];
-  if (!answers[id] && (allowed || cards[id] || approval(action) !== null)) return <ChangeCard {...props} />;
+  const next = step(action, allowed);
+  if (!answers[id] && (cards[id] || next.step === "confirm")) return <ChangeCard {...props} />;
   /* What blocked it when it was answered, so an answered card keeps its words once the block is lifted. */
-  const by = (answers[id] ? answers[`${id}:by`] || null : blocked(action)) as StudioActionId | null;
+  const by = (answers[id] ? answers[`${id}:by`] || null : next.step === "ask" && next.because === "blocked" ? next.by : null) as StudioActionId | null;
   const withAnother = by !== null && by !== action;
   const both = settings.synced ? ", here and over MCP" : "";
   return (

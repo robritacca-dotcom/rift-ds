@@ -124,6 +124,9 @@ const MCP_CONFIGS = [
 ];
 const APP_TEMPLATES_DIR = join(TEMPLATES_ROOT, 'app');
 const BLOCKS_DIR = join(TEMPLATES_ROOT, 'blocks');
+const FRAMEWORK_DIR = join(TEMPLATES_ROOT, 'framework');
+/* What `init app --ai` takes from the blocks: the Permissions and Activity parts its pages draw. */
+const FRAMEWORK_BLOCK_FILES = ['AppPermissions.tsx', 'AppPermissionsPanel.tsx', 'AgentsTable.tsx', 'AgentsTable.module.css', 'ConnectAgent.tsx', 'inPage.tsx', 'AgentMark.tsx', 'AgentMark.module.css', 'PermissionsTable.tsx', 'PermissionsTable.module.css', 'AppActivity.tsx', 'ActivityLog.tsx', 'ActivityLog.module.css', 'periods.ts'].map((file) => `components/blocks/${file}`);
 
 /* What `init chat` needs installed beside the package. The optional peers
    each chat subpath imports; the demo's recharts is only for the scripted
@@ -138,7 +141,8 @@ const CHAT_PEERS = [
 ];
 
 const USAGE = `Usage: npx ${PACKAGE_NAME} init [--skill <name>] [--dir <dir>]
-       npx ${PACKAGE_NAME} init app [--app <dir>] [--dry-run]
+       npx ${PACKAGE_NAME} init app [--ai] [--app <dir>] [--dry-run]
+       npx ${PACKAGE_NAME} init feature <name> [--one <word>] [--app <dir>] [--dry-run]
        npx ${PACKAGE_NAME} init chat [--actions] [--app <dir>] [--dry-run]
        npx ${PACKAGE_NAME} init block [<name>] [--app <dir>] [--dry-run]
        npx ${PACKAGE_NAME} init mcp [--dry-run]
@@ -163,6 +167,20 @@ init app
   the layout itself.
   Existing files are never overwritten.
 
+  --ai            Also write a working app: features you declare once, with
+                  the chat, an MCP endpoint, permissions, the activity log and
+                  a page for each already reading them. It runs with no key and
+                  no database, on sample records and a scripted chat
+  --app <dir>     The app router folder (default: app/ or src/app/, whichever exists)
+  --dry-run       Print what would be written and write nothing
+
+init feature <name>
+  Adds a feature to an app written by init app --ai: its file under features/,
+  its page and its place in the app. The chat, MCP, permissions, the activity
+  log and the nav have it with nothing else to do. Name it in the plural, as
+  "orders".
+
+  --one <word>    The word for a single record, when dropping the s is wrong
   --app <dir>     The app router folder (default: app/ or src/app/, whichever exists)
   --dry-run       Print what would be written and write nothing
 
@@ -355,6 +373,13 @@ function scaffold(base, appDir, dryRun, files = templateFiles(base), targetOf = 
   const skipped = [];
   for (const file of files) {
     const dest = destinationFor(targetOf(file), appDir);
+    /* A page `init app --ai` already wrote in its (app) group is this page: a second one at the same address breaks the build. */
+    const page = /^app\/([^/(]+)\//.exec(targetOf(file))?.[1];
+    const grouped = page && page !== 'api' && base !== FRAMEWORK_DIR ? join(appDir, '(app)', page) : null;
+    if (grouped && existsSync(grouped)) {
+      skipped.push(grouped);
+      continue;
+    }
     if (existsSync(dest)) {
       skipped.push(dest);
       continue;
@@ -366,18 +391,79 @@ function scaffold(base, appDir, dryRun, files = templateFiles(base), targetOf = 
     written.push(dest);
     console.log(`${dryRun ? '○' : '▸'} ${relative(process.cwd(), dest)}`);
   }
-  for (const dest of skipped) {
+  for (const dest of new Set(skipped)) {
     console.log(`· ${relative(process.cwd(), dest)} exists, left as it is`);
   }
   return { written, skipped };
 }
 
-function initApp({ app, dryRun }) {
+/**
+ * `init app --ai`: the whole app on rift-ds/app, from three sets of templates
+ * that meet in one project. The framework's own files come first, so its chat
+ * route and mount take the plain chat's place.
+ */
+function initAi(appDir, dryRun) {
+  const own = templateFiles(FRAMEWORK_DIR);
+  const taken = new Set(own);
+  const chat = templateFiles(TEMPLATES_DIR).filter((file) => !isActionsOnly(file) && !taken.has(file));
+  const parts = [scaffold(FRAMEWORK_DIR, appDir, dryRun, own), scaffold(TEMPLATES_DIR, appDir, dryRun, chat), scaffold(BLOCKS_DIR, appDir, dryRun, FRAMEWORK_BLOCK_FILES)];
+  return { written: parts.flatMap((part) => part.written), skipped: parts.flatMap((part) => part.skipped) };
+}
+
+/** `init feature <name>`: one feature's file and pages, and its line in features/index.ts. */
+function initFeature({ name, one, app, dryRun }) {
+  if (!name || !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) fail('name the feature in lowercase words joined by hyphens, in the plural: npx ' + PACKAGE_NAME + ' init feature orders');
+  const appDir = findAppDir(app);
+  const index = destinationFor('features/index.ts', appDir);
+  const shown = (path) => relative(process.cwd(), path);
+  if (!existsSync(index)) fail(`${shown(index)} is not there. Run npx ${PACKAGE_NAME} init app --ai first.`);
+  const text = readFileSync(index, 'utf8');
+  if (!text.includes('// rift:imports') || !text.includes('// rift:features')) fail(`${shown(index)} has lost its "// rift:imports" and "// rift:features" lines, which say where a feature goes. Put them back, or add the feature by hand.`);
+  if (text.includes(`'./${name}'`)) fail(`${shown(index)} already has ${name}.`);
+  const single = one ?? (name.endsWith('ies') ? `${name.slice(0, -3)}y` : name.replace(/s$/, ''));
+  if (!/^[a-z][a-z0-9-]*$/.test(single)) fail('--one takes a lowercase word.');
+  const camel = name.replace(/-([a-z0-9])/g, (_, letter) => letter.toUpperCase());
+  const spaced = (word) => word.replace(/-/g, ' ');
+  const title = (word) => spaced(word).charAt(0).toUpperCase() + spaced(word).slice(1);
+  /* An id that starts with a digit or a reserved word would not compile as a name. */
+  const variable = ['new', 'class', 'default', 'delete', 'export', 'import', 'return', 'app'].includes(camel) ? `${camel}Feature` : camel;
+  const fill = (template) =>
+    template.replaceAll('__VAR__', variable).replaceAll('__ID__', name).replaceAll('__ONE_ID__', single).replaceAll('__ONE__', spaced(single)).replaceAll('__MANY__', spaced(name)).replaceAll('__TITLE__', title(name)).replaceAll('__ONE_TITLE__', title(single));
+  const templates = join(TEMPLATES_ROOT, 'feature');
+  const files = { 'feature.ts.txt': `features/${name}.ts`, 'page.tsx.txt': `app/(app)/${name}/page.tsx`, 'record.tsx.txt': `app/(app)/${name}/[id]/page.tsx` };
+  for (const [from, to] of Object.entries(files)) {
+    const dest = destinationFor(to, appDir);
+    if (existsSync(dest)) {
+      console.log(`· ${shown(dest)} exists, left as it is`);
+      continue;
+    }
+    if (!dryRun) {
+      mkdirSync(dirname(dest), { recursive: true });
+      writeFileSync(dest, fill(readFileSync(join(templates, from), 'utf8')));
+    }
+    console.log(`${dryRun ? '○' : '▸'} ${shown(dest)}`);
+  }
+  if (!dryRun)
+    writeFileSync(
+      index,
+      text
+        .replace('// rift:imports', `import { ${variable} } from './${name}';\n// rift:imports`)
+        .replace(/^([ \t]*)\/\/ rift:features/m, `$1${variable},\n$1// rift:features`)
+    );
+  console.log(`${dryRun ? '○' : '▸'} ${shown(index)} (added ${name})`);
+  console.log(dryRun ? `\n✓ Dry run: nothing written.` : `\n✓ ${title(name)} is in the app: its page at /${name}, its nav row, its permissions, the chat, MCP and the activity log.`);
+  console.log(`\nNext: open features/${name}.ts and say what each one holds and what can be done to it. Nothing else needs a change.`);
+}
+
+function initApp({ app, dryRun, ai }) {
   if (!existsSync(APP_TEMPLATES_DIR)) {
     fail('this copy carries no app templates: run the published bin (npx ' + PACKAGE_NAME + ' init app).');
   }
   const appDir = findAppDir(app);
-  const { written, skipped } = scaffold(APP_TEMPLATES_DIR, appDir, dryRun);
+  const base = scaffold(APP_TEMPLATES_DIR, appDir, dryRun);
+  const more = ai ? initAi(appDir, dryRun) : { written: [], skipped: [] };
+  const written = [...base.written, ...more.written];
+  const skipped = [...base.skipped, ...more.skipped];
   console.log(
     dryRun
       ? `\n✓ Dry run: ${written.length} files would be written, ${skipped.length} left alone.`
@@ -416,18 +502,28 @@ function initApp({ app, dryRun }) {
   console.log(`Compare them at ${SITE_ORIGIN}/playground.`);
   console.log(`A shipped theme brings its own faces: once you pick one, drop the font.css and riftFont lines above, or the app ships a font it never shows.`);
   console.log(`A project with a theme.css from the playground already has its look: skip this, and follow that file's own steps for the font.`);
+  if (ai) {
+    console.log(`\nThen:`);
+    console.log(`  1. Install what the chat and the store import:\n       npm install ${CHAT_PEERS.filter((peer) => peer !== 'recharts').join(' ')}`);
+    console.log(`  2. Start the app and open /products. It runs on sample records and a scripted chat, with no key.`);
+    console.log(`  3. Add your own: npx ${PACKAGE_NAME} init feature orders. Its page, permissions, chat, MCP and activity come with it.`);
+    console.log(`  4. For a real model, copy .env.chat.example into .env.local with ANTHROPIC_API_KEY, CHAT_ENABLED=true and NEXT_PUBLIC_CHAT_DEMO=false.`);
+    console.log(`  5. Before you deploy, open server/app.ts: say who is signed in, and where records live. Until then a deployed app refuses everyone.`);
+    console.log(`How it works: ${SITE_ORIGIN}/docs/ai-actions`);
+    return;
+  }
   console.log(`\nThen add a first page: npx ${PACKAGE_NAME} init block dashboard (no name lists them).`);
   console.log(`Setup and theming: ${SITE_ORIGIN}/docs/get-started`);
 }
 
 /**
  * Where a template lands. `app/**` goes into the app router folder,
- * `components/**` beside it (src/components when the app is src/app), and
+ * `components/**`, `features/**` and `server/**` beside it (src/components when the app is src/app), and
  * the env example at the project root.
  */
 function destinationFor(file, appDir) {
   if (file.startsWith('app/')) return join(appDir, ...file.slice('app/'.length).split('/'));
-  if (file.startsWith('components/')) return join(dirname(appDir), ...file.split('/'));
+  if (/^(components|features|server)\//.test(file)) return join(dirname(appDir), ...file.split('/'));
   return join(process.cwd(), ...file.split('/'));
 }
 
@@ -552,8 +648,8 @@ function option(flag, what) {
  * A flag this command does not know is refused, never ignored: a mistyped
  * --dry-run would otherwise write the files it was asked only to list.
  */
-const VALUE_FLAGS = ['--app', '--skill', '--dir', '--out'];
-const BOOLEAN_FLAGS = ['--dry-run', '--actions'];
+const VALUE_FLAGS = ['--app', '--skill', '--dir', '--out', '--one'];
+const BOOLEAN_FLAGS = ['--dry-run', '--actions', '--ai'];
 const unknownFlag = args.find(
   (arg) => arg.startsWith('-') && !VALUE_FLAGS.includes(arg) && !BOOLEAN_FLAGS.includes(arg)
 );
@@ -561,11 +657,12 @@ if (unknownFlag) fail(`unknown option "${unknownFlag}"\n\n${USAGE}`);
 /** What follows the init target, less every flag and the value a flag takes. */
 const positionals = args.slice(2).filter((arg, at, rest) => !arg.startsWith('-') && !VALUE_FLAGS.includes(rest[at - 1]));
 
-if (args[1] === 'chat' || args[1] === 'app' || args[1] === 'block') {
+if (args[1] === 'chat' || args[1] === 'app' || args[1] === 'block' || args[1] === 'feature') {
   const appFlag = option('--app', 'a directory');
   const scaffoldArgs = { app: appFlag ? resolve(appFlag) : undefined, dryRun: args.includes('--dry-run') };
   if (args[1] === 'chat') initChat({ ...scaffoldArgs, actions: args.includes('--actions') });
-  else if (args[1] === 'app') initApp(scaffoldArgs);
+  else if (args[1] === 'app') initApp({ ...scaffoldArgs, ai: args.includes('--ai') });
+  else if (args[1] === 'feature') initFeature({ ...scaffoldArgs, name: positionals[0], one: option('--one', 'a word') });
   else initBlock({ ...scaffoldArgs, name: positionals[0] });
 } else if (args[1] === 'mcp') {
   if (positionals.length > 0) fail(`init mcp takes no name\n\n${USAGE}`);

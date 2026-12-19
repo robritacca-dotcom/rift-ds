@@ -163,7 +163,9 @@ export const Relabelled: Story = {
     await expect((await canvas.findAllByLabelText('Ansicht')).length).toBeGreaterThan(0);
     await userEvent.click(await canvas.findByRole('button', { name: /Focus time/ }));
     await userEvent.click(await body.findByRole('button', { name: 'Termin bearbeiten' }));
-    await expect(await body.findByRole('textbox', { name: 'Titel' })).toBeVisible();
+    const title = await body.findByRole('textbox', { name: 'Titel' });
+    /* The panel fades in, so the field is there a moment before it can be seen. */
+    await waitFor(() => expect(title).toBeVisible());
     await userEvent.click(body.getByRole('button', { name: 'Abbrechen' }));
   },
 };

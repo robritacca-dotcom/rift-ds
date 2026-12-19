@@ -32,7 +32,7 @@ describe("an agent over a studio store", () => {
     const applied = (await applyStudio(code, preview.plan_id, "Claude")) as { applied: boolean };
     expect(applied.applied).toBe(true);
     expect((await invoiceIn(code, open.id)).paid).not.toBe(open.paid);
-    await expect(applyStudio(code, preview.plan_id, "Claude")).rejects.toThrow("expired or was already applied");
+    expect(await applyStudio(code, preview.plan_id, "Claude")).toEqual(applied);
     const undone = (await undoStudio(code, "Claude")) as { undone: boolean; made_by: string };
     expect(undone).toMatchObject({ undone: true, made_by: "Claude" });
     expect(await invoiceIn(code, open.id)).toEqual(open);

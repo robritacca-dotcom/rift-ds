@@ -8,6 +8,8 @@ import { Button } from "rift-ds/components/Button/Button";
 import { ChatMarker } from "rift-ds/components/ChatMarker/ChatMarker";
 import { InspectorSection } from "rift-ds/components/Inspector/InspectorSection";
 import { useChatWidget } from "rift-ds/chat";
+import { useApp } from "rift-ds/app/client";
+import { restockPlayground } from "./views/agent-tabs";
 
 /* ============================================
    The chat director: the Chat view's own rail.
@@ -110,6 +112,13 @@ export default function ChatDirector({
   onCollapsedChange = () => {},
 }: ChatDirectorProps) {
   const { injectTurn, send, reset, setDraft, streaming } = useChatWidget();
+  const { setPermission } = useApp();
+  /* Puts an action's setting in place over fresh records, then asks for it. */
+  const ask = async (settings: Record<string, "ask" | "always" | "blocked">, prompt: string) => {
+    restockPlayground();
+    for (const [action, permission] of Object.entries(settings)) await setPermission(action, permission);
+    send(prompt);
+  };
 
   const groups: { heading: string; events: DirectorEvent[] }[] = [
     {
@@ -305,6 +314,42 @@ export default function ChatDirector({
           icon: "rule",
           disabled: streaming,
           run: () => send("Find a time we can all meet"),
+        },
+      ],
+    },
+    {
+      /* The AI action path, one event per way it can go. Each puts the setting
+         it shows in place first, so it plays the same however the last one was
+         answered; the agent panel's Permissions and Activity follow. */
+      heading: "Permission and confirmation",
+      events: [
+        {
+          id: "action-first",
+          label: "Ask first, then confirm",
+          icon: "front_hand",
+          disabled: streaming,
+          run: () => void ask({ "void-invoice": "ask" }, "Void invoice 1042"),
+        },
+        {
+          id: "action-always",
+          label: "Always allowed, just confirm",
+          icon: "done_all",
+          disabled: streaming,
+          run: () => void ask({ "log-time": "always" }, "Log 2 hours of design"),
+        },
+        {
+          id: "action-blocked",
+          label: "Ask for a blocked action",
+          icon: "block",
+          disabled: streaming,
+          run: () => void ask({ "void-invoice": "blocked" }, "Void invoice 1042"),
+        },
+        {
+          id: "action-blocked-by",
+          label: "Blocked by another action",
+          icon: "link_off",
+          disabled: streaming,
+          run: () => void ask({ "bill-time": "ask", "send-invoice": "blocked" }, "Bill the design hours"),
         },
       ],
     },

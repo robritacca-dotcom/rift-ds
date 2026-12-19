@@ -21,10 +21,10 @@ import {
   DEMO_MODELS,
   DEMO_STARTERS,
   DemoWelcome,
-  demoAgentTabs,
   type DemoWelcomeVariant,
 } from "rift-ds/chat/demo";
 import PhoneKeyboard, { findKey } from "@/components/PhoneKeyboard/PhoneKeyboard";
+import { playgroundAgentTabs } from "./agent-tabs";
 import styles from "./ChatView.module.css";
 import shaded from "@/components/StagedShader/ShadedChat.module.css";
 
@@ -747,7 +747,7 @@ export default function ChatView({
         agent={
           simControls && agentRail
             ? {
-                tabs: demoAgentTabs(title),
+                tabs: playgroundAgentTabs(title),
                 profile: {
                   name: title,
                   status: "Connected",

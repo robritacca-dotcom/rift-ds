@@ -384,7 +384,7 @@ ${widget.description} It is the package's one widget, separate from the componen
 npx ${BIN_NAME} ${widget.command}
 \`\`\`
 
-Add \`--actions\` for a chat that proposes changes the reader confirms: the same files with a propose-and-confirm example in place of the plain route and mount, the actions defined once for the page and the route, the tool that proposes them on an ActionCard, the card that confirms them and the record each reply opens with. The route still writes nothing.
+For a chat that acts in an app with records, start from the next section instead. Add \`--actions\` to wire one by hand, a chat that proposes changes the reader confirms: the same files with a propose-and-confirm example in place of the plain route and mount, the actions defined once for the page and the route, the tool that proposes them on an ActionCard, the card that confirms them and the record each reply opens with. The route still writes nothing.
 
 Its subpaths, each with the optional peers it needs:
 
@@ -396,6 +396,24 @@ ${Object.entries(widget.subpaths)
   .join('\n')}
 
 Every prop is documented at ${origin}/components/${widget.slug} (the contract as markdown at ${origin}/components/${widget.slug}.md, and through the MCP \`get_component\` tool by the name \`${widget.name}\`); how to add it, the protocol and the server options are at ${origin}/docs/chat. A scripted transport (\`scriptChat()\`, and the ready-made story in \`${PACKAGE_NAME}/chat/demo\`) runs the widget with no model, route or key, for previews and tests.
+
+## An app with an assistant
+
+When the app has records and things to do to them, declare them once and wire nothing. In a Next.js app router project:
+
+\`\`\`bash
+npx ${BIN_NAME} init app --ai        # a working app: chat, MCP, permissions, activity log, pages
+npx ${BIN_NAME} init feature orders  # one feature, in all of them
+\`\`\`
+
+A feature is one file, \`features/<name>.ts\`: \`defineEntity\` (its words, its fields), then \`defineFeature\` with \`records\` and \`actions\` (\`${PACKAGE_NAME}/app\`). \`defineApp\` in \`features/index.ts\` lists the features. From that alone each action has a permission on Ask first, the chat finds the records and proposes the actions, an outside agent does the same over MCP, the cards show what moves from → to, and every change and undo is in the log. To change what the app can do, edit the feature: never add a chat tool, a permission row, a card or a log line by hand.
+
+- An action is \`records.action({ id, label, description, done, icon, params, skip, apply })\`. \`create\` makes a record instead, \`find\` picks the records when none are named, \`also\` (with \`reads\`) changes other kinds in the same change, \`uses\` names an action whose work it also does, and \`undo: { irreversible: 'why' }\` is for one that cannot be taken back. Write \`description\` for a model choosing between actions.
+- Permissions are per connection: the app's own assistant (named by \`defineApp\`'s \`assistant\`) and each connected agent has its own, and a new one starts on Ask first.
+- A page reads records with \`useAppRecords(kind)\` and runs an action with \`<AppActionButton action records label />\`, both from \`${PACKAGE_NAME}/app/client\`. Never write to the data from a page another way, or the change has no undo and no line in the log.
+- \`server/app.ts\` is the one place that joins the app to a real one: \`person\` (the session), \`data\` (\`read\` and \`write\`), \`store\`, and \`handlers\` for an action your own code must make. Never trust a person, a permission or a confirmation from the request body.
+
+All of it is optional: the components, the chat widget over your own transport, and \`createChatHandler\` with your own tools each work without it. ${origin}/docs/ai-actions has the guide.
 
 ## Timings in JavaScript
 

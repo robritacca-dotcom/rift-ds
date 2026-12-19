@@ -14,6 +14,7 @@
  * documentation, and validate-chat-widget.mjs holds the two together).
  */
 export { ChatProvider, type ChatProviderProps } from './ChatProvider';
+export { APP_CHANGE_CARD_KIND, DEFAULT_APP_CHANGE_COPY, type AppChangeCardCopy } from './changeCard';
 export { ChatWidget, type ChatWidgetProps, type ChatAgentOptions, type ChatBackdrop, type ChatContext, type ChatLayout, type RailSlot } from './ChatWidget';
 export { useSelectionFocus, useHeldHighlight, readSelection, describeSelection, readPageControls, CHAT_SOURCE_ATTRIBUTE, HELD_HIGHLIGHT_NAME, type SelectedText, type DescribeSelectionOptions } from './selection';
 export { sanitiseSelection, selectionLines, sanitisePageControls, pageControlLines, DEFAULT_PAGE_CONTROL_LIMIT, DEFAULT_SELECTION_LIMITS, type ChatSelection, type SelectionControl, type SelectionPopup, type PageControl, type SelectionKind, type SelectionLimits, type SelectionLinesOptions } from './selectionContext';

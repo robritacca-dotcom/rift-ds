@@ -146,13 +146,14 @@ import ChatView, {
   type StageSize,
   type TransportMode,
 } from "./views/ChatView";
+import { AppProvider } from "rift-ds/app/client";
+import { createPlaygroundTransport, playgroundApp } from "./views/agent-tabs";
 import {
   DEMO_PROJECTS,
   DEMO_ARTIFACT_RENDERERS,
   DEMO_RENDERERS,
   DEMO_THREADS,
   DEMO_WELCOME_OPTIONS as CHAT_WELCOME_OPTIONS,
-  createDemoTransport,
   type DemoWelcomeVariant as ChatWelcomeVariant,
 } from "rift-ds/chat/demo";
 import MockNav from "./views/MockNav";
@@ -337,7 +338,7 @@ export default function PlaygroundPage() {
         : /* The demo script, whose replies carry the cards the provider's
              renderers draw (a plan, a chart, a diff, a tool call) and end
              in follow-up chips or a question to answer. */
-          createDemoTransport(),
+          createPlaygroundTransport(),
     [transportMode]
   );
   const [stageSize, setStageSize] = useState<StageSize>("desktop");
@@ -1949,6 +1950,7 @@ export default function PlaygroundPage() {
           and the transcript survives a switch between views. */}
       {/* The stage card is the floating seat: free of both edges, sized by
           its grips. The header's Chat position menu docks it from there. */}
+      <AppProvider connection={playgroundApp}>
       <SiteChatProvider
         transport={transport}
         defaultPlacement="floating"
@@ -2277,6 +2279,7 @@ export default function PlaygroundPage() {
         )}
       </div>
       </SiteChatProvider>
+      </AppProvider>
 
     </>
   );

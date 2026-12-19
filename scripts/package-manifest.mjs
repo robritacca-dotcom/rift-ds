@@ -136,6 +136,16 @@ const SUBPATHS = [
   { key: './chat/upstash', srcJs: './src/chat/upstash.ts', dist: './chat/upstash' },
   { key: './chat/demo', srcJs: './src/chat/demo.ts', dist: './chat/demo' },
   { key: './chat/chat.css', asset: './src/chat/ChatWidget.css', dist: './chat/ChatWidget.css' },
+  // The app: features declared once (their records and what can be done to
+  // them), from which the chat, MCP, permissions and the activity log all
+  // follow. `./app` is the definition, pure, so a page and its server share
+  // it; `./app/server` is the one path every change takes, web standard and
+  // free of dependencies; `./app/upstash` is its store over Redis (an
+  // optional peer); `./app/client` is the hooks and controls a page uses.
+  { key: './app', srcJs: './src/app/index.ts', dist: './app/index' },
+  { key: './app/server', srcJs: './src/app/server.ts', dist: './app/server' },
+  { key: './app/client', srcJs: './src/app/client.ts', dist: './app/client' },
+  { key: './app/upstash', srcJs: './src/app/upstash.ts', dist: './app/upstash' },
   // The pure formatting helpers: money as a decimal string (parsed,
   // formatted and added on integers, never a float) and dates read against
   // now or in a named zone. No React, so a server or a route handler can

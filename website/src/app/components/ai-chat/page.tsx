@@ -36,6 +36,7 @@ import {
   type DemoChartCard,
   type DemoPlanCard,
 } from "rift-ds/chat/demo";
+import { ActionPath, ActionRecipeLive, ActionSteps } from "@/components/ActionRecipe/ActionRecipe";
 import { ChatStage, type ChatStageSetup } from "./ChatStage";
 import styles from "./page.module.css";
 
@@ -678,6 +679,28 @@ export default function AiChatPage() {
           product card; here a chart and a plan.
         </p>
         <ChatStage key={`cards-${viewport}`} phone={phone} height={phone ? 800 : 860} setup={stageRichContent} />
+      </section>
+
+      <section id="actions" className={`${styles.section} animate-in animate-delay-3`}>
+        <SectionTitle title="Actions and permissions" />
+        <p className={styles.sectionNote}>
+          When the assistant can change things, two cards stand in front of each action. The
+          first asks for permission to use the function at all. The second shows the one change,
+          from what it was to what it will be, and is asked every time, however much is allowed.
+        </p>
+        <ActionPath />
+        <p className={styles.sectionNote}>
+          Here is the whole path, live. Ask for a change, answer its cards, and watch Permissions
+          and Activity follow. Then set that action to Blocked and ask again.
+        </p>
+        <ActionRecipeLive />
+        <p className={styles.sectionNote}>
+          What happens next depends on the setting and on who asked. The card, your server and an
+          outside agent all read the same decision. You wire none of it:{" "}
+          <Link href="/docs/ai-actions" className={styles.inlineLink}>AI actions</Link> shows how
+          a feature brings its cards, its permissions and its activity log with it.
+        </p>
+        <ActionSteps />
       </section>
 
       <section id="status" className={`${styles.section} animate-in animate-delay-3`}>

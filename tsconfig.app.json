@@ -1,5 +1,7 @@
 {
   "compilerOptions": {
+    /* The init templates land in one project, so their relative imports cross these folders as they will there. */
+    "rootDirs": ["./src/cli/templates/framework", "./src/cli/templates/chat", "./src/cli/templates/blocks"],
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
     "target": "ES2022",
     "useDefineForClassFields": true,

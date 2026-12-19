@@ -1,0 +1,10 @@
+'use client';
+
+import { useParams } from 'next/navigation';
+import { RecordPage } from '../../../../components/app/FeaturePage';
+import { __VAR__ } from '../../../../features/__ID__';
+
+export default function Page() {
+  const { id } = useParams<{ id: string }>();
+  return <RecordPage feature={__VAR__} id={decodeURIComponent(id)} />;
+}

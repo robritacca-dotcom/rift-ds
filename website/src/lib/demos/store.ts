@@ -150,6 +150,8 @@ export interface DemoStoreRecord {
   page: PageState | null;
   show: ShowRequest | null;
   plans: Record<string, StoredPlan>;
+  /** What the last few applies and undos by an agent did, by the preview or the change each named, so one asked again answers the same and changes nothing more. */
+  results?: Record<string, Record<string, unknown>>;
   /** Who the page is viewing as and what they let the assistant and the agent do (lib/demos/access.ts); the demo's defaults when absent. */
   settings?: AccessSettings;
   /** What an agent is waiting for the person to allow. */
@@ -344,6 +346,13 @@ export async function updateStore<T>(code: string, change: (record: DemoStoreRec
 export async function dropStore(code: string): Promise<void> {
   await backend().drop(code);
 }
+
+/** Applies and undos whose answers are kept for a retry. */
+const MAX_RESULTS = 12;
+/** The record with one answer kept under a name, the oldest dropped. */
+export const keepResult = (record: DemoStoreRecord, name: string, result: Record<string, unknown>): void => {
+  record.results = Object.fromEntries([...Object.entries(record.results ?? {}).filter(([key]) => key !== name), [name, result]].slice(-MAX_RESULTS));
+};
 
 function prunePlans(plans: Record<string, StoredPlan>) {
   const now = Date.now();

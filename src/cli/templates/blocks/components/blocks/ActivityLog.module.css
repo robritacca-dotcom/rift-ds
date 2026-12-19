@@ -1,0 +1,114 @@
+/* The activity log: filters, the year, then a stem for each day. */
+
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+}
+
+/* A day's marker: its number, on the tile the marks beside it sit on. */
+.day,
+.source {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 32px; /* the small Avatar's box, which a mark stands in for */
+  block-size: 32px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-icon-bg);
+  color: var(--color-text-primary);
+  overflow: hidden;
+}
+
+.day {
+  font-family: var(--font-paragraph-sm-emphasis-family);
+  font-size: var(--font-paragraph-sm-emphasis-size);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.source svg {
+  inline-size: var(--icon-size-500);
+  block-size: var(--icon-size-500);
+}
+
+.source img {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.heading {
+  margin: 0;
+  font: inherit;
+}
+
+/* Out by the row's own padding, so the marks line up under the day. */
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0 calc(-1 * var(--padding-300));
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-300);
+  inline-size: 100%;
+  min-block-size: var(--control-height-default);
+  padding: var(--padding-200) var(--padding-300);
+  border: 0;
+  border-radius: var(--radius-300);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.row:hover {
+  background-color: var(--color-action-passive-bg-hover);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: -2px;
+}
+
+.words {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.when {
+  color: var(--color-text-secondary);
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--font-paragraph-sm-line-height);
+}
+
+/* A line's facts, drawn as a chat card draws its own: the labels one column, as wide as the longest. */
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--gap-200) var(--gap-500);
+  margin: 0;
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  font-weight: var(--font-paragraph-sm-weight);
+  line-height: var(--font-paragraph-sm-line-height);
+}
+
+.facts dt {
+  color: var(--color-text-secondary);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}

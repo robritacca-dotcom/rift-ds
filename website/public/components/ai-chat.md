@@ -8,12 +8,12 @@ Generated from the rift-ds registry and prop JSDoc, version 1.56.0. The same dat
 - Import: `import { ChatWidget, ChatProvider, ChatLauncher, ChatThreads, ChatTabs, ChatWelcome, ChatAgentPane, ChatArtifactPane, ChatArtifactCard } from 'rift-ds/chat';`
 - Subpath `rift-ds/chat`: The widget, the provider, the launcher and the engine under them, with the hooks that let it follow the reader and write starters for what they picked. Optional peers: react-markdown, remark-gfm.
 - Subpath `rift-ds/chat/server`: The streaming chat handler, with an opt-in tool for asking the visitor questions, the cards a reply opens with, the page actions a tool returns, its follow-ups, starters and feedback siblings, and the checks for what a reader highlighted, and web search over the open web or only the sources you name, for any web-standard route. Optional peers: @anthropic-ai/sdk.
-- Subpath `rift-ds/chat/actions`: The action definitions a page and its route share, their dry run alone or in a sequence, the mark that says a change was confirmed on its card, and the declared shape of a page's context, with no dependencies.
+- Subpath `rift-ds/chat/actions`: The action definitions a page and its route share, their dry run alone or in a sequence, the mark that says a change was confirmed on its card, and the declared shape of a page's context, and the one decision of what an assistant may do: its permissions, whether to refuse, ask or confirm, and the activity log's line. It has no dependencies.
 - Subpath `rift-ds/chat/upstash`: Rate limits, a daily budget and the exchange log over Upstash Redis, as the handlers' guardrails. Optional peers: @upstash/ratelimit, @upstash/redis.
 - Subpath `rift-ds/chat/demo`: A scripted conversation with rich cards and fixtures, for a preview that needs no key. Optional peers: recharts.
 - Subpath `rift-ds/chat/chat.css`: The widget's stylesheet.
 - Scaffold: `npx rift-ds init chat`
-- Composes: AgentRail, AgentStatus, AiButton, AppSidebar, ArtifactCard, ArtifactPanel, AttachmentDropZone, AttachmentGroup, ChatHeader, ChatMessage, ChatThread, CodeBlock, Composer, DocumentChip, DrillMenu, DropdownMenu, EmptyState, EntitySwitcher, IconButton, Mention, ModelPicker, PixelAvatar, PromptSuggestions, Prose, QuestionCard, Reasoning, Spinner, ThreadHistory, ThreadPanel, ThreadTabs
+- Composes: ActionCard, AgentRail, AgentStatus, AiButton, AppSidebar, ArtifactCard, ArtifactPanel, AttachmentDropZone, AttachmentGroup, ChatHeader, ChatMessage, ChatThread, CodeBlock, Composer, DocumentChip, DrillMenu, DropdownMenu, EmptyState, EntitySwitcher, IconButton, InterruptCard, Mention, ModelPicker, PixelAvatar, PromptSuggestions, Prose, QuestionCard, Reasoning, Spinner, ThreadHistory, ThreadPanel, ThreadTabs
 - Rendering: client component (declares 'use client')
 - Live docs: https://rift-ds.com/components/ai-chat
 - Schema: https://rift-ds.com/schema/components/ai-chat.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
@@ -134,6 +134,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.56.0. The same dat
 | fallbackFollowups | `readonly string[]` | no | `[ 'Can you say more about that?', 'What should I do next?', 'Where can I read more?', 'Can you give an example?', 'What are the alternatives?', ]` | The written questions offered when the source returns none or fails. Unused when `followups` is `false`. |
 | feedback | `string \| false \| FeedbackSink` | no | `'/api/chat/feedback'` | Where a thumbs verdict goes: a sink function, an endpoint for the built-in poster, or `false` to hide the thumbs. Defaults to the poster against `/api/chat/feedback`. Thumbs only ever show on a turn the server logged (one with an exchange id). |
 | renderers | `ChatCardRenderers` | no |  | Draws `card` events by kind. |
+| changeCopy | `Partial<AppChangeCardCopy>` | no |  | Replacement words for the cards an app's changes are drawn on (rift-ds/app), merged over the English defaults. Pass a stable object. |
 | artifactRenderers | `ChatArtifactRenderers` | no |  | Draws an artifact's preview by kind, for artifacts that are live React content rather than a document or a URL. |
 | renderLink | `ChatLinkRenderer` | no | `(props) => <DefaultChatLink {...props} />` | Renders a same-site link in an answer. The default renders through the nearest LinkProvider's link component, else a plain anchor; passing this wins over both. |
 | isInternalHref | `((href: string) => boolean)` | no | `(href: string) => INTERNAL_PATH.test(href)` | Which hrefs in an answer become links. Everything else renders as text. |
@@ -304,6 +305,32 @@ interface AiButtonSummary {
   text: string;
   /** Prompt chips under the summary; a tap reports through `onSummarySuggestion`. */
   suggestions?: PromptSuggestion[];
+}
+```
+
+### AppChangeCardCopy
+
+The words the cards use, each with an English default.
+
+```ts
+interface AppChangeCardCopy {
+  /** The permission card's question, given the assistant's name and the action's. */
+  askTitle: (assistant: string, action: string) => string;
+  askDetail: string;
+  /** Asked for something the person blocked. */
+  blockedTitle: (action: string) => string;
+  blockedDetail: string;
+  /** Blocked because it does the work of another action that is. */
+  blockedByDetail: (other: string) => string;
+  once: string;
+  always: string;
+  refuse: string;
+  keepBlocked: string;
+  answered: { once: string; always: string; refuse: string; keepBlocked: string };
+  /** What each press says, as the person's message. */
+  say: { once: (action: string) => string; always: (action: string) => string; refuse: (action: string) => string; confirm: (title: string) => string; dismiss: string; undo: string };
+  /** A change that can never be undone says so before Confirm. */
+  irreversible: (reason: string) => string;
 }
 ```
 
@@ -815,6 +842,8 @@ interface ChatTransportMessage {
    * attachment reaches the server.
    */
   attachments?: { name: string; kind: AttachmentItem['kind']; size?: number }[];
+  /** The change a card's press was about (`send`'s `change`): the preview's id and nothing more, which the server looks up for itself. */
+  change?: string;
   /** Record the request's context on this message (`send`'s `keepContext`). */
   keepContext?: boolean;
   /** The context a `keepContext` message was sent with, as `getContext` read it then; sent with it on every later request and sanitised like `path`. */

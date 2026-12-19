@@ -50,6 +50,12 @@ describe("validateParams", () => {
     });
   });
 
+  it("takes a choice that reads as a number sent as one, and still refuses one off the list", () => {
+    const spec: ParamSpec = { over: { kind: "choice", label: "Overdue by", description: "Days late.", options: [{ value: "30", label: "30 days" }, { value: "60", label: "60 days" }] } };
+    expect(validateParams(spec, { over: 60 }, {})).toMatchObject({ ok: true, params: { over: "60" } });
+    expect(validateParams(spec, { over: 45 }, {})).toMatchObject({ ok: false });
+  });
+
   it("bounds the amount by the record it changes", () => {
     const over = validateParams(PAYMENT, { amount: "5000.00", paidOn: "2026-12-10", method: "card" }, invoice);
     expect(over).toEqual({ ok: false, problems: ["Amount must be at most 4200.00."] });

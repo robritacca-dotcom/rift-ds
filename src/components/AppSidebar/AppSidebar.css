@@ -191,7 +191,8 @@
 .ds-app-sidebar__logo-inner {
   display: flex;
   align-items: center;
-  gap: var(--gap-500);
+  /* The rows' own icon-to-label step, so the name starts on the labels' line. */
+  gap: var(--gap-300);
   min-width: 0;
   /* In the rail the logo is the button that opens the sidebar, and its
      focus ring follows the round controls beside it. */
@@ -225,8 +226,16 @@
   min-width: 0;
   flex-shrink: 1;
   overflow: hidden;
+  /* A name too long for the rail ends in an ellipsis, clear of the toggle. */
+  text-overflow: ellipsis;
   opacity: 0;
   transition: opacity var(--motion-duration-base) var(--motion-ease-standard);
+}
+
+/* Only open: the collapsed rail is the mark's width, with no room to give. */
+.ds-app-sidebar--expanded .ds-app-sidebar__toggle-tip {
+  margin-inline-start: var(--gap-200);
+  flex-shrink: 0;
 }
 
 .ds-app-sidebar--expanded .ds-app-sidebar__logo-text {
@@ -2208,6 +2217,10 @@
   font-weight: var(--font-paragraph-sm-emphasis-weight);
   line-height: var(--font-paragraph-sm-emphasis-line-height);
   letter-spacing: var(--font-paragraph-sm-emphasis-letter-spacing);
+}
+
+.ds-app-sidebar--compact .ds-app-sidebar__logo-inner {
+  gap: var(--gap-200);
 }
 
 /* The 24px logo centred on the 56px rail's axis (16 + 24 + 16). */

@@ -1,0 +1,736 @@
+/**
+ * An app's server half, worked out from its definition (define.ts). It is the
+ * one path every change takes, whoever asks for it: the person on the page, the
+ * app's own assistant, or an outside agent over MCP.
+ *
+ *   preview   works out the change and keeps it. Nothing is written.
+ *   answer    the person says whether the assistant may use the action.
+ *   confirm   writes exactly what the preview held, once, and logs it.
+ *   undo      writes the same change turned round, and logs that.
+ *
+ * What it promises:
+ * - **Nothing from the browser is believed but an id.** The preview, the
+ *   permission and the log live in the store; a request only names a preview.
+ * - **Permission is checked where the change is made.** `nextActionStep` runs
+ *   again inside `confirm`, so a card nobody saw protects the same.
+ * - **A change happens once.** A repeated `confirm` or `undo` returns the first
+ *   one's result. Two at the same moment make one change.
+ * - **What was shown is what is written.** A record that moved since the preview
+ *   refuses the change rather than writing over it.
+ * - **No change without its line.** Making the change and writing the log are one
+ *   function, and an undo is a line of its own.
+ *
+ * Web standard and free of dependencies: it runs on a server, at the edge, and
+ * (over a memory store) in a browser, which is how a preview shows the real thing.
+ */
+
+import { actionBlockedBy, nextActionStep, permissionOf, type ActionLogEntry, type ActionPermission, type ActionPermissions, type ActionStep } from '../chat/permissions';
+import { nameOf, paramsFor, planChange, planReads, reverseChanges, startingParams, sameValue, type ActionRecord, type AppAction, type AppDefinition, type ChangeFact, type RecordChange } from './define';
+import type { ParamKind, ParamSpec, ParamValues } from './params';
+import { ASSISTANT_RULES, appGuide, appTools, requestLines, type AppTool } from './tools';
+import type { AppData, AppPerson, AppStore, WriteContext } from './store';
+
+export { createMemoryData, createMemoryStore, type AppData, type AppPerson, type AppStore, type MemoryOptions, type WriteContext } from './store';
+export { createAppHandler, type AppHandlerOptions } from './route';
+export { createAppMcpHandler, type AppMcpHandlerOptions } from './mcp';
+export { ASSISTANT_RULES, appGuide, appTools, placeOf, requestLines, type AppTool, type AppToolResult } from './tools';
+
+/** Whose permissions: the app's own assistant, or one connected agent by its id. Each has its own. */
+export type AppActor = 'assistant' | (string & {});
+const HOST = 'assistant';
+/** An outside agent making a request: the connection it came through, and the name it goes by. */
+export interface AgentIdentity {
+  id: string;
+  name: string;
+}
+/** Through what a change is asked for. */
+export type ChangeSource = ActionLogEntry['source'];
+
+/** A change that could not be made, in words for a person or a model. */
+export class AppError extends Error {
+  readonly code: 'not-found' | 'invalid' | 'blocked' | 'permission' | 'stale' | 'busy' | 'closed' | 'irreversible';
+  constructor(code: AppError['code'], message: string) {
+    super(message);
+    this.name = 'AppError';
+    this.code = code;
+  }
+}
+
+/** A preview as the store keeps it. */
+interface HeldPreview {
+  id: string;
+  person: string;
+  source: ChangeSource;
+  client?: string;
+  /** The connection of the agent that asked, by id. */
+  agent?: string;
+  action: string;
+  ids: string[];
+  params: ParamValues;
+  skipped: Record<string, number>;
+  title: string;
+  done: string;
+  effect?: string;
+  facts: ChangeFact[];
+  changes: RecordChange[];
+  at: string;
+  answer?: 'once' | 'always' | 'no';
+  dismissed?: boolean;
+  /** Writing has begun, so a retry after a crash looks for what it left. */
+  started?: boolean;
+  /** An agent asked to make it and is waiting on the person. */
+  asked?: boolean;
+}
+
+/** A log line as the store keeps it: what a reader sees, and what an undo needs. */
+interface HeldEntry extends ActionLogEntry {
+  team: string;
+  changes: RecordChange[];
+  params: ParamValues;
+  undoes?: string;
+}
+
+/** A log line as a page reads it. */
+export interface AppLogEntry extends ActionLogEntry {
+  /** The feature it changed. */
+  category: string;
+  /** Whether it can still be undone. */
+  undoable: boolean;
+  /** The line it took back, on an undo. */
+  undoes?: string;
+}
+
+/** A change waiting on the person, as a card draws it. */
+export interface AppPreview {
+  id: string;
+  action: string;
+  label: string;
+  icon: string;
+  destructive: boolean;
+  source: ChangeSource;
+  client?: string;
+  /** The connection of the agent that asked, by id. */
+  agent?: string;
+  /** What the person is asked next: for the function, or to confirm the change. */
+  step: ActionStep;
+  /** What was answered when the function was asked for. */
+  answer?: 'once' | 'always' | 'no';
+  status: 'open' | 'refused' | 'dismissed' | 'confirmed' | 'undone';
+  title: string;
+  done: string;
+  effect?: string;
+  /** What moves, from → to. */
+  facts: readonly ChangeFact[];
+  /** Records left alone, by reason. */
+  skipped: Readonly<Record<string, number>>;
+  /** The records it changes: none named, for one that makes a record. */
+  ids: readonly string[];
+  /** Why it can never be undone, when it cannot. */
+  irreversible?: string;
+  /** Its line in the log, once made. */
+  entry?: AppLogEntry;
+}
+
+/** One action on the Permissions page. */
+export interface AppPermissionRow {
+  id: string;
+  label: string;
+  icon: string;
+  feature: string;
+  category: string;
+  /** What its action says of itself, when it says anything. */
+  details?: string;
+  permission: ActionPermission;
+  /** Blocked with another action whose work it does, so it has no setting of its own until that one is unblocked. */
+  locked: boolean;
+}
+
+/** An outside agent the person connected, now or before. */
+export interface AppAgent {
+  id: string;
+  name: string;
+  /** How it connects: `mcp`, or another way your app takes, such as `cli`. */
+  kind: string;
+  /** A disconnected one keeps its place in the list and has no access at all, until it is connected again or removed. */
+  status: 'connected' | 'disconnected';
+  /** When it was last connected, as an ISO time. */
+  at: string;
+  /** When it last called, once it has. */
+  lastUsed?: string;
+}
+
+/** Everything a page needs: what the Permissions and Activity pages list, and what is waiting. */
+export interface AppState {
+  name: string;
+  assistant: string;
+  person: { id: string; name: string };
+  features: readonly { id: string; label: string; icon?: string; path?: string; about?: string }[];
+  /** Each actor's permissions: the assistant's under `assistant`, and each connected agent's under its id. */
+  permissions: Readonly<{ assistant: readonly AppPermissionRow[] } & Record<string, readonly AppPermissionRow[]>>;
+  log: readonly AppLogEntry[];
+  /** Changes outside agents are waiting to make. */
+  asks: readonly AppPreview[];
+  /** The agents connected, and the ones disconnected since. */
+  agents: readonly AppAgent[];
+}
+
+export interface PreviewInput {
+  action: string;
+  ids?: readonly string[];
+  params?: unknown;
+  source: ChangeSource;
+  /** The outside agent asking, for the source `agent`. */
+  agent?: AgentIdentity;
+}
+
+/** An action's inputs, ready to draw. A bound worked out from a record is the server's to check. */
+export interface AppActionForm {
+  action: string;
+  label: string;
+  effect?: string;
+  destructive: boolean;
+  params: ParamSpec;
+  values: ParamValues;
+}
+
+/** A preview that would change nothing: who was left alone, and why. */
+export interface NothingToChange {
+  nothing: true;
+  skipped: Readonly<Record<string, number>>;
+}
+
+export interface AppServerOptions {
+  app: AppDefinition;
+  /** The app's own records. */
+  data: AppData;
+  /** What it remembers: `createMemoryStore()` to start, `createUpstashStore()` (rift-ds/app/upstash) or your own for real. */
+  store: AppStore;
+  /** Who a request is from, read from your own session; null for nobody, who can do nothing. */
+  person: (request: Request) => Promise<AppPerson | null> | AppPerson | null;
+  /**
+   * Makes an action's change through your own code instead of `data.write`, by
+   * the action's id: an email to send, a payment to take. Throw and nothing is
+   * logged. It may be called again with the same `key` after a failure.
+   */
+  handlers?: Readonly<Record<string, (changes: readonly RecordChange[], context: WriteContext) => Promise<void> | void>>;
+  /** The locale money and dates are written in. */
+  locale?: string;
+  /** The zone "today" is read in. UTC when left out. */
+  timeZone?: string;
+  now?: () => number;
+}
+
+export interface AppServer {
+  app: AppDefinition;
+  /** What `createChatHandler({ app })` reads: the assistant's tools, what it is told of the app, and what it is told of one request. */
+  chat: {
+    tools: readonly AppTool[];
+    system: string;
+    lines: (person: AppPerson, at: { path: string | null; preview?: AppPreview | null }) => Promise<string>;
+  };
+  locale: string;
+  /** Who a request is from, by your own session alone: an agent's key never passes for the person, so an agent can never answer for them. */
+  whoIs: (request: Request) => Promise<AppPerson | null>;
+  /** The person and the agent behind an MCP request's key, or null. */
+  whoseKey: (request: Request) => Promise<{ person: AppPerson; agent: AgentIdentity } | null>;
+  today: () => string;
+  read: (person: AppPerson, entity: string) => Promise<readonly ActionRecord[]>;
+  state: (person: AppPerson) => Promise<AppState>;
+  log: (person: AppPerson, count?: number) => Promise<AppLogEntry[]>;
+  setPermission: (person: AppPerson, actor: AppActor, action: string, permission: ActionPermission) => Promise<void>;
+  permissions: (person: AppPerson, actor: AppActor) => Promise<ActionPermissions>;
+  /** An action's inputs as a form asks for them, filled from the record it acts on. */
+  form: (person: AppPerson, action: string, ids: readonly string[]) => Promise<AppActionForm>;
+  preview: (person: AppPerson, input: PreviewInput) => Promise<AppPreview | NothingToChange>;
+  /** A held preview, as its card draws it now. */
+  look: (person: AppPerson, preview: string) => Promise<AppPreview>;
+  /** The person's answer to "may it use this?". Never an agent's to give. */
+  answer: (person: AppPerson, preview: string, answer: 'once' | 'always' | 'no') => Promise<AppPreview>;
+  dismiss: (person: AppPerson, preview: string) => Promise<AppPreview>;
+  /** Makes the change, once. Again, it returns the first result. */
+  confirm: (person: AppPerson, preview: string) => Promise<AppPreview>;
+  /** Marks an agent's preview as waiting on the person, so their page asks them. */
+  ask: (person: AppPerson, preview: string) => Promise<AppPreview>;
+  /** Takes back a change by its line's id, once. Again, it returns the first result. */
+  undo: (person: AppPerson, entry: string, by?: { source: ChangeSource; agent?: AgentIdentity }) => Promise<AppLogEntry>;
+  /** A key for one outside agent, shown once. With `agent`, connects a disconnected one again, under the same name. */
+  connect: (person: AppPerson, name: string, options?: { kind?: string; agent?: string }) => Promise<{ key: string; id: string }>;
+  /** Ends an agent's access at once. It stays in the list, disconnected. */
+  disconnect: (person: AppPerson, agent: string) => Promise<void>;
+  /** Ends an agent's access and takes it off the list. Its lines in the log stay. */
+  remove: (person: AppPerson, agent: string) => Promise<void>;
+}
+
+const DAY = 86_400;
+const PREVIEW_SECONDS = DAY;
+const RESULT_SECONDS = 7 * DAY;
+const CLAIM_SECONDS = 60;
+const LOG_MAX = 2000;
+const ASKS_MAX = 20;
+const AGENTS_MAX = 100;
+const KEY_SECONDS = 90 * DAY;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function digest(text: string): Promise<string> {
+  const bytes = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** The app's server half. Hand it to `createAppHandler`, `createChatHandler` and `createAppMcpHandler`. */
+export function createAppServer(options: AppServerOptions): AppServer {
+  const { app, data, store, handlers = {}, locale = 'en-US', timeZone = 'UTC', now = Date.now } = options;
+  for (const id of Object.keys(handlers)) if (!app.action(id)) throw new Error(`createAppServer: \`handlers\` names "${id}", which is not an action.`);
+
+  const today = () => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now());
+  const teamOf = (person: AppPerson) => person.team ?? person.id;
+  const keys = {
+    permission: (person: AppPerson, actor: AppActor, action: string) => `perm:${person.id}:${actor}:${action}`,
+    preview: (id: string) => `preview:${id}`,
+    log: (team: string) => `log:${team}`,
+    asks: (person: AppPerson) => `asks:${person.id}`,
+    agents: (person: AppPerson) => `agents:${person.id}`,
+    agent: (person: string, id: string) => `agent:${person}:${id}`,
+    used: (id: string) => `used:${id}`,
+    /* Set over what an agent was first listed with: when it was connected again, or that it is gone. */
+    listed: (id: string) => `listed:${id}`,
+  };
+
+  /* ---- permissions: one key an action, so two settings changed at once never write over each other ---- */
+
+  /** The agents on the list, in the order they came. One whose key has run out reads as disconnected, which it is. */
+  const agentsOf = async (person: AppPerson): Promise<AppAgent[]> => {
+    const listed = (await store.range(keys.agents(person), AGENTS_MAX)) as { id: string; name: string; kind: string; at: string }[];
+    const [connected, used, since] = await Promise.all([store.get(listed.map(({ id }) => keys.agent(person.id, id))), store.get(listed.map(({ id }) => keys.used(id))), store.get(listed.map(({ id }) => keys.listed(id)))]);
+    return listed
+      .flatMap((agent, index) => {
+        const over = since[index] as { at?: string; gone?: boolean } | null;
+        if (over?.gone) return [];
+        return [{ ...agent, at: over?.at ?? agent.at, status: connected[index] ? ('connected' as const) : ('disconnected' as const), ...(used[index] ? { lastUsed: used[index] as string } : {}) }];
+      })
+      .reverse();
+  };
+
+  const permissions: AppServer['permissions'] = async (person, actor) => {
+    const held = await store.get(app.actions.map((action) => keys.permission(person, actor, action.id)));
+    const of = (permission: ActionPermission) => app.actions.filter((_, index) => held[index] === permission).map((action) => action.id);
+    return { always: of('always'), blocked: of('blocked') };
+  };
+
+  const keep = async (person: AppPerson, actor: AppActor, action: string, permission: ActionPermission) => {
+    if (!app.action(action)) throw new AppError('not-found', `There is no action "${action}".`);
+    const key = keys.permission(person, actor, action);
+    if (permission === 'ask') await store.remove(key);
+    else await store.set(key, permission);
+  };
+  const setPermission: AppServer['setPermission'] = async (person, actor, action, permission) => {
+    if (actor !== HOST && !(await agentsOf(person)).some((agent) => agent.id === actor && agent.status === 'connected')) throw new AppError('not-found', 'That agent is not connected.');
+    await keep(person, actor, action, permission);
+  };
+
+  /* ---- the log ---- */
+
+  const entriesOf = async (person: AppPerson, count = LOG_MAX) => {
+    const seen = new Map<string, HeldEntry>();
+    /* The same line pushed twice, by a retry after a failure, is one line. */
+    for (const entry of (await store.range(keys.log(teamOf(person)), count)) as HeldEntry[]) if (!seen.has(entry.id)) seen.set(entry.id, entry);
+    return [...seen.values()];
+  };
+  const publicEntry = (entry: HeldEntry, undone: ReadonlySet<string>): AppLogEntry => {
+    const action = app.action(entry.action);
+    const { id, title, at, person, source, client, permission, facts, undoes } = entry;
+    return {
+      id,
+      action: entry.action,
+      title,
+      at,
+      person,
+      source,
+      ...(client ? { client } : {}),
+      ...(permission ? { permission } : {}),
+      ...(facts ? { facts } : {}),
+      ...(undone.has(id) ? { undone: true } : {}),
+      ...(undoes ? { undoes } : {}),
+      category: action?.category ?? '',
+      undoable: !undoes && !undone.has(id) && action?.undo === 'revert',
+    };
+  };
+  const undoneIn = (entries: readonly HeldEntry[]) => new Set(entries.flatMap((entry) => (entry.undoes ? [entry.undoes] : [])));
+  const log: AppServer['log'] = async (person, count = 200) => {
+    const entries = await entriesOf(person);
+    const undone = undoneIn(entries);
+    return entries.slice(0, count).map((entry) => publicEntry(entry, undone));
+  };
+
+  /* ---- doing a thing once ---- */
+
+  /**
+   * Runs `work` for one caller and hands every other caller the same result. The
+   * claim lapses, so a server that died half way leaves a change that can be tried
+   * again rather than one stuck for good; `work` is written to pick up where it left.
+   */
+  const once = async <T>(name: string, work: () => Promise<T>): Promise<T> => {
+    const key = `once:${name}`;
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      if (await store.set(key, { state: 'working' }, { ifAbsent: true, ttlSeconds: CLAIM_SECONDS })) {
+        try {
+          const result = await work();
+          await store.set(key, { state: 'done', result }, { ttlSeconds: RESULT_SECONDS });
+          return result;
+        } catch (error) {
+          await store.remove(key);
+          throw error;
+        }
+      }
+      const held = (await store.get([key]))[0] as { state: string; result?: T } | null;
+      if (held?.state === 'done') return held.result as T;
+      await wait(250);
+    }
+    throw new AppError('busy', 'That change is still being made. Look again in a moment.');
+  };
+
+  /* ---- previews ---- */
+
+  const held = async (person: AppPerson, id: string): Promise<HeldPreview> => {
+    const preview = (await store.get([keys.preview(String(id))]))[0] as HeldPreview | null;
+    if (!preview || preview.person !== person.id) throw new AppError('not-found', 'That change is no longer waiting. Ask for it again.');
+    return preview;
+  };
+  const save = (preview: HeldPreview) => store.set(keys.preview(preview.id), preview, { ttlSeconds: PREVIEW_SECONDS });
+
+  /* Whose permission a change goes by: the agent's that asked for it, or the assistant's. */
+  const actorOf = (preview: HeldPreview): AppActor => preview.agent ?? HOST;
+
+  const stepOf = async (person: AppPerson, preview: HeldPreview): Promise<ActionStep> => {
+    /* A person's own press on the page is theirs to make: nobody is asked whether they may. */
+    if (preview.source === 'page') return { step: 'confirm' };
+    const agent = preview.source === 'agent';
+    return nextActionStep(await permissions(person, actorOf(preview)), app.action(preview.action)!, {
+      from: agent ? 'agent' : 'person',
+      allowedOnce: preview.answer === 'once' || preview.answer === 'always',
+    });
+  };
+
+  const show = async (person: AppPerson, preview: HeldPreview): Promise<AppPreview> => {
+    const action = app.action(preview.action)!;
+    const entries = await entriesOf(person);
+    const undone = undoneIn(entries);
+    const made = entries.find((entry) => entry.id === preview.id);
+    const step = await stepOf(person, preview);
+    const { id, source, client, agent, answer, title, done, effect, facts, skipped, ids } = preview;
+    return {
+      id,
+      action: action.id,
+      label: action.label,
+      icon: action.icon,
+      destructive: action.destructive,
+      source,
+      ...(client ? { client } : {}),
+      ...(agent ? { agent } : {}),
+      step,
+      ...(answer ? { answer } : {}),
+      status: made ? (undone.has(id) ? 'undone' : 'confirmed') : preview.dismissed ? 'dismissed' : answer === 'no' ? 'refused' : 'open',
+      title,
+      done,
+      ...(effect ? { effect } : {}),
+      facts,
+      skipped,
+      ids,
+      ...(typeof action.undo === 'object' ? { irreversible: action.undo.irreversible } : {}),
+      ...(made ? { entry: publicEntry(made, undone) } : {}),
+    };
+  };
+
+  const read: AppServer['read'] = async (person, entity) => (app.entity(entity) ? data.read(entity, person) : []);
+
+  const preview: AppServer['preview'] = async (person, input) => {
+    const action = app.action(input.action);
+    if (!action) throw new AppError('not-found', `There is no action "${input.action}". The actions are ${app.actions.map((row) => row.id).join(', ')}.`);
+    if (input.source === 'agent') {
+      if (!input.agent) throw new AppError('invalid', 'An agent has to say which connection it came through.');
+      const by = actionBlockedBy(await permissions(person, input.agent.id), action);
+      if (by) throw new AppError('blocked', by === action.id ? `${action.label} is blocked for ${input.agent.name}.` : `${action.label} includes ${app.action(by)!.label}, which is blocked for ${input.agent.name}.`);
+    }
+    const records = Object.fromEntries(await Promise.all(planReads(action).map(async (kind) => [kind, await read(person, kind)] as const)));
+    const planned = planChange(app, { action: action.id, ids: input.ids, params: input.params, records, today: today(), locale });
+    if (!planned.ok) throw new AppError('invalid', planned.problems.join(' '));
+    const { plan } = planned;
+    if (!plan.changes.length) return { nothing: true, skipped: plan.skipped };
+    const made: HeldPreview = {
+      id: globalThis.crypto.randomUUID(),
+      person: person.id,
+      source: input.source,
+      ...(input.agent ? { client: input.agent.name, agent: input.agent.id } : {}),
+      action: action.id,
+      ids: plan.ids,
+      params: plan.params,
+      skipped: plan.skipped,
+      title: plan.title,
+      done: plan.done,
+      ...(plan.effect ? { effect: plan.effect } : {}),
+      facts: plan.facts,
+      changes: plan.changes,
+      at: new Date(now()).toISOString(),
+    };
+    await save(made);
+    return show(person, made);
+  };
+
+  /* A spec without its functions, which cannot cross to a browser. */
+  const sendable = (spec: ParamSpec): ParamSpec => JSON.parse(JSON.stringify(spec, (_key, value: unknown) => (typeof value === 'function' ? undefined : value))) as Record<string, ParamKind>;
+  const form: AppServer['form'] = async (person, id, ids) => {
+    const action = app.action(id);
+    if (!action) throw new AppError('not-found', `There is no action "${id}".`);
+    const records = action.standalone || !ids.length ? [] : (await read(person, action.entity)).filter((record) => ids.includes(record.id));
+    return { action: id, label: action.label, ...(action.effect ? { effect: action.effect(Math.max(1, records.length)) } : {}), destructive: action.destructive, params: sendable(action.params), values: startingParams(action, records, today()) };
+  };
+
+  const look: AppServer['look'] = async (person, id) => show(person, await held(person, id));
+
+  const answer: AppServer['answer'] = async (person, id, said) => {
+    const current = await held(person, id);
+    /* One answer a question: pressed again, or from another tab, the first stands. */
+    if (!current.answer && !current.dismissed) {
+      const next = { ...current, answer: said, asked: false };
+      if (said === 'always') await setPermission(person, actorOf(current), current.action, 'always');
+      await save(next);
+      return show(person, next);
+    }
+    return show(person, current);
+  };
+
+  const dismiss: AppServer['dismiss'] = async (person, id) => {
+    const current = await held(person, id);
+    if (current.started) return show(person, current);
+    const next = { ...current, dismissed: true, asked: false };
+    await save(next);
+    return show(person, next);
+  };
+
+  const ask: AppServer['ask'] = async (person, id) => {
+    const current = await held(person, id);
+    if (current.asked || current.answer || current.dismissed) return show(person, current);
+    const next = { ...current, asked: true };
+    await save(next);
+    await store.push(keys.asks(person), id, ASKS_MAX);
+    return show(person, next);
+  };
+
+  /* ---- writing ---- */
+
+  /** How the records stand against a change: as it expects them, already as it leaves them, or neither. */
+  const standing = async (person: AppPerson, changes: readonly RecordChange[]): Promise<'before' | 'after' | 'moved'> => {
+    const kinds = [...new Set(changes.map((change) => change.entity))];
+    const tables = new Map(await Promise.all(kinds.map(async (kind) => [kind, new Map((await read(person, kind)).map((record) => [record.id, record.values]))] as const)));
+    const is = (side: 'before' | 'after') =>
+      changes.every((change) => {
+        const row = tables.get(change.entity)?.get(change.id);
+        if (change.kind === 'edit') return row !== undefined && Object.entries(change[side]).every(([key, value]) => sameValue(row[key] ?? null, value));
+        return (change.kind === 'create') === (side === 'after') ? row !== undefined : row === undefined;
+      });
+    return is('before') ? 'before' : is('after') ? 'after' : 'moved';
+  };
+
+  const write = async (action: AppAction, changes: readonly RecordChange[], context: WriteContext) => {
+    const own = handlers[action.id];
+    await (own ? own(changes, context) : data.write(changes, context));
+  };
+
+  const confirm: AppServer['confirm'] = async (person, id) => {
+    await once(`confirm:${id}`, async () => {
+      const current = await held(person, id);
+      const action = app.action(current.action)!;
+      if ((await entriesOf(person)).some((entry) => entry.id === id)) return true;
+      if (current.dismissed || current.answer === 'no') throw new AppError('closed', 'That change was turned down. Ask for it again.');
+      const step = await stepOf(person, current);
+      if (step.step === 'refuse') throw new AppError('blocked', `${action.label} is blocked.`);
+      if (step.step === 'ask') throw new AppError('permission', `${action.label} needs the person's permission first.`);
+
+      const now_ = await standing(person, current.changes);
+      const written = Boolean(current.started) && now_ === 'after';
+      if (!written) {
+        const records = now_ === 'before' && !action.standalone ? await read(person, action.entity) : [];
+        /* A record can move past an action without touching what it writes: a paid invoice is not reminded. */
+        const passed = records.some((record) => {
+          if (!current.ids.includes(record.id)) return false;
+          const its = paramsFor(action, record, current.params, today());
+          return !its.ok || action.skip(record.values, its.params) !== null;
+        });
+        if (now_ !== 'before' || passed) throw new AppError('stale', 'This has changed since it was shown, so nothing was written. Ask for it again to see it as it is now.');
+        await save({ ...current, started: true, asked: false });
+        await write(action, current.changes, { person, action: action.id, params: current.params, key: id, undo: false });
+      }
+      const standingPermission = permissionOf(await permissions(person, actorOf(current)), action) === 'always' ? 'always' : 'once';
+      await store.push(
+        keys.log(teamOf(person)),
+        {
+          id,
+          team: teamOf(person),
+          action: action.id,
+          title: current.done,
+          at: new Date(now()).toISOString(),
+          person: person.name,
+          source: current.source,
+          ...(current.source === 'page' ? {} : { client: current.client ?? app.assistant, permission: standingPermission }),
+          facts: current.facts,
+          changes: current.changes,
+          params: current.params,
+        } satisfies HeldEntry,
+        LOG_MAX
+      );
+      return true;
+    });
+    return look(person, id);
+  };
+
+  const undo: AppServer['undo'] = async (person, id, by = { source: 'page' }) => {
+    const undoId = await once(`undo:${teamOf(person)}:${id}`, async () => {
+      const entries = await entriesOf(person);
+      const entry = entries.find((row) => row.id === id);
+      const action = entry && app.action(entry.action);
+      if (!entry || !action || entry.undoes) throw new AppError('not-found', 'There is no change by that id to undo.');
+      const mine = `undo-${id}`;
+      if (entries.some((row) => row.id === mine)) return mine;
+      if (typeof action.undo === 'object') throw new AppError('irreversible', `This cannot be undone: ${action.undo.irreversible}`);
+      if (by.agent) {
+        const blocked = actionBlockedBy(await permissions(person, by.agent.id), action);
+        if (blocked) throw new AppError('blocked', `${action.label} is blocked for ${by.agent.name}, so its undo is too.`);
+      }
+      const back = reverseChanges(entry.changes);
+      const now_ = await standing(person, back);
+      if (now_ === 'moved') throw new AppError('stale', 'These records have changed since, so this can no longer be undone by itself.');
+      if (now_ === 'before') await write(action, back, { person, action: action.id, params: entry.params, key: mine, undo: true });
+      await store.push(
+        keys.log(teamOf(person)),
+        {
+          id: mine,
+          team: teamOf(person),
+          action: entry.action,
+          title: `Undid: ${entry.title}`,
+          at: new Date(now()).toISOString(),
+          person: person.name,
+          source: by.source,
+          ...(by.source === 'page' ? {} : { client: by.agent?.name ?? app.assistant }),
+          changes: back,
+          params: entry.params,
+          undoes: id,
+        } satisfies HeldEntry,
+        LOG_MAX
+      );
+      return mine;
+    });
+    const entries = await entriesOf(person);
+    const entry = entries.find((row) => row.id === undoId);
+    if (!entry) throw new AppError('not-found', 'That undo is no longer in the log.');
+    return publicEntry(entry, undoneIn(entries));
+  };
+
+  /* ---- agents ---- */
+
+  const connect: AppServer['connect'] = async (person, name, { kind = 'mcp', agent: again } = {}) => {
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(24));
+    const key = `rift_${[...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+    const at = new Date(now()).toISOString();
+    const listed = await agentsOf(person);
+    const before = again ? listed.find((row) => row.id === again) : undefined;
+    if (again && !before) throw new AppError('not-found', 'That agent is no longer on the list. Connect it as a new one.');
+    const id = before?.id ?? globalThis.crypto.randomUUID();
+    let unique = before?.name ?? (name.trim().slice(0, 60) || 'Agent');
+    if (!before) {
+      /* Two of one kind are told apart by number, since each has permissions of its own. */
+      const taken = new Set(listed.map((row) => row.name));
+      for (let count = 2, asked = unique; taken.has(unique); count += 1) unique = `${asked} ${count}`;
+    }
+    /* Kept as its digest: the store never holds a key that opens anything. The agent names its one live key, so an older one stays shut. */
+    const held = await digest(key);
+    await store.set(`key:${held}`, { person, agent: unique, id }, { ttlSeconds: KEY_SECONDS });
+    await store.set(keys.agent(person.id, id), held, { ttlSeconds: KEY_SECONDS });
+    if (before) await store.set(keys.listed(id), { at });
+    else await store.push(keys.agents(person), { id, name: unique, kind: /^[a-z0-9-]{1,20}$/.test(kind) ? kind : 'mcp', at }, AGENTS_MAX);
+    return { key, id };
+  };
+  const disconnect: AppServer['disconnect'] = async (person, agent) => {
+    await store.remove(keys.agent(person.id, agent));
+    /* Its permissions go with its access: connected again, it starts on Ask first. */
+    await Promise.all(app.actions.map((action) => store.remove(keys.permission(person, agent, action.id))));
+  };
+  const remove: AppServer['remove'] = async (person, agent) => {
+    if (!(await agentsOf(person)).some((row) => row.id === agent)) throw new AppError('not-found', 'That agent is not on the list.');
+    await disconnect(person, agent);
+    await store.remove(keys.used(agent));
+    await store.set(keys.listed(agent), { gone: true });
+  };
+
+  const whoseKey: AppServer['whoseKey'] = async (request) => {
+    const key = /^Bearer\s+(rift_[0-9a-f]{48})$/i.exec(request.headers.get('authorization') ?? '')?.[1];
+    if (!key) return null;
+    const held = await digest(key);
+    const found = (await store.get([`key:${held}`]))[0] as { person: AppPerson; agent: string; id: string } | null;
+    if (!found || (await store.get([keys.agent(found.person.id, found.id)]))[0] !== held) return null;
+    await store.set(keys.used(found.id), new Date(now()).toISOString(), { ttlSeconds: KEY_SECONDS });
+    return { person: found.person, agent: { id: found.id, name: found.agent } };
+  };
+
+  const state: AppServer['state'] = async (person) => {
+    const [entries, askIds, agents] = await Promise.all([
+      log(person),
+      store.range(keys.asks(person), ASKS_MAX) as Promise<string[]>,
+      agentsOf(person),
+    ]);
+    const actors: AppActor[] = [HOST, ...agents.filter((agent) => agent.status === 'connected').map((agent) => agent.id)];
+    const settings = await Promise.all(actors.map((actor) => permissions(person, actor)));
+    const rows = (settings: ActionPermissions): AppPermissionRow[] =>
+      app.actions.map((action) => {
+        const by = actionBlockedBy(settings, action);
+        return { id: action.id, label: action.label, icon: action.icon, feature: action.feature, category: action.category, ...(action.details ? { details: action.details } : {}), permission: permissionOf(settings, action), locked: by !== null && by !== action.id };
+      });
+    const waiting = (await store.get(askIds.map((id) => keys.preview(id)))) as (HeldPreview | null)[];
+    const open = await Promise.all(waiting.filter((row): row is HeldPreview => Boolean(row?.asked && !row.answer && !row.dismissed)).map((row) => show(person, row)));
+    return {
+      name: app.name,
+      assistant: app.assistant,
+      person: { id: person.id, name: person.name },
+      features: app.features.map(({ id, label, icon, path, about }) => ({ id, label, ...(icon ? { icon } : {}), ...(path ? { path } : {}), ...(about ? { about } : {}) })),
+      permissions: { assistant: [], ...Object.fromEntries(actors.map((actor, index) => [actor, rows(settings[index])])) },
+      log: entries,
+      asks: open.filter((row) => row.step.step === 'ask'),
+      agents,
+    };
+  };
+
+  const server: AppServer = {
+    app,
+    chat: { tools: [], system: `You are ${/^assistant$/i.test(app.assistant) ? 'the assistant' : app.assistant} in ${app.name}.\n\n${appGuide(app)}\n\n${ASSISTANT_RULES}`, lines: (person, at) => requestLines(server, person, at) },
+    form,
+    locale,
+    today,
+    whoIs: async (request) => options.person(request),
+    whoseKey,
+    read,
+    state,
+    log,
+    setPermission,
+    permissions,
+    preview,
+    look,
+    answer,
+    dismiss,
+    confirm,
+    ask,
+    undo,
+    connect,
+    disconnect,
+    remove,
+  };
+  server.chat.tools = appTools(server, 'assistant');
+  return server;
+}
+
+/** A record as an assistant or an agent reads it: its id, its name and its named fields, as they are stored. */
+export function readable(app: AppDefinition, kind: string, record: ActionRecord): Record<string, unknown> {
+  const entity = app.entity(kind)!;
+  const shown = Object.fromEntries(Object.entries(record.values).filter(([key, value]) => !entity.fields[key]?.hidden && value !== undefined && typeof value !== 'function'));
+  const name = nameOf(entity, record);
+  return { id: record.id, ...(name === record.id ? {} : { name }), ...shown };
+}
+

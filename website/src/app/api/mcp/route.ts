@@ -53,7 +53,7 @@ import { ROW_COUNT } from "@/data/order-ledger";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS } from "@/lib/order-actions";
 import { MCP_OUTPUT, structured } from "@/lib/mcp-output";
 import { acceptedContent, inputRequired, inputResponse } from "@modelcontextprotocol/server";
-import { confirmsNatively, demoConfirmQuestion, demoDeclined, demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
+import { alreadyApplied, confirmsNatively, demoConfirmQuestion, demoDeclined, demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
 import { paramsInput, recordIdsInput } from "@/lib/demos/mcp-input";
 
 /** The bare host, for prose that names the site rather than links it. */
@@ -452,7 +452,7 @@ const handler = createMcpHandler(
       async (input, ctx) => {
         /* A client that can confirm natively shows the person what the plan will do and asks, mid-call (protocol 2026-07-28); others keep preview, then apply. */
         let confirmed = false;
-        if (confirmsNatively(ctx.mcpReq.envelope as Record<string, unknown> | undefined)) {
+        if (confirmsNatively(ctx.mcpReq.envelope as Record<string, unknown> | undefined) && !(await alreadyApplied(input))) {
           const response = inputResponse(ctx.mcpReq.inputResponses, "confirm");
           /* A decline or a cancel is the person's answer: nothing changes. */
           if (response.kind === "elicit" && response.action !== "accept") return demoDeclined();
@@ -473,9 +473,9 @@ const handler = createMcpHandler(
       "demo_undo",
       {
         outputSchema: MCP_OUTPUT.demo_undo,
-        title: "Undo the latest change",
-        description: "Reverses the store's latest change that still stands, whoever made it (you, the person or the page's chat), and says what it put back.",
-        inputSchema: z.object({ store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"), agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page beside your change") }),
+        title: "Undo a change",
+        description: "Reverses a change, whoever made it (you, the person or the page's chat), and says what it put back: the one named by change_id, as demo_apply returned it, or the latest that still stands when you name none. Name it, so a repeated call never undoes a second.",
+        inputSchema: z.object({ store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"), change_id: z.string().max(60).optional().describe("The change to take back, from demo_apply"), agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page beside your change") }),
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       },
       async (input) => demoUndo(input)

@@ -776,6 +776,13 @@ export default function ChatInstallPage() {
               <code>{"{ context, request }"}</code> shares <code>request</code> with every call in
               the reply, so a filter one tool sets is the one a later tool acts on.
             </p>
+            <p className={s.sectionNote}>
+              Confirming checks one change. Whether the assistant may use a function at all is a
+              separate question, asked first and kept on a page of its own:{" "}
+              <Link href="/docs/ai-actions">AI actions</Link> does all of this for you from a
+              feature&apos;s declaration: the tool, both cards, the Permissions and Activity pages, and
+              the same actions over MCP.
+            </p>
             <CodeBlock code={ACTIONS_SNIPPET} language="ts" showCopy />
             <p className={s.sectionNote}>
               A change of several steps in order, each acting on the records as the one before

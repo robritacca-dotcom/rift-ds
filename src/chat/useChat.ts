@@ -69,6 +69,8 @@ export interface ChatSendOptions {
   reply?: ChatReply;
   /** Have the transport record the request's context on this message, as the widget does while its `context` is set, so what the reader saw and what the model reads stay a pair. */
   keepContext?: boolean;
+  /** The change a card's press is about, by its preview's id, so the reply knows what was pressed. The app's own cards set it (rift-ds/app). */
+  change?: string;
 }
 
 export interface ChatState {
@@ -249,6 +251,7 @@ export function useChat(
           content: trimmed,
           attachments: attachments?.map(({ name, kind, size }) => ({ name, kind, size })),
           ...(options?.keepContext ? { keepContext: true } : {}),
+          ...(options?.change ? { change: options.change } : {}),
         },
       ];
       historyRef.current = history;

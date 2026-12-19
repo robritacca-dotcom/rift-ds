@@ -38,6 +38,18 @@
 
 import { DEFAULT_LOCALE } from '../behaviors/locale';
 
+export {
+  actionBlockedBy,
+  nextActionStep,
+  permissionOf,
+  setPermission,
+  type ActionLogEntry,
+  type ActionPermission,
+  type ActionPermissions,
+  type ActionRequest,
+  type ActionStep,
+  type PermittedAction,
+} from './permissions';
 export { defineContext, type ContextField, type ContextShape, type ContextValues, type ContextSchema } from './contextSchema';
 
 export interface ChatAction<Values, Edit = Partial<Values>> {
@@ -59,6 +71,8 @@ export interface ChatAction<Values, Edit = Partial<Values>> {
   icon: string;
   /** Drawn as destructive on the card and the bar. */
   destructive?: boolean;
+  /** Other actions whose work this one also does (billing time that also sends an invoice), so blocking one of them blocks this. `nextActionStep` reads it. */
+  uses?: readonly string[];
   /** Why a record is left alone ("already shipped"), or null when the action applies to it. */
   skip: (values: Values) => string | null;
   /** What the action writes to a record it applies to. */

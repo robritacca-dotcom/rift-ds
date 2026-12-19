@@ -27669,6 +27669,15 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
+            "name": "changeCopy",
+            "type": "Partial<AppChangeCardCopy>",
+            "required": false,
+            "description": "Replacement words for the cards an app's changes are drawn on (rift-ds/app), merged over the English defaults. Pass a stable object.",
+            "typeRefs": [
+              "AppChangeCardCopy"
+            ]
+          },
+          {
             "name": "artifactRenderers",
             "type": "ChatArtifactRenderers",
             "required": false,

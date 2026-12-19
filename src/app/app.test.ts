@@ -1,0 +1,417 @@
+/**
+ * The framework's promise, held: a builder declares a feature and nothing else,
+ * and the chat, MCP, permissions and the log all have it. Then the rules every
+ * change keeps, whoever asks for it and however badly the request goes.
+ */
+import { describe, expect, it, vi } from 'vitest';
+import { defineApp, defineEntity, defineFeature, planChange } from './index';
+import { biggerShop, shop, type Product } from '../stories/app-fixture';
+import { createAppHandler, createAppMcpHandler, createAppServer, createMemoryData, createMemoryStore, type AppPreview, type AppServerOptions, type NothingToChange } from './server';
+import type { AppDefinition } from './index';
+
+const ADA = { id: 'ada', name: 'Ada' };
+const BEN = { id: 'ben', name: 'Ben' };
+const NOW = Date.parse('2026-12-19T12:00:00Z');
+
+function start(app: AppDefinition = shop, more: Partial<AppServerOptions> = {}) {
+  const data = createMemoryData(app);
+  const store = createMemoryStore();
+  const server = createAppServer({ app, data, store, person: () => ADA, now: () => NOW, ...more });
+  const product = async (id: string) => (await data.read('products', ADA)).find((row) => row.id === id)?.values as Product | undefined;
+  return { server, data, store, product };
+}
+const change = (made: AppPreview | NothingToChange) => {
+  if ('nothing' in made) throw new Error(`nothing would change: ${JSON.stringify(made.skipped)}`);
+  return made;
+};
+const edit = { action: 'edit-product', ids: ['p-1'], params: { price: '18.00' } };
+
+describe('declaring a feature is the whole of the work', () => {
+  it('gives its actions a permission, on Ask first, under its name', async () => {
+    const { server } = start();
+    const { permissions, features } = await server.state(ADA);
+    expect(features.map((feature) => feature.label)).toEqual(['Products']);
+    expect(permissions.assistant.map(({ id, category, permission }) => [id, category, permission])).toEqual([['create-product', 'Products', 'ask'], ['edit-product', 'Products', 'ask']]);
+  });
+
+  it('gives the chat and MCP its records, its actions and its page', async () => {
+    const { server } = start();
+    expect(server.chat.system).toContain('edit-product');
+    expect(server.chat.system).toContain('Records `products`');
+    const find = server.chat.tools.find((tool) => tool.name === 'find_records')!;
+    const found = JSON.parse((await find.run({ kind: 'products', where: [{ field: 'stock', op: 'below', value: 20 }], sum: 'price' }, { person: ADA })).text) as { count: number; sum: { total: string } };
+    expect(found).toMatchObject({ count: 2, sum: { total: '52.00' } });
+    const open = server.chat.tools.find((tool) => tool.name === 'open_page')!;
+    expect((await open.run({ page: 'products' }, { person: ADA })).open).toEqual({ path: '/products', title: 'Products' });
+  });
+
+  it('puts the page and the record in view into the chat with nothing sent but the path', async () => {
+    const { server } = start();
+    expect(await server.chat.lines(ADA, { path: '/products/p-2' })).toContain('looking at the product Poster (id p-2)');
+    expect(await server.chat.lines(ADA, { path: '/products' })).toContain('on the Products page');
+  });
+
+  it('takes a second feature the same way, with no tool added', async () => {
+    const [before, after] = [start().server, start(biggerShop).server];
+    expect(after.chat.tools.map((tool) => tool.name)).toEqual(before.chat.tools.map((tool) => tool.name));
+    expect((await after.state(ADA)).permissions.assistant.map((row) => row.category)).toEqual(['Products', 'Products', 'Orders', 'Orders']);
+    expect(after.chat.system).toContain('ship-order');
+  });
+
+  it('refuses a malformed app as it is defined, naming every problem', () => {
+    const things = defineEntity('things', { one: 'thing', many: 'things' });
+    const bad = defineFeature({ id: 'things', label: 'Things', records: [things], actions: [things.action({ id: 'Do It', label: 'Do', description: '', done: 'done', icon: 'x', uses: ['missing'], reads: ['nowhere'] })] });
+    expect(() => defineApp({ name: 'Bad', features: [bad] })).toThrow(/lowercase id.*no description.*uses "missing".*reads "nowhere"/);
+  });
+});
+
+describe('a change', () => {
+  it('says what moves, writes nothing until confirmed, then lands in the log with its undo', async () => {
+    const { server, product } = start();
+    const made = change(await server.preview(ADA, { ...edit, source: 'page' }));
+    expect(made).toMatchObject({ title: 'Edit product: Mug', done: 'Mug updated', facts: [{ label: 'Price', value: '$15.00 → $18.00' }], status: 'open' });
+    expect((await product('p-1'))?.price).toBe('15.00');
+
+    const done = await server.confirm(ADA, made.id);
+    expect(done.status).toBe('confirmed');
+    expect(await product('p-1')).toEqual({ name: 'Mug', price: '18.00', stock: 40, status: 'active' });
+    expect(await server.log(ADA)).toMatchObject([{ id: made.id, title: 'Mug updated', person: 'Ada', source: 'page', category: 'Products', undoable: true, facts: made.facts }]);
+
+    await server.undo(ADA, made.id);
+    expect((await product('p-1'))?.price).toBe('15.00');
+    expect(await server.log(ADA)).toMatchObject([{ title: 'Undid: Mug updated', undoes: made.id, undoable: false }, { id: made.id, undone: true, undoable: false }]);
+  });
+
+  it('makes a new record from its params, and undoing takes it away', async () => {
+    const { server, product } = start();
+    const made = change(await server.preview(ADA, { action: 'create-product', params: { name: 'Pin', price: 4 }, source: 'page' }));
+    expect(made.facts).toEqual([{ label: 'Name', value: 'Pin' }, { label: 'Price', value: '$4.00' }, { label: 'Stock', value: '0' }, { label: 'Status', value: 'Active' }]);
+    await server.confirm(ADA, made.id);
+    expect(await product('p-4')).toEqual({ name: 'Pin', price: '4', stock: 0, status: 'active' });
+    await server.undo(ADA, made.id);
+    expect(await product('p-4')).toBeUndefined();
+  });
+
+  it('changes several at once, each keeping what was not asked about, and says who it left alone', async () => {
+    const { server, product } = start();
+    const made = change(await server.preview(ADA, { action: 'edit-product', ids: ['Mug', 'p-2', 'p-3'], params: { stock: 5 }, source: 'page' }));
+    expect(made).toMatchObject({ title: 'Edit product: 2 products', skipped: { archived: 1 }, ids: ['p-1', 'p-2'] });
+    await server.confirm(ADA, made.id);
+    expect(await product('p-1')).toMatchObject({ name: 'Mug', price: '15.00', stock: 5 });
+    expect(await product('p-2')).toMatchObject({ name: 'Poster', price: '30.00', stock: 5 });
+  });
+
+  it('keeps what an edit leaves out, clears what it empties, and refuses to empty what is required', async () => {
+    const notes = defineEntity<{ title: string; note: string | null }>('notes', { one: 'note', many: 'notes', sample: [{ id: 'n', values: { title: 'A', note: 'Call back' } }] });
+    const edits = notes.action({ id: 'edit-note', label: 'Edit note', description: 'Edits.', done: 'updated', icon: 'edit', params: { title: { kind: 'text', label: 'Title', description: 'Its title.' }, note: { kind: 'text', label: 'Note', description: 'What it says.', optional: true } }, apply: (_note, params) => params });
+    const { server } = start(defineApp({ name: 'Notes', features: [defineFeature({ id: 'notes', label: 'Notes', records: [notes], actions: [edits] })] }));
+    const ask = (params: Record<string, unknown>) => server.preview(ADA, { action: 'edit-note', ids: ['n'], params, source: 'page' });
+    expect(change(await ask({ title: 'B' })).facts).toEqual([{ label: 'Title', value: 'A → B' }]);
+    expect(change(await ask({ note: '' })).facts).toEqual([{ label: 'Note', value: 'Call back → None' }]);
+    await expect(ask({ title: '' })).rejects.toThrow('Title is required.');
+  });
+
+  it('carries a workflow across records as one change with one undo', async () => {
+    const { server, data, product } = start(biggerShop);
+    const made = change(await server.preview(ADA, { action: 'ship-order', source: 'page' }));
+    expect(made.facts).toEqual([{ label: 'Status', value: 'Open → Shipped' }, { label: 'Product stock', value: '40 → 38' }]);
+    await server.confirm(ADA, made.id);
+    expect((await product('p-1'))?.stock).toBe(38);
+    await server.undo(ADA, made.id);
+    expect((await product('p-1'))?.stock).toBe(40);
+    expect((await data.read('orders', ADA))[0].values.status).toBe('open');
+  });
+
+  it('says what is wrong in words, and that nothing would change', async () => {
+    const { server } = start();
+    await expect(server.preview(ADA, { action: 'edit-product', ids: ['p-1'], params: { price: '-3' }, source: 'page' })).rejects.toThrow('Price must be at least 0.01.');
+    await expect(server.preview(ADA, { action: 'edit-product', ids: ['p-9'], source: 'page' })).rejects.toThrow('No product is named p-9.');
+    await expect(server.preview(ADA, { action: 'create-product', source: 'page' })).rejects.toThrow('Name is required. Price is required.');
+    expect(await server.preview(ADA, { action: 'edit-product', ids: ['p-1'], params: { price: '15.00' }, source: 'page' })).toEqual({ nothing: true, skipped: { 'already so': 1 } });
+  });
+});
+
+describe('permission', () => {
+  it('is asked for before the change, checked where the change is made, and always still shows the change', async () => {
+    const { server, product } = start();
+    const first = change(await server.preview(ADA, { ...edit, source: 'assistant' }));
+    expect(first.step).toEqual({ step: 'ask', because: 'first' });
+    await expect(server.confirm(ADA, first.id)).rejects.toThrow('permission first');
+    expect((await product('p-1'))?.price).toBe('15.00');
+
+    expect((await server.answer(ADA, first.id, 'always')).step).toEqual({ step: 'confirm' });
+    expect((await server.state(ADA)).permissions.assistant.find((row) => row.id === 'edit-product')?.permission).toBe('always');
+    await server.confirm(ADA, first.id);
+    expect((await server.log(ADA))[0]).toMatchObject({ source: 'assistant', client: 'Assistant', permission: 'always' });
+    expect(change(await server.preview(ADA, { ...edit, params: { price: '19.00' }, source: 'assistant' }))).toMatchObject({ step: { step: 'confirm' }, status: 'open' });
+  });
+
+  it('allowed once is for one change, and refused is final for it', async () => {
+    const { server } = start();
+    const first = change(await server.preview(ADA, { ...edit, source: 'assistant' }));
+    await server.answer(ADA, first.id, 'once');
+    await server.confirm(ADA, first.id);
+    const second = change(await server.preview(ADA, { ...edit, params: { price: '20.00' }, source: 'assistant' }));
+    expect(second.step).toEqual({ step: 'ask', because: 'first' });
+    await server.answer(ADA, second.id, 'no');
+    expect((await server.answer(ADA, second.id, 'always')).status).toBe('refused');
+    await expect(server.confirm(ADA, second.id)).rejects.toThrow('turned down');
+  });
+
+  it('blocks an action with any other that does its work', async () => {
+    const { server } = start(biggerShop);
+    await server.setPermission(ADA, 'assistant', 'edit-product', 'blocked');
+    expect(change(await server.preview(ADA, { action: 'ship-order', source: 'assistant' })).step).toEqual({ step: 'ask', because: 'blocked', by: 'edit-product' });
+    const { id } = await server.connect(ADA, 'Claude');
+    await server.setPermission(ADA, id, 'edit-product', 'blocked');
+    await expect(server.preview(ADA, { action: 'ship-order', source: 'agent', agent: { id, name: 'Claude' } })).rejects.toThrow('includes Edit product, which is blocked for Claude');
+  });
+
+  it('is its own for the assistant and for each agent, and a new agent starts on Ask first', async () => {
+    const { server } = start();
+    await server.setPermission(ADA, 'assistant', 'edit-product', 'always');
+    const claude = await server.connect(ADA, 'Claude');
+    const other = await server.connect(ADA, 'Claude');
+    const of = async (actor: string) => (await server.state(ADA)).permissions[actor]?.[1].permission;
+    expect((await server.state(ADA)).agents.map((agent) => agent.name)).toEqual(['Claude', 'Claude 2']);
+    expect([await of('assistant'), await of(claude.id), await of(other.id)]).toEqual(['always', 'ask', 'ask']);
+    await server.setPermission(ADA, claude.id, 'edit-product', 'blocked');
+    expect([await of('assistant'), await of(claude.id), await of(other.id)]).toEqual(['always', 'blocked', 'ask']);
+
+    /* Disconnected, its permissions go with it, and it is nobody's to set. */
+    await server.disconnect(ADA, claude.id);
+    expect(await of(claude.id)).toBeUndefined();
+    await expect(server.setPermission(ADA, claude.id, 'edit-product', 'always')).rejects.toMatchObject({ code: 'not-found' });
+  });
+
+  it('keeps a disconnected agent on the list with no access, opens only its newest key, and forgets it when removed', async () => {
+    const { server } = start();
+    const opens = async (key: string) => (await server.whoseKey(new Request('https://shop.test/api/mcp', { headers: { authorization: `Bearer ${key}` } }))) !== null;
+    const first = await server.connect(ADA, 'Claude');
+    await server.connect(ADA, 'Deploy script', { kind: 'cli' });
+    expect((await server.state(ADA)).agents.map(({ name, kind, status }) => [name, kind, status])).toEqual([['Claude', 'mcp', 'connected'], ['Deploy script', 'cli', 'connected']]);
+    await server.setPermission(ADA, first.id, 'edit-product', 'always');
+    await server.disconnect(ADA, first.id);
+    expect((await server.state(ADA)).agents[0]).toMatchObject({ name: 'Claude', status: 'disconnected' });
+    expect(await opens(first.key)).toBe(false);
+
+    const again = await server.connect(ADA, '', { agent: first.id });
+    expect(again.id).toBe(first.id);
+    expect([await opens(first.key), await opens(again.key)]).toEqual([false, true]);
+    const { agents, permissions } = await server.state(ADA);
+    expect(agents[0]).toMatchObject({ name: 'Claude', status: 'connected' });
+    expect(permissions[first.id][1].permission).toBe('ask');
+
+    await server.remove(ADA, first.id);
+    expect((await server.state(ADA)).agents.map((agent) => agent.name)).toEqual(['Deploy script']);
+    expect(await opens(again.key)).toBe(false);
+    await expect(server.connect(ADA, '', { agent: first.id })).rejects.toMatchObject({ code: 'not-found' });
+    await expect(server.remove(BEN, first.id)).rejects.toMatchObject({ code: 'not-found' });
+  });
+});
+
+describe('when things go wrong', () => {
+  it('makes a change once however often it is confirmed, at once or again later', async () => {
+    const { server, data } = start();
+    const write = vi.spyOn(data, 'write');
+    const made = change(await server.preview(ADA, { action: 'create-product', params: { name: 'Pin', price: '4.00' }, source: 'page' }));
+    const all = await Promise.all([1, 2, 3, 4].map(() => server.confirm(ADA, made.id)));
+    await server.confirm(ADA, made.id);
+    expect(all.every((row) => row.status === 'confirmed')).toBe(true);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(await server.log(ADA)).toHaveLength(1);
+  });
+
+  it('undoes the change it was asked to and never a second, however often it is asked', async () => {
+    const { server, product } = start();
+    const ids: string[] = [];
+    for (const price of ['16.00', '17.00']) {
+      const made = change(await server.preview(ADA, { ...edit, params: { price }, source: 'page' }));
+      await server.confirm(ADA, made.id);
+      ids.push(made.id);
+    }
+    await Promise.all([server.undo(ADA, ids[1]), server.undo(ADA, ids[1])]);
+    await server.undo(ADA, ids[1]);
+    expect((await product('p-1'))?.price).toBe('16.00');
+    expect(await server.log(ADA)).toHaveLength(3);
+  });
+
+  it('writes what was shown or nothing: a record that moved refuses the change, and its undo', async () => {
+    const { server, data, product } = start();
+    const made = change(await server.preview(ADA, { ...edit, source: 'page' }));
+    const values = (await product('p-1'))!;
+    await data.write([{ kind: 'edit', entity: 'products', id: 'p-1', before: { price: values.price }, after: { price: '12.00' } }], {} as never);
+    await expect(server.confirm(ADA, made.id)).rejects.toMatchObject({ code: 'stale' });
+    expect((await product('p-1'))?.price).toBe('12.00');
+
+    const next = change(await server.preview(ADA, { ...edit, source: 'page' }));
+    await server.confirm(ADA, next.id);
+    await data.write([{ kind: 'edit', entity: 'products', id: 'p-1', before: { price: '18.00' }, after: { price: '25.00' } }], {} as never);
+    await expect(server.undo(ADA, next.id)).rejects.toMatchObject({ code: 'stale' });
+  });
+
+  it('refuses when a record moved past the action without its own fields changing', async () => {
+    const { server, data } = start();
+    const made = change(await server.preview(ADA, { ...edit, source: 'page' }));
+    await data.write([{ kind: 'edit', entity: 'products', id: 'p-1', before: { status: 'active' }, after: { status: 'archived' } }], {} as never);
+    await expect(server.confirm(ADA, made.id)).rejects.toMatchObject({ code: 'stale' });
+  });
+
+  it('logs nothing when the write fails, and can be tried again', async () => {
+    const { server, data, product } = start();
+    vi.spyOn(data, 'write').mockImplementationOnce(() => {
+      throw new Error('database down');
+    });
+    const made = change(await server.preview(ADA, { ...edit, source: 'page' }));
+    await expect(server.confirm(ADA, made.id)).rejects.toThrow('database down');
+    expect(await server.log(ADA)).toEqual([]);
+    expect((await server.confirm(ADA, made.id)).status).toBe('confirmed');
+    expect((await product('p-1'))?.price).toBe('18.00');
+  });
+
+  it('finishes the log, and writes nothing twice, when it failed between the two', async () => {
+    const { server, data, store } = start();
+    const write = vi.spyOn(data, 'write');
+    vi.spyOn(store, 'push').mockImplementationOnce(async () => {
+      throw new Error('store down');
+    });
+    const made = change(await server.preview(ADA, { ...edit, source: 'page' }));
+    await expect(server.confirm(ADA, made.id)).rejects.toThrow('store down');
+    await server.confirm(ADA, made.id);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(await server.log(ADA)).toHaveLength(1);
+  });
+
+  it('runs an action through your own code with the same key each time, and keeps what cannot be undone', async () => {
+    const send = vi.fn().mockRejectedValueOnce(new Error('mail down')).mockResolvedValue(undefined);
+    const { server } = start(biggerShop, { handlers: { 'email-customer': send } });
+    const made = change(await server.preview(ADA, { action: 'email-customer', ids: ['o-1'], source: 'page' }));
+    expect(made.irreversible).toBe('the email has gone.');
+    await expect(server.confirm(ADA, made.id)).rejects.toThrow('mail down');
+    await server.confirm(ADA, made.id);
+    expect(new Set(send.mock.calls.map(([, context]) => (context as { key: string }).key))).toEqual(new Set([made.id]));
+    await expect(server.undo(ADA, made.id)).rejects.toMatchObject({ code: 'irreversible' });
+  });
+});
+
+describe('nothing from outside is believed', () => {
+  const post = (body: unknown, headers: Record<string, string> = {}) => new Request('https://shop.test/api/app', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+
+  it("keeps one person from another's changes, permissions and log", async () => {
+    const { server } = start();
+    const made = change(await server.preview(ADA, { ...edit, source: 'page' }));
+    await expect(server.confirm(BEN, made.id)).rejects.toMatchObject({ code: 'not-found' });
+    await server.confirm(ADA, made.id);
+    expect(await server.log(BEN)).toEqual([]);
+    await expect(server.undo(BEN, made.id)).rejects.toMatchObject({ code: 'not-found' });
+  });
+
+  it('shares a log across a team, and never the permissions', async () => {
+    const { server } = start();
+    const [ada, ben] = [{ ...ADA, team: 't' }, { ...BEN, team: 't' }];
+    const made = change(await server.preview(ada, { ...edit, source: 'page' }));
+    await server.confirm(ada, made.id);
+    await server.setPermission(ada, 'assistant', 'edit-product', 'always');
+    expect(await server.log(ben)).toHaveLength(1);
+    expect((await server.state(ben)).permissions.assistant[1].permission).toBe('ask');
+  });
+
+  it('ignores a claim in the request: the step is worked out again', async () => {
+    const { server } = start();
+    const handle = createAppHandler(server);
+    const made = (await (await handle(post({ op: 'preview', action: 'edit-product', ids: ['p-1'], params: { price: '1.00' }, scripted: true, answer: 'always', step: { step: 'confirm' } }))).json()) as AppPreview;
+    expect(made.step.step).toBe('ask');
+    expect((await handle(post({ op: 'confirm', preview: made.id, answer: 'always' }))).status).toBe(403);
+  });
+
+  it('refuses another site, a stranger, and what it cannot read', async () => {
+    const { server } = start();
+    const handle = createAppHandler(server);
+    expect((await handle(post({ op: 'dismiss' }, { 'sec-fetch-site': 'cross-site' }))).status).toBe(403);
+    expect((await handle(post({ op: 'dismiss' }, { origin: 'https://evil.test' }))).status).toBe(403);
+    expect((await handle(post({ op: 'nonsense' }))).status).toBe(400);
+    expect((await handle(new Request('https://shop.test/api/app', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: 'no' }))).status).toBe(400);
+    const nobody = createAppHandler(start(shop, { person: () => null }).server);
+    expect((await nobody(new Request('https://shop.test/api/app'))).status).toBe(401);
+  });
+});
+
+describe('an outside agent over MCP', () => {
+  async function agent(more: Partial<AppServerOptions> = {}) {
+    const made = start(biggerShop, more);
+    const { key, id } = await made.server.connect(ADA, 'Claude');
+    const handle = createAppMcpHandler(made.server);
+    const rpc = async (method: string, params?: unknown, auth = `Bearer ${key}`) => {
+      const response = await handle(new Request('https://shop.test/api/mcp', { method: 'POST', headers: { authorization: auth }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }));
+      return { status: response.status, body: (await response.json()) as { result?: Record<string, unknown>; error?: { message: string } } };
+    };
+    const call = async (name: string, args: Record<string, unknown> = {}) => {
+      const { body } = await rpc('tools/call', { name, arguments: args });
+      const result = body.result as { content: { text: string }[]; isError?: boolean };
+      return { ...(JSON.parse(result.content[0].text) as Record<string, unknown>), isError: result.isError } as Record<string, unknown>;
+    };
+    return { ...made, key, id, handle, rpc, call };
+  }
+
+  it('lists the same features, and nobody without a key gets in', async () => {
+    const { rpc, call } = await agent();
+    expect((await rpc('initialize', { protocolVersion: '2025-06-18' })).body.result).toMatchObject({ protocolVersion: '2025-06-18', serverInfo: { name: 'Corner Shop' } });
+    expect(((await rpc('tools/list')).body.result as { tools: { name: string }[] }).tools.map((tool) => tool.name)).toEqual(['app_overview', 'find_records', 'preview_change', 'apply_change', 'recent_changes', 'undo_change']);
+    expect(String((await call('app_overview')).app)).toContain('create-product');
+    expect((await rpc('tools/list', undefined, 'Bearer rift_' + '0'.repeat(48))).status).toBe(401);
+  });
+
+  it('makes a change once the person allows it, on their page and never on its word', async () => {
+    const { server, call, product } = await agent();
+    const preview = await call('preview_change', { action: 'edit-product', records: ['Mug'], params: { price: '18.00' } });
+    const id = String(preview.change_id);
+    const applying = call('apply_change', { change_id: id });
+    await vi.waitFor(async () => expect((await server.state(ADA)).asks).toHaveLength(1));
+    expect((await server.state(ADA)).asks[0]).toMatchObject({ client: 'Claude', label: 'Edit product' });
+    await server.answer(ADA, id, 'once');
+    expect(await applying).toMatchObject({ applied: true, did: 'Mug updated' });
+    /* The same call again is the same change. */
+    expect(await call('apply_change', { change_id: id })).toMatchObject({ applied: true });
+    expect((await product('p-1'))?.price).toBe('18.00');
+    expect((await server.log(ADA))[0]).toMatchObject({ source: 'agent', client: 'Claude', permission: 'once' });
+    expect(await call('undo_change', { change_id: id })).toMatchObject({ undone: true });
+    expect(await call('undo_change', { change_id: id })).toMatchObject({ undone: true });
+    expect((await product('p-1'))?.price).toBe('15.00');
+  });
+
+  it('is told of a block at once, with nothing shown to the person, and loses its key when disconnected', async () => {
+    const { server, call, rpc, id } = await agent();
+    await server.setPermission(ADA, id, 'edit-product', 'blocked');
+    expect(await call('preview_change', { action: 'edit-product', records: ['p-1'], params: { stock: 1 } })).toMatchObject({ isError: true, error: 'Edit product is blocked for Claude.' });
+    expect((await server.state(ADA)).asks).toEqual([]);
+    expect((await server.state(ADA)).agents).toMatchObject([{ name: 'Claude', lastUsed: new Date(NOW).toISOString() }]);
+    await server.disconnect(ADA, id);
+    expect((await server.state(ADA)).agents).toMatchObject([{ name: 'Claude', status: 'disconnected' }]);
+    expect((await rpc('tools/list')).status).toBe(401);
+  });
+
+  it("cannot use its key on the page's route, where permission is given", async () => {
+    const { server, key } = await agent({ person: () => null });
+    const response = await createAppHandler(server)(new Request('https://shop.test/api/app', { headers: { authorization: `Bearer ${key}` } }));
+    expect(response.status).toBe(401);
+  });
+
+  it("cannot confirm what the assistant or another agent proposed, and can be switched off", async () => {
+    const { server, call } = await agent();
+    const { id } = await server.connect(ADA, 'Cursor');
+    const another = change(await server.preview(ADA, { ...edit, source: 'agent', agent: { id, name: 'Cursor' } }));
+    expect(await call('apply_change', { change_id: another.id })).toMatchObject({ isError: true, error: expect.stringContaining('Another agent') });
+    const own = change(await server.preview(ADA, { ...edit, source: 'assistant' }));
+    expect(await call('apply_change', { change_id: own.id })).toMatchObject({ isError: true });
+    const off = createAppMcpHandler(server, { enabled: () => false });
+    expect((await off(new Request('https://shop.test/api/mcp', { method: 'POST', body: '{}' }))).status).toBe(503);
+  });
+});
+
+describe('planChange', () => {
+  it('names a read an action forgot, rather than changing something unseen', () => {
+    const a = defineEntity<{ n: number }>('a', { one: 'a', many: 'as' });
+    const app = defineApp({ name: 'X', features: [defineFeature({ id: 'f', label: 'F', records: [a, defineEntity('b', { one: 'b', many: 'bs' })], actions: [a.action({ id: 'go', label: 'Go', description: 'Goes.', done: 'gone', icon: 'x', also: () => [{ entity: 'b', id: '1', set: { n: 1 } }] })] })] });
+    expect(planChange(app, { action: 'go', ids: ['1'], records: { a: [{ id: '1', values: { n: 1 } }] }, today: '2026-12-19' })).toMatchObject({ ok: false, problems: [expect.stringContaining('Name "b" in its `reads`')] });
+  });
+});

@@ -50,7 +50,8 @@ export interface DemoAppStore {
   planSummary(code: string, planId: string): Promise<string | null>;
   /** `confirmed`: the server itself saw the person agree, in the agent's own app. */
   apply(code: string, planId: string, client?: string, confirmed?: boolean): Promise<unknown>;
-  undo(code: string, client?: string): Promise<unknown>;
+  /** The change named, or the latest that still stands. */
+  undo(code: string, client?: string, change_id?: string): Promise<unknown>;
   requestView(code: string, view: TableChange, client: string | undefined, table: string, controls: ControlRequest[]): Promise<unknown>;
   noteAgentCall(code: string, client: string | undefined, failed: boolean): Promise<void>;
   /** The store's log as the page and the chat read it, rebuilt through the demo's own records. */

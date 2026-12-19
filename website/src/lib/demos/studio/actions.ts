@@ -441,7 +441,7 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
     ...defineAppAction<Values, Values>({
       id: "remind",
       description:
-        "Sends a payment reminder on open invoices (sent, viewed, partly paid or overdue), in a tone picked from a list (friendly, firm or final notice) and filled with each invoice's own figures. Records the day it went. Nothing leaves the demo: no email is sent. Skips drafts, paid and void invoices.",
+        "Sends a payment reminder on open invoices (sent, viewed, partly paid or overdue), in a tone picked from a list (friendly, firm or final notice) and filled with each invoice's own figures. For everyone past some number of days overdue, use chase-overdue instead, which finds them itself. Records the day it went. Nothing leaves the demo: no email is sent. Skips drafts, paid and void invoices.",
       label: "Send reminder",
       done: "reminded",
       confirm: (these) => `Yes, remind ${these}`,

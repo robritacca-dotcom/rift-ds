@@ -53,8 +53,8 @@ const ask = (description, content, page, expect, focus = null) => ({
   vars: { description, request: { messages: [{ role: 'user', content }], context: { ...opening, assistant: 'Rift AI', page, onScreen: SCREENS[page] ?? [], focus } }, expect },
 });
 
-/* How a reply may name a part or a page: its head noun, singular, so "the two charts" is met by "chart" and "the orders table" by "table". */
-const named = (label) => label.split(' ').pop().replace(/s$/i, '');
+/* How a reply may name a part or a page: its head noun, singular, so "the two charts" is met by "chart" and "the orders table" by "table". A band is a word of ours, so its figures count as naming it. */
+const named = (label) => label.split(' ').pop().replace(/s$/i, '').replace(/^band$/i, 'band|KPI|figure');
 /* A page's title without a leading "The", so "the design system page" meets "The design system". */
 const titled = (title) => title.replace(/^the /i, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

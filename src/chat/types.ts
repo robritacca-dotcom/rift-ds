@@ -183,6 +183,8 @@ export interface ChatTransportMessage {
    * attachment reaches the server.
    */
   attachments?: { name: string; kind: AttachmentItem['kind']; size?: number }[];
+  /** The change a card's press was about (`send`'s `change`): the preview's id and nothing more, which the server looks up for itself. */
+  change?: string;
   /** Record the request's context on this message (`send`'s `keepContext`). */
   keepContext?: boolean;
   /** The context a `keepContext` message was sent with, as `getContext` read it then; sent with it on every later request and sanitised like `path`. */

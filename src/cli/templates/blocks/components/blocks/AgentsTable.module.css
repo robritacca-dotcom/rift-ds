@@ -1,0 +1,6 @@
+/* A mark or a dot beside its words. */
+.agent {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-200);
+}

@@ -89,9 +89,13 @@ describe("Fernwork Studio, every action over MCP", () => {
     const applied = read(await demoApply({ store, plan_id: preview.body.plan_id, agent_name: "Test agent" }));
     expect(applied.body.applied).toBe(true);
     expect(await ledgerOf(store)).not.toEqual(before);
-    expect(read(await demoApply({ store, plan_id: preview.body.plan_id })).error).toBe(true);
+    /* Asked again, as after a dropped connection: the same answer, and no second change. */
+    const made = await ledgerOf(store);
+    expect(read(await demoApply({ store, plan_id: preview.body.plan_id })).body).toEqual(applied.body);
+    expect(await ledgerOf(store)).toEqual(made);
 
-    const undone = read(await demoUndo({ store }));
+    const undone = read(await demoUndo({ store, change_id: applied.body.change_id }));
+    expect(read(await demoUndo({ store, change_id: applied.body.change_id })).body).toEqual(undone.body);
     expect(undone.body).toMatchObject({ undone: true, made_by: "Test agent" });
     expect(await ledgerOf(store)).toEqual(before);
   });

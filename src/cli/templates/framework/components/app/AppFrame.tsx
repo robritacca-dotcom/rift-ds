@@ -1,0 +1,66 @@
+'use client';
+
+/**
+ * The frame every page of the app sits in: the sidebar, with a row for each
+ * feature that has a page, and the chat. A new feature is in the nav the moment
+ * it exists. This file is yours.
+ */
+import type { ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
+import { AppLayout } from 'rift-ds/components/AppLayout/AppLayout';
+import { AppToolbar } from 'rift-ds/components/AppToolbar/AppToolbar';
+import { Breadcrumb } from 'rift-ds/components/Breadcrumb/Breadcrumb';
+import { useApp } from 'rift-ds/app/client';
+import { app } from '../../features';
+import { InPageLink } from '../blocks/inPage';
+import { ChatMount } from '../chat/ChatMount';
+import { CrumbProvider, useOpenCrumb } from './crumb';
+
+const SECTIONS = [
+  { category: app.name, items: app.features.flatMap(({ id, label, icon, path }) => (path ? [{ key: id, label, icon: icon ?? 'article', href: path }] : [])) },
+  {
+    category: app.assistant,
+    items: [
+      { key: 'activity', label: 'Activity', icon: 'history', href: '/activity' },
+      { key: 'permissions', label: 'Permissions', icon: 'shield_person', href: '/permissions' },
+    ],
+  },
+];
+
+export function AppFrame({ children }: { children: ReactNode }) {
+  return (
+    <CrumbProvider>
+      <Frame>{children}</Frame>
+    </CrumbProvider>
+  );
+}
+
+function Frame({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const { state } = useApp();
+  const crumb = useOpenCrumb();
+  const active = SECTIONS.flatMap((section) => section.items).find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+  return (
+    <AppLayout
+      theme="inherit"
+      sections={SECTIONS}
+      activeKey={active?.key}
+      logoText={app.name}
+      profile={state ? { name: state.person.name } : undefined}
+      /* The bar holds the page's place, and on a phone the button that opens the sidebar. */
+      toolbar={
+        <AppToolbar
+          leading={
+            <Breadcrumb
+              linkComponent={InPageLink}
+              items={[{ label: app.name }, ...(active ? [{ label: active.label, href: pathname === active.href ? '#' : active.href }] : []), ...(crumb ? [{ label: crumb }] : [])]}
+            />
+          }
+        />
+      }
+    >
+      {children}
+      <ChatMount />
+    </AppLayout>
+  );
+}

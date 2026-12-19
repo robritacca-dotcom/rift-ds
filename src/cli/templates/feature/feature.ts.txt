@@ -1,0 +1,58 @@
+/**
+ * __TITLE__. This file is the whole feature: the chat, MCP, permissions, the
+ * activity log, the nav and its page all read it. Say what one holds in the type
+ * and `fields`, and what can be done to it in `actions`.
+ */
+import { defineEntity, defineFeature } from 'rift-ds/app';
+
+type Values = { name: string; status: 'active' | 'archived' };
+
+const records = defineEntity<Values>('__ID__', {
+  one: '__ONE__',
+  many: '__MANY__',
+  name: (values) => values.name,
+  fields: { name: 'Name', status: { label: 'Status', options: { active: 'Active', archived: 'Archived' } } },
+  /* Where a test app starts. A real one reads its own database (server/app.ts) and drops this. */
+  sample: [
+    { id: 'first', values: { name: 'First __ONE__', status: 'active' } },
+    { id: 'second', values: { name: 'Second __ONE__', status: 'active' } },
+  ],
+});
+
+export const __VAR__ = defineFeature({
+  id: '__ID__',
+  label: '__TITLE__',
+  icon: 'folder',
+  path: '/__ID__',
+  records: [records],
+  actions: [
+    records.action({
+      id: 'create-__ONE_ID__',
+      label: 'Create __ONE__',
+      description: 'Adds a new __ONE__.',
+      done: 'created',
+      icon: 'add',
+      params: { name: { kind: 'text', label: 'Name', description: 'What it is called.', maxLength: 80 } },
+      create: ({ name }) => ({ name, status: 'active' }),
+    }),
+    records.action({
+      id: 'edit-__ONE_ID__',
+      label: 'Edit __ONE__',
+      description: 'Changes the name of one of the __MANY__.',
+      done: 'updated',
+      icon: 'edit',
+      params: { name: { kind: 'text', label: 'Name', description: 'What it is called.', maxLength: 80 } },
+      apply: (_values, { name }) => ({ name }),
+    }),
+    records.action({
+      id: 'archive-__ONE_ID__',
+      label: 'Archive __ONE__',
+      description: 'Puts __MANY__ away without deleting them.',
+      done: 'archived',
+      icon: 'archive',
+      destructive: true,
+      skip: (values) => (values.status === 'archived' ? 'already archived' : null),
+      apply: () => ({ status: 'archived' }),
+    }),
+  ],
+});

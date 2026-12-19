@@ -1,0 +1,8 @@
+/* An app icon at the size of the icons beside it. */
+.logo {
+  display: block;
+  flex: none;
+  inline-size: var(--icon-size-500);
+  block-size: var(--icon-size-500);
+  border-radius: var(--radius-100);
+}

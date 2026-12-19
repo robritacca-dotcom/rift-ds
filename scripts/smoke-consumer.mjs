@@ -31,7 +31,7 @@
  * import are declared for tsc and aliased to small stubs for Vite.
  *
  *   4. The Next consumer: a real Next app (the website's Next version, no
- *      optional peer), `init app` and every `init block` written in by the
+ *      optional peer), `init app --ai`, `init feature` and every `init block` written in by the
  *      packed bin, the root layout the bin prints, then `next build`. The
  *      Vite scenarios bundle only what their entry imports, so a block page
  *      that imports a name the tarball's JavaScript lacks type-checks there
@@ -357,7 +357,9 @@ createRoot(document.getElementById('root')!).render(
         `export default function Home() { return <main><EventCalendar events={[]} /><Deadline date="2030-01-01" /></main>; }\n`
     );
     run('npm install --no-fund --no-audit', next);
-    run(`node node_modules/${PACKAGE_NAME}/bin/${BIN_NAME}.mjs init app`, next);
+    /* The whole app, and a feature added to it: the promise is that nothing else is wired. */
+    run(`node node_modules/${PACKAGE_NAME}/bin/${BIN_NAME}.mjs init app --ai`, next);
+    run(`node node_modules/${PACKAGE_NAME}/bin/${BIN_NAME}.mjs init feature orders`, next);
     run(`node node_modules/${PACKAGE_NAME}/bin/${BIN_NAME}.mjs init chat`, next);
     const { blocks } = JSON.parse(
       readFileSync(join(next, 'node_modules', PACKAGE_NAME, 'bin', 'templates', 'blocks', 'registry.json'), 'utf8')
@@ -367,7 +369,7 @@ createRoot(document.getElementById('root')!).render(
     }
     run('npx next build', next);
     console.log(
-      `✓ Next consumer: \`${BIN_NAME} init app\` and every \`${BIN_NAME} init block\` (${blocks.length} blocks) and \`${BIN_NAME} init chat\` scaffold into a Next app with cacheComponents on that builds for production against the tarball.`
+      `✓ Next consumer: \`${BIN_NAME} init app --ai\` with \`${BIN_NAME} init feature\`, and every \`${BIN_NAME} init block\` (${blocks.length} blocks) and \`${BIN_NAME} init chat\` scaffold into a Next app with cacheComponents on that builds for production against the tarball.`
     );
   }
 } finally {

@@ -46,7 +46,7 @@ The detailed goals behind those three:
 
 9. **Every control on the site is targetable by the reader's AI** (owner, 2026-12-15). Not only the buttons that change data: anything a person can set or read on a page (the rail's Appearance rows, the bell's count, a table's page, a panel) Rift AI and a connected agent can set or read too, through the same closed values and with the same toast and Undo (principle 8). A control only a person can use is an exception the owner has agreed to, with its reason recorded beside it. The owner found two gaps on 2026-12-15 (the Appearance rows and the bell), both closed in round 2; the inventory in master-plan's round 2 entry lists the rest.
 
-10. **Every feature has a permission, and nothing is added without one** (owner, 2026-12-19; built in the engine, `permissions.ts`, and shown in Fernwork Studio). It has these parts.
+10. **Every feature has a permission, and nothing is added without one** (owner, 2026-12-19; built in the engine, `permissions.ts`, over the package's own decision, `src/chat/permissions.ts`, and shown in Fernwork Studio). It has these parts.
 
     **The rule is an employee's** (owner, 2026-12-19). An employee may be allowed to send invoices and not to approve expenses: that is permission, and it is about the function. Allowed or not, they still check their work each time: that is the from → to card, and it is about the one change. Neither stands in for the other, so Always allow never skips the card, and confirming a card never grants a permission.
 
@@ -55,9 +55,9 @@ The detailed goals behind those three:
     - **Read only:** its pages and tables are there; its actions are not offered, and are refused if asked for.
     - **Write:** its actions too, each still confirmed (principle 5).
 
-    **Whose.** Rift AI and an agent over MCP share one set of settings to start with (Sync permissions, on by default). Turned off, each has its own. An always given to either while it is on counts for both, and the prompt says so.
+    **Whose.** Each connection's own (owner, 2026-12-19): the host agent (the app's own assistant, by the name the app gives it) and every connected agent each have their permissions, a new one starts on Ask first, and a disconnected one's go with it. Nothing shares them: a Sync setting was built and dropped the same day, to keep it simple. On the Permissions page each agent is a row that opens its own. The framework (`rift-ds/app`) holds this; Fernwork Studio, which takes one agent at a time, keeps its Rift AI and MCP sets with a Sync switch until it moves onto it.
 
-    **Consequence.** Each action says how much it matters, for the person to decide by; it does not decide for them, so every action starts on Ask first (owner, 2026-12-19). Going to a page or changing a view has none and never asks. `minor` is an edit that undoes cleanly; `major` is money, a cancellation, or anything that reaches someone else. A feature can be `sensitive`, so reading it asks too.
+    **Every action starts on Ask first** (owner, 2026-12-19). How much an action matters (`minor`, `major`) is kept on the demos' action rows and shown nowhere: the owner dropped its column as too specific, and a permission row has an optional `details` instead. Going to a page or changing a view has none and never asks. `minor` is an edit that undoes cleanly; `major` is money, a cancellation, or anything that reaches someone else. A feature can be `sensitive`, so reading it asks too.
 
     **Approval.** Before Rift AI or an agent first uses a function, or reads a sensitive feature, the person is asked whether it may: allow once, always allow, or don't allow. An action can also be **blocked** outright, and one that does its work (`uses` on the row) is blocked with it, so a workflow is never a way round. Blocked differs from Ask first in who may raise it: an agent is refused flat, with nothing shown to the person, while Rift AI, asked for it by the person themselves, asks again on the spot (Allow once, which leaves the block; Always allow, which lifts it; Keep blocked). Fernwork Studio's page shows only these three choices per action and lets both read everything the person can; access by feature stays in the engine for an app that needs it. Always is kept on the Permissions page, for each of them apart, and is taken back there. **Approval is for the function; each change still gets its own confirmation card** (principle 5), always allowed or not. The first time is two steps (owner, 2026-12-19): the function is asked for alone ("Let Rift AI use Void invoice?"), then the from → to card shows the change to confirm. Once always allowed, it goes straight to the from → to card. An agent's ask shows on the person's page, its call waits, and only the page's answer, or a native confirm the server saw, lets it through: an agent saying the person agreed is never an answer.
 
@@ -151,7 +151,7 @@ Every field is required by the type, so an action can't exist without what an ag
 | `params` | Typed inputs beyond the targets, validated the same way for every caller |
 | `skip` | Why it leaves some targets out, so a preview can say so |
 | `needs` | The permission it takes: `write` on every feature it changes, `read` on any other it shows (principle 10) |
-| `consequence` | `minor` or `major`: how much it matters, shown beside its permission; every action starts on Ask first |
+| `consequence` | `minor` or `major`: how much it matters; every action starts on Ask first whichever it is |
 | `apply` | The edit, structured values only |
 | `readout` | The before → after in the preview and the result |
 | `undo` | How to reverse it, or `irreversible` plus a reason the preview states |
@@ -248,12 +248,15 @@ Claude is supported first and best, and is the shipped default. Nothing at the c
 
 ## The published shape (master plan, Phase 2)
 
+Built 2026-12-19, smaller than first planned: four subpaths, where the table below had seven. `rift-ds/app` is the declaration, `rift-ds/app/server` the one path every change takes with the chat's tools, the page's route and MCP over it, `rift-ds/app/client` the hooks, the action button and the notices, and `rift-ds/app/upstash` the store over Redis. The rows below not yet in it (table views and controls, access by feature, the connection state) come with the demos' move onto it (master plan, step 4).
+
 | Piece | Home (working names, permanent once published) |
 |---|---|
 | The action row, workflows, the manifest type and generator, the table change | `rift-ds/app/actions` (no dependencies) |
 | `useAppContext` and the table, KPI and selection registrations; the store contract and client; `useAppAction`, the only way a page changes data | `rift-ds/app` |
-| Permissions: the features and their levels, and the one check every surface uses (principle 10) | `rift-ds/app` |
-| The activity log: written by the engine, read through the store, with its page (principle 11) | `rift-ds/app`, and a block |
+| Permissions, the part about functions: Blocked, Ask first or Always allow, and the one decision the card, the server and an agent read (principle 10) | in the tree: `rift-ds/chat/actions` (`src/chat/permissions.ts`), with the `permissions` block |
+| Permissions, the part about access: the features and their levels | `rift-ds/app` |
+| The activity log: written by the engine, read through the store, with its page (principle 11) | its line (`ActionLogEntry`) in `rift-ds/chat/actions` and its page as the `activity` block, both in the tree; the writing and reading in `rift-ds/app` |
 | Store adapters | `rift-ds/app/stores` (browser, memory), `rift-ds/app/upstash` (paired stores, guardrails, pauses) |
 | `createAppMcpHandler({ app, store, prefix })`: manifest to overview, tools, annotations | `rift-ds/app/mcp` |
 | `createChatHandler({ app })` and `ChatModelAdapter` | `rift-ds/chat/server` |

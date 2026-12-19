@@ -83,6 +83,8 @@ const NAV_SECTIONS: AppSidebarSection[] = [
     category: 'Workspace',
     items: [
       { key: 'reports', label: 'Reports', icon: 'bar_chart' },
+      { key: 'activity', label: 'Activity', icon: 'history' },
+      { key: 'permissions', label: 'Permissions', icon: 'shield_person' },
       { key: 'settings', label: 'Settings', icon: 'settings' },
     ],
   },

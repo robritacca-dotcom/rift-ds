@@ -19,7 +19,7 @@ Two files, one plan: this one owns the order of work, the status and the open de
 
 ## The sequence now (owner, 2026-12-19)
 
-This section sets the order. Where the phases below disagree, it wins; they keep the detail. The aim is a Rift AI and MCP layer that is bulletproof and fully consumable, proved on the two demos as they are, then on a real app. No new demo screens until step 4 is done, the activity log's page apart, and the Rift demo's Phase 4 ([`demo-ia.md`](demo-ia.md)) stays paused.
+This section sets the order. Where the phases below disagree, it wins; they keep the detail. The aim is a Rift AI and MCP layer that is bulletproof and fully consumable, proved on the two demos as they are, then on a real app. No new demo screens until step 4 is done, the Activity and Permissions pages apart, and the Rift demo's Phase 4 ([`demo-ia.md`](demo-ia.md)) stays paused.
 
 1. **Bulletproof the layer on both demos.** Rounds 5 and 6 below, with Studio's round A4 (`studio-demo.md`). Open:
    - [x] every action of both demos through the MCP tools (2026-12-19; `round-trip.test.ts` in each demo), and Studio's twelve over the real endpoint with the page open
@@ -30,12 +30,12 @@ This section sets the order. Where the phases below disagree, it wins; they keep
    - [x] Fixed 2026-12-19 (a render's own measure now updates only on a change; release note due): `ChatThread`'s scroll handler sets state often enough for React to warn "Maximum update depth exceeded" (seen 2026-12-19 in Studio's chat; the chat kept working)
 2. **Studio's three workflows.** [x] Done 2026-12-19 (`studio-demo.md`, Phase 3): several changes across records on one card, with one Confirm and one Undo, from the page, Rift AI and an agent.
 3. **Permissions and the activity log** (owner, 2026-12-19). [x] Built 2026-12-19 in the engine and shown in Studio (`studio-demo.md`); the rules are ai-layer.md's principles 10 and 11. Every page, part and action must name its permission, and no change can skip the log. Left for later:
-   - [ ] the Rift demo declares its features, and has one person who sees everything: no Permissions page or person's name there yet
+   - [x] the Rift demo has its Activity and Permissions pages, and asks before a function is used, as Studio does (2026-12-19)
    - [ ] which records of a feature a person may see (their own clients, say), the second check in principle 10
-   - [x] the two screens as blocks (2026-12-19): `permissions` and `activity`, which Studio's own pages are thin hosts of, with the decision (`nextActionStep`, `permissionOf`, `setPermission`) and the log's line (`ActionLogEntry`) in `rift-ds/chat/actions`; the recipe is `/docs/ai-actions`, with the cards and what they feed shown live there, on `/components/ai-chat` and in the playground's agent panel
+   - [x] the two screens as blocks (2026-12-19): `permissions` and `activity`, which both demos' pages are thin hosts of, with the decision (`nextActionStep`, `permissionOf`, `setPermission`) and the log's line (`ActionLogEntry`) in `rift-ds/chat/actions`; the recipe is `/docs/ai-actions`, with the cards and what they feed shown live there, on `/components/ai-chat` and in the playground's agent panel
 4. **Publish `rift-ds/app`** (Phase 2 below). **Built 2026-12-19, to the owner's rule: the builder thinks only about the feature.** They declare Products, what one holds and what can be done to it; its page, the chat's context and actions, MCP, permissions and the activity log are the automatic build. It is broad enough for most apps, not a cure for every edge: a gap most apps would hit is filled in the framework, and a rarer one gets a way to plug in your own code (`handlers`, `also`, your own page). And it is optional: the components, the chat widget on another backend, and our chat server with your own tools each work without it.
    - [x] **The declaration** (`src/app/define.ts`): features hold records and actions; actions take inputs, create, find their own records, and change several kinds as one change. A malformed app fails as it starts, naming what is wrong.
-   - [x] **The server** (`src/app/server.ts`): permissions, previews and the log live in a store, never in the request; a change is written exactly as previewed, once, and never without its line; a retry returns the first result; an undo names its change. Held by 31 tests (`src/app/app.test.ts`), with two at once, a crash between the write and the log, and records that moved.
+   - [x] **The server** (`src/app/server.ts`): permissions, previews and the log live in a store, never in the request; a change is written exactly as previewed, once, and never without its line; a retry returns the first result; an undo names its change. Held by `src/app/app.test.ts`, with two at once, a crash between the write and the log, and records that moved.
    - [x] **The chat** (`createChatHandler({ app })`) and its cards, with no card or tool to register, and the page and open record read from the address.
    - [x] **MCP** (`createAppMcpHandler`): the same tools over the same server, with a key a person makes and takes back. MCP has no permission this fine of its own, so the app's server holds each action's setting on every call; every setting was checked over a live connection with the official client.
    - [x] **Permissions are per connection** (owner, 2026-12-19): the host agent (the app's own, by its name) and each connected agent has its own, a new one starts on Ask first, and none can apply what another previewed. There is no Sync: the owner dropped it to keep it simple. Checked live with four agents.
@@ -51,7 +51,7 @@ This section sets the order. Where the phases below disagree, it wins; they keep
    3. **A conversation that survives a reload.** `ChatProvider` keeps nothing by design. A `ThreadStore` (list, read, append, rename, remove) with browser, memory and Redis adapters, given to `threads`; messages keep their cards by kind and data, and an app card reads its change afresh by id, so one left waiting comes back waiting and one confirmed elsewhere comes back confirmed. The previews already last a day, so a card older than that says it has lapsed. *Done when* reloading mid-permission loses nothing. *To settle:* whether it is on by default in the scaffold, and how long a thread is kept.
    4. **Any model.** The handler's types are Anthropic's (`SystemBlocks`, `ChatTool.definition`, the stream loop). A `ChatModelAdapter` of one method, stream a pass (system text, messages, tools as JSON Schema, in; text, thinking, tool calls, usage and why it stopped, out), with Anthropic's as the default and the current options kept as they are. App tools are already plain JSON Schema. The stream the widget reads is written up as a spec. *Done when* a second provider passes one conformance test: text, a tool round, a question, a refusal, a cut-off, an abort.
    5. **Hosted agents.** A key in a header suits Claude Code and other desktop clients; claude.ai and ChatGPT ask for OAuth. `createAppMcpHandler` already takes `authenticate`; add the discovery documents and a guide for one provider, or a small authorisation server over the same store. Also a shared rate limit in the store (today's is per process), and the host's mark on the activity log.
-   6. **The demos on the framework.** Rift and Fernwork Studio run the engine this grew from (`website/src/lib/demos/engine/`). Move Studio first, then Rift, deleting the engine as each lands: one AI engine, as with one shell. What they have and the framework does not yet comes with them: table views and controls an assistant can set, sequences of several actions, access by feature, sensitive reads that ask first, and the shared live demo store. *Done when* `engine/` is gone and `eval:demos` is as green as before.
+   6. **The rest of the demos on the framework.** **Half done 2026-12-19:** both demos are declared as apps (`website/src/lib/demos/app.ts`), and the framework holds their agents, every permission, the Permissions and Activity pages and the one decision on each use, in the browser until a page has a store and over the store from then on (`agents.ts`, `/api/demos/app/CODE`). An agent joins by the store's code and its name, and is refused from the moment it is disconnected. What they still do for themselves, in `website/src/lib/demos/engine/`: planning a change, keeping it and undoing it, and the chat's proposal cards. Two things the framework needs before it can take those: **a change over very many records** (one press in the Rift demo can touch 20,000 orders, and a preview and a log line hold every field of each, where the demo's log holds ids), and **several actions as one change**. Table views, controls an assistant can set, access by feature and sensitive reads would come with them. *Done when* `engine/` is gone and `eval:demos` is as green as before.
 5. **The true library gaps the fork needs** (below). They touch other files, so they can run alongside steps 1 to 4.
 6. **The fork: Freshbos, rebuilt as a Rift product.**
 
@@ -97,7 +97,7 @@ From a read of Freshbos's source against rift-ds 1.56.0 (2026-12-19; its largest
 - **The package:** rift-ds 1.56.0 (2026-12-18). Every package change on main up to then is released.
 - **Fernwork Studio** (`/demo/studio`, [`studio-demo.md`](studio-demo.md)) is the second demo, live with every screen and all twelve of its single actions.
 - **One shell:** done. Every template, the demo and the app-shell block draw the library's `AppLayout`, and `TemplateShell` is a thin wrapper over it.
-- **The Rift demo** (`/demo`) is live. It has three areas:
+- **The Rift demo** (`/demo`) is live, with Activity and Permissions pages beside its three areas:
   - **Home**, which sums every section.
   - **Sales**: a dashboard, then Orders, Customers and Products.
   - **How it works**: four guide pages.
@@ -241,9 +241,9 @@ Each page and action is a one-line ask through the recipes, on the published pac
 
 ## Decisions waiting on the owner
 
-1. **Package names** (`rift-ds/app/*`, `defineAppAction`, `useAppAction`). They are permanent once published. Needed before Phase 2.
+1. **Package names.** Settled 2026-12-19 by publishing them as built: `rift-ds/app`, `/server`, `/client` and `/upstash`, with `defineApp`, `defineFeature` and `defineEntity`.
 2. **Manifest budget:** how much of the manifest rides every request, and how much loads on demand.
-3. **Agent allowlist:** whether an outside agent may use every action. Today it can use all three.
+3. **Agent allowlist.** Settled 2026-12-19: each agent has its own permission for each action, set on the Permissions page; there is no list for a whole deployment.
 4. **The template's route:** keep Larkspur and Rift AI on one route with the Rift-only additions gated, or split the demo's chat out.
 5. **Named workflows:** which ones the demo offers.
 6. **The business:** decided 2026-12-16, keep the current generic sales business (`demo-ia.md`).

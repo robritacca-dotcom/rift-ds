@@ -38,7 +38,7 @@ The live implementations under `website/src/components/templates/` are the sourc
 - A phone-only app screen (platform chrome, drawn as a framed device on the dotted stage at wider widths) — the mobile dashboard
 - A single centred form with no app shell — the sign-in screen
 - A marketing page with no app shell (a hero, sections and a footer, a hamburger drawer at narrow widths and a bottom tab bar on a phone) — the landing page
-- A documentation site laid out by SiteLayout rather than an app shell (a header with mega menus, a long sectioned SideNav sidebar, a component article with code and reference tables, an on-this-page rail, SiteFooter, and the site frame's two layout presets as a live switch) — the docs template
+- A documentation site laid out by SiteLayout rather than an app shell (a header with mega menus, a long sectioned SideNav sidebar, a component article with code and reference tables, an on-this-page rail, SiteFooter, and its own Layout menu (Contained or Full width) as a live switch) — the docs template
 
 Each implementation's doc comment records its own composition decisions; read the chosen exemplar's before writing.
 

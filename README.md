@@ -70,6 +70,17 @@ import { createDemoTransport, DEMO_RENDERERS } from 'rift-ds/chat/demo';
 
 Swap the scripted transport for `createFetchTransport('/api/chat')` and the panel talks to your route. Every prop it takes is on [its component page](https://rift-ds.com/components/ai-chat), and the three ways to add it, with the protocol and the server options, are on [the AI chat docs page](https://rift-ds.com/docs/chat).
 
+## An app with an assistant
+
+Say what a feature holds and what can be done to it, and the rest comes with it: its page, the chat's context and actions, an MCP endpoint for outside agents, a permission for each action, and a log of every change with its undo.
+
+```bash
+npx rift-ds init app --ai
+npx rift-ds init feature orders
+```
+
+Both run with no key and no database, on sample records and a scripted chat. The assistant asks before it first uses an action, every change waits for the person to confirm it, and each agent they connect has permissions of its own. All of it is `rift-ds/app`, and all of it is optional: the components and the chat work without it. [The AI actions guide](https://rift-ds.com/docs/ai-actions) has the rest.
+
 ## Set up your agent
 
 The quickest start is one file: save [AGENTS.md](https://rift-ds.com/AGENTS.md) at your project root, or paste it into your agent. It holds the install, the setup, the rules, and where to look things up.

@@ -1,6 +1,6 @@
 # Studio demo: Fernwork Studio
 
-Status: 2026-12-17. This is the plan for the second Rift demo. It stands beside [`master-plan.md`](master-plan.md) and [`ai-layer.md`](ai-layer.md), which it doesn't change. ai-layer.md's design holds here word for word: one declaration of the app, one capability written once and shared by Rift AI and an agent over MCP, and every change proposed on a card, confirmed, toasted and undoable. This file owns this demo's order of work, its status and its open decisions. Read all three before working on it.
+Status: 2026-12-19. This is the plan for the second Rift demo. It stands beside [`master-plan.md`](master-plan.md) and [`ai-layer.md`](ai-layer.md), which it doesn't change. ai-layer.md's design holds here word for word: one declaration of the app, one capability written once and shared by Rift AI and an agent over MCP, and every change proposed on a card, confirmed, toasted and undoable. This file owns this demo's order of work, its status and its open decisions. Read all three before working on it.
 
 ## The goal
 
@@ -13,7 +13,7 @@ It is built only from public `rift-ds` exports.
 
 ## What happens to demo #1
 
-The owner paused the Rift demo on 2026-12-16 to focus here. Without editing the master plan:
+The owner paused the Rift demo on 2026-12-16 to focus here, until 2026-12-19, when the two moved onto `rift-ds/app` together. As it stood then:
 - **Round 4 (the `new-demo` seams) carries over** as this demo's first step (Phase 1, round A1, right after the component gaps). It was always the step a second demo needed.
 - **Rounds 5 and 6, and the master plan's Phase 4, are paused.** Their checks still matter: round 5's round-trip file and strict-tool limit test get written once, for both demos, in round A4.
 - **The master plan's Phase 2 (publishing `rift-ds/app`) waits** until this demo's engine work is in. Everything here is written in the package's shape, so publishing stays a move. The order document (master plan decision 9) is answered by the same billing document built here.
@@ -186,7 +186,7 @@ Proved by 470 unit tests; `eval:demos`' 25 action cases, once on Haiku (time and
 **Permissions and activity, 2026-12-19** (same branch; the owner's design). Seven features. The engine holds a person's own access too, and its tests run as an owner, a bookkeeper and a designer (registry `roles`), but the page is always the owner's: the owner dropped the "Viewing as" switch as more than this demo needs.
 - **Access is taken out where records are read** (`lib/demos/studio/access.ts`), so a blocked feature leaves every page, column, total, search, answer and log line at once. Held by a test of every feature at every level, and one that looks for a blocked client's name in everything an agent can read.
 - **Asking:** the first time, Rift AI asks for the function on an InterruptCard of its own, then shows the from → to card to confirm; once always allowed it goes straight to that card. An agent's ask opens on the page and its call waits up to 20 seconds (`lib/demos/approvals.ts`).
-- **The Permissions page** is one row per action (Blocked, Ask first or Always allow, every one starting on Ask first), for Rift AI and for MCP, the same for both while Sync permissions is on. It is the `permissions` block over rows worked out from the registry and the action rows (`website/src/lib/demos/permission-rows.ts`), so a new demo gets it with no list to write.
+- **The Permissions page** is the framework's (`rift-ds/app`, since 2026-12-19; both demos): a list of agents, Rift AI first, each opening its own permissions, with Disconnect, or Reconnect agent and Remove. It is the `permissions` block over the demo declared as an app from its registry row and its action rows (`website/src/lib/demos/app.ts`), so a new demo gets it with no list to write.
 - **The Activity page** (after Mercury's) is the `activity` block: a year on a graph, filters, each day a stem on a timeline, each opening with who made it (the person's initials, Rift AI's mark or the agent's own app logo), and each entry's facts as its chat card lists them, read only. It holds only what was really done to the demo: empty to start with, filled as the person, Rift AI and agents make changes, and empty again after a reset (owner, 2026-12-19). Rift AI and an agent read the same log as the `activity` table.
 - **The limit of a demo:** it has no sign-in, and its records are in the page's script, so a person's role shows how permissions work rather than guarding anything. An agent's limits are held by the server.
 - **Library:** FilterBar's checkbox rows sit 8px from their label, as Checkbox's do (was 4px); needs a release note.
@@ -208,7 +208,7 @@ The master plan's Phase 4 quality bar on every page (no console errors, every th
 4. **The route**: decided 2026-12-16, `/demo/studio`, with Rift AI as the assistant in both demos.
 5. **Editing the invoice**: decided 2026-12-17, a line-items table beside a read-only document (the recommendation, taken when the owner chose the editor next).
 6. **Workflows**: decided 2026-12-19, the three above, built.
-7. **Publishing**: whether `rift-ds/app` (master plan Phase 2) publishes after this demo's Phase 1 (the engine) or after its Phase 3.
+7. **Publishing.** Settled: `rift-ds/app` was built after Phase 3 and published on 2026-12-19, with both demos on it.
 8. **Reading receipts**: leave it out (recommended for now), allow it on the sample receipts only, or allow a visitor's own upload (a model call on the image, a /privacy paragraph, and the extracted values held to closed kinds before they reach the store).
 
 ## Rules that hold throughout

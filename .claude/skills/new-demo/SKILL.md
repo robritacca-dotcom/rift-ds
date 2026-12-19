@@ -17,13 +17,13 @@ A demo is a registry row (`website/src/data/demos/registry.json`), its catalogue
 
 ## Where the engine stands
 
-The seams are closed (`plans/studio-demo.md`, rounds A1 to A3): a demo holds records of several linked entities, with created ids (`website/src/lib/demos/engine/records.ts`), and its actions take closed params (`website/src/lib/demos/engine/params.ts`). Fernwork Studio (`website/src/lib/demos/studio/`) is the reference for a demo beyond orders. Round A4 (the checks for both demos) is still open.
+The seams are closed (`plans/studio-demo.md`, rounds A1 to A3): a demo holds records of several linked entities, with created ids (`website/src/lib/demos/engine/records.ts`), and its actions take closed params (`website/src/lib/demos/engine/params.ts`). Fernwork Studio (`website/src/lib/demos/studio/`) is the reference for a demo beyond orders. Round A4 (the checks for both demos) is half done: what is open is step 1 of the master plan's sequence.
 
 ## Then the rows
 
 1. The registry row: `id` (permanent: it is in every store code), `label`, `codePrefix`, `pitch`, `features` (the major features permissions are given over, `sensitive` for one an assistant asks before reading), `roles` (who can use it, each with a level for every feature; one role means everyone sees every feature), `parts`, `pages`, `controls`, `instructions`, `workflows`, `starters`, `listed`.
-2. Its catalogue row in `website/src/lib/demos/catalogues.ts`, its app row in `website/src/lib/demos/apps.ts`, `new-demo-action` for each action, and its ledger of fictional records.
-3. Its pages, with `new-demo-page` for each.
+2. Its action rows in `website/src/lib/demos/action-rows.ts`, its activity lines in `website/src/lib/demos/log.ts`, its catalogue row in `website/src/lib/demos/catalogues.ts`, its app row in `website/src/lib/demos/apps.ts`, `new-demo-action` for each action, and its ledger of fictional records.
+3. Its pages, with `new-demo-page` for each. Its Activity and Permissions pages are `DemoActivity` and `DemoPermissions` under the demo's own header (`website/src/components/demos/agentPages.tsx`), inside its `DemoAppProvider`: agents, permissions and the log come from the app framework with nothing else to write.
 
 ## Check
 

@@ -43,12 +43,14 @@ A company/tool entry grouping one or more roles under a logo (`company` variant)
 
 ```ts
 interface TimelineCompany {
-  /** Company or tool name shown beside the logo */
-  name: string;
-  /** Image node used as the marker (e.g. an `<img>` / framework image element) */
+  /** What the entry groups under, shown beside its marker: a company or tool name, or a day. Pass a Heading to put it in the page's outline. */
+  name: React.ReactNode;
+  /** The marker at the top of the entry's stem, 32px: a logo image, or an Icon tile for an entry that has none, such as a day. */
   logo?: React.ReactNode;
   /** One or more roles nested under this entry */
-  roles: TimelineRole[];
+  roles?: TimelineRole[];
+  /** Anything else the entry holds beside its stem, after any roles: a day's list of changes. */
+  content?: React.ReactNode;
 }
 ```
 

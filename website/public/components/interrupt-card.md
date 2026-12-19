@@ -47,10 +47,10 @@ The buttons follows the WAI-ARIA button pattern (https://www.w3.org/WAI/ARIA/apg
 
 ### InterruptCardAnsweredVariant
 
-The status an answered card records: an approval, a refusal, or neither.
+The status an answered card records: an approval, one that holds only for now, a refusal, or none of them.
 
 ```ts
-type InterruptCardAnsweredVariant = 'positive' | 'error' | 'neutral';
+type InterruptCardAnsweredVariant = 'positive' | 'warning' | 'error' | 'neutral';
 ```
 
 ### InterruptCardOption
@@ -83,6 +83,12 @@ interface InterruptCardOption {
    * "Denied" for "Deny". Defaults to `label`.
    */
   answeredLabel?: string;
+  /**
+   * A Material Symbol for the answered card's read-out once this option is
+   * chosen, in place of its check or cross: the one a settings page shows the
+   * same choice with, so the two read as one thing.
+   */
+  answeredIcon?: string;
 }
 ```
 

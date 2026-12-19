@@ -67,6 +67,13 @@ interface DropdownOption {
    * or custom element (ReactNode).
    */
   icon?: string | React.ReactNode;
+  /**
+   * The status this option stands for, when the choice itself is one
+   * (Blocked, Ask first, Always allow). Its icon takes the status colour in
+   * the list, and the closed trigger takes it while the option is selected.
+   * The label still has to say the status: colour never carries it alone.
+   */
+  variant?: 'info' | 'positive' | 'warning' | 'error' | 'neutral';
   /** A second line under the label, in the option row only: an account number, a person's email. */
   description?: string;
   /**

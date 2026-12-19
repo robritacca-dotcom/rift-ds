@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.57.0",
+      "date": "2026-12-19",
+      "title": "Build the feature, and the assistant comes with it",
+      "body": [
+        "`rift-ds/app` is new. Say what a feature holds and what can be done to it, and its page, the chat's context and actions, an MCP endpoint for outside agents, a permission for each action and a log of every change follow. `npx rift-ds init app --ai` writes a working app, and `npx rift-ds init feature orders` adds a feature to it. All of it is optional: the components and the chat work without it.",
+        "An assistant asks before it first uses an action, and every change is shown from what it was to what it will be, then waits for Confirm. Each connected agent has permissions of its own, on a page that also disconnects it, reconnects it or removes it. The `permissions` and `activity` blocks are those two pages.",
+        "`createChatHandler` takes an `app`, and `rift-ds/chat/actions` adds the decision by itself (`nextActionStep`) for an app wired by hand. Dropdown options take a status `variant`, Timeline items take any content, and InterruptCard shows an answer in its own words, colour and icon. Nothing is removed or renamed."
+      ]
+    },
+    {
       "version": "1.56.0",
       "date": "2026-12-18",
       "title": "Softer surfaces, and composer source buttons",

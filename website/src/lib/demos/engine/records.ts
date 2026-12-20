@@ -84,8 +84,8 @@ export interface RecordModel {
   entities: readonly string[];
   /** A seeded record's values, or undefined for an id the seed lacks. */
   valuesOf: (entity: string, id: string) => RecordValues | undefined;
-  /** What an action writes to one record, given its values as they stand and the change's validated params. */
-  apply: (action: string, values: RecordValues, params?: Record<string, unknown>) => RecordEdit;
+  /** What an action writes to one record, given its values as they stand, the change's validated params, and the records as they stand, for one that reads a record beside it (a client's terms). */
+  apply: (action: string, values: RecordValues, params?: Record<string, unknown>, state?: RecordState) => RecordEdit;
   /** Each entity's link fields: the field, and the entity whose id it holds ("invoice" on a payment names an invoice). */
   links?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
@@ -126,8 +126,8 @@ export function currentValues(model: RecordModel, state: RecordState, entity: st
 export const createdRecords = (model: RecordModel, state: RecordState, entity: string) =>
   Object.keys(state.created[entity] ?? {}).map((id) => ({ id, values: currentValues(model, state, entity, id)! }));
 
-/** The standing records that link to one record, through any entity's link fields. */
-function linkersOf(model: RecordModel, state: RecordState, entity: string, id: string): string[] {
+/** The standing records that link to one record, through any entity's link fields, as "entity:id". */
+export function linkersOf(model: RecordModel, state: RecordState, entity: string, id: string): string[] {
   const found: string[] = [];
   for (const [from, fields] of Object.entries(model.links ?? {})) {
     for (const [field, to] of Object.entries(fields)) {
@@ -176,7 +176,7 @@ export function replayRecords(events: readonly RecordEvent[], model: RecordModel
         const values = currentValues(model, state, entity, id);
         if (!values) continue;
         before[id] = edits[id] ?? null;
-        written[id] = { ...edits[id], ...model.apply(event.action, values, event.params) };
+        written[id] = { ...edits[id], ...model.apply(event.action, values, event.params, state) };
         edits[id] = written[id];
       }
       applied.set(event.id, { kind: "change", entity, written, before });

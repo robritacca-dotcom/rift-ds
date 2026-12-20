@@ -26,7 +26,6 @@ import Link from "next/link";
 import { ChatLauncher, useChatAgentState, useChatWidget } from "rift-ds/chat";
 import "rift-ds/chat/chat.css";
 import type { BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
-import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
 import type { AppToolbarSecondaryAction } from "rift-ds/components/AppToolbar/AppToolbar";
 import { Button } from "rift-ds/components/Button/Button";
 import { useToast } from "rift-ds/components/Toast/Toast";
@@ -57,6 +56,7 @@ import { ORDER_ACTIONS, readoutFor, type OrderActionId } from "@/lib/order-actio
 import type { RecordEvent } from "@/lib/demos/engine/records";
 import { useDemoPermissions } from "./permissionGate";
 import { DemoAppProvider, useHeldRecords, usePermissionsTrail } from "./permissions";
+import { railSections } from "./rail";
 import { InPageLinks } from "../../../../src/cli/templates/blocks/components/blocks/inPage";
 import { nextView } from "@/lib/demos/engine/table-change";
 import { AgentAskDialog, useAgentPageReport, useAgentViewRequests, useConnectAction as useSharedConnectAction } from "./agent";
@@ -106,19 +106,16 @@ export function DemoPageHeader(props: Omit<PageHeaderProps, "breadcrumb" | "brea
  * group's row is a link to its index page that also opens its pages in the side
  * panel, in one press.
  */
-const sectionsFor = (pages: DemoPage[]): AppSidebarSection[] => [
-  {
-    items: pages.map((page) => ({
-      key: page.id,
-      label: page.title,
-      icon: page.icon,
-      href: page.path,
-      ...(page.children?.length
-        ? { children: [{ key: `${page.id}-index`, label: indexLabel(page), href: page.path }, ...page.children.map((child) => ({ key: child.id, label: child.title, href: child.path }))] }
-        : {}),
-    })),
-  },
-];
+const sectionsFor = (pages: DemoPage[]) =>
+  railSections(pages, (page) => ({
+    key: page.id,
+    label: page.title,
+    icon: page.icon,
+    href: page.path,
+    ...(page.children?.length
+      ? { children: [{ key: `${page.id}-index`, label: indexLabel(page), href: page.path }, ...page.children.map((child) => ({ key: child.id, label: child.title, href: child.path }))] }
+      : {}),
+  }));
 
 /** How often the page reports what it shows, while paired: compared first, sent only when it moved. */
 /** How often a picked order checks whether the Sales table has its rows yet. */

@@ -27,6 +27,8 @@ type WidgetOwnProps = {
   footer?: React.ReactNode;
   /** The inset: `default` the tile's own, `compact` a step tighter for dense settings, `none` for a body that runs edge to edge (a table, a map) while the header and footer keep the default inset. */
   padding?: 'default' | 'compact' | 'none';
+  /** The body takes the height the tile is given, for a tile stretched beside a taller one: a list that scrolls inside it, a chart that fills it. */
+  fill?: boolean;
   /** Let the reader fold the section away: the title becomes a button that shows and hides the body and footer, which leave the tab order and the accessibility tree while hidden. */
   collapsible?: boolean;
   /** Whether a collapsible section is open (controlled). Pair with `onOpenChange`. */
@@ -77,6 +79,7 @@ export const Widget = React.forwardRef<HTMLElement, WidgetProps>(
       description,
       footer,
       padding = 'default',
+      fill = false,
       collapsible = false,
       open,
       defaultOpen = true,
@@ -113,6 +116,7 @@ export const Widget = React.forwardRef<HTMLElement, WidgetProps>(
     const classes = [
       baseClass,
       padding !== 'default' && `${baseClass}--padding-${padding}`,
+      fill && `${baseClass}--fill`,
       collapsible && `${baseClass}--collapsible`,
       className,
     ]

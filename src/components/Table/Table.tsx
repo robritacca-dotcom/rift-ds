@@ -54,6 +54,13 @@ type TableOwnProps = {
    * markdown content pages. `frameless` wins when both are set.
    */
   bordered?: boolean;
+  /**
+   * Holds the header while the rows scroll under it: the table fills its
+   * container's height and scrolls inside it, so give the container one. The
+   * header has no fill, so it works on glass; where the browser has no scroll
+   * timelines it scrolls away with the rows. Not for a `bordered` table.
+   */
+  stickyHeader?: boolean;
   /** Draws a vertical line between columns, as well as the lines between rows. A frameless table draws none. */
   columnDividers?: boolean;
   /**
@@ -123,6 +130,7 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
       frameless = false,
       roundMarks = false,
       outerControl = false,
+      stickyHeader = false,
       caption,
       captionHidden = false,
       loading = false,
@@ -148,6 +156,7 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
       frameless ? `${baseClass}--frameless` : '',
       outer ? `${baseClass}--outer-control` : '',
       roundMarks ? `${baseClass}--round-marks` : '',
+      stickyHeader && !framed ? `${baseClass}--sticky-header` : '',
       className,
     ]
       .filter(Boolean)
@@ -280,10 +289,11 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
       `${baseClass}__scroll`,
       frameless ? `${baseClass}__scroll--frameless` : '',
       outer ? `${baseClass}__scroll--outer-control` : '',
+      stickyHeader ? `${baseClass}__scroll--sticky-header` : '',
     ]
       .filter(Boolean)
       .join(' ');
-    return <ScrollRegion className={scrollClasses}>{table}</ScrollRegion>;
+    return <ScrollRegion className={scrollClasses} vertical={stickyHeader}>{table}</ScrollRegion>;
   },
 );
 

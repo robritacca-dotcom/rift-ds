@@ -10,6 +10,8 @@ type PanelOwnProps = {
   padding?: 'default' | 'compact' | 'none';
   /** Draws the container border the Widget tile wears. Pass it whenever the panel sits on a surface of its own fill, such as an app's content surface or a theme whose page matches the panel, so a KPI tile or a chart card keeps a visible edge. */
   bordered?: boolean;
+  /** `solid` is the container fill. `glass` is the same fill made translucent over a blur, as Widget's tile is, for a panel that rests over a map, a photo or a shader scene. */
+  surface?: 'solid' | 'glass';
   /** Additional CSS classes */
   className?: string;
   /** Panel content */
@@ -30,7 +32,7 @@ export interface PanelProps
  * Forwards a ref to the `<div>` element and spreads unrecognised props onto it.
  */
 export const Panel = React.forwardRef<HTMLDivElement, PanelProps>(
-  ({ padding = 'default', bordered = false, className = '', children, ...rest }, ref) => {
+  ({ padding = 'default', bordered = false, surface = 'solid', className = '', children, ...rest }, ref) => {
     const baseClass = 'ds-panel';
 
     const classes = [
@@ -38,6 +40,7 @@ export const Panel = React.forwardRef<HTMLDivElement, PanelProps>(
       padding === 'compact' ? `${baseClass}--compact` : '',
       padding === 'none' ? `${baseClass}--flush` : '',
       bordered ? `${baseClass}--bordered` : '',
+      surface === 'glass' ? `${baseClass}--glass` : '',
       className,
     ]
       .filter(Boolean)

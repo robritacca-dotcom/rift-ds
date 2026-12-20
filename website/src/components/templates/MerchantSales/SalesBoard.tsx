@@ -17,7 +17,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CHAT_SOURCE_ATTRIBUTE, describeSelection, useSelectionFocus } from "rift-ds/chat";
+import { CHAT_SOURCE_ATTRIBUTE, describeSelection, useSelectionFocus, type SelectedText } from "rift-ds/chat";
 import { Button } from "rift-ds/components/Button/Button";
 import { LegendTile } from "rift-ds/components/LegendTile/LegendTile";
 import { AreaChart, ComboChart } from "rift-ds/charts";
@@ -88,12 +88,19 @@ export function usePageFocus(bridge: React.RefObject<TableBridge | null>, { orde
     page.current = document.querySelector(`.${CSS.escape(styles.content)}`);
   }, []);
 
-  useSelectionFocus(page, (selected) => {
+  /* A drawer docked in the shell beside the page (AppLayout's seat) is the page too: what it shows is highlighted the same way. */
+  const beside = useRef<Element | null>(null);
+  useEffect(() => {
+    beside.current = document.querySelector(".ds-app-layout__seat");
+  }, []);
+
+  const highlight = (selected: SelectedText | null) => {
     if (!selected) {
       if (getFocus()?.kind === "text") setFocus(null);
       return;
     }
     const { holder } = selected;
+    const root = beside.current?.contains(holder) ? beside.current : page.current;
     const row = orderRows ? holder.closest<HTMLElement>("tbody tr[data-row]") : null;
     const column = holder.closest<HTMLElement>("[data-col]")?.dataset.col;
     const focus: ChatFocus = {
@@ -104,12 +111,14 @@ export function usePageFocus(bridge: React.RefObject<TableBridge | null>, { orde
       column: row && column && COLUMN_KEYS.includes(column) ? column : null,
       section: holder.closest("[aria-label]")?.getAttribute("aria-label") ?? null,
       /* What it sits in, for a highlight the ledger cannot name: a heading's section, a card's other lines, a chart's labels. */
-      selection: page.current ? describeSelection(selected, page.current) : undefined,
+      selection: root ? describeSelection(selected, root) : undefined,
     };
     /* Kept so the chat can repaint the highlight once typing takes the selection away. */
     highlightRanges.set(focus, selected.range);
     setFocus(focus);
-  });
+  };
+  useSelectionFocus(page, highlight);
+  useSelectionFocus(beside, highlight);
 
   return useCallback(
     (ids: string[]) => {
@@ -304,7 +313,7 @@ export function SalesFigures({ kpisOnly = false }: { /** Draws the KPI band alon
   /* One KPI card: a Panel around a Stat. data-chat-source (CHAT_SOURCE_ATTRIBUTE) names the figure a highlight inside it is about; the period rides the card's top row, opposite the icon. */
   const card = (kpi: (typeof kpis)[number]) => (
     <Panel key={kpi.label} bordered data-chat-source={kpi.label}>
-      <Stat icon={kpi.icon} caption={MERCHANT_KPI_PERIOD} value={kpi.value} label={kpi.label} delta={kpi.delta} trend={kpi.trend} deltaPlacement="stacked" />
+      <Stat icon={kpi.icon} caption={MERCHANT_KPI_PERIOD} captionPlacement="label" value={kpi.value} label={kpi.label} delta={kpi.delta} trend={kpi.trend} deltaPlacement="stacked" />
     </Panel>
   );
   return (

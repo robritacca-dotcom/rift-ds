@@ -15,6 +15,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 ## Alternatives
 
 - Use [Schedule timeline](https://rift-ds.com/components/schedule-timeline.md) instead when the rows are people and the bars are their events over the hours of a few days.
+- Use [Board](https://rift-ds.com/components/board.md) instead when the stage each piece of work stands at matters more than its dates.
 
 ## GanttChart props
 

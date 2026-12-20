@@ -2,7 +2,10 @@ import React, { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Drawer } from './Drawer';
+import { AppLayout } from '../AppLayout/AppLayout';
+import { AppToolbar } from '../AppToolbar/AppToolbar';
 import { Button } from '../Button/Button';
+import { IconButton } from '../IconButton/IconButton';
 import { Input } from '../Input/Input';
 import { Checkbox } from '../Checkbox/Checkbox';
 
@@ -283,6 +286,39 @@ const NonModalDemo = () => {
       </Drawer>
     </>
   );
+};
+
+/** Part of the app shell: the page gives it room under the bar, and Escape gives it back. */
+export const Docked: Story = {
+  args: { title: 'Trailhead signs', description: 'Ready for review', open: false, onOpenChange: () => {} },
+  parameters: { layout: 'fullscreen' },
+  render: function DockedStory() {
+    const [open, setOpen] = useState(false);
+    return (
+      <AppLayout theme="inherit" sections={[{ items: [{ key: 'work', icon: 'task_alt', label: 'Work' }] }]} activeKey="work" toolbar={<AppToolbar onSearch={() => {}} />}>
+        <div>
+          <Button label="Open the details" onClick={() => setOpen(true)} />
+        </div>
+        <Drawer open={open} onOpenChange={setOpen} layout="docked" title="Trailhead signs" description="Ready for review" actions={<IconButton size="compact" variant="tertiary" tone="neutral" icon="open_in_full" label="Open the full page" />}>
+          Twelve new signs for the north trail.
+        </Drawer>
+      </AppLayout>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const opener = canvas.getByRole('button', { name: 'Open the details' });
+    await userEvent.click(opener);
+    const panel = await canvas.findByRole('dialog', { name: 'Trailhead signs' });
+    await expect(panel).not.toHaveAttribute('aria-modal');
+    await expect(panel.closest('.ds-app-layout__seat')).not.toBeNull();
+    /* The header's own controls come before the close, which still takes first focus. */
+    await expect(within(panel).getByRole('button', { name: 'Open the full page' })).toBeVisible();
+    await expect(within(panel).getByRole('button', { name: 'Close drawer' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(panel).toHaveAttribute('data-state', 'closed'));
+    await expect(opener).toHaveFocus();
+  },
 };
 
 /**

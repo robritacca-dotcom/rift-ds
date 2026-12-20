@@ -78,6 +78,14 @@
           "default": "default"
         },
         {
+          "name": "fill",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The body takes the height the tile is given, for a tile stretched beside a taller one: a list that scrolls inside it, a chart that fills it.",
+          "default": false
+        },
+        {
           "name": "collapsible",
           "type": "boolean",
           "typeKind": "primitive",
@@ -305,7 +313,7 @@
     "by": "none"
   },
   "size": {
-    "gzip": 2178
+    "gzip": 2191
   },
   "alternatives": [
     {

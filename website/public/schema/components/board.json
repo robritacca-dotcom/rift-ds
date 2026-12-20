@@ -1,0 +1,252 @@
+{
+  "$schema": "https://rift-ds.com/schema/component.schema.json",
+  "version": "1.57.0",
+  "kind": "component",
+  "name": "Board",
+  "label": "Board",
+  "slug": "board",
+  "category": "data-display",
+  "description": "A kanban board: cards in columns, moved by drag, keys or menu, with counts, limits and a card that opens.",
+  "client": true,
+  "importPath": "rift-ds/components/Board/Board",
+  "barrel": "main",
+  "docsUrl": "https://rift-ds.com/components/board",
+  "markdownUrl": "https://rift-ds.com/components/board.md",
+  "exports": [
+    {
+      "component": "Board",
+      "props": [
+        {
+          "name": "columns",
+          "type": "BoardColumn[]",
+          "typeKind": "array",
+          "required": true,
+          "description": "The columns, in order.",
+          "typeRefs": [
+            "BoardColumn"
+          ]
+        },
+        {
+          "name": "cards",
+          "type": "BoardCard[]",
+          "typeKind": "array",
+          "required": true,
+          "description": "The cards, each naming its column, in the order they stack. The host owns them: the board never moves one by itself.",
+          "typeRefs": [
+            "BoardCard"
+          ]
+        },
+        {
+          "name": "onCardMove",
+          "type": "((move: BoardMove) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called once when a person moves a card, by drag, keys or menu. Update `cards` to make the move; leave them to refuse it. Without this the board only reads.",
+          "typeRefs": [
+            "BoardMove"
+          ]
+        },
+        {
+          "name": "onCardOpen",
+          "type": "((cardId: string) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called when a card is pressed, to open it. A card with an `href` is a link instead."
+        },
+        {
+          "name": "onCardAdd",
+          "type": "((columnId: string) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called by the add button in a column's header, which shows only when this is set."
+        },
+        {
+          "name": "selectedCardId",
+          "type": "string | null",
+          "typeKind": "other",
+          "required": false,
+          "description": "The card open beside the board, marked as the current one."
+        },
+        {
+          "name": "reorderable",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Lets a card take a place within a column, not just a column: a line shows where it will land, and Alt with the up and down arrows steps it.",
+          "default": false
+        },
+        {
+          "name": "size",
+          "type": "\"default\" | \"compact\"",
+          "typeKind": "enum",
+          "values": [
+            "compact",
+            "default"
+          ],
+          "required": false,
+          "description": "Density of the cards and the menus.",
+          "default": "default"
+        },
+        {
+          "name": "columnTitleAs",
+          "type": "\"h2\" | \"h3\" | \"h4\"",
+          "typeKind": "enum",
+          "values": [
+            "h2",
+            "h3",
+            "h4"
+          ],
+          "required": false,
+          "description": "The heading level of the column labels.",
+          "default": "h3"
+        },
+        {
+          "name": "linkComponent",
+          "type": "LinkComponent",
+          "typeKind": "reference",
+          "required": false,
+          "description": "Renders a card's link in place of `<a>`, such as Next.js's `Link`. Defaults to the nearest LinkProvider's.",
+          "typeRefs": [
+            "LinkComponent"
+          ]
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "BCP 47 locale the counts are written in. Defaults to the nearest LocaleProvider's."
+        },
+        {
+          "name": "emptyLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "What an empty column says.",
+          "default": "No cards"
+        },
+        {
+          "name": "moveToLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Heading of the columns listed in a card's menu.",
+          "default": "Move to"
+        },
+        {
+          "name": "cardMenuLabel",
+          "type": "((title: string) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Accessible name of a card's menu button, given its title.",
+          "defaultExpression": "(title) => `Actions for ${title}`"
+        },
+        {
+          "name": "columnMenuLabel",
+          "type": "((column: string) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Accessible name of a column's menu button, given its label.",
+          "defaultExpression": "(column) => `${column} options`"
+        },
+        {
+          "name": "addLabel",
+          "type": "((column: string) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Accessible name of a column's add button, given its label.",
+          "defaultExpression": "(column) => `Add to ${column}`"
+        },
+        {
+          "name": "countLabel",
+          "type": "((count: number, limit?: number) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "A column's count as it is announced, given the number of cards and the column's limit.",
+          "defaultExpression": "(count: number, limit?: number) => {\n  const cards = `${count} ${count === 1 ? 'card' : 'cards'}`;\n  if (limit === undefined) return cards;\n  return count > limit ? `${cards}, over the limit of ${limit}` : `${cards}, limit ${limit}`;\n}"
+        },
+        {
+          "name": "movedLabel",
+          "type": "((title: string, column: string) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "What is announced once a card has moved, given its title and its new column.",
+          "defaultExpression": "(title, column) => `${title} moved to ${column}.`"
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Additional CSS classes",
+          "default": ""
+        }
+      ]
+    }
+  ],
+  "types": {
+    "BoardCard": {
+      "kind": "interface",
+      "definition": "interface BoardCard {\n  /** Names the card in every callback. */\n  id: string;\n  /** The column the card stands in. */\n  columnId: string;\n  /** What the card is: its one strong line, and the name its controls are announced with. */\n  title: string;\n  /** The quiet line over the title: where the card belongs, such as a customer or a parent item. */\n  context?: React.ReactNode;\n  /** Who is on it, at the end of the first line: an AvatarGroup or an Avatar at its small size. */\n  people?: React.ReactNode;\n  /** A row of small marks under the context, normally Badges. */\n  tags?: React.ReactNode;\n  /** The quiet last line, such as a date. */\n  meta?: React.ReactNode;\n  /** Where the card leads, which makes the whole card a link. Wins over the board's `onCardOpen`. */\n  href?: string;\n  /** The card's own menu entries, listed above Move to. */\n  menu?: DropdownMenuEntry[];\n  /** Holds the card where it is: no drag, no keys and no Move to. */\n  fixed?: boolean;\n}",
+      "description": "One card of a board. Only the title is needed; each slot left out takes no room.",
+      "refs": [
+        "DropdownMenuEntry"
+      ]
+    },
+    "BoardColumn": {
+      "kind": "interface",
+      "definition": "interface BoardColumn {\n  /** Names the column in a card's `columnId` and in every callback. */\n  id: string;\n  /** The column's heading. */\n  label: string;\n  /** The most cards the column should hold, shown beside its count (\"3 / 4\"). A column over it says so; nothing is refused. */\n  limit?: number;\n  /** The column's own menu, opened from its header. */\n  menu?: DropdownMenuEntry[];\n  /** Whether the header offers the add button when the board has `onCardAdd`. True unless set. */\n  canAdd?: boolean;\n  /** What an empty column says, in place of the board's `emptyLabel`. */\n  emptyText?: string;\n}",
+      "description": "One column of a board.",
+      "refs": [
+        "DropdownMenuEntry"
+      ]
+    },
+    "BoardMove": {
+      "kind": "interface",
+      "definition": "interface BoardMove {\n  /** The card moved. */\n  cardId: string;\n  /** The column it stood in. */\n  from: string;\n  /** The column it should stand in. */\n  to: string;\n  /** Its place among the other cards of that column, from 0. The column's end, unless the board is `reorderable`. */\n  index: number;\n}",
+      "description": "A move a person asked for."
+    },
+    "DropdownMenuEntry": {
+      "kind": "component-props",
+      "component": "DropdownMenu",
+      "see": "get_component(\"DropdownMenu\")"
+    },
+    "LinkComponent": {
+      "kind": "type",
+      "definition": "type LinkComponent = React.ElementType<LinkComponentProps>;",
+      "description": "A component that renders a link in place of a plain `<a>`, such as a router's.",
+      "refs": [
+        "LinkComponentProps"
+      ]
+    },
+    "LinkComponentProps": {
+      "kind": "type",
+      "definition": "type LinkComponentProps = React.ComponentPropsWithRef<'a'> & { href: string };",
+      "description": "The props a link component receives: every anchor attribute, the ref, and\nan `href` that is always a string. Next.js's `Link` takes these as they\nare; a router whose link takes `to` instead needs a one-line adapter:\n`({ href, ...props }) => <RouterLink to={href} {...props} />`."
+    }
+  },
+  "externalTypes": {
+    "ComponentPropsWithRef": "react",
+    "ElementType": "react",
+    "ReactNode": "react"
+  },
+  "keys": {
+    "by": "component",
+    "note": "On a focused card, the arrow keys walk the cards, Alt+Left or Alt+Right moves it a column, and on a reorderable board Alt+Up or Alt+Down moves it a place. Escape cancels a drag."
+  },
+  "size": {
+    "gzip": 14595
+  },
+  "alternatives": [
+    {
+      "name": "DataTable",
+      "when": "the rows need sorting, totals or comparing across many fields",
+      "schemaUrl": "https://rift-ds.com/schema/components/data-table.json"
+    },
+    {
+      "name": "GanttChart",
+      "when": "when each piece of work starts and ends matters more than its stage",
+      "schemaUrl": "https://rift-ds.com/schema/components/gantt-chart.json"
+    }
+  ]
+}

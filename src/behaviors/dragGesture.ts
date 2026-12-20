@@ -1,12 +1,12 @@
 /**
- * One pointer drag, the way every grip in DataTable runs (resize, column
- * move, row move): the pointer is captured on the element pressed, so the
+ * One pointer drag, the way every grip in DataTable (resize, column move, row
+ * move) and every card in Board runs: the pointer is captured on the element pressed, so the
  * move and release events come to it without a document listener; moves
  * are coalesced to one per animation frame and handed to `onFrame`, which
  * writes the DOM directly; React state is committed once, by `onEnd`, when
  * the pointer lets go. That is the site's gesture rule (CLAUDE.md, the
  * Gestures row): a drag that set state on every move re-rendered the whole
- * table per frame. A press that never travels `threshold` pixels is not a
+ * component per frame. A press that never travels `threshold` pixels is not a
  * drag, so a click on the same element still clicks.
  */
 

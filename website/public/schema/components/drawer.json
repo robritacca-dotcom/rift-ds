@@ -52,6 +52,13 @@
           "description": "Content shown in place of the title text, such as a site's logo. The\n`title` still names the dialog, read by assistive tech from a visually\nhidden heading."
         },
         {
+          "name": "actions",
+          "type": "ReactNode",
+          "typeKind": "reference",
+          "required": false,
+          "description": "Controls at the end of the header, before the close button: compact\nIconButtons, such as one that opens the same content as a full page."
+        },
+        {
           "name": "children",
           "type": "ReactNode",
           "typeKind": "reference",
@@ -112,14 +119,15 @@
         },
         {
           "name": "layout",
-          "type": "\"floating\" | \"flush\"",
+          "type": "\"floating\" | \"flush\" | \"docked\"",
           "typeKind": "enum",
           "values": [
+            "docked",
             "floating",
             "flush"
           ],
           "required": false,
-          "description": "How the panel meets the edge. `flush` (the default) runs to the edge with\na hairline on the side facing the page; `floating` holds the panel off\nevery edge as a raised, rounded card.",
+          "description": "How the panel meets the edge. `flush` (the default) runs to the edge with\na hairline on the side facing the page; `floating` holds the panel off\nevery edge as a raised, rounded card. `docked` makes it part of the\napp shell: inside an AppLayout it opens at the far end of the page,\nunder the bar and before a docked chat, and the page gives it the room.\nIt is never modal and always sits at the `end`. Outside a shell, and on\na phone, it floats.",
           "default": "flush"
         },
         {
@@ -188,7 +196,7 @@
     }
   ],
   "size": {
-    "gzip": 6459
+    "gzip": 6564
   },
   "alternatives": [
     {

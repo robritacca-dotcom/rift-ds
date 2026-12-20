@@ -14,9 +14,10 @@ import { utcToday } from "@/data/studio-ledger";
 import type { RecordEvent } from "@/lib/demos/engine/records";
 import { demoById } from "@/data/demos";
 import { accessOf, actorSettings, type AccessSettings } from "@/lib/demos/access";
-import { DEFAULT_ACTOR, type Actor, type AppAccess } from "@/lib/demos/engine/permissions";
+import { DEFAULT_ACTOR, approvalKey, asksToRead, canRead, type Actor, type AppAccess } from "@/lib/demos/engine/permissions";
 import { ledgerFor } from "./access";
 import { studioLedgerAt } from "./records";
+import { studioPartReading } from "./figures";
 
 /** Who a request reads for: the person's settings, whether their assistant or an agent is asking, and any read they have just allowed once. */
 export interface StudioViewer {
@@ -51,3 +52,7 @@ export const studioFeature = (id: string) => demoById("studio")!.features.find((
 
 /** The studio's records as the current request may see them, as of the server's today. */
 export const currentStudioLedger = () => ledgerFor(studioLedgerAt(utcToday(), currentStudioEvents()), currentStudioAccess());
+
+/** What a chart or a band reads now, for the one asking: nothing when it is worked out from a feature they may not read, or must ask the person about first. */
+export const currentStudioReading = (part: string): string | undefined =>
+  studioPartReading(part, currentStudioLedger(), (id) => canRead(currentStudioAccess(), id) && (!asksToRead(currentActorSettings(), studioFeature(id)) || currentStudioViewer().passes?.includes(approvalKey.read(id)) === true));

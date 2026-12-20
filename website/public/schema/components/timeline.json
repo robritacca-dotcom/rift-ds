@@ -59,6 +59,18 @@
           "default": false
         },
         {
+          "name": "size",
+          "type": "\"default\" | \"compact\"",
+          "typeKind": "enum",
+          "values": [
+            "compact",
+            "default"
+          ],
+          "required": false,
+          "description": "`compact` sets the titles and descriptions a step smaller and the entries closer, for a panel or a card.",
+          "default": "default"
+        },
+        {
           "name": "locale",
           "type": "string",
           "typeKind": "primitive",
@@ -127,7 +139,7 @@
     "by": "none"
   },
   "size": {
-    "gzip": 1829
+    "gzip": 1869
   },
   "alternatives": [
     {

@@ -163,7 +163,13 @@ export const demoOverview = (input: { store: string; agent_name?: string }) =>
       demo: manifest.name,
       about: manifest.summary,
       today: app.today,
-      parts: manifest.parts,
+      /* Each chart with the numbers it draws now, so an agent speaks of what the person sees. */
+      parts: app.asAgent(record, agent.settings, () =>
+        manifest.parts.map((part) => {
+          const now = app.reading?.(part.id);
+          return now ? { ...part, now } : part;
+        }),
+      ),
       pages: manifest.pages.map((page) => ({ id: page.id, title: page.title, about: page.description, url: pageLink(page.path, code), ...(page.shows?.length ? { shows: page.shows } : {}) })),
       your_access: access,
       ...(main ? { entity: { name: main.name, count: main.count, columns: tables[main.name].columns ?? main.columns, shown_on_page: app.shownColumns, filtering: "Each filter names a column, one of that column's operators, and a value: a choice column (such as status) takes isAnyOf or isNoneOf with a list of its choices; dates are YYYY-MM-DD." } } : {}),

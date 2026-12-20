@@ -594,6 +594,14 @@
           "default": false
         },
         {
+          "name": "spreadColumns",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Shares the width a wide frame leaves over evenly among the columns, in place of one gap before the columns pinned to the end edge. A column pinned to the end, or with a `maxWidth`, keeps its own width. Once the reader resizes a column, every width holds as it stood. Read when a column is resizable or pinned; a table the browser lays out already fills its frame.",
+          "default": false
+        },
+        {
           "name": "reorderableColumns",
           "type": "boolean",
           "typeKind": "primitive",
@@ -1259,13 +1267,18 @@
     "note": "In grid navigation the arrow keys move between cells, Enter or F2 starts an edit and Escape cancels it. The page has the full table of keys."
   },
   "size": {
-    "gzip": 78619
+    "gzip": 78878
   },
   "alternatives": [
     {
       "name": "Table",
       "when": "the rows are static and only need laying out",
       "schemaUrl": "https://rift-ds.com/schema/components/table.json"
+    },
+    {
+      "name": "Board",
+      "when": "the stage each item stands at matters most, and moving it on is the main job",
+      "schemaUrl": "https://rift-ds.com/schema/components/board.json"
     }
   ]
 }

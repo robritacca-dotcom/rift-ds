@@ -62,6 +62,22 @@
           "default": 7
         },
         {
+          "name": "startHour",
+          "type": "number",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The hour a one-day axis starts at (0 to 23), so a day's work fills the track with nothing to pan past. Read only when `days` is 1; a longer axis runs whole days.",
+          "default": 0
+        },
+        {
+          "name": "endHour",
+          "type": "number",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The hour a one-day axis ends at (1 to 24). Read only when `days` is 1. An event outside the hours shown is not drawn.",
+          "default": 24
+        },
+        {
           "name": "zoomHours",
           "type": "number",
           "typeKind": "primitive",
@@ -415,7 +431,7 @@
     "note": "On a focused event, Alt+Left or Alt+Right moves it a step, Alt+Shift with them changes its end, Alt+Up or Alt+Down hands it to the person above or below, and Delete removes it, unless the timeline is read-only."
   },
   "size": {
-    "gzip": 13326
+    "gzip": 13464
   },
   "alternatives": [
     {

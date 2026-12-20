@@ -13,11 +13,16 @@
  * itself when none are named (`find`). All of it is one change under one group,
  * so the form, the card, an agent's preview and the undo need nothing new.
  *
+ * An edit's `apply` runs on a replay, so what it needs of the records beside its
+ * own (a client's terms, a project's name) reaches it in its values, as
+ * `clientTerms` and `projectName` (studioModel).
+ *
  * Three kinds of change: one that edits the records it acts on (send, remind,
  * categorise); one that creates a record from the record it is about
  * (`creates`: a payment, whose invoice's paid, balance and status follow from
- * its payments; a time entry; a document drafted from a client or an
- * estimate); and one on no record at all (`standalone`: add an expense).
+ * its payments; a time entry; a client's new project; a document drafted from a
+ * client or an estimate); and one on no record at all (`standalone`: a new
+ * client, an expense).
  * Nothing leaves the demo: "send" changes an invoice's state and says so, no
  * message goes anywhere.
  *
@@ -27,7 +32,7 @@
 import { defineAppAction, type AppActionRow } from "@/lib/demos/engine/actions";
 import type { ParamValues } from "@/lib/demos/engine/params";
 import { compareDecimal, documentTotals, multiplyDecimal } from "rift-ds/format";
-import { EXPENSE_CATEGORIES, STUDIO_CLIENTS, STUDIO_PEOPLE, STUDIO_PROJECTS, STUDIO_SERVICES, STUDIO_CURRENCY, VENDORS, addDays, daysOverdue, mondayOf, studioLine, studioTotal, type StudioEstimateStatus, type StudioInvoiceStatus, type StudioInvoice, type StudioLedger, type StudioLine, type StudioTimeEntry } from "@/data/studio-ledger";
+import { EXPENSE_CATEGORIES, PROJECT_NAMES, PROJECT_STAGES, isActiveProject, stageOf, type StudioProject, STUDIO_PEOPLE, STUDIO_PROSPECTS, STUDIO_SERVICES, STUDIO_CURRENCY, VENDORS, addDays, daysOverdue, mondayOf, studioLine, studioTotal, type StudioEstimateStatus, type StudioInvoiceStatus, type StudioInvoice, type StudioLedger, type StudioLine, type StudioTimeEntry } from "@/data/studio-ledger";
 
 type Values = Record<string, unknown>;
 
@@ -57,7 +62,7 @@ export const VOID_REASONS = [
   { value: "cancelled", label: "Work cancelled" },
 ] as const;
 
-export type StudioActionId = "log-time" | "add-expense" | "categorise-expense" | "create-invoice" | "create-estimate" | "edit-draft" | "send" | "remind" | "record-payment" | "void" | "accept-estimate" | "decline-estimate" | "chase-overdue" | "bill-time" | "invoice-deposit";
+export type StudioActionId = "create-client" | "create-project" | "move-project" | "log-time" | "add-expense" | "categorise-expense" | "create-invoice" | "create-estimate" | "edit-draft" | "send" | "remind" | "record-payment" | "void" | "accept-estimate" | "decline-estimate" | "chase-overdue" | "bill-time" | "invoice-deposit";
 
 /** How a draft's lines change: the lines given join its own, or become all of them. */
 export const EDIT_MODES = [
@@ -91,9 +96,8 @@ export const LINES_PARAM = {
   },
 } as const;
 
-/** A document's lines from an action's params, for a project. */
-export function linesFrom(params: ParamValues, projectId: unknown): StudioLine[] {
-  const project = STUDIO_PROJECTS.find((row) => row.id === projectId) ?? { name: "the project" };
+/** A document's lines from an action's params, for a project, by its name as the ledger has it. */
+export function linesFrom(params: ParamValues, project: { name: string } = { name: "the project" }): StudioLine[] {
   const lines = Array.isArray(params.lines) ? (params.lines as Record<string, unknown>[]) : [];
   return lines.map((line, index) => studioLine(index, String(line.service), project, String(line.quantity), line.rate === undefined ? undefined : String(line.rate)));
 }
@@ -101,22 +105,27 @@ export function linesFrom(params: ParamValues, projectId: unknown): StudioLine[]
 /** A document's lines as an action's params take them back, for a form that edits them. */
 export const linesParam = (lines: readonly StudioLine[]) => lines.map((line) => ({ service: line.service, quantity: line.quantity, rate: line.rate }));
 
-const PROJECT_OPTIONS = STUDIO_PROJECTS.map((project) => ({ value: project.id, label: project.name }));
+/* Every lookup of a client or a project reads the ledger the change is planned over, never the seed: either may have been made in this visit. */
+const projectIn = (ledger: StudioLedger, id: unknown) => ledger.projects.find((project) => project.id === id);
 /* The category a vendor belongs to. */
 const categoryOf = (vendor: unknown) => EXPENSE_CATEGORIES.find((category) => VENDORS[category].names.includes(String(vendor))) ?? "Office";
 /* A client's project to bill by default: its active one, else its latest. */
-const projectFor = (client: unknown) => {
-  const own = STUDIO_PROJECTS.filter((project) => project.client === client);
-  return (own.find((project) => project.status === "active") ?? own.at(-1))?.id;
+const projectFor = (ledger: StudioLedger, client: unknown) => {
+  const own = ledger.projects.filter((project) => project.client === client);
+  return (own.find(isActiveProject) ?? own.at(-1))?.id;
 };
-const ownProject = (values: Values, params: ParamValues) =>
-  STUDIO_PROJECTS.find((project) => project.id === params.project)?.client === values.id ? null : `That project is not ${String(values.name)}'s. Pick one of its own.`;
+const ownProject = (values: Values, params: ParamValues, ledger: StudioLedger) =>
+  projectIn(ledger, params.project)?.client === values.id ? null : `That project is not ${String(values.name)}'s. Pick one of its own.`;
+
+/* A document bills a project, so a client with none has nothing to draft against yet. */
+const hasProject = (values: Values, ledger: StudioLedger) => ledger.projects.some((project) => project.client === values.id);
+const needsProject = (values: Values, ledger: StudioLedger) => (hasProject(values, ledger) ? null : `${String(values.name)} has no project yet. Add one with New project first.`);
 
 /** A record an action makes from the one it acts on: the entity, its ids' prefix, and its values from the source and the params. */
 export interface StudioCreates {
-  entity: "payments" | "invoices" | "estimates" | "time" | "expenses";
+  entity: "clients" | "projects" | "payments" | "invoices" | "estimates" | "time" | "expenses";
   prefix: string;
-  /** Digits in its ids, when not four (time entries carry five). */
+  /** Digits in its ids, when not four (clients and projects carry two, time entries five). */
   width?: number;
   build: (source: Values, params: ParamValues, ledger: StudioLedger) => Values;
 }
@@ -138,18 +147,29 @@ export type StudioAction = AppActionRow<Values, Values> & {
   then?: (at: { source: Values; made: string | undefined; params: ParamValues; ledger: StudioLedger }) => StudioStep[];
   /** Whether a page should offer it on this record, when that turns on more than the record (a client's unbilled time). */
   offered?: (values: Values, ledger: StudioLedger) => boolean;
-  /** Acts on no record: it makes one from its params alone (an expense, which belongs to no client or project). */
+  /** Why it cannot run on this record whatever its params, when that turns on more than the record (a client with no project to bill): said before the params are checked, so the reason is never "Project is required". */
+  unready?: (values: Values, ledger: StudioLedger) => string | null;
+  /** Acts on no record: it makes one from its params alone (a client, or an expense, which belongs to no one record). */
   standalone?: boolean;
   /** A check across the record and the params that no one param can make (a project of this client's): the problem, or null. */
-  check?: (values: Values, params: ParamValues) => string | null;
-  /** The params a caller left out, filled from the record and today before they are checked, so the log keeps them whole and a replay never reads today again. */
-  defaults: (values: Values, today: string) => ParamValues;
+  check?: (values: Values, params: ParamValues, ledger: StudioLedger) => string | null;
+  /** The params a caller left out, filled from the record, today and the ledger before they are checked, so the log keeps them whole and a replay never reads today again. */
+  defaults: (values: Values, today: string, ledger: StudioLedger) => ParamValues;
 };
 
 const statusOf = (values: Values) => values.status as StudioInvoiceStatus;
 const estimateStatusOf = (values: Values) => values.status as StudioEstimateStatus;
 const OPEN = new Set<StudioInvoiceStatus>(["sent", "viewed", "partly paid", "overdue"]);
-const termsOf = (client: unknown) => STUDIO_CLIENTS.find((row) => row.id === client)?.terms ?? 30;
+const termsOf = (ledger: StudioLedger, client: unknown) => ledger.clients.find((row) => row.id === client)?.terms ?? 30;
+
+/** A new client's payment terms, in days. */
+export const TERMS_OPTIONS = [
+  { value: "15", label: "Net 15" },
+  { value: "30", label: "Net 30" },
+  { value: "45", label: "Net 45" },
+] as const;
+const PROSPECT_OPTIONS = STUDIO_PROSPECTS.map(({ name }) => ({ value: name, label: name }));
+const PROJECT_NAME_OPTIONS = PROJECT_NAMES.map((name) => ({ value: name, label: name }));
 
 const CATEGORY_OPTIONS = EXPENSE_CATEGORIES.map((category) => ({ value: category, label: category }));
 const VENDOR_OPTIONS = EXPENSE_CATEGORIES.flatMap((category) => VENDORS[category].names.map((name) => ({ value: name, label: name })));
@@ -204,6 +224,100 @@ export const RECEIPT_OPTIONS = [
 ] as const;
 
 export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
+  "create-client": {
+    ...defineAppAction<Values, Values>({
+      id: "create-client",
+      description:
+        "Adds a client to the studio's books: the business, picked from a list (its contact, email and city come with it), and its payment terms (net 30 unless told otherwise). The demo keeps no typed names, so a business off the list cannot be added. It starts with no project; create-project adds its first. Acts on no record: record_ids stays empty.",
+      label: "New client",
+      done: "added",
+      confirm: () => "Yes, add this client",
+      verb: "Add client",
+      effect: () => "The client is added to the studio's books, ready for its first project.",
+      icon: "group_add",
+      entity: "clients",
+      needs: { clients: "write" },
+      consequence: "minor",
+      risk: "safe",
+      undo: "revert",
+      params: {
+        client: { kind: "choice", label: "Client", description: "The business, from the list. Never pick one the person did not name.", options: PROSPECT_OPTIONS },
+        terms: { kind: "choice", label: "Payment terms", description: "Days from an invoice's issue to its due date: 15, 30 or 45. 30 unless the person says otherwise.", options: TERMS_OPTIONS },
+      },
+      skip: () => null,
+      apply: () => ({}),
+    }),
+    id: "create-client",
+    standalone: true,
+    check: (_values, params, ledger) => (ledger.clients.some((client) => client.name === params.client) ? `Client is already on the books: ${String(params.client)}.` : null),
+    creates: {
+      entity: "clients",
+      prefix: "CL-",
+      width: 2,
+      build: (_source, params) => ({ ...STUDIO_PROSPECTS.find((prospect) => prospect.name === params.client), terms: Number(params.terms) }),
+    },
+    defaults: () => ({ terms: "30" }),
+  },
+  "create-project": {
+    ...defineAppAction<Values, Values>({
+      id: "create-project",
+      description:
+        "Starts a project for one client: what it is, picked from a list. It starts at Planned, with no time or invoices, ready to log time on, quote and bill. Acts on the client, by its id (CL-01). A client has one project of each name.",
+      label: "New project",
+      done: "given a project",
+      confirm: () => "Yes, start this project",
+      verb: "Start project",
+      effect: () => "The project is added at Planned, ready to log time on and bill.",
+      icon: "create_new_folder",
+      entity: "clients",
+      needs: { projects: "write", clients: "read" },
+      consequence: "minor",
+      risk: "safe",
+      undo: "revert",
+      params: {
+        name: { kind: "choice", label: "Project", description: "What the project is, from the list. Never pick one the person did not name.", options: PROJECT_NAME_OPTIONS },
+      },
+      skip: () => null,
+      apply: () => ({}),
+    }),
+    id: "create-project",
+    single: true,
+    check: (values, params, ledger) => (ledger.projects.some((project) => project.client === values.id && project.name === params.name) ? `Project is already one of ${String(values.name)}'s: ${String(params.name)}.` : null),
+    creates: {
+      entity: "projects",
+      prefix: "PR-",
+      width: 2,
+      build: (client, params) => ({ client: client.id, name: params.name, status: PROJECT_STAGES[0].value }),
+    },
+    defaults: () => ({}),
+  },
+  "move-project": {
+    ...defineAppAction<Values, Values>({
+      id: "move-project",
+      description: `Moves projects to a stage of the studio's board: ${PROJECT_STAGES.map((stage) => stage.label).join(", ")}, in that order. Every stage but Complete is active. A complete project can move back. With no stage named it moves to the next one. Skips ones already there. Acts on the project, by its id (PR-01).`,
+      label: "Move stage",
+      done: "moved",
+      confirm: (these) => `Yes, move ${these}`,
+      verb: "Move",
+      effect: (count) => (count === 1 ? "It moves to the stage, on the board and everywhere its status shows." : "They move to the stage, on the board and everywhere their status shows."),
+      icon: "move_group",
+      entity: "projects",
+      needs: { projects: "write" },
+      consequence: "minor",
+      risk: "safe",
+      undo: "revert",
+      params: { status: { kind: "choice", label: "Stage", description: "The stage it moves to.", options: PROJECT_STAGES.map(({ value, label }) => ({ value, label })) } },
+      skip: () => null,
+      apply: (_values, params) => ({ status: params?.status }),
+    }),
+    id: "move-project",
+    skipWith: (values, params) => (values.status === params.status ? `already ${stageOf(params.status).label}` : null),
+    /* The next stage, or back one from the last. */
+    defaults: (values) => {
+      const at = PROJECT_STAGES.findIndex((stage) => stage.value === (values as Partial<StudioProject>).status);
+      return { status: (PROJECT_STAGES[at + 1] ?? PROJECT_STAGES[at - 1]).value };
+    },
+  },
   "log-time": {
     ...defineAppAction<Values, Values>({
       id: "log-time",
@@ -259,7 +373,7 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
         vendor: { kind: "choice", label: "Vendor", description: `What was bought, from the list: ${EXPENSE_CATEGORIES.map((category) => `${category}: ${VENDORS[category].names.join(", ")}`).join("; ")}.`, options: VENDOR_OPTIONS },
         amount: { kind: "amount", label: "Amount", description: "What it cost, in CAD.", min: "0.01", max: "50000" },
         date: { kind: "date", label: "Date", description: "The day it was bought. Today unless the person names another day.", max: (values) => String(values.today) },
-        project: { kind: "choice", label: "Project", description: "The project it was spent on, only when the person names one.", options: PROJECT_OPTIONS, optional: true },
+        project: { kind: "record", entity: "projects", label: "Project", description: "The project it was spent on, by its id (PR-01) or its exact name, only when the person names one.", optional: true },
         receipt: { kind: "choice", label: "Receipt", description: "Whether the sample receipt is on file: sample unless the person says there is none.", options: RECEIPT_OPTIONS },
       },
       skip: () => null,
@@ -315,7 +429,7 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       risk: "safe",
       undo: "revert",
       params: {
-        project: { kind: "choice", label: "Project", description: "The client's project it bills. Its active project unless the person names another of its own.", options: PROJECT_OPTIONS },
+        project: { kind: "record", entity: "projects", label: "Project", description: "The client's project it bills, by its id (PR-01) or its exact name. Its active project unless the person names another of its own." },
         lines: LINES_PARAM,
         issuedOn: { kind: "date", label: "Dated", description: "The invoice's date. Today unless the person names another day.", max: (values) => String(values.today) },
       },
@@ -324,18 +438,20 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
     }),
     id: "create-invoice",
     single: true,
+    unready: needsProject,
+    offered: hasProject,
     check: ownProject,
     creates: {
       entity: "invoices",
       prefix: "INV-",
-      build: (client, params) => {
+      build: (client, params, ledger) => {
         const issued = String(params.issuedOn);
-        const lines = linesFrom(params, params.project);
+        const lines = linesFrom(params, projectIn(ledger, params.project));
         const total = studioTotal(lines);
-        return { client: client.id, project: params.project, issued, due: addDays(issued, termsOf(client.id)), state: "draft", lines, total, paid: "0.00", balance: total };
+        return { client: client.id, project: params.project, issued, due: addDays(issued, termsOf(ledger, client.id)), state: "draft", lines, total, paid: "0.00", balance: total };
       },
     },
-    defaults: (values, today) => ({ project: projectFor(values.id), issuedOn: today }),
+    defaults: (values, today, ledger) => ({ project: projectFor(ledger, values.id), issuedOn: today }),
   },
   "create-estimate": {
     ...defineAppAction<Values, Values>({
@@ -354,7 +470,7 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       risk: "safe",
       undo: "revert",
       params: {
-        project: { kind: "choice", label: "Project", description: "The client's project it quotes for. Its active project unless the person names another of its own.", options: PROJECT_OPTIONS },
+        project: { kind: "record", entity: "projects", label: "Project", description: "The client's project it quotes for, by its id (PR-01) or its exact name. Its active project unless the person names another of its own." },
         lines: LINES_PARAM,
         issuedOn: { kind: "date", label: "Dated", description: "The estimate's date. Today unless the person names another day.", max: (values) => String(values.today) },
       },
@@ -363,17 +479,19 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
     }),
     id: "create-estimate",
     single: true,
+    unready: needsProject,
+    offered: hasProject,
     check: ownProject,
     creates: {
       entity: "estimates",
       prefix: "EST-",
-      build: (client, params) => {
+      build: (client, params, ledger) => {
         const issued = String(params.issuedOn);
-        const lines = linesFrom(params, params.project);
+        const lines = linesFrom(params, projectIn(ledger, params.project));
         return { client: client.id, project: params.project, issued, validUntil: addDays(issued, 30), state: "draft", lines, total: studioTotal(lines) };
       },
     },
-    defaults: (values, today) => ({ project: projectFor(values.id), issuedOn: today }),
+    defaults: (values, today, ledger) => ({ project: projectFor(ledger, values.id), issuedOn: today }),
   },
   "edit-draft": {
     ...defineAppAction<Values, Values>({
@@ -399,7 +517,7 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       apply: (values, params) => {
         const given = Array.isArray(params?.lines) ? (params.lines as unknown[]) : [];
         const kept = params?.mode === "add" ? linesParam((values.lines as StudioLine[]) ?? []) : [];
-        const lines = linesFrom({ lines: [...kept, ...given].slice(0, MAX_STUDIO_LINES) }, values.project);
+        const lines = linesFrom({ lines: [...kept, ...given].slice(0, MAX_STUDIO_LINES) }, typeof values.projectName === "string" ? { name: values.projectName } : undefined);
         const total = studioTotal(lines);
         return { lines, total, balance: total };
       },
@@ -431,7 +549,7 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       skip: (values) => (statusOf(values) === "draft" ? null : statusOf(values) === "void" ? "void" : "already sent"),
       apply: (values, params) => {
         const sentOn = String(params?.sentOn);
-        return { state: "sent", issued: sentOn, due: addDays(sentOn, termsOf(values.client)), note: params?.template };
+        return { state: "sent", issued: sentOn, due: addDays(sentOn, Number(values.clientTerms ?? 30)), note: params?.template };
       },
     }),
     id: "send",
@@ -552,9 +670,9 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
     creates: {
       entity: "invoices",
       prefix: "INV-",
-      build: (estimate, params) => {
+      build: (estimate, params, ledger) => {
         const issued = String(params.acceptedOn);
-        return { client: estimate.client, project: estimate.project, issued, due: addDays(issued, termsOf(estimate.client)), state: "draft", lines: estimate.lines, total: estimate.total, paid: "0.00", balance: estimate.total, estimate: estimate.id };
+        return { client: estimate.client, project: estimate.project, issued, due: addDays(issued, termsOf(ledger, estimate.client)), state: "draft", lines: estimate.lines, total: estimate.total, paid: "0.00", balance: estimate.total, estimate: estimate.id };
       },
     },
     defaults: (_values, today) => ({ acceptedOn: today }),
@@ -649,11 +767,11 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
         const project = entries[0]?.project;
         const lines = linesFrom(
           { lines: [...new Set(entries.map((entry) => entry.service))].map((service) => ({ service, quantity: hoursOf(entries.filter((entry) => entry.service === service).reduce((sum, entry) => sum + entry.minutes, 0)) })) },
-          project,
+          projectIn(ledger, project),
         );
         const issued = String(params.issuedOn);
         const total = studioTotal(lines);
-        return { client: client.id, project, issued, due: addDays(issued, termsOf(client.id)), state: "draft", lines, total, paid: "0.00", balance: total };
+        return { client: client.id, project, issued, due: addDays(issued, termsOf(ledger, client.id)), state: "draft", lines, total, paid: "0.00", balance: total };
       },
     },
     then: ({ source, made, params, ledger }) => [
@@ -691,11 +809,11 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
     creates: {
       entity: "invoices",
       prefix: "INV-",
-      build: (estimate, params) => {
+      build: (estimate, params, ledger) => {
         const issued = String(params.acceptedOn);
         const lines = [depositLine(estimate, params.deposit)];
         const total = studioTotal(lines);
-        return { client: estimate.client, project: estimate.project, issued, due: addDays(issued, termsOf(estimate.client)), state: "draft", lines, total, paid: "0.00", balance: total, estimate: estimate.id };
+        return { client: estimate.client, project: estimate.project, issued, due: addDays(issued, termsOf(ledger, estimate.client)), state: "draft", lines, total, paid: "0.00", balance: total, estimate: estimate.id };
       },
     },
     then: ({ made, params }) => (made ? [{ action: "send", entity: "invoices", ids: [made], params: { template: "thanks", sentOn: params.acceptedOn } }] : []),

@@ -176,6 +176,19 @@ export const ReadOnly: Story = {
   },
 };
 
+/** One day cut to its working hours: the whole axis fits the track, so a page can stack a day after a day. */
+export const OneDayOfHours: Story = {
+  args: { days: 1, startHour: 8, endHour: 18, readOnly: true },
+  play: async ({ canvasElement }) => {
+    const scroller = canvasElement.querySelector('.ds-schedule-timeline__scroller')!;
+    await expect(scroller.scrollWidth - scroller.clientWidth).toBeLessThanOrEqual(1);
+    // Design crit, 10 to 11 AM, sits two of the ten hours along and is one of them long.
+    const slot = within(canvasElement).getAllByRole('button', { name: /^Design crit/ })[0].closest<HTMLElement>('[data-drag-root]')!;
+    await expect(slot.style.insetInlineStart).toBe('20%');
+    await expect(slot.style.inlineSize).toBe('10%');
+  },
+};
+
 /** A phone's width: the name column folds to the avatar, and each name rides its own track. */
 export const Narrow: Story = {
   args: { onFreePress: fn() },

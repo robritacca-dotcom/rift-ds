@@ -35,6 +35,41 @@
 }
 
 /* A name with its mark before it, in a cell or a page title. */
+.named {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-200);
+  min-inline-size: 0;
+}
+
+/* The Timesheet's days, one timeline under another. */
+.shifts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-400);
+}
+
+/* The board runs to the window's foot (TemplateShell's data-fill-height), so a long stage scrolls in its own column only once the window is out of room. */
+.projectBoard {
+  flex: 1 0 26rem;
+  min-block-size: 0;
+  margin-block-start: var(--gap-200);
+}
+
+@media (max-width: 768px) {
+  .projectBoard {
+    max-block-size: 80dvh;
+    flex-basis: auto;
+  }
+}
+
+/* The Timesheet's period picker: a dropdown asks for its whole row, so on a phone, where the row holds a button beside it, it takes a definite width. */
+@media (max-width: 768px) {
+  .periodPicker {
+    inline-size: 10rem;
+  }
+}
+
 /* The Permissions page's pick-one over its table, at its own width. */
 .permissionControls {
   display: flex;
@@ -43,3 +78,29 @@
   gap: var(--gap-300);
 }
 
+
+/* A record's parts, one under another: a column of its page, or the whole panel. */
+.recordColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+  min-inline-size: 0;
+}
+
+/* A value with a quieter line under it, in the panel's narrower tables; it takes its column's alignment. */
+.stacked {
+  display: flex;
+  flex-direction: column;
+}
+
+.stacked[data-end] {
+  align-items: flex-end;
+}
+
+.under {
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  font-weight: var(--font-paragraph-sm-weight);
+  line-height: var(--font-paragraph-sm-line-height);
+  color: var(--color-text-tertiary);
+}

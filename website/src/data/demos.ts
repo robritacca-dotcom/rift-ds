@@ -28,6 +28,13 @@ export interface DemoPage {
    * whose index is an overview and which stays off Home.
    */
   kind?: "data" | "guide";
+  /**
+   * The heading this page sits under in the rail, for a top-level page that is
+   * not part of the business itself (Agent: the activity log and the
+   * permissions). Pages naming the same one are listed together, under the
+   * pages that name none (components/demos/rail.ts).
+   */
+  railGroup?: string;
   /** The feature whose permission opens it (`features` on the demo); null for a page open to everyone. */
   feature: string | null;
   /** The parts (`parts` on the demo) this page draws, so an assistant knows where each one is. */

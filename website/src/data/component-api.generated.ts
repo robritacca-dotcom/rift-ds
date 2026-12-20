@@ -3953,6 +3953,170 @@ export const componentApi: readonly ComponentApiEntry[] = [
   },
   {
     "kind": "component",
+    "name": "Board",
+    "label": "Board",
+    "slug": "board",
+    "category": "data-display",
+    "description": "A kanban board: cards in columns, moved by drag, keys or menu, with counts, limits and a card that opens.",
+    "client": true,
+    "importPath": "rift-ds/components/Board/Board",
+    "barrel": "main",
+    "exports": [
+      {
+        "component": "Board",
+        "props": [
+          {
+            "name": "columns",
+            "type": "BoardColumn[]",
+            "required": true,
+            "description": "The columns, in order.",
+            "typeRefs": [
+              "BoardColumn"
+            ]
+          },
+          {
+            "name": "cards",
+            "type": "BoardCard[]",
+            "required": true,
+            "description": "The cards, each naming its column, in the order they stack. The host owns them: the board never moves one by itself.",
+            "typeRefs": [
+              "BoardCard"
+            ]
+          },
+          {
+            "name": "onCardMove",
+            "type": "((move: BoardMove) => void)",
+            "required": false,
+            "description": "Called once when a person moves a card, by drag, keys or menu. Update `cards` to make the move; leave them to refuse it. Without this the board only reads.",
+            "typeRefs": [
+              "BoardMove"
+            ]
+          },
+          {
+            "name": "onCardOpen",
+            "type": "((cardId: string) => void)",
+            "required": false,
+            "description": "Called when a card is pressed, to open it. A card with an `href` is a link instead."
+          },
+          {
+            "name": "onCardAdd",
+            "type": "((columnId: string) => void)",
+            "required": false,
+            "description": "Called by the add button in a column's header, which shows only when this is set."
+          },
+          {
+            "name": "selectedCardId",
+            "type": "string | null",
+            "required": false,
+            "description": "The card open beside the board, marked as the current one."
+          },
+          {
+            "name": "reorderable",
+            "type": "boolean",
+            "required": false,
+            "description": "Lets a card take a place within a column, not just a column: a line shows where it will land, and Alt with the up and down arrows steps it.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "size",
+            "type": "\"default\" | \"compact\"",
+            "required": false,
+            "description": "Density of the cards and the menus.",
+            "values": [
+              "compact",
+              "default"
+            ],
+            "defaultValue": "'default'"
+          },
+          {
+            "name": "columnTitleAs",
+            "type": "\"h2\" | \"h3\" | \"h4\"",
+            "required": false,
+            "description": "The heading level of the column labels.",
+            "values": [
+              "h2",
+              "h3",
+              "h4"
+            ],
+            "defaultValue": "'h3'"
+          },
+          {
+            "name": "linkComponent",
+            "type": "LinkComponent",
+            "required": false,
+            "description": "Renders a card's link in place of `<a>`, such as Next.js's `Link`. Defaults to the nearest LinkProvider's.",
+            "typeRefs": [
+              "LinkComponent"
+            ]
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "description": "BCP 47 locale the counts are written in. Defaults to the nearest LocaleProvider's."
+          },
+          {
+            "name": "emptyLabel",
+            "type": "string",
+            "required": false,
+            "description": "What an empty column says.",
+            "defaultValue": "'No cards'"
+          },
+          {
+            "name": "moveToLabel",
+            "type": "string",
+            "required": false,
+            "description": "Heading of the columns listed in a card's menu.",
+            "defaultValue": "'Move to'"
+          },
+          {
+            "name": "cardMenuLabel",
+            "type": "((title: string) => string)",
+            "required": false,
+            "description": "Accessible name of a card's menu button, given its title.",
+            "defaultValue": "(title) => `Actions for ${title}`"
+          },
+          {
+            "name": "columnMenuLabel",
+            "type": "((column: string) => string)",
+            "required": false,
+            "description": "Accessible name of a column's menu button, given its label.",
+            "defaultValue": "(column) => `${column} options`"
+          },
+          {
+            "name": "addLabel",
+            "type": "((column: string) => string)",
+            "required": false,
+            "description": "Accessible name of a column's add button, given its label.",
+            "defaultValue": "(column) => `Add to ${column}`"
+          },
+          {
+            "name": "countLabel",
+            "type": "((count: number, limit?: number) => string)",
+            "required": false,
+            "description": "A column's count as it is announced, given the number of cards and the column's limit.",
+            "defaultValue": "(count: number, limit?: number) => {\n  const cards = `${count} ${count === 1 ? 'card' : 'cards'}`;\n  if (limit === undefined) return cards;\n  return count > limit ? `${cards}, over the limit of ${limit}` : `${cards}, limit ${limit}`;\n}"
+          },
+          {
+            "name": "movedLabel",
+            "type": "((title: string, column: string) => string)",
+            "required": false,
+            "description": "What is announced once a card has moved, given its title and its new column.",
+            "defaultValue": "(title, column) => `${title} moved to ${column}.`"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "description": "Additional CSS classes",
+            "defaultValue": "''"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "component",
     "name": "BottomNav",
     "label": "Bottom nav",
     "slug": "bottom-nav",
@@ -7987,6 +8151,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "false"
           },
           {
+            "name": "spreadColumns",
+            "type": "boolean",
+            "required": false,
+            "description": "Shares the width a wide frame leaves over evenly among the columns, in place of one gap before the columns pinned to the end edge. A column pinned to the end, or with a `maxWidth`, keeps its own width. Once the reader resizes a column, every width holds as it stood. Read when a column is resizable or pinned; a table the browser lays out already fills its frame.",
+            "defaultValue": "false"
+          },
+          {
             "name": "reorderableColumns",
             "type": "boolean",
             "required": false,
@@ -9844,6 +10015,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "Content shown in place of the title text, such as a site's logo. The\n`title` still names the dialog, read by assistive tech from a visually\nhidden heading."
           },
           {
+            "name": "actions",
+            "type": "ReactNode",
+            "required": false,
+            "description": "Controls at the end of the header, before the close button: compact\nIconButtons, such as one that opens the same content as a full page."
+          },
+          {
             "name": "children",
             "type": "ReactNode",
             "required": false,
@@ -9898,10 +10075,11 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "layout",
-            "type": "\"floating\" | \"flush\"",
+            "type": "\"floating\" | \"flush\" | \"docked\"",
             "required": false,
-            "description": "How the panel meets the edge. `flush` (the default) runs to the edge with\na hairline on the side facing the page; `floating` holds the panel off\nevery edge as a raised, rounded card.",
+            "description": "How the panel meets the edge. `flush` (the default) runs to the edge with\na hairline on the side facing the page; `floating` holds the panel off\nevery edge as a raised, rounded card. `docked` makes it part of the\napp shell: inside an AppLayout it opens at the far end of the page,\nunder the bar and before a docked chat, and the page gives it the room.\nIt is never modal and always sits at the `end`. Outside a shell, and on\na phone, it floats.",
             "values": [
+              "docked",
               "floating",
               "flush"
             ],
@@ -12172,6 +12350,15 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "((point: GlobePoint) => ReactNode)",
             "required": false,
             "description": "Renders the annotation for the active (or hovered) point. It is placed\nbeside the marker in an HTML overlay, so any markup works; MapCallout is\nthe intended filling. The overlay carries `data-side=\"left\"|\"right\"` for\nwhich side of the marker it sits on.",
+            "typeRefs": [
+              "GlobePoint"
+            ]
+          },
+          {
+            "name": "renderHoverCard",
+            "type": "((point: GlobePoint) => ReactNode)",
+            "required": false,
+            "description": "Renders the content of a card for the active (or hovered) point, on the\nsurface HoverCard has, so one renderer serves this globe and WorldMap's\n`renderHoverCard`. The card turns with its marker and takes no presses.\nWhen both renderers are given, this one wins.",
             "typeRefs": [
               "GlobePoint"
             ]
@@ -15074,6 +15261,15 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'info'"
           },
           {
+            "name": "parts",
+            "type": "MeterPart[]",
+            "required": false,
+            "description": "Cuts the bar into shares of a whole, in order, in place of one `value`:\npaid, due and late, or billed and unbilled. `max` is the whole, and the\nsum of the parts when omitted; a smaller sum leaves the rest of the bar\nempty, so several meters on one `max` compare. `variant` does not apply.\nColour never names a share on its own: put a LegendTile or a key by it.",
+            "typeRefs": [
+              "MeterPart"
+            ]
+          },
+          {
             "name": "size",
             "type": "\"default\" | \"compact\"",
             "required": false,
@@ -15794,6 +15990,68 @@ export const componentApi: readonly ComponentApiEntry[] = [
   },
   {
     "kind": "component",
+    "name": "PageBackdrop",
+    "label": "Page backdrop",
+    "slug": "page-backdrop",
+    "category": "layout",
+    "description": "A live scene behind the opening of a page, such as a map, that dissolves into the page and leaves with it as it scrolls.",
+    "client": false,
+    "importPath": "rift-ds/components/PageBackdrop/PageBackdrop",
+    "barrel": "main",
+    "exports": [
+      {
+        "component": "PageBackdrop",
+        "props": [
+          {
+            "name": "scene",
+            "type": "ReactNode",
+            "required": true,
+            "description": "What is drawn behind the page's opening: a map, a globe, a picture. It fills the backdrop's box."
+          },
+          {
+            "name": "ratio",
+            "type": "number",
+            "required": false,
+            "description": "The scene's shape, width over height, so it is never cropped as the page widens.",
+            "defaultValue": "2.5"
+          },
+          {
+            "name": "fade",
+            "type": "\"none\" | \"edges\"",
+            "required": false,
+            "description": "How the scene ends. `edges` dissolves it into the page on every side, lightest behind the title. `none` leaves it whole, for a scene with an outline of its own, such as a globe.",
+            "values": [
+              "edges",
+              "none"
+            ],
+            "defaultValue": "'edges'"
+          },
+          {
+            "name": "parallax",
+            "type": "boolean",
+            "required": false,
+            "description": "The scene leaves with the page, more slowly than the content passing over it. Without it the scene holds still and the content passes over. Reduced motion turns the slower pace off, and the scene scrolls away with the page.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "description": "The page's opening, over the scene: its PageHeader, then whatever sits at the scene's foot, such as a MapLegend."
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "description": "Additional CSS classes",
+            "defaultValue": "''"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "component",
     "name": "PageHeader",
     "label": "Page header",
     "slug": "page-header",
@@ -16064,6 +16322,17 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Draws the container border the Widget tile wears. Pass it whenever the panel sits on a surface of its own fill, such as an app's content surface or a theme whose page matches the panel, so a KPI tile or a chart card keeps a visible edge.",
             "defaultValue": "false"
+          },
+          {
+            "name": "surface",
+            "type": "\"glass\" | \"solid\"",
+            "required": false,
+            "description": "`solid` is the container fill. `glass` is the same fill made translucent over a blur, as Widget's tile is, for a panel that rests over a map, a photo or a shader scene.",
+            "values": [
+              "glass",
+              "solid"
+            ],
+            "defaultValue": "'solid'"
           },
           {
             "name": "className",
@@ -16824,7 +17093,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "layout",
-            "type": "\"list\" | \"wrap\" | \"scroll\" | \"stack\" | \"tiles\" | \"cards\"",
+            "type": "\"list\" | \"cards\" | \"wrap\" | \"scroll\" | \"stack\" | \"tiles\"",
             "required": false,
             "description": "How the suggestions are arranged. `scroll` is one line that scrolls\nsideways behind edge fades. `wrap` runs them across as many lines as\nthey need, for empty-state hero placements. `stack` gives each one its\nown line, for narrow columns where a wrapped row breaks unevenly and\nthe ragged right edge reads as an accident. `tiles` and `cards` leave\nthe chip behind for an empty-state home screen: `tiles` is an even row\nof quiet blocks, each an icon over a label and its `description`;\n`cards` gives each suggestion a tinted cover holding its icon, with the\nlabel and description beneath. Both fold to fewer columns as their own\nwidth narrows. `list` gathers them into one panel of full-width rows,\neach a coloured dot (or its icon), the label and its description on one\nline, for a short set of examples under a composer.",
             "values": [
@@ -19331,6 +19600,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "How many days the axis covers from `from`.",
             "defaultValue": "7"
+          },
+          {
+            "name": "startHour",
+            "type": "number",
+            "required": false,
+            "description": "The hour a one-day axis starts at (0 to 23), so a day's work fills the track with nothing to pan past. Read only when `days` is 1; a longer axis runs whole days.",
+            "defaultValue": "0"
+          },
+          {
+            "name": "endHour",
+            "type": "number",
+            "required": false,
+            "description": "The hour a one-day axis ends at (1 to 24). Read only when `days` is 1. An event outside the hours shown is not drawn.",
+            "defaultValue": "24"
           },
           {
             "name": "zoomHours",
@@ -23177,6 +23460,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "false"
           },
           {
+            "name": "stickyHeader",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds the header while the rows scroll under it: the table fills its\ncontainer's height and scrolls inside it, so give the container one. The\nheader has no fill, so it works on glass; where the browser has no scroll\ntimelines it scrolls away with the rows. Not for a `bordered` table.",
+            "defaultValue": "false"
+          },
+          {
             "name": "columnDividers",
             "type": "boolean",
             "required": false,
@@ -25065,6 +25355,17 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "false"
           },
           {
+            "name": "size",
+            "type": "\"default\" | \"compact\"",
+            "required": false,
+            "description": "`compact` sets the titles and descriptions a step smaller and the entries closer, for a panel or a card.",
+            "values": [
+              "compact",
+              "default"
+            ],
+            "defaultValue": "'default'"
+          },
+          {
             "name": "locale",
             "type": "string",
             "required": false,
@@ -26310,6 +26611,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
               "none"
             ],
             "defaultValue": "'default'"
+          },
+          {
+            "name": "fill",
+            "type": "boolean",
+            "required": false,
+            "description": "The body takes the height the tile is given, for a tile stretched beside a taller one: a list that scrolls inside it, a chart that fills it.",
+            "defaultValue": "false"
           },
           {
             "name": "collapsible",

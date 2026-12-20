@@ -1,0 +1,330 @@
+/* ============================================
+   BOARD COMPONENT
+   Columns of cards, moved between them
+   ============================================ */
+
+@layer rift.tokens, rift.preset, rift.components;
+
+@layer rift.components {
+
+.ds-board {
+  --ds-board-pad: var(--padding-400);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.ds-board--compact {
+  --ds-board-pad: var(--padding-300);
+}
+
+/* The columns stretch and compress to share the width, and scroll sideways
+   only once each would be narrower than a card can be read at. A phone shows
+   one with the next's edge. */
+.ds-board__scroller {
+  /* The containing block for the columns' hidden counts, which would
+     otherwise widen the page by the columns out of view. */
+  position: relative;
+  flex: 1;
+  display: flex;
+  gap: var(--gap-200);
+  min-height: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-bg-container-border) transparent;
+  scroll-snap-type: x proximity;
+}
+
+/* ============================================
+   A COLUMN
+   ============================================ */
+
+.ds-board__column {
+  flex: 1 0 10.5rem;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 0;
+  min-height: 0;
+  border: var(--border-025) solid transparent;
+  border-radius: var(--radius-300);
+  background-color: color-mix(in srgb, var(--color-bg-container-tertiary) 20%, transparent);
+  scroll-snap-align: start;
+  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+@container (max-width: 480px) {
+  .ds-board__column {
+    flex-basis: 84cqi;
+  }
+}
+
+/* Where the card would land if it were let go now. */
+.ds-board__column[data-over] {
+  border-color: var(--color-input-border-selected);
+}
+
+/* One height whether or not it holds a button, so the first cards line up
+   across the board; its label starts where the cards' text does. */
+.ds-board__header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--gap-200);
+  box-sizing: border-box;
+  height: calc(var(--control-height-compact) + 2 * var(--padding-100));
+  padding-inline: calc(var(--ds-board-pad) + var(--padding-100) + var(--border-025)) var(--padding-100);
+}
+
+.ds-board__label {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-family: var(--font-paragraph-sm-emphasis-family);
+  font-size: var(--font-paragraph-sm-emphasis-size);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  line-height: var(--font-paragraph-sm-emphasis-line-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-board__count {
+  flex: 1;
+  color: var(--color-text-tertiary);
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--font-paragraph-sm-line-height);
+  white-space: nowrap;
+}
+
+.ds-board__count--over {
+  color: var(--color-status-warning-text);
+}
+
+.ds-board__cards {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-100);
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--padding-100) var(--padding-100);
+  /* No scrollbar: its strip would make a long column's cards narrower than
+     its neighbours'. The fade at the foot says there are more. */
+  overflow-y: auto;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .ds-board__cards {
+    /* ds-allow(motion): driven by the column's own scroll, so no duration or easing applies */
+    animation: ds-board-more linear both;
+    animation-timeline: scroll(self);
+  }
+}
+
+/* Held until the column's end; a column with nothing to scroll never runs it. */
+@keyframes ds-board-more {
+  0%,
+  99% {
+    mask-image: linear-gradient(to bottom, black calc(100% - var(--padding-1000)), transparent);
+  }
+
+  100% {
+    mask-image: none;
+  }
+}
+
+.ds-board__empty {
+  align-items: center;
+  padding-block: var(--padding-500);
+  color: var(--color-text-tertiary);
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--font-paragraph-sm-line-height);
+}
+
+/* ============================================
+   A CARD
+   ============================================ */
+
+.ds-board__card {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-200);
+  box-sizing: border-box;
+  padding: var(--ds-board-pad);
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-200);
+  background-color: var(--color-bg-container-primary);
+  color: var(--color-text-tertiary);
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  font-weight: var(--font-paragraph-sm-weight);
+  line-height: var(--font-paragraph-sm-line-height);
+  list-style: none;
+  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.ds-board__card--movable {
+  cursor: grab;
+}
+
+.ds-board__card--pressable:hover {
+  border-color: var(--color-input-border-hover);
+}
+
+.ds-board__card--selected,
+.ds-board__card--selected:hover {
+  border-color: var(--color-input-border-selected);
+}
+
+.ds-board__card-head,
+.ds-board__card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-200);
+  min-width: 0;
+}
+
+.ds-board__context,
+.ds-board__meta {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-board__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-100);
+}
+
+.ds-board__title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-primary);
+  font-family: var(--font-paragraph-sm-emphasis-family);
+  font-size: var(--font-paragraph-sm-emphasis-size);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  line-height: var(--font-paragraph-sm-emphasis-line-height);
+  text-align: start;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+/* The title's press reaches across the card, so the whole card opens it and
+   a drag starts anywhere on it. */
+.ds-board__title--control {
+  cursor: inherit;
+  outline: none;
+  user-select: none;
+}
+
+.ds-board__card--pressable:not(.ds-board__card--movable) {
+  cursor: pointer;
+}
+
+.ds-board__title--control::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-200);
+}
+
+.ds-board__title--control:focus-visible::after {
+  outline: var(--border-050) solid var(--color-action-primary-bg);
+  outline-offset: calc(-1 * var(--border-050));
+}
+
+/* The menu sits over the title's reach, in the foot's own line: its button is
+   taller than the text, so it gives the difference back. */
+.ds-board__card-menu {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  margin-block: calc(-1 * var(--padding-200));
+  margin-inline-end: calc(-1 * var(--padding-200));
+  cursor: default;
+}
+
+@media (hover: hover) {
+  /* Out of the line until it shows, so the last line keeps its whole width at rest. */
+  .ds-board__card-menu {
+    position: absolute;
+    inset-block-end: var(--ds-board-pad);
+    inset-inline-end: var(--ds-board-pad);
+    margin-block: 0 calc(-1 * var(--padding-150));
+    opacity: 0;
+    transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .ds-board__card:hover .ds-board__card-menu,
+  .ds-board__card:focus-within .ds-board__card-menu {
+    opacity: 1;
+  }
+
+  .ds-board__card:hover .ds-board__meta:not(:last-child),
+  .ds-board__card:focus-within .ds-board__meta:not(:last-child) {
+    padding-inline-end: var(--control-height-compact);
+  }
+}
+
+/* ============================================
+   A DRAG
+   ============================================ */
+
+.ds-board[data-dragging] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.ds-board[data-dragging] .ds-board__scroller {
+  scroll-snap-type: none;
+}
+
+.ds-board__card[data-dragging] {
+  opacity: 0.4;
+}
+
+/* Both are placed from the board's own corner, in the pointer's coordinates. */
+.ds-board__overlay,
+.ds-board__line {
+  position: absolute;
+  top: 0;
+  /* ds-allow(physical): a pointer's position is measured from the screen's left. */
+  left: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.ds-board__overlay[hidden],
+.ds-board__line[hidden] {
+  display: none;
+}
+
+.ds-board__overlay .ds-board__card {
+  border-color: var(--color-input-border-selected);
+  background-color: var(--color-bg-page-primary);
+  box-shadow: var(--shadow-floating);
+}
+
+.ds-board__line {
+  block-size: var(--border-050);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-input-border-selected);
+}
+
+} /* @layer rift.components */

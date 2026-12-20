@@ -39,8 +39,8 @@ export interface AppControl {
   values: AppControlValues;
   /** Its value now, as text. */
   value: string;
-  /** Applies a value through the control's own setter. Absent for a reading. */
-  set?: (value: string) => void;
+  /** Applies a value through the control's own setter. Absent for a reading. A value of the right shape the app cannot apply (an id it does not hold) returns why, in a sentence, and the assistant is told it did not take. */
+  set?: (value: string) => string | void;
   /** Setting it only opens its confirmation, which the person presses. */
   confirm?: boolean;
   /** How a value reads to a person ("compact" as "Compact"); the value itself by default. */
@@ -139,7 +139,8 @@ export function useAppControls(): { list: () => AppControlSnapshot[]; set: (id: 
         if (problem) return { ok: false, problem: `${control.label}: ${problem}` };
         const before = control.value;
         const label = control.valueLabel ?? ((text: string) => text);
-        control.set(value);
+        const refused = control.set(value);
+        if (typeof refused === 'string') return { ok: false, problem: `${control.label}: ${refused}` };
         return { ok: true, control: snapshotOf(control), before, beforeLabel: label(before), afterLabel: label(value), confirm: Boolean(control.confirm) };
       },
     };

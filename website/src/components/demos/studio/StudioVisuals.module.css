@@ -1,0 +1,147 @@
+/* What Fernwork Studio's pages open with: rows of cards whose shares differ by
+   page, a total cut into shares over its key, and a ranked list with a bar
+   on each line. */
+
+/* Home's rows sit as far apart as the cards in them, so the board is one even grid. */
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+}
+
+/* A wide card takes twice an ordinary one's room; a card left out gives its room to the rest. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-500);
+}
+
+.wide,
+.narrow {
+  display: flex;
+  min-inline-size: 0;
+}
+
+.wide {
+  flex: 2 1 26rem;
+}
+
+.narrow {
+  flex: 1 1 15rem;
+}
+
+.wide > *,
+.narrow > * {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+/* A card's parts spread down it, so one beside a chart fills the chart's height. */
+.card {
+  justify-content: space-between;
+}
+
+/* A card's meters, one under the other. */
+.meters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-400);
+}
+
+/* A total cut into shares. */
+.split {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+}
+
+.splitLegend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-200) var(--gap-400);
+}
+
+/* A ranked list: a name, its bar, its figure. */
+.rankedHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-200) var(--gap-400);
+}
+
+.keys {
+  display: flex;
+  gap: var(--gap-400);
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--font-paragraph-sm-line-height);
+  color: var(--color-text-secondary);
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-100);
+}
+
+.dot {
+  inline-size: var(--gap-200);
+  block-size: var(--gap-200);
+  border-radius: var(--radius-pill);
+}
+
+.ranked {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--gap-200);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rankedRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 4rem;
+  align-items: center;
+  gap: var(--gap-400);
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--font-paragraph-sm-line-height);
+  color: var(--color-text-primary);
+}
+
+.rankedName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rankedClient {
+  margin-inline-start: var(--gap-200);
+  color: var(--color-text-secondary);
+}
+
+.rankedValue {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* On a phone the bar drops under its name. */
+@media (max-width: 600px) {
+  .ranked {
+    gap: var(--gap-400);
+  }
+
+  .rankedRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--gap-100) var(--gap-400);
+  }
+
+  .rankedBar {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}

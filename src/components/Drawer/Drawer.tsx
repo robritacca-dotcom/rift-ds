@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useRef, useId } from 'react';
+import React, { useContext, useRef, useId } from 'react';
 import { IconButton } from '../IconButton/IconButton';
 import ReactDOM from 'react-dom';
 import './Drawer.css';
 import '../../behaviors/direction.css';
 import '../../behaviors/visually-hidden.css';
 import '../../fonts/material-symbols.css';
+import { ShellSeatContext } from '../../behaviors/shellSeat';
 import { useMounted } from '../../behaviors/useMounted';
 import { useLayer } from '../../behaviors/useLayer';
 import { useFocusScope } from '../../behaviors/useFocusScope';
@@ -31,6 +32,11 @@ type DrawerOwnProps = {
    * hidden heading.
    */
   heading?: React.ReactNode;
+  /**
+   * Controls at the end of the header, before the close button: compact
+   * IconButtons, such as one that opens the same content as a full page.
+   */
+  actions?: React.ReactNode;
   /** Drawer body content */
   children?: React.ReactNode;
   /** Optional footer slot — typically a row of Buttons */
@@ -57,9 +63,13 @@ type DrawerOwnProps = {
   /**
    * How the panel meets the edge. `flush` (the default) runs to the edge with
    * a hairline on the side facing the page; `floating` holds the panel off
-   * every edge as a raised, rounded card.
+   * every edge as a raised, rounded card. `docked` makes it part of the
+   * app shell: inside an AppLayout it opens at the far end of the page,
+   * under the bar and before a docked chat, and the page gives it the room.
+   * It is never modal and always sits at the `end`. Outside a shell, and on
+   * a phone, it floats.
    */
-  layout?: 'flush' | 'floating';
+  layout?: 'flush' | 'floating' | 'docked';
   /** Accessible name of the close button. */
   closeLabel?: string;
   /**
@@ -86,7 +96,7 @@ export interface DrawerProps
  * filter panels, detail views, and mobile navigation. With `modal={false}`
  * it rests beside a page that stays live.
  *
- * Renders through a portal into `document.body`. The forwarded ref and any
+ * Renders through a portal into `document.body` (docked, into the shell). The forwarded ref and any
  * unrecognised props target the **panel** (the `role="dialog"` element), not the
  * portal container.
  */
@@ -98,12 +108,13 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
       title,
       description,
       heading,
+      actions,
       children,
       footer,
-      side = 'right',
+      side: sideProp = 'right',
       size = 'md',
       dismissible = true,
-      modal = true,
+      modal: modalProp = true,
       layout = 'flush',
       closeLabel = 'Close drawer',
       initialFocus,
@@ -112,6 +123,10 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
     },
     ref,
   ) => {
+    const docked = layout === 'docked';
+    const side = docked ? 'end' : sideProp;
+    const modal = modalProp && !docked;
+    const seat = useContext(ShellSeatContext);
     const panelRef = useRef<HTMLDivElement | null>(null);
     const titleId = useId();
     const descId = useId();
@@ -145,7 +160,9 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
       if (initialFocus?.current) return initialFocus.current;
       const active = document.activeElement;
       const panel = panelRef.current;
-      return active instanceof HTMLElement && panel && panel !== active && panel.contains(active) ? active : null;
+      if (active instanceof HTMLElement && panel && panel !== active && panel.contains(active)) return active;
+      // The header's own actions come before the close button, which keeps the first focus.
+      return actions ? (panel?.querySelector<HTMLElement>(`.${baseClass}__close`) ?? null) : null;
     };
     useFocusScope(panelRef, {
       active: open,
@@ -175,7 +192,8 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
       baseClass,
       `${baseClass}--${side}`,
       `${baseClass}--${size}`,
-      layout === 'floating' ? `${baseClass}--floating` : '',
+      layout === 'floating' || docked ? `${baseClass}--floating` : '',
+      docked && seat ? `${baseClass}--docked` : '',
       modal ? '' : `${baseClass}--non-modal`,
       open ? `${baseClass}--open` : '',
       className,
@@ -217,6 +235,7 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
               )}
             </div>
 
+            {actions && <div className={`${baseClass}__actions`}>{actions}</div>}
             {dismissible && (
               <IconButton
                 className={`${baseClass}__close`}
@@ -245,7 +264,7 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
     );
 
     if (!mounted) return null;
-    return ReactDOM.createPortal(drawer, document.body);
+    return ReactDOM.createPortal(drawer, docked && seat ? seat : document.body);
   },
 );
 

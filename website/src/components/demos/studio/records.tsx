@@ -57,7 +57,7 @@ export interface StudioRecordsStore {
 export type StudioConfirmation = ActionConfirmation<StudioActionId>;
 /** A card's way out, pressed: Undo reversed a change, Dismiss turned a proposal down. */
 export type StudioUndoMark = { action: StudioActionId; count: number; dismissed?: boolean };
-export type StudioCardState = { status: "confirmed"; change: string; readout: StudioReadout } | { status: "cancelled" } | { status: "undone" };
+export type StudioCardState = { status: "confirmed"; change: string; readout: StudioReadout; /** What it touched: the records it changed, or the one it made. */ ids: string[] } | { status: "cancelled" } | { status: "undone" };
 
 /** An undo made, with what it put back in words, or refused, with why. */
 export type StudioUndone = { ok: true; readout: StudioReadout } | { ok: false; problem: string };

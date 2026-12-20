@@ -1,14 +1,15 @@
 /**
  * Fernwork Studio's ledger: the second demo's fictional records (plans/studio-demo.md),
  * a small design and development studio that bills by the hour and by fixed fee.
- * Every name, place and figure here is invented. Generated the same way on every
+ * Every business, person and figure here is invented; the cities are real
+ * ones around the world, so Home can put each client on the map. Generated the same way on every
  * call from a fixed seed, and read-only, like the Rift demo's order ledger; a
  * visit's changes are a log replayed over it (lib/demos/engine/records.ts).
  *
  * Dates are relative to the `today` it is given (YYYY-MM-DD, UTC), so invoices
  * fall due and go overdue as real ones do: the server passes its today to the
  * page, so both read the same ledger. Money is a decimal string in CAD, with
- * 13% HST on every line, totalled by rift-ds/format's `documentTotals`.
+ * 13% tax on every line, totalled by rift-ds/format's `documentTotals`.
  *
  * Client-safe: no server or browser API.
  */
@@ -38,12 +39,32 @@ export interface StudioService {
   rate: string;
 }
 
+/**
+ * The stages a project moves through, in order, each with the status colour it
+ * wears: the board's columns, the table's statuses and what move-project picks
+ * from. Every stage but the last is work under way.
+ */
+export const PROJECT_STAGES = [
+  { value: "planned", label: "Planned", status: "neutral" },
+  { value: "planning", label: "Planning", status: "info" },
+  { value: "designing", label: "Designing", status: "info" },
+  { value: "building", label: "Building", status: "info" },
+  { value: "in progress", label: "In progress", status: "info" },
+  { value: "in review", label: "In review", status: "warning" },
+  { value: "complete", label: "Complete", status: "positive" },
+] as const;
+export type StudioStage = (typeof PROJECT_STAGES)[number]["value"];
+
 export interface StudioProject {
   id: string;
   client: string;
   name: string;
-  status: "active" | "complete";
+  status: StudioStage;
 }
+
+/** Whether a project is under way: at any stage but complete. */
+export const isActiveProject = (project: Pick<StudioProject, "status">) => project.status !== "complete";
+export const stageOf = (value: unknown) => PROJECT_STAGES.find((stage) => stage.value === value) ?? PROJECT_STAGES[0];
 
 export interface StudioLine {
   id: string;
@@ -164,23 +185,58 @@ export const STUDIO_SERVICES: StudioService[] = [
 ];
 
 export const STUDIO_CLIENTS: StudioClient[] = [
-  { id: "CL-01", name: "Harbour & Pine", contact: "Mira Okafor", email: "mira@harbourpine.example", city: "Port Lisle", terms: 30 },
-  { id: "CL-02", name: "Lumen Bakery Co.", contact: "Theo Marchetti", email: "theo@lumenbakery.example", city: "Halden", terms: 15 },
-  { id: "CL-03", name: "Northvale Rowing Club", contact: "Ines Albright", email: "ines@northvalerowing.example", city: "Northvale", terms: 30 },
-  { id: "CL-04", name: "Tinder Lane Books", contact: "Ravi Sandhu", email: "ravi@tinderlane.example", city: "Halden", terms: 30 },
-  { id: "CL-05", name: "Saltmarsh Coffee", contact: "June Haverford", email: "june@saltmarsh.example", city: "Kestrel Bay", terms: 15 },
-  { id: "CL-06", name: "Bramble Learning", contact: "Omar Feld", email: "omar@bramblelearning.example", city: "Ashcombe", terms: 45 },
-  { id: "CL-07", name: "Quillfern Press", contact: "Dana Whitlock", email: "dana@quillfern.example", city: "Port Lisle", terms: 30 },
-  { id: "CL-08", name: "Riverstone Physio", contact: "Lea Novak", email: "lea@riverstonephysio.example", city: "Ashcombe", terms: 30 },
-  { id: "CL-09", name: "Atlas Trailworks", contact: "Sam Kowalczyk", email: "sam@atlastrail.example", city: "Northvale", terms: 45 },
-  { id: "CL-10", name: "Wren & Willow Florals", contact: "Priya Raman", email: "priya@wrenwillow.example", city: "Kestrel Bay", terms: 15 },
-  { id: "CL-11", name: "Cobalt Harbour Clinic", contact: "Felix Durand", email: "felix@cobaltclinic.example", city: "Port Lisle", terms: 30 },
-  { id: "CL-12", name: "Meadowlark Theatre", contact: "Hana Ito", email: "hana@meadowlark.example", city: "Halden", terms: 30 },
-  { id: "CL-13", name: "Fieldnote Cartography", contact: "Bea Lindqvist", email: "bea@fieldnote.example", city: "Ashcombe", terms: 45 },
-  { id: "CL-14", name: "Copperkettle Brewing", contact: "Marco Ruiz", email: "marco@copperkettle.example", city: "Kestrel Bay", terms: 15 },
+  { id: "CL-01", name: "Harbour & Pine", contact: "Mira Okafor", email: "mira@harbourpine.example", city: "Vancouver", terms: 30 },
+  { id: "CL-02", name: "Lumen Bakery Co.", contact: "Theo Marchetti", email: "theo@lumenbakery.example", city: "Milan", terms: 15 },
+  { id: "CL-03", name: "Northvale Rowing Club", contact: "Ines Albright", email: "ines@northvalerowing.example", city: "London", terms: 30 },
+  { id: "CL-04", name: "Tinder Lane Books", contact: "Ravi Sandhu", email: "ravi@tinderlane.example", city: "Mumbai", terms: 30 },
+  { id: "CL-05", name: "Saltmarsh Coffee", contact: "June Haverford", email: "june@saltmarsh.example", city: "Sydney", terms: 15 },
+  { id: "CL-06", name: "Bramble Learning", contact: "Omar Feld", email: "omar@bramblelearning.example", city: "Dubai", terms: 45 },
+  { id: "CL-07", name: "Quillfern Press", contact: "Dana Whitlock", email: "dana@quillfern.example", city: "New York", terms: 30 },
+  { id: "CL-08", name: "Riverstone Physio", contact: "Lea Novak", email: "lea@riverstonephysio.example", city: "Lisbon", terms: 30 },
+  { id: "CL-09", name: "Atlas Trailworks", contact: "Sam Kowalczyk", email: "sam@atlastrail.example", city: "Bogotá", terms: 45 },
+  { id: "CL-10", name: "Wren & Willow Florals", contact: "Priya Raman", email: "priya@wrenwillow.example", city: "Singapore", terms: 15 },
+  { id: "CL-11", name: "Cobalt Harbour Clinic", contact: "Felix Durand", email: "felix@cobaltclinic.example", city: "Dakar", terms: 30 },
+  { id: "CL-12", name: "Meadowlark Theatre", contact: "Hana Ito", email: "hana@meadowlark.example", city: "Tokyo", terms: 30 },
+  { id: "CL-13", name: "Fieldnote Cartography", contact: "Bea Lindqvist", email: "bea@fieldnote.example", city: "Stockholm", terms: 45 },
+  { id: "CL-14", name: "Copperkettle Brewing", contact: "Marco Ruiz", email: "marco@copperkettle.example", city: "Mexico City", terms: 15 },
 ];
 
-const PROJECT_NAMES = [
+/** Businesses that are not clients yet: the closed list a new client is picked from, so a store never keeps a name someone typed. */
+export const STUDIO_PROSPECTS: Omit<StudioClient, "id" | "terms">[] = [
+  { name: "Juniper Row Interiors", contact: "Ada Penrose", email: "ada@juniperrow.example", city: "Perth" },
+  { name: "Foxglove Veterinary", contact: "Tomas Reyes", email: "tomas@foxglovevet.example", city: "Buenos Aires" },
+  { name: "Kettleby Cycles", contact: "Nina Hartwell", email: "nina@kettleby.example", city: "Copenhagen" },
+  { name: "Marrow & Thyme", contact: "Elio Santoro", email: "elio@marrowthyme.example", city: "São Paulo" },
+  { name: "Paper Lantern Films", contact: "Suki Arden", email: "suki@paperlantern.example", city: "Bangkok" },
+  { name: "Stonecrop Gardens", contact: "Wes Callahan", email: "wes@stonecrop.example", city: "San Francisco" },
+];
+
+/** Where each client's city is, for Home's map. A city a client is in without a row here is left off the map (figures.test.ts holds every one to having one). */
+export const STUDIO_PLACES: Readonly<Record<string, { lat: number; lng: number }>> = {
+  Bangkok: { lat: 13.76, lng: 100.5 },
+  Bogotá: { lat: 4.71, lng: -74.07 },
+  "Buenos Aires": { lat: -34.6, lng: -58.38 },
+  Copenhagen: { lat: 55.68, lng: 12.57 },
+  Dakar: { lat: 14.72, lng: -17.47 },
+  Dubai: { lat: 25.2, lng: 55.27 },
+  Lisbon: { lat: 38.72, lng: -9.14 },
+  London: { lat: 51.51, lng: -0.13 },
+  "Mexico City": { lat: 19.43, lng: -99.13 },
+  Milan: { lat: 45.46, lng: 9.19 },
+  Mumbai: { lat: 19.08, lng: 72.88 },
+  "New York": { lat: 40.71, lng: -74.01 },
+  Perth: { lat: -31.95, lng: 115.86 },
+  "San Francisco": { lat: 37.77, lng: -122.42 },
+  "São Paulo": { lat: -23.55, lng: -46.63 },
+  Singapore: { lat: 1.35, lng: 103.82 },
+  Stockholm: { lat: 59.33, lng: 18.07 },
+  Sydney: { lat: -33.87, lng: 151.21 },
+  Tokyo: { lat: 35.68, lng: 139.69 },
+  Vancouver: { lat: 49.28, lng: -123.12 },
+};
+
+/** What a project is called, and the closed list a new one's name is picked from. */
+export const PROJECT_NAMES = [
   "Website refresh",
   "Booking flow",
   "Brand identity",
@@ -236,9 +292,24 @@ export const daysOverdue = (invoice: Pick<StudioInvoice, "state" | "due">, today
 
 const cache = new Map<string, StudioLedger>();
 
-/* The projects, drawn first from the seed's sequence, so they are the same whatever the day. */
+/* Where the work under way stands, dealt to the active projects in turn. */
+const SEED_STAGES = PROJECT_STAGES.slice(1, -1).map((stage) => stage.value);
+
+/* Work agreed and not begun: nothing is logged, billed or spent on it yet. */
+const PLANNED: Pick<StudioProject, "client" | "name">[] = [
+  { client: "CL-02", name: "Annual report" },
+  { client: "CL-03", name: "Mobile app" },
+  { client: "CL-05", name: "Campaign site" },
+];
+const withPlanned = (projects: StudioProject[]): StudioProject[] => [
+  ...projects,
+  ...PLANNED.map((project, i): StudioProject => ({ id: `PR-${pad(projects.length + i + 1, 2)}`, ...project, status: "planned" })),
+];
+
+/* The projects with a history, drawn first from the seed's sequence, so they are the same whatever the day. */
 function seedProjects(next: () => number): StudioProject[] {
   const projects: StudioProject[] = [];
+  let begun = 0;
   STUDIO_CLIENTS.forEach((client, index) => {
     const count = 1 + Math.floor(next() * 2);
     for (let i = 0; i < count; i++) {
@@ -246,7 +317,7 @@ function seedProjects(next: () => number): StudioProject[] {
         id: `PR-${pad(projects.length + 1, 2)}`,
         client: client.id,
         name: PROJECT_NAMES[(index + i * 3) % PROJECT_NAMES.length],
-        status: i === 0 && index % 3 !== 0 ? "active" : "complete",
+        status: i === 0 && index % 3 !== 0 ? SEED_STAGES[begun++ % SEED_STAGES.length] : "complete",
       });
     }
   });
@@ -254,7 +325,7 @@ function seedProjects(next: () => number): StudioProject[] {
 }
 
 /** The studio's projects, the same on every day: an action reads them without a ledger. */
-export const STUDIO_PROJECTS: readonly StudioProject[] = seedProjects(random(20261216));
+export const STUDIO_PROJECTS: readonly StudioProject[] = withPlanned(seedProjects(random(20261216)));
 
 /**
  * One line item, its description written from the service and the project
@@ -385,7 +456,7 @@ export function studioLedger(today: string): StudioLedger {
 
   /* Time: twelve weeks of weekdays, each person on one or two active projects a day; anything logged before the last two weeks is billed. */
   const time: StudioTimeEntry[] = [];
-  const active = projects.filter((project) => project.status === "active");
+  const active = projects.filter(isActiveProject);
   for (let day = 84; day >= 0; day--) {
     const date = addDays(today, -day);
     const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
@@ -408,7 +479,7 @@ export function studioLedger(today: string): StudioLedger {
     }
   }
 
-  const ledger: StudioLedger = { today, clients: STUDIO_CLIENTS, services: STUDIO_SERVICES, projects, invoices, payments, estimates, time, expenses };
+  const ledger: StudioLedger = { today, clients: STUDIO_CLIENTS, services: STUDIO_SERVICES, projects: withPlanned(projects), invoices, payments, estimates, time, expenses };
   cache.set(today, ledger);
   return ledger;
 }

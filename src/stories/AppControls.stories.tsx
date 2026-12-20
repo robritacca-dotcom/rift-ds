@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, waitFor } from 'storybook/test';
-import { AppControlsProvider, useAppControls, type AppControlSnapshot } from '../behaviors/AppControls';
+import { AppControlsProvider, useAppControl, useAppControls, type AppControlSnapshot } from '../behaviors/AppControls';
 import { AppToolbar } from '../components/AppToolbar/AppToolbar';
 import { Button } from '../components/Button/Button';
 import { DataTable, type DataTableColumn } from '../components/DataTable/DataTable';
@@ -75,5 +75,50 @@ export const RegisterAndFollow: Story = {
     await waitFor(async () => expect(await read()).toMatch(/rows\.page=2/));
     text = await read();
     await expect(text).toMatch(/rows\.page=2/);
+  },
+};
+
+function Opener() {
+  const controls = useAppControls();
+  const [open, setOpen] = useState('none');
+  const [said, setSaid] = useState('');
+  useAppControl({
+    id: 'record.panel',
+    label: 'Record panel',
+    value: open,
+    does: 'Opens a record.',
+    values: { kind: 'text', maxLength: 12 },
+    set: (value) => {
+      if (value !== 'A-1') return `There is no ${value}.`;
+      setOpen(value);
+    },
+  });
+  const ask = (value: string) => {
+    const result = controls?.set('record.panel', value);
+    setSaid(result?.ok ? `set ${value}` : (result?.problem ?? ''));
+  };
+  return (
+    <div>
+      <Button variant="secondary" label="Open A-1" onClick={() => ask('A-1')} />
+      <Button variant="secondary" label="Open B-9" onClick={() => ask('B-9')} />
+      <p>{open}</p>
+      <p>{said}</p>
+    </div>
+  );
+}
+
+/** A setter that cannot apply a value says why, and the caller hears that rather than a success. */
+export const RefusesWithAReason: Story = {
+  render: () => (
+    <AppControlsProvider>
+      <Opener />
+    </AppControlsProvider>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Open A-1' }));
+    await expect(await canvas.findByText('set A-1')).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Open B-9' }));
+    await expect(await canvas.findByText('Record panel: There is no B-9.')).toBeVisible();
+    await expect(canvas.getByText('A-1')).toBeVisible();
   },
 };

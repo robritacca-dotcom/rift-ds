@@ -12,7 +12,7 @@
  */
 
 import type { DataTableColumn, DataTableRow } from "rift-ds/components/DataTable/DataTable";
-import { STUDIO_CURRENCY, STUDIO_LOCALE, EXPENSE_CATEGORIES, addDays, mondayOf, daysOverdue, estimateStatus, invoiceStatus, type StudioLedger } from "@/data/studio-ledger";
+import { STUDIO_CURRENCY, STUDIO_LOCALE, STUDIO_SERVICES, EXPENSE_CATEGORIES, addDays, mondayOf, daysOverdue, estimateStatus, invoiceStatus, type StudioLedger, PROJECT_STAGES } from "@/data/studio-ledger";
 import { sumDecimal } from "rift-ds/format";
 
 /** One studio table, as the Rift demo's rows are. */
@@ -35,8 +35,10 @@ const money = { currency: STUDIO_CURRENCY, locale: STUDIO_LOCALE };
  * name's room and a name never wraps: every column is sized to its content.
  */
 const WIDTH = {
-  /** A table's main name, pinned at its start: a client's or a project's, the longest words in a row. */
-  lead: "14.5rem",
+  /** A client's name with its mark before it: the longest words in a row. */
+  lead: "15rem",
+  /** A project's name, a table's main one pinned at its start: no mark, and shorter words than a client's. */
+  title: "12rem",
   /** A record's id: INV-0140. */
   id: "6.5rem",
   /** A person's or a company's name beside the table's main one. */
@@ -46,7 +48,7 @@ const WIDTH = {
   /** A status badge. */
   status: "7rem",
   /** A date written short: Nov 29, 2026. */
-  date: "7rem",
+  date: "8.5rem",
   /** Money up to tens of thousands: $10,124.80. */
   money: "7.5rem",
   /** A count or a few digits. */
@@ -63,9 +65,9 @@ const WIDTH = {
  * hold every small column at one width.
  */
 const REM = 16;
-const HEADER_CONTROLS = 94;
+const HEADER_CONTROLS = 90;
 /* Per character of label at the default density, the wider one (compact text is smaller). */
-const LABEL_CHAR = 9.4;
+const LABEL_CHAR = 8;
 const sized = (role: keyof typeof WIDTH, header: string) => {
   const px = Math.max(Math.round(parseFloat(WIDTH[role]) * REM), Math.ceil(header.length * LABEL_CHAR) + HEADER_CONTROLS);
   return { width: `${px}px`, minWidth: px };
@@ -85,9 +87,9 @@ export const INVOICE_STATUS_OPTIONS = [
 export const INVOICE_COLUMNS: DataTableColumn[] = [
   { key: "invoice", header: "Invoice", rowHeader: true, sortable: true, pin: "start", ...sized("id", "Invoice") },
   { key: "client", header: "Client", type: "text", sortable: true, groupable: true, ...sized("lead", "Client") },
-  { key: "project", header: "Project", type: "text", sortable: true, groupable: true, defaultHidden: true, ...sized("name", "Project") },
+  { key: "project", header: "Project", type: "text", sortable: true, groupable: true, ...sized("name", "Project") },
   { key: "status", header: "Status", type: "status", sortable: true, groupable: true, options: [...INVOICE_STATUS_OPTIONS], ...sized("status", "Status") },
-  { key: "issued", header: "Issued", type: "date", sortable: true, format: { locale: STUDIO_LOCALE }, defaultHidden: true, ...sized("date", "Issued") },
+  { key: "issued", header: "Issued", type: "date", sortable: true, format: { locale: STUDIO_LOCALE }, ...sized("date", "Issued") },
   { key: "due", header: "Due", type: "date", sortable: true, format: { locale: STUDIO_LOCALE }, ...sized("date", "Due") },
   { key: "daysOverdue", header: "Days late", type: "number", sortable: true, ...sized("count", "Days late") },
   { key: "total", header: "Total", type: "currency", sortable: true, format: money, aggregate: "sum", ...sized("money", "Total") },
@@ -161,9 +163,9 @@ export function clientRows(ledger: StudioLedger): DataTableRow[] {
 }
 
 export const PROJECT_COLUMNS: DataTableColumn[] = [
-  { key: "project", header: "Project", rowHeader: true, sortable: true, pin: "start", ...sized("lead", "Project") },
+  { key: "project", header: "Project", rowHeader: true, sortable: true, pin: "start", ...sized("title", "Project") },
   { key: "client", header: "Client", type: "text", sortable: true, groupable: true, ...sized("lead", "Client") },
-  { key: "status", header: "Status", type: "status", sortable: true, groupable: true, options: [{ value: "active", label: "Active", status: "info" }, { value: "complete", label: "Complete", status: "positive" }], ...sized("status", "Status") },
+  { key: "status", header: "Status", type: "status", sortable: true, groupable: true, options: [...PROJECT_STAGES], ...sized("status", "Status") },
   { key: "hours", header: "Hours logged", type: "number", sortable: true, format: { fractionDigits: 1 }, aggregate: "sum", ...sized("hours", "Hours logged") },
   { key: "unbilled", header: "Unbilled hours", type: "number", sortable: true, format: { fractionDigits: 1 }, aggregate: "sum", ...sized("hours", "Unbilled hours") },
   { key: "billed", header: "Billed", type: "currency", sortable: true, format: money, aggregate: "sum", ...sized("money", "Billed") },
@@ -205,8 +207,8 @@ export const ESTIMATE_COLUMNS: DataTableColumn[] = [
   { key: "client", header: "Client", type: "text", sortable: true, groupable: true, ...sized("lead", "Client") },
   { key: "project", header: "Project", type: "text", sortable: true, groupable: true, ...sized("name", "Project") },
   { key: "status", header: "Status", type: "status", sortable: true, groupable: true, options: [...ESTIMATE_STATUS_OPTIONS], ...sized("status", "Status") },
-  { key: "issued", header: "Issued", type: "date", sortable: true, format: { locale: STUDIO_LOCALE }, defaultHidden: true, ...sized("date", "Issued") },
-  { key: "validUntil", header: "Valid until", type: "date", sortable: true, format: { locale: STUDIO_LOCALE }, defaultHidden: true, ...sized("date", "Valid until") },
+  { key: "issued", header: "Issued", type: "date", sortable: true, format: { locale: STUDIO_LOCALE }, ...sized("date", "Issued") },
+  { key: "validUntil", header: "Valid until", type: "date", sortable: true, format: { locale: STUDIO_LOCALE }, ...sized("date", "Valid until") },
   { key: "total", header: "Total", type: "currency", sortable: true, format: money, aggregate: "sum", ...sized("money", "Total"), pin: "end" },
 ];
 
@@ -264,53 +266,47 @@ export function expenseRows(ledger: StudioLedger): DataTableRow[] {
   }));
 }
 
-/** The weekdays of the week holding today, Monday first, as YYYY-MM-DD. */
-export function weekOf(today: string): string[] {
-  const monday = mondayOf(today);
-  return [0, 1, 2, 3, 4].map((day) => addDays(monday, day));
-}
+/** How many days a pay period runs: two weeks, Monday to Sunday. */
+const PERIOD_DAYS = 14;
+const periodFrom = (monday: string) => Array.from({ length: PERIOD_DAYS }, (_, i) => addDays(monday, i));
 
-export const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri"] as const;
+/** The days of the pay period holding today: last week and this one. */
+export const currentPeriod = (today: string) => periodFrom(addDays(mondayOf(today), -7));
+
+/** A time entry's kind of work, by its service's name. */
+const SERVICE_NAME = new Map(STUDIO_SERVICES.map((service) => [service.id, service.name]));
 
 export const TIMESHEET_COLUMNS: DataTableColumn[] = [
-  { key: "project", header: "Project", rowHeader: true, sortable: true, pin: "start", ...sized("lead", "Project") },
+  { key: "project", header: "Project", rowHeader: true, sortable: true, groupable: true, pin: "start", ...sized("title", "Project") },
+  { key: "date", header: "Date", type: "date", sortable: true, groupable: true, format: { locale: STUDIO_LOCALE }, ...sized("date", "Date") },
   { key: "person", header: "Person", type: "text", sortable: true, groupable: true, ...sized("name", "Person") },
   { key: "client", header: "Client", type: "text", sortable: true, groupable: true, defaultHidden: true, ...sized("lead", "Client") },
-  ...DAY_KEYS.map((key) => ({ key, header: key[0].toUpperCase() + key.slice(1), type: "duration" as const, sortable: true, aggregate: "sum" as const, width: "88px" })),
-  { key: "total", header: "Total", type: "duration", sortable: true, aggregate: "sum", width: "96px" },
+  { key: "work", header: "Work", type: "text", sortable: true, groupable: true, ...sized("word", "Work") },
+  { key: "status", header: "Status", type: "status", sortable: true, groupable: true, options: [{ value: "unbilled", label: "Unbilled", status: "warning" }, { value: "billed", label: "Billed", status: "positive" }], ...sized("status", "Status") },
+  { key: "total", header: "Time", type: "duration", sortable: true, aggregate: "sum", width: "96px", pin: "end" },
 ];
 
 /**
- * The pay periods time can be looked at by: every week (Monday to Friday) from
- * the first one with time logged to the week holding today, newest first.
+ * The pay periods time can be looked at by, two weeks each, from the one
+ * holding the first time logged to the one holding today, newest first.
  */
 export function payPeriods(ledger: StudioLedger): string[][] {
   const first = ledger.time.reduce((min, entry) => (entry.date < min ? entry.date : min), ledger.today);
-  const weeks: string[][] = [];
-  for (let week = weekOf(ledger.today); week[4] >= first; week = weekOf(addDays(week[0], -7))) weeks.push(week);
-  return weeks;
+  const periods = [currentPeriod(ledger.today)];
+  while (periods[periods.length - 1][0] > first) periods.push(periodFrom(addDays(periods[periods.length - 1][0], -PERIOD_DAYS)));
+  return periods;
 }
 
-/** A Timesheet row’s id: one row per person and project, so the timeline finds the entries behind a row the table matches. */
-export const timesheetRowId = (entry: { person: string; project: string }) => `${entry.person}:${entry.project}`;
-
-/** The time entries logged on a week's days: the one list the Timesheet's table and its timeline both draw. */
+/** The time entries logged on a period's days: the one list the Timesheet's timelines and its table both draw. */
 export const timeIn = (ledger: StudioLedger, days: readonly string[]) => ledger.time.filter((entry) => days.includes(entry.date));
 
-/** A week's time (this week's unless named), one row per person and project, a duration per weekday. */
-export function timesheetRows(ledger: StudioLedger, days: readonly string[] = weekOf(ledger.today)): DataTableRow[] {
+/** A pay period's time (the current one's unless named), one row per shift: an entry, under its own id, so the timelines find the ones the table matches. */
+export function timesheetRows(ledger: StudioLedger, days: readonly string[] = currentPeriod(ledger.today)): DataTableRow[] {
   const { client, project } = names(ledger);
-  const rows = new Map<string, DataTableRow>();
-  for (const entry of timeIn(ledger, days)) {
-    const day = days.indexOf(entry.date);
-    const id = timesheetRowId(entry);
-    const row = rows.get(id) ?? { id, values: { project: project.get(entry.project), person: entry.person, client: client.get(entry.client), ...Object.fromEntries(DAY_KEYS.map((key) => [key, null])), total: 0 } };
-    const key = DAY_KEYS[day];
-    row.values[key] = (Number(row.values[key]) || 0) + entry.minutes;
-    row.values.total = Number(row.values.total) + entry.minutes;
-    rows.set(id, row);
-  }
-  return [...rows.values()];
+  return timeIn(ledger, days).map((entry) => ({
+    id: entry.id,
+    values: { project: project.get(entry.project), date: entry.date, person: entry.person, client: client.get(entry.client), work: SERVICE_NAME.get(entry.service) ?? entry.service, status: entry.billed ? "billed" : "unbilled", total: entry.minutes },
+  }));
 }
 
 /** One line of the activity log, in words, as lib/demos/studio/records.ts works it out. */
@@ -362,7 +358,7 @@ export const STUDIO_TABLES = {
   invoices: {
     rowNoun: "invoices",
     rowKey: "invoice",
-    about: "Fernwork Studio's invoices over the last eighteen months, one row each, in CAD with 13% HST",
+    about: "Fernwork Studio's invoices over the last eighteen months, one row each, in CAD with 13% tax",
     columns: INVOICE_COLUMNS,
     rows: invoiceRows,
     columnFeatures: { client: "clients", project: "projects" },
@@ -397,7 +393,7 @@ export const STUDIO_TABLES = {
   estimates: {
     rowNoun: "estimates",
     rowKey: "estimate",
-    about: "Fernwork Studio's estimates over the last eighteen months, one row each, in CAD with 13% HST; a sent estimate past its valid-until date has expired",
+    about: "Fernwork Studio's estimates over the last eighteen months, one row each, in CAD with 13% tax; a sent estimate past its valid-until date has expired",
     columns: ESTIMATE_COLUMNS,
     rows: estimateRows,
     columnFeatures: { client: "clients", project: "projects" },
@@ -427,12 +423,12 @@ export const STUDIO_TABLES = {
   timesheet: {
     rowNoun: "timesheet rows",
     rowKey: "project",
-    about: "this week's time at Fernwork Studio, one row per person and project, minutes per weekday and in total",
+    about: "the current pay period's time at Fernwork Studio (two weeks: last week and this one), one row per shift, with its date, person, project, kind of work, whether it is billed, and its minutes as total",
     columns: TIMESHEET_COLUMNS,
     rows: timesheetRows,
     columnFeatures: { client: "clients" },
-    sort: { key: "total", direction: "desc" },
-    drawn: { caption: "This week's time", searchPlaceholder: "Search the timesheet", describePlaceholder: "Group by person, most time first", totals: true },
+    sort: { key: "date", direction: "desc" },
+    drawn: { caption: "This pay period's time", searchPlaceholder: "Search the timesheet", describePlaceholder: "Group by person, most time first", totals: true },
   },
   activity: {
     rowNoun: "activity entries",

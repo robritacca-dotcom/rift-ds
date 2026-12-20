@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 - Import: `import { Table } from 'rift-ds';`
 - Deep import: `import { Table } from 'rift-ds/components/Table/Table';`
 - Rendering: server-renderable (no 'use client')
-- Size: 1.8 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/table
 - Schema: https://rift-ds.com/schema/components/table.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -25,6 +25,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 | size | `"default" \| "compact"` | no | `'default'` | Visual size |
 | striped | `boolean` | no | `false` | Alternating row background colours |
 | bordered | `boolean` | no | `false` | Adds an outer border + border-radius container, a tinted thead background, and `--color-divider` row lines — matching the bordered table style used on markdown content pages. `frameless` wins when both are set. |
+| stickyHeader | `boolean` | no | `false` | Holds the header while the rows scroll under it: the table fills its container's height and scrolls inside it, so give the container one. The header has no fill, so it works on glass; where the browser has no scroll timelines it scrolls away with the rows. Not for a `bordered` table. |
 | columnDividers | `boolean` | no | `false` | Draws a vertical line between columns, as well as the lines between rows. A frameless table draws none. |
 | frameless | `boolean` | no | `false` | Draws the table with no frame: no outline, no header band and no column dividers, the first and last columns' content flush with the page, and a hovered row lifted into a raised tile that reaches past the columns. The page needs room for that reach on both sides (`--padding-400`). Wins over `bordered`. On a phone (a viewport under `BREAKPOINT_PHONE_PX`) it is drawn as the plain table, the outer control as an ordinary column. |
 | roundMarks | `boolean` | no | `false` | Draws every mark in the cells (an Avatar, an AvatarGroup, an Icon tile, a PixelAvatar tile, a logo) as a true circle whatever the theme's radius, through the shared mark hook, `--ds-mark-radius`. A wide picture is not a mark and keeps its corners. |

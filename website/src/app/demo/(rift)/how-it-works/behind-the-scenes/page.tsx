@@ -34,6 +34,7 @@ export default function Page() {
           </p>
         </Prose>
         <Timeline
+          /* density: prose on a reading page, at reading size whatever the shell's density */
           numbered
           items={[
             { title: "Preview", description: "Your agent asks for a preview. The server works out the change over the orders as they are now and holds the plan under an id. Nothing changes." },

@@ -1,0 +1,48 @@
+/* Home's first screen: the clients' map behind the page's name and its key
+   (PageBackdrop). The world starts under the app bar, so the bar and the
+   page's name cover no client. */
+.backdrop {
+  --ds-page-backdrop-top: 3.5rem;
+}
+
+.key {
+  align-self: flex-start;
+  margin-block-start: auto;
+}
+
+.swatch {
+  display: block;
+  inline-size: var(--gap-200);
+  block-size: var(--gap-200);
+  border-radius: var(--radius-pill);
+}
+
+/* Over the map, which is positioned. */
+.below {
+  position: relative;
+}
+
+/* A sphere is seated in the middle, clear of the bar. */
+.globeSeat {
+  display: flex;
+  justify-content: center;
+  box-sizing: border-box;
+  block-size: 100%;
+  padding-block-start: calc(var(--padding-1500) * 1.5 - 3.5rem);
+}
+
+/* Names would run into each other this narrow; each dot still opens its card. */
+@container template-content (max-width: 900px) {
+  .backdrop :global(.ds-world-map__label) {
+    display: none;
+  }
+}
+
+/* The overdue list takes the height of the card beside it and scrolls inside
+   it, its header held, so the two end together however many are late. The
+   size containment is what keeps its rows from asking for more room. */
+.overdueList {
+  flex: 1 1 0;
+  min-block-size: 18rem;
+  contain: size;
+}

@@ -15,6 +15,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 ## Alternatives
 
 - Use [Shader scene](https://rift-ds.com/components/shader-scene.md) instead when the background is a drawn scene, such as a horizon, rather than soft light.
+- Use [Page backdrop](https://rift-ds.com/components/page-backdrop.md) instead when the scene is content of its own, such as a map whose markers open, at the top of one page.
 
 ## ShaderField props
 

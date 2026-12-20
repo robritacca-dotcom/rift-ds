@@ -101,6 +101,13 @@ type GlobeOwnProps = {
    */
   renderCallout?: (point: GlobePoint) => React.ReactNode;
   /**
+   * Renders the content of a card for the active (or hovered) point, on the
+   * surface HoverCard has, so one renderer serves this globe and WorldMap's
+   * `renderHoverCard`. The card turns with its marker and takes no presses.
+   * When both renderers are given, this one wins.
+   */
+  renderHoverCard?: (point: GlobePoint) => React.ReactNode;
+  /**
    * Accessible name for the globe, e.g. "Listening points across the
    * network". The point and arc counts are appended for screen readers.
    */
@@ -314,6 +321,7 @@ export const Globe = React.forwardRef<HTMLDivElement, GlobeProps>(
       onPointHover,
       onPointClick,
       renderCallout,
+      renderHoverCard,
       label = 'Globe',
       pointsLabel = (count: number) => `${count} ${count === 1 ? 'point' : 'points'}`,
       arcsLabel = (count: number) => `${count} ${count === 1 ? 'arc' : 'arcs'}`,
@@ -578,6 +586,7 @@ export const Globe = React.forwardRef<HTMLDivElement, GlobeProps>(
 
     const calloutId = activePointId ?? hoveredId;
     const callout = calloutId ? projectedPoints.find((p) => p.point.id === calloutId) : undefined;
+    const calloutContent = callout && (renderHoverCard ?? renderCallout)?.(callout.point);
     const calloutSide = callout && callout.at.x < CENTER ? 'left' : 'right';
 
     const classes = [
@@ -717,7 +726,7 @@ export const Globe = React.forwardRef<HTMLDivElement, GlobeProps>(
                   )}
                   {/* The open callout's title repeats the label and opens over
                       the same spot, so the label steps aside while it shows. */}
-                  {showLabels && point.label && !(active && renderCallout) && (
+                  {showLabels && point.label && !(active && (renderHoverCard ?? renderCallout)) && (
                     <text className={`${baseClass}__label`} x={MARKER * 1.8} y={-MARKER * 1.2}>
                       {point.label}
                     </text>
@@ -758,16 +767,16 @@ export const Globe = React.forwardRef<HTMLDivElement, GlobeProps>(
             />
           ))}
 
-        {callout && renderCallout && (
+        {callout && calloutContent && (
           <div
-            className={`${baseClass}__callout`}
+            className={`${baseClass}__callout${renderHoverCard ? ` ${baseClass}__callout--card` : ''}`}
             data-side={calloutSide}
             style={{
               left: `${(callout.at.x / VIEW) * 100}%`,
               top: `${(callout.at.y / VIEW) * 100}%`,
             }}
           >
-            {renderCallout(callout.point)}
+            {renderHoverCard ? <div className={`${baseClass}__card`}>{calloutContent}</div> : calloutContent}
           </div>
         )}
       </div>

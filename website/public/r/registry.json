@@ -190,6 +190,12 @@
       "description": "The texture half of a bento tile's shader pair: six fine patterns in one vocabulary, fading in from a corner."
     },
     {
+      "name": "board",
+      "type": "registry:ui",
+      "title": "Board",
+      "description": "A kanban board: cards in columns, moved by drag, keys or menu, with counts, limits and a card that opens."
+    },
+    {
       "name": "bottom-nav",
       "type": "registry:ui",
       "title": "Bottom nav",
@@ -746,6 +752,12 @@
       "type": "registry:ui",
       "title": "Org chart",
       "description": "Who reports to whom: each person a card with their avatar, name and role, their reports in a row beneath."
+    },
+    {
+      "name": "page-backdrop",
+      "type": "registry:ui",
+      "title": "Page backdrop",
+      "description": "A live scene behind the opening of a page, such as a map, that dissolves into the page and leaves with it as it scrolls."
     },
     {
       "name": "page-header",

@@ -276,7 +276,7 @@ describe("a draft's lines added to, and a client named", () => {
 });
 
 describe("time and expenses", () => {
-  const active = seed.projects.find((project) => project.status === "active")!;
+  const active = seed.projects.find((project) => project.status !== "complete")!;
   const complete = seed.projects.find((project) => project.status === "complete")!;
 
   it("logs time on an active project, unbilled, and the undo takes it back", () => {
@@ -289,6 +289,20 @@ describe("time and expenses", () => {
     const undo = undoStudioChange(TODAY, proposal.events, proposal.events[0].id, meta());
     if (!undo.ok) throw new Error(undo.problem);
     expect(studioLedgerAt(TODAY, [...proposal.events, ...undo.events]).time).toHaveLength(seed.time.length);
+  });
+
+  it("moves a project to a stage, the next one when none is named, skips one already there, and the undo puts it back", () => {
+    const stage = (ledger: ReturnType<typeof studioLedgerAt>) => ledger.projects.find((project) => project.id === active.id)!.status;
+    const proposal = applied(proposeStudio(TODAY, [], "move-project", [active.id], { status: "in review" }, meta()));
+    expect(stage(studioLedgerAt(TODAY, proposal.events))).toBe("in review");
+    expect(proposal.readout.title).toBe(`${active.name} to move to In review`);
+    const undo = undoStudioChange(TODAY, proposal.events, proposal.events[0].id, meta());
+    if (!undo.ok) throw new Error(undo.problem);
+    expect(stage(studioLedgerAt(TODAY, [...proposal.events, ...undo.events]))).toBe(active.status);
+    expect(applied(proposeStudio(TODAY, [], "move-project", [complete.id], { status: "complete" }, meta())).ids).toEqual([]);
+    const planned = seed.projects.find((project) => project.status === "planned")!;
+    expect(applied(proposeStudio(TODAY, [], "move-project", [planned.id], {}, meta())).params).toEqual({ status: "planning" });
+    expect(proposeStudio(TODAY, [], "move-project", [active.id], { status: "parked" }, meta()).ok).toBe(false);
   });
 
   it("leaves a complete project alone, and refuses minutes out of bounds or a salaried service", () => {

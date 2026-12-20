@@ -117,7 +117,9 @@
 
 .ds-schedule-timeline__day {
   flex: none;
-  inline-size: calc(24 * var(--ds-schedule-timeline-hour));
+  /* The day line is inside the day's hours, so the axis is never wider than its track. */
+  box-sizing: border-box;
+  inline-size: calc(var(--ds-schedule-timeline-day-hours) * var(--ds-schedule-timeline-hour));
   padding-block: var(--padding-200) var(--padding-100);
   border-inline-start: var(--border-050) solid var(--color-divider);
 }
@@ -259,7 +261,7 @@
   position: relative;
   min-inline-size: 0;
   padding-block: var(--padding-100) var(--ds-schedule-timeline-reserve);
-  /* ds-allow(physical): a background tiles from the box's left edge; the track is whole days wide, so it lands the same in either direction. */
+  /* ds-allow(physical): a background tiles from the box's left edge; the track is whole days wide (or one day's hours), so it lands the same in either direction. */
   background-image:
     linear-gradient(to right, var(--color-divider) var(--border-050), transparent var(--border-050)),
     linear-gradient(to right, var(--color-divider) var(--border-025), transparent var(--border-025));

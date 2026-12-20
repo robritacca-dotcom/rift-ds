@@ -17,10 +17,10 @@
       "html": 84000
     },
     "/blueprints/design": {
-      "html": 699500
+      "html": 705500
     },
     "/components": {
-      "js": 647000,
+      "js": 648000,
       "css": 236500,
       "html": 184000
     },
@@ -44,6 +44,9 @@
     "/components/globe": {
       "html": 52000
     },
+    "/components/page-backdrop": {
+      "html": 122500
+    },
     "/components/scheduler": {
       "html": 35700
     },
@@ -60,100 +63,112 @@
       "html": 355000
     },
     "/demo": {
-      "js": 651000,
+      "js": 652000,
       "css": 192000
     },
+    "/demo/activity": {
+      "js": 665500,
+      "css": 184000
+    },
     "/demo/how-it-works": {
-      "js": 651000,
+      "js": 652000,
       "css": 192000
     },
     "/demo/how-it-works/ai-layer": {
-      "js": 651000,
+      "js": 652000,
       "css": 192000
     },
     "/demo/how-it-works/behind-the-scenes": {
-      "js": 651000,
+      "js": 652000,
       "css": 192000
     },
     "/demo/how-it-works/connect": {
-      "js": 652500,
+      "js": 653500,
       "css": 192000
     },
     "/demo/how-it-works/design-system": {
-      "js": 651000,
-      "css": 192000
+      "js": 652000,
+      "css": 192000,
+      "html": 34500
+    },
+    "/demo/permissions": {
+      "js": 665500,
+      "css": 184000
     },
     "/demo/sales": {
-      "js": 651000,
+      "js": 652000,
       "css": 192000
     },
     "/demo/sales/customers": {
-      "js": 651000,
+      "js": 652500,
       "css": 192000
     },
     "/demo/sales/orders": {
-      "js": 651000,
+      "js": 652000,
       "css": 192000
     },
     "/demo/sales/products": {
-      "js": 651000,
+      "js": 652500,
       "css": 192000
+    },
+    "/docs/ai-actions": {
+      "css": 168500
     },
     "/docs/blocks/activity": {
       "css": 192500,
-      "js": 516000
+      "js": 518000
     },
     "/docs/blocks/app-shell": {
       "css": 192500,
-      "js": 497500
+      "js": 499000
     },
     "/docs/blocks/dashboard": {
       "css": 192500,
-      "js": 497500
+      "js": 499000
     },
     "/docs/blocks/docs": {
       "css": 192500,
-      "js": 497500
+      "js": 499000
     },
     "/docs/blocks/docs-index": {
       "css": 192500,
-      "js": 497500
+      "js": 499000
     },
     "/docs/blocks/landing": {
       "css": 192500,
-      "js": 497500
+      "js": 499000
     },
     "/docs/blocks/notifications": {
       "css": 192500,
-      "js": 497500
+      "js": 499000
     },
     "/docs/blocks/permissions": {
       "css": 192500,
-      "js": 516000
+      "js": 518000
     },
     "/docs/blocks/planner": {
       "css": 192500,
-      "js": 497500
+      "js": 499000
     },
     "/docs/blocks/pricing": {
       "css": 192500,
-      "js": 497500
+      "js": 499000
     },
     "/docs/blocks/settings": {
       "css": 192500,
-      "js": 497500
+      "js": 499000
     },
     "/docs/blocks/shader-scene": {
       "css": 192500,
-      "js": 497500
+      "js": 499000
     },
     "/docs/blocks/sign-in": {
       "css": 192500,
-      "js": 497500
+      "js": 499000
     },
     "/docs/blocks/sign-up": {
       "css": 192500,
-      "js": 497500
+      "js": 499000
     },
     "/foundations/layout": {
       "html": 33600
@@ -175,7 +190,7 @@
       "css": 192000
     },
     "/labs/site-frame/components": {
-      "js": 648000,
+      "js": 649500,
       "css": 237000,
       "html": 185000
     },
@@ -195,7 +210,7 @@
     },
     "/skills": {
       "html": 189000,
-      "js": 493000
+      "js": 495000
     },
     "/templates/analytics": {
       "js": 726000,
@@ -215,17 +230,6 @@
     },
     "/templates/workspace": {
       "css": 160000
-    },
-    "/docs/ai-actions": {
-      "css": 168500
-    },
-    "/demo/activity": {
-      "js": 664000,
-      "css": 184000
-    },
-    "/demo/permissions": {
-      "js": 664000,
-      "css": 184000
     }
   },
   "images": {

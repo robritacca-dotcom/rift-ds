@@ -24,6 +24,13 @@
   border: var(--border-025) solid var(--color-bg-container-border);
 }
 
+/* Over a scene: the Widget tile's translucent fill and blur. */
+.ds-panel--glass {
+  background-color: var(--color-bg-container-primary-semi);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+
 /* ============================================
    PADDING VARIANTS
    ============================================ */

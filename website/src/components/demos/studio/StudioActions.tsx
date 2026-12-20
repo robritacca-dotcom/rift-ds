@@ -24,14 +24,15 @@ import React from "react";
 import { useChatWidget, useTurnAwaiting } from "rift-ds/chat";
 import { ActionCard } from "rift-ds/components/ActionCard/ActionCard";
 import { ActionReadout } from "rift-ds/components/ActionReadout/ActionReadout";
-import { Banner } from "rift-ds/components/Banner/Banner";
+import { Alert } from "rift-ds/components/Alert/Alert";
 import { Button } from "rift-ds/components/Button/Button";
 import { Dialog } from "rift-ds/components/Dialog/Dialog";
 import { Dropdown } from "rift-ds/components/Dropdown/Dropdown";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { Text } from "rift-ds/components/Text/Text";
-import { STUDIO_CURRENCY, STUDIO_LOCALE } from "@/data/studio-ledger";
+import { STUDIO_CURRENCY, STUDIO_LOCALE, isActiveProject, type StudioLedger } from "@/data/studio-ledger";
 import { STUDIO_ACTIONS, type StudioActionId } from "@/lib/demos/studio/actions";
+import { STUDIO_RECORD_KINDS, studioPageOf } from "@/lib/demos/studio/kinds";
 import { actionValues, type StudioReadout } from "@/lib/demos/studio/records";
 import type { ParamValues } from "@/lib/demos/engine/params";
 import { demoById } from "@/data/demos";
@@ -46,14 +47,12 @@ import { useStudioRecords, type StudioCardState } from "./records";
 
 export const STUDIO_PATH = "/demo/studio";
 
-/* A record's kind by its id's prefix: the page, the table's column and the word for each. */
-const KINDS = [
-  { prefix: "EST-", page: "estimates", column: "estimate", noun: "estimate" },
-  { prefix: "CL-", page: "clients", column: "client", noun: "client" },
-  { prefix: "PR-", page: "projects", column: "project", noun: "project" },
-  { prefix: "EXP-", page: "expenses", column: "expense", noun: "expense" },
-] as const;
-const kindOf = (id: string) => KINDS.find((kind) => id.startsWith(kind.prefix)) ?? { page: "invoices", column: "invoice", noun: "invoice" };
+/* A record's kind by its id: the page, the table's column and the word for it, which is that column's key. */
+const kindOf = (id: string) => {
+  const page = studioPageOf(id) ?? "invoices";
+  const { noun } = STUDIO_RECORD_KINDS[page];
+  return { page, column: noun, noun };
+};
 
 /** "this invoice" or "these 3 estimates", for the reader's confirmation. */
 export const theseRecords = (ids: string[]) => (ids.length === 1 ? `this ${kindOf(ids[0]).noun}` : `these ${ids.length} ${kindOf(ids[0] ?? "").noun}s`);
@@ -89,6 +88,35 @@ export function useStudioChangeToast(openPage?: OpenPage | null) {
   return { show: notify, withdraw, refused, goTo };
 }
 
+/** Moves a project to a stage, from the board or the project's own control: the move-project action, with its toast and Undo. */
+export function useProjectMove(openPage?: OpenPage | null) {
+  const { run } = useStudioRecords();
+  const toast = useStudioChangeToast(openPage);
+  return (id: string, status: string) => {
+    const made = run("move-project", [id], { status }, "bar");
+    if ("problems" in made) return toast.refused(made.problems.join(" "));
+    toast.show({
+      key: made.change,
+      description: `${made.readout.title}.`,
+      ids: made.ids,
+      onUndo: () => {
+        const undone = made.undo("bar");
+        if (!undone.ok) toast.refused(undone.problem);
+      },
+    });
+  };
+}
+
+/** The records of one kind a form or a dialog picks from, each by its name: a project with its client's, since several clients have one of the same name, the active ones first. */
+export function recordOptions(ledger: StudioLedger, entity: string): { value: string; label: string }[] {
+  if (entity === "clients") return ledger.clients.map(({ id, name }) => ({ value: id, label: name }));
+  if (entity !== "projects") return [];
+  const clients = new Map(ledger.clients.map(({ id, name }) => [id, name]));
+  return [...ledger.projects]
+    .sort((a, b) => Number(isActiveProject(b)) - Number(isActiveProject(a)))
+    .map((project) => ({ value: project.id, label: `${project.name}, ${clients.get(project.client) ?? project.client}` }));
+}
+
 /* ------------------------------------------------------------ the page */
 
 /**
@@ -120,7 +148,7 @@ export function StudioActionDialog({
   const ids = given.length || !pickFrom ? given : picked ? [picked] : [];
   const recordOf = (id: string | undefined) => (id ? [ledger.invoices, ledger.estimates, ledger.clients, ledger.projects, ledger.expenses].flatMap((list) => list as { id: string }[]).find((record) => record.id === id) : undefined);
   const first = recordOf(ids[0]);
-  const [values, setValues] = React.useState<ParamValues>(() => (first ? row.defaults(actionValues(first as never, today), today) : row.defaults({ today }, today)));
+  const [values, setValues] = React.useState<ParamValues>(() => (first ? row.defaults(actionValues(first as never, today), today, ledger) : row.defaults({ today }, today, ledger)));
   const toast = useStudioChangeToast(openPage);
   const proposal = propose(action, ids, values);
   const problems = proposal.ok ? [] : proposal.problems;
@@ -166,11 +194,11 @@ export function StudioActionDialog({
     >
       <Stack gap="400">
         {pickFrom ? <Dropdown /* density: the host's size, which the studio's dialog takes from useTemplateDensity */ size={size} label={pickFrom.label} name="record" options={pickFrom.options} value={picked || undefined} onValueChange={setPicked} /> : null}
-        {row.params ? <ParamForm spec={row.params} values={values} onValuesChange={change} problems={shown} currency={STUDIO_CURRENCY} locale={STUDIO_LOCALE} size={size} /> : null}
+        {row.params ? <ParamForm spec={row.params} values={values} onValuesChange={change} problems={shown} records={(entity) => recordOptions(ledger, entity)} currency={STUDIO_CURRENCY} locale={STUDIO_LOCALE} size={size} /> : null}
         {proposal.ok && proposal.ids.length ? <ActionReadout title={proposal.readout.title} facts={factsOf(proposal.readout)} /> : null}
         {proposal.ok && !proposal.ids.length ? <Text tier="paragraph-sm" tone="neutral">Nothing here can be changed this way now.</Text> : null}
         {/* A refusal no field owns (too many records for an action that takes one) is said here, not lost. */}
-        {loose.length ? <Banner variant="error" title={loose.join(" ")} /> : null}
+        {loose.length ? <Alert /* density: the host's size, which the studio's dialog takes from useTemplateDensity */ size={size} variant="error" title={loose.join(" ")} /> : null}
       </Stack>
     </Dialog>
   );
@@ -226,7 +254,7 @@ function ChangeCard({ id, action, ids, params, record = false, open, allowed = f
   const confirm = () => {
     const made = run(action, ids, params, "chat", allowed);
     if ("problems" in made) return toast.refused(made.problems.join(" "));
-    setCard(id, { status: "confirmed", change: made.change, readout: made.readout });
+    setCard(id, { status: "confirmed", change: made.change, readout: made.readout, ids: made.ids });
     /* The confirmation is the reader's own message: the reply opens with the record, and the request says it came from the card. */
     chat?.stageCard({ kind: "studio-record", data: { id, action, ids: made.ids, params } satisfies StudioCardData });
     markConfirmation({ action, count: made.ids.length, ids: made.ids });
@@ -247,7 +275,7 @@ function ChangeCard({ id, action, ids, params, record = false, open, allowed = f
 
   const goTo =
     open && confirmed && !record && chat?.openPage ? (
-      <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" label={`Go to ${open.title}`} onClick={() => showRecords(chat.openPage, ids)} />
+      <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" label={`Go to ${open.title}`} onClick={() => (confirmed.ids.length === 1 ? showRecords(chat.openPage, confirmed.ids) : showRecords(chat.openPage, ids))} />
     ) : undefined;
 
   return (

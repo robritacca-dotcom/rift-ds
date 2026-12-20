@@ -682,3 +682,34 @@ export const Loading: Story = {
   ...Default,
   args: { ...Default.args, loading: true },
 };
+
+/** The header holds while the rows scroll under it, filling the height its container gives. */
+export const StickyHeader: Story = {
+  args: {
+    frameless: true,
+    stickyHeader: true,
+    caption: 'Trail markers',
+    columns: [
+      { key: 'marker', header: 'Marker', rowHeader: true },
+      { key: 'height', header: 'Height', align: 'end' },
+    ],
+    rows: Array.from({ length: 20 }, (_, i) => ({ id: String(i), cells: { marker: `Marker ${i + 1}`, height: `${(i + 1) * 40} m` } })),
+    captionHidden: true,
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ height: 240 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const region = canvasElement.querySelector<HTMLElement>('.ds-table__scroll')!;
+    const header = canvasElement.querySelector<HTMLElement>('.ds-table__header-cell')!;
+    await expect(region.clientHeight).toBe(240);
+    const top = header.getBoundingClientRect().top;
+    region.scrollTop = 200;
+    if (CSS.supports('animation-timeline: scroll()')) await waitFor(() => expect(header.getBoundingClientRect().top).toBe(top));
+    region.scrollTop = 0;
+  },
+};

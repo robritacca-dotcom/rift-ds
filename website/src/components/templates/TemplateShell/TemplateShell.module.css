@@ -55,6 +55,23 @@
   container: template-content / inline-size;
 }
 
+/* A screen whose main part fills the window marks it data-fill-height: every
+   box down to it grows into the room the shell leaves, and the page's foot
+   steps in to the gap at its top. The part sets the least height it works
+   at, and only past that does the page scroll. */
+@media (min-width: 769px) {
+  .content.content:has([data-fill-height]) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    margin-block-end: calc(var(--padding-500) - var(--padding-1500));
+  }
+
+  .content div:has([data-fill-height]) {
+    flex: 1 0 auto;
+  }
+}
+
 /* -------------------------------------------------------------- app frame */
 
 /* A template hosted as a phone screen: no rail and no bar, the frame's

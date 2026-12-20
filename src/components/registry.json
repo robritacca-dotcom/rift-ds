@@ -415,6 +415,19 @@
       "keys": { "by": "none" }
     },
     {
+      "name": "Board",
+      "label": "Board",
+      "slug": "board",
+      "description": "A kanban board: cards in columns, moved by drag, keys or menu, with counts, limits and a card that opens.",
+      "category": "data-display",
+      "client": true,
+      "keys": { "by": "component", "note": "On a focused card, the arrow keys walk the cards, Alt+Left or Alt+Right moves it a column, and on a reorderable board Alt+Up or Alt+Down moves it a place. Escape cancels a drag." },
+      "alternatives": [
+        { "name": "DataTable", "when": "the rows need sorting, totals or comparing across many fields" },
+        { "name": "GanttChart", "when": "when each piece of work starts and ends matters more than its stage" }
+      ]
+    },
+    {
       "name": "BottomNav",
       "label": "Bottom nav",
       "slug": "bottom-nav",
@@ -734,7 +747,8 @@
       "client": true,
       "keys": { "by": "component", "note": "In grid navigation the arrow keys move between cells, Enter or F2 starts an edit and Escape cancels it. The page has the full table of keys." },
       "alternatives": [
-        { "name": "Table", "when": "the rows are static and only need laying out" }
+        { "name": "Table", "when": "the rows are static and only need laying out" },
+        { "name": "Board", "when": "the stage each item stands at matters most, and moving it on is the main job" }
       ]
     },
     {
@@ -1056,7 +1070,8 @@
       "client": false,
       "keys": { "by": "none" },
       "alternatives": [
-        { "name": "ScheduleTimeline", "when": "the rows are people and the bars are their events over the hours of a few days" }
+        { "name": "ScheduleTimeline", "when": "the rows are people and the bars are their events over the hours of a few days" },
+        { "name": "Board", "when": "the stage each piece of work stands at matters more than its dates" }
       ]
     },
     {
@@ -1501,6 +1516,18 @@
       ]
     },
     {
+      "name": "PageBackdrop",
+      "label": "Page backdrop",
+      "slug": "page-backdrop",
+      "description": "A live scene behind the opening of a page, such as a map, that dissolves into the page and leaves with it as it scrolls.",
+      "category": "layout",
+      "client": false,
+      "keys": { "by": "platform", "note": "It takes no keys of its own: the scene and the header passed in keep theirs, reached with Tab." },
+      "alternatives": [
+        { "name": "ShaderField", "when": "the scene is an ambient field behind a whole page and nothing in it can be pressed" }
+      ]
+    },
+    {
       "name": "PageHeader",
       "label": "Page header",
       "slug": "page-header",
@@ -1930,7 +1957,8 @@
       "client": true,
       "keys": { "by": "none" },
       "alternatives": [
-        { "name": "ShaderScene", "when": "the background is a drawn scene, such as a horizon, rather than soft light" }
+        { "name": "ShaderScene", "when": "the background is a drawn scene, such as a horizon, rather than soft light" },
+        { "name": "PageBackdrop", "when": "the scene is content of its own, such as a map whose markers open, at the top of one page" }
       ]
     },
     {

@@ -89,8 +89,15 @@
     flex: 1 1 auto;
   }
 
-  /* An icon-only action keeps its own box: the labelled ones share the row. */
+  /* A lone action that does not grow starts under the text. */
+  .ds-page-header__actions {
+    justify-content: flex-start;
+  }
+
+  /* An icon-only action keeps its own box, and so does a SegmentedControl,
+     whose track would run on past its segments: the labelled ones share the row. */
   .ds-page-header__actions > .ds-icon-button,
+  .ds-page-header__actions > .ds-segmented-control,
   .ds-page-header__actions > .ds-tooltip:has(> .ds-icon-button) {
     flex: 0 0 auto;
   }

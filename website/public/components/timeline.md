@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 - Import: `import { Timeline } from 'rift-ds';`
 - Deep import: `import { Timeline } from 'rift-ds/components/Timeline/Timeline';`
 - Rendering: server-renderable (no 'use client')
-- Size: 1.8 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/timeline
 - Schema: https://rift-ds.com/schema/components/timeline.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -25,6 +25,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 | items | `TimelineItem[] \| TimelineCompany[]` | yes |  | The entries, in order. Their shape follows `variant`: in the default layout, steps or events (`TimelineItem`). In the `company` layout, companies with their roles (`TimelineCompany`). |
 | orientation | `"horizontal" \| "vertical"` | no | `'vertical'` | `vertical` timeline (default) or `horizontal` stepper |
 | numbered | `boolean` | no | `false` | Number the markers 1..n instead of dots |
+| size | `"default" \| "compact"` | no | `'default'` | `compact` sets the titles and descriptions a step smaller and the entries closer, for a panel or a card. |
 | locale | `string` | no | `'en-US'` | The BCP 47 locale the marker numbers are written in, such as `ar-EG`. Defaults to `en-US`. Timeline can render from a Server Component, so it takes the prop alone and reads no LocaleProvider. |
 | loading | `boolean` | no | `false` | Holds placeholder entries, a marker beside two lines, while the entries are being fetched: as many as `items` holds, or three when it is empty. |
 | loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |

@@ -30,6 +30,7 @@ import { skippedText } from "rift-ds/chat/actions";
 import type { DataTableFilter as Filter } from "rift-ds/components/DataTable/DataTable";
 import { STUDIO_ACTIONS, isStudioAction, type StudioActionId } from "./actions";
 import { actionRefusal } from "./access";
+import { STUDIO_RECORD_KINDS } from "./kinds";
 import { withStudioEvents } from "./current";
 import { actionValues, proposeStudio, sanitiseStudioEvents, standingChanges, studioChangeLog, studioEventReadout, studioLedgerAt, studioLog, studioReadout, studioUndoReadout, undoStudioChange, type StudioReadout } from "./records";
 import { DemoStoreError, PLAN_TTL_MS, readStore, sameValues, keepResult, updateStore, type DemoStoreRecord } from "../store";
@@ -112,13 +113,7 @@ export async function studioPageUndo(code: string, input: Record<string, unknown
 export type StudioTargets = { record_ids?: string[]; order_ids?: string[]; filters?: Omit<Filter, "id">[]; search?: string; selected?: boolean; params?: Record<string, unknown> };
 
 /** The tables an action's records come from, with an id to show and the prefix every id of theirs takes. */
-const TARGET_TABLES = {
-  invoices: { example: "INV-0142", prefix: "INV-" },
-  estimates: { example: "EST-0028", prefix: "EST-" },
-  clients: { example: "CL-01", prefix: "CL-" },
-  projects: { example: "PR-01", prefix: "PR-" },
-  expenses: { example: "EXP-0042", prefix: "EXP-" },
-} as const;
+const TARGET_TABLES = STUDIO_RECORD_KINDS;
 type StudioTargetTable = keyof typeof TARGET_TABLES;
 
 /** Records in words: the one by its id, or how many of their own kind. */

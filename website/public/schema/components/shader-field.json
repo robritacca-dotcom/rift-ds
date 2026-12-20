@@ -97,6 +97,11 @@
       "name": "ShaderScene",
       "when": "the background is a drawn scene, such as a horizon, rather than soft light",
       "schemaUrl": "https://rift-ds.com/schema/components/shader-scene.json"
+    },
+    {
+      "name": "PageBackdrop",
+      "when": "the scene is content of its own, such as a map whose markers open, at the top of one page",
+      "schemaUrl": "https://rift-ds.com/schema/components/page-backdrop.json"
     }
   ]
 }

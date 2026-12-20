@@ -18,7 +18,7 @@ import { Tabs } from '../Tabs/Tabs';
 import { ToastProvider, useOptionalToast, useToast, type ToastData } from '../Toast/Toast';
 import { ToggleSwitch } from '../ToggleSwitch/ToggleSwitch';
 import { FilterEditor } from '../DataTable/FilterEditor';
-import { startDrag } from '../DataTable/dragGesture';
+import { startDrag } from '../../behaviors/dragGesture';
 import { absoluteDate, parseDate } from '../DataTable/columnTypes';
 import '../../behaviors/visually-hidden.css';
 import {

@@ -1,0 +1,89 @@
+{
+  "$schema": "https://rift-ds.com/schema/component.schema.json",
+  "version": "1.57.0",
+  "kind": "component",
+  "name": "PageBackdrop",
+  "label": "Page backdrop",
+  "slug": "page-backdrop",
+  "category": "layout",
+  "description": "A live scene behind the opening of a page, such as a map, that dissolves into the page and leaves with it as it scrolls.",
+  "client": false,
+  "importPath": "rift-ds/components/PageBackdrop/PageBackdrop",
+  "barrel": "main",
+  "docsUrl": "https://rift-ds.com/components/page-backdrop",
+  "markdownUrl": "https://rift-ds.com/components/page-backdrop.md",
+  "exports": [
+    {
+      "component": "PageBackdrop",
+      "props": [
+        {
+          "name": "scene",
+          "type": "ReactNode",
+          "typeKind": "reference",
+          "required": true,
+          "description": "What is drawn behind the page's opening: a map, a globe, a picture. It fills the backdrop's box."
+        },
+        {
+          "name": "ratio",
+          "type": "number",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The scene's shape, width over height, so it is never cropped as the page widens.",
+          "default": 2.5
+        },
+        {
+          "name": "fade",
+          "type": "\"none\" | \"edges\"",
+          "typeKind": "enum",
+          "values": [
+            "edges",
+            "none"
+          ],
+          "required": false,
+          "description": "How the scene ends. `edges` dissolves it into the page on every side, lightest behind the title. `none` leaves it whole, for a scene with an outline of its own, such as a globe.",
+          "default": "edges"
+        },
+        {
+          "name": "parallax",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The scene leaves with the page, more slowly than the content passing over it. Without it the scene holds still and the content passes over. Reduced motion turns the slower pace off, and the scene scrolls away with the page.",
+          "default": false
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "typeKind": "reference",
+          "required": false,
+          "description": "The page's opening, over the scene: its PageHeader, then whatever sits at the scene's foot, such as a MapLegend."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Additional CSS classes",
+          "default": ""
+        }
+      ]
+    }
+  ],
+  "externalTypes": {
+    "ReactNode": "react"
+  },
+  "keys": {
+    "by": "platform",
+    "note": "It takes no keys of its own: the scene and the header passed in keep theirs, reached with Tab."
+  },
+  "size": {
+    "gzip": 312
+  },
+  "alternatives": [
+    {
+      "name": "ShaderField",
+      "when": "the scene is an ambient field behind a whole page and nothing in it can be pressed",
+      "schemaUrl": "https://rift-ds.com/schema/components/shader-field.json"
+    }
+  ]
+}

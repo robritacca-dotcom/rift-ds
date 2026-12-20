@@ -7,7 +7,8 @@
  * wrapper becomes `role="region"`, named by the caption inside it, with
  * `tabIndex={0}`. While it fits it is a plain div: a focus stop that
  * scrolls nothing would only be one more Tab press. Overflow is measured
- * on mount and whenever the wrapper or its content resizes.
+ * on mount and whenever the wrapper or its content resizes, sideways, and
+ * down as well when the owner says its rows scroll (`vertical`).
  *
  * It also says which way there is more to see: while content is scrolled
  * out of sight toward the start it carries `data-scroll-start`, toward the
@@ -26,11 +27,14 @@ export function ScrollRegion({
   className,
   style,
   children,
+  vertical = false,
   onNode,
 }: {
   className?: string;
   style?: CSSProperties;
   children: ReactNode;
+  /** Its content scrolls down inside it too, so taller content makes it a keyboard stop. */
+  vertical?: boolean;
   /** Hands the scrolling element to its owner (a virtualised table scrolls its rows inside it). */
   onNode?: (node: HTMLDivElement | null) => void;
 }) {
@@ -64,7 +68,7 @@ export function ScrollRegion({
       node.toggleAttribute('data-scroll-end', hidden > 1 && from < hidden - 1);
     };
     const measure = () => {
-      setOverflows(node.scrollWidth > node.clientWidth + 1);
+      setOverflows(node.scrollWidth > node.clientWidth + 1 || (vertical && node.scrollHeight > node.clientHeight + 1));
       mark();
     };
     measure();
@@ -76,7 +80,7 @@ export function ScrollRegion({
       observer.disconnect();
       node.removeEventListener('scroll', mark);
     };
-  }, [captionId]);
+  }, [captionId, vertical]);
 
   return (
     <div

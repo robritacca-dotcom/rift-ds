@@ -240,13 +240,18 @@
     "by": "none"
   },
   "size": {
-    "gzip": 4732
+    "gzip": 4733
   },
   "alternatives": [
     {
       "name": "ScheduleTimeline",
       "when": "the rows are people and the bars are their events over the hours of a few days",
       "schemaUrl": "https://rift-ds.com/schema/components/schedule-timeline.json"
+    },
+    {
+      "name": "Board",
+      "when": "the stage each piece of work stands at matters more than its dates",
+      "schemaUrl": "https://rift-ds.com/schema/components/board.json"
     }
   ]
 }

@@ -65,6 +65,14 @@
           "default": false
         },
         {
+          "name": "stickyHeader",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Holds the header while the rows scroll under it: the table fills its\ncontainer's height and scrolls inside it, so give the container one. The\nheader has no fill, so it works on glass; where the browser has no scroll\ntimelines it scrolls away with the rows. Not for a `bordered` table.",
+          "default": false
+        },
+        {
           "name": "columnDividers",
           "type": "boolean",
           "typeKind": "primitive",
@@ -156,7 +164,7 @@
     "by": "none"
   },
   "size": {
-    "gzip": 1841
+    "gzip": 1900
   },
   "alternatives": [
     {

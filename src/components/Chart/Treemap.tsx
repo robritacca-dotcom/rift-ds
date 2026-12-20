@@ -7,7 +7,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import type { ChartSummaryItem } from './BarChart';
-import { getChartSeriesColors } from './palette';
+import { getChartSeriesColors, readTokenPx } from './palette';
 import { useChartAnimation } from './useChartAnimation';
 import { ChartSkeleton } from './ChartSkeleton';
 import { chartState, type ChartStateLabels } from './ChartState';
@@ -185,6 +185,17 @@ function useThemeVersion(): number {
   return version;
 }
 
+/**
+ * A tile's name cut to the tile's width, ending in an ellipsis, so it never runs
+ * over its neighbour; null when too little of it would show to be worth reading.
+ * The average width of a letter at the title tier's weight is about 0.6em.
+ */
+function fitTileLabel(name: string, width: number): string | null {
+  const room = Math.floor((width - 12) / (readTokenPx('--font-caption-size', '12px') * 0.6));
+  if (name.length <= room) return name;
+  return room >= 5 ? `${name.slice(0, room - 1).trimEnd()}…` : null;
+}
+
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
 function TreemapContent(props: any) {
   const { x, y, width, height, name, index, color, themeVersion } = props;
@@ -194,7 +205,8 @@ function TreemapContent(props: any) {
   const seriesColors = getChartSeriesColors();
   const fill = color || seriesColors[index % seriesColors.length];
   const visible = width >= 4 && height >= 4;
-  const showLabel = width > 50 && height > 28;
+  const tileLabel = fitTileLabel(String(name ?? ''), width);
+  const showLabel = width > 50 && height > 28 && tileLabel !== null;
 
   useEffect(() => {
     if (!showLabel || !rectRef.current) return;
@@ -240,7 +252,8 @@ function TreemapContent(props: any) {
             }),
           }}
         >
-          {name}
+          {tileLabel}
+          {tileLabel !== name && <title>{name}</title>}
         </text>
       )}
     </g>

@@ -23,6 +23,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 | --- | --- | --- | --- | --- |
 | padding | `"none" \| "default" \| "compact"` | no | `'default'` | Interior padding: 'default' uses --padding-500, 'compact' uses --padding-400, 'none' removes it |
 | bordered | `boolean` | no | `false` | Draws the container border the Widget tile wears. Pass it whenever the panel sits on a surface of its own fill, such as an app's content surface or a theme whose page matches the panel, so a KPI tile or a chart card keeps a visible edge. |
+| surface | `"glass" \| "solid"` | no | `'solid'` | `solid` is the container fill. `glass` is the same fill made translucent over a blur, as Widget's tile is, for a panel that rests over a map, a photo or a shader scene. |
 | className | `string` | no | `''` | Additional CSS classes |
 | children | `ReactNode` | no |  | Panel content |
 

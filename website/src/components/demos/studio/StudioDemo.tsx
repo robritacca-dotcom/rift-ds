@@ -15,27 +15,35 @@
 
 import React, { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { BREAKPOINT_MOBILE_PX, mediaAbove } from "rift-ds/tokens/breakpoints";
-import Link from "next/link";
+import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChatLauncher, useChatAgentState, useChatWidget } from "rift-ds/chat";
 import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControls";
 import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
 import { ScheduleToolbar } from "rift-ds/components/ScheduleToolbar/ScheduleToolbar";
+import { OpenRecordContext, StudioLink as Link } from "./StudioLink";
+import { LinkProvider } from "rift-ds/behaviors/LinkProvider";
+import { Drawer } from "rift-ds/components/Drawer/Drawer";
 import { TimesheetTimeline } from "./TimesheetTimeline";
+import { ProjectBoard } from "./ProjectBoard";
+import { Alert } from "rift-ds/components/Alert/Alert";
 import { Badge } from "rift-ds/components/Badge/Badge";
+import { MapLegend } from "rift-ds/components/MapLegend/MapLegend";
+import { deferComponent } from "rift-ds/behaviors/deferComponent";
+import { PIN_COLOUR } from "./clientPins";
+import homeStyles from "./StudioHome.module.css";
 import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
-import { Avatar } from "rift-ds/components/Avatar/Avatar";
-import { studioLogo } from "@/lib/demos/studio/logos";
-import { Banner } from "rift-ds/components/Banner/Banner";
-import { BarChart } from "rift-ds/components/Chart/BarChart";
 import { Button } from "rift-ds/components/Button/Button";
 import { DataTable, useDataTable, type DataTableColumn, type DataTableRow } from "rift-ds/components/DataTable/DataTable";
 import { DescriptionList } from "rift-ds/components/DescriptionList/DescriptionList";
 import { DocumentViewer } from "rift-ds/components/DocumentViewer/DocumentViewer";
+import { DropdownMenu } from "rift-ds/components/DropdownMenu/DropdownMenu";
 import { EmptyState } from "rift-ds/components/EmptyState/EmptyState";
 import { RECEIPT } from "@/lib/attachment-demo";
 import { Grid } from "rift-ds/components/Grid/Grid";
 import { Heading } from "rift-ds/components/Heading/Heading";
+import { IconButton } from "rift-ds/components/IconButton/IconButton";
+import { PageBackdrop } from "rift-ds/components/PageBackdrop/PageBackdrop";
 import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
 import { Panel } from "rift-ds/components/Panel/Panel";
 import { Table, type TableRow } from "rift-ds/components/Table/Table";
@@ -44,17 +52,19 @@ import { TableToolbar, type TableToolbarSelection } from "rift-ds/components/Tab
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { Text } from "rift-ds/components/Text/Text";
 import { Timeline, type TimelineItem } from "rift-ds/components/Timeline/Timeline";
-import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
 import type { BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
 import { documentTotals, formatMoney, sumDecimal } from "rift-ds/format";
 import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
 import TemplateToolbar from "@/components/templates/TemplateShell/TemplateToolbar";
 import { useTemplateDensity, useTemplateLayout, useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
+import { useChatFocus } from "@/components/templates/MerchantSales/chatFocus";
+import { usePageFocus } from "@/components/templates/MerchantSales/SalesBoard";
 import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
 import { OrderEditsProvider } from "@/components/templates/MerchantSales/orderEdits";
 import { StudioRecordsProvider, useStudioRecords } from "./records";
-import { STUDIO_RENDERERS, StudioActionDialog, useStudioAskReadout, useStudioChangeToast } from "./StudioActions";
+import { STUDIO_RENDERERS, StudioActionDialog, recordOptions, useProjectMove, useStudioAskReadout, useStudioChangeToast } from "./StudioActions";
 import { DemoAppProvider, usePermissionsTrail } from "../permissions";
+import { railSections } from "../rail";
 import { useDemoPermissions } from "../permissionGate";
 import { InPageLinks } from "../../../../../src/cli/templates/blocks/components/blocks/inPage";
 import { MAX_STUDIO_LINES, STUDIO_ACTIONS, STUDIO_ACTION_IDS, linesFrom, linesParam, optionLabel, type StudioActionId } from "@/lib/demos/studio/actions";
@@ -68,21 +78,20 @@ import { AgentAskDialog, useAgentPageReport, useAgentViewRequests, useConnectAct
 import { useTrailInBar } from "@/components/templates/TemplateShell/context";
 import { AppContextProvider, useAppContext } from "@/lib/demos/engine/context";
 import { allDemoPages, demoById, type DemoPage } from "@/data/demos";
+import { studioPageOf } from "@/lib/demos/studio/kinds";
 import { STUDIO_CURRENCY,
   STUDIO_LOCALE,
   STUDIO_TAX_RATE,
-  aging,
   daysBetween,
   daysOverdue,
   invoiceStatus,
-  outstanding,
   overdueTotal,
-  paidWithin,
   STUDIO_PEOPLE,
-  STUDIO_CLIENTS,
+  PROJECT_STAGES,
   estimateStatus,
+  isActiveProject,
+  stageOf,
   studioLedger,
-  unbilledMinutes,
   STUDIO_SERVICES,
   addDays,
   type StudioClient,
@@ -94,10 +103,15 @@ import { STUDIO_CURRENCY,
   type StudioInvoice,
   type StudioInvoiceStatus,
 } from "@/data/studio-ledger";
-import { ESTIMATE_STATUS_OPTIONS, INVOICE_STATUS_OPTIONS, payPeriods, timeIn, timesheetRows, type StudioTable, type StudioTableId } from "@/lib/demos/studio/tables";
+import { ESTIMATE_STATUS_OPTIONS, INVOICE_STATUS_OPTIONS, payPeriods, projectRows, timeIn, timesheetRows, type StudioTable, type StudioTableId } from "@/lib/demos/studio/tables";
 import { studioTableFor } from "@/lib/demos/studio/access";
 import { allows, canRead, type AppAccess } from "@/lib/demos/engine/permissions";
 import { askTable } from "@/lib/order-ledger-command";
+import { ClientMark } from "./ClientMark";
+import { EstimatesRow, ExpensesRow, HomeBoard, InvoicesRow, PaymentsRow, ProjectsRow, TimesheetRow } from "./StudioVisuals";
+import { clientTile } from "@/lib/demos/studio/logos";
+import { clientTotals, activeClients, clientPlaces, overdueInvoices } from "@/lib/demos/studio/figures";
+import { Widget } from "rift-ds/components/Widget/Widget";
 import { StatBandView, type BandFigure } from "../StatBand";
 import salesStyles from "@/components/templates/MerchantSales/MerchantSales.module.css";
 import styles from "../RiftDemo.module.css";
@@ -163,7 +177,11 @@ type StudioValue = {
   openPage: OpenPage;
   pendingRun: { table: string; run: (table: TableBridge) => void } | null;
   setPendingRun: (run: { table: string; run: (table: TableBridge) => void } | null) => void;
+  /** The record open in the panel beside the page: the chat says it is looking at it, and "this invoice" means it. */
+  beside: RecordRef | null;
+  setBeside: (record: RecordRef | null) => void;
 };
+type RecordRef = { page: (typeof RECORD_PAGES)[number]; id: string };
 const StudioContext = React.createContext<StudioValue | null>(null);
 export const useStudio = () => {
   const value = React.useContext(StudioContext);
@@ -188,23 +206,39 @@ export function StudioDemoProviders({ today, children }: { today: string; childr
   const otherTables = useMemo(() => ({ get: (id: string) => tables.current.get(id) ?? null, drawn: () => [...tables.current.entries()] }), []);
   const pathname = usePathname();
   const router = useRouter();
-  const pageTitle = React.useCallback(() => placeOf(pathname, today).trail.at(-1)!.label, [pathname, today]);
+  const pageTitle = React.useCallback(() => placeOf(pathname, studioLedger(today)).trail.at(-1)!.label, [pathname, today]);
   const [pendingRun, setPendingRun] = React.useState<StudioValue["pendingRun"]>(null);
+  /* The panel belongs to the page it was opened on, so moving page closes it. */
+  const [opened, setOpened] = React.useState<(RecordRef & { path: string }) | null>(null);
+  const beside = useMemo(() => (opened?.path === pathname ? { page: opened.page, id: opened.id } : null), [opened, pathname]);
+  const setBeside = React.useCallback((record: RecordRef | null) => setOpened(record && { ...record, path: pathname }), [pathname]);
+  const openRecord = React.useCallback(
+    (href: string) => {
+      const place = pathRecord(href);
+      if (place?.view !== "record" || href === pathname) return false;
+      setBeside({ page: place.page, id: place.id });
+      return true;
+    },
+    [pathname, setBeside],
+  );
   const openPage = React.useCallback<OpenPage>(
     (path, run, table) => {
+      /* A record opens beside the page, from a toast's Show and a chat card's button as from a link. */
+      if (!run && openRecord(path)) return;
       if (run && table) setPendingRun({ table, run });
       if (path !== pathname) router.push(path);
     },
-    [pathname, router],
+    [pathname, router, openRecord],
   );
   /* The studio's store, once someone connects an agent (lib/demos/client.tsx): its log of changes to invoices, which the records provider follows, with what the page reports and what an agent asks it to show. */
   const demo = useDemoStore("studio");
   const code = demo.code;
   const storeCode = React.useCallback(() => code, [code]);
-  const value = useMemo(() => ({ tables, pendingRun, setPendingRun, demo, openPage }), [pendingRun, demo, openPage]);
+  const value = useMemo(() => ({ tables, pendingRun, setPendingRun, demo, openPage, beside, setBeside }), [pendingRun, demo, openPage, beside, setBeside]);
   return (
     <TodayContext.Provider value={today}>
       <StudioContext.Provider value={value}>
+        <OpenRecordContext.Provider value={openRecord}>
         <AppContextProvider>
           <AppControlsProvider>
             <DemoAppProvider demo="studio" handle={demo}>
@@ -219,6 +253,7 @@ export function StudioDemoProviders({ today, children }: { today: string; childr
             </DemoAppProvider>
           </AppControlsProvider>
         </AppContextProvider>
+        </OpenRecordContext.Provider>
       </StudioContext.Provider>
     </TodayContext.Provider>
   );
@@ -232,13 +267,13 @@ export function StudioDemoProviders({ today, children }: { today: string; childr
 function StudioChatHost({ children, ...props }: Omit<React.ComponentProps<typeof MerchantChatProvider>, "assistant" | "demo" | "context" | "renderers">) {
   const { getEvents, takeConfirmation, takeUndo, settings } = useStudioRecords();
   const { takePasses } = useDemoPermissions()!;
-  const { tables } = useStudio();
+  const { tables, beside } = useStudio();
   const pathname = usePathname();
   const context = React.useCallback(() => {
     /* On a record's own page the chat is told the list page it belongs to (a page title it knows) and the record itself. */
     const place = recordOf(pathname);
-    return { records: getEvents(), settings, passes: takePasses(), confirmation: takeConfirmation(), undo: takeUndo(), record: place?.record ?? null, ticked: tickedIn(tables), ...(place ? { page: pageOf(place.page).title } : {}) };
-  }, [getEvents, takeConfirmation, takeUndo, takePasses, settings, pathname, tables]);
+    return { records: getEvents(), settings, passes: takePasses(), confirmation: takeConfirmation(), undo: takeUndo(), record: place?.record ?? (beside ? { kind: RECORD_KINDS[beside.page], id: beside.id } : null), ticked: tickedIn(tables), ...(place ? { page: pageOf(place.page).title } : {}) };
+  }, [getEvents, takeConfirmation, takeUndo, takePasses, settings, pathname, tables, beside]);
   return (
     <MerchantChatProvider {...props} assistant="Rift AI" demo="studio" context={context} renderers={STUDIO_RENDERERS}>
       {children}
@@ -349,31 +384,29 @@ function StudioTableSeat({ id }: { id: string }) {
 const RECORD_PAGES = ["invoices", "estimates", "clients", "projects", "expenses"] as const;
 
 /** A record's name in the trail: an invoice by its id, a client or a project by its name. */
-function recordLabel(page: string, id: string, today: string): string {
-  const ledger = studioLedger(today);
+function recordLabel(page: string, id: string, ledger: StudioLedger): string {
   if (page === "clients") return ledger.clients.find((client) => client.id === id)?.name ?? id;
   if (page === "projects") return ledger.projects.find((project) => project.id === id)?.name ?? id;
   return id;
 }
 
 /** The page a path shows (a record's page belongs to its list) and the trail to it. */
-function placeOf(pathname: string, today: string): { active: string; trail: BreadcrumbItem[] } {
+function placeOf(pathname: string, ledger: StudioLedger): { active: string; trail: BreadcrumbItem[] } {
   const place = pathRecord(pathname);
   if (place) {
     const list = pageOf(place.page);
     const head = { label: list.title, href: list.path };
     if (place.view === "new") return { active: place.page, trail: [head, { label: place.page === "estimates" ? "New estimate" : "New invoice" }] };
-    if (place.view === "edit") return { active: place.page, trail: [head, { label: recordLabel(place.page, place.id, today), href: recordPath(place.page, place.id) }, { label: "Edit lines" }] };
-    return { active: place.page, trail: [head, { label: recordLabel(place.page, place.id, today) }] };
+    if (place.view === "edit") return { active: place.page, trail: [head, { label: recordLabel(place.page, place.id, ledger), href: recordPath(place.page, place.id) }, { label: "Edit lines" }] };
+    return { active: place.page, trail: [head, { label: recordLabel(place.page, place.id, ledger) }] };
   }
   const page = allDemoPages(STUDIO).find((candidate) => candidate.path === pathname) ?? pageOf("home");
   return { active: page.id, trail: [{ label: page.title }] };
 }
 
 /** The rail: the studio's pages, from its registry row, so nothing there leads nowhere. */
-const sectionsFor = (pages: DemoPage[]): AppSidebarSection[] => [
-  { items: pages.map((page) => ({ key: page.id, label: page.title, icon: page.icon, href: page.path })) },
-];
+const sectionsFor = (pages: DemoPage[]) =>
+  railSections(pages, (page) => ({ key: page.id, label: page.title, icon: page.icon, href: page.path }));
 
 /** The studio's mark: a monogram tile, since the business is fictional and has no logo of its own. */
 function StudioMark() {
@@ -387,12 +420,16 @@ function StudioMark() {
 /** The page's registry row, for the chat's welcome: a record's page asks its list's questions. */
 const registryPageOf = (active: string) => pageOf(active);
 
+/** The studio has no orders table for a highlight to tick rows in. */
+const NO_ORDERS_TABLE: React.RefObject<TableBridge | null> = { current: null };
+
 /** The assistant: the library's ChatLauncher, opened from the bar's AI button, docked in the shell's own mode, as the Rift demo's is. */
+const NOT_ORDERS = { demo: "studio", orders: false };
 function StudioChat({ surface, active, title }: { surface: "raised" | "inset" | "flush"; active: string; title: string }) {
   const page = registryPageOf(active);
   const pool = useMemo(() => page.chatStarters.map((label) => ({ id: label, label })), [page]);
   /* The studio's records are fictional; it has no orders. */
-  const widget = { ...useMerchantChatWidgetProps(pool, title, { title: "Rift AI", logo: <BrandMark /> }, `studio-${page.id}`), title: "Agent", disclaimer: "Answers may be wrong. Fictional records only.", welcomeDescription: "What do you want to know about the studio?" };
+  const widget = { ...useMerchantChatWidgetProps(pool, title, { title: "Rift AI", logo: <BrandMark /> }, `studio-${page.id}`, NOT_ORDERS), title: "Agent", disclaimer: "Answers may be wrong. Fictional records only.", welcomeDescription: "What do you want to know about the studio?" };
   useToastsClearOfPanel();
   return <ChatLauncher fab={false} label="Ask Rift AI" icon={<BrandMark />} widget={widget} surface={surface} />;
 }
@@ -430,7 +467,7 @@ function StudioResetDialog({ open, onOpenChange, reset, changed, paired }: { ope
 }
 
 export function StudioDemoFrame({ children }: { children: React.ReactNode }) {
-  const place = placeOf(usePathname(), useStudioToday());
+  const place = placeOf(usePathname(), useStudioLedger());
   const { active } = place;
   const { dismissAll } = useToast();
   const { access } = useStudioRecords();
@@ -439,11 +476,26 @@ export function StudioDemoFrame({ children }: { children: React.ReactNode }) {
   const whole = usePermissionsTrail(active, place.trail);
   const trail = shut ? [{ label: pageOf(active).title }] : whole;
   const agentReadout = useStudioAskReadout();
-  const sections = useMemo(() => sectionsFor(STUDIO.pages.filter((page) => canRead(access, page.feature))), [access]);
+  const ledger = useStudioLedger();
+  const path = usePathname();
+  const clients = useMemo(() => (canRead(access, "clients") && canRead(access, "projects") ? activeClients(ledger) : []), [access, ledger]);
+  const sections = useMemo(
+    () => [
+      ...sectionsFor(STUDIO.pages.filter((page) => canRead(access, page.feature))),
+      ...(clients.length ? [{ category: "Active clients", items: clients.map((client) => ({ key: client.id, label: client.name, ...clientTile(client.id), href: recordPath("clients", client.id) })) }] : []),
+    ],
+    [access, clients],
+  );
+  /* A client the rail lists is the current row on its own page, in place of Clients. */
+  const current = clients.find((client) => path === recordPath("clients", client.id))?.id ?? active;
   const { open, setOpen, returnFocusRef } = useChatWidget();
   const agentState = useChatAgentState();
-  const { demo } = useStudio();
+  const { demo, beside } = useStudio();
   const { events, reset: resetRecords } = useStudioRecords();
+  /* Whatever the reader highlights, on the page or in a drawer beside it, is what the chat looks at, until they move page. */
+  usePageFocus(NO_ORDERS_TABLE, { orderRows: false });
+  const { setFocus } = useChatFocus();
+  useEffect(() => setFocus(null), [path, beside, setFocus]);
   const [confirmingReset, setConfirmingReset] = React.useState(false);
   /* The bar's MCP button, as on the Rift demo; the studio has no How it works page yet. A store opened now starts from the changes the page already made. */
   const connectAction = useConnectAction({ demo, ...useStudioConnect() });
@@ -457,7 +509,7 @@ export function StudioDemoFrame({ children }: { children: React.ReactNode }) {
     <TemplateShell
       sidebar={{
         sections,
-        activeKey: active,
+        activeKey: current,
         logo: <StudioMark />,
         logoText: STUDIO.label,
         /* The way out of the demo is back into the system it is drawn with. */
@@ -465,7 +517,7 @@ export function StudioDemoFrame({ children }: { children: React.ReactNode }) {
       }}
       frame={{ title: STUDIO.label }}
       breadcrumb={trail}
-      assistant={<StudioChat surface={layout === "flush" ? "flush" : layout === "inset" ? "inset" : "raised"} active={active} title={trail.at(-1)!.label} />}
+      assistant={<StudioChat surface={layout === "flush" ? "flush" : layout === "inset" ? "inset" : "raised"} active={active} title={beside ? recordLabel(beside.page, beside.id, ledger) : trail.at(-1)!.label} />}
       /* The bar every app screen carries: the trail, the site's search and the AI button. No icon controls yet: the studio's activity and help arrive with its actions and How it works. */
       toolbar={
         <TemplateToolbar
@@ -485,7 +537,11 @@ export function StudioDemoFrame({ children }: { children: React.ReactNode }) {
         />
       }
     >
-      <div className={`${salesStyles.content} ${styles.content}`}>{shut ? <NoAccess page={pageOf(active).title} /> : children}</div>
+      {/* The rail and the trail go to a page; a record linked from the page opens beside it. */}
+      <LinkProvider linkComponent={Link}>
+        <div className={`${salesStyles.content} ${styles.content}`}>{shut ? <NoAccess page={pageOf(active).title} /> : children}</div>
+        <RecordPanel />
+      </LinkProvider>
       <AgentAskDialog demo="studio" handle={demo} readout={agentReadout} />
       <StudioResetDialog
         open={confirmingReset}
@@ -497,6 +553,7 @@ export function StudioDemoFrame({ children }: { children: React.ReactNode }) {
           demo.reset();
           /* A toast still up offers to undo a change that is gone. */
           dismissAll();
+          setFocus(null);
         }}
       />
     </TemplateShell>
@@ -539,7 +596,7 @@ type StudioFigure = BandFigure & { feature?: string };
 
 /** A studio page's header, with its trail shown in the page only while the bar has given it up. */
 export function StudioPageHeader(props: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode }) {
-  const place = placeOf(usePathname(), useStudioToday());
+  const place = placeOf(usePathname(), useStudioLedger());
   const trail = usePermissionsTrail(place.active, place.trail);
   return <PageHeader {...props} breadcrumb={trail} breadcrumbFromBar={useTrailInBar()} linkComponent={Link} />;
 }
@@ -550,44 +607,80 @@ export function StudioHome() {
   const { access } = useStudioRecords();
   const ledger = useStudioLedger();
   const density = useTemplateDensity();
-  const drafts = ledger.invoices.filter((invoice) => invoice.state === "draft");
-  const figures: StudioFigure[] = [
-    { icon: "account_balance_wallet", feature: "invoices", label: "Outstanding", value: money(outstanding(ledger)), caption: "Sent and not yet paid" },
-    { icon: "schedule", feature: "invoices", label: "Overdue", value: money(overdueTotal(ledger)), caption: "Past its due date" },
-    { icon: "payments", feature: "payments", label: "Paid", value: money(paidWithin(ledger, 30)), caption: "Last 30 days" },
-    { icon: "edit_note", feature: "invoices", label: "Drafts", value: drafts.length.toLocaleString(STUDIO_LOCALE), caption: "Not yet sent" },
-  ];
   return (
     <>
-      <StudioPageHeader title="Home" description={pageOf("home").description} />
-      <StudioBand part="studio-kpis" label="What the studio is owed" figures={figures} />
-      {canRead(access, "invoices") ? (
-        <Grid columns={2} minColumnWidth="22rem">
-          <AgingChart />
-          <OverdueList size={density} />
-        </Grid>
+      {canRead(access, "clients") ? <HomeStage ledger={ledger} /> : <StudioPageHeader title="Home" />}
+      {["invoices", "payments", "time"].some((feature) => canRead(access, feature)) ? (
+        <div className={homeStyles.below}>
+          <HomeBoard ledger={ledger} overdue={<OverdueList size={density} />} />
+        </div>
       ) : (
-        <EmptyState icon="timer" title="Nothing here for you" description="Home shows what the studio is owed, which your permissions do not include." size={density} action={<Button size={density} variant="secondary" tone="neutral" label="Open Timesheet" href={pageOf("timesheet").path} linkComponent={Link} />} />
+        <EmptyState icon="lock" title="Nothing here for you" description="Home shows the studio's money and its time, which your permissions do not include." size={density} />
       )}
     </>
   );
 }
 
-function AgingChart() {
-  useAppContext("aging-chart");
-  const ledger = useStudioLedger();
-  const data = aging(ledger).map(({ bucket, amount, count }) => ({ bucket, amount: Number(amount), count }));
+/* The map carries the land's outline, which no other studio page draws, so Home loads it on its own; the stage holds its room meanwhile. */
+const deferredMap = deferComponent(() => import("./ClientMap").then((module) => module.default));
+const DeferredMap = deferredMap.Component;
+const deferredGlobe = deferComponent(() => import("./ClientGlobe").then((module) => module.default));
+const DeferredGlobe = deferredGlobe.Component;
+
+/** Home's first screen: the page's name and the key over a map of the clients. */
+function HomeStage({ ledger }: { ledger: StudioLedger }) {
+  useAppContext("client-map");
+  const { access } = useStudioRecords();
+  const density = useTemplateDensity();
+  const router = useRouter();
+  const [view, setView] = React.useState("map");
+  const places = useMemo(() => clientPlaces(ledger), [ledger]);
+  const seesProjects = canRead(access, "projects");
+  const pins = { places, seesProjects, seesMoney: canRead(access, "invoices"), onOpen: (id: string) => router.push(recordPath("clients", id)) };
   return (
-    <BarChart
-      title="What clients owe, by how late"
-      subtitle="Open invoices, as of today"
-      data={data}
-      xKey="bucket"
-      yKey="amount"
-      dataLabel="Owed"
-      locale={STUDIO_LOCALE}
-      yAxisFormatter={(value) => formatMoney(String(value), { currency: STUDIO_CURRENCY, locale: STUDIO_LOCALE, notation: "compact" })}
-    />
+    <PageBackdrop
+      className={homeStyles.backdrop}
+      parallax
+      fade={view === "globe" ? "none" : "edges"}
+      scene={
+        <React.Suspense fallback={null}>
+          {view === "globe" ? (
+            <div className={homeStyles.globeSeat}>
+              <DeferredGlobe {...pins} />
+            </div>
+          ) : (
+            <DeferredMap {...pins} />
+          )}
+        </React.Suspense>
+      }
+    >
+        <StudioPageHeader
+          title="Home"
+          actions={
+            <SegmentedControl
+              segments={[
+                { value: "map", label: "Map", icon: "map" },
+                { value: "globe", label: "Globe", icon: "public" },
+              ]}
+              value={view}
+              onValueChange={setView}
+              size={density}
+              aria-label="Client locations"
+            />
+          }
+        />
+        {seesProjects ? (
+          <Panel surface="glass" bordered padding="compact" className={homeStyles.key}>
+          <MapLegend
+            title="Projects"
+            items={[
+              { glyph: <span className={homeStyles.swatch} style={{ backgroundColor: PIN_COLOUR.active }} />, label: "One active" },
+              { glyph: <span className={homeStyles.swatch} style={{ backgroundColor: PIN_COLOUR.complete }} />, label: "All complete" },
+            ]}
+          />
+          </Panel>
+        ) : null}
+    </PageBackdrop>
   );
 }
 
@@ -595,26 +688,36 @@ function OverdueList({ size }: { size: "default" | "compact" }) {
   useAppContext("overdue-list");
   const ledger = useStudioLedger();
   const clientName = new Map(ledger.clients.map((client) => [client.id, client.name]));
-  const overdue = ledger.invoices
-    .filter((invoice) => invoiceStatus(invoice, ledger.today) === "overdue")
-    .sort((a, b) => daysOverdue(b, ledger.today) - daysOverdue(a, ledger.today));
+  const overdue = overdueInvoices(ledger);
   const rows: TableRow[] = overdue.map((invoice) => ({
     id: invoice.id,
     cells: {
       invoice: <Link href={invoicePath(invoice.id)}>{invoice.id}</Link>,
-      client: clientName.get(invoice.client),
+      client: (
+        <span className={studioStyles.named}>
+          <ClientMark name={clientName.get(invoice.client) ?? ""} />
+          {clientName.get(invoice.client)}
+        </span>
+      ),
       days: daysOverdue(invoice, ledger.today).toLocaleString(STUDIO_LOCALE),
       balance: money(invoice.balance),
     },
   }));
   return (
-    <section className={studioStyles.tableSection}>
-      <Heading level={2} tier="title-body">
-        Overdue
-      </Heading>
+    <Widget
+      fill
+      title="Overdue invoices"
+      titleAs="h2"
+      count={overdue.length}
+      locale={STUDIO_LOCALE}
+      description={`${money(overdueTotal(ledger))} past its due date`}
+      action={overdue.length ? <StartAction action="chase-overdue" secondary /> : undefined}
+    >
+      <div className={homeStyles.overdueList}>
       <Table
         size={size}
         frameless
+        stickyHeader
         caption="Overdue invoices, latest first"
         captionHidden
         columns={[
@@ -625,7 +728,8 @@ function OverdueList({ size }: { size: "default" | "compact" }) {
         ]}
         rows={rows}
       />
-    </section>
+      </div>
+    </Widget>
   );
 }
 
@@ -742,6 +846,7 @@ function StudioTableView({ id, links = {}, rowsOf, caption, body, toolbarActions
       multiSort
       columnMenu
       resizableColumns
+      spreadColumns
       reorderableColumns
       totalsRow={spec.drawn.totals}
       phoneLayout="stack"
@@ -771,18 +876,8 @@ function StudioTableView({ id, links = {}, rowsOf, caption, body, toolbarActions
   );
 }
 
-/** A client's mark by its name, as the tables hold it: its fictional logo (lib/demos/studio/logos.ts) in an organisation's Avatar, decorative beside the name. */
-const CLIENT_BY_NAME = new Map(STUDIO_CLIENTS.map((client) => [client.name, client.id]));
-function ClientMark({ name, size = "sm" }: { name: string; size?: "sm" | "md" | "lg" }) {
-  const id = CLIENT_BY_NAME.get(name);
-  return <Avatar shape="square" size={size} src={id ? studioLogo(id) : undefined} name={name} aria-hidden />;
-}
-
-/** Each list page's band, as the registry names it: one of a page's records, then "-kpis". */
-const BAND_PART: Record<string, string> = { invoices: "invoice", clients: "client", projects: "project", estimates: "estimate", payments: "payment", expenses: "expense", timesheet: "timesheet" };
-
-/** A list page: its header, its band of four figures, then its table. */
-function StudioListPage({ page, figures, label, links, start, body }: { page: string; figures: StudioFigure[]; label: string; links?: Record<string, (row: DataTableRow) => string>; start?: React.ReactNode; /** Drawn in place of the page's table, for a page that offers another view of its rows. */ body?: React.ReactNode }) {
+/** A list page: its header, the row of visuals its own data suits (StudioVisuals.tsx), then its table. */
+function StudioListPage({ page, visuals, links, start, body }: { page: string; visuals: React.ReactNode; links?: Record<string, (row: DataTableRow) => string>; start?: React.ReactNode; /** Drawn in place of the page's table, for a page that offers another view of its rows. */ body?: React.ReactNode }) {
   const density = useTemplateDensity();
   /* A list of documents starts a new one: the editor, with no client picked yet. */
   const { access } = useStudioRecords();
@@ -790,14 +885,14 @@ function StudioListPage({ page, figures, label, links, start, body }: { page: st
   return (
     <>
       <StudioPageHeader title={pageOf(page).title} description={pageOf(page).description} actions={<>{start}{fresh ? <Button size={density} variant="primary" iconLeft="add" label={fresh.label} href={fresh.href} linkComponent={Link} /> : null}</>} />
-      <StudioBand part={`${BAND_PART[page]}-kpis`} label={label} figures={figures} />
+      {visuals}
       {body ?? <StudioTableView id={page as StudioTableId} links={links} />}
     </>
   );
 }
 
 const count = (n: number) => n.toLocaleString(STUDIO_LOCALE);
-const hours = (minutes: number) => `${(Math.round((minutes / 60) * 10) / 10).toLocaleString(STUDIO_LOCALE)} h`;
+const hours = (minutes: number) => `${(Math.round((minutes / 60) * 10) / 10).toLocaleString(STUDIO_LOCALE)}\u00a0h`;
 const isOpen = (state: string) => state === "sent" || state === "viewed" || state === "partly paid";
 const clientLink = (ledger: StudioLedger) => {
   const byName = new Map(ledger.clients.map((client) => [client.name, client.id]));
@@ -806,18 +901,11 @@ const clientLink = (ledger: StudioLedger) => {
 
 export function StudioInvoices() {
   const ledger = useStudioLedger();
-  const open = ledger.invoices.filter((invoice) => isOpen(invoice.state));
   return (
     <StudioListPage
       page="invoices"
       start={<StartAction action="chase-overdue" secondary />}
-      label="The invoices in figures"
-      figures={[
-        { icon: "receipt_long", label: "Invoices", value: count(ledger.invoices.length), caption: "Last 18 months" },
-        { icon: "pending_actions", label: "Open", value: count(open.length), caption: "Sent, not yet paid" },
-        { icon: "account_balance_wallet", label: "Outstanding", value: money(outstanding(ledger)), caption: "On open invoices" },
-        { icon: "schedule", label: "Overdue", value: money(overdueTotal(ledger)), caption: "Past its due date" },
-      ]}
+      visuals={<InvoicesRow ledger={ledger} />}
       links={{ invoice: (row) => invoicePath(String(row.values.invoice)), client: clientLink(ledger) }}
     />
   );
@@ -825,19 +913,25 @@ export function StudioInvoices() {
 
 export function StudioClients() {
   const ledger = useStudioLedger();
-  const owing = new Set(ledger.invoices.filter((invoice) => isOpen(invoice.state)).map((invoice) => invoice.client));
-  const late = new Set(ledger.invoices.filter((invoice) => invoiceStatus(invoice, ledger.today) === "overdue").map((invoice) => invoice.client));
+  const { access } = useStudioRecords();
+  const totals = clientTotals(ledger);
   return (
     <StudioListPage
       page="clients"
-      label="The clients in figures"
-      figures={[
-        { icon: "groups", label: "Clients", value: count(ledger.clients.length), caption: "On the books" },
-        { icon: "pending_actions", feature: "invoices", label: "Owing", value: count(owing.size), caption: "With an open invoice" },
-        { icon: "schedule", feature: "invoices", label: "Paying late", value: count(late.size), caption: "With an overdue invoice" },
-        { icon: "account_balance_wallet", feature: "invoices", label: "Outstanding", value: money(outstanding(ledger)), caption: "Across every client" },
-      ]}
+      visuals={
+        <StudioBand
+          part="client-kpis"
+          label="Clients in figures"
+          figures={[
+            { icon: "groups", label: "Clients", value: count(totals.clients), caption: canRead(access, "invoices") ? `${count(totals.owing)} owe money` : "On the books" },
+            { icon: "receipt_long", feature: "invoices", label: "Billed", value: money(totals.billed), caption: "Last 18 months" },
+            { icon: "account_balance_wallet", feature: "invoices", label: "Outstanding", value: money(totals.outstanding), caption: "On open invoices" },
+            { icon: "schedule", feature: "invoices", label: "Overdue", value: money(totals.overdue), caption: totals.late === 1 ? "From 1 client" : `From ${count(totals.late)} clients` },
+          ]}
+        />
+      }
       links={{ client: clientLink(ledger) }}
+      start={<StartAction action="create-client" />}
     />
   );
 }
@@ -846,43 +940,57 @@ export function StudioProjects() {
   const ledger = useStudioLedger();
   const byName = new Map(ledger.projects.map((project) => [`${project.client}:${project.name}`, project.id]));
   const clientId = new Map(ledger.clients.map((client) => [client.name, client.id]));
-  const active = ledger.projects.filter((project) => project.status === "active");
-  const unbilled = unbilledMinutes(ledger);
-  const recent = ledger.time.filter((entry) => daysBetween(entry.date, ledger.today) < 28).reduce((total, entry) => total + entry.minutes, 0);
+  const density = useTemplateDensity();
+  const roomy = useRoomForOuterControl();
+  const { openPage, beside, setBeside } = useStudio();
+  const [view, setView] = React.useState<"board" | "table">("board");
+  useAppControl({
+    id: "projects.view",
+    label: "Projects: view",
+    does: "Shows the projects as a board, a card under each stage, or as a table with a row a project. The table's search and filters narrow both; sorting, grouping and columns show in the table.",
+    values: ["board", "table"],
+    value: view,
+    set: (next) => setView(next === "table" ? "table" : "board"),
+    valueLabel: (value) => (value === "board" ? "Board" : "Table"),
+  });
   return (
     <StudioListPage
       page="projects"
-      label="The projects in figures"
-      figures={[
-        { icon: "folder_open", label: "Active projects", value: count(active.length), caption: `Of ${count(ledger.projects.length)}` },
-        { icon: "timer", feature: "time", label: "Logged", value: hours(recent), caption: "Last 4 weeks" },
-        { icon: "hourglass_top", feature: "time", label: "Unbilled", value: hours(unbilled), caption: "Time not yet invoiced" },
-        { icon: "account_balance_wallet", feature: "invoices", label: "Outstanding", value: money(outstanding(ledger)), caption: "On open invoices" },
-      ]}
-      links={{
-        project: (row) => recordPath("projects", byName.get(`${clientId.get(String(row.values.client))}:${row.values.project}`) ?? ""),
-        client: clientLink(ledger),
-      }}
+      visuals={<ProjectsRow ledger={ledger} pathOf={(id) => recordPath("projects", id)} />}
+      body={
+        <StudioTableView
+          id="projects"
+          links={{
+            project: (row) => recordPath("projects", byName.get(`${clientId.get(String(row.values.client))}:${row.values.project}`) ?? ""),
+            client: clientLink(ledger),
+          }}
+          body={view === "board" ? <ProjectBoard opened={beside?.page === "projects" ? beside.id : null} onOpen={(id) => setBeside({ page: "projects", id })} openPage={openPage} /> : undefined}
+          toolbarActions={
+            <SegmentedControl
+              aria-label="View"
+              size={density}
+              value={view}
+              showLabels={roomy}
+              onValueChange={(next) => setView(next === "table" ? "table" : "board")}
+              segments={[
+                { value: "board", label: "Board", icon: "view_kanban" },
+                { value: "table", label: "Table", icon: "table_rows" },
+              ]}
+            />
+          }
+        />
+      }
+      start={<StartAction action="create-project" pickFrom={{ label: "Client", options: recordOptions(ledger, "clients") }} />}
     />
   );
 }
 
 export function StudioEstimates() {
   const ledger = useStudioLedger();
-  const statuses = ledger.estimates.map((estimate) => estimateStatus(estimate, ledger.today));
-  const out = ledger.estimates.filter((_, i) => statuses[i] === "sent");
-  const decided = statuses.filter((status) => status === "accepted" || status === "declined");
-  const accepted = statuses.filter((status) => status === "accepted").length;
   return (
     <StudioListPage
       page="estimates"
-      label="The estimates in figures"
-      figures={[
-        { icon: "request_quote", label: "Estimates", value: count(ledger.estimates.length), caption: "Last 18 months" },
-        { icon: "outgoing_mail", label: "Out now", value: count(out.length), caption: "Sent, still valid" },
-        { icon: "payments", label: "Out, in value", value: money(sumDecimal(out.map((estimate) => estimate.total))), caption: "Including HST" },
-        { icon: "handshake", label: "Win rate", value: `${Math.round((accepted / Math.max(1, decided.length)) * 100)}%`, caption: "Of those decided" },
-      ]}
+      visuals={<EstimatesRow ledger={ledger} pathOf={(id) => recordPath("estimates", id)} />}
       links={{ estimate: (row) => recordPath("estimates", String(row.values.estimate)), client: clientLink(ledger) }}
     />
   );
@@ -890,20 +998,10 @@ export function StudioEstimates() {
 
 export function StudioPayments() {
   const ledger = useStudioLedger();
-  const year = ledger.payments.filter((payment) => daysBetween(payment.paidOn, ledger.today) < 365);
-  const paidInvoices = ledger.invoices.filter((invoice) => invoice.state === "paid");
-  const lastPaid = new Map(ledger.payments.map((payment) => [payment.invoice, payment.paidOn]));
-  const days = paidInvoices.map((invoice) => daysBetween(invoice.issued, lastPaid.get(invoice.id) ?? invoice.issued));
   return (
     <StudioListPage
       page="payments"
-      label="The payments in figures"
-      figures={[
-        { icon: "payments", label: "Received", value: money(paidWithin(ledger, 30)), caption: "Last 30 days" },
-        { icon: "calendar_month", label: "This year", value: money(sumDecimal(year.map((payment) => payment.amount))), caption: "Last 12 months" },
-        { icon: "receipt", label: "Payments", value: count(year.length), caption: "Last 12 months" },
-        { icon: "timelapse", feature: "invoices", label: "Days to pay", value: count(Math.round(days.reduce((a, b) => a + b, 0) / Math.max(1, days.length))), caption: "On average, issue to paid" },
-      ]}
+      visuals={<PaymentsRow ledger={ledger} />}
       links={{ payment: (row) => invoicePath(String(row.values.invoice)), invoice: (row) => invoicePath(String(row.values.invoice)), client: clientLink(ledger) }}
     />
   );
@@ -911,20 +1009,10 @@ export function StudioPayments() {
 
 export function StudioExpenses() {
   const ledger = useStudioLedger();
-  const within = (days: number) => ledger.expenses.filter((expense) => daysBetween(expense.date, ledger.today) < days);
-  const byCategory = new Map<string, number>();
-  for (const expense of ledger.expenses) byCategory.set(expense.category, (byCategory.get(expense.category) ?? 0) + Number(expense.amount));
-  const [top] = [...byCategory].sort((a, b) => b[1] - a[1]);
   return (
     <StudioListPage
       page="expenses"
-      label="The expenses in figures"
-      figures={[
-        { icon: "shopping_cart", label: "Spent", value: money(sumDecimal(within(30).map((expense) => expense.amount))), caption: "Last 30 days" },
-        { icon: "calendar_month", label: "This year", value: money(sumDecimal(ledger.expenses.map((expense) => expense.amount))), caption: "Last 12 months" },
-        { icon: "receipt", label: "No receipt", value: count(ledger.expenses.filter((expense) => !expense.receipt).length), caption: "To find and file" },
-        { icon: "category", label: "Biggest category", value: top[0], caption: money(top[1].toFixed(2)) },
-      ]}
+      visuals={<ExpensesRow ledger={ledger} />}
       links={{ expense: (row) => recordPath("expenses", String(row.values.expense)) }}
       start={<StartAction action="add-expense" />}
     />
@@ -934,16 +1022,16 @@ export function StudioExpenses() {
 export function StudioTimesheet() {
   const ledger = useStudioLedger();
   const density = useTemplateDensity();
-  /* The pay periods, newest first: this week, then every week back to the first with time logged. Both views and the band read the one picked. */
+  /* The pay periods, newest first: the two weeks holding today, then every two before them back to the first with time logged. Both views and the figures read the one picked. */
   const periods = useMemo(() => payPeriods(ledger), [ledger]);
   const [periodStart, setPeriodStart] = React.useState<string | null>(null);
-  const days = periods.find((week) => week[0] === periodStart) ?? periods[0];
-  const thisWeek = days === periods[0];
+  const days = periods.find((period) => period[0] === periodStart) ?? periods[0];
+  const current = days === periods[0];
   const entries = useMemo(() => timeIn(ledger, days), [ledger, days]);
   const rowsOf = useCallback((current: StudioLedger) => timesheetRows(current, days), [days]);
   const perPerson = new Map<string, number>();
   for (const entry of entries) perPerson.set(entry.person, (perPerson.get(entry.person) ?? 0) + entry.minutes);
-  const periodText = (week: readonly string[]) => periodFormat.formatRange(new Date(`${week[0]}T00:00:00Z`), new Date(`${week[4]}T00:00:00Z`));
+  const periodText = (period: readonly string[]) => periodFormat.formatRange(new Date(`${period[0]}T00:00:00Z`), new Date(`${period[period.length - 1]}T00:00:00Z`));
   const step = (direction: -1 | 1) => {
     /* Newest first, so going back is a later index; held at either end. */
     const at = periods.indexOf(days) - direction;
@@ -952,74 +1040,75 @@ export function StudioTimesheet() {
   useAppControl({
     id: "timesheet.period",
     label: "Timesheet: pay period",
-    does: "Picks the pay period (a week, Monday to Friday) the Timesheet's figures, table and timeline show, by its Monday.",
-    values: periods.map((week) => week[0]),
+    does: "Picks the pay period (two weeks, Monday to Sunday) the Timesheet's timelines, table and figures show, by its first Monday.",
+    values: periods.map((period) => period[0]),
     value: days[0],
     set: (next) => setPeriodStart(next),
-    valueLabel: (value) => periodText(periods.find((week) => week[0] === value) ?? periods[0]),
+    valueLabel: (value) => periodText(periods.find((period) => period[0] === value) ?? periods[0]),
   });
-  /* The period as a table of durations or as a timeline of who worked on what, each day; registered so Rift AI and an agent can switch it too. */
-  const [view, setView] = React.useState<"table" | "timeline">("table");
+  /* The period as a timeline a day of who worked on what, or as a table of the same shifts; registered so Rift AI and an agent can switch it too. */
+  const roomy = useRoomForOuterControl();
+  /* A phone's row has no room for the year, which the chart's own title gives. */
+  const rowText = (period: readonly string[]) => (roomy ? periodText(period) : periodText(period).replace(/,? \d{4}$/, ""));
+  const [view, setView] = React.useState<"table" | "timeline">("timeline");
   useAppControl({
     id: "timesheet.view",
     label: "Timesheet: view",
-    does: "Shows the pay period's time as a table of durations per person and project, or as a timeline with one row per person and each entry a bar on its day. The table's search and filters narrow both.",
-    values: ["table", "timeline"],
+    does: "Shows the pay period's shifts as one timeline a day, stacked, a row for each person who worked it, or as a table with a row a shift. The table's search and filters narrow both.",
+    values: ["timeline", "table"],
     value: view,
-    set: (next) => setView(next === "timeline" ? "timeline" : "table"),
+    set: (next) => setView(next === "table" ? "table" : "timeline"),
     valueLabel: (value) => (value === "timeline" ? "Timeline" : "Table"),
   });
-  const when = thisWeek ? "this week" : "in this period";
   return (
     <StudioListPage
       page="timesheet"
-      label="The pay period's time in figures"
-      figures={[
-        { icon: "timer", label: thisWeek ? "This week" : "Logged", value: hours(entries.reduce((total, entry) => total + entry.minutes, 0)), caption: `From ${dateText(days[0])}` },
-        { icon: "group", label: "People logging", value: count(perPerson.size), caption: `Of ${count(STUDIO_PEOPLE.length)}` },
-        { icon: "folder_open", label: "Projects", value: count(new Set(entries.map((entry) => entry.project)).size), caption: `With time ${when}` },
-        { icon: "hourglass_top", label: "Unbilled", value: hours(unbilledMinutes(ledger)), caption: "Time not yet invoiced" },
-      ]}
-      start={<StartAction action="log-time" pickFrom={{ label: "Project", options: ledger.projects.filter((project) => project.status === "active").map((project) => ({ value: project.id, label: project.name })) }} />}
+      /* The days lead, so the figures that sum them up close the page. */
+      visuals={null}
+      start={<StartAction action="log-time" pickFrom={{ label: "Project", options: recordOptions({ ...ledger, projects: ledger.projects.filter(isActiveProject) }, "projects") }} />}
       body={
         <>
           <ScheduleToolbar
-            title={periodText(days)}
+            title={rowText(days)}
             titleAs="h2"
             size={density}
-            todayLabel="This week"
-            previousLabel="Previous week"
-            nextLabel="Next week"
+            todayLabel="This period"
+            previousLabel="Previous period"
+            nextLabel="Next period"
             onToday={() => setPeriodStart(null)}
             onStep={step}
             actions={
               <Dropdown
                 size={density}
+                className={studioStyles.periodPicker}
                 aria-label="Pay period"
                 value={days[0]}
                 onValueChange={setPeriodStart}
-                options={periods.map((week, i) => ({ value: week[0], label: i === 0 ? `This week (${periodText(week)})` : periodText(week) }))}
+                options={periods.map((period, i) => ({ value: period[0], label: i > 0 ? rowText(period) : roomy ? `This period (${periodText(period)})` : "This period" }))}
               />
             }
           />
           <StudioTableView
             id="timesheet"
             rowsOf={rowsOf}
-            caption={thisWeek ? undefined : `Time for ${periodText(days)}`}
+            caption={current ? undefined : `Time for ${periodText(days)}`}
             body={view === "timeline" ? <TimesheetTimeline ledger={ledger} days={days} entries={entries} /> : undefined}
             toolbarActions={
               <SegmentedControl
                 aria-label="View"
                 size={density}
                 value={view}
-                onValueChange={(next) => setView(next === "timeline" ? "timeline" : "table")}
+                /* Beside the bar's own controls a phone has room for the icons alone. */
+                showLabels={roomy}
+                onValueChange={(next) => setView(next === "table" ? "table" : "timeline")}
                 segments={[
-                  { value: "table", label: "Table", icon: "table_rows" },
                   { value: "timeline", label: "Timeline", icon: "view_timeline" },
+                  { value: "table", label: "Table", icon: "table_rows" },
                 ]}
               />
             }
           />
+          <TimesheetRow ledger={ledger} days={days} period={periodText(days)} />
         </>
       }
     />
@@ -1065,7 +1154,10 @@ function DocumentSheet({
   project,
   lines,
   paid,
+  narrow = false,
 }: {
+  /** Drawn in the panel, which already names it. */
+  narrow?: boolean;
   kind: "invoice" | "estimate";
   id: string;
   badge?: React.ReactNode;
@@ -1085,10 +1177,10 @@ function DocumentSheet({
   const rows: TableRow[] = [
     ...lines.map((line, i) => ({
       id: line.id,
-      cells: { description: line.description, quantity: `${line.quantity}${unitOf.get(line.service) === "hour" ? " h" : ""}`, rate: money(line.rate), amount: money(totals.lineAmounts[i]) },
+      cells: { description: line.description, quantity: `${line.quantity}${unitOf.get(line.service) === "hour" ? "\u00a0h" : ""}`, rate: money(line.rate), amount: money(totals.lineAmounts[i]) },
     })),
     { id: "subtotal", variant: "total" as const, cells: { description: "Subtotal", amount: money(totals.subtotal) } },
-    { id: "tax", variant: "total" as const, cells: { description: `HST ${STUDIO_TAX_RATE}%`, amount: money(totals.tax) } },
+    { id: "tax", variant: "total" as const, cells: { description: `Tax ${STUDIO_TAX_RATE}%`, amount: money(totals.tax) } },
     { id: "total", variant: "total" as const, cells: { description: "Total", amount: money(totals.total) } },
     ...(paid
       ? [
@@ -1098,25 +1190,22 @@ function DocumentSheet({
       : []),
   ];
   return (
-    <article className={studioStyles.document} aria-labelledby={`${id}-title`}>
+    <article className={studioStyles.document} {...(narrow ? { "aria-label": `${noun} ${id}` } : { "aria-labelledby": `${id}-title` })}>
+      {narrow ? null : (
       <div className={studioStyles.invoiceHead}>
         <Heading level={2} tier="heading-3" id={`${id}-title`}>
           {noun} {id}
         </Heading>
         {badge}
       </div>
-      <DescriptionList
-        size={density}
-        layout="grid"
-        columns={3}
-        items={[
+      )}
+      {(narrow ? (items: Parameters<typeof facts>[1]) => facts(density, items) : (items: Parameters<typeof facts>[1]) => <DescriptionList size={density} layout="grid" columns={3} items={items} />)([
           ...dates,
           { term: "Terms", details: `Net ${client.terms}` },
-          { term: "From", details: <>{STUDIO.label}<br />12 Alder Lane, Halden</> },
+          { term: "From", details: <>{STUDIO.label}<br />12 Alder Lane, Toronto</> },
           { term: kind === "invoice" ? "Bill to" : "Prepared for", details: <>{client.name}<br />Attn: {client.contact}<br />{client.city}</> },
           { term: "Project", details: project?.name ?? "None yet" },
-        ]}
-      />
+      ])}
       <Table
         size={density}
         frameless
@@ -1137,19 +1226,14 @@ function DocumentSheet({
   );
 }
 
-export function StudioInvoice({ id }: { id: string }) {
-  const ledger = useStudioLedger();
-  const density = useTemplateDensity();
-  const index = ledger.invoices.findIndex((invoice) => invoice.id === id);
-  const invoice = ledger.invoices[index];
-  if (!invoice) return <MissingRecord noun="invoice" list="invoices" />;
+function invoiceRecord({ ledger, density, narrow }: RecordHost, id: string): RecordParts | null {
+  const invoice = ledger.invoices.find((row) => row.id === id);
+  if (!invoice) return null;
   const client = ledger.clients.find((row) => row.id === invoice.client)!;
   const project = ledger.projects.find((row) => row.id === invoice.project)!;
   const payments = ledger.payments.filter((payment) => payment.invoice === invoice.id);
   const status = invoiceStatus(invoice, ledger.today);
   const banner = stateBanner(invoice, ledger.today, payments.at(-1)?.paidOn);
-  const previous = ledger.invoices[index - 1];
-  const next = ledger.invoices[index + 1];
   /* In the order things happened: issued (or sent, with its note), then each payment and the latest reminder by their dates. */
   const dated: { at: string; item: TimelineItem }[] = [
     ...payments.map((payment) => ({
@@ -1166,28 +1250,19 @@ export function StudioInvoice({ id }: { id: string }) {
     ...(status === "void" ? [{ title: "Voided", description: invoice.voidReason ? optionLabel("void", "reason", invoice.voidReason) : undefined, icon: "block" }] : []),
   ];
 
-  return (
-    <>
-      <StudioPageHeader
-        title={`Invoice ${invoice.id}`}
-        description={`${client.name}, ${project.name}`}
-        actions={
-          <>
-            <RecordActions record={invoice} entity="invoices" />
-            <Button size={density} variant="secondary" tone="neutral" iconOnly iconLeft="chevron_left" label="Previous invoice" href={previous ? invoicePath(previous.id) : undefined} disabled={!previous} linkComponent={Link} />
-            <Button size={density} variant="secondary" tone="neutral" iconOnly iconLeft="chevron_right" label="Next invoice" href={next ? invoicePath(next.id) : undefined} disabled={!next} linkComponent={Link} />
-          </>
-        }
-      />
-      {banner && (
-        <Banner variant={banner.variant} title={banner.title}>
-          {banner.text}
-        </Banner>
-      )}
-      <Grid columns={2} minColumnWidth="20rem" className={studioStyles.invoiceGrid}>
-        <Panel bordered>
+  return {
+    title: `Invoice ${invoice.id}`,
+    description: `${client.name}, ${project.name}`,
+    record: invoice,
+    banner: banner && { variant: banner.variant, title: banner.title, description: banner.text },
+    sections: [
+      {
+        id: "document",
+        boxed: true,
+        body: (
           <DocumentSheet
             kind="invoice"
+            narrow={narrow}
             id={invoice.id}
             badge={<Badge variant={statusTone(status)} label={statusLabel(status)} />}
             dates={[
@@ -1199,16 +1274,11 @@ export function StudioInvoice({ id }: { id: string }) {
             lines={invoice.lines}
             paid={payments.length ? { paid: invoice.paid, balance: status === "void" ? "0" : undefined } : undefined}
           />
-        </Panel>
-        <Panel bordered>
-          <Heading level={2} tier="title-body">
-            History
-          </Heading>
-          <Timeline items={history} />
-        </Panel>
-      </Grid>
-    </>
-  );
+        ),
+      },
+      { id: "history", title: "History", aside: true, boxed: true, body: <Timeline size={density} items={history} /> },
+    ],
+  };
 }
 
 /** An action a list page starts with no record of its own (Add expense), or one it picks first (Log time, its project): the same dialog every page uses. */
@@ -1232,18 +1302,20 @@ function StartAction({ action, pickFrom, secondary = false }: { action: StudioAc
  * ones that would change it (a draft is sent; an open one is reminded or paid),
  * the main one first. Each opens its dialog, the form its params ask for.
  */
-function RecordActions({ record, entity }: { record: ActionRecord; entity: "invoices" | "estimates" | "clients" | "projects" | "expenses" }) {
+function RecordActions({ record, entity, shown, without }: { /** An action the record already offers as a control of its own (a project's stage). */ without?: StudioActionId; record: ActionRecord; entity: "invoices" | "estimates" | "clients" | "projects" | "expenses"; /** How many stand as buttons, the rest in a More menu. All of them, unless a page's title needs the room. */ shown?: number }) {
   const density = useTemplateDensity();
   const { openPage } = useStudio();
   const ledger = useStudioLedger();
   const [acting, setActing] = React.useState<StudioActionId | null>(null);
   /* The record's own kind of action, and only the ones that would change it as it stands. */
-  const offered = offeredFor(entity, record, ledger, useStudioRecords().access);
+  const offered = offeredFor(entity, record, ledger, useStudioRecords().access).filter((action) => action !== without);
   /* The step that moves it on is the primary: sending a draft, recording what was paid, accepting an estimate. */
   const primary = (["send", "record-payment", "accept-estimate"] as const).find((action) => offered.includes(action));
+  const more = offered.slice(shown ?? offered.length);
+  const router = useRouter();
   return (
     <>
-      {offered.map((action) => {
+      {offered.slice(0, shown).map((action) => {
         const editor = EDITOR_PATHS[action];
         return (
           <Button
@@ -1257,6 +1329,16 @@ function RecordActions({ record, entity }: { record: ActionRecord; entity: "invo
           />
         );
       })}
+      {more.length > 0 ? (
+        <DropdownMenu
+          trigger={<IconButton icon="more_horiz" variant="secondary" tone="neutral" size={density} label="More actions" />}
+          size={density}
+          items={more.map((action) => {
+            const editor = EDITOR_PATHS[action];
+            return { label: STUDIO_ACTIONS[action].label, icon: STUDIO_ACTIONS[action].icon, destructive: Boolean(STUDIO_ACTIONS[action].destructive), onClick: () => (editor ? router.push(editor(record.id)) : setActing(action)) };
+          })}
+        />
+      ) : null}
       {acting ? <StudioActionDialog key={acting} action={acting} ids={[record.id]} open onOpenChange={(open) => !open && setActing(null)} openPage={openPage} size={density} /> : null}
     </>
   );
@@ -1297,11 +1379,9 @@ function estimateBanner(estimate: StudioEstimate, today: string): { variant: "in
   }
 }
 
-export function StudioEstimate({ id }: { id: string }) {
-  const ledger = useStudioLedger();
-  const at = ledger.estimates.findIndex((estimate) => estimate.id === id);
-  const estimate = ledger.estimates[at];
-  if (!estimate) return <MissingRecord noun="estimate" list="estimates" />;
+function estimateRecord({ ledger, density, narrow }: RecordHost, id: string): RecordParts | null {
+  const estimate = ledger.estimates.find((row) => row.id === id);
+  if (!estimate) return null;
   const client = ledger.clients.find((row) => row.id === estimate.client)!;
   const project = ledger.projects.find((row) => row.id === estimate.project)!;
   const status = estimateStatus(estimate, ledger.today);
@@ -1314,25 +1394,19 @@ export function StudioEstimate({ id }: { id: string }) {
     ...(drafted ? [{ title: "Invoice drafted", meta: dateText(drafted.issued), description: <Link href={invoicePath(drafted.id)}>{drafted.id}</Link>, icon: "receipt_long" }] : []),
     ...(status === "declined" ? [{ title: "Declined", icon: "do_not_disturb_on" }] : []),
   ];
-  return (
-    <>
-      <StudioPageHeader
-        title={`Estimate ${estimate.id}`}
-        description={`${client.name}, ${project.name}`}
-        actions={
-          <>
-            <RecordActions record={estimate} entity="estimates" />
-            <PreviousNext page="estimates" ids={ledger.estimates.map((row) => row.id)} at={at} noun="estimate" />
-          </>
-        }
-      />
-      <Banner variant={banner.variant} title={banner.title}>
-        {banner.text}
-      </Banner>
-      <Grid columns={2} minColumnWidth="20rem" className={studioStyles.invoiceGrid}>
-        <Panel bordered>
+  return {
+    title: `Estimate ${estimate.id}`,
+    description: `${client.name}, ${project.name}`,
+    record: estimate,
+    banner: { variant: banner.variant, title: banner.title, description: banner.text },
+    sections: [
+      {
+        id: "document",
+        boxed: true,
+        body: (
           <DocumentSheet
             kind="estimate"
+            narrow={narrow}
             id={estimate.id}
             badge={<Badge variant={option.status} label={option.label} />}
             dates={[
@@ -1343,16 +1417,11 @@ export function StudioEstimate({ id }: { id: string }) {
             project={project}
             lines={estimate.lines}
           />
-        </Panel>
-        <Panel bordered>
-          <Heading level={2} tier="title-body">
-            History
-          </Heading>
-          <Timeline items={history} />
-        </Panel>
-      </Grid>
-    </>
-  );
+        ),
+      },
+      { id: "history", title: "History", aside: true, boxed: true, body: <Timeline size={density} items={history} /> },
+    ],
+  };
 }
 
 /* ------------------------------------------------------------ the editor */
@@ -1390,7 +1459,7 @@ export function StudioDocumentEditor({ kind, client: clientId, invoice: invoiceI
   const row = STUDIO_ACTIONS[action];
   const [client, setClient] = React.useState(draft?.client ?? (ledger.clients.some((row) => row.id === clientId) ? clientId! : ""));
   const clientRecord = ledger.clients.find((row) => row.id === client);
-  const [fields, setFields] = React.useState<ParamValues>(() => (clientRecord ? row.defaults(actionValues(clientRecord, today), today) : { issuedOn: today }));
+  const [fields, setFields] = React.useState<ParamValues>(() => (clientRecord ? row.defaults(actionValues(clientRecord, today), today, ledger) : { issuedOn: today }));
   const [lines, setLines] = React.useState<EditorLine[]>(() => toEditorLines(draft ? linesParam(draft.lines) : [{ service: "design", quantity: 1 }]));
   const nextLine = React.useRef(lines.length + 1);
 
@@ -1405,7 +1474,7 @@ export function StudioDocumentEditor({ kind, client: clientId, invoice: invoiceI
     draft || !row.params
       ? null
       : {
-          project: { ...(row.params.project as Extract<ParamSpec[string], { kind: "choice" }>), options: ownProjects.map((project) => ({ value: project.id, label: project.name })) },
+          project: row.params.project,
           issuedOn: row.params.issuedOn,
         };
   const params = draft ? { lines: fromEditorLines(lines) } : { ...fields, lines: fromEditorLines(lines) };
@@ -1413,13 +1482,13 @@ export function StudioDocumentEditor({ kind, client: clientId, invoice: invoiceI
   const proposal = target ? propose(action, [target], params) : null;
   const problems = proposal && !proposal.ok ? proposal.problems : [];
   const ready = Boolean(proposal?.ok && proposal.ids.length && lines.length);
-  const preview = linesFrom({ lines: params.lines }, draft?.project ?? fields.project);
   const project = ledger.projects.find((row) => row.id === (draft?.project ?? fields.project));
+  const preview = linesFrom({ lines: params.lines }, project);
 
   const pickClient = (id: string) => {
     setClient(id);
     const record = ledger.clients.find((row) => row.id === id);
-    if (record) setFields(row.defaults(actionValues(record, today), today));
+    if (record) setFields(row.defaults(actionValues(record, today), today, ledger));
   };
   const save = () => {
     const made = run(action, [target], params, "bar");
@@ -1449,9 +1518,7 @@ export function StudioDocumentEditor({ kind, client: clientId, invoice: invoiceI
         }
       />
       {problems.length > 0 && lines.length > 0 && (
-        <Banner variant="warning" title="Not ready to save">
-          {problems.join(" ")}
-        </Banner>
+        <Alert size={density} variant="warning" title="Not ready to save" description={problems.join(" ")} />
       )}
       <Grid columns={2} minColumnWidth="20rem" className={studioStyles.invoiceGrid}>
         <Panel bordered>
@@ -1467,7 +1534,7 @@ export function StudioDocumentEditor({ kind, client: clientId, invoice: invoiceI
                 onValueChange={pickClient}
               />
             )}
-            {fieldSpec && clientRecord && <ParamForm spec={fieldSpec} values={fields} onValuesChange={setFields} problems={problems} currency={STUDIO_CURRENCY} locale={STUDIO_LOCALE} size={density} />}
+            {fieldSpec && clientRecord && <ParamForm spec={fieldSpec} values={fields} onValuesChange={setFields} problems={problems} records={() => ownProjects.map((project) => ({ value: project.id, label: project.name }))} currency={STUDIO_CURRENCY} locale={STUDIO_LOCALE} size={density} />}
             <DataTable
               columns={lineColumns}
               rows={lines}
@@ -1528,231 +1595,460 @@ export function StudioDocumentEditor({ kind, client: clientId, invoice: invoiceI
   );
 }
 
-/* ------------------------------------------------------------ a client, a project */
+/* ------------------------------------------------------------ records */
 
-/** Previous and next in a list, as the record pages share them. */
-function PreviousNext({ page, ids, at, noun }: { page: (typeof RECORD_PAGES)[number]; ids: string[]; at: number; noun: string }) {
-  const density = useTemplateDensity();
-  const previous = ids[at - 1];
-  const next = ids[at + 1];
+/** What a record is drawn for: the panel, narrow, or its page. */
+type RecordHost = { ledger: StudioLedger; access: AppAccess; density: "default" | "compact"; narrow: boolean };
+
+/**
+ * A record, described once: the panel and its page draw the same parts. In the
+ * panel they follow one another in this order; on the page those marked `aside`
+ * stand in a column beside the rest.
+ */
+type RecordParts = {
+  title: string;
+  description: string;
+  record: ActionRecord;
+  banner?: { variant: "info" | "positive" | "warning" | "error" | "neutral"; title: string; description: string } | null;
+  sections: { id: string; title?: string; aside?: boolean; /** On a card of its own on the page. */ boxed?: boolean; body: React.ReactNode }[];
+  /** An action one of its sections already offers as a control. */
+  without?: StudioActionId;
+};
+
+/** A value with a quieter line under it: what the page's table gives a column of its own, kept in the panel's narrower one. */
+function Under({ children, line, end = false }: { children: React.ReactNode; line?: React.ReactNode; /** In a column that aligns to the end. */ end?: boolean }) {
   return (
-    <>
-      <Button size={density} variant="secondary" tone="neutral" iconOnly iconLeft="chevron_left" label={`Previous ${noun}`} href={previous ? recordPath(page, previous) : undefined} disabled={!previous} linkComponent={Link} />
-      <Button size={density} variant="secondary" tone="neutral" iconOnly iconLeft="chevron_right" label={`Next ${noun}`} href={next ? recordPath(page, next) : undefined} disabled={!next} linkComponent={Link} />
-    </>
+    <span className={studioStyles.stacked} data-end={end || undefined}>
+      {children}
+      {line ? <span className={studioStyles.under}>{line}</span> : null}
+    </span>
   );
 }
 
-/** A short list of invoices in a panel, each linking to its page. */
-function InvoiceList({ title, invoices, size, today }: { title: string; invoices: StudioInvoice[]; size: "default" | "compact"; today: string }) {
+/** A record's invoices: every figure at either width, five columns on the page and three in the panel. */
+function invoicesSection({ ledger, access, density, narrow }: RecordHost, invoices: StudioInvoice[]): RecordParts["sections"] {
+  if (!canRead(access, "invoices") || !invoices.length) return [];
   const rows: TableRow[] = invoices.map((invoice) => {
-    const status = invoiceStatus(invoice, today);
+    const status = invoiceStatus(invoice, ledger.today);
+    const link = <Link href={invoicePath(invoice.id)}>{invoice.id}</Link>;
     return {
       id: invoice.id,
       cells: {
-        invoice: <Link href={invoicePath(invoice.id)}>{invoice.id}</Link>,
+        invoice: narrow ? <Under line={dateText(invoice.issued)}>{link}</Under> : link,
         issued: dateText(invoice.issued),
         status: <Badge variant={statusTone(status)} label={statusLabel(status)} />,
-        total: money(invoice.total),
+        total: narrow ? <Under end line={Number(invoice.balance) > 0 ? `${money(invoice.balance)} due` : undefined}>{money(invoice.total)}</Under> : money(invoice.total),
         balance: money(invoice.balance),
       },
     };
   });
-  return (
-    <section className={studioStyles.tableSection}>
-      <Heading level={2} tier="title-body">
-        {title}
-      </Heading>
-      <Table
-        size={size}
-        frameless
-        caption={title}
-        captionHidden
-        columns={[
-          { key: "invoice", header: "Invoice", rowHeader: true },
-          { key: "issued", header: "Issued" },
-          { key: "status", header: "Status" },
-          { key: "total", header: "Total", align: "end" },
-          { key: "balance", header: "Balance", align: "end" },
-        ]}
-        rows={rows}
-      />
-    </section>
-  );
+  return [
+    {
+      id: "invoices",
+      title: "Invoices",
+      body: (
+        <Table
+          size={density}
+          frameless
+          caption="Invoices"
+          captionHidden
+          columns={[
+            { key: "invoice", header: "Invoice", rowHeader: true },
+            ...(narrow ? [] : [{ key: "issued", header: "Issued" }]),
+            { key: "status", header: "Status" },
+            { key: "total", header: "Total", align: "end" },
+            ...(narrow ? [] : [{ key: "balance", header: "Balance", align: "end" as const }]),
+          ]}
+          rows={rows}
+        />
+      ),
+    },
+  ];
 }
 
-export function StudioClient({ id }: { id: string }) {
-  const ledger = useStudioLedger();
-  const { access } = useStudioRecords();
-  const density = useTemplateDensity();
-  const at = ledger.clients.findIndex((client) => client.id === id);
-  const client = ledger.clients[at];
+/** A record's facts, one to a line. */
+const facts = (density: "default" | "compact", items: { term: string; details: React.ReactNode }[]) => <DescriptionList size={density} layout="inline" align="end" dividers items={items} />;
+
+/** A client's projects, with the time and money of each the reader may see. */
+function projectsSection({ ledger, access, density, narrow }: RecordHost, client: string): RecordParts["sections"] {
+  if (!canRead(access, "projects")) return [];
+  const ids = new Set(ledger.projects.filter((project) => project.client === client).map((project) => project.id));
+  if (!ids.size) return [];
+  const time = canRead(access, "time");
+  const invoices = canRead(access, "invoices");
+  const rows: TableRow[] = projectRows(ledger)
+    .filter((row) => ids.has(row.id))
+    .map(({ id, values }) => {
+      const link = <Link href={recordPath("projects", id)}>{String(values.project)}</Link>;
+      const worked = hours(Number(values.hours) * 60);
+      const billed = money(String(values.billed));
+      const outstanding = money(String(values.outstanding));
+      return {
+        id,
+        cells: {
+          project: narrow && time ? <Under line={`${worked} logged`}>{link}</Under> : link,
+          status: <Badge variant={stageOf(values.status).status} label={stageOf(values.status).label} />,
+          hours: worked,
+          billed: narrow ? <Under end line={Number(values.outstanding) > 0 ? `${outstanding} due` : undefined}>{billed}</Under> : billed,
+          outstanding,
+        },
+      };
+    });
+  return [
+    {
+      id: "projects",
+      title: "Projects",
+      body: (
+        <Table
+          size={density}
+          frameless
+          caption="Projects"
+          captionHidden
+          columns={[
+            { key: "project", header: "Project", rowHeader: true },
+            { key: "status", header: "Status" },
+            ...(time && !narrow ? [{ key: "hours", header: "Last 12 weeks", align: "end" as const }] : []),
+            ...(invoices ? [{ key: "billed", header: "Billed", align: "end" as const }] : []),
+            ...(invoices && !narrow ? [{ key: "outstanding", header: "Outstanding", align: "end" as const }] : []),
+          ]}
+          rows={rows}
+        />
+      ),
+    },
+  ];
+}
+
+function clientRecord(host: RecordHost, id: string): RecordParts | null {
+  const { ledger, access, density } = host;
+  const client = ledger.clients.find((row) => row.id === id);
+  if (!client) return null;
   const invoices = ledger.invoices.filter((invoice) => invoice.client === id && invoice.state !== "draft").reverse();
-  const projects = ledger.projects.filter((project) => project.client === id);
   const owed = sumDecimal(invoices.filter((invoice) => isOpen(invoice.state)).map((invoice) => invoice.balance));
   const late = sumDecimal(invoices.filter((invoice) => invoiceStatus(invoice, ledger.today) === "overdue").map((invoice) => invoice.balance));
   const billed = sumDecimal(invoices.filter((invoice) => invoice.state !== "void").map((invoice) => invoice.total));
+  return {
+    title: client.name,
+    description: client.id,
+    record: client,
+    sections: [
+      {
+        id: "details",
+        title: "Details",
+        aside: true,
+        boxed: true,
+        body: facts(density, [
+          { term: "Contact", details: client.contact },
+          { term: "Email", details: client.email },
+          { term: "City", details: client.city },
+          { term: "Terms", details: `Net ${client.terms}` },
+          ...(canRead(access, "invoices")
+            ? [
+                { term: "Billed", details: money(billed) },
+                { term: "Outstanding", details: money(owed) },
+                { term: "Overdue", details: money(late) },
+              ]
+            : []),
+        ]),
+      },
+      ...projectsSection(host, id),
+      ...invoicesSection(host, invoices),
+    ],
+  };
+}
+
+/** A project's stage, as a control: picking one is the move-project action. */
+function StageControl({ project, size }: { project: StudioProject; size: "default" | "compact" }) {
+  const { access } = useStudioRecords();
+  const { openPage } = useStudio();
+  const move = useProjectMove(openPage);
   return (
-    <>
-      <StudioPageHeader title={<span className={studioStyles.named}><ClientMark name={client.name} size="lg" />{client.name}</span>} description={`${client.contact}, ${client.city}`} actions={
-          <>
-            <RecordActions record={client} entity="clients" />
-            <PreviousNext page="clients" ids={ledger.clients.map((row) => row.id)} at={at} noun="client" />
-          </>
-        }
-      />
-      <StudioBand
-        part={null}
-        label={`${client.name} in figures`}
-        figures={[
-          { icon: "receipt_long", feature: "invoices", label: "Billed", value: money(billed), caption: "Last 18 months" },
-          { icon: "account_balance_wallet", feature: "invoices", label: "Outstanding", value: money(owed), caption: "On open invoices" },
-          { icon: "schedule", feature: "invoices", label: "Overdue", value: money(late), caption: "Past its due date" },
-          { icon: "folder_open", feature: "projects", label: "Projects", value: count(projects.length), caption: `${count(projects.filter((project) => project.status === "active").length)} active` },
-        ]}
-      />
-      <Grid columns={2} minColumnWidth="20rem" className={studioStyles.invoiceGrid}>
-        {canRead(access, "invoices") ? <InvoiceList title="Invoices" invoices={invoices} size={density} today={ledger.today} /> : null}
-        <Panel bordered>
-          <Heading level={2} tier="title-body">
-            Details
-          </Heading>
-          <DescriptionList
-            size={density}
-            items={[
-              { term: "Contact", details: client.contact },
-              { term: "Email", details: client.email },
-              { term: "City", details: client.city },
-              { term: "Terms", details: `Net ${client.terms}` },
-              { term: "Projects", details: <>{projects.map((project, i) => <React.Fragment key={project.id}>{i > 0 && ", "}<Link href={recordPath("projects", project.id)}>{project.name}</Link></React.Fragment>)}</> },
-            ]}
-          />
-        </Panel>
-      </Grid>
-    </>
+    <Dropdown
+      size={size}
+      label={STUDIO_ACTIONS["move-project"].params?.status.label ?? ""}
+      options={PROJECT_STAGES.map(({ value, label }) => ({ value, label }))}
+      value={project.status}
+      disabled={!allows(access, STUDIO_ACTIONS["move-project"].needs)}
+      onValueChange={(status) => status !== project.status && move(project.id, status)}
+    />
   );
 }
 
-export function StudioProject({ id }: { id: string }) {
-  const ledger = useStudioLedger();
-  const { access } = useStudioRecords();
-  const density = useTemplateDensity();
-  const at = ledger.projects.findIndex((project) => project.id === id);
-  const project = ledger.projects[at];
+function projectRecord(host: RecordHost, id: string): RecordParts | null {
+  const { ledger, access, density, narrow } = host;
+  const project = ledger.projects.find((row) => row.id === id);
+  if (!project) return null;
   const client = ledger.clients.find((row) => row.id === project.client)!;
   const invoices = ledger.invoices.filter((invoice) => invoice.project === id && invoice.state !== "draft").reverse();
   const time = ledger.time.filter((entry) => entry.project === id);
   const minutes = (entries: typeof time) => entries.reduce((total, entry) => total + entry.minutes, 0);
-  const perPerson = STUDIO_PEOPLE.map((person) => {
-    const theirs = time.filter((entry) => entry.person === person);
-    return { id: person, cells: { person, logged: hours(minutes(theirs)), unbilled: hours(minutes(theirs.filter((entry) => !entry.billed))) } };
-  }).filter((row) => row.cells.logged !== hours(0));
+  const latest = (entries: typeof time) => entries.reduce((last, entry) => (entry.date > last ? entry.date : last), "");
+  const people = STUDIO_PEOPLE.map((person) => ({ person, entries: time.filter((entry) => entry.person === person) })).filter((row) => row.entries.length);
+  return {
+    title: project.name,
+    description: project.id,
+    record: project,
+    without: "move-project",
+    sections: [
+      {
+        id: "details",
+        title: "Details",
+        aside: true,
+        boxed: true,
+        body: (
+          <Stack gap="400">
+            <StageControl project={project} size={density} />
+            {facts(density, [
+              { term: "Client", details: <Link href={recordPath("clients", client.id)}>{client.name}</Link> },
+              ...(canRead(access, "time")
+                ? [
+                    { term: "Logged", details: hours(minutes(time)) },
+                    { term: "Unbilled", details: hours(minutes(time.filter((entry) => !entry.billed))) },
+                    { term: "Last worked", details: time.length ? dateText(latest(time)) : "Not yet" },
+                  ]
+                : []),
+              ...(canRead(access, "invoices")
+                ? [
+                    { term: "Billed", details: money(sumDecimal(invoices.filter((invoice) => invoice.state !== "void").map((invoice) => invoice.total))) },
+                    { term: "Outstanding", details: money(sumDecimal(invoices.filter((invoice) => isOpen(invoice.state)).map((invoice) => invoice.balance))) },
+                  ]
+                : []),
+            ])}
+          </Stack>
+        ),
+      },
+      ...(canRead(access, "time") && people.length
+        ? [
+            {
+              id: "time",
+              title: "Time, last 12 weeks",
+              body: (
+                <Table
+                  size={density}
+                  frameless
+                  caption="Time by person"
+                  captionHidden
+                  columns={[
+                    { key: "person", header: "Person", rowHeader: true },
+                    ...(narrow ? [] : [{ key: "last", header: "Last logged" }]),
+                    { key: "logged", header: "Logged", align: "end" },
+                    { key: "billed", header: "Billed", align: "end" },
+                    { key: "unbilled", header: "Unbilled", align: "end" },
+                  ]}
+                  rows={people.map(({ person, entries }) => ({
+                    id: person,
+                    cells: {
+                      person: narrow ? <Under line={`Last on ${dateText(latest(entries))}`}>{person}</Under> : person,
+                      last: dateText(latest(entries)),
+                      logged: hours(minutes(entries)),
+                      billed: hours(minutes(entries.filter((entry) => entry.billed))),
+                      unbilled: hours(minutes(entries.filter((entry) => !entry.billed))),
+                    },
+                  }))}
+                />
+              ),
+            },
+          ]
+        : []),
+      ...invoicesSection(host, invoices),
+    ],
+  };
+}
+
+function expenseRecord({ ledger, density, narrow }: RecordHost, id: string): RecordParts | null {
+  const expense = ledger.expenses.find((row) => row.id === id);
+  if (!expense) return null;
+  const project = expense.project ? ledger.projects.find((row) => row.id === expense.project) : undefined;
+  return {
+    title: narrow ? expense.vendor : `${expense.vendor}, ${money(expense.amount)}`,
+    description: expense.id,
+    record: expense,
+    banner: expense.receipt ? null : { variant: "warning", title: "No receipt on file.", description: "Find the receipt for this expense and file it, so it can be claimed." },
+    sections: [
+      {
+        id: "details",
+        title: "Details",
+        aside: true,
+        boxed: true,
+        body: facts(density, [
+          { term: "Amount", details: money(expense.amount) },
+          { term: "Category", details: expense.category },
+          { term: "Date", details: dateText(expense.date) },
+          { term: "Project", details: project ? <Link href={recordPath("projects", project.id)}>{project.name}</Link> : "None" },
+        ]),
+      },
+      {
+        id: "receipt",
+        title: "Receipt",
+        boxed: true,
+        body: expense.receipt ? (
+          /* The sample set's receipt stands in for every expense's: the demo keeps no file of its own (plans/studio-demo.md). */
+          <Stack gap="300">
+            <Text tier="paragraph-sm" tone="neutral">
+              An example receipt: the demo keeps no files, so every expense shows the same one.
+            </Text>
+            <DocumentViewer src={RECEIPT} title={`Example receipt for ${expense.id}`} kind="image" fileName="example-receipt.jpg" height="tall" />
+          </Stack>
+        ) : (
+          <EmptyState icon="receipt" title="No receipt yet" description="This expense has no receipt on file." size={density} />
+        ),
+      },
+    ],
+  };
+}
+
+/** Every kind of record, by its page: adding one here gives it both its panel and its page. */
+const RECORDS: Record<(typeof RECORD_PAGES)[number], (host: RecordHost, id: string) => RecordParts | null> = {
+  invoices: invoiceRecord,
+  estimates: estimateRecord,
+  clients: clientRecord,
+  projects: projectRecord,
+  expenses: expenseRecord,
+};
+
+/** Previous and next in a record's list: on its page each goes to that record's page, in the panel it opens there. */
+function PreviousNext({ page, id, inPanel = false }: RecordRef & { inPanel?: boolean }) {
+  const density = useTemplateDensity();
+  const ids = useStudioLedger()[page].map((row) => row.id);
+  const at = ids.indexOf(id);
+  return [
+    { to: ids[at - 1], word: "Previous", icon: "chevron_left" },
+    { to: ids[at + 1], word: "Next", icon: "chevron_right" },
+  ].map(({ to, word, icon }) => (
+    <IconButton
+      key={word}
+      size={inPanel ? "compact" : density}
+      variant={inPanel ? "tertiary" : "secondary"}
+      tone="neutral"
+      icon={icon}
+      label={`${word} ${RECORD_KINDS[page]}`}
+      href={to ? recordPath(page, to) : undefined}
+      disabled={!to}
+      linkComponent={inPanel ? Link : NextLink}
+    />
+  ));
+}
+
+/** A record's own page: its parts in two columns, what it is made of beside its facts. */
+export function StudioRecordPage({ page, id }: RecordRef) {
+  const ledger = useStudioLedger();
+  const { access } = useStudioRecords();
+  const density = useTemplateDensity();
+  const parts = RECORDS[page]({ ledger, access, density, narrow: false }, id);
+  if (!parts) return <MissingRecord noun={RECORD_KINDS[page]} list={page} />;
+  const draw = (sections: RecordParts["sections"]) =>
+    sections.map(({ id: key, title, boxed, body }) => {
+      const content = (
+        <>
+          {title ? (
+            <Heading level={2} tier="title-body">
+              {title}
+            </Heading>
+          ) : null}
+          {body}
+        </>
+      );
+      return boxed ? (
+        <Panel key={key} bordered>
+          {content}
+        </Panel>
+      ) : (
+        <section key={key} className={studioStyles.tableSection}>
+          {content}
+        </section>
+      );
+    });
+  const main = parts.sections.filter((section) => !section.aside);
   return (
     <>
       <StudioPageHeader
-        title={project.name}
-        description={<Link href={recordPath("clients", client.id)}>{client.name}</Link>}
+        title={parts.title}
+        description={parts.description}
         actions={
           <>
-            <RecordActions record={project} entity="projects" />
-            <PreviousNext page="projects" ids={ledger.projects.map((row) => row.id)} at={at} noun="project" />
+            <RecordActions key={id} record={parts.record} entity={page} shown={3} without={parts.without} />
+            <PreviousNext page={page} id={id} />
           </>
         }
       />
-      <StudioBand
-        part={null}
-        label={`${project.name} in figures`}
-        figures={[
-          { icon: "flag", label: "Status", value: project.status === "active" ? "Active" : "Complete", caption: client.name },
-          { icon: "timer", feature: "time", label: "Logged", value: hours(minutes(time)), caption: "Last 12 weeks" },
-          { icon: "hourglass_top", feature: "time", label: "Unbilled", value: hours(minutes(time.filter((entry) => !entry.billed))), caption: "Time not yet invoiced" },
-          { icon: "account_balance_wallet", feature: "invoices", label: "Outstanding", value: money(sumDecimal(invoices.filter((invoice) => isOpen(invoice.state)).map((invoice) => invoice.balance))), caption: "On open invoices" },
-        ]}
-      />
+      {parts.banner ? <Alert size={density} {...parts.banner} /> : null}
       <Grid columns={2} minColumnWidth="20rem" className={studioStyles.invoiceGrid}>
-        {canRead(access, "invoices") ? <InvoiceList title="Invoices" invoices={invoices} size={density} today={ledger.today} /> : null}
-        {canRead(access, "time") ? (
-        <section className={studioStyles.tableSection}>
-          <Heading level={2} tier="title-body">
-            Time, last 12 weeks
-          </Heading>
-          <Table
-            size={density}
-            frameless
-            caption="Time by person"
-            captionHidden
-            columns={[
-              { key: "person", header: "Person", rowHeader: true },
-              { key: "logged", header: "Logged", align: "end" },
-              { key: "unbilled", header: "Unbilled", align: "end" },
-            ]}
-            rows={perPerson}
-          />
-        </section>
-        ) : null}
+        <div className={studioStyles.recordColumn}>
+          {main.length ? draw(main) : <EmptyState icon="inbox" title="Nothing here yet" description={`No time or invoices on this ${RECORD_KINDS[page]} so far.`} size={density} />}
+        </div>
+        <div className={studioStyles.recordColumn}>{draw(parts.sections.filter((section) => section.aside))}</div>
       </Grid>
     </>
   );
 }
 
-/* ------------------------------------------------------------ an expense */
-
-export function StudioExpense({ id }: { id: string }) {
+/**
+ * The record a link opened, in the shell's panel beside the page: the same
+ * parts and the same actions as its page, one under another, with a button
+ * that goes on to that page. It stays on the record it showed while it closes.
+ */
+function RecordPanel() {
+  const { beside, setBeside } = useStudio();
   const ledger = useStudioLedger();
+  const { access } = useStudioRecords();
   const density = useTemplateDensity();
-  const at = ledger.expenses.findIndex((expense) => expense.id === id);
-  const expense = ledger.expenses[at];
-  const project = expense.project ? ledger.projects.find((row) => row.id === expense.project) : undefined;
+  const [shown, setShown] = React.useState(beside);
+  if (beside && beside !== shown) setShown(beside);
+  const record = beside ?? shown;
+  const parts = record && canRead(access, pageOf(record.page).feature) ? RECORDS[record.page]({ ledger, access, density, narrow: true }, record.id) : null;
+  const offers = parts && record ? offeredFor(record.page, parts.record, ledger, access).some((action) => action !== parts.without) : false;
+  const key = record ? `${record.page}/${record.id}` : "none";
+  /* Registered, so Rift AI and an agent open any record the reader can, as a link does. */
+  useAppControl({
+    id: "record.panel",
+    label: "Record panel",
+    does: "Opens one record beside the page the reader is on, with its details and actions: an invoice, an estimate, a client, a project or an expense, by its id (INV-0138, EST-0031, CL-01, PR-04, EXP-0042). Use it when asked to open or show one record. none closes it.",
+    values: { kind: "text", maxLength: 12 },
+    value: beside?.id ?? "none",
+    set: (next) => {
+      const id = next.trim().toUpperCase();
+      const page = studioPageOf(id);
+      if (id === "NONE") return setBeside(null);
+      if (!page) return `${next} is not the id of an invoice, an estimate, a client, a project or an expense.`;
+      if (!canRead(access, pageOf(page).feature)) return "the person's permissions do not include that record.";
+      if (!ledger[page].some((row) => row.id === id)) return `there is no ${RECORD_KINDS[page]} ${id}.`;
+      setBeside({ page, id });
+    },
+    valueLabel: (id) => (id === "none" ? "Closed" : id),
+  });
   return (
-    <>
-      <StudioPageHeader
-        title={`${expense.vendor}, ${money(expense.amount)}`}
-        description={`${expense.id}, ${dateText(expense.date)}`}
-        actions={
+    <Drawer
+      open={Boolean(beside && parts)}
+      onOpenChange={(open) => !open && setBeside(null)}
+      layout="docked"
+      title={parts?.title ?? ""}
+      description={parts?.description}
+      closeLabel="Close panel"
+      actions={
+        record ? (
           <>
-            <RecordActions record={expense} entity="expenses" />
-            <PreviousNext page="expenses" ids={ledger.expenses.map((row) => row.id)} at={at} noun="expense" />
+            <PreviousNext page={record.page} id={record.id} inPanel />
+            <IconButton /* density: compact by design, beside the panel's compact close */ size="compact" variant="tertiary" tone="neutral" icon="open_in_full" label={`Open ${RECORD_KINDS[record.page]} page`} href={recordPath(record.page, record.id)} linkComponent={NextLink} />
           </>
-        }
-      />
-      {!expense.receipt && (
-        <Banner variant="warning" title="No receipt on file.">
-          Find the receipt for this expense and file it, so it can be claimed.
-        </Banner>
-      )}
-      <Grid columns={2} minColumnWidth="20rem" className={studioStyles.invoiceGrid}>
-        <Panel bordered>
-          <Heading level={2} tier="title-body">
-            Receipt
-          </Heading>
-          {expense.receipt ? (
-            /* The sample set's receipt stands in for every expense's: the demo keeps no file of its own (plans/studio-demo.md). */
-            <>
-              <Text tier="paragraph-sm" tone="neutral">
-                An example receipt: the demo keeps no files, so every expense shows the same one.
-              </Text>
-              <DocumentViewer src={RECEIPT} title={`Example receipt for ${expense.id}`} kind="image" fileName="example-receipt.jpg" height="tall" />
-            </>
-          ) : (
-            <EmptyState icon="receipt" title="No receipt yet" description="This expense has no receipt on file." size={density} />
-          )}
-        </Panel>
-        <Panel bordered>
-          <Heading level={2} tier="title-body">
-            Details
-          </Heading>
-          <DescriptionList
-            size={density}
-            items={[
-              { term: "What", details: expense.vendor },
-              { term: "Category", details: expense.category },
-              { term: "Date", details: dateText(expense.date) },
-              { term: "Amount", details: money(expense.amount) },
-              { term: "Project", details: project ? <Link href={recordPath("projects", project.id)}>{project.name}</Link> : "None" },
-            ]}
-          />
-        </Panel>
-      </Grid>
-    </>
+        ) : undefined
+      }
+      footer={parts && record && offers ? <RecordActions key={key} record={parts.record} entity={record.page} shown={2} without={parts.without} /> : undefined}
+    >
+      {parts ? (
+        <div key={key} className={studioStyles.recordColumn}>
+          {parts.banner ? <Alert size={density} {...parts.banner} /> : null}
+          {parts.sections.map(({ id: section, title, body }, i) => (
+            <section key={section} className={studioStyles.tableSection}>
+              {/* The panel's own title names the section it opens on. */}
+              {title && i > 0 ? (
+                <Heading level={3} tier="title-body">
+                  {title}
+                </Heading>
+              ) : null}
+              {body}
+            </section>
+          ))}
+        </div>
+      ) : null}
+    </Drawer>
   );
 }

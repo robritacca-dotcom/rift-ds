@@ -11,7 +11,7 @@
 
 import { describe, expect, it } from "vitest";
 import { compareDecimal } from "rift-ds/format";
-import { daysOverdue, studioLedger, utcToday } from "@/data/studio-ledger";
+import { PROJECT_NAMES, daysBetween, daysOverdue, studioLedger, utcToday } from "@/data/studio-ledger";
 import type { RecordEvent } from "@/lib/demos/engine/records";
 import { demoApply, demoConfirmQuestion, demoOverview, demoPreview, demoStart, demoUndo } from "../mcp";
 import { paramsInput, recordIdsInput } from "../mcp-input";
@@ -30,12 +30,17 @@ const drafts = seed.invoices.filter((invoice) => invoice.state === "draft");
 const unpaid = seed.invoices.filter((invoice) => invoice.state === "sent" && compareDecimal(invoice.paid, "0") === 0 && compareDecimal(invoice.balance, "100") > 0);
 const sentEstimate = seed.estimates.find((estimate) => estimate.state === "sent" && estimate.validUntil >= today)!;
 const software = seed.expenses.filter((expense) => expense.category === "Software").slice(0, 2);
-const active = seed.projects.find((project) => project.status === "active")!;
+const active = seed.projects.find((project) => project.status !== "complete")!;
 const late = seed.invoices.filter((invoice) => daysOverdue(invoice, today) >= 30);
 const withTime = seed.time.find((entry) => !entry.billed)!.client;
 const lines = [{ service: "design", quantity: "3" }];
+/* A project name the client has not used: a client has one project of each. */
+const freeName = PROJECT_NAMES.find((name) => !seed.projects.some((project) => project.client === active.client && project.name === name))!;
 
 const CASES: Record<StudioActionId, { record_ids: string[]; params?: Record<string, unknown> }> = {
+  "create-client": { record_ids: [], params: { client: "Kettleby Cycles", terms: "15" } },
+  "create-project": { record_ids: [active.client], params: { name: freeName } },
+  "move-project": { record_ids: [active.id], params: { status: "in review" } },
   "log-time": { record_ids: [active.id], params: { minutes: 90 } },
   "add-expense": { record_ids: [], params: { vendor: "Monitor", amount: "429.00" } },
   "categorise-expense": { record_ids: software.map((expense) => expense.id), params: { category: "Office" } },
@@ -98,6 +103,40 @@ describe("Fernwork Studio, every action over MCP", () => {
     expect(read(await demoUndo({ store, change_id: applied.body.change_id })).body).toEqual(undone.body);
     expect(undone.body).toMatchObject({ undone: true, made_by: "Test agent" });
     expect(await ledgerOf(store)).toEqual(before);
+  });
+
+  it("a client and a project an agent adds are as good as any: billed, quoted and logged on by name, and not undone while anything stands on them", async () => {
+    const store = await openStore();
+    const make = async (action: StudioActionId, record_ids: string[], params: Record<string, unknown>) => {
+      const preview = read(await demoPreview({ store, action, record_ids, params }));
+      if (!preview.body.plan_id) return preview.body;
+      return read(await demoApply({ store, plan_id: preview.body.plan_id, agent_name: "Test agent" })).body;
+    };
+    const client = await make("create-client", [], { client: "Kettleby Cycles", terms: "45" });
+    expect(client.did).toMatchObject({ title: "Kettleby Cycles added", facts: { Terms: "Net 45" } });
+    /* Nothing to bill yet, said as the reason rather than as a missing field. */
+    expect((await make("create-invoice", ["Kettleby Cycles"], { lines })).error).toMatch(/has no project yet/);
+    /* Never twice, and never a name off the list. */
+    expect((await make("create-client", [], { client: "Kettleby Cycles" })).error).toMatch(/already on the books/);
+    expect((await make("create-client", [], { client: "A name somebody typed" })).error).toMatch(/must be one of/);
+
+    const project = await make("create-project", ["Kettleby Cycles"], { name: "Online shop" });
+    expect(project.applied).toBe(true);
+    expect(read(await demoUndo({ store, change_id: client.change_id })).body.error).toMatch(/Kettleby Cycles has a project on it/);
+
+    const made = (await ledgerOf(store)).projects.at(-1)!;
+    expect((await make("log-time", [made.id], { minutes: 60 })).applied).toBe(true);
+    expect((await make("create-invoice", ["Kettleby Cycles"], { lines, project: "Online shop" })).applied).toBe(true);
+    const invoice = (await ledgerOf(store)).invoices.at(-1)!;
+    expect(invoice).toMatchObject({ client: made.client, project: made.id });
+    expect(invoice.lines[0].description).toBe("Design, online shop");
+    /* Sent on the client's own terms, not the seed's fallback. */
+    expect((await make("send", [invoice.id], {})).applied).toBe(true);
+    expect(daysBetween(today, (await ledgerOf(store)).invoices.at(-1)!.due)).toBe(45);
+    /* A project of another client's, and one that is not there, are both refused. */
+    expect((await make("create-invoice", ["Kettleby Cycles"], { lines, project: active.id })).error).toMatch(/is not Kettleby Cycles's/);
+    expect((await make("create-invoice", ["Kettleby Cycles"], { lines, project: "PR-99" })).error).toMatch(/not in the studio's records/);
+    expect(read(await demoUndo({ store, change_id: project.change_id })).body.error).toMatch(/on it now/);
   });
 
   it("names the records by their own kind, in the confirm and the undo", async () => {

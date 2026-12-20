@@ -546,6 +546,10 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
    expanded rail narrows it without the viewport changing) with
    @container ds-app-layout-content queries. */
 .ds-app-layout--inset .ds-app-layout__content {
+  /* At least the room the surface has, so a page can grow a part of itself
+     to the foot. */
+  box-sizing: border-box;
+  min-height: 100%;
   container: ds-app-layout-content / inline-size;
 }
 
@@ -897,6 +901,89 @@ html[data-chat='docked-left']:has(.ds-app-layout--inset-bar) .ds-chat-launcher__
     background-color: var(--ds-shell-chrome-fill, var(--ds-shell-surface));
     -webkit-backdrop-filter: var(--ds-shell-chrome-filter, none);
     backdrop-filter: var(--ds-shell-chrome-filter, none);
+  }
+}
+
+/* ============================================
+   SEAT — where a docked Drawer stands: at the
+   far end of the page, under the bar, before a
+   docked chat. It is empty and takes no room
+   until one opens; then the page gives way on
+   the rail's own curve. The page keeps a working
+   width, so where there is not room for both the
+   seat narrows and the drawer laps the page's
+   end, never the bar or the chat. Above the
+   phone step: a phone's drawer floats.
+   ============================================ */
+@media (max-width: 768px) {
+  .ds-app-layout__seat {
+    display: contents;
+  }
+}
+
+@media (min-width: 769px) {
+  .ds-app-layout__seat {
+    position: relative;
+    flex: 0 1 auto;
+    inline-size: 0;
+    min-inline-size: 0;
+    transition: inline-size var(--motion-duration-slow) var(--motion-ease-emphasized);
+  }
+
+  .ds-app-layout__seat:has(> .ds-drawer--open) {
+    inline-size: 420px;
+  }
+
+  .ds-app-layout__seat:has(> .ds-drawer--open.ds-drawer--sm) {
+    inline-size: 320px;
+  }
+
+  .ds-app-layout__seat:has(> .ds-drawer--open.ds-drawer--lg) {
+    inline-size: 560px;
+  }
+
+  .ds-app-layout:has(.ds-app-layout__seat > .ds-drawer--open) {
+    --ds-app-layout-page-min: 576px;
+  }
+
+  .ds-app-layout:not(.ds-app-layout--inset) .ds-app-layout__main,
+  .ds-app-layout--inset .ds-app-layout__scroller {
+    min-width: var(--ds-app-layout-page-min, 0);
+  }
+
+  /* Inset: inside the raised surface, its top at the bar's line. */
+  .ds-app-layout--inset-bar .ds-app-layout__seat {
+    margin-block-start: calc(var(--ds-app-layout-bar-foot) - var(--ds-shell-inset) - var(--border-025));
+  }
+
+  /* Flush and floating scroll the page itself, so the seat stays in view. */
+  .ds-app-layout:not(.ds-app-layout--inset) .ds-app-layout__seat {
+    --ds-app-layout-seat-top: 0px;
+    position: sticky;
+    inset-block-start: var(--ds-app-layout-seat-top);
+    align-self: flex-start;
+    block-size: calc(var(--ds-shell-height) - var(--ds-app-layout-seat-top));
+    margin-block-start: var(--ds-app-layout-seat-top);
+  }
+
+  .ds-app-layout.ds-app-layout--app-bar .ds-app-layout__seat {
+    --ds-app-layout-seat-top: var(--ds-shell-bar-row);
+  }
+
+  /* Floating: a card like the rail's, the float gap off every edge. */
+  .ds-app-layout.ds-app-layout--floating .ds-app-layout__seat {
+    --ds-app-layout-seat-top: var(--ds-sidebar-float-inset, 20px);
+    z-index: var(--layer-sticky);
+    block-size: calc(var(--ds-shell-height) - 2 * var(--ds-app-layout-seat-top));
+  }
+
+  .ds-app-layout--floating .ds-app-layout__seat:has(> .ds-drawer--open) {
+    margin-inline-end: var(--ds-sidebar-float-inset, 20px);
+  }
+
+  .ds-app-layout--floating .ds-app-layout__seat .ds-drawer--docked.ds-drawer--docked .ds-drawer__panel.ds-drawer__panel {
+    border: var(--border-025) solid var(--ds-shell-edge-border, var(--color-bg-app-shell-border));
+    border-radius: var(--ds-shell-radius, var(--radius-600));
   }
 }
 

@@ -21,6 +21,7 @@ import { currentLedgerEdits, currentRows } from "./order-ledger-tools";
 import { DEMOS, allDemoPages, demoById, type Demo } from "@/data/demos";
 import { STUDIO_TABLES, STUDIO_TABLE_IDS } from "@/lib/demos/studio/tables";
 import { STUDIO_ACTION_IDS } from "@/lib/demos/studio/actions";
+import { STUDIO_RECORD_KINDS, studioPageOf } from "@/lib/demos/studio/kinds";
 
 /* Sized for the page's edits, which ride the same string: every other field is cut to length on its own below. */
 const MAX_CONTEXT_CHARS = 2_000_000;
@@ -117,7 +118,7 @@ function withSelection(value: unknown): { selection?: ChatSelection } {
 }
 
 /** The focus in a sentence the model reads before anything else in the request, with its data after it. */
-export function focusLine(focus: Record<string, unknown> | null): string {
+export function focusLine(focus: Record<string, unknown> | null, where = "the merchant sales page"): string {
   if (!focus) return "None: the reader is looking at the page as a whole.";
   if (focus.kind === "orders") {
     if (focus.allMatching) return `The reader ticked every order matching the table's current filters and search (${focus.count}). "These" means those orders.`;
@@ -132,7 +133,7 @@ export function focusLine(focus: Record<string, unknown> | null): string {
   if (focus.column) return `The reader highlighted the ${focus.column} cell of order ${focus.orderId}. "This" and "this value" mean that cell; "this order" means its order.\n${JSON.stringify(focus)}`;
   if (focus.orderId) return `The reader highlighted text in the row of order ${focus.orderId}. "This" means what it says; "this order" means that order.\n${JSON.stringify(focus)}`;
   const { selection, ...rest } = focus as { selection?: ChatSelection };
-  if (selection) return [...selectionLines(selection, { where: "the merchant sales page" }), JSON.stringify(rest)].join("\n");
+  if (selection) return [...selectionLines(selection, { where }), JSON.stringify(rest)].join("\n");
   return `The reader highlighted this text on the page. "This" and "it" mean what it says, where it sits.\n${JSON.stringify(focus)}`;
 }
 
@@ -148,15 +149,14 @@ function sanitiseChanges(value: unknown) {
 }
 
 /* Set only on the message a card's Confirm sends; a typed "yes" has none. */
-/* Fernwork Studio's invoices, by their ids' shape: a created one is named the same way. */
-const INVOICE_ID = /^INV-\d{4}$/;
-const isInvoiceId = (value: unknown): value is string => typeof value === "string" && INVOICE_ID.test(value);
+/* Fernwork Studio's records, by their ids' shape: one a visit made is named the same way. */
+const isStudioRecordId = (value: unknown): value is string => studioPageOf(value) !== undefined;
 const MAX_STUDIO_COUNT = 1_000;
 
 /* Each demo's actions and record ids, for the marks a card's Confirm, Undo or Dismiss sets: the orders' everywhere but the studio. */
 const marksOf = (demo: string | undefined) =>
   demo === "studio"
-    ? { actions: STUDIO_ACTION_IDS as readonly string[], isId: (value: unknown): value is string => isInvoiceId(value) || (typeof value === "string" && /^EST-\d{4}$/.test(value)), maxCount: MAX_STUDIO_COUNT }
+    ? { actions: STUDIO_ACTION_IDS as readonly string[], isId: isStudioRecordId, maxCount: MAX_STUDIO_COUNT }
     : { actions: ORDER_ACTION_IDS as readonly string[], isId: isOrderId, maxCount: ROW_COUNT };
 
 const sanitiseConfirmation = (value: unknown, demo?: string) => {
@@ -185,12 +185,8 @@ function sanitiseTicked(value: unknown, demo: string | undefined) {
 function sanitiseRecord(value: unknown, demo: string | undefined) {
   const { kind, id } = (value ?? {}) as Record<string, unknown>;
   if (demo !== "studio") return null;
-  if (kind === "invoice" && isInvoiceId(id)) return { kind, id };
-  if (kind === "estimate" && typeof id === "string" && /^EST-\d{4}$/.test(id)) return { kind, id };
-  if (kind === "client" && typeof id === "string" && /^CL-\d{2}$/.test(id)) return { kind, id };
-  if (kind === "project" && typeof id === "string" && /^PR-\d{2}$/.test(id)) return { kind, id };
-  if (kind === "expense" && typeof id === "string" && /^EXP-\d{4}$/.test(id)) return { kind, id };
-  return null;
+  const page = studioPageOf(id);
+  return page && STUDIO_RECORD_KINDS[page].noun === kind ? { kind, id: id as string } : null;
 }
 
 /**

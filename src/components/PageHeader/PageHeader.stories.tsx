@@ -4,6 +4,7 @@ import { BREAKPOINT_PHONE_PX, mediaBelow } from '../../tokens/breakpoints';
 import { PageHeader } from './PageHeader';
 import { Button } from '../Button/Button';
 import { IconButton } from '../IconButton/IconButton';
+import { SegmentedControl } from '../SegmentedControl/SegmentedControl';
 import { Tooltip } from '../Tooltip/Tooltip';
 
 const meta = {
@@ -83,6 +84,29 @@ export const NarrowMixedActions: Story = {
     await expect(Math.abs(exportButton.getBoundingClientRect().width - wrapper.getBoundingClientRect().width)).toBeLessThan(1);
     const more = canvasElement.querySelector('.ds-icon-button')!.getBoundingClientRect();
     await expect(Math.abs(more.width - more.height)).toBeLessThan(1);
+  },
+};
+
+/** Narrow, with a SegmentedControl: it keeps its own box and starts under the text. */
+export const NarrowSegmentedControl: Story = {
+  args: {
+    actions: (
+      <SegmentedControl
+        aria-label="View"
+        defaultValue="map"
+        segments={[
+          { value: 'map', label: 'Map' },
+          { value: 'globe', label: 'Globe' },
+        ]}
+      />
+    ),
+  },
+  decorators: Narrow.decorators,
+  play: async ({ canvasElement }) => {
+    const track = canvasElement.querySelector('.ds-segmented-control')!.getBoundingClientRect();
+    const last = [...canvasElement.querySelectorAll('[role=tab], [role=radio]')].at(-1)!.getBoundingClientRect();
+    await expect(track.right - last.right).toBeLessThan(8);
+    await expect(Math.abs(track.left - canvasElement.querySelector('h1')!.getBoundingClientRect().left)).toBeLessThan(1);
   },
 };
 

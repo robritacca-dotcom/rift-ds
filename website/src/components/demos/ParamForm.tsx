@@ -4,7 +4,8 @@
  * An action's params as a form (lib/demos/engine/params.ts): one field per
  * param, of the kind it declares, so the page asks for exactly what Rift AI's
  * tool and an agent's demo_preview take, checked by the same validator. A
- * choice is a Dropdown, an amount a CurrencyInput, a date a DateInput, minutes
+ * choice is a Dropdown, a record a Dropdown of the ones the host lists for it
+ * (`records`, read from the ledger as it stands), an amount a CurrencyInput, a date a DateInput, minutes
  * an Input read as a duration ("1:30", "1.5h" or "90m", a bare number in
  * hours, as DataTable's duration editor reads it, through rift-ds/format). The form is controlled: the host keeps the values and the
  * problems the validator found, so its confirm and its readout see the same
@@ -27,12 +28,14 @@ export interface ParamFormProps {
   onValuesChange: (values: ParamValues) => void;
   /** The validator's words for each param that failed, by the param's label: shown under its field. */
   problems?: string[];
+  /** The records a `record` param may name, by its entity, as they stand now: what its Dropdown offers. */
+  records?: (entity: string) => { value: string; label: string }[];
   currency?: string;
   locale?: string;
   size?: "default" | "compact";
 }
 
-export function ParamForm({ spec, values, onValuesChange, problems = [], currency, locale, size = "default" }: ParamFormProps) {
+export function ParamForm({ spec, values, onValuesChange, problems = [], records, currency, locale, size = "default" }: ParamFormProps) {
   const set = (name: string, value: unknown) => onValuesChange({ ...values, [name]: value });
   /* A duration as typed, kept while it is being typed; the value is its whole minutes once it reads as one. */
   const [typed, setTyped] = React.useState<Record<string, string>>({});
@@ -45,6 +48,7 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], currenc
         const common = { label: kind.label, error: Boolean(errorText), errorText };
         switch (kind.kind) {
           case "choice":
+          case "record":
             return (
               <Dropdown
                 key={name}
@@ -52,7 +56,7 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], currenc
                 size={size}
                 {...common}
                 name={name}
-                options={kind.options.map((option) => ({ value: option.value, label: option.label }))}
+                options={kind.kind === "record" ? (records?.(kind.entity) ?? []) : kind.options.map((option) => ({ value: option.value, label: option.label }))}
                 value={typeof values[name] === "string" ? (values[name] as string) : undefined}
                 onValueChange={(value) => set(name, value)}
               />

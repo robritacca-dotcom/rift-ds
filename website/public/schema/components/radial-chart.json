@@ -208,7 +208,7 @@
     "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer."
   },
   "size": {
-    "gzip": 5330
+    "gzip": 5329
   },
   "alternatives": [
     {

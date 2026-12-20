@@ -2,7 +2,7 @@
   "$schema": "https://rift-ds.com/schema/components-index.schema.json",
   "version": "1.57.0",
   "package": "rift-ds",
-  "count": 208,
+  "count": 210,
   "components": [
     {
       "name": "Accordion",
@@ -303,6 +303,16 @@
       "schemaUrl": "https://rift-ds.com/schema/components/bento-tile-art.json",
       "docsUrl": "https://rift-ds.com/components/bento-tile-art",
       "markdownUrl": "https://rift-ds.com/components/bento-tile-art.md"
+    },
+    {
+      "name": "Board",
+      "label": "Board",
+      "slug": "board",
+      "category": "data-display",
+      "kind": "component",
+      "schemaUrl": "https://rift-ds.com/schema/components/board.json",
+      "docsUrl": "https://rift-ds.com/components/board",
+      "markdownUrl": "https://rift-ds.com/components/board.md"
     },
     {
       "name": "BottomNav",
@@ -1233,6 +1243,16 @@
       "schemaUrl": "https://rift-ds.com/schema/components/org-chart.json",
       "docsUrl": "https://rift-ds.com/components/org-chart",
       "markdownUrl": "https://rift-ds.com/components/org-chart.md"
+    },
+    {
+      "name": "PageBackdrop",
+      "label": "Page backdrop",
+      "slug": "page-backdrop",
+      "category": "layout",
+      "kind": "component",
+      "schemaUrl": "https://rift-ds.com/schema/components/page-backdrop.json",
+      "docsUrl": "https://rift-ds.com/components/page-backdrop",
+      "markdownUrl": "https://rift-ds.com/components/page-backdrop.md"
     },
     {
       "name": "PageHeader",

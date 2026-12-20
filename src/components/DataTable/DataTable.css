@@ -171,6 +171,11 @@
   min-width: var(--ds-dt-total);
 }
 
+/* A declared width is the cell's whole width, padding included, on a page with no reset of its own too: the offsets and the total are summed from it. */
+.ds-data-table__grid--fixed > * > tr > :where(th, td) {
+  box-sizing: border-box;
+}
+
 /* Under fixed widths a cell clips what does not fit, so a narrow column
    never draws over its neighbour. Menus and tooltips inside are fixed
    panels and escape the clip. A pinned edge cell clips its content box
@@ -397,8 +402,30 @@
 /* ds-allow(spacing): the clip reaches past the cell by the shadow's blur, not a layout step */
 .ds-data-table__grid--page-foot[data-foot-stuck] .ds-data-table__totals .ds-table__cell {
   border-radius: 0;
+  /* Its surface again just past its lower edge and its sides, inside the clip: a cell's edges rarely fall on whole pixels, and a clip at the edge itself lets a sliver of the row behind show, under the row or between two cells. */
+  box-shadow: 0 var(--border-050) 0 var(--border-050) var(--ds-table-base, var(--color-table-body-bg));
+  /* The cell's width above its edge, where two shadows would add up, and one line wider below it. */
+  clip-path: polygon(
+    0 -24px,
+    100% -24px,
+    100% 0,
+    calc(100% + var(--border-025)) 0,
+    calc(100% + var(--border-025)) calc(100% + var(--border-050)),
+    calc(var(--border-025) * -1) calc(100% + var(--border-050)),
+    calc(var(--border-025) * -1) 0,
+    0 0
+  );
+}
+
+/* The shadow itself, from a box that runs past the cell's sides by the blur, so the row casts one even shadow rather than one a cell that fades at every join. */
+/* ds-allow(spacing): the reach is the shadow's blur, not a layout step */
+.ds-data-table__grid--page-foot[data-foot-stuck] .ds-data-table__totals .ds-table__cell::before {
+  content: '';
+  position: absolute;
+  inset: 0 -24px;
+  z-index: -1;
   box-shadow: var(--shadow-table-pinned);
-  clip-path: inset(-24px 0 0 0);
+  pointer-events: none;
 }
 
 /* Header cells are positioned for their resize grip. A pinned or sticky
@@ -1270,14 +1297,15 @@
 }
 
 /* The totals footer holds at the foot of a table that scrolls, over the
-   rows, on the header's tint and divided from them like the header is. */
+   rows, on the header's tint, under the heavier rule Table draws over its
+   own total. */
 .ds-data-table__totals .ds-table__cell {
   --ds-dt-tint: var(--color-table-header-bg);
 
   position: sticky;
   bottom: 0;
   z-index: 3;
-  border-block-start: var(--border-025) solid var(--color-table-divider);
+  border-block-start: var(--border-050) solid var(--color-table-divider);
   background-color: var(--color-table-body-bg);
   background-image: linear-gradient(var(--ds-dt-tint), var(--ds-dt-tint));
 }
@@ -1629,6 +1657,20 @@
   background-image:
     linear-gradient(var(--ds-table-line), var(--ds-table-line)),
     linear-gradient(var(--ds-table-fill), var(--ds-table-fill));
+}
+
+/* A pinned end cell cuts its line at the content and rounds its corners for
+   the tile, and either lets the line of a cell scrolled under it show in the
+   bleed. Until its row lifts it stays square, with its surface one line
+   past its foot. */
+.ds-table.ds-table--frameless .ds-table__body .ds-table__row:not(:hover, :focus-within, .ds-table__row--selected) > .ds-data-table__cell--pinned:is(:first-child, :last-child) {
+  border-radius: 0;
+  box-shadow: 0 var(--border-025) 0 0 var(--ds-table-base);
+}
+
+.ds-table.ds-table--frameless:not(:has(.ds-table__body .ds-table__row:first-child:is(:hover, :focus-within))) .ds-table__head .ds-data-table__cell--pinned:is(:first-child, :last-child) {
+  border-radius: 0;
+  box-shadow: 0 var(--border-025) 0 0 var(--ds-table-base);
 }
 
 /* The first row's tile draws its top edge on the header's line, one pixel

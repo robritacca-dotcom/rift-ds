@@ -99,3 +99,16 @@ export const Keyboard: Story = {
     await waitFor(() => expect(drawn()).not.toBe(turned));
   },
 };
+
+/** A card over the point, on HoverCard's surface: the same renderer WorldMap's `renderHoverCard` takes. */
+export const WithHoverCard: Story = {
+  args: {
+    activePointId: 'toronto',
+    autoRotate: 0,
+    defaultRotation: [-70, 20],
+    renderHoverCard: (point) => <span>{point.label}, 12 people</span>,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('YYZ, 12 people')).toBeVisible();
+  },
+};

@@ -227,3 +227,8 @@ export const Loading: Story = {
   ...Default,
   args: { ...Default.args, loading: true },
 };
+
+/** A step smaller throughout, for a side panel or a card. */
+export const Compact: Story = {
+  render: () => <Timeline size="compact" items={CAREER_ITEMS} />,
+};

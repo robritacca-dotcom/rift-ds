@@ -827,13 +827,14 @@ export function MerchantChatProvider({ bridge, tables, storeCode, assistant, dem
  * these to the library's ChatLauncher, which sets the responsive props itself.
  * `poolKey` names the pool being drawn from, so a host with a pool per page (the
  * Rift demo) draws a different mix on each, and the welcome re-reveals on a move.
+ * `records` names a demo whose records are not orders, so the chips about a highlight say so.
  * The model picker offers MERCHANT_CHAT_MODELS, the same allowlist the route serves.
  */
-export function useMerchantChatWidgetProps(starters: Starter[], pageTitle?: string, brand?: { title: MerchantAssistantName; logo: React.ReactNode }, poolKey = "merchant-sales") {
+export function useMerchantChatWidgetProps(starters: Starter[], pageTitle?: string, brand?: { title: MerchantAssistantName; logo: React.ReactNode }, poolKey = "merchant-sales", records?: { demo: string; orders: boolean }) {
   const { starterSeed, open, turns } = useChatWidget();
   const { focus, setFocus, pageView } = useChatFocus();
   const { label, note, icon } = focusLabel(focus, pageView, pageTitle);
-  const generated = useFocusStarters(focus, open && turns.length === 0);
+  const generated = useFocusStarters(focus, open && turns.length === 0, records);
   const shownStarters = generated.starters ?? pickStarters(starters, starterSeed, poolKey);
   return {
     title: brand?.title ?? "Larkspur AI",

@@ -241,6 +241,12 @@
       "axis": "both"
     },
     {
+      "label": "board page: move a card",
+      "route": "/components/board",
+      "grip": ".ds-board [data-card-id=\"signs\"] .ds-board__title--control",
+      "axis": "both"
+    },
+    {
       "label": "schedule timeline page: move an event",
       "route": "/components/schedule-timeline",
       "grip": ".ds-schedule-timeline [data-event-id=\"review\"]",

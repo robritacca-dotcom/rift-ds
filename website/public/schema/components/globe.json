@@ -139,6 +139,16 @@
           ]
         },
         {
+          "name": "renderHoverCard",
+          "type": "((point: GlobePoint) => ReactNode)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Renders the content of a card for the active (or hovered) point, on the\nsurface HoverCard has, so one renderer serves this globe and WorldMap's\n`renderHoverCard`. The card turns with its marker and takes no presses.\nWhen both renderers are given, this one wins.",
+          "typeRefs": [
+            "GlobePoint"
+          ]
+        },
+        {
           "name": "label",
           "type": "string",
           "typeKind": "primitive",
@@ -214,6 +224,6 @@
     "note": "The arrow keys turn the globe while it has focus."
   },
   "size": {
-    "gzip": 3958
+    "gzip": 4004
   }
 }

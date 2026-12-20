@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 - Import: `import { ScheduleTimeline } from 'rift-ds';`
 - Deep import: `import { ScheduleTimeline } from 'rift-ds/components/ScheduleTimeline/ScheduleTimeline';`
 - Rendering: client component (declares 'use client')
-- Size: 13.3 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 13.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/schedule-timeline
 - Schema: https://rift-ds.com/schema/components/schedule-timeline.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -26,6 +26,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 | events | `ResolvedEvent[]` | yes |  | Every event, resolved (`resolveEvents` from `rift-ds/schedule`); each row shows the ones its person owns or is a guest of. |
 | from | `string` | yes |  | The first day on the axis, as `YYYY-MM-DD`. |
 | days | `number` | no | `7` | How many days the axis covers from `from`. |
+| startHour | `number` | no | `0` | The hour a one-day axis starts at (0 to 23), so a day's work fills the track with nothing to pan past. Read only when `days` is 1; a longer axis runs whole days. |
+| endHour | `number` | no | `24` | The hour a one-day axis ends at (1 to 24). Read only when `days` is 1. An event outside the hours shown is not drawn. |
 | zoomHours | `number` | no | `12` | How many hours the visible track holds: the zoom. The axis is always every day; the rest pans. Defaults to 12. |
 | now | `string` | no |  | Now, as `YYYY-MM-DDTHH:mm`, which marks today and draws the now line. Unset, the device's clock, read in the browser only. |
 | step | `number` | no | `15` | The minutes a drag, a press or a key snaps an event to. Defaults to 15. |

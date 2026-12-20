@@ -13,38 +13,41 @@
 
 /* ---------------------------------------------------------------- map */
 
-/* Behind everything, bleeding to the column's edges and dissolving into the
-   page on every side, so it never meets the surface's edge as a hard cut.
-   The top fades deepest: the top bar, the breadcrumb and the page's name sit
-   over that band, and a quieter map under them keeps them easy to read. The
-   bottom dissolves fully, so the panels below rise out of it; the sides
-   soften just enough to lose the crop. Two masks intersected, one per axis. */
-.map {
-  position: absolute;
-  inset: 0 0 auto;
-  /* The map window's own shape (MAP_BOUNDS is about 1.8 wide to 1 tall), so
-     cover crops nothing at any column width; a floor for narrow columns. */
-  height: max(440px, 55cqw);
-  --analytics-map-fade-y: linear-gradient(to bottom, rgb(0 0 0 / 0.2), black 24%, black 88%, transparent);
-  --analytics-map-fade-x: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
-  mask-image: var(--analytics-map-fade-y), var(--analytics-map-fade-x);
-  mask-composite: intersect;
+/* The map behind the first screen (PageBackdrop). Its height follows the map
+   window's own shape (MAP_BOUNDS is about 1.8 wide to 1 tall), so cover crops
+   nothing at any column width, with a floor for narrow columns. The globe
+   fades at its floor alone: the sphere ends on its own at the sides. */
+.backdrop {
+  --ds-page-backdrop-height: max(440px, 55cqw);
+  --ds-page-backdrop-overlap: 120px;
+  --ds-page-backdrop-fade-y: linear-gradient(to bottom, rgb(0 0 0 / 0.2), black 24%, black 88%, transparent);
+  --ds-page-backdrop-fade-x: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
+}
+
+.backdrop:has(.globeSeat) {
+  --ds-page-backdrop-fade-y: linear-gradient(to bottom, black 88%, transparent);
+  --ds-page-backdrop-fade-x: linear-gradient(black, black);
 }
 
 /* In the app dressing the map starts under the large title, not at the
-   surface's edge, so it fades in from nothing at the top. */
-.mapApp {
-  --analytics-map-fade-y: linear-gradient(to bottom, transparent, black 12%, black 88%, transparent);
+   surface's edge, so it fades in from nothing at the top, and with no top bar
+   or page head above it the opening is the map's whole height. */
+.backdropApp {
+  --ds-page-backdrop-overlap: 0px;
+}
+
+.backdropApp:not(:has(.globeSeat)) {
+  --ds-page-backdrop-fade-y: linear-gradient(to bottom, transparent, black 12%, black 88%, transparent);
 }
 
 /* A city is alive: StatusDot's ring on WorldMap's dot, on the same shimmer
    loop as every live indicator in the system, and staggered so the map
    twinkles rather than beats. */
-.map :global(.ds-world-map__dot) {
+.backdrop :global(.ds-world-map__dot) {
   position: relative;
 }
 
-.map :global(.ds-world-map__dot)::after {
+.backdrop :global(.ds-world-map__dot)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -53,11 +56,11 @@
   animation: cityPulse var(--motion-duration-loop-shimmer) var(--motion-ease-standard) infinite;
 }
 
-.map :global(.ds-world-map__marker-slot):nth-child(3n + 1) :global(.ds-world-map__dot)::after {
+.backdrop :global(.ds-world-map__marker-slot):nth-child(3n + 1) :global(.ds-world-map__dot)::after {
   animation-delay: calc(var(--motion-duration-loop-shimmer) * -0.33);
 }
 
-.map :global(.ds-world-map__marker-slot):nth-child(3n + 2) :global(.ds-world-map__dot)::after {
+.backdrop :global(.ds-world-map__marker-slot):nth-child(3n + 2) :global(.ds-world-map__dot)::after {
   animation-delay: calc(var(--motion-duration-loop-shimmer) * -0.66);
 }
 
@@ -75,26 +78,24 @@
 
 /* ds-allow(motion): parks a looping animation, which the collapsed duration would strobe rather than stop (StatusDot's treatment). */
 @media (prefers-reduced-motion: reduce) {
-  .map :global(.ds-world-map__dot)::after {
+  .backdrop :global(.ds-world-map__dot)::after {
     animation: none;
     opacity: 0;
   }
 }
 
-/* The globe projection: the same backdrop box, the sphere centred in it at
-   the box's height, so it sits behind the first screen as the map does. The
-   sides need no fade (the sphere ends on its own), only the floor. */
-.globeBackdrop {
+/* The globe projection: the sphere centred in the backdrop at its height,
+   clear of the top bar and the page's name, which the map runs under but a
+   sphere would lose its crown to. */
+.globeSeat {
   display: flex;
   justify-content: center;
-  /* Clear of the top bar and the page's name, which the map runs under but
-     a sphere would lose its crown to. */
+  box-sizing: border-box;
+  block-size: 100%;
   padding-block-start: calc(var(--padding-1500) * 2);
-  --analytics-map-fade-x: linear-gradient(black, black);
-  --analytics-map-fade-y: linear-gradient(to bottom, black 88%, transparent);
 }
 
-.mapApp.globeBackdrop {
+.backdropApp .globeSeat {
   padding-block-start: var(--padding-500);
 }
 
@@ -129,26 +130,6 @@
 }
 
 /* -------------------------------------------------------------- stage */
-
-/* Holds the panels clear of the map's cities (its height, less the top bar
-   above this stage), and is transparent to the pointer in its gaps. */
-.stage {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: max(320px, calc(55cqw - 120px));
-  pointer-events: none;
-}
-
-.stage > * > * {
-  pointer-events: auto;
-}
-
-/* No top bar or page head above the map here, so the stage is the map's
-   whole height. */
-.stageApp {
-  min-height: max(440px, 55cqw);
-}
 
 .liveStats {
   display: grid;
@@ -329,21 +310,7 @@
 
 /* ---------------------------------------------------------- city cards */
 
-/* The map and the stage over it are separate stacking contexts (the map's
-   mask makes it one), so a city's card clears the stage by lifting the whole
-   map. The page's name and the key hold a layer above it, clear of any card;
-   the top bar's layer stays above both. */
-.content:has(:global(.ds-hover-card__panel--visible)) .map {
-  z-index: 1;
-}
-
-.pageName,
-.legend {
-  position: relative;
-  z-index: 2;
-}
-
-/* The panels stay above a lifted map's fading edge; cards open upward, so
+/* PageBackdrop lifts the map while a card is open. The panels stay above a lifted map's fading edge; cards open upward, so
    none reaches them. */
 .flow {
   z-index: 2;
@@ -367,6 +334,6 @@
 
 /* The marker with the open card rises above its neighbours, as a hovered one
    does: the home page's staged pointer sets no real :hover. */
-.map :global(.ds-world-map__marker-slot):has(:global(.ds-hover-card__panel--visible)) {
+.backdrop :global(.ds-world-map__marker-slot):has(:global(.ds-hover-card__panel--visible)) {
   z-index: 4;
 }

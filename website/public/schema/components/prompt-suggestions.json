@@ -35,7 +35,7 @@
         },
         {
           "name": "layout",
-          "type": "\"list\" | \"wrap\" | \"scroll\" | \"stack\" | \"tiles\" | \"cards\"",
+          "type": "\"list\" | \"cards\" | \"wrap\" | \"scroll\" | \"stack\" | \"tiles\"",
           "typeKind": "enum",
           "values": [
             "cards",

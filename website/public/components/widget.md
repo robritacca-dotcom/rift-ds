@@ -31,6 +31,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 | description | `ReactNode` | no |  | A line of quieter text under the title, saying what the section holds. It also describes the section to a screen reader. |
 | footer | `ReactNode` | no |  | A slot under the body, behind a divider: the section's actions (Save, Cancel), a total, a link to everything. |
 | padding | `"none" \| "default" \| "compact"` | no | `'default'` | The inset: `default` the tile's own, `compact` a step tighter for dense settings, `none` for a body that runs edge to edge (a table, a map) while the header and footer keep the default inset. |
+| fill | `boolean` | no | `false` | The body takes the height the tile is given, for a tile stretched beside a taller one: a list that scrolls inside it, a chart that fills it. |
 | collapsible | `boolean` | no | `false` | Let the reader fold the section away: the title becomes a button that shows and hides the body and footer, which leave the tab order and the accessibility tree while hidden. |
 | open | `boolean` | no |  | Whether a collapsible section is open (controlled). Pair with `onOpenChange`. |
 | defaultOpen | `boolean` | no | `true` | Whether a collapsible section starts open (uncontrolled). Defaults to true. |

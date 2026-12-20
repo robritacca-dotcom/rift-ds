@@ -692,6 +692,54 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
     },
     "externalTypes": {}
   },
+  "board": {
+    "types": {
+      "BoardCard": {
+        "kind": "interface",
+        "definition": "interface BoardCard {\n  /** Names the card in every callback. */\n  id: string;\n  /** The column the card stands in. */\n  columnId: string;\n  /** What the card is: its one strong line, and the name its controls are announced with. */\n  title: string;\n  /** The quiet line over the title: where the card belongs, such as a customer or a parent item. */\n  context?: React.ReactNode;\n  /** Who is on it, at the end of the first line: an AvatarGroup or an Avatar at its small size. */\n  people?: React.ReactNode;\n  /** A row of small marks under the context, normally Badges. */\n  tags?: React.ReactNode;\n  /** The quiet last line, such as a date. */\n  meta?: React.ReactNode;\n  /** Where the card leads, which makes the whole card a link. Wins over the board's `onCardOpen`. */\n  href?: string;\n  /** The card's own menu entries, listed above Move to. */\n  menu?: DropdownMenuEntry[];\n  /** Holds the card where it is: no drag, no keys and no Move to. */\n  fixed?: boolean;\n}",
+        "description": "One card of a board. Only the title is needed; each slot left out takes no room.",
+        "refs": [
+          "DropdownMenuEntry"
+        ]
+      },
+      "BoardColumn": {
+        "kind": "interface",
+        "definition": "interface BoardColumn {\n  /** Names the column in a card's `columnId` and in every callback. */\n  id: string;\n  /** The column's heading. */\n  label: string;\n  /** The most cards the column should hold, shown beside its count (\"3 / 4\"). A column over it says so; nothing is refused. */\n  limit?: number;\n  /** The column's own menu, opened from its header. */\n  menu?: DropdownMenuEntry[];\n  /** Whether the header offers the add button when the board has `onCardAdd`. True unless set. */\n  canAdd?: boolean;\n  /** What an empty column says, in place of the board's `emptyLabel`. */\n  emptyText?: string;\n}",
+        "description": "One column of a board.",
+        "refs": [
+          "DropdownMenuEntry"
+        ]
+      },
+      "BoardMove": {
+        "kind": "interface",
+        "definition": "interface BoardMove {\n  /** The card moved. */\n  cardId: string;\n  /** The column it stood in. */\n  from: string;\n  /** The column it should stand in. */\n  to: string;\n  /** Its place among the other cards of that column, from 0. The column's end, unless the board is `reorderable`. */\n  index: number;\n}",
+        "description": "A move a person asked for."
+      },
+      "DropdownMenuEntry": {
+        "kind": "component-props",
+        "component": "DropdownMenu",
+        "see": "get_component(\"DropdownMenu\")"
+      },
+      "LinkComponent": {
+        "kind": "type",
+        "definition": "type LinkComponent = React.ElementType<LinkComponentProps>;",
+        "description": "A component that renders a link in place of a plain `<a>`, such as a router's.",
+        "refs": [
+          "LinkComponentProps"
+        ]
+      },
+      "LinkComponentProps": {
+        "kind": "type",
+        "definition": "type LinkComponentProps = React.ComponentPropsWithRef<'a'> & { href: string };",
+        "description": "The props a link component receives: every anchor attribute, the ref, and\nan `href` that is always a string. Next.js's `Link` takes these as they\nare; a router whose link takes `to` instead needs a one-line adapter:\n`({ href, ...props }) => <RouterLink to={href} {...props} />`."
+      }
+    },
+    "externalTypes": {
+      "ComponentPropsWithRef": "react",
+      "ElementType": "react",
+      "ReactNode": "react"
+    }
+  },
   "bottom-nav": {
     "types": {
       "BottomNavItem": {
@@ -2301,6 +2349,16 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       "ReactNode": "react"
     }
   },
+  "meter": {
+    "types": {
+      "MeterPart": {
+        "kind": "interface",
+        "definition": "interface MeterPart {\n  /** What the share is. Spoken with its figure. */\n  label: string;\n  /** Its size, in the meter's own unit. */\n  value: number;\n  /** Its figure as text, such as `$1,200`. The value itself by default. */\n  valueText?: string;\n  /** Any CSS colour. The chart series in order by default. */\n  color?: string;\n}",
+        "description": "One share of a Meter drawn in `parts`."
+      }
+    },
+    "externalTypes": {}
+  },
   "model-picker": {
     "types": {
       "ModelPickerEffortOption": {
@@ -2401,6 +2459,12 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
     "externalTypes": {
       "ComponentPropsWithRef": "react",
       "ElementType": "react"
+    }
+  },
+  "page-backdrop": {
+    "types": {},
+    "externalTypes": {
+      "ReactNode": "react"
     }
   },
   "page-header": {

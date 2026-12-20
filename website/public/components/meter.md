@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 - Import: `import { Meter } from 'rift-ds';`
 - Deep import: `import { Meter } from 'rift-ds/components/Meter/Meter';`
 - Rendering: server-renderable (no 'use client')
-- Size: 0.8 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.0 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/meter
 - Schema: https://rift-ds.com/schema/components/meter.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -27,6 +27,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 | showValue | `boolean` | no | `false` | Shows the value readout on the trailing edge of the label row |
 | valueText | `string` | no |  | Readout override — replaces the default percentage, spoken via aria-valuetext |
 | variant | `"error" \| "info" \| "positive" \| "warning" \| "neutral"` | no | `'info'` | Status role colouring the fill |
+| parts | `MeterPart[]` | no |  | Cuts the bar into shares of a whole, in order, in place of one `value`: paid, due and late, or billed and unbilled. `max` is the whole, and the sum of the parts when omitted; a smaller sum leaves the rest of the bar empty, so several meters on one `max` compare. `variant` does not apply. Colour never names a share on its own: put a LegendTile or a key by it. |
 | size | `"default" \| "compact"` | no | `'default'` | Component size (bar height) |
 | locale | `string` | no | `'en-US'` | The BCP 47 locale the default percentage readout is written in, such as `ar-EG`. Defaults to `en-US`. This component can render from a Server Component, so it takes the prop alone and reads no LocaleProvider. |
 | className | `string` | no | `''` | Additional CSS classes |
@@ -34,3 +35,22 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 ## Keyboard
 
 Nothing here takes focus, so there are no keys. A test holds that.
+
+## Types
+
+### MeterPart
+
+One share of a Meter drawn in `parts`.
+
+```ts
+interface MeterPart {
+  /** What the share is. Spoken with its figure. */
+  label: string;
+  /** Its size, in the meter's own unit. */
+  value: number;
+  /** Its figure as text, such as `$1,200`. The value itself by default. */
+  valueText?: string;
+  /** Any CSS colour. The chart series in order by default. */
+  color?: string;
+}
+```

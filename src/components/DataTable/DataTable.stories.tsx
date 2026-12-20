@@ -1297,6 +1297,36 @@ const resizeColumns: DataTableColumn[] = columns.map((col) =>
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
 
 /** A table with row details beside a sidebar that opens frame by frame: the table follows the width without rendering again, and an open details panel stays as wide as the visible table. The stage is a desktop width, wider than the test runner's viewport, so the table stays above the phone layout throughout. */
+export const SpreadColumns: Story = {
+  args: {
+    resizableColumns: true,
+    spreadColumns: true,
+    selectable: false,
+    columns: [
+      { key: 'name', header: 'Name', rowHeader: true, width: '120px', minWidth: 80 },
+      { key: 'team', header: 'Team', width: '120px', minWidth: 80 },
+      { key: 'total', header: 'Total', width: '100px', minWidth: 80, pin: 'end' },
+    ],
+    rows: [{ id: 'a', values: { name: 'Ada', team: 'Design', total: 12 } }],
+  },
+  decorators: [(Story) => <div style={{ inlineSize: '800px' }}><Story /></div>],
+  play: async ({ canvasElement }) => {
+    const width = (key: string) => canvasElement.querySelector(`thead th[data-col="${key}"]`)!.getBoundingClientRect().width;
+    const filler = () => canvasElement.querySelector('thead .ds-data-table__filler')!.getBoundingClientRect().width;
+    // The spare width goes to the columns before the end edge, the same to each, and none is left as a gap.
+    await waitFor(() => expect(width('name')).toBeGreaterThan(300));
+    await expect(Math.abs(width('name') - width('team'))).toBeLessThanOrEqual(1);
+    await expect(width('total')).toBeCloseTo(100, 0);
+    await expect(filler()).toBeLessThanOrEqual(1);
+    // A resize changes its own column by the step and holds the others as they stood.
+    const [name, team] = [width('name'), width('team')];
+    canvasElement.querySelector<HTMLElement>('thead th[data-col="name"]')!.focus();
+    await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+    await waitFor(() => expect(width('name')).toBeLessThan(name - 4));
+    await expect(Math.abs(width('team') - team)).toBeLessThanOrEqual(1);
+  },
+};
+
 export const ResizeStaysCheap: Story = {
   render: () => (
     <div style={{ display: 'flex', gap: 16, width: 1024 }}>

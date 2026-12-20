@@ -518,7 +518,7 @@ Nested rectangles sized by value for part-to-whole breakdowns.
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/treemap.md
 
-## Data display (44)
+## Data display (45)
 
 Cards, tables, lists, and badges for presenting structured content.
 
@@ -569,6 +569,14 @@ A feature tile for a bento grid, with a safe content area, a shader pair, solid 
 - Import: `import { BentoTile } from 'rift-ds';`
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/bento-tile.md
+
+### Board
+
+A kanban board: cards in columns, moved by drag, keys or menu, with counts, limits and a card that opens.
+
+- Import: `import { Board } from 'rift-ds';`
+- Rendering: client component (declares 'use client')
+- Contract: https://rift-ds.com/components/board.md
 
 ### Card
 
@@ -1313,7 +1321,7 @@ One-row switch for inspector panels, where the whole bar toggles and the track s
 - Rendering: client component (declares 'use client')
 - Contract: https://rift-ds.com/components/inspector-toggle-switch.md
 
-## Layout (13)
+## Layout (14)
 
 Page scaffolding: app shells, sidebars, dividers, and section headings.
 
@@ -1356,6 +1364,14 @@ Equal columns that fold by their own width, with a gap from the scale and cells 
 - Import: `import { Grid } from 'rift-ds';`
 - Rendering: server-renderable (no 'use client')
 - Contract: https://rift-ds.com/components/grid.md
+
+### Page backdrop
+
+A live scene behind the opening of a page, such as a map, that dissolves into the page and leaves with it as it scrolls.
+
+- Import: `import { PageBackdrop } from 'rift-ds';`
+- Rendering: server-renderable (no 'use client')
+- Contract: https://rift-ds.com/components/page-backdrop.md
 
 ### Page header
 

@@ -285,6 +285,21 @@ function studioCases(billable) {
     tests.push(act('add a line to a draft', 'Add 2 hours of research to this invoice', STUDIO_INVOICES.draft, 'edit-draft'));
     tests.push(studioAsk("action: a sent invoice's lines are not edited", 'Change this invoice to 3 hours of design', invoices, { card: false, asks: false, noCardKind: 'studio-action' }, on(STUDIO_INVOICES.sent)));
   }
+  /* A new client (on no record, from a list) and a new project (on its client). CL-01 has no Mobile app. */
+  {
+    const clients = pages.find((page) => page.id === 'clients');
+    const projects = pages.find((page) => page.id === 'projects');
+    tests.push(studioAsk('action: add a client from the list', 'Add Kettleby Cycles as a client on net 15', clients, { card: false, asks: false, cardKind: 'studio-action', cardAction: 'create-client', opens: `${clients.path}/CL-15` }));
+    tests.push(studioAsk('action: a client off the list is not added', 'Add Acme Widgets as a new client', clients, { noCardKind: 'studio-action', says: ['list'] }));
+    tests.push(studioAsk('action: start a project for this client', 'Start a mobile app project for them', clients, { card: false, asks: false, cardKind: 'studio-action', cardAction: 'create-project' }, { kind: 'client', id: 'CL-01' }));
+    tests.push(studioAsk('action: start a project for a client by name', 'New project for Harbour & Pine: an annual report', projects, { card: false, asks: false, cardKind: 'studio-action', cardAction: 'create-project' }));
+    tests.push(studioAsk('action: move a project to a stage', 'This one is ready for review, move it along', projects, { card: false, asks: false, cardKind: 'studio-action', cardAction: 'move-project' }, { kind: 'project', id: 'PR-02' }));
+    /* A highlight is the focus: "this" means what it sits in. */
+    const highlighted = studioAsk('focus: a highlighted project', 'Who has worked on this?', projects, { card: false, asks: false, says: ['Sasha'] });
+    highlighted.vars.request.context.focus = { kind: 'text', text: 'Brand identity', section: 'Projects by stage', selection: { text: 'Brand identity', kind: 'heading', around: 'PR-04 Northvale Rowing Club' } };
+    tests.push(highlighted);
+    tests.push(studioAsk('action: move a project by name', 'Move Course platform to Complete', projects, { card: false, asks: false, cardKind: 'studio-action', cardAction: 'move-project' }));
+  }
   /* Time and expenses: time logged on a project, an expense added (on no record), and one moved between categories. EXP-0042 is Meals on any day, PR-02 is active, and Course platform is the one project of that name (three are called Booking flow, which Rift AI rightly asks about). */
   {
     const projects = pages.find((page) => page.id === 'projects');

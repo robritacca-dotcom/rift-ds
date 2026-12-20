@@ -1,0 +1,124 @@
+/* ============================================
+   PAGE BACKDROP COMPONENT
+   A live scene behind the opening of a page
+   ============================================ */
+
+@layer rift.tokens, rift.preset, rift.components;
+
+/* The column's width, as a length, so the scene's height follows it however
+   deep in capped columns the backdrop sits. */
+@property --ds-page-backdrop-width {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --ds-page-backdrop-height {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 416px;
+}
+
+@layer rift.components {
+
+/* Override hooks: --ds-page-backdrop-min (the least height), -top (room kept
+   clear over the scene, for a bar), -overlap (how far the content below
+   rises over the scene's foot), and the two fades. */
+.ds-page-backdrop {
+  --ds-page-backdrop-height: calc(
+    max(var(--ds-page-backdrop-min, 26rem), var(--ds-page-backdrop-width) / var(--ds-page-backdrop-ratio)) + var(--ds-page-backdrop-top, 0px)
+  );
+}
+
+/* The column the scene bleeds across: AppLayout's scroller, or its main
+   column where the page itself scrolls (flush), so the scene never runs
+   under the rail. On a phone the rail is a drawer and the column is the
+   screen, so the scene opens the page from its very top, behind the bar. */
+@media (min-width: 769px) {
+  .ds-app-layout__scroller:has(.ds-page-backdrop) {
+    container-type: inline-size;
+  }
+
+  .ds-app-layout__main:has(> .ds-app-layout__content .ds-page-backdrop) {
+    container-type: inline-size;
+    position: relative;
+  }
+
+  .ds-app-layout__scroller:has(.ds-page-backdrop--parallax) {
+    position: relative;
+  }
+}
+
+.ds-app-layout__content:has(.ds-page-backdrop) {
+  --ds-page-backdrop-width: 100cqw;
+}
+
+/* ============================================
+   THE SCENE
+   ============================================ */
+
+.ds-page-backdrop__scene {
+  position: absolute;
+  inset: 0 0 auto;
+  box-sizing: border-box;
+  block-size: var(--ds-page-backdrop-height);
+  padding-block-start: var(--ds-page-backdrop-top, 0px);
+}
+
+.ds-page-backdrop--fade-edges .ds-page-backdrop__scene {
+  /* ds-allow(physical): the scene is a picture, whose two edges are the screen's in either reading direction */
+  mask-image:
+    var(--ds-page-backdrop-fade-y, linear-gradient(to bottom, rgb(0 0 0 / 0.2), black 24%, black 92%, transparent)),
+    var(--ds-page-backdrop-fade-x, linear-gradient(to right, transparent, black 7%, black 97%, transparent));
+  mask-composite: intersect;
+}
+
+/* The mask makes the scene a stacking context of its own, so a card opened
+   inside it clears what is over it only by lifting the whole scene. */
+.ds-page-backdrop__scene:has(.ds-hover-card__panel--visible) {
+  z-index: 1;
+}
+
+/* The scene sinks at 30% of the scroll; the range ends once it has left the view. */
+@keyframes ds-page-backdrop-parallax {
+  to {
+    transform: translate3d(0, calc(var(--ds-page-backdrop-height) * 3 / 7), 0);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  /* ds-allow(motion): the pace follows the page's own scroll, which no duration token collapses, so reduced motion drops it here; the scene then scrolls away with the page */
+  @media (prefers-reduced-motion: no-preference) {
+    .ds-page-backdrop--parallax .ds-page-backdrop__scene {
+      animation: ds-page-backdrop-parallax linear both;
+      animation-timeline: scroll(nearest block);
+      animation-range: 0 calc(var(--ds-page-backdrop-height) * 10 / 7);
+    }
+  }
+}
+
+/* ============================================
+   THE OPENING
+   Holds what follows clear of the scene, and
+   passes presses in its gaps through to it
+   ============================================ */
+
+.ds-page-backdrop__content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-block-size: calc(var(--ds-page-backdrop-height) - var(--ds-page-backdrop-overlap, 8rem));
+  pointer-events: none;
+}
+
+/* Over a lifted scene, so an open card never covers the page's name. */
+.ds-page-backdrop__content > * {
+  position: relative;
+  z-index: 2;
+}
+
+.ds-page-backdrop__content > * > * {
+  pointer-events: auto;
+}
+
+} /* @layer rift.components */

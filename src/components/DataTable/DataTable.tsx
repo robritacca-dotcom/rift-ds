@@ -21,7 +21,7 @@ import { Button } from '../Button/Button';
 import { Spinner } from '../Spinner/Spinner';
 import { VirtualRows } from './VirtualRows';
 import { ScrollRegion } from '../../behaviors/ScrollRegion';
-import { startDrag } from './dragGesture';
+import { startDrag } from '../../behaviors/dragGesture';
 import '../Table/Table.css';
 import { Pagination, type PaginationProps } from '../Pagination/Pagination';
 import { Checkbox } from '../Checkbox/Checkbox';
@@ -819,6 +819,8 @@ type DataTableOwnProps<R extends DataTableRow = DataTableRow> = {
   emptyStateLabels?: Partial<Pick<EmptyStateProps, 'title' | 'description'>>;
   /** Lets every column be resized by dragging its header's edge, double-clicking it to fit, or Alt+Left and Alt+Right on a focused header. A column's own `resizable` wins. */
   resizableColumns?: boolean;
+  /** Shares the width a wide frame leaves over evenly among the columns, in place of one gap before the columns pinned to the end edge. A column pinned to the end, or with a `maxWidth`, keeps its own width. Once the reader resizes a column, every width holds as it stood. Read when a column is resizable or pinned; a table the browser lays out already fills its frame. */
+  spreadColumns?: boolean;
   /** Lets every column be moved by dragging its header, from its menu, or Ctrl+Shift+Left and Ctrl+Shift+Right on a focused header. A column's own `reorderable` wins. */
   reorderableColumns?: boolean;
   /** Adds a menu to every header: sort, pin, move, hide, fit and reset, as each column allows. Opened from the header's options button, Alt+Down, Shift+F10 or a right-click. */
@@ -1077,6 +1079,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   paginationLabels,
   emptyStateLabels,
   resizableColumns = false,
+  spreadColumns = false,
   reorderableColumns = false,
   columnMenu = false,
   reorderableRows = false,
@@ -1810,6 +1813,21 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     return Math.min(width, Math.max(minWidthOf(byKey.get(key)!), Math.round(frame * PHONE_PINNED_SHARE)));
   };
 
+  /* The columns that share the spare width (`spreadColumns`), until the reader sets a width. */
+  const spreadKeys = spreadColumns && !stacked ? visibleKeys.filter((key) => regionOf(key) !== 'end' && byKey.get(key)?.maxWidth === undefined && key !== cappedKey) : [];
+  const spreads = (widths: Record<string, number>) => spreadKeys.length > 0 && Object.keys(widths).length === 0;
+  /* The widths a resize starts from: the reader's, or, while the spare width
+     is shared out, every column as it is drawn, so one changes and the rest hold. */
+  const widthsNow = (): Record<string, number> => {
+    if (!tableEl || !spreads(widthsState)) return widthsState;
+    const drawn: Record<string, number> = {};
+    tableEl.querySelectorAll<HTMLElement>('thead th[data-col]').forEach((th) => {
+      const key = th.dataset.col!;
+      if (spreadKeys.includes(key)) drawn[key] = Math.floor(th.getBoundingClientRect().width);
+    });
+    return drawn;
+  };
+
   /** Every width and pinned offset as custom properties on the table, from one width map. */
   const layoutVars = (widths: Record<string, number>): Record<string, string> => {
     const vars: Record<string, string> = {};
@@ -1830,6 +1848,12 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     visibleKeys.forEach((key) => {
       vars[`--ds-dt-w-${indexOfKey.get(key)}`] = widthCss(key, widths);
     });
+    /* The share is CSS against the frame, so it follows a resized frame with no render. The offsets below stay the
+       plain widths: they only hold a column once the table overflows, and then there is nothing to share. */
+    if (spreads(widths))
+      spreadKeys.forEach((key) => {
+        vars[`--ds-dt-w-${indexOfKey.get(key)}`] = `calc(${widthCss(key, widths)} + max(0px, 100cqi - var(--ds-dt-total)) / ${spreadKeys.length})`;
+      });
     startKeys.forEach((key, index) => {
       vars[`--ds-dt-off-${indexOfKey.get(key)}`] = sumOf(startKeys.slice(0, index), utility);
     });
@@ -1888,7 +1912,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   const resizeBy = (key: string, delta: number) => {
     const col = byKey.get(key);
     if (!col || !canResize(col)) return;
-    commitWidths({ ...widthsState, [key]: clampWidth(col, widthOf(key) + delta) }, key);
+    const widths = widthsNow();
+    commitWidths({ ...widths, [key]: clampWidth(col, widthOf(key, widths) + delta) }, key);
   };
   const fitColumn = (key: string) => {
     const col = byKey.get(key);
@@ -1905,7 +1930,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
       content.style.width = previous;
       widest = Math.max(widest, natural + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight));
     });
-    commitWidths({ ...widthsState, [key]: clampWidth(col, Math.ceil(widest)) }, key);
+    commitWidths({ ...widthsNow(), [key]: clampWidth(col, Math.ceil(widest)) }, key);
   };
   const resetWidth = (key: string) => {
     const next = { ...widthsState };
@@ -1985,7 +2010,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     const col = byKey.get(key);
     if (!col || !canResize(col)) return;
     event.stopPropagation();
-    const startWidth = widthOf(key);
+    const widths = widthsNow();
+    const startWidth = widthOf(key, widths);
     const wrapper = tableEl?.parentElement;
     const th = event.currentTarget.closest('th');
     const rtl = tableEl ? getComputedStyle(tableEl).direction === 'rtl' : false;
@@ -1998,7 +2024,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
       },
       onFrame: (dx) => {
         latest = clampWidth(col, startWidth + (rtl ? -dx : dx));
-        writeVars(layoutVars({ ...widthsState, [key]: latest }));
+        writeVars(layoutVars({ ...widths, [key]: latest }));
         if (guideRef.current && wrapper && th) {
           const edge =
             th.getBoundingClientRect()[rtl ? 'left' : 'right'] -
@@ -2010,7 +2036,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
       onEnd: () => {
         tableEl?.removeAttribute('data-resizing');
         if (guideRef.current) guideRef.current.hidden = true;
-        commitWidths({ ...widthsState, [key]: latest }, key);
+        commitWidths({ ...widths, [key]: latest }, key);
       },
       onCancel: () => {
         tableEl?.removeAttribute('data-resizing');

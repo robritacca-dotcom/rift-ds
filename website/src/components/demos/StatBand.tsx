@@ -4,7 +4,7 @@
  * The band of four key figures every Rift demo table page opens with, above
  * its table: Orders, Customers and Products alike. One recipe, the Sales
  * band's: four bordered Stat cards in two pairs, so the band folds four
- * across, two by two, then one. The figures are worked out from the ledger
+ * across, two by two, then one, and what a figure covers sits under its label, so every value starts on one line. The figures are worked out from the ledger
  * with the page's edits laid on it, so a change made anywhere (the selection
  * bar, Rift AI's card, an agent over MCP) moves them as it moves the table.
  * The band reports itself to Rift AI as a part, which the registry names.
@@ -51,13 +51,13 @@ export function StatBandView({ part, label, figures, caption }: {
   useAppContext(part);
   const card = (kpi: BandFigure) => (
     <Panel key={kpi.label} bordered data-chat-source={kpi.label}>
-      <Stat icon={kpi.icon} caption={kpi.caption ?? caption} value={kpi.value} label={kpi.label} delta={kpi.delta} trend={kpi.trend} deltaPlacement="stacked" />
+      <Stat icon={kpi.icon} caption={kpi.caption ?? caption} captionPlacement="label" value={kpi.value} label={kpi.label} delta={kpi.delta} trend={kpi.trend} deltaPlacement="stacked" />
     </Panel>
   );
   return (
-    <Grid as="section" columns={2} minColumnWidth="26rem" aria-label={label}>
-      <Grid columns={2} minColumnWidth="12rem">{figures.slice(0, 2).map(card)}</Grid>
-      <Grid columns={2} minColumnWidth="12rem">{figures.slice(2, 4).map(card)}</Grid>
+    <Grid as="section" columns={2} minColumnWidth="32rem" aria-label={label}>
+      <Grid columns={2} minColumnWidth="15rem">{figures.slice(0, 2).map(card)}</Grid>
+      <Grid columns={2} minColumnWidth="15rem">{figures.slice(2, 4).map(card)}</Grid>
     </Grid>
   );
 }

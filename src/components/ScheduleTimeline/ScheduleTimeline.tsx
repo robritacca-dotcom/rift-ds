@@ -16,6 +16,8 @@
  * - Off hours (outside a person's working hours, and their days off) are a
  *   hatch under the row; where every chosen person is free, their rows show
  *   a band and the find-a-time row offers each band as a button.
+ * - A one-day axis can be cut to `startHour` and `endHour`, so a page can
+ *   stack a day after a day, each filling its width.
  * - `zoomHours` is how many hours the visible track holds; the axis is the
  *   whole window at every zoom, and a zoom keeps the time at the start of
  *   the view where it was.
@@ -48,6 +50,8 @@ const TICK_ROOM_PX = 56;
  * still reads (a 12-hour view shows about three hours and pans for the rest)
  * rather than squeezing a day into slivers; also the guess before the first measure. */
 const MIN_TRACK_PX = 960;
+/** The same floor for a one-day axis cut to its hours: it holds fewer of them, so it fits a narrow column before it pans. */
+const MIN_HOUR_PX = 44;
 const TICK_STEPS = [1, 2, 3, 6, 12, 24];
 
 /** Props owned by ScheduleTimeline itself — everything else falls through to the wrapper. */
@@ -62,6 +66,10 @@ type ScheduleTimelineOwnProps = {
   from: string;
   /** How many days the axis covers from `from`. */
   days?: number;
+  /** The hour a one-day axis starts at (0 to 23), so a day's work fills the track with nothing to pan past. Read only when `days` is 1; a longer axis runs whole days. */
+  startHour?: number;
+  /** The hour a one-day axis ends at (1 to 24). Read only when `days` is 1. An event outside the hours shown is not drawn. */
+  endHour?: number;
   /** How many hours the visible track holds: the zoom. The axis is always every day; the rest pans. Defaults to 12. */
   zoomHours?: number;
   /**
@@ -145,6 +153,8 @@ export function ScheduleTimeline({
   events,
   from,
   days: dayCount = 7,
+  startHour = 0,
+  endHour = 24,
   zoomHours = 12,
   now: nowProp,
   step = 15,
@@ -226,10 +236,15 @@ export function ScheduleTimeline({
     rootRef.current?.querySelector<HTMLElement>(`[data-event-key="${CSS.escape(key)}"]`)?.focus();
   });
 
-  const windowStart = toStamp(from) ?? 0;
+  const firstDay = toStamp(from) ?? 0;
+  // Only a one-day axis is cut to its hours; whole days keep the day columns and the day lines in step.
+  const oneDay = dayCount <= 1;
+  const fromHour = oneDay ? Math.max(0, Math.min(23, Math.floor(startHour))) : 0;
+  const toHour = oneDay ? Math.max(fromHour + 1, Math.min(24, Math.ceil(endHour))) : 24;
+  const cutToHours = toHour - fromHour < 24;
   const window = useMemo<Interval>(
-    () => ({ start: windowStart, end: windowStart + Math.max(1, dayCount) * DAY_MINUTES }),
-    [windowStart, dayCount],
+    () => ({ start: firstDay + fromHour * 60, end: firstDay + (Math.max(1, dayCount) - 1) * DAY_MINUTES + toHour * 60 }),
+    [firstDay, dayCount, fromHour, toHour],
   );
   const total = window.end - window.start;
 
@@ -247,7 +262,9 @@ export function ScheduleTimeline({
     observer.observe(scroller);
     return () => observer.disconnect();
   }, []);
-  const hourPx = Math.max(trackViewport ?? MIN_TRACK_PX, MIN_TRACK_PX) / Math.max(1, zoomHours);
+  const shownHours = Math.max(1, cutToHours ? Math.min(zoomHours, total / 60) : zoomHours);
+  const leastTrack = cutToHours ? shownHours * MIN_HOUR_PX : MIN_TRACK_PX;
+  const hourPx = Math.max(trackViewport ?? MIN_TRACK_PX, leastTrack) / shownHours;
   const trackPx = (total / 60) * hourPx;
   const tick = TICK_STEPS.find((n) => n * hourPx >= TICK_ROOM_PX) ?? 24;
   /** The least time a box stands for: MIN_BOX_PX at this zoom. */
@@ -261,8 +278,8 @@ export function ScheduleTimeline({
     if (!scroller || trackViewport === null) return;
     if (anchorRef.current === null || anchorWindowRef.current !== window.start) {
       anchorWindowRef.current = window.start;
-      const today = now !== null && now >= window.start && now < window.end ? startOfDay(now) : window.start;
-      anchorRef.current = today + scrollToHour * 60;
+      const today = now !== null && now >= window.start && now < window.end ? startOfDay(now) : startOfDay(window.start);
+      anchorRef.current = Math.max(window.start, today + scrollToHour * 60);
     }
     const offset = ((anchorRef.current - window.start) / 60) * hourPx;
     scroller.scrollLeft = isRtl(scroller) ? -offset : offset;
@@ -655,6 +672,7 @@ export function ScheduleTimeline({
         ...style,
         ['--ds-schedule-timeline-track' as string]: `${trackPx}px`,
         ['--ds-schedule-timeline-hour' as string]: `${hourPx}px`,
+        ['--ds-schedule-timeline-day-hours' as string]: toHour - fromHour,
         ['--ds-schedule-timeline-tick' as string]: tick,
         ['--ds-schedule-timeline-min-box' as string]: `${MIN_BOX_PX}px`,
       }}

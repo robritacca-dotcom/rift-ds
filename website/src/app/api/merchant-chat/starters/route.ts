@@ -21,20 +21,29 @@ import { guardrails } from "../../chat/guardrails";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const handler = createStartersHandler({
+const demoIn = (context: unknown) => {
+  const sanitised = sanitiseTableContext(context);
+  return sanitised ? (JSON.parse(sanitised) as { demo: string | null; page: string | null; focus: Record<string, unknown> | null }) : null;
+};
+
+/* One handler for the orders and one for Fernwork Studio, alike but for what the page as a whole says. */
+const handlerFor = (page: string, where?: string) => createStartersHandler({
   apiKey: process.env.ANTHROPIC_API_KEY,
   enabled: process.env.CHAT_ENABLED === "true" && Boolean(process.env.ANTHROPIC_API_KEY),
   model: FOLLOWUP_MODEL,
   /* What the page as a whole says, so a chip can name its period without the prompt naming one. */
-  page: `The page reports October 2026 against September 2026. Its figures: ${MERCHANT_KPIS.map((kpi) => `${kpi.label} ${kpi.value} (${kpi.delta})`).join(", ")}.`,
+  page,
   describe: (context) => {
-    const sanitised = sanitiseTableContext(context);
-    const focus = sanitised ? (JSON.parse(sanitised) as { focus: Record<string, unknown> | null }).focus : null;
-    return focus ? focusLine(focus) : null;
+    const focus = demoIn(context)?.focus;
+    return focus ? focusLine(focus, where) : null;
   },
   guardrails,
 });
 
+const orders = handlerFor(`The page reports October 2026 against September 2026. Its figures: ${MERCHANT_KPIS.map((kpi) => `${kpi.label} ${kpi.value} (${kpi.delta})`).join(", ")}.`);
+const studio = handlerFor("The page is in a design studio's back office: its clients, projects, time, estimates, invoices, payments and expenses.", "a page of the studio's back office");
+
 export async function POST(request: Request): Promise<Response> {
-  return handler(request);
+  const body = (await request.clone().json().catch(() => null)) as { context?: unknown } | null;
+  return demoIn(body?.context)?.demo === "studio" ? studio(request) : orders(request);
 }

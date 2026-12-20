@@ -375,6 +375,62 @@
 }
 
 /* ============================================
+   STICKY HEADER (`stickyHeader`)
+   The scroll region takes its container's height. The header holds with no
+   fill of its own, so it never shows as a patch on a translucent card: the
+   rows are cut off at its foot instead as they scroll. The cut grows with
+   the scroll, from nothing to the rows' height less the room under the
+   header.
+   ============================================ */
+
+.ds-table__scroll--sticky-header {
+  block-size: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.ds-table.ds-table--sticky-header {
+  --ds-table-header-size: calc(var(--font-paragraph-emphasis-line-height) + 2 * var(--padding-200));
+
+  overflow: visible;
+}
+
+.ds-table.ds-table--sticky-header.ds-table--compact {
+  --ds-table-header-size: calc(var(--font-paragraph-sm-line-height) + 2 * var(--padding-150));
+}
+
+@supports (animation-timeline: scroll()) {
+  .ds-table__scroll--sticky-header {
+    container-type: size;
+  }
+
+  .ds-table--sticky-header .ds-table__header-cell {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    box-sizing: border-box;
+    block-size: var(--ds-table-header-size);
+    white-space: nowrap;
+  }
+
+  .ds-table--sticky-header .ds-table__body {
+    /* ds-allow(motion): driven by the region's own scroll, so no duration or easing applies */
+    animation: ds-table-cut linear both;
+    animation-timeline: scroll(nearest block);
+  }
+}
+
+@keyframes ds-table-cut {
+  from {
+    clip-path: inset(0);
+  }
+
+  to {
+    clip-path: inset(calc(100% + var(--ds-table-header-size) - 100cqh) 0 0);
+  }
+}
+
+/* ============================================
    CODE COLUMN (column `mono`)
    A reference table's code cells: the code face at the
    cell's size, broken anywhere so a long type wraps inside

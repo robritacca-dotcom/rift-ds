@@ -189,4 +189,28 @@
   transform: translate(-100%, -100%);
 }
 
+/* The card: HoverCard's panel, beside the marker. */
+
+.ds-globe__callout--card {
+  z-index: 1;
+  padding: 0 var(--padding-300) var(--padding-300);
+  white-space: normal;
+}
+
+.ds-globe__card {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 320px;
+  padding: var(--padding-400);
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-200);
+  background-color: var(--color-bg-page-primary);
+  box-shadow: var(--shadow-floating);
+  color: var(--color-text-primary);
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  font-weight: var(--font-paragraph-sm-weight);
+  line-height: var(--font-paragraph-sm-line-height);
+}
+
 } /* @layer rift.components */

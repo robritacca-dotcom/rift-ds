@@ -8,6 +8,7 @@
  * directions: every registered slug needs a preview entry here, and every key
  * here must be a registered slug.
  */
+import { Board } from "rift-ds/components/Board/Board";
 import { BottomNav } from "rift-ds/components/BottomNav/BottomNav";
 import { TopAppBar } from "rift-ds/components/TopAppBar/TopAppBar";
 import { AgentStatus } from "rift-ds/components/AgentStatus/AgentStatus";
@@ -53,6 +54,7 @@ import { PaymentCard } from "rift-ds/components/PaymentCard/PaymentCard";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { Grid } from "rift-ds/components/Grid/Grid";
 import { Icon } from "rift-ds/components/Icon/Icon";
+import { PageBackdrop } from "rift-ds/components/PageBackdrop/PageBackdrop";
 import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
 import { Checklist } from "rift-ds/components/Checklist/Checklist";
 import { DecisionRow } from "rift-ds/components/DecisionRow/DecisionRow";
@@ -1884,6 +1886,39 @@ const previews: Record<string, () => ReactNode> = {
         onToday={() => {}}
         onStep={() => {}}
       />
+    </SchedulePreview>
+  ),
+  "board": () => (
+    // Two columns of a fictional board, one card part way along.
+    <SchedulePreview width={520} height={280} scale={0.34}>
+      <Board
+        columns={[
+          { id: "todo", label: "To do" },
+          { id: "doing", label: "In progress" },
+        ]}
+        cards={[
+          { id: "a", columnId: "todo", title: "Visitor map", context: "North trail" },
+          { id: "b", columnId: "doing", title: "Trailhead signs", context: "North trail", tags: <Badge variant="info" label="Due soon" /> },
+        ]}
+        style={{ height: "100%" }}
+      />
+    </SchedulePreview>
+  ),
+  "page-backdrop": () => (
+    // A page's name over a scene that fades out, and the card that follows it.
+    <SchedulePreview width={340} height={220} scale={0.52}>
+      <div style={{ position: "relative", height: "100%" }}>
+        <PageBackdrop
+          // eslint-disable-next-line @next/next/no-img-element -- a small decorative still in an inert tile
+          scene={<img src={PHOTO_LANDSCAPE} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+          style={{ "--ds-page-backdrop-height": "200px", "--ds-page-backdrop-overlap": "60px" } as React.CSSProperties}
+        >
+          <Heading level={3} tier="heading-3">Trails</Heading>
+        </PageBackdrop>
+        <Panel surface="glass" bordered padding="compact" style={{ position: "relative" }}>
+          <Text tier="paragraph-sm">4 open now</Text>
+        </Panel>
+      </div>
     </SchedulePreview>
   ),
   "schedule-agenda": () => (

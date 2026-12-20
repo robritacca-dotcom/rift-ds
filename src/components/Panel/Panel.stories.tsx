@@ -142,3 +142,15 @@ export const ContentCards: Story = {
     expect(radius(canvasElement.querySelector('[data-testid="card-empty"]'))).toBe(panel);
   },
 };
+
+/** Glass over a scene: the fill is translucent and blurs what is behind it. */
+export const Glass: Story = {
+  args: { surface: 'glass', bordered: true, children: 'Over a map, a photo or a shader scene' },
+  decorators: [
+    (Story) => (
+      <div style={{ padding: 'var(--padding-1000)', background: 'linear-gradient(90deg, var(--color-chart-series-1), var(--color-chart-series-2))' }}>
+        <Story />
+      </div>
+    ),
+  ],
+};

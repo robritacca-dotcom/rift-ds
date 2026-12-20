@@ -56,6 +56,8 @@ export interface TimelineDefaultProps {
   orientation?: 'vertical' | 'horizontal';
   /** Number the markers 1..n instead of dots */
   numbered?: boolean;
+  /** `compact` sets the titles and descriptions a step smaller and the entries closer, for a panel or a card. */
+  size?: 'default' | 'compact';
   /** The BCP 47 locale the marker numbers are written in, such as `ar-EG`. Defaults to `en-US`. Timeline can render from a Server Component, so it takes the prop alone and reads no LocaleProvider. */
   locale?: string;
   /** Holds placeholder entries, a marker beside two lines, while the entries are being fetched: as many as `items` holds, or three when it is empty. */
@@ -171,6 +173,7 @@ export const Timeline = React.forwardRef<HTMLOListElement, TimelineProps>((
   {
     orientation = 'vertical',
     numbered = false,
+    size = 'default',
     locale = DEFAULT_LOCALE,
     presentLabel = 'Present',
     loading = false,
@@ -178,7 +181,7 @@ export const Timeline = React.forwardRef<HTMLOListElement, TimelineProps>((
     className = '',
     ...props
   }: TimelineProps &
-    Pick<TimelineDefaultProps, 'orientation' | 'numbered' | 'locale'> &
+    Pick<TimelineDefaultProps, 'orientation' | 'numbered' | 'size' | 'locale'> &
     Pick<TimelineCompanyProps, 'presentLabel'>,
   ref,
 ) => {
@@ -222,6 +225,7 @@ export const Timeline = React.forwardRef<HTMLOListElement, TimelineProps>((
     BASE_CLASS,
     `${BASE_CLASS}--${orientation}`,
     numbered && `${BASE_CLASS}--numbered`,
+    size === 'compact' && `${BASE_CLASS}--compact`,
     className,
   ]
     .filter(Boolean)

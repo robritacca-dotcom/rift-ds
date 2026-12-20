@@ -6,6 +6,7 @@ import type { AppSidebarSection, AppSidebarProfile, AppSidebarLayout, AppSidebar
 import { MOTION_SCROLL_SETTLE_MS } from '../../tokens/motion';
 import type { LinkComponent } from '../../behaviors/LinkProvider';
 import { AppShellSizeProvider, type AppShellSize } from '../../behaviors/AppShellSize';
+import { ShellSeatContext } from '../../behaviors/shellSeat';
 import { Link } from '../Link/Link';
 import { ProgressiveBlur } from '../ProgressiveBlur/ProgressiveBlur';
 import '../../behaviors/shell.css';
@@ -273,6 +274,10 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       }, MOTION_SCROLL_SETTLE_MS);
     }, []);
 
+    // The seat a docked Drawer anywhere in the page renders into.
+    const [seatNode, setSeatNode] = useState<HTMLElement | null>(null);
+    const seat = <div ref={setSeatNode} className={`${baseClass}__seat`} />;
+
     const hasToolbar = toolbar != null && toolbar !== false;
     // Floating's bar is clear over a progressive blur, whose tint arrives
     // once the page has scrolled (the page scrolls in floating).
@@ -326,6 +331,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
 
     return (
       <AppShellSizeProvider size={size}>
+      <ShellSeatContext.Provider value={seatNode}>
       <div
         {...rest}
         ref={setRoot}
@@ -382,12 +388,15 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
               <div className={`${baseClass}__scroller`} onScroll={handleSurfaceScroll}>
                 {content}
               </div>
+              {seat}
             </div>
           ) : (
             content
           )}
         </main>
+        {layout === 'inset' ? null : seat}
       </div>
+      </ShellSeatContext.Provider>
       </AppShellSizeProvider>
     );
   },

@@ -133,11 +133,12 @@ export default function PrivacyPage() {
           <p className={styles.body}>
             Fernwork Studio, a second demo beside it, works the same way over
             its own fictional, generated records: its assistant sends your
-            messages, the page you are on, its tables&apos; settings and the
-            changes you made to its records to Anthropic, and
-            stores none of them. Until you connect an agent it keeps nothing;
+            messages, the page you are on, the text you highlight there, its
+            tables&apos; settings and the changes you made to its records to
+            Anthropic, and stores none of them. While the assistant is open, a
+            highlight is sent as you make it, as above. Until you connect an agent it keeps nothing;
             once you do, its store holds the changes made to its records
-            (invoices, estimates, time and expenses, new ones included: their
+            (clients, projects, invoices, estimates, time and expenses, new ones included: their
             ids and the ids of the clients or projects they belong to, action
             names, and an amount, a date, a quantity or an option picked from
             a list, never your typed words), with what the Rift demo&apos;s store

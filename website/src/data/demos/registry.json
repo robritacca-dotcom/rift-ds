@@ -205,6 +205,7 @@
         {
           "id": "activity",
           "path": "/demo/activity",
+          "railGroup": "Agent",
           "title": "Activity",
           "icon": "history",
           "description": "Every change to the orders, newest first: what it was, who made it and through what.",
@@ -224,6 +225,7 @@
         {
           "id": "permissions",
           "path": "/demo/permissions",
+          "railGroup": "Agent",
           "title": "Permissions",
           "icon": "shield_person",
           "description": "Every agent that may act for you, Rift AI first, and what each may do without asking.",
@@ -511,8 +513,8 @@
       "parts": [
         {
           "id": "studio-kpis",
-          "label": "the money band",
-          "about": "What is owed, what is overdue, what was paid in the last 30 days and how many drafts wait, as of today.",
+          "label": "the outstanding card",
+          "about": "What is owed in all, split into what is overdue and what is not due yet, with what came in over the last 30 days and how many drafts wait.",
           "feature": "invoices"
         },
         {
@@ -523,14 +525,50 @@
         },
         {
           "id": "overdue-list",
-          "label": "the overdue list",
-          "about": "Every overdue invoice, the latest first, with its client, balance and days overdue.",
+          "label": "the overdue invoices card",
+          "about": "Every overdue invoice, the latest first, with its client, balance and days overdue, and a button that chases them all.",
           "feature": "invoices"
         },
         {
+          "id": "cash-chart",
+          "label": "the money in and out chart",
+          "about": "What was received and what was spent, month by month, over the last twelve months.",
+          "feature": "payments"
+        },
+        {
+          "id": "client-map",
+          "label": "the map of the clients",
+          "about": "Each client at its city, coloured by whether it has an active project, with its projects and what it has been billed, owes and is late on.",
+          "feature": "clients"
+        },
+        {
+          "id": "ready-card",
+          "label": "the ready to bill card",
+          "about": "Logged work that no invoice carries yet, worth what each service charges before tax, in all and by project.",
+          "feature": "time"
+        },
+        {
+          "id": "work-chart",
+          "label": "the hours by kind of work chart",
+          "about": "The last four weeks of the team's hours, split by service.",
+          "feature": "time"
+        },
+        {
+          "id": "win-rate",
+          "label": "the estimates won dial",
+          "about": "The share of decided estimates that were accepted, and what the ones still out are worth.",
+          "feature": "estimates"
+        },
+        {
           "id": "invoice-kpis",
-          "label": "the invoice figures",
-          "about": "How many invoices there are, how many are open, what is outstanding and what is overdue.",
+          "label": "the still to come in card",
+          "about": "What is owed on open invoices, split by where each stands: sent, viewed, partly paid or overdue.",
+          "feature": "invoices"
+        },
+        {
+          "id": "billing-chart",
+          "label": "the billed and received chart",
+          "about": "What was billed and what was received, month by month, over the last twelve months.",
           "feature": "invoices"
         },
         {
@@ -541,8 +579,8 @@
         },
         {
           "id": "client-kpis",
-          "label": "the client figures",
-          "about": "How many clients there are, how many owe money or pay late, and what they owe in all.",
+          "label": "the clients' key figures",
+          "about": "How many clients there are, what they were billed, what is outstanding and what is overdue, with how many of them owe and how many are late.",
           "feature": "clients"
         },
         {
@@ -553,32 +591,32 @@
         },
         {
           "id": "project-kpis",
-          "label": "the project figures",
-          "about": "Active projects, hours logged in the last four weeks, unbilled hours and what is outstanding.",
+          "label": "the busiest projects row",
+          "about": "The active projects ranked by their hours over twelve weeks, billed and unbilled, with the hours waiting to be billed.",
           "feature": "projects"
         },
         {
           "id": "projects-table",
           "label": "the projects table",
-          "about": "Every project, one row each: its client, status, hours in the last twelve weeks, unbilled hours, what it billed and is owed.",
+          "about": "Every project, as a board with a column a stage or a table with a row each: its client, stage, hours in the last twelve weeks, unbilled hours, what it billed and is owed.",
           "feature": "projects"
         },
         {
           "id": "timesheet-kpis",
-          "label": "the week's figures",
-          "about": "Hours logged this week, how many people and projects logged time, and the hours not yet billed.",
+          "label": "the team's time row",
+          "about": "The picked pay period's hours by person, beside the last twelve weeks' hours, a bar a week split into billed and unbilled.",
           "feature": "time"
         },
         {
           "id": "timesheet-table",
           "label": "the timesheet",
-          "about": "This week's time, one row per person and project, a duration for each weekday and a total.",
+          "about": "The pay period's shifts (two weeks), as one timeline a day with a row for each person who worked it, or as a table with a row a shift.",
           "feature": "time"
         },
         {
           "id": "estimate-kpis",
-          "label": "the estimate figures",
-          "about": "How many estimates there are, how many are out and what they are worth, and the share accepted.",
+          "label": "the estimates row",
+          "about": "What was quoted each month and how it turned out, beside the estimates waiting on an answer, with how long each stays valid.",
           "feature": "estimates"
         },
         {
@@ -589,8 +627,8 @@
         },
         {
           "id": "payment-kpis",
-          "label": "the payment figures",
-          "about": "What arrived in the last 30 days and the last year, how many payments, and the average days from issue to paid.",
+          "label": "the how payments arrive row",
+          "about": "What came in over the last 30 days, how many days invoices took to be paid, and the share paid by transfer, card or cheque.",
           "feature": "payments"
         },
         {
@@ -601,8 +639,8 @@
         },
         {
           "id": "expense-kpis",
-          "label": "the expense figures",
-          "about": "What was spent in the last 30 days and the last year, how many expenses have no receipt, and the biggest category.",
+          "label": "the spending by category row",
+          "about": "Each month's spending split by category over a year, the last 30 days, and how many expenses have a receipt.",
           "feature": "expenses"
         },
         {
@@ -624,12 +662,17 @@
           "path": "/demo/studio",
           "title": "Home",
           "icon": "home",
-          "description": "What the studio is owed, how late it is, and what is overdue.",
+          "description": "Where the clients are, and the studio's money and time at a glance.",
           "feature": null,
           "shows": [
+            "client-map",
+            "cash-chart",
             "studio-kpis",
+            "overdue-list",
+            "ready-card",
+            "work-chart",
             "aging-chart",
-            "overdue-list"
+            "win-rate"
           ],
           "chatStarters": [
             "Who owes us the most?",
@@ -679,7 +722,7 @@
             "Which projects are active?",
             "Where is time unbilled?",
             "Which project billed most?",
-            "Group projects by client",
+            "What is in review?",
             "Show complete projects",
             "Most hours, last 12 weeks",
             "What is owed on Atlas?",
@@ -691,20 +734,20 @@
           "path": "/demo/studio/timesheet",
           "title": "Timesheet",
           "icon": "timer",
-          "description": "This week's time, by person and project, day by day.",
+          "description": "Two weeks of shifts, day by day: who worked on what, and for how long.",
           "feature": "time",
           "shows": [
-            "timesheet-kpis",
-            "timesheet-table"
+            "timesheet-table",
+            "timesheet-kpis"
           ],
           "chatStarters": [
-            "Who logged most this week?",
+            "Who logged the most time?",
             "Group by person",
             "Which project took most time?",
-            "Show Fri's time",
-            "How many hours this week?",
+            "Show it as a table",
+            "How many hours this period?",
             "Show Ana's time",
-            "Sort by total, least first",
+            "Show the period before",
             "What is still unbilled?"
           ]
         },
@@ -739,6 +782,7 @@
           "feature": "invoices",
           "shows": [
             "invoice-kpis",
+            "billing-chart",
             "invoices-table"
           ],
           "chatStarters": [
@@ -799,6 +843,7 @@
         {
           "id": "activity",
           "path": "/demo/studio/activity",
+          "railGroup": "Agent",
           "title": "Activity",
           "icon": "history",
           "description": "Every change to the records, newest first: when, what it changed, who made it and through what.",
@@ -818,6 +863,7 @@
         {
           "id": "permissions",
           "path": "/demo/studio/permissions",
+          "railGroup": "Agent",
           "title": "Permissions",
           "icon": "shield_person",
           "description": "Every agent that may act for you, Rift AI first, and what each may do without asking.",
@@ -837,7 +883,7 @@
           "id": "reset",
           "label": "Reset demo",
           "where": "the top bar, beside MCP, on every page",
-          "does": "Asks to confirm first. Undoes every change to the invoices and estimates, an agent's included, and starts Rift AI over. A connected agent stays connected."
+          "does": "Asks to confirm first. Undoes every change to the studio's records, an agent's included, and starts Rift AI over. A connected agent stays connected."
         },
         {
           "id": "connect",
@@ -849,7 +895,7 @@
           "id": "assistant",
           "label": "Agent",
           "where": "the top bar",
-          "does": "Opens Rift AI, the studio's own assistant, which answers from its records, filters and sorts its tables, takes you to its pages, and proposes changes on a card you confirm: logging time, adding or categorising an expense, drafting an invoice or estimate for a client, editing a draft's lines, sending, reminding and recording a payment."
+          "does": "Opens Rift AI, the studio's own assistant, which answers from its records, filters and sorts its tables, takes you to its pages, and proposes changes on a card you confirm: adding a client or a project, logging time, adding or categorising an expense, drafting an invoice or estimate for a client, editing a draft's lines, sending, reminding and recording a payment."
         },
         {
           "id": "describe",
@@ -873,6 +919,33 @@
             "remind",
             "record-payment",
             "void"
+          ]
+        },
+        {
+          "id": "client-actions",
+          "label": "New client",
+          "where": "the head of the Clients page",
+          "does": "Adds a client to the books: the business, picked from a list (its contact, email and city come with it), and its payment terms. It starts with no project. It lands with a notice: Show, then Undo, which is refused while the client has a project.",
+          "actions": [
+            "create-client"
+          ]
+        },
+        {
+          "id": "project-actions",
+          "label": "New project",
+          "where": "the head of the Projects page and of a client's page, and the Clients table's row menus",
+          "does": "Starts a project for a client, its name picked from a list. It starts at Planned, ready to log time on, quote and bill. It lands with a notice: Show, then Undo, which is refused while the project has time, an estimate, an invoice or an expense on it.",
+          "actions": [
+            "create-project"
+          ]
+        },
+        {
+          "id": "project-board",
+          "label": "The project board, and Move stage",
+          "where": "the Projects page's Board view, the head of a project's page, and the Projects table's row menus and bulk bar",
+          "does": "Shows every project as a card under its stage: Planned, Planning, Designing, Building, In progress, In review or Complete. Dragging a card, Move to in its menu, or Alt with the arrow keys moves it, and it lands with a notice: Show, then Undo. Pressing a card opens its hours, money and invoices in a panel beside the board. The table's search and filters narrow the board too.",
+          "actions": [
+            "move-project"
           ]
         },
         {
@@ -940,6 +1013,9 @@
           "where": "in Rift AI's replies",
           "does": "Shows what a change would do and what it leaves alone, and asks first. Allow once makes it; Always allow makes it and stops asking for that action, which the Permissions page lists; Don't allow puts it away. After a change the card offers Undo.",
           "actions": [
+            "create-client",
+            "create-project",
+            "move-project",
             "log-time",
             "add-expense",
             "categorise-expense",
@@ -983,7 +1059,7 @@
         }
       ],
       "instructions": [
-        "The studio, its clients and its figures are fictional. Money is in CAD, with 13% HST on every line.",
+        "The studio, its clients and its figures are fictional. Money is in CAD, with 13% tax on every line.",
         "An invoice is overdue when it was sent, viewed or partly paid and its due date has passed; the dates move with today."
       ],
       "starters": [

@@ -68,6 +68,24 @@
   animation: ds-meter-grow var(--motion-duration-slower) var(--motion-ease-emphasized);
 }
 
+/* Cut into shares: thicker than the one fill, since each share is read
+   against the next, with a gap between them and no track behind. */
+.ds-meter__parts {
+  display: flex;
+  gap: var(--gap-050);
+  width: 100%;
+  height: var(--gap-300);
+}
+
+.ds-meter--compact .ds-meter__parts {
+  height: var(--gap-200);
+}
+
+.ds-meter__parts > span {
+  min-width: var(--gap-100);
+  border-radius: var(--radius-050);
+}
+
 @keyframes ds-meter-grow {
   from {
     width: 0;

@@ -176,9 +176,17 @@ export function focusLabel(focus: ChatFocus | null, pageView: PageView, pageTitl
 /**
  * The written welcome chips for a focus, in the abstract wording of the starter
  * route's intents: shown while the model writes its own, and kept when it
- * writes none (switched off, over budget, or nothing fit a chip).
+ * writes none (switched off, over budget, or nothing fit a chip). `orders: false`
+ * is for an app whose records are not orders (Fernwork Studio).
  */
-export function focusStarters(focus: ChatFocus): Starter[] {
+export function focusStarters(focus: ChatFocus, orders = true): Starter[] {
+  if (!orders) {
+    return [
+      { id: "focus-text-explain", label: "What does this mean?" },
+      { id: "focus-text-about", label: "Tell me more about this" },
+      { id: "focus-text-records", label: "Show the records behind this" },
+    ];
+  }
   if (focus.kind === "text") {
     if (focus.kpi) {
       return [
@@ -227,9 +235,9 @@ export function focusForRequest(focus: ChatFocus | null) {
  * through the library's useGeneratedStarters: asked while the welcome screen
  * shows, once the selection settles, with the written chips standing in.
  */
-export function useFocusStarters(focus: ChatFocus | null, active: boolean) {
-  const request = focus ? JSON.stringify({ focus: focusForRequest(focus) }) : null;
-  const fallback = React.useMemo(() => (focus ? focusStarters(focus) : []), [focus]);
+export function useFocusStarters(focus: ChatFocus | null, active: boolean, { demo, orders = true }: { /** The demo's registry id, when its records are not orders. */ demo?: string; orders?: boolean } = {}) {
+  const request = focus ? JSON.stringify({ focus: focusForRequest(focus), ...(demo ? { assistant: "Rift AI", demo } : {}) }) : null;
+  const fallback = React.useMemo(() => (focus ? focusStarters(focus, orders) : []), [focus, orders]);
   return useGeneratedStarters(request, { endpoint: "/api/merchant-chat/starters", active, fallback });
 }
 

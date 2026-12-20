@@ -78,6 +78,16 @@
           "default": "info"
         },
         {
+          "name": "parts",
+          "type": "MeterPart[]",
+          "typeKind": "array",
+          "required": false,
+          "description": "Cuts the bar into shares of a whole, in order, in place of one `value`:\npaid, due and late, or billed and unbilled. `max` is the whole, and the\nsum of the parts when omitted; a smaller sum leaves the rest of the bar\nempty, so several meters on one `max` compare. `variant` does not apply.\nColour never names a share on its own: put a LegendTile or a key by it.",
+          "typeRefs": [
+            "MeterPart"
+          ]
+        },
+        {
           "name": "size",
           "type": "\"default\" | \"compact\"",
           "typeKind": "enum",
@@ -108,11 +118,18 @@
       ]
     }
   ],
+  "types": {
+    "MeterPart": {
+      "kind": "interface",
+      "definition": "interface MeterPart {\n  /** What the share is. Spoken with its figure. */\n  label: string;\n  /** Its size, in the meter's own unit. */\n  value: number;\n  /** Its figure as text, such as `$1,200`. The value itself by default. */\n  valueText?: string;\n  /** Any CSS colour. The chart series in order by default. */\n  color?: string;\n}",
+      "description": "One share of a Meter drawn in `parts`."
+    }
+  },
   "keys": {
     "by": "none"
   },
   "size": {
-    "gzip": 802
+    "gzip": 1008
   },
   "alternatives": [
     {

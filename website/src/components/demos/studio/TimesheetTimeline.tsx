@@ -1,17 +1,17 @@
 "use client";
 
 /**
- * The Timesheet's timeline view: a pay period's time drawn on the library's
- * ScheduleTimeline, in DataTable's `body` slot, so the table's toolbar stays
- * and its search, filters and Describe narrow the timeline too. It draws
- * exactly the entries behind the rows the table matches: `timeIn` (in
- * lib/demos/studio/tables.ts) hands both views the period's entries, and an
- * entry shows here when its person-and-project row is among the table's
- * `matchingIds`. Each person with a matching entry gets a row, and nobody
- * else. A time entry holds a day and a duration, not a time of day, so each
- * person's entries for a day are laid end to end from the start of the
- * working day, in the order they were logged; the note under the timeline
- * says so. The view only reads: a change to time is the Log time action.
+ * The Timesheet's main view: a pay period laid out as one timeline a day, each
+ * person's shifts across it, stacked down the page. Each is the library's
+ * ScheduleTimeline cut to the same hours, so a shift sits in the same place on
+ * every day and nothing pans sideways. It sits in DataTable's `body` slot, so
+ * the table's toolbar stays and its search, filters and Describe narrow the
+ * days too: an entry shows when its row is among the table's `matchingIds`,
+ * and a day or a person with none is left out. A time entry holds a day and a
+ * duration, not a time of day, so each person's entries are laid end to end
+ * from the start of the working day, in the order they were logged; the note
+ * under the days says so. The view only reads: a change to time is the Log
+ * time action.
  */
 
 import { useMemo } from "react";
@@ -20,12 +20,15 @@ import { EmptyState } from "rift-ds/components/EmptyState/EmptyState";
 import { ScheduleTimeline } from "rift-ds/components/ScheduleTimeline/ScheduleTimeline";
 import { Text } from "rift-ds/components/Text/Text";
 import { resolveEvents, type ScheduleCalendar, type ScheduleColor, type ScheduleEvent, type SchedulePerson } from "rift-ds/schedule";
-import { STUDIO_PEOPLE, type StudioLedger, type StudioTimeEntry } from "@/data/studio-ledger";
-import { timesheetRowId } from "@/lib/demos/studio/tables";
+import { STUDIO_LOCALE, STUDIO_PEOPLE, type StudioLedger, type StudioTimeEntry } from "@/data/studio-ledger";
+import styles from "./StudioDemo.module.css";
 
 /** Where each person's day starts, and how long it runs, on the wall clock. */
 const DAY_START_MINUTES = 9 * 60;
 const WORKING_HOURS = { start: "09:00", end: "17:00" };
+/** The hours every day shows, more when someone worked later. */
+const FIRST_HOUR = 8;
+const LAST_HOUR = 18;
 
 /** One accent per person, so a row's bars read as that person's. */
 const PERSON_COLORS: ScheduleColor[] = ["violet", "mint", "cobalt"];
@@ -33,6 +36,8 @@ const PERSON_COLORS: ScheduleColor[] = ["violet", "mint", "cobalt"];
 const personId = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, "-");
 const clock = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 const duration = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+
+const dayName = new Intl.DateTimeFormat(STUDIO_LOCALE, { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
 
 const CALENDARS: ScheduleCalendar[] = STUDIO_PEOPLE.map((name, i) => ({ id: `time-${personId(name)}`, label: name, color: PERSON_COLORS[i % PERSON_COLORS.length], ownerId: personId(name) }));
 
@@ -67,15 +72,27 @@ export function TimesheetTimeline({ ledger, days, entries }: { ledger: StudioLed
   const shown = useMemo(() => {
     if (matchingKey === null) return entries;
     const matching = new Set(matchingKey ? matchingKey.split("|") : []);
-    return entries.filter((entry) => matching.has(timesheetRowId(entry)));
+    return entries.filter((entry) => matching.has(entry.id));
   }, [entries, matchingKey]);
-  const events = useMemo(() => resolveEvents(eventsOf(ledger, shown), CALENDARS), [ledger, shown]);
-  /* Everyone with time shown, in the studio's order; nobody else gets a row. */
-  const people = useMemo<SchedulePerson[]>(() => {
-    const logged = new Set(shown.map((entry) => entry.person));
-    return STUDIO_PEOPLE.filter((name) => logged.has(name)).map((name) => ({ id: personId(name), name, workingHours: WORKING_HOURS }));
+  /* The days with a shift, in order, each with its events and the people who worked it, in the studio's order. */
+  const shifts = useMemo(
+    () =>
+      days.flatMap((date) => {
+        const on = shown.filter((entry) => entry.date === date);
+        if (!on.length) return [];
+        const logged = new Set(on.map((entry) => entry.person));
+        const people: SchedulePerson[] = STUDIO_PEOPLE.filter((name) => logged.has(name)).map((name) => ({ id: personId(name), name, workingHours: WORKING_HOURS }));
+        return [{ date, people, total: duration(on.reduce((sum, entry) => sum + entry.minutes, 0)), events: resolveEvents(eventsOf(ledger, on), CALENDARS) }];
+      }),
+    [ledger, shown, days],
+  );
+  /* One set of hours for every day, so they line up down the page. */
+  const endHour = useMemo(() => {
+    const longest = new Map<string, number>();
+    for (const entry of shown) longest.set(`${entry.person}:${entry.date}`, (longest.get(`${entry.person}:${entry.date}`) ?? 0) + entry.minutes);
+    return Math.min(24, Math.max(LAST_HOUR, Math.ceil((DAY_START_MINUTES + Math.max(0, ...longest.values())) / 60)));
   }, [shown]);
-  if (!people.length)
+  if (!shifts.length)
     return entries.length ? (
       <EmptyState icon="search_off" title="No matching time" description="Adjust the search or filters and try again." variant="plain" size="compact" /* density: matches the table's own empty state, which is compact in this spot */ />
     ) : (
@@ -83,18 +100,25 @@ export function TimesheetTimeline({ ledger, days, entries }: { ledger: StudioLed
     );
   return (
     <>
-      <ScheduleTimeline
-        people={people}
-        calendars={CALENDARS}
-        events={events}
-        from={days[0]}
-        days={days.length}
-        zoomHours={9}
-        /* Opens on today when it is in the period, otherwise on the period’s first morning. */
-        scrollToHour={8}
-        readOnly
-        aria-label="Time logged in the pay period, by person"
-      />
+      <div className={styles.shifts}>
+        {shifts.map(({ date, people, total, events }) => (
+          <ScheduleTimeline
+            key={date}
+            people={people}
+            calendars={CALENDARS}
+            events={events}
+            from={date}
+            days={1}
+            startHour={FIRST_HOUR}
+            endHour={endHour}
+            zoomHours={endHour - FIRST_HOUR}
+            readOnly
+            /* The corner holds the day's total, which is what a shift adds up to. */
+            peopleCountLabel={() => `${total} logged`}
+            aria-label={`${dayName.format(new Date(`${date}T00:00:00Z`))}, ${total} logged`}
+          />
+        ))}
+      </div>
       <Text tier="paragraph-sm" tone="neutral">
         An entry records a day and a duration, so each person&rsquo;s day is laid out from 9:00. Dashed bars are time not yet invoiced.
       </Text>

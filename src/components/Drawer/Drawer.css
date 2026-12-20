@@ -14,6 +14,8 @@
   display: flex;
   visibility: hidden; /* keeps panel controls out of the tab order when closed */
   pointer-events: none;
+  /* The closed panel rests past the edge: cut there, it never widens a phone's page. */
+  overflow: clip;
   transition: visibility var(--motion-duration-slow) var(--motion-ease-standard);
   /* How far the closed panel rests off its edge: its own size, plus the
      float gap when it is held off the edge. */
@@ -221,6 +223,63 @@
 }
 
 /* ============================================
+   DOCKED
+   Seated in an app shell (AppLayout's seat,
+   which owns where it stands and makes its
+   room): flat on the shell's surface with one
+   divider before the page, and revealed from
+   that edge by a clip on the curve the page
+   gives way on, as the shell's side panel is.
+   A phone keeps the floating card over the
+   page.
+   ============================================ */
+
+@media (min-width: 769px) {
+  .ds-drawer.ds-drawer--docked {
+    position: absolute;
+    inset-block: 0;
+    inset-inline: auto 0;
+    z-index: 1;
+    padding: 0;
+  }
+
+  .ds-drawer.ds-drawer--docked.ds-drawer--floating .ds-drawer__panel {
+    max-width: none;
+    border: 0;
+    border-inline-start: var(--border-025) solid var(--color-bg-container-border);
+    border-radius: 0;
+    background-color: var(--ds-shell-surface, var(--color-bg-page-primary));
+    box-shadow: none;
+    transform: none;
+    clip-path: inset(0 0 0 100%);
+    transition: clip-path var(--motion-duration-slow) var(--motion-ease-emphasized);
+  }
+
+  .ds-drawer.ds-drawer--docked.ds-drawer--floating .ds-drawer__panel:dir(rtl) {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  /* The title takes the page title's line, so the two headings start level. */
+  .ds-drawer--docked .ds-drawer__title {
+    line-height: var(--font-heading-1-line-height);
+  }
+
+  .ds-drawer--docked .ds-drawer__actions,
+  .ds-drawer--docked .ds-drawer__close {
+    margin-block-start: calc((var(--font-heading-1-line-height) - var(--control-height-compact)) / 2);
+  }
+
+  /* The glyph, not its button, lines up with the content's far edge. */
+  .ds-drawer--docked .ds-drawer__close {
+    margin-inline-end: calc(-1 * var(--padding-150));
+  }
+
+  .ds-drawer.ds-drawer--docked.ds-drawer--open .ds-drawer__panel.ds-drawer__panel {
+    clip-path: inset(0);
+  }
+}
+
+/* ============================================
    HEADER
    ============================================ */
 
@@ -259,6 +318,15 @@
   margin: 0;
 }
 
+/* The header's own controls, one row with the close. */
+.ds-drawer__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--gap-100);
+  margin-inline: auto calc(var(--gap-100) - var(--gap-400));
+}
+
 /* Close button — ghost icon button */
 /* The close is the library's IconButton (tertiary, compact); the
    header only seats it. */
@@ -273,13 +341,23 @@
 .ds-drawer__body {
   flex: 1;
   overflow-y: auto;
+  scrollbar-width: thin;
   min-height: 0;
+  /* Out to the panel's sides, padded back in: a frameless Table's bleed and a
+     control's focus ring have room, and the scrollbar rides the edge. */
+  margin-inline: calc(-1 * var(--padding-500));
+  padding-inline: var(--padding-500);
   font-family: var(--font-paragraph-family);
   font-size: var(--font-paragraph-size);
   font-weight: var(--font-paragraph-weight);
   line-height: var(--font-paragraph-line-height);
   letter-spacing: var(--font-paragraph-letter-spacing);
   color: var(--color-text-secondary);
+}
+
+.ds-drawer__body:focus-visible {
+  outline: var(--border-050) solid var(--color-action-primary-bg);
+  outline-offset: calc(-1 * var(--border-050));
 }
 
 /* ============================================

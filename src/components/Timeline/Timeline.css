@@ -103,6 +103,23 @@
   color: var(--color-text-primary);
 }
 
+.ds-timeline--compact .ds-timeline__title {
+  font-family: var(--font-title-body-family);
+  font-size: var(--font-title-body-size);
+  font-weight: var(--font-title-body-weight);
+  line-height: var(--font-title-body-line-height);
+  letter-spacing: var(--font-title-body-letter-spacing);
+}
+
+.ds-timeline--compact .ds-timeline__description {
+  margin-top: var(--gap-050);
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  font-weight: var(--font-paragraph-sm-weight);
+  line-height: var(--font-paragraph-sm-line-height);
+  letter-spacing: var(--font-paragraph-sm-letter-spacing);
+}
+
 /* ============================================
    VERTICAL (default) — markers on the left,
    connector line running down between them
@@ -111,6 +128,10 @@
 .ds-timeline--vertical {
   flex-direction: column;
   gap: var(--gap-500);
+}
+
+.ds-timeline--vertical.ds-timeline--compact .ds-timeline__item {
+  gap: var(--gap-300);
 }
 
 .ds-timeline--vertical .ds-timeline__item {

@@ -312,7 +312,7 @@ describe("an action the person blocked", () => {
 
   it("every action says which others' work it does", () => {
     /* A step taken over another action's row, or a kind of record another action makes. */
-    const makers: Partial<Record<string, StudioActionId>> = { invoices: "create-invoice", estimates: "create-estimate", payments: "record-payment", time: "log-time", expenses: "add-expense" };
+    const makers: Partial<Record<string, StudioActionId>> = { clients: "create-client", projects: "create-project", invoices: "create-invoice", estimates: "create-estimate", payments: "record-payment", time: "log-time", expenses: "add-expense" };
     for (const id of STUDIO_ACTION_IDS) {
       const maker = makers[STUDIO_ACTIONS[id].creates?.entity ?? ""];
       if (maker && maker !== id) expect(STUDIO_ACTIONS[id].uses, id).toContain(maker);

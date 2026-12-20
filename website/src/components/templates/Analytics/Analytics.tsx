@@ -35,6 +35,7 @@ import { PORTRAITS } from "@/lib/attachment-demo";
 import React from "react";
 import { deferComponent } from "rift-ds/behaviors/deferComponent";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
+import { PageBackdrop } from "rift-ds/components/PageBackdrop/PageBackdrop";
 import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
 import { Icon } from "rift-ds/components/Icon/Icon";
 import {
@@ -494,29 +495,28 @@ export default function Analytics() {
     >
       {/* The backdrop: it sits behind the whole first screen and dissolves
           into the page as the panels take over. */}
-      {view === "map" ? (
-        <div className={`${styles.map} ${appFrame ? styles.mapApp : ""}`}>
-          <WorldMap
-            points={MAP_POINTS}
-            bounds={MAP_BOUNDS}
-            fit="cover"
-            showLabels
-            renderHoverCard={renderCityCard}
-            label="Active users by city"
-          />
-        </div>
-      ) : (
-        <div className={`${styles.map} ${styles.globeBackdrop} ${appFrame ? styles.mapApp : ""}`}>
-          <React.Suspense fallback={null}>
-            <DeferredGlobe cities={GLOBE_CITIES} className={styles.globe} />
-          </React.Suspense>
-        </div>
-      )}
-
-      {/* The stage passes the pointer through its gaps, so the markers
-          around the title and the key stay hoverable; the key sits on the open ocean
-          at the lower left, where no city's card opens. */}
-      <div className={`${styles.stage} ${appFrame ? styles.stageApp : ""}`}>
+      <PageBackdrop
+        className={`${styles.backdrop} ${appFrame ? styles.backdropApp : ""}`}
+        scene={
+          view === "map" ? (
+            <WorldMap
+              points={MAP_POINTS}
+              bounds={MAP_BOUNDS}
+              fit="cover"
+              showLabels
+              renderHoverCard={renderCityCard}
+              label="Active users by city"
+            />
+          ) : (
+            <div className={styles.globeSeat}>
+              <React.Suspense fallback={null}>
+                <DeferredGlobe cities={GLOBE_CITIES} className={styles.globe} />
+              </React.Suspense>
+            </div>
+          )
+        }
+      >
+        {/* The key sits on the open ocean at the lower left, where no city's card opens. */}
         {!appFrame && (
           <PageHeader
             className={styles.pageName}
@@ -547,8 +547,7 @@ export default function Analytics() {
             }))}
           />
         )}
-
-      </div>
+      </PageBackdrop>
 
       <div className={styles.flow}>
         <div className={styles.halvesGrid}>

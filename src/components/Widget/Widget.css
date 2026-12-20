@@ -70,6 +70,12 @@
   min-width: 0;
 }
 
+/* The body takes the tile's height, through the fold when there is one. */
+.ds-widget--fill .ds-widget__body,
+.ds-widget--fill .ds-widget__region {
+  flex: 1;
+}
+
 /* Heading block: the title and the description under it */
 
 .ds-widget__heading {

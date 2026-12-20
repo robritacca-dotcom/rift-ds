@@ -12,6 +12,7 @@ export const STUDIO_RECORD_KINDS = {
   clients: { noun: "client", prefix: "CL-", digits: 2, example: "CL-01" },
   projects: { noun: "project", prefix: "PR-", digits: 2, example: "PR-01" },
   expenses: { noun: "expense", prefix: "EXP-", digits: 4, example: "EXP-0042" },
+  timesheet: { noun: "time entry", prefix: "T-", digits: 5, example: "T-00042" },
 } as const;
 export type StudioRecordPage = keyof typeof STUDIO_RECORD_KINDS;
 

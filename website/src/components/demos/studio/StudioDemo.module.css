@@ -2,8 +2,12 @@
    invoice's document, its head, and the document beside its history. */
 
 /* The document wider than its history, the history under it when narrow. */
-.invoiceGrid {
+/* A record's page: what it is made of, then its facts on a card. Twice the
+   sections' gap between the two, so a table's end column never runs up
+   against the card; stacked, they keep the sections' gap. */
+.invoiceGrid.invoiceGrid {
   grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  column-gap: var(--gap-1000);
   align-items: start;
 }
 

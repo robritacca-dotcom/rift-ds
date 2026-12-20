@@ -429,6 +429,11 @@ export function studioRecordText(ledger: StudioLedger, kind: string, id: string)
     const unbilled = ledger.time.filter((entry) => entry.project === id && !entry.billed).reduce((sum, entry) => sum + entry.minutes, 0);
     return `${project.name}, ${project.status}, for ${clientName(project.client)} (${project.client}); unbilled time ${Math.floor(unbilled / 60)}:${String(unbilled % 60).padStart(2, "0")}.`;
   }
+  if (kind === "time entry") {
+    const entry = ledger.time.find((row) => row.id === id);
+    if (!entry) return null;
+    return `${entry.person}, ${entry.minutes} minutes of ${entry.service} on ${projectName(entry.project)} (${entry.project}) for ${clientName(entry.client)}, on ${entry.date}; ${entry.billed ? "billed" : "not billed yet"}.`;
+  }
   if (kind === "expense") {
     const expense = ledger.expenses.find((row) => row.id === id);
     if (!expense) return null;

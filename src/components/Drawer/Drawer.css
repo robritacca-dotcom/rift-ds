@@ -283,18 +283,23 @@
    HEADER
    ============================================ */
 
+/* The title shares its row with the header's buttons; the description runs
+   the header's full width under them, so it does not wrap at the buttons. */
 .ds-drawer__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--gap-400); /* 16px */
+  gap: var(--gap-100) var(--gap-400); /* 4px under the title, 16px beside it */
   flex-shrink: 0;
 }
 
 .ds-drawer__heading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-100); /* 4px */
+  display: contents;
+}
+
+.ds-drawer__heading > :not(.ds-drawer__description, .ds-visually-hidden) {
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -316,6 +321,8 @@
   letter-spacing: var(--font-paragraph-sm-letter-spacing);
   color: var(--color-text-tertiary);
   margin: 0;
+  order: 1;
+  flex-basis: 100%;
 }
 
 /* The header's own controls, one row with the close. */

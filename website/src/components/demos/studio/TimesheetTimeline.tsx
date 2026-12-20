@@ -11,7 +11,8 @@
  * duration, not a time of day, so each person's entries are laid end to end
  * from the start of the working day, in the order they were logged; the note
  * under the days says so. The view only reads: a change to time is the Log
- * time action.
+ * time action. Pressing a shift opens its time entry in the record panel
+ * beside the page, as a row of the table does.
  */
 
 import { useMemo } from "react";
@@ -65,7 +66,7 @@ function eventsOf(ledger: StudioLedger, entries: readonly StudioTimeEntry[]): Sc
   });
 }
 
-export function TimesheetTimeline({ ledger, days, entries }: { ledger: StudioLedger; days: readonly string[]; entries: readonly StudioTimeEntry[] }) {
+export function TimesheetTimeline({ ledger, days, entries, opened, onOpen }: { ledger: StudioLedger; days: readonly string[]; entries: readonly StudioTimeEntry[]; /** The time entry open in the record panel, marked on its day. */ opened: string | null; /** A shift pressed open, or closed. */ onOpen: (id: string | null) => void }) {
   const table = useDataTable();
   const matchingKey = table?.matchingIds.join("|") ?? null;
   /* The period's entries behind the rows the table matches now: the same time the table totals. */
@@ -113,6 +114,8 @@ export function TimesheetTimeline({ ledger, days, entries }: { ledger: StudioLed
             endHour={endHour}
             zoomHours={endHour - FIRST_HOUR}
             readOnly
+            openEventId={opened}
+            onOpenEventIdChange={onOpen}
             /* The corner holds the day's total, which is what a shift adds up to. */
             peopleCountLabel={() => `${total} logged`}
             aria-label={`${dayName.format(new Date(`${date}T00:00:00Z`))}, ${total} logged`}

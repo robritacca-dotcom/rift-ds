@@ -282,7 +282,7 @@ function StudioChatHost({ children, ...props }: Omit<React.ComponentProps<typeof
 }
 
 /** The record whose own page a path is, by kind ("invoice", "client"), for the chat's "this invoice"; null on a list or Home. */
-const RECORD_KINDS = { invoices: "invoice", estimates: "estimate", clients: "client", projects: "project", expenses: "expense" } as const;
+const RECORD_KINDS = { invoices: "invoice", estimates: "estimate", clients: "client", projects: "project", expenses: "expense", timesheet: "time entry" } as const;
 /** The record a path names under one of its lists, and what it opens: the record itself, its editor, or a new one ("new"). */
 function pathRecord(pathname: string): { page: (typeof RECORD_PAGES)[number]; id: string; view: "record" | "edit" | "new" } | null {
   for (const page of RECORD_PAGES) {
@@ -381,7 +381,10 @@ function StudioTableSeat({ id }: { id: string }) {
 /* ------------------------------------------------------------ the frame */
 
 /** The pages whose records have pages of their own, at `<page path>/<id>`. */
-const RECORD_PAGES = ["invoices", "estimates", "clients", "projects", "expenses"] as const;
+const RECORD_PAGES = ["invoices", "estimates", "clients", "projects", "expenses", "timesheet"] as const;
+
+/** A record page's rows in the ledger: the Timesheet's are its time entries. */
+const rowsOfPage = (ledger: StudioLedger, page: (typeof RECORD_PAGES)[number]): readonly { id: string }[] => (page === "timesheet" ? ledger.time : ledger[page]);
 
 /** A record's name in the trail: an invoice by its id, a client or a project by its name. */
 function recordLabel(page: string, id: string, ledger: StudioLedger): string {
@@ -1021,6 +1024,7 @@ export function StudioExpenses() {
 
 export function StudioTimesheet() {
   const ledger = useStudioLedger();
+  const { beside, setBeside } = useStudio();
   const density = useTemplateDensity();
   /* The pay periods, newest first: the two weeks holding today, then every two before them back to the first with time logged. Both views and the figures read the one picked. */
   const periods = useMemo(() => payPeriods(ledger), [ledger]);
@@ -1092,7 +1096,8 @@ export function StudioTimesheet() {
             id="timesheet"
             rowsOf={rowsOf}
             caption={current ? undefined : `Time for ${periodText(days)}`}
-            body={view === "timeline" ? <TimesheetTimeline ledger={ledger} days={days} entries={entries} /> : undefined}
+            links={{ project: (row) => recordPath("timesheet", row.id), client: clientLink(ledger) }}
+            body={view === "timeline" ? <TimesheetTimeline ledger={ledger} days={days} entries={entries} opened={beside?.page === "timesheet" ? beside.id : null} onOpen={(id) => setBeside(id ? { page: "timesheet", id } : null)} /> : undefined}
             toolbarActions={
               <SegmentedControl
                 aria-label="View"
@@ -1302,7 +1307,7 @@ function StartAction({ action, pickFrom, secondary = false }: { action: StudioAc
  * ones that would change it (a draft is sent; an open one is reminded or paid),
  * the main one first. Each opens its dialog, the form its params ask for.
  */
-function RecordActions({ record, entity, shown, without }: { /** An action the record already offers as a control of its own (a project's stage). */ without?: StudioActionId; record: ActionRecord; entity: "invoices" | "estimates" | "clients" | "projects" | "expenses"; /** How many stand as buttons, the rest in a More menu. All of them, unless a page's title needs the room. */ shown?: number }) {
+function RecordActions({ record, entity, shown, without }: { /** An action the record already offers as a control of its own (a project's stage). */ without?: StudioActionId; record: ActionRecord; entity: (typeof RECORD_PAGES)[number]; /** How many stand as buttons, the rest in a More menu. All of them, unless a page's title needs the room. */ shown?: number }) {
   const density = useTemplateDensity();
   const { openPage } = useStudio();
   const ledger = useStudioLedger();
@@ -1608,7 +1613,8 @@ type RecordHost = { ledger: StudioLedger; access: AppAccess; density: "default" 
 type RecordParts = {
   title: string;
   description: string;
-  record: ActionRecord;
+  /** What its actions act on; null for a kind no action changes (a time entry: Log time makes one on its project). */
+  record: ActionRecord | null;
   banner?: { variant: "info" | "positive" | "warning" | "error" | "neutral"; title: string; description: string } | null;
   sections: { id: string; title?: string; aside?: boolean; /** On a card of its own on the page. */ boxed?: boolean; body: React.ReactNode }[];
   /** An action one of its sections already offers as a control. */
@@ -1666,8 +1672,8 @@ function invoicesSection({ ledger, access, density, narrow }: RecordHost, invoic
   ];
 }
 
-/** A record's facts, one to a line. */
-const facts = (density: "default" | "compact", items: { term: string; details: React.ReactNode }[]) => <DescriptionList size={density} layout="inline" align="end" dividers items={items} />;
+/** A record's facts as the chat's cards list theirs: a quiet label, its value beside it, left-aligned, no rules between. */
+const facts = (density: "default" | "compact", items: { term: string; details: React.ReactNode }[]) => <DescriptionList size={density} layout="inline" termWidth="narrow" items={items} />;
 
 /** A client's projects, with the time and money of each the reader may see. */
 function projectsSection({ ledger, access, density, narrow }: RecordHost, client: string): RecordParts["sections"] {
@@ -1896,6 +1902,62 @@ function expenseRecord({ ledger, density, narrow }: RecordHost, id: string): Rec
   };
 }
 
+/** A time entry: who worked, on what, when and for how long, with the rest of that person's day. */
+function timeRecord({ ledger, density, narrow }: RecordHost, id: string): RecordParts | null {
+  const entry = ledger.time.find((row) => row.id === id);
+  if (!entry) return null;
+  const project = ledger.projects.find((row) => row.id === entry.project);
+  const client = ledger.clients.find((row) => row.id === entry.client);
+  const work = (service: string) => STUDIO_SERVICES.find((row) => row.id === service)?.name ?? service;
+  const projectName = project?.name ?? entry.project;
+  const day = ledger.time.filter((row) => row.person === entry.person && row.date === entry.date);
+  return {
+    title: narrow ? projectName : `${entry.person}, ${projectName}`,
+    description: `${narrow ? `${entry.person}, ` : ""}${dateText(entry.date)}, ${entry.id}`,
+    record: null,
+    banner: entry.billed ? null : { variant: "info", title: "Not billed yet.", description: `It goes on the next invoice for ${client?.name ?? "this client"}.` },
+    sections: [
+      {
+        id: "details",
+        title: "Details",
+        aside: true,
+        boxed: true,
+        body: facts(density, [
+          { term: "Time", details: hours(entry.minutes) },
+          { term: "Person", details: entry.person },
+          { term: "Date", details: dateText(entry.date) },
+          { term: "Work", details: work(entry.service) },
+          { term: "Project", details: project ? <Link href={recordPath("projects", project.id)}>{project.name}</Link> : entry.project },
+          { term: "Client", details: client ? <Link href={recordPath("clients", client.id)}>{client.name}</Link> : entry.client },
+          { term: "Status", details: <Badge variant={entry.billed ? "positive" : "warning"} label={entry.billed ? "Billed" : "Not billed"} /> },
+        ]),
+      },
+      {
+        id: "day",
+        title: `${entry.person.split(" ")[0]}'s day`,
+        body: (
+          <Table
+            size={density}
+            frameless
+            caption={`${entry.person}'s time on ${dateText(entry.date)}`}
+            captionHidden
+            columns={[
+              { key: "project", header: "Project", rowHeader: true },
+              ...(narrow ? [] : [{ key: "work", header: "Work" }]),
+              { key: "time", header: "Time", align: "end" as const },
+            ]}
+            rows={day.map((row) => {
+              const name = ledger.projects.find((p) => p.id === row.project)?.name ?? row.project;
+              const link = row.id === entry.id ? <strong>{name}</strong> : <Link href={recordPath("timesheet", row.id)}>{name}</Link>;
+              return { id: row.id, selected: row.id === entry.id, cells: { project: narrow ? <Under line={work(row.service)}>{link}</Under> : link, work: work(row.service), time: hours(row.minutes) } };
+            })}
+          />
+        ),
+      },
+    ],
+  };
+}
+
 /** Every kind of record, by its page: adding one here gives it both its panel and its page. */
 const RECORDS: Record<(typeof RECORD_PAGES)[number], (host: RecordHost, id: string) => RecordParts | null> = {
   invoices: invoiceRecord,
@@ -1903,12 +1965,13 @@ const RECORDS: Record<(typeof RECORD_PAGES)[number], (host: RecordHost, id: stri
   clients: clientRecord,
   projects: projectRecord,
   expenses: expenseRecord,
+  timesheet: timeRecord,
 };
 
 /** Previous and next in a record's list: on its page each goes to that record's page, in the panel it opens there. */
 function PreviousNext({ page, id, inPanel = false }: RecordRef & { inPanel?: boolean }) {
   const density = useTemplateDensity();
-  const ids = useStudioLedger()[page].map((row) => row.id);
+  const ids = rowsOfPage(useStudioLedger(), page).map((row) => row.id);
   const at = ids.indexOf(id);
   return [
     { to: ids[at - 1], word: "Previous", icon: "chevron_left" },
@@ -1965,7 +2028,7 @@ export function StudioRecordPage({ page, id }: RecordRef) {
         description={parts.description}
         actions={
           <>
-            <RecordActions key={id} record={parts.record} entity={page} shown={3} without={parts.without} />
+            {parts.record ? <RecordActions key={id} record={parts.record} entity={page} shown={3} without={parts.without} /> : null}
             <PreviousNext page={page} id={id} />
           </>
         }
@@ -1995,22 +2058,22 @@ function RecordPanel() {
   if (beside && beside !== shown) setShown(beside);
   const record = beside ?? shown;
   const parts = record && canRead(access, pageOf(record.page).feature) ? RECORDS[record.page]({ ledger, access, density, narrow: true }, record.id) : null;
-  const offers = parts && record ? offeredFor(record.page, parts.record, ledger, access).some((action) => action !== parts.without) : false;
+  const offers = parts?.record && record ? offeredFor(record.page, parts.record, ledger, access).some((action) => action !== parts.without) : false;
   const key = record ? `${record.page}/${record.id}` : "none";
   /* Registered, so Rift AI and an agent open any record the reader can, as a link does. */
   useAppControl({
     id: "record.panel",
     label: "Record panel",
-    does: "Opens one record beside the page the reader is on, with its details and actions: an invoice, an estimate, a client, a project or an expense, by its id (INV-0138, EST-0031, CL-01, PR-04, EXP-0042). Use it when asked to open or show one record. none closes it.",
+    does: "Opens one record beside the page the reader is on, with its details and actions: an invoice, an estimate, a client, a project, an expense or a time entry, by its id (INV-0138, EST-0031, CL-01, PR-04, EXP-0042, T-00042). Use it when asked to open or show one record. none closes it.",
     values: { kind: "text", maxLength: 12 },
     value: beside?.id ?? "none",
     set: (next) => {
       const id = next.trim().toUpperCase();
       const page = studioPageOf(id);
       if (id === "NONE") return setBeside(null);
-      if (!page) return `${next} is not the id of an invoice, an estimate, a client, a project or an expense.`;
+      if (!page) return `${next} is not the id of an invoice, an estimate, a client, a project, an expense or a time entry.`;
       if (!canRead(access, pageOf(page).feature)) return "the person's permissions do not include that record.";
-      if (!ledger[page].some((row) => row.id === id)) return `there is no ${RECORD_KINDS[page]} ${id}.`;
+      if (!rowsOfPage(ledger, page).some((row) => row.id === id)) return `there is no ${RECORD_KINDS[page]} ${id}.`;
       setBeside({ page, id });
     },
     valueLabel: (id) => (id === "none" ? "Closed" : id),
@@ -2031,7 +2094,7 @@ function RecordPanel() {
           </>
         ) : undefined
       }
-      footer={parts && record && offers ? <RecordActions key={key} record={parts.record} entity={record.page} shown={2} without={parts.without} /> : undefined}
+      footer={parts?.record && record && offers ? <RecordActions key={key} record={parts.record} entity={record.page} shown={2} without={parts.without} /> : undefined}
     >
       {parts ? (
         <div key={key} className={studioStyles.recordColumn}>

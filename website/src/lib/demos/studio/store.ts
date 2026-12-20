@@ -114,7 +114,8 @@ export type StudioTargets = { record_ids?: string[]; order_ids?: string[]; filte
 
 /** The tables an action's records come from, with an id to show and the prefix every id of theirs takes. */
 const TARGET_TABLES = STUDIO_RECORD_KINDS;
-type StudioTargetTable = keyof typeof TARGET_TABLES;
+/* The tables an action acts on: a time entry is only ever made, by Log time on its project. */
+type StudioTargetTable = Exclude<keyof typeof TARGET_TABLES, "timesheet">;
 
 /** Records in words: the one by its id, or how many of their own kind. */
 const named = (ids: string[]) => {

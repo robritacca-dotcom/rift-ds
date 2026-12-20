@@ -749,6 +749,9 @@ export const pageScreens: Record<string, PageScreen> = {
   "/demo/studio/timesheet": {
     "about": "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
+  "/demo/studio/timesheet/[id]": {
+    "about": "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
   "/docs": {
     "section": "Site pages"
   },

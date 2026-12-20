@@ -15,6 +15,8 @@ All three fit together in three parts:
 - **The demo** shows what a good AI layer looks like.
 - **How we build** is the framework for doing it right: the recipes, the checks and the published package.
 
+**Where it ends up** (owner, 2026-12-18): one engine, applied the same way to any demo, to the main site, and to a fresh app installed from npm. Each runs on its own, with the same tools, Connect panel, agent status, toasts and Undo, and starting a new one is a single command. The order below doesn't change for this: the demos harden the engine, Phase 2 publishes it, and the main site takes it up last (Phase 6).
+
 Two files, one plan: this one owns the order of work, the status and the open decisions; [`ai-layer.md`](ai-layer.md) owns the design of Rift AI, the MCP and `rift-ds/app` (its principles, UX baseline, page awareness, architecture, security boundary, published shape). Read both before working on the demo or the AI layer.
 
 ## The sequence now (owner, 2026-12-19)
@@ -183,6 +185,12 @@ Once Phase 1 is green, this phase ships as one minor release.
   - **Receipts as data, in the package:** the receipt kinds (`table-view`, `open-page`, a change made on another page) and their words and icons are written into `MerchantChat.tsx`, and `ChatReceipt` lives in the site. A card kind carries its own title, detail, icon and actions, and the receipt becomes a library chat card (it could now be `ActionCard`'s confirmed state with its `actions` foot slot, which shipped on the agent's-button branch).
   - **A body slot on `ActionCard`:** it takes no children today, so a proposal cannot carry a chart, a table or inputs; it gains a body between its facts and its foot.
   - **The table summary from the table's setup:** `describeViewChange` names today's view fields and says a column by its key; it reads labels from `website/src/lib/demos/tables.ts` and covers any field a view gains.
+- **What has to come loose from the demos first** (measured 2026-12-18). The manifest, the action row, params, records, the table change, the store, the controls' wire format and the guardrails import nothing about orders, so they move as they are. These don't yet:
+  - `client.tsx` imports the order ledger and the studio's records.
+  - `agent.tsx` takes its control toast and its table handle from the merchant sales template.
+  - `mcp.ts` words its tools around orders, and `rift.ts` holds the store operations every app shares beside the orders' own.
+  - The chat route, its context and the chat host are written for orders, with branches for the studio. This is the largest piece.
+- **Records, tables and actions are optional parts of an app**, so an app with only pages and controls (the main site, Phase 6) is as valid as one with a ledger.
 - **The site's demo switches to the published imports** in the same change.
 - **Proof from outside:** scaffold a fresh app and drive it from its own chat and from Claude over its own MCP endpoint. Then size-budget rows, the API gate, docs, and the `release` skill.
 
@@ -239,6 +247,18 @@ Each page and action is a one-line ask through the recipes, on the published pac
 - **Dogfooding moves onto the app:** the sweep, axe, gestures, the route budgets and the audit skills aim at the demo. CI does not grow.
 - **WebMCP and native confirms** in a real host, once clients support them. Widgets (MCP Apps) stay parked.
 
+### Phase 6: the main site on the same engine
+
+Held until the phases above are done (owner, 2026-12-18). The site becomes one more app on the published engine, with no copy of its own.
+
+- **What it has:** pages to open and controls to set (theme, colour mode, layout, background, search, the chat), the docs tools, and no records or actions.
+- **Both assistants, not one:** Rift AI on the site can't open a page or set a control today. It gains both from the same definition an outside agent uses, under the site chat's own guardrails and corpus boundary.
+- **Then:** scrolling to a section of a page, the tables on component pages, a phone form, a short guide, and the /privacy paragraph before it goes live.
+- **A proof of concept ran on 2026-12-18 and was cleared.** With the demos' store, tools and Connect control, scripted calls to the local MCP endpoint paired with the site, opened pages, set the theme with Undo, opened the chat and sent it a message. No real agent has tried it. What it taught:
+  - An agent that hasn't joined must read as "waiting", never "connected". The demos' panel says "Connected" too early as well.
+  - A hosted agent (Claude in Chrome) can reach neither a local server nor a Vercel preview, which sits behind a sign-in, so the real test is on the live site.
+  - The agent needs telling which server to use when it also has the live connector.
+
 ## Decisions waiting on the owner
 
 1. **Package names.** Settled 2026-12-19 by publishing them as built: `rift-ds/app`, `/server`, `/client` and `/upstash`, with `defineApp`, `defineFeature` and `defineEntity`.
@@ -250,6 +270,9 @@ Each page and action is a one-line ask through the recipes, on the published pac
 7. **Home's cards:** fixed or editable. Recommended: fixed.
 8. **Host logos in the package:** decided 2026-12-15 by the owner: **ship them.** The connect control ships a small set of agent hosts' marks (Claude, ChatGPT, Cursor), matched to the agent's self-reported name, each shown only beside that host's own name; any other agent gets the status dot in its state's colour (revised from a PixelAvatar, 2026-12-15), and a consumer can still pass their own through the `logo` slot. Until Phase 2, the marks live in the site (`website/public/demos/agents/`), used by the demo and the AgentStatus and AiButton pages.
 9. **The order document:** read-only or editable. Recommended: read-only first.
+
+10. **The MCP tools' names:** `demo_*` reads wrongly on the main site ("join my page with `demo_start`"). Recommended: `app_*` everywhere. Needed before Phase 2, since they are permanent once published.
+11. **What an agent may do on the live site:** whether it may send messages to Rift AI, which spends the chat's budget. Needed before Phase 6.
 
 ## Rules that hold throughout
 

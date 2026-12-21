@@ -1,0 +1,362 @@
+/* The How it works pages (guide.tsx, guidePictures.tsx): sections a rule apart,
+   and words beside pictures. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+}
+
+/* The page's own gap stands over the rule, and the same again under it. */
+.rows ~ .section,
+.section ~ .section {
+  padding-block-start: var(--gap-1000);
+  border-block-start: var(--border-025) solid var(--color-divider);
+}
+
+.sectionHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-200);
+}
+
+/* ---------------------------------------------- words beside pictures */
+
+.rows {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rowItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--gap-500) var(--gap-1000);
+  padding-block: var(--padding-1000);
+  border-block-end: var(--border-025) solid var(--color-divider);
+}
+
+.rowItem:first-child {
+  padding-block-start: 0;
+}
+
+.rowItem:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+.words {
+  display: flex;
+  gap: var(--gap-400);
+  min-inline-size: 0;
+}
+
+.wordsBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-200);
+  min-inline-size: 0;
+}
+
+.number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--control-height-compact);
+  block-size: var(--control-height-compact);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-bg-container-tertiary);
+  font-family: var(--font-paragraph-sm-emphasis-family);
+  font-size: var(--font-paragraph-sm-emphasis-size);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  color: var(--color-text-primary);
+}
+
+.aside {
+  min-inline-size: 0;
+}
+
+@container (max-width: 700px) {
+  .rowItem {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-200) var(--gap-400);
+}
+
+/* ---------------------------------------------- the controls, by where they sit */
+
+.controls {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+}
+
+.controlGroup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  gap: var(--gap-300) var(--gap-1000);
+  padding-block: var(--padding-500);
+  border-block-start: var(--border-025) solid var(--color-divider);
+}
+
+.controlList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.control {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 2fr);
+  align-items: center;
+  gap: var(--gap-100) var(--gap-400);
+  padding-block: var(--padding-300);
+  border-block-end: var(--border-025) solid var(--color-divider);
+}
+
+.control:first-child {
+  padding-block-start: 0;
+}
+
+.control:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+.control :is(dt, dd) {
+  margin: 0;
+}
+
+@container (max-width: 700px) {
+  .controlGroup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .control {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .control dd {
+    grid-column: 2;
+  }
+}
+
+/* ---------------------------------------------- pictures */
+
+.logo {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+
+/* A logo leading a card stands where the other cards' icon tiles do. */
+.wayCard > .logo {
+  align-self: flex-start;
+  min-block-size: var(--control-height-compact);
+}
+
+.logo img {
+  inline-size: var(--icon-size-800);
+  block-size: var(--icon-size-800);
+  border-radius: var(--radius-200);
+}
+
+/* Three ways in, a wire from each down to the one set of orders. */
+.waysIn {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 var(--gap-500);
+}
+
+.way {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.wayCard {
+  flex: 1;
+  inline-size: 100%;
+}
+
+.wire {
+  inline-size: var(--border-050);
+  block-size: var(--gap-1000);
+  background-color: var(--color-divider);
+}
+
+@media (max-width: 768px) {
+  .waysIn {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wire {
+    block-size: var(--gap-500);
+  }
+}
+
+.log {
+  display: flex;
+  flex-direction: column;
+}
+
+.logRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--gap-400);
+  padding-block: var(--padding-200);
+  border-block-end: var(--border-025) solid var(--color-divider);
+}
+
+.logRow:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+.agentName,
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-200);
+}
+
+.noticeActions {
+  display: flex;
+  gap: var(--gap-100);
+  margin-inline-start: auto;
+}
+
+.states {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-400);
+}
+
+.stateRow {
+  display: grid;
+  grid-template-columns: 6rem 4rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--gap-400);
+}
+
+.prompts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-400);
+  padding-block: var(--padding-300);
+  border-block-end: var(--border-025) solid var(--color-divider);
+}
+
+.prompt:first-child {
+  padding-block-start: 0;
+}
+
+.prompt:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+.point {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-300);
+}
+
+.bubble {
+  align-self: flex-end;
+  padding: var(--padding-200) var(--padding-400);
+  border-radius: var(--radius-400);
+  background-color: var(--color-bg-container-tertiary);
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--font-paragraph-sm-line-height);
+  color: var(--color-text-primary);
+}
+
+.chips,
+.themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-200);
+}
+
+/* ---------------------------------------------- the design system's choosers */
+
+.swatch {
+  display: block;
+  border: var(--border-025) solid var(--color-bg-container-border);
+  inline-size: var(--icon-size-500);
+  block-size: var(--icon-size-500);
+}
+
+.shells {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--gap-500);
+}
+
+.shellFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-200);
+}
+
+/* A shell in two shapes, a rail and a page, on the shell's own colours. */
+.shell {
+  display: grid;
+  grid-template-columns: 1fr 3fr;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-300);
+  background-color: var(--color-bg-app-shell);
+}
+
+.shellPage {
+  border-inline-start: var(--border-025) solid var(--color-bg-container-border);
+  background-color: var(--color-bg-app-surface);
+}
+
+.shell[data-shell="inset"] .shellPage {
+  margin: var(--gap-200);
+  margin-inline-start: 0;
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-200);
+}
+
+.shell[data-shell="floating"] {
+  background-color: var(--color-bg-app-surface);
+}
+
+.shell[data-shell="floating"] .shellPage {
+  border: 0;
+}
+
+.shell[data-shell="floating"] .shellRail {
+  margin: var(--gap-200);
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-200);
+  background-color: var(--color-bg-app-shell);
+}

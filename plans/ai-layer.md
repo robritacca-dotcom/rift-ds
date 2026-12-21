@@ -219,13 +219,13 @@ Two ways to pair: **agent first** ("show me the Rift demo" → list → start �
 
 ## How it works: learning as well as trying
 
-Every demo has a How it works guide beside its working pages: connecting an agent step by step (one tab per client, rendered from `MCP_CLIENTS` and `MCP_APP_CLIENTS`, ending in "check it works"), walkthroughs of using it, the blueprint of what happens behind the scenes (the parts, one action from ask to undo as a numbered `Timeline`, the guarantees in plain words, the anatomy of a real action row), the design system it is built from, and the AI layer. **It can't drift:** the tools, the catalogue, the setup steps, the pages and the controls all render from their registries, and hand-written prose only explains them.
+Every demo has a How it works guide beside its working pages: connecting an agent step by step (one tab per client, rendered from `MCP_CLIENTS` and `MCP_APP_CLIENTS`, ending in "check it works"), walkthroughs of using it, the blueprint of what happens behind the scenes (the parts, one action from ask to undo as numbered steps, each beside a picture of the card it shows, the guarantees in plain words, the anatomy of a real action row), the design system it is built from, and the AI layer. **It can't drift:** the tools, the catalogue, the setup steps, the pages and the controls all render from their registries, and hand-written prose only explains them.
 
 ## Building makes it true
 
 The recipes carry every layer, so nothing is fed by hand:
 - `new-demo-action`: the action row, the control's `controls` row, a How it works line for a new kind of flow, `eval:demos` cases.
-- `new-demo-page`: the registry row (a page or a section with its dashboard), its parts registering context, page summary and starters.
+- `new-demo-page`: the registry row, its parts registering context, page summary and starters.
 - `new-demo-workflow`: a named sequence over existing actions, with its eval case.
 - `new-demo`: a whole demo, with the seams to generalise first.
 

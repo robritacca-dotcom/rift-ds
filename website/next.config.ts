@@ -58,6 +58,11 @@ const nextConfig: NextConfig = {
       // The DS landing was promoted to the home page when the site became
       // the design system's own; the old URL keeps resolving.
       { source: "/design-system", destination: "/", permanent: true },
+      // The Rift demo's Sales section was flattened: its dashboard is Home and its pages are top-level.
+      // Temporary, since the demo's navigation may change again.
+      { source: "/demo/sales", destination: "/demo", permanent: false },
+      { source: "/demo/sales/:page", destination: "/demo/:page", permanent: false },
+      { source: "/demo/how-it-works/behind-the-scenes", destination: "/demo/how-it-works/how-changes-work", permanent: false },
       // CircularButton was renamed IconButton; its page, markdown, schema and
       // registry item keep resolving at the old URLs.
       { source: "/components/circular-button", destination: "/components/icon-button", permanent: true },

@@ -85,6 +85,7 @@ function OrdersTable({
   edits,
   onAction,
   showTemplateBarActions = true,
+  rowHref,
 }: {
   bridge: RefObject<TableBridge | null>;
   onSelectionChange: (ids: string[]) => void;
@@ -97,6 +98,8 @@ function OrdersTable({
   onAction: (action: OrderActionId, selection: TableToolbarSelection) => void;
   /** Shows the template's Print labels and Export in the selection bar; the Rift demo, where they would do nothing, leaves them out. */
   showTemplateBarActions?: boolean;
+  /** An order's own address, which makes its row a link. A stable function, or every row re-renders with the screen. */
+  rowHref?: (row: { id: string }) => string;
 }) {
   /* On screen while mounted, so the assistant knows the table is in front of the reader. */
   useAppContext("orders-table");
@@ -138,6 +141,7 @@ function OrdersTable({
       defaultPageSize={25}
       defaultFilters={[MERCHANT_OPENING_FILTER]}
       defaultSort={MERCHANT_OPENING_SORT}
+      rowHref={rowHref}
       selectable
       onSelectionChange={onSelectionChange}
       multiSort

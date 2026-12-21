@@ -66,28 +66,26 @@
     "/demo/how-it-works/ai-layer": {
       "js": 722000
     },
-    "/demo/how-it-works/behind-the-scenes": {
+    "/demo/how-it-works/how-changes-work": {
       "js": 722000
     },
     "/demo/how-it-works/connect": {
       "js": 724000
     },
     "/demo/how-it-works/design-system": {
-      "js": 722000
+      "js": 722000,
+      "html": 36000
     },
     "/demo/permissions": {
       "js": 737000
     },
-    "/demo/sales": {
-      "js": 722000
-    },
-    "/demo/sales/customers": {
+    "/demo/customers": {
       "js": 723000
     },
-    "/demo/sales/orders": {
+    "/demo/orders": {
       "js": 722000
     },
-    "/demo/sales/products": {
+    "/demo/products": {
       "js": 723000
     },
     "/labs/marketing": {

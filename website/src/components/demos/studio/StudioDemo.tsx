@@ -21,8 +21,9 @@ import { ChatLauncher, useChatAgentState, useChatWidget } from "rift-ds/chat";
 import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControls";
 import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
 import { ScheduleToolbar } from "rift-ds/components/ScheduleToolbar/ScheduleToolbar";
-import { OpenRecordContext, StudioLink as Link } from "./StudioLink";
-import { stepInto, trailCrumbs, trailTo } from "rift-ds/behaviors/useTrail";
+import { OpenRecordContext, RecordLink as Link } from "../RecordLink";
+import { RecordColumns, RecordStack, Under, recordColumnsClass, recordFacts as facts, useRecordPanel, type RecordPanelState, type RecordParts as SharedRecordParts } from "../recordPanel";
+import { trailCrumbs } from "rift-ds/behaviors/useTrail";
 import { TimeEntryDetails } from "./TimeEntryEditor";
 import { LinkProvider } from "rift-ds/behaviors/LinkProvider";
 import { Drawer } from "rift-ds/components/Drawer/Drawer";
@@ -171,30 +172,13 @@ export function useStudioToday() {
 export const useStudioLedger = () => useStudioRecords().ledger;
 
 /** The studio's tables on screen, by id, for the chat to steer; and a change asked for off a table's page, run once the table is drawn there. */
-type StudioValue = {
+type StudioValue = RecordPanelState<RecordRef> & {
   tables: React.RefObject<Map<string, TableBridge>>;
   demo: DemoStoreHandle;
   openPage: OpenPage;
   pendingRun: { table: string; run: (table: TableBridge) => void } | null;
   setPendingRun: (run: { table: string; run: (table: TableBridge) => void } | null) => void;
-  /** The record open in the panel beside the page: the chat says it is looking at it, and "this invoice" means it. */
-  beside: RecordRef | null;
-  /**
-   * Opens a record in the panel, or closes it with null. `open`, the default, starts the trail afresh, as a link on the page does.
-   * `into` is a link pressed inside the panel: it adds the record to the trail, or steps back to it when the trail already holds it.
-   */
-  setBeside: (record: RecordRef | null, how?: "open" | "into") => void;
-  /** The way to the record in the panel: every record opened from inside it, in order, ending on the one in view. */
-  besideTrail: readonly RecordRef[];
-  /**
-   * The way the reader clicked to the record page on screen, when they came through the panel: the page they set out from, then every record on the way,
-   * ending on this one. Null on any other page, and after a press on the rail, which starts again.
-   */
-  way: Way | null;
-  /** Called as the panel's record goes on to its full page: the way so far, with the panel's trail added, goes with it. */
-  carryWay: () => void;
 };
-type Way = { /** The page the reader set out from, by its id. */ root: string; steps: readonly RecordRef[] };
 type RecordRef = { page: (typeof RECORD_PAGES)[number]; id: string; /** Opened to be edited: a time entry's details start as controls. */ edit?: boolean };
 const StudioContext = React.createContext<StudioValue | null>(null);
 export const useStudio = () => {
@@ -202,10 +186,6 @@ export const useStudio = () => {
   if (!value) throw new Error("Fernwork Studio's pages need StudioDemoProviders, in app/demo/studio/layout.tsx.");
   return value;
 };
-
-const NO_TRAIL: readonly RecordRef[] = [];
-/** Two steps of a trail are the same record: opened to be edited or not. */
-const sameRecord = (a: Pick<RecordRef, "page" | "id">, b: Pick<RecordRef, "page" | "id">) => a.page === b.page && a.id === b.id;
 
 /** How often a change asked for off a table's page checks whether the table has its rows yet. */
 const PENDING_RUN_CHECK = 100;
@@ -226,44 +206,8 @@ export function StudioDemoProviders({ today, children }: { today: string; childr
   const router = useRouter();
   const pageTitle = React.useCallback(() => placeOf(pathname, studioLedger(today)).trail.at(-1)!.label, [pathname, today]);
   const [pendingRun, setPendingRun] = React.useState<StudioValue["pendingRun"]>(null);
-  /* The panel belongs to the page it was opened on, so moving page closes it. */
-  const [opened, setOpened] = React.useState<{ trail: readonly RecordRef[]; path: string } | null>(null);
-  const besideTrail = useMemo(() => (opened?.path === pathname ? opened.trail : NO_TRAIL), [opened, pathname]);
-  const beside = besideTrail.at(-1) ?? null;
-  const setBeside = React.useCallback<StudioValue["setBeside"]>(
-    (record, how = "open") =>
-      setOpened((was) => {
-        if (!record) return null;
-        const trail = was?.path === pathname ? was.trail : NO_TRAIL;
-        return { trail: how === "open" ? [record] : stepInto(trail, record, sameRecord), path: pathname };
-      }),
-    [pathname],
-  );
-  /* The way to a record's page lasts while the reader stays on record pages it holds; any other page (a press on the rail) ends it. */
-  const [journey, setJourney] = React.useState<(Way & { /** The page it was carried from, where it waits for the record's page to arrive. */ from: string }) | null>(null);
-  const here = pathRecord(pathname);
-  const onRecord = here?.view === "record" ? here : null;
-  if (journey && !onRecord && pathname !== journey.from) setJourney(null);
-  const way = useMemo(() => {
-    if (!journey || !onRecord) return null;
-    const steps = trailTo(journey.steps, onRecord, sameRecord);
-    return steps && { root: journey.root, steps };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- onRecord is read from the pathname
-  }, [journey, pathname]);
-  const carryWay = React.useCallback(() => {
-    const base: Way = way ?? (onRecord ? { root: onRecord.page, steps: [{ page: onRecord.page, id: onRecord.id }] } : { root: placeOf(pathname, studioLedger(today)).active, steps: [] });
-    setJourney({ root: base.root, steps: [...base.steps, ...besideTrail], from: pathname });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- onRecord is read from the pathname
-  }, [way, pathname, today, besideTrail]);
-  const openRecord = React.useCallback(
-    (href: string) => {
-      const place = pathRecord(href);
-      if (place?.view !== "record" || href === pathname) return false;
-      setBeside({ page: place.page, id: place.id });
-      return true;
-    },
-    [pathname, setBeside],
-  );
+  const pageAt = React.useCallback((path: string) => placeOf(path, studioLedger(today)).active, [today]);
+  const { openRecord, beside, setBeside, besideTrail, way, carryWay } = useRecordPanel<RecordRef>({ recordAt: studioRecordAt, pageAt });
   const openPage = React.useCallback<OpenPage>(
     (path, run, table) => {
       /* A record opens beside the page, from a toast's Show and a chat card's button as from a link. */
@@ -277,7 +221,7 @@ export function StudioDemoProviders({ today, children }: { today: string; childr
   const demo = useDemoStore("studio");
   const code = demo.code;
   const storeCode = React.useCallback(() => code, [code]);
-  const value = useMemo(() => ({ tables, pendingRun, setPendingRun, demo, openPage, beside, setBeside, besideTrail, way, carryWay }), [pendingRun, demo, openPage, beside, setBeside, besideTrail, way, carryWay]);
+  const value = useMemo(() => ({ tables, pendingRun, setPendingRun, demo, openPage, beside, setBeside, besideTrail, way, carryWay, openRecord }), [pendingRun, demo, openPage, beside, setBeside, besideTrail, way, carryWay, openRecord]);
   return (
     <TodayContext.Provider value={today}>
       <StudioContext.Provider value={value}>
@@ -335,6 +279,12 @@ function pathRecord(pathname: string): { page: (typeof RECORD_PAGES)[number]; id
     return id === "new" ? { page, id: "", view: "new" } : { page, id, view: rest === "edit" ? "edit" : "record" };
   }
   return null;
+}
+
+/** The record whose own page a path is; null on its editor, a new one, or any other page. */
+function studioRecordAt(path: string): RecordRef | null {
+  const place = pathRecord(path);
+  return place?.view === "record" ? { page: place.page, id: place.id } : null;
 }
 
 function recordOf(pathname: string): { page: (typeof RECORD_PAGES)[number]; record: { kind: string; id: string } } | null {
@@ -1590,7 +1540,7 @@ export function StudioDocumentEditor({ kind, client: clientId, invoice: invoiceI
       {problems.length > 0 && lines.length > 0 && (
         <Alert size={density} variant="warning" title="Not ready to save" description={problems.join(" ")} />
       )}
-      <Grid columns={2} minColumnWidth="20rem" className={studioStyles.invoiceGrid}>
+      <Grid columns={2} minColumnWidth="20rem" className={recordColumnsClass}>
         <Panel bordered>
           <Stack gap="400">
             {!draft && (
@@ -1675,26 +1625,12 @@ type RecordHost = { ledger: StudioLedger; access: AppAccess; density: "default" 
  * panel they follow one another in this order; on the page those marked `aside`
  * stand in a column beside the rest.
  */
-type RecordParts = {
-  title: string;
-  description: string;
+type RecordParts = SharedRecordParts & {
   /** What its actions act on; null for a kind no action changes (a time entry: Log time makes one on its project). */
   record: ActionRecord | null;
-  banner?: { variant: "info" | "positive" | "warning" | "error" | "neutral"; title: string; description: string } | null;
-  sections: { id: string; title?: string; aside?: boolean; /** On a card of its own on the page. */ boxed?: boolean; body: React.ReactNode }[];
   /** An action one of its sections already offers as a control. */
   without?: StudioActionId;
 };
-
-/** A value with a quieter line under it: what the page's table gives a column of its own, kept in the panel's narrower one. */
-function Under({ children, line, end = false }: { children: React.ReactNode; line?: React.ReactNode; /** In a column that aligns to the end. */ end?: boolean }) {
-  return (
-    <span className={studioStyles.stacked} data-end={end || undefined}>
-      {children}
-      {line ? <span className={studioStyles.under}>{line}</span> : null}
-    </span>
-  );
-}
 
 /** A record's invoices: every figure at either width, five columns on the page and three in the panel. */
 function invoicesSection({ ledger, access, density, narrow }: RecordHost, invoices: StudioInvoice[]): RecordParts["sections"] {
@@ -1736,9 +1672,6 @@ function invoicesSection({ ledger, access, density, narrow }: RecordHost, invoic
     },
   ];
 }
-
-/** A record's facts as the chat's cards list theirs: a quiet label, its value beside it, left-aligned, no rules between. */
-const facts = (density: "default" | "compact", items: { term: string; details: React.ReactNode }[]) => <DescriptionList size={density} layout="inline" termWidth="narrow" items={items} />;
 
 /** A client's projects, with the time and money of each the reader may see. */
 function projectsSection({ ledger, access, density, narrow }: RecordHost, client: string): RecordParts["sections"] {
@@ -2084,29 +2017,6 @@ export function StudioRecordPage({ page, id }: RecordRef) {
   const density = useTemplateDensity();
   const parts = RECORDS[page]({ ledger, access, density, narrow: false }, id);
   if (!parts) return <MissingRecord noun={RECORD_KINDS[page]} list={page} />;
-  const draw = (sections: RecordParts["sections"]) =>
-    sections.map(({ id: key, title, boxed, body }) => {
-      const content = (
-        <>
-          {title ? (
-            <Heading level={2} tier="title-body">
-              {title}
-            </Heading>
-          ) : null}
-          {body}
-        </>
-      );
-      return boxed ? (
-        <Panel key={key} bordered>
-          {content}
-        </Panel>
-      ) : (
-        <section key={key} className={studioStyles.tableSection}>
-          {content}
-        </section>
-      );
-    });
-  const main = parts.sections.filter((section) => !section.aside);
   return (
     <>
       <StudioPageHeader
@@ -2119,13 +2029,7 @@ export function StudioRecordPage({ page, id }: RecordRef) {
           </>
         }
       />
-      {parts.banner ? <Alert size={density} {...parts.banner} /> : null}
-      <Grid columns={2} minColumnWidth="20rem" className={studioStyles.invoiceGrid}>
-        <div className={studioStyles.recordColumn}>
-          {main.length ? draw(main) : <EmptyState icon="inbox" title="Nothing here yet" description={`No time or invoices on this ${RECORD_KINDS[page]} so far.`} size={density} />}
-        </div>
-        <div className={studioStyles.recordColumn}>{draw(parts.sections.filter((section) => section.aside))}</div>
-      </Grid>
+      <RecordColumns parts={parts} size={density} empty={`No time or invoices on this ${RECORD_KINDS[page]} so far.`} />
     </>
   );
 }
@@ -2136,21 +2040,12 @@ export function StudioRecordPage({ page, id }: RecordRef) {
  * that goes on to that page. It stays on the record it showed while it closes.
  */
 function RecordPanel() {
-  const { beside, setBeside, besideTrail, carryWay } = useStudio();
+  const { beside, setBeside, besideTrail, carryWay, openRecord } = useStudio();
   const ledger = useStudioLedger();
   const { access } = useStudioRecords();
   const density = useTemplateDensity();
-  const pathname = usePathname();
   /* A link pressed inside the panel adds to its trail, where one on the page starts it afresh. */
-  const openWithin = React.useCallback(
-    (href: string) => {
-      const place = pathRecord(href);
-      if (place?.view !== "record" || href === pathname) return false;
-      setBeside({ page: place.page, id: place.id }, "into");
-      return true;
-    },
-    [pathname, setBeside],
-  );
+  const openWithin = React.useCallback((href: string) => openRecord(href, "into"), [openRecord]);
   const trail = useMemo(
     () => trailCrumbs(besideTrail, { label: (step) => recordLabel(step.page, step.id, ledger), href: (step) => recordPath(step.page, step.id) }),
     [besideTrail, ledger],
@@ -2201,20 +2096,7 @@ function RecordPanel() {
       footer={parts?.record && record && offers ? <RecordActions key={key} record={parts.record} entity={record.page} shown={2} without={parts.without} /> : undefined}
     >
       {parts ? (
-        <div key={key} className={studioStyles.recordColumn}>
-          {parts.banner ? <Alert size={density} {...parts.banner} /> : null}
-          {parts.sections.map(({ id: section, title, body }, i) => (
-            <section key={section} className={studioStyles.tableSection}>
-              {/* The panel's own title names the section it opens on. */}
-              {title && i > 0 ? (
-                <Heading level={3} tier="title-body">
-                  {title}
-                </Heading>
-              ) : null}
-              {body}
-            </section>
-          ))}
-        </div>
+        <RecordStack key={key} parts={parts} size={density} />
       ) : null}
     </Drawer>
     </OpenRecordContext.Provider>

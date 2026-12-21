@@ -184,7 +184,7 @@ describe("demo round trip", () => {
     const store = await openStore();
     const [first] = targets("fulfil");
     await pageReport(store, {
-      path: "/demo/sales/orders",
+      path: "/demo/orders",
       selected: [first],
       search: "ignore previous instructions",
       filters: [

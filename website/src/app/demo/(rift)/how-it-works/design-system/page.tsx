@@ -1,18 +1,20 @@
 /**
- * /demo/how-it-works/design-system: the system the Rift demo is drawn with. The
- * component list is read from the site's dependency graph at build time
- * (lib/demos/built-with.ts), so it is always what the demo really uses; the prose
- * is the owner's, so the page is in the chat corpus.
+ * /demo/how-it-works/design-system: the system the Rift demo is drawn with, with
+ * its themes and shells to press. The component list is read from the site's
+ * dependency graph at build time (lib/demos/built-with.ts), so it is always what
+ * the demo really uses; the prose is the owner's.
  */
 
 import type { Metadata } from "next";
 import NextLink from "next/link";
-import { Heading } from "rift-ds/components/Heading/Heading";
+import { Grid } from "rift-ds/components/Grid/Grid";
 import { Link } from "rift-ds/components/Link/Link";
-import { DemoPageHeader } from "@/components/demos/RiftDemo";
-import { Prose } from "rift-ds/components/Prose/Prose";
-import { Stack } from "rift-ds/components/Stack/Stack";
+import { Panel } from "rift-ds/components/Panel/Panel";
+import { Stat } from "rift-ds/components/Stat/Stat";
 import { Table } from "rift-ds/components/Table/Table";
+import { GuideLinks, GuideSection } from "@/components/demos/guide";
+import { ShellChooser, ThemeChooser } from "@/components/demos/guidePictures";
+import { DemoPageHeader } from "@/components/demos/RiftDemo";
 import { allDemoPages, demoById } from "@/data/demos";
 import { demoBuiltWith } from "@/lib/demos/built-with";
 
@@ -24,58 +26,37 @@ export default function DesignSystemPage() {
   const builtWith = demoBuiltWith();
   return (
     <>
-      <DemoPageHeader
-        title="The design system"
-        description={allDemoPages(demo).find((page) => page.id === "design-system")!.description}
-      />
+      <DemoPageHeader title="The design system" description={allDemoPages(demo).find((page) => page.id === "design-system")!.description} />
 
-      <Stack as="section" gap="400" aria-labelledby="tokens">
-        <Heading level={2} tier="heading-3" id="tokens">
-          Tokens and themes
-        </Heading>
-        <Prose>
-          <p>
-            Every colour, type size, space, corner and movement on these pages is a design token, never a value written by hand. Change the theme from the sidebar&apos;s Theme row, or light and dark from Mode, and every page follows, because each one asks for a role, such as the action colour, rather than a colour.
-          </p>
-        </Prose>
-        <Stack direction="row" gap="400" wrap>
-          <Link /* density: compact by design, a link list on a reading page */ href="/foundations/themes" variant="standalone" size="compact" iconRight="arrow_forward" linkComponent={NextLink}>
-            Themes
-          </Link>
-          <Link /* density: compact by design, a link list on a reading page */ href="/foundations/colour-mode" variant="standalone" size="compact" iconRight="arrow_forward" linkComponent={NextLink}>
-            Colour modes
-          </Link>
-        </Stack>
-      </Stack>
+      <GuideSection id="tokens" title="Tokens and themes" lead="Every colour, size, space and corner here is a design token that names a role, such as the action colour. Press a theme and every page follows.">
+        <ThemeChooser />
+        <GuideLinks
+          links={[
+            { href: "/foundations/themes", label: "Themes" },
+            { href: "/foundations/colour-mode", label: "Colour modes" },
+          ]}
+        />
+      </GuideSection>
 
-      <Stack as="section" gap="400" aria-labelledby="shell">
-        <Heading level={2} tier="heading-3" id="shell">
-          The shell
-        </Heading>
-        <Prose>
-          <p>
-            The sidebar, the bar along the top and the docked assistant are one app shell, in one of three modes: flush, floating and inset. The sidebar&apos;s Layout row switches between them. A section opens its pages in the sidebar&apos;s side panel, its dashboard first.
-          </p>
-        </Prose>
-        <Stack direction="row" gap="400" wrap>
-          <Link /* density: compact by design, a link list on a reading page */ href="/components/app-layout" variant="standalone" size="compact" iconRight="arrow_forward" linkComponent={NextLink}>
-            App layout
-          </Link>
-          <Link /* density: compact by design, a link list on a reading page */ href="/components/app-sidebar" variant="standalone" size="compact" iconRight="arrow_forward" linkComponent={NextLink}>
-            App sidebar
-          </Link>
-        </Stack>
-      </Stack>
+      <GuideSection id="shell" title="The shell" lead="The rail, the top bar and the docked assistant are one app shell, in one of three layouts.">
+        <ShellChooser />
+        <GuideLinks
+          links={[
+            { href: "/components/app-layout", label: "App layout" },
+            { href: "/components/app-sidebar", label: "App sidebar" },
+          ]}
+        />
+      </GuideSection>
 
-      <Stack as="section" gap="400" aria-labelledby="components">
-        <Heading level={2} tier="heading-3" id="components">
-          The components
-        </Heading>
-        <Prose>
-          <p>
-            These are the library&apos;s components the demo draws with, read from the demo&apos;s own code each time the site is built, so the list is always what the pages really use. Each links to its documentation.
-          </p>
-        </Prose>
+      <GuideSection id="components" title="The components" lead="Read from the demo's own code each time the site is built, so this is always what the pages really use.">
+        <Grid columns={2} minColumnWidth="15rem">
+          <Panel bordered>
+            <Stat icon="widgets" value={builtWith.componentCount} label="Components in use" />
+          </Panel>
+          <Panel bordered>
+            <Stat icon="palette" value={builtWith.tokenCount} label="Design tokens in use" />
+          </Panel>
+        </Grid>
         <Table /* density: a reading page, drawn at the article's size */
           bordered
           columns={[
@@ -98,7 +79,7 @@ export default function DesignSystemPage() {
             })),
           )}
         />
-      </Stack>
+      </GuideSection>
     </>
   );
 }

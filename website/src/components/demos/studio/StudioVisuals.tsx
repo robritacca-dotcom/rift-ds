@@ -12,7 +12,7 @@
  * out, the rest taking its room.
  */
 import React from "react";
-import { StudioLink as Link } from "./StudioLink";
+import { RecordLink as Link } from "../RecordLink";
 import { AreaChart } from "rift-ds/components/Chart/AreaChart";
 import { BarChart } from "rift-ds/components/Chart/BarChart";
 import { ComboChart } from "rift-ds/components/Chart/ComboChart";
@@ -20,7 +20,6 @@ import { PieChart } from "rift-ds/components/Chart/PieChart";
 import { StackedBarChart } from "rift-ds/components/Chart/StackedBarChart";
 import { Gauge } from "rift-ds/components/Gauge/Gauge";
 import { Heading } from "rift-ds/components/Heading/Heading";
-import { LegendTile } from "rift-ds/components/LegendTile/LegendTile";
 import { Meter } from "rift-ds/components/Meter/Meter";
 import { Panel } from "rift-ds/components/Panel/Panel";
 import { Stat } from "rift-ds/components/Stat/Stat";
@@ -50,7 +49,8 @@ import {
 } from "@/lib/demos/studio/figures";
 import { ClientMark } from "./ClientMark";
 import { useStudioRecords } from "./records";
-import styles from "./StudioVisuals.module.css";
+import { SplitBar as SharedSplitBar, VisualRow, type VisualCard, type VisualShare } from "../visuals";
+import styles from "../visuals.module.css";
 
 /** A row's charts are one height, so their cards line up and the table stays near the top. */
 const ROW_HEIGHT = 180;
@@ -64,29 +64,16 @@ const shortDay = new Intl.DateTimeFormat(STUDIO_LOCALE, { month: "short", day: "
 const dayText = (date: string) => shortDay.format(new Date(`${date}T00:00:00Z`));
 const series = (n: number) => `var(--color-chart-series-${n})`;
 
-/** A card in a row: how much of it the card takes, and the features its numbers need. */
-interface Card {
-  id: string;
-  /** Takes twice the room of an ordinary card. */
-  wide?: boolean;
+/** A card in a row, and the features its numbers need. */
+interface Card extends VisualCard {
   needs?: readonly string[];
-  node: React.ReactNode;
 }
 
-/** A row of cards, folding to one a line as it narrows. */
+/** A row of the cards this reader may see. */
 function Row({ label, cards }: { label: string; cards: Card[] }) {
   const { access } = useStudioRecords();
   const seen = cards.filter((card) => (card.needs ?? []).every((feature) => canRead(access, feature)));
-  if (!seen.length) return null;
-  return (
-    <section className={styles.row} aria-label={label}>
-      {seen.map((card) => (
-        <div key={card.id} className={card.wide ? styles.wide : styles.narrow}>
-          {card.node}
-        </div>
-      ))}
-    </section>
-  );
+  return <VisualRow label={label} cards={seen} />;
 }
 
 /** A list page's row, reported as the registry part it is. */
@@ -101,20 +88,7 @@ function Part({ id, children }: { id: string; children: React.ReactNode }) {
   return children;
 }
 
-/** One total as a bar cut into its shares, each named with its own figure under it, so a share is never told by its colour alone. */
-function SplitBar({ label, parts }: { label: string; parts: { label: string; value: number; text: string; swatch: string }[] }) {
-  const density = useTemplateDensity();
-  return (
-    <div className={styles.split}>
-      <Meter size={density} aria-label={label} parts={parts.map((part) => ({ label: part.label, value: part.value, valueText: part.text, color: part.swatch }))} locale={STUDIO_LOCALE} />
-      <div className={styles.splitLegend}>
-        {parts.map((part) => (
-          <LegendTile key={part.label} label={part.label} value={part.text} swatch={part.swatch} />
-        ))}
-      </div>
-    </div>
-  );
-}
+const SplitBar = (props: { label: string; parts: VisualShare[] }) => <SharedSplitBar {...props} locale={STUDIO_LOCALE} />;
 
 /* ------------------------------------------------------------ Home */
 

@@ -1,5 +1,5 @@
 /**
- * /demo/sales/products: the Rift demo's Products page, inside Sales (RiftDemoProducts in
+ * /demo/products: the Rift demo's Products page (RiftDemoProducts in
  * components/demos/RollupPages.tsx). Its products are fictional, so the route is kept
  * out of the chat corpus.
  */

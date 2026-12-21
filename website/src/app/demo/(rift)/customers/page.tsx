@@ -1,5 +1,5 @@
 /**
- * /demo/sales/customers: the Rift demo's Customers page, inside Sales (RiftDemoCustomers in
+ * /demo/customers: the Rift demo's Customers page (RiftDemoCustomers in
  * components/demos/RollupPages.tsx). Its customers are fictional, so the route is kept
  * out of the chat corpus.
  */

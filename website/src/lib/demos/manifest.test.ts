@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEMOS, allDemoPages } from "@/data/demos";
+import { DEMOS, allDemoPages, demoById } from "@/data/demos";
 import { STARTER_COUNT } from "rift-ds/chat";
 import { AppManifestError, MANIFEST_BUDGET, defineAppManifest, manifestFor, manifestText, pagesShowing, type AppManifestInput } from "./engine/manifest";
 import { demoManifest } from "./manifest";
@@ -90,13 +90,21 @@ describe("every demo's manifest", () => {
     for (const part of manifest.parts) expect(pagesShowing(manifest, part.id).length).toBeGreaterThan(0);
   });
 
+  /* How it works lists every control from its registry row, so one with no line of its own would be missing from the page. */
+  it("gives every control of the Rift demo its line on How it works", () => {
+    for (const control of demoById("rift")!.controls) {
+      expect(control.guide, control.id).toBeDefined();
+      expect(control.guide!.brief.length, control.id).toBeLessThanOrEqual(90);
+    }
+  });
+
   /* A page opens the chat with its own questions, drawn a few at a time from a pool larger than the draw, so the mix changes; one pool never stands for another page's. */
   it.each(DEMOS.flatMap((demo) => allDemoPages(demo).map((page) => [`${demo.id}/${page.id}`, page] as const)))("%s has its own pool of chat starters", (_, page) => {
     expect(page.chatStarters?.length ?? 0).toBeGreaterThan(STARTER_COUNT);
     expect(new Set(page.chatStarters).size).toBe(page.chatStarters.length);
   });
 
-  /* A table page opens with its key figures, then the table: the Rift demo's in one recipe (components/demos/StatBand.tsx), the studio's each drawn its own way (components/demos/studio/StudioVisuals.tsx). The studio's Timesheet is the one that leads with its rows: its days laid out are the figure, and the totals close the page (owner, 2026-12-19). */
+  /* A table page opens with its key figures, then the table: each drawn its own way (components/demos/RiftVisuals.tsx and components/demos/studio/StudioVisuals.tsx). The studio's Timesheet is the one that leads with its rows: its days laid out are the figure, and the totals close the page (owner, 2026-12-19). */
   const LEADS_WITH_ROWS = new Set(["timesheet"]);
   it.each(DEMOS.flatMap((demo) => allDemoPages(demo).filter((page) => page.shows?.some((part) => part.endsWith("-table"))).map((page) => [`${demo.id}/${page.id}`, page] as const)))("%s shows its band of key figures, before its table unless its rows lead", (_, page) => {
     const shows = page.shows ?? [];

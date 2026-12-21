@@ -1,5 +1,5 @@
 /**
- * /demo/sales/orders: the Rift demo's Orders page, inside Sales (RiftDemoOrders in
+ * /demo/orders: the Rift demo's Orders page (RiftDemoOrders in
  * components/demos/RiftDemo.tsx). Its orders are fictional, so the route is kept
  * out of the chat corpus.
  */

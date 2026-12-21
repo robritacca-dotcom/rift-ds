@@ -10,5 +10,7 @@
 .content.content {
   padding: 0;
   gap: var(--gap-1000);
+  /* Every table's rows stand as tall as the ones that carry an avatar, so Orders, Customers and Products read as one table from page to page. */
+  --ds-data-table-content-height: var(--control-height-compact);
 }
 

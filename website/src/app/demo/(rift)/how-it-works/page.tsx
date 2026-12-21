@@ -1,43 +1,64 @@
 /**
- * /demo/how-it-works: How it works' index, the guide group's overview and its
- * pages (RiftDemoGroup in components/demos/RiftDemo.tsx), on the same recipe as
- * every group's index. Every control is listed from the demo's app manifest
- * (lib/demos/manifest.ts), the same rows Rift AI and demo_overview explain them from.
+ * /demo/how-it-works: How it works' index (RiftDemoGroup in
+ * components/demos/RiftDemo.tsx): what the demo is, as a picture, then every
+ * control. The controls are the demo registry's (data/demos/registry.json), the
+ * rows Rift AI and demo_overview explain them from; a row's `guide` is how this
+ * page lists it: its group, its icon and one short sentence.
  */
 
 import type { Metadata } from "next";
-import { DescriptionList } from "rift-ds/components/DescriptionList/DescriptionList";
 import { Heading } from "rift-ds/components/Heading/Heading";
+import { Icon } from "rift-ds/components/Icon/Icon";
 import { Prose } from "rift-ds/components/Prose/Prose";
-import { Stack } from "rift-ds/components/Stack/Stack";
+import { Text } from "rift-ds/components/Text/Text";
+import { GuideSection } from "@/components/demos/guide";
+import styles from "@/components/demos/guide.module.css";
+import { WaysInPicture } from "@/components/demos/guidePictures";
 import { RiftDemoGroup } from "@/components/demos/RiftDemo";
-import { demoManifest } from "@/lib/demos/manifest";
-
-const manifest = demoManifest("rift");
+import { demoById } from "@/data/demos";
 
 export const metadata: Metadata = { title: "How it works" };
+
+const controls = demoById("rift")!.controls.flatMap(({ id, label, guide }) => (guide ? [{ id, label, ...guide }] : []));
+const groups = [...new Set(controls.map((control) => control.group))];
 
 export default function HowItWorksPage() {
   return (
     <RiftDemoGroup id="how-it-works">
       <Prose>
-        <p>
-          This demo is a small business&apos;s back office over fictional orders. You can change them from the page, from its assistant, or from an agent such as Claude connected over MCP, and every change shows everywhere at once.
-        </p>
-        <p>
-          Everything on it is drawn with Rift, the design system this site documents, and the assistant and the agent tools are Rift&apos;s too. The pages below cover connecting an agent, what happens behind the scenes, and the system it is built with.
-        </p>
+        <p>A small business&apos;s back office over fictional orders. Change them yourself, ask Rift AI, or connect an agent such as Claude: every change shows everywhere at once, and any of it can be undone.</p>
       </Prose>
-      <Stack as="section" gap="400" aria-labelledby="every-control">
-        <Heading level={2} tier="heading-3" id="every-control">
-          Every control
-        </Heading>
-        <DescriptionList /* density: a reading page, drawn at the article's size */
-          layout="inline"
-          termWidth="narrow"
-          items={manifest.controls.map((control) => ({ term: control.label, details: `${control.where[0].toUpperCase()}${control.where.slice(1)}. ${control.does}` }))}
-        />
-      </Stack>
+      <WaysInPicture />
+      <GuideSection id="every-control" title="Every control">
+        <div className={styles.controls}>
+          {groups.map((group) => (
+            <div key={group} className={styles.controlGroup}>
+              <Heading level={3} tier="title-body">
+                {group}
+              </Heading>
+              <dl className={styles.controlList}>
+                {controls
+                  .filter((control) => control.group === group)
+                  .map((control) => (
+                    <div key={control.id} className={styles.control}>
+                      <Icon name={control.icon} tone="neutral" />
+                      <dt>
+                        <Text as="span" weight="emphasis">
+                          {control.label}
+                        </Text>
+                      </dt>
+                      <dd>
+                        <Text as="span" tone="neutral">
+                          {control.brief}
+                        </Text>
+                      </dd>
+                    </div>
+                  ))}
+              </dl>
+            </div>
+          ))}
+        </div>
+      </GuideSection>
     </RiftDemoGroup>
   );
 }

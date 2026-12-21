@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ledgerRows } from "@/data/order-ledger";
-import { customerKpis, customerRows, orderKpis, productKpis, productRows } from "./rollups";
+import { customerKpis, customerRows, npsSpread, openByStatus, orderKpis, productKpis, productRows, returnsByCategory, unitsByMonth } from "./rollups";
 
 const rows = ledgerRows();
 const sum = (list: { values: Record<string, unknown> }[], key: string) => list.reduce((total, row) => total + Number(row.values[key]), 0);
@@ -38,5 +38,20 @@ describe("the Customers and Products rollups", () => {
     const [openOrders, , , cancellation] = orderKpis(cancelled);
     expect(openOrders.value).toBe("0");
     expect(cancellation.value).toBe("100.0%");
+  });
+
+  /* Each page's chart and its headline figure read the same orders, so neither can say what the other does not. */
+  it("draws charts that add up to the figures beside them", () => {
+    const total = (list: { orders: number }[]) => list.reduce((sum, { orders }) => sum + orders, 0);
+    expect(total(openByStatus(rows)).toLocaleString("en-US")).toBe(orderKpis(rows)[0].value);
+    const spread = npsSpread(rows);
+    expect((spread.reduce((sum, { score, orders }) => sum + Number(score) * orders, 0) / total(spread)).toFixed(1)).toBe(customerKpis(rows)[3].value);
+    const units = unitsByMonth(rows);
+    expect(units).toHaveLength(12);
+    expect(units.at(-1)!.units.toLocaleString("en-US")).toBe(productKpis(rows)[0].value);
+    expect(units.every(({ before }) => before > 0), "the ledger holds the year before too").toBe(true);
+    const returns = returnsByCategory(rows);
+    const all = (key: "finished" | "returned") => returns.reduce((sum, row) => sum + row[key], 0);
+    expect(`${((all("returned") / all("finished")) * 100).toFixed(1)}%`).toBe(productKpis(rows)[2].value);
   });
 });

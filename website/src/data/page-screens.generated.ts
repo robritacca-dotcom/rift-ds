@@ -668,13 +668,16 @@ export const pageScreens: Record<string, PageScreen> = {
   "/demo/activity": {
     "about": "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
+  "/demo/customers": {
+    "about": "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/customers/[id]": {
+    "about": "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
   "/demo/how-it-works": {
     "about": "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
   "/demo/how-it-works/ai-layer": {
-    "about": "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
-  },
-  "/demo/how-it-works/behind-the-scenes": {
     "about": "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
   "/demo/how-it-works/connect": {
@@ -683,19 +686,22 @@ export const pageScreens: Record<string, PageScreen> = {
   "/demo/how-it-works/design-system": {
     "about": "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
+  "/demo/how-it-works/how-changes-work": {
+    "about": "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/orders": {
+    "about": "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/orders/[id]": {
+    "about": "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
   "/demo/permissions": {
     "about": "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
-  "/demo/sales": {
+  "/demo/products": {
     "about": "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
-  "/demo/sales/customers": {
-    "about": "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
-  },
-  "/demo/sales/orders": {
-    "about": "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
-  },
-  "/demo/sales/products": {
+  "/demo/products/[id]": {
     "about": "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
   "/demo/studio": {

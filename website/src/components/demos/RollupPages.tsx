@@ -1,11 +1,13 @@
 "use client";
 
 /**
- * The Rift demo's Customers and Products pages, inside Sales: the order ledger
+ * The Rift demo's Customers and Products pages: the order ledger
  * added up by customer and by product (lib/demos/rollups.ts), each a KPI band in
  * the Sales band's recipe (SalesFigures) above a table of the twelve months to
  * October. Both follow the page's edits, so cancelling a customer's orders, here
  * or from an agent, moves its row and the band at once.
+ *
+ * A row opens its customer or product beside the table (RiftRecords.tsx).
  *
  * Read-only on purpose: the demo's actions act on orders, and these pages show
  * no control that would not do something. Each table is a row of
@@ -20,10 +22,10 @@ import { askTable } from "@/lib/order-ledger-command";
 import { useAppContext } from "@/lib/demos/engine/context";
 import { DEMO_TABLES, tablePart, type DrawnTableId } from "@/lib/demos/tables";
 import { useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
-import { DemoPageHeader, useDemo, usePendingRun } from "./RiftDemo";
+import { DemoPageHeader, ROLLUP_HREFS, useDemo, usePendingRun } from "./RiftDemo";
 import { usePageFocus } from "@/components/templates/MerchantSales/SalesBoard";
 import { useEditedRows } from "./StatBand";
-import { CustomersBand, ProductsBand } from "./sections";
+import { CustomersVisuals, ProductsVisuals } from "./RiftVisuals";
 
 /* Hands the chat and the agent's show this table while it is drawn, by its id: it renders nothing, and sits in the toolbar slot because that is inside the table's context. */
 function TableSeat({ id }: { id: DrawnTableId }) {
@@ -55,6 +57,8 @@ export function DemoTableView({ id }: { id: DrawnTableId }) {
       columns={spec.columns}
       rows={rows}
       caption={drawn.caption}
+      /* A row opens its customer or product beside the table (RiftRecords.tsx). */
+      rowHref={ROLLUP_HREFS[id]}
       defaultSort={spec.sort}
       defaultPageSize={25}
       multiSort
@@ -85,26 +89,26 @@ export function DemoTableView({ id }: { id: DrawnTableId }) {
   );
 }
 
-/** /demo/sales/customers: every customer who ordered in the last twelve months. */
+/** /demo/customers: every customer who ordered in the last twelve months. */
 export function RiftDemoCustomers() {
   /* A highlight on the page becomes Rift AI's focus, as on every demo page. */
   usePageFocus(useDemo().bridge, { orderRows: false });
   return (
     <>
       <DemoPageHeader title="Customers" description="Every customer who ordered in the last 12 months, added up from their orders." />
-      <CustomersBand />
+      <CustomersVisuals />
       <DemoTableView id="customers" />
     </>
   );
 }
 
-/** /demo/sales/products: every product sold in the last twelve months. */
+/** /demo/products: every product sold in the last twelve months. */
 export function RiftDemoProducts() {
   usePageFocus(useDemo().bridge, { orderRows: false });
   return (
     <>
       <DemoPageHeader title="Products" description="Every product sold in the last 12 months, added up from its orders." />
-      <ProductsBand />
+      <ProductsVisuals />
       <DemoTableView id="products" />
     </>
   );

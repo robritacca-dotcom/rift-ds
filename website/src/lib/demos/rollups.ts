@@ -26,7 +26,7 @@ export const ROLLUP_PERIOD = "October";
 const OCTOBER = ["2026-10-01", "2026-10-30"] as const;
 const SEPTEMBER = ["2026-09-01", "2026-09-30"] as const;
 /** The tables' span: the twelve months to October, as the Sales charts draw. */
-const YEAR = ["2025-11-01", "2026-10-30"] as const;
+export const ROLLUP_YEAR = ["2025-11-01", "2026-10-30"] as const;
 
 export type RollupKpi = { icon: string; label: string; value: string; delta: string; trend: "up" | "down" };
 
@@ -34,6 +34,8 @@ const within = (values: Values, [from, to]: readonly [string, string]) => {
   const placed = String(values.placedOn);
   return placed >= from && placed <= to;
 };
+/** Whether an order was placed in the twelve months the Customers and Products tables cover. */
+export const inRollupYear = (values: Values) => within(values, ROLLUP_YEAR);
 const kept = (values: Values) => values.status !== "Cancelled";
 const finished = (values: Values) => values.status === "Delivered" || values.status === "Returned";
 const num = (value: unknown) => Number(value) || 0;
@@ -90,11 +92,25 @@ export function customerKpis(rows: readonly Row[]): RollupKpi[] {
   ];
 }
 
+/** October's largest customers by net revenue, the first `shown` of them. */
+export function largestCustomers(rows: readonly Row[], shown: number) {
+  const totals = new Map<string, number>();
+  for (const { values } of rows) if (within(values, OCTOBER) && kept(values)) totals.set(String(values.customer), (totals.get(String(values.customer)) ?? 0) + num(values.netRevenue));
+  return [...totals].map(([name, revenue]) => ({ name, revenue })).sort((a, b) => b.revenue - a.revenue).slice(0, shown);
+}
+
+/** How many of October's finished orders were given each score, 0 to 10: what the average NPS averages. */
+export function npsSpread(rows: readonly Row[]) {
+  const spread = Array.from({ length: 11 }, (_, score) => ({ score: String(score), orders: 0 }));
+  for (const { values } of rows) if (within(values, OCTOBER) && finished(values)) spread[num(values.nps)].orders += 1;
+  return spread;
+}
+
 /** One row per customer who ordered in the last twelve months, for the Customers table. */
 export function customerRows(rows: readonly Row[]): DataTableRow[] {
   const byName = new Map<string, { values: Values; orders: number; revenue: number; margin: number; overdue: number; nps: number; rated: number; last: string }>();
   for (const { values } of rows) {
-    if (!within(values, YEAR)) continue;
+    if (!within(values, ROLLUP_YEAR)) continue;
     const name = String(values.customer);
     let entry = byName.get(name);
     if (!entry) {
@@ -166,11 +182,36 @@ export function productKpis(rows: readonly Row[]): RollupKpi[] {
   ];
 }
 
+/** The share of October's finished orders that came back, by category, most returned first: what the return rate averages. */
+export function returnsByCategory(rows: readonly Row[]) {
+  const byCategory = new Map<string, { finished: number; returned: number }>();
+  for (const { values } of rows) {
+    if (!within(values, OCTOBER) || !finished(values)) continue;
+    const entry = byCategory.get(String(values.category)) ?? { finished: 0, returned: 0 };
+    entry.finished += 1;
+    if (values.status === "Returned") entry.returned += 1;
+    byCategory.set(String(values.category), entry);
+  }
+  return [...byCategory].map(([category, entry]) => ({ category, ...entry, rate: ratio(entry.returned, entry.finished) * 100 })).sort((a, b) => b.rate - a.rate);
+}
+
+/** Units sold in each of the twelve months to October, oldest first, beside the same month a year before, cancelled orders out. */
+export function unitsByMonth(rows: readonly Row[]) {
+  const totals = new Map<string, number>();
+  for (const { values } of rows) if (kept(values)) totals.set(String(values.placedOn).slice(0, 7), (totals.get(String(values.placedOn).slice(0, 7)) ?? 0) + num(values.units));
+  const [from] = ROLLUP_YEAR;
+  return Array.from({ length: 12 }, (_, at) => {
+    const month = new Date(Date.UTC(Number(from.slice(0, 4)), Number(from.slice(5, 7)) - 1 + at, 1));
+    const unitsIn = (back: number) => totals.get(`${month.getUTCFullYear() - back}-${String(month.getUTCMonth() + 1).padStart(2, "0")}`) ?? 0;
+    return { month: month.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }), units: unitsIn(0), before: unitsIn(1) };
+  });
+}
+
 /** One row per product sold in the last twelve months, for the Products table. */
 export function productRows(rows: readonly Row[]): DataTableRow[] {
   const byName = new Map<string, { category: unknown; orders: number; sold: number; units: number; revenue: number; margin: number; discount: number; done: number; back: number }>();
   for (const { values } of rows) {
-    if (!within(values, YEAR)) continue;
+    if (!within(values, ROLLUP_YEAR)) continue;
     const name = String(values.product);
     let entry = byName.get(name);
     if (!entry) {
@@ -206,8 +247,13 @@ export function productRows(rows: readonly Row[]): DataTableRow[] {
 
 /* ---------------------------------------------------------------- orders */
 
-/** An order still on its way: placed and not yet delivered, returned or cancelled. */
-const open = (values: Values) => values.status === "Placed" || values.status === "Picking" || values.status === "Shipped" || values.status === "Delayed";
+/** The statuses of an order still on its way (placed and not yet delivered, returned or cancelled), in the order it passes through them. */
+const OPEN_STATUSES = ["Placed", "Picking", "Shipped", "Delayed"] as const;
+const open = (values: Values) => (OPEN_STATUSES as readonly unknown[]).includes(values.status);
+
+/** October's open orders, counted at each status: what the open orders figure adds up. */
+export const openByStatus = (rows: readonly Row[]) =>
+  OPEN_STATUSES.map((status) => ({ status, orders: rows.filter(({ values }) => values.status === status && within(values, OCTOBER)).length }));
 
 function orderMonth(rows: readonly Row[], period: readonly [string, string]) {
   let placed = 0;

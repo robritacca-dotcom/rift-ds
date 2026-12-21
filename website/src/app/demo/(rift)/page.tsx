@@ -1,6 +1,6 @@
 /**
  * /demo: the Rift demo's Home, its dashboard (RiftDemoHome in
- * components/demos/RiftDemo.tsx), the sum of every section's summary (components/demos/sections.tsx).
+ * components/demos/RiftDemo.tsx): the sales figures, then every business page's key figures (components/demos/sections.tsx).
  * Its figures are fictional, so the route is kept
  * out of the chat corpus; How it works is in it.
  */

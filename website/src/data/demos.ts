@@ -13,25 +13,18 @@ export interface DemoPage {
   path: string;
   title: string;
   icon: string;
-  /** One line on what the page is for: the section dashboards' page lists and search read it. */
+  /** One line on what the page is for: a group's page list and search read it. */
   description: string;
   /**
    * The pages inside a group. A page with children is a group, and its own path is
-   * the group's index page: the group's content, then a list of every page in it
-   * (components/demos/sections.tsx draws the content). The rail lists the index
-   * first, then the pages.
+   * the group's index page: the group's overview, then a list of every page in it.
+   * The rail lists the index first, then the pages.
    */
   children?: DemoPage[];
   /**
-   * What kind of group: `data`, a section of the business, whose index is its
-   * dashboard and whose summary feeds Home; or `guide`, pages about the demo,
-   * whose index is an overview and which stays off Home.
-   */
-  kind?: "data" | "guide";
-  /**
    * The heading this page sits under in the rail, for a top-level page that is
    * not part of the business itself (Agent: the activity log and the
-   * permissions). Pages naming the same one are listed together, under the
+   * permissions; About: How it works). Pages naming the same one are listed together, under the
    * pages that name none (components/demos/rail.ts).
    */
   railGroup?: string;
@@ -88,6 +81,8 @@ export interface DemoControl {
   does: string;
   /** The catalogue actions it performs (lib/order-actions.ts), so the assistant and an agent can do the same. */
   actions?: string[];
+  /** How the demo's How it works page lists it: the group it sits in, its icon, and one short sentence. `does` stays the whole account, which the assistant and an agent read. */
+  guide?: { group: string; icon: string; brief: string };
 }
 
 /** A named sequence of actions, in order: proposed as one card, confirmed once, undone together. */
@@ -129,16 +124,10 @@ export const DEMOS = registry.demos as Demo[];
 export const DEMO_COUNT = DEMOS.filter((demo) => demo.listed).length;
 
 export const demoById = (id: string) => DEMOS.find((demo) => demo.id === id);
-/** A demo's groups: the top-level pages with pages of their own, in the registry's order. */
-export const demoGroups = (demo: Demo) => demo.pages.filter((page) => page.children?.length);
-
-/** A demo's sections of the business: the data groups, whose dashboards feed Home. */
-export const demoSections = (demo: Demo) => demoGroups(demo).filter((page) => page.kind === "data");
-
 /** What the rail and the trail call a group's index page. */
-export const indexLabel = (group: DemoPage) => (group.kind === "guide" ? "Overview" : "Dashboard");
+export const INDEX_LABEL = "Overview";
 
-/** Every page of a demo, sections' pages included, in the registry's order. */
+/** Every page of a demo, groups' pages included, in the registry's order. */
 export const allDemoPages = (demo: Demo): DemoPage[] => demo.pages.flatMap((page) => [page, ...(page.children ?? [])]);
 
 export const demoByPrefix = (prefix: string) => DEMOS.find((demo) => demo.codePrefix === prefix);

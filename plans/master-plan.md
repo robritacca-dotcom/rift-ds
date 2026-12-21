@@ -102,10 +102,10 @@ From a read of Freshbos's source against rift-ds 1.56.0 (2026-12-19; its largest
 - **The package:** rift-ds 1.56.0 (2026-12-18). Every package change on main up to then is released.
 - **Fernwork Studio** (`/demo/studio`, [`studio-demo.md`](studio-demo.md)) is the second demo, live with every screen and all twelve of its single actions.
 - **One shell:** done. Every template, the demo and the app-shell block draw the library's `AppLayout`, and `TemplateShell` is a thin wrapper over it.
-- **The Rift demo** (`/demo`) is live, with Activity and Permissions pages beside its three areas:
-  - **Home**, which sums every section.
-  - **Sales**: a dashboard, then Orders, Customers and Products.
-  - **How it works**: four guide pages.
+- **The Rift demo** (`/demo`) is live, with Activity and Permissions pages beside its own:
+  - **Home**, the sales dashboard: the month, the year's charts, then every business page's key figures.
+  - **Orders**, **Customers** and **Products**, each a top-level page. The Sales section was dropped on 2026-12-21 (owner, to keep the navigation simple for now); its old addresses redirect. A row in any of the three opens its record in the docked panel, and the panel goes on to the record's own page, as Fernwork Studio's do (2026-12-21). Each opens with visuals of its own, every card under one header, and their rows share one height (2026-12-21).
+  - **How it works**: five guide pages, last in the rail, redrawn 2026-12-21 (owner): words beside a picture made of the library's own cards, a rule between parts (`website/src/components/demos/guide.tsx`, `website/src/components/demos/guidePictures.tsx`). Behind the scenes is now How changes work.
 - **Rift AI and an agent over MCP** share one app manifest, one action catalogue (fulfil, cancel, refund, with sequences), page awareness, question cards, row pulses, Activity with Undo, and the agent's live state with its logo. `eval:demos` and `eval:merchant` hold the behaviour, and four recipe skills add an action, a page, a workflow or a demo.
 - **The demo's engine** lives in the site (`website/src/lib/demos/`), not yet in the package. Its manifest, actions and context are package-shaped. Its store, MCP tools and chat route still name orders and the ledger.
 

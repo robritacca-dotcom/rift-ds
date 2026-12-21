@@ -1,6 +1,6 @@
-/* What Fernwork Studio's pages open with: rows of cards whose shares differ by
-   page, a total cut into shares over its key, and a ranked list with a bar
-   on each line. */
+/* What the demos' pages open with (visuals.tsx): rows of cards whose shares
+   differ by page, a total cut into shares over its key, and a ranked list
+   with a bar on each line. */
 
 /* Home's rows sit as far apart as the cards in them, so the board is one even grid. */
 .board {
@@ -62,8 +62,8 @@
   gap: var(--gap-200) var(--gap-400);
 }
 
-/* A ranked list: a name, its bar, its figure. */
-.rankedHead {
+/* A card's header: its title, and a note across from it. */
+.cardHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -105,7 +105,7 @@
 
 .rankedRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 4rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 5rem;
   align-items: center;
   gap: var(--gap-400);
   font-family: var(--font-paragraph-sm-family);

@@ -21,6 +21,7 @@ import { currentLedgerEdits, currentRows } from "./order-ledger-tools";
 import { DEMOS, allDemoPages, demoById, type Demo } from "@/data/demos";
 import { STUDIO_TABLES, STUDIO_TABLE_IDS } from "@/lib/demos/studio/tables";
 import { STUDIO_ACTION_IDS } from "@/lib/demos/studio/actions";
+import { RIFT_RECORD_KINDS, RIFT_RECORD_PAGES, riftRecordName, riftRecordValues } from "@/lib/demos/rift-records";
 import { STUDIO_RECORD_KINDS, studioPageOf } from "@/lib/demos/studio/kinds";
 
 /* Sized for the page's edits, which ride the same string: every other field is cut to length on its own below. */
@@ -45,6 +46,17 @@ const orderById = (id: string) => {
 
 /** An order as the current request sees it, edits included. */
 export const currentOrder = (id: string) => orderById(id);
+
+/** The Rift demo's open record as the model reads it, as the request's edits leave it: what "this order" means, and its values. */
+export function riftRecordLine(record: { kind: string; id: string }, focused: boolean): string | null {
+  const page = RIFT_RECORD_PAGES.find((row) => RIFT_RECORD_KINDS[row].noun === record.kind);
+  if (!page) return null;
+  const values = riftRecordValues(currentRows(), page, record.id);
+  return [
+    `The reader has the ${record.kind} ${riftRecordName(page, record.id)} open: "this ${record.kind}" means it${focused ? ", unless the focus above names another" : ', and so do "this" and "it"'}.`,
+    values ? `Its values${page === "orders" ? "" : ", for the last 12 months"}:\n${JSON.stringify(values)}` : "It had no orders in the last 12 months.",
+  ].join(" ");
+}
 
 /** Whether an id names a real order, for checking what the browser sends. */
 export const isRealOrder = (id: string) => ORDER_ID.test(id) && Boolean(baseById(id));
@@ -172,7 +184,6 @@ function sanitiseUndo(value: unknown, demo?: string) {
   return { action: action as OrderActionId, count: Math.floor(count), dismissed: dismissed === true };
 }
 
-/* The record whose own page the reader is on, for a demo with record pages: its kind from a closed list and an id of that kind's shape. */
 /* The rows the reader ticked on a studio table: the table from the studio's own, the ids of the records it holds. */
 function sanitiseTicked(value: unknown, demo: string | undefined) {
   if (demo !== "studio") return null;
@@ -182,8 +193,13 @@ function sanitiseTicked(value: unknown, demo: string | undefined) {
   return clean.length ? { table, ids: clean } : null;
 }
 
+/* The record the reader has open, in the panel or on its own page, for a demo with record pages: its kind from a closed list and an id of that kind's shape. */
 function sanitiseRecord(value: unknown, demo: string | undefined) {
   const { kind, id } = (value ?? {}) as Record<string, unknown>;
+  if (demo === "rift") {
+    const rift = RIFT_RECORD_PAGES.find((row) => RIFT_RECORD_KINDS[row].noun === kind);
+    return rift && typeof id === "string" && riftRecordName(rift, id) ? { kind, id } : null;
+  }
   if (demo !== "studio") return null;
   const page = studioPageOf(id);
   return page && STUDIO_RECORD_KINDS[page].noun === kind ? { kind, id: id as string } : null;
@@ -315,7 +331,7 @@ export function sanitiseTableContext(value: unknown): string | null {
     changes: sanitiseChanges(view.changes),
     confirmation: sanitiseConfirmation(view.confirmation, demo?.id),
     undo: sanitiseUndo(view.undo, demo?.id),
-    /* The record whose own page the reader is on (an invoice, a client), so "this invoice" has a referent; null elsewhere. */
+    /* The record the reader has open (an order, an invoice, a client), so "this invoice" has a referent; null elsewhere. */
     record: sanitiseRecord(view.record, demo?.id),
     /* The rows the reader ticked on a studio table, so "these" has a referent; null elsewhere. */
     ticked: sanitiseTicked(view.ticked, demo?.id),

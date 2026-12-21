@@ -16,7 +16,7 @@
  * worked out from the edited ledger.
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { CHAT_SOURCE_ATTRIBUTE, describeSelection, useSelectionFocus, type SelectedText } from "rift-ds/chat";
 import { Button } from "rift-ds/components/Button/Button";
 import { LegendTile } from "rift-ds/components/LegendTile/LegendTile";
@@ -26,16 +26,14 @@ import { Heading } from "rift-ds/components/Heading/Heading";
 import { Grid } from "rift-ds/components/Grid/Grid";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { Panel } from "rift-ds/components/Panel/Panel";
-import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
-import { useToast } from "rift-ds/components/Toast/Toast";
 import type { TableToolbarSelection } from "rift-ds/components/TableToolbar/TableToolbar";
-import { MOTION_ACTION_DISMISS_MS } from "rift-ds/tokens/motion";
 import styles from "./MerchantSales.module.css";
 import type { TableBridge } from "./MerchantChat";
 import { highlightRanges, useChatFocus, type ChatFocus } from "./chatFocus";
 import { useOrderEdits } from "./orderEdits";
-import { showOrdersIn, useOrderChangeToast } from "./orderToast";
-import { ORDER_ACTIONS, skippedText, withEdit, type ActionPlan, type OrderActionId } from "@/lib/order-actions";
+import { showOrdersIn } from "./orderToast";
+import { useOrderAction } from "./useOrderAction";
+import { withEdit, type OrderActionId } from "@/lib/order-actions";
 import {
   MERCHANT_CHANNELS,
   MERCHANT_CHART_LABELS,
@@ -176,51 +174,33 @@ export interface SalesBoardProps {
   figures?: boolean;
   /** Shows the template's Print labels and Export in the selection bar. On by default; the Rift demo leaves them out, since they do nothing there. */
   templateBarActions?: boolean;
+  /** An order's own address, which makes its row a link: the Rift demo opens the order beside the page. The template has no page for one. */
+  rowHref?: (row: { id: string }) => string;
 }
 
-export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, renderReset, figures = true, templateBarActions = true }: SalesBoardProps) {
+export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, renderReset, figures = true, templateBarActions = true, rowHref }: SalesBoardProps) {
   const onRowSelection = usePageFocus(bridge);
   /* The rail's Density row sizes the head's actions as well as the shell. */
   const density = useTemplateDensity();
   const { setPageView, setFocus } = useChatFocus();
 
-  /* The bar's order actions: a click is the reader's own instruction, so fulfilling applies at once with the toast's Undo as the way back; a change that takes something away (a cancellation, a refund) confirms first. */
-  const { edits, plan, run, reset } = useOrderEdits();
-  const { toast } = useToast();
-  const { show: showOrderToast } = useOrderChangeToast();
-  const [pending, setPending] = useState<ActionPlan | null>(null);
-  const apply = useCallback(
-    (next: ActionPlan) => {
-      const action = ORDER_ACTIONS[next.action];
-      const skipped = skippedText(next.skipped);
-      const undo = run(next, "bar");
-      const count = next.ids.length.toLocaleString("en-US");
-      /* The same toast Rift AI's and an agent's order changes land with: Show, then Undo. */
-      showOrderToast({
-        description: `${count} ${next.ids.length === 1 ? "order" : "orders"} ${action.done}${skipped ? `; ${skipped} left alone` : ""}.`,
-        onShow: () => {
-          const table = tableOf(bridge);
-          if (table) showOrdersIn(table, next.ids);
-        },
-        onUndo: undo,
-      });
+  /* The bar's order actions, on the ticked rows (useOrderAction owns when one asks first). */
+  const { edits, reset } = useOrderEdits();
+  const showOrders = useCallback(
+    (ids: string[]) => {
+      const table = tableOf(bridge);
+      if (table) showOrdersIn(table, ids);
     },
-    [run, showOrderToast, bridge],
+    [bridge],
   );
+  const { act, dialog } = useOrderAction(showOrders);
   const onAction = useCallback(
     (id: OrderActionId, selection: TableToolbarSelection) => {
       const except = new Set(selection.except);
       const ids = selection.allMatching ? (tableOf(bridge)?.matchingIds ?? []).filter((orderId) => !except.has(orderId)) : selection.ids;
-      const action = ORDER_ACTIONS[id];
-      const next = plan(id, ids);
-      if (!next.ids.length) {
-        toast({ variant: "info", description: `None of these can be ${action.done}: ${skippedText(next.skipped)}.`, duration: MOTION_ACTION_DISMISS_MS });
-        return;
-      }
-      if (action.destructive) setPending(next);
-      else apply(next);
+      act(id, ids);
     },
-    [bridge, plan, apply, toast],
+    [bridge, act],
   );
   /* Reset starts the demo over: the edits, and the table, selection and focus they left behind (a filter to the changed orders, say). */
   const resetDemo = useCallback(() => {
@@ -230,12 +210,6 @@ export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, render
     const table = tableOf(bridge);
     if (table) resetOrdersTable(table);
   }, [reset, onReset, setFocus, bridge]);
-  /* The dialog asks the question the reader would, in the action's own words (its verb and effect, beside its label): "Cancel 3 orders?", with what it does and what it leaves alone. */
-  const pendingAction = pending ? ORDER_ACTIONS[pending.action] : null;
-  const pendingVerb = pendingAction ? (pendingAction.verb ?? pendingAction.label) : "";
-  const pendingNoun = pending?.ids.length === 1 ? "order" : "orders";
-  const pendingSkipped = pending ? skippedText(pending.skipped) : "";
-
   const headActions = (
     <>
       {/* The demo's edits live for the visit; this starts it over without a reload. */}
@@ -260,23 +234,11 @@ export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, render
           <section className={figures ? `${styles.tableSection} ${styles.tableSectionUnderFigures}` : styles.tableSection} aria-label="Orders">
             {/* Its own title only under the figures: alone on a page, the page's title already names it. */}
             {figures && <Heading level={2} tier="heading-3">Orders</Heading>}
-            <OrdersTable bridge={bridge} onSelectionChange={onRowSelection} onPageView={setPageView} onAsk={onAsk} edits={edits} onAction={onAction} showTemplateBarActions={templateBarActions} />
+            <OrdersTable bridge={bridge} onSelectionChange={onRowSelection} onPageView={setPageView} onAsk={onAsk} edits={edits} onAction={onAction} showTemplateBarActions={templateBarActions} rowHref={rowHref} />
           </section>
 
           {/* A cancellation or a refund from the bar confirms first, naming what changes and what it leaves alone. */}
-          <AlertDialog
-            open={pending !== null}
-            onOpenChange={(open) => !open && setPending(null)}
-            title={pending ? `${pendingVerb} ${pending.ids.length.toLocaleString("en-US")} ${pendingNoun}?` : ""}
-            description={[pending && pendingAction?.effect?.(pending.ids.length), pendingSkipped ? `Left as they are: ${pendingSkipped}.` : "", "You can undo this from the notice that follows."].filter(Boolean).join(" ")}
-            confirmLabel={pending ? `${pendingVerb} ${pendingNoun}` : undefined}
-            cancelLabel="Keep them"
-            tone="destructive"
-            onConfirm={() => {
-              if (pending) apply(pending);
-              setPending(null);
-            }}
-          />
+          {dialog}
     </>
   );
 }
@@ -289,11 +251,11 @@ export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, render
  * SalesBoard, and on its own on the Rift demo's dashboards. Drawn from the library
  * alone: Grid, Panel, Stat, LegendTile and the charts. Needs OrderEditsProvider.
  */
-export function SalesFigures({ kpisOnly = false }: { /** Draws the KPI band alone, without the year's charts: the Rift demo's Home summary. */ kpisOnly?: boolean } = {}) {
+export function SalesFigures() {
   const { edits } = useOrderEdits();
   /* On screen while mounted, so the assistant knows which figures are in front of the reader. */
   useAppContext("kpis");
-  useAppContext(kpisOnly ? null : "charts");
+  useAppContext("charts");
   /* The band and the charts as the reader has made them: worked out from the edited ledger once anything is changed, the pinned figures before (computeKpis and computeCharts give them exactly). */
   const { kpis, charts } = useMemo(() => {
     if (!Object.keys(edits).length) return { kpis: MERCHANT_KPIS, charts: MERCHANT_CHARTS };
@@ -325,43 +287,41 @@ export function SalesFigures({ kpisOnly = false }: { /** Draws the KPI band alon
         <Grid columns={2} minColumnWidth="12rem">{kpis.slice(2, 4).map(card)}</Grid>
       </Grid>
 
-      {!kpisOnly && (
-        /* The year: the twelve months to October, against the twelve before, the same ledger as the band and the table. */
-        <Grid columns={2} minColumnWidth="26rem">
-          <Panel bordered role="region" aria-label="Net revenue by month">
-            <Stat value={charts.revenue.total} label="Net revenue, last 12 months" delta={charts.revenue.delta} trend={charts.revenue.trend} deltaPlacement="inline" />
-            <ComboChart data={revenueByMonth} xKey="month" barKey="revenue" barLabel="Net revenue ($M)" lineKey="margin" lineLabel="Margin (%)" height={CHART_HEIGHT} bare />
-            {/* The series' own measures, never the header's total again: an average month and the margin's spread. */}
-            <Grid columns={3} minColumnWidth="7.5rem" gap="200">
-              <LegendTile swatch={seriesSwatch(1)} label="Monthly average" value={charts.revenue.average} />
-              <LegendTile swatch={seriesSwatch(2)} label="Margin range" value={charts.revenue.marginRange} />
-            </Grid>
-          </Panel>
+      {/* The year: the twelve months to October, against the twelve before, the same ledger as the band and the table. */}
+      <Grid columns={2} minColumnWidth="26rem">
+        <Panel bordered role="region" aria-label="Net revenue by month">
+          <Stat value={charts.revenue.total} label="Net revenue, last 12 months" delta={charts.revenue.delta} trend={charts.revenue.trend} deltaPlacement="inline" />
+          <ComboChart data={revenueByMonth} xKey="month" barKey="revenue" barLabel="Net revenue ($M)" lineKey="margin" lineLabel="Margin (%)" height={CHART_HEIGHT} bare />
+          {/* The series' own measures, never the header's total again: an average month and the margin's spread. */}
+          <Grid columns={3} minColumnWidth="7.5rem" gap="200">
+            <LegendTile swatch={seriesSwatch(1)} label="Monthly average" value={charts.revenue.average} />
+            <LegendTile swatch={seriesSwatch(2)} label="Margin range" value={charts.revenue.marginRange} />
+          </Grid>
+        </Panel>
 
-          <Panel bordered role="region" aria-label="Orders by channel">
-            <Stat value={charts.orders.total} label="Orders, last 12 months" delta={charts.orders.delta} trend={charts.orders.trend} deltaPlacement="inline" />
-            <AreaChart
-              data={ordersByMonth}
-              xKey="month"
-              stacked
-              series={MERCHANT_CHANNELS.map((channel, slot) => ({ dataKey: `series${slot + 1}`, label: channel }))}
-              height={CHART_HEIGHT}
-              showLegend={false}
-              bare
-            />
-            <Grid columns={3} minColumnWidth="7.5rem" gap="200">
-              {MERCHANT_CHANNELS.map((group, at) => (
-                <LegendTile
-                  key={group}
-                  swatch={seriesSwatch(at + 1)}
-                  label={group}
-                  value={charts.orders.channels[group].reduce((total, count) => total + count, 0).toLocaleString("en-US")}
-                />
-              ))}
-            </Grid>
-          </Panel>
-        </Grid>
-      )}
+        <Panel bordered role="region" aria-label="Orders by channel">
+          <Stat value={charts.orders.total} label="Orders, last 12 months" delta={charts.orders.delta} trend={charts.orders.trend} deltaPlacement="inline" />
+          <AreaChart
+            data={ordersByMonth}
+            xKey="month"
+            stacked
+            series={MERCHANT_CHANNELS.map((channel, slot) => ({ dataKey: `series${slot + 1}`, label: channel }))}
+            height={CHART_HEIGHT}
+            showLegend={false}
+            bare
+          />
+          <Grid columns={3} minColumnWidth="7.5rem" gap="200">
+            {MERCHANT_CHANNELS.map((group, at) => (
+              <LegendTile
+                key={group}
+                swatch={seriesSwatch(at + 1)}
+                label={group}
+                value={charts.orders.channels[group].reduce((total, count) => total + count, 0).toLocaleString("en-US")}
+              />
+            ))}
+          </Grid>
+        </Panel>
+      </Grid>
     </Stack>
   );
 }

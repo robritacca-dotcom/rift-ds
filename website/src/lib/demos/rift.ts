@@ -435,7 +435,7 @@ export async function undoLatest(code: string, client: string | undefined, chang
     const before = ids.map((id) => valuesIn(edits)(id) ?? {});
     for (const event of undone) record.events.push({ kind: "undo", id: randomUUID(), change: event.id, source: "mcp", client: agent.name, at: Date.now() });
     const after = replayChanges(changesOf(record), baseValues).edits;
-    const madeBy = latest.source === "mcp" ? (latest.client ?? "an agent") : latest.source === "chat" ? "the page's chat" : "the person, from the selection bar";
+    const madeBy = latest.source === "mcp" ? (latest.client ?? "an agent") : latest.source === "chat" ? "the page's chat" : "the person, on the page";
     const change = undone.map((event) => `${event.ids.length} ${event.ids.length === 1 ? "order" : "orders"} ${ORDER_ACTIONS[event.action].done}`).reverse().join(", then ");
     const result = { undone: true, change, made_by: madeBy, now: readoutText(undoReadoutFor(before, ids.map((id) => valuesIn(after)(id) ?? {}))) };
     keepResult(record, `undo:${latest.group ?? latest.id}`, result);

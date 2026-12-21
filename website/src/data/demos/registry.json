@@ -57,13 +57,13 @@
         {
           "id": "order-kpis",
           "label": "the orders band",
-          "about": "October's orders still open, the money overdue on them, the share of finished orders delivered on time and the share cancelled, against September.",
+          "about": "October's open orders cut into the stage each is at, the share of finished orders delivered on time, the money overdue and the share cancelled, against September.",
           "feature": "orders"
         },
         {
           "id": "customer-kpis",
           "label": "the customers band",
-          "about": "October's active customers, the share of revenue from the ten largest, revenue per customer and average NPS on finished orders, against September.",
+          "about": "October's six largest customers by net revenue, the active customers, the share of revenue from the ten largest and revenue per customer, beside average NPS and how many orders got each score.",
           "feature": "customers"
         },
         {
@@ -75,7 +75,7 @@
         {
           "id": "product-kpis",
           "label": "the products band",
-          "about": "October's units sold, revenue per unit, return rate on finished orders and average discount, against September.",
+          "about": "October's units sold over the last 12 months against the 12 before, the return rate on finished orders by category, revenue per unit and average discount.",
           "feature": "products"
         },
         {
@@ -97,109 +97,90 @@
           "path": "/demo",
           "title": "Home",
           "icon": "home",
-          "description": "Every section's headline figures in one place.",
+          "description": "The month's sales against the last, the year by channel, and the key figures of every page.",
           "feature": null,
           "chatStarters": [
             "How is Oct going so far?",
-            "What changed since Sep?",
+            "How does Oct compare to Sep?",
             "What should I look at first?",
+            "Which channel grew the most?",
+            "Why is the average order down?",
+            "Which month earned the most?",
+            "Which region earns the most?",
             "Who are the top customers?",
-            "What sold best in Oct?",
             "How much is overdue?",
             "What can you change here?"
           ],
-          "shows": [
-            "kpis"
-          ]
-        },
-        {
-          "id": "sales",
-          "path": "/demo/sales",
-          "title": "Sales",
-          "icon": "monitoring",
-          "description": "The month's sales against the last, the year by channel, and the key figures of every page in Sales.",
-          "feature": "orders",
-          "chatStarters": [
-            "How does Oct compare to Sep?",
-            "Which channel grew the most?",
-            "Why is the average order down?",
-            "What is the margin this month?",
-            "Which month earned the most?",
-            "Which region earns the most?"
-          ],
-          "kind": "data",
           "shows": [
             "kpis",
             "charts",
             "order-kpis",
             "customer-kpis",
             "product-kpis"
+          ]
+        },
+        {
+          "id": "orders",
+          "path": "/demo/orders",
+          "title": "Orders",
+          "icon": "receipt_long",
+          "description": "Every order, to filter, ask about, fulfil, cancel or refund.",
+          "feature": "orders",
+          "chatStarters": [
+            "Show only overdue orders",
+            "Show orders over $50,000",
+            "Show late orders, worst first",
+            "Show Meridian's late orders",
+            "Group the table by carrier",
+            "Sort by revenue, largest first",
+            "How many were cancelled?",
+            "Who placed the largest order?"
           ],
-          "children": [
-            {
-              "id": "orders",
-              "path": "/demo/sales/orders",
-              "title": "Orders",
-              "icon": "receipt_long",
-              "description": "Every order, to filter, ask about, fulfil, cancel or refund.",
-              "feature": "orders",
-              "chatStarters": [
-                "Show only overdue orders",
-                "Show orders over $50,000",
-                "Show late orders, worst first",
-                "Show Meridian's late orders",
-                "Group the table by carrier",
-                "Sort by revenue, largest first",
-                "How many were cancelled?",
-                "Who placed the largest order?"
-              ],
-              "shows": [
-                "order-kpis",
-                "orders-table"
-              ]
-            },
-            {
-              "id": "customers",
-              "path": "/demo/sales/customers",
-              "title": "Customers",
-              "icon": "group",
-              "description": "Every customer who ordered in the last 12 months, added up from their orders.",
-              "feature": "customers",
-              "chatStarters": [
-                "Who are the top customers?",
-                "Who owes the most?",
-                "Which segment spends the most?",
-                "Which customers are unhappy?",
-                "Who is the top account owner?",
-                "How many ordered in Oct?",
-                "Where are most customers?"
-              ],
-              "shows": [
-                "customer-kpis",
-                "customers-table"
-              ]
-            },
-            {
-              "id": "products",
-              "path": "/demo/sales/products",
-              "title": "Products",
-              "icon": "inventory_2",
-              "description": "Every product sold in the last 12 months, added up from its orders.",
-              "feature": "products",
-              "chatStarters": [
-                "What sold best in Oct?",
-                "Which product has top margin?",
-                "What gets returned the most?",
-                "Which category earns the most?",
-                "Where are discounts highest?",
-                "How many units sold in Oct?",
-                "Which product is slowing down?"
-              ],
-              "shows": [
-                "product-kpis",
-                "products-table"
-              ]
-            }
+          "shows": [
+            "order-kpis",
+            "orders-table"
+          ]
+        },
+        {
+          "id": "customers",
+          "path": "/demo/customers",
+          "title": "Customers",
+          "icon": "group",
+          "description": "Every customer who ordered in the last 12 months, added up from their orders.",
+          "feature": "customers",
+          "chatStarters": [
+            "Who are the top customers?",
+            "Who owes the most?",
+            "Which segment spends the most?",
+            "Which customers are unhappy?",
+            "Who is the top account owner?",
+            "How many ordered in Oct?",
+            "Where are most customers?"
+          ],
+          "shows": [
+            "customer-kpis",
+            "customers-table"
+          ]
+        },
+        {
+          "id": "products",
+          "path": "/demo/products",
+          "title": "Products",
+          "icon": "inventory_2",
+          "description": "Every product sold in the last 12 months, added up from its orders.",
+          "feature": "products",
+          "chatStarters": [
+            "What sold best in Oct?",
+            "Which product has top margin?",
+            "What gets returned the most?",
+            "Which category earns the most?",
+            "Where are discounts highest?",
+            "How many units sold in Oct?",
+            "Which product is slowing down?"
+          ],
+          "shows": [
+            "product-kpis",
+            "products-table"
           ]
         },
         {
@@ -242,9 +223,9 @@
         {
           "id": "how-it-works",
           "path": "/demo/how-it-works",
+          "railGroup": "About",
           "title": "How it works",
           "icon": "school",
-          "kind": "guide",
           "description": "How the demo works, and the system it is built with.",
           "feature": null,
           "chatStarters": [
@@ -270,9 +251,9 @@
               ]
             },
             {
-              "id": "behind-the-scenes",
-              "path": "/demo/how-it-works/behind-the-scenes",
-              "title": "Behind the scenes",
+              "id": "how-changes-work",
+              "path": "/demo/how-it-works/how-changes-work",
+              "title": "How changes work",
               "icon": "account_tree",
               "description": "What happens between an agent's request and the change on the page.",
               "feature": null,
@@ -316,64 +297,92 @@
       ],
       "controls": [
         {
-          "id": "reset",
-          "label": "Reset demo",
-          "where": "the top bar, beside the bell, on every page",
-          "does": "Asks to confirm first. Undoes every change to the orders, an agent's included, puts the table back how it opened, clears the selection, and starts Rift AI on a new conversation. A connected agent stays connected and sees the reset on its next read."
-        },
-        {
-          "id": "connect",
-          "label": "MCP",
-          "where": "the top bar, just before Agent, on every page",
-          "does": "Hands this page to your own agent, such as Claude, over MCP, through a demo store named by a code (RIFT- and six characters) that keeps the changes made so far. Once an agent joins, it wears the agent's logo (or a status dot) and shows what the agent is doing on its ring; its panel gives the prompt to paste into the agent, the code and the MCP address to copy, a setup guide, and Disconnect all. The store keeps order ids and action names only, and goes a day after its last change."
-        },
-        {
-          "id": "agent-change",
-          "label": "An agent's change",
-          "where": "a notice at the bottom of the page",
-          "does": "Appears when a connected agent changes orders, naming the agent and what changed, with Show to see the orders it changed and an Undo; a table view an agent sets gets the same notice."
-        },
-        {
-          "id": "assistant",
-          "label": "Agent",
-          "where": "the top bar",
-          "does": "Opens Rift AI, the assistant built into the demo, in a panel beside the page."
-        },
-        {
           "id": "search",
           "label": "Search",
           "where": "the top bar, or Cmd+K",
-          "does": "Finds orders by id, customer or product, the demo's pages and its actions. Picking an order shows it alone in the Orders table. Its last row asks Rift AI the query."
+          "does": "Finds orders by id, customer or product, the demo's pages and its actions. Picking an order shows it alone in the Orders table. Its last row asks Rift AI the query.",
+          "guide": {
+            "group": "The top bar",
+            "icon": "search",
+            "brief": "Find an order, a customer, a product or a page, or ask Rift AI. Opens with Cmd+K."
+          }
         },
         {
           "id": "activity",
           "label": "Activity",
           "where": "the bell in the top bar",
-          "does": "Lists every change to the orders, newest first, with who made it (you from the selection bar, you on Rift AI's card, or an agent over MCP) and an Undo on each. A count shows the changes you haven't seen, which Rift AI and a connected agent can read too."
+          "does": "Lists every change to the orders, newest first, with who made it (you on the page, you on Rift AI's card, or an agent over MCP) and an Undo on each. A count shows the changes you haven't seen, which Rift AI and a connected agent can read too.",
+          "guide": {
+            "group": "The top bar",
+            "icon": "notifications",
+            "brief": "Every change, who made it, and an Undo on each."
+          }
         },
         {
-          "id": "appearance",
-          "label": "Appearance",
-          "where": "the foot of the side rail, on every page",
-          "does": "Five rows that each show their setting and open its choices: Theme (the look), Mode (System, Light or Dark), Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content (the page's width). A pick applies at once and lasts the visit. Rift AI and a connected agent can read and set each one, with the same notice and Undo."
+          "id": "reset",
+          "label": "Reset demo",
+          "where": "the top bar, beside the bell, on every page",
+          "does": "Asks to confirm first. Undoes every change to the orders, an agent's included, puts the table back how it opened, clears the selection, and starts Rift AI on a new conversation. A connected agent stays connected and sees the reset on its next read.",
+          "guide": {
+            "group": "The top bar",
+            "icon": "restart_alt",
+            "brief": "Puts the orders and tables back and starts a new conversation. Asks first."
+          }
         },
         {
           "id": "help",
           "label": "How it works",
           "where": "the question mark in the top bar",
-          "does": "Opens the How it works pages."
+          "does": "Opens the How it works pages.",
+          "guide": {
+            "group": "The top bar",
+            "icon": "help",
+            "brief": "Opens these pages."
+          }
+        },
+        {
+          "id": "connect",
+          "label": "MCP",
+          "where": "the top bar, just before Agent, on every page",
+          "does": "Hands this page to your own agent, such as Claude, over MCP, through a demo store named by a code (RIFT- and six characters) that keeps the changes made so far. Once an agent joins, it wears the agent's logo (or a status dot) and shows what the agent is doing on its ring; its panel gives the prompt to paste into the agent, the code and the MCP address to copy, a setup guide, and Disconnect all. The store keeps order ids and action names only, and goes a day after its last change.",
+          "guide": {
+            "group": "The top bar",
+            "icon": "link",
+            "brief": "Hands this page to your own agent, then shows what it is doing."
+          }
+        },
+        {
+          "id": "assistant",
+          "label": "Agent",
+          "where": "the top bar",
+          "does": "Opens Rift AI, the assistant built into the demo, in a panel beside the page.",
+          "guide": {
+            "group": "The top bar",
+            "icon": "auto_awesome",
+            "brief": "Opens Rift AI beside the page."
+          }
         },
         {
           "id": "describe",
           "label": "Describe",
           "where": "above the Orders table",
-          "does": "Turns a sentence such as \"overdue orders over $50,000, largest first\" into the table's own filters, sort and grouping, which you can then change by hand."
+          "does": "Turns a sentence such as \"overdue orders over $50,000, largest first\" into the table's own filters, sort and grouping, which you can then change by hand.",
+          "guide": {
+            "group": "The tables",
+            "icon": "edit_note",
+            "brief": "Turns a sentence into the table's own filters, sort and grouping."
+          }
         },
         {
           "id": "selection-bar",
           "label": "The selection bar",
           "where": "the Orders table, once orders are ticked",
           "does": "Fulfils, cancels or refunds the ticked orders directly, each with the same notice an agent's change gets: Show, then Undo.",
+          "guide": {
+            "group": "The tables",
+            "icon": "check_box",
+            "brief": "Fulfils, cancels or refunds the orders you tick."
+          },
           "actions": [
             "fulfil",
             "cancel",
@@ -385,6 +394,11 @@
           "label": "Rift AI's proposal card",
           "where": "in Rift AI's replies",
           "does": "Asks first whether Rift AI may use that kind of change: Allow once, Always allow, which the Permissions page lists, or Don't allow. Then shows what the change would do and what it leaves alone. Nothing changes until you press Confirm; Dismiss puts it away, and after Confirm the card offers Undo.",
+          "guide": {
+            "group": "Changes and who may make them",
+            "icon": "fact_check",
+            "brief": "Shows what a change will do. Nothing moves until you press Confirm."
+          },
           "actions": [
             "fulfil",
             "cancel",
@@ -392,22 +406,59 @@
           ]
         },
         {
+          "id": "agent-change",
+          "label": "An agent's change",
+          "where": "a notice at the bottom of the page",
+          "does": "Appears when a connected agent changes orders, naming the agent and what changed, with Show to see the orders it changed and an Undo; a table view an agent sets gets the same notice.",
+          "guide": {
+            "group": "Changes and who may make them",
+            "icon": "campaign",
+            "brief": "Names the agent and what it changed, with Show and Undo."
+          }
+        },
+        {
           "id": "agents",
           "label": "Agents",
           "where": "the Permissions page",
-          "does": "Lists every agent that may act for the person, Rift AI first, with how it connects, whether it is connected or disconnected, and when it was last used. Manage opens what one may do, with Disconnect, which ends its access at once, or Reconnect agent and Remove once it is disconnected. Connect an agent gives the code a new one joins with."
+          "does": "Lists every agent that may act for the person, Rift AI first, with how it connects, whether it is connected or disconnected, and when it was last used. Manage opens what one may do, with Disconnect, which ends its access at once, or Reconnect agent and Remove once it is disconnected. Connect an agent gives the code a new one joins with.",
+          "guide": {
+            "group": "Changes and who may make them",
+            "icon": "smart_toy",
+            "brief": "Every agent that may act for you, with a way to disconnect it."
+          }
         },
         {
           "id": "ai-permissions",
           "label": "Permissions",
           "where": "the Permissions page, opened with Manage on an agent's row",
-          "does": "One table, a row for each action. Each is Blocked, Ask first or Always allow, and every one starts on Ask first. Rift AI has its own and so does each connected agent. Everything the person can read, they can read. Only a person can change it."
+          "does": "One table, a row for each action. Each is Blocked, Ask first or Always allow, and every one starts on Ask first. Rift AI has its own and so does each connected agent. Everything the person can read, they can read. Only a person can change it.",
+          "guide": {
+            "group": "Changes and who may make them",
+            "icon": "shield_person",
+            "brief": "Blocked, Ask first or Always allow, for each action and each agent."
+          }
+        },
+        {
+          "id": "appearance",
+          "label": "Appearance",
+          "where": "the foot of the side rail, on every page",
+          "does": "Five rows that each show their setting and open its choices: Theme (the look), Mode (System, Light or Dark), Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content (the page's width). A pick applies at once and lasts the visit. Rift AI and a connected agent can read and set each one, with the same notice and Undo.",
+          "guide": {
+            "group": "The side rail",
+            "icon": "palette",
+            "brief": "Theme, mode, shell, density and content width."
+          }
         },
         {
           "id": "back",
           "label": "Back to Rift",
           "where": "the foot of the left rail",
-          "does": "Leaves the demo for the Rift design system's site."
+          "does": "Leaves the demo for the Rift design system's site.",
+          "guide": {
+            "group": "The side rail",
+            "icon": "arrow_back",
+            "brief": "Returns to the design system's site."
+          }
         }
       ],
       "instructions": [

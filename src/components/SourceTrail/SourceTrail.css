@@ -150,6 +150,12 @@
   min-width: 0;
 }
 
+/* The chip gives way in a narrow row, so its title ends in SourceChip's own
+   ellipsis rather than being sliced by the panel's clip. */
+.ds-source-trail__row > .ds-source-chip {
+  min-width: 0;
+}
+
 /* Streaming: an appended row eases in. Pure CSS, so the global
    reduced-motion guard collapses the duration tokens. */
 .ds-source-trail--streaming .ds-source-trail__row {

@@ -239,6 +239,7 @@ function useSearchFit(
   placement: 'start' | 'center' | 'end',
   hasSearch: boolean,
   overflowToPage: boolean,
+  swapKey: boolean,
 ) {
   const node = React.useRef<HTMLDivElement | null>(null);
   const [searchFit, setSearchFit] = React.useState<'icon' | undefined>(undefined);
@@ -296,9 +297,15 @@ function useSearchFit(
     const observer = new ResizeObserver(fit);
     observer.observe(bar);
     observer.observe(inner);
+    /* The trail's own box too: it narrows with no change to the bar or to
+       the trail's natural width when the answer above lands (a folded search
+       lets it shrink) or the end cluster grows, and the clip is read from it. */
+    observer.observe(leading);
     if (column) observer.observe(column);
     return () => observer.disconnect();
-  }, [measure, placement, hasSearch, overflowToPage]);
+    /* `swapKey` re-runs the measure when the bar swaps its placeholders for
+       its controls, which remounts the trail's nodes. */
+  }, [measure, placement, hasSearch, overflowToPage, swapKey]);
   return { barRef, searchFit, leadingToPage };
 }
 
@@ -389,6 +396,7 @@ export function AppToolbar({
     searchPlacement,
     Boolean(onSearch),
     leadingOverflow === 'page',
+    loading,
   );
   const rootClass = [
     baseClass,

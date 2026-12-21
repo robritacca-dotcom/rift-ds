@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect } from 'storybook/test';
 import { InterruptCard, type InterruptCardOption } from './InterruptCard';
 import { Button } from '../Button/Button';
 import { ToolCall } from '../ToolCall/ToolCall';
@@ -116,4 +117,19 @@ const InteractiveDemo = () => {
 
 export const Interactive: Story = {
   render: () => <InteractiveDemo />,
+};
+
+/** In a chat on a small phone, three options do not fit one line: the last takes a line of its own, and every button keeps its label whole. */
+export const NarrowOptionsWrap: Story = {
+  decorators: [(Story) => <div style={{ inlineSize: 256 }}><Story /></div>],
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector<HTMLElement>('.ds-interrupt-card')!;
+    const footer = card.querySelector<HTMLElement>('.ds-interrupt-card__options')!;
+    const edge = card.getBoundingClientRect().right;
+    for (const button of footer.querySelectorAll<HTMLElement>('button')) {
+      await expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(edge);
+      const label = button.querySelector<HTMLElement>('.ds-button__text') ?? button;
+      await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1);
+    }
+  },
 };

@@ -1210,7 +1210,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
           <PixelAvatar name={avatarSeed(item)} ink={avatarInks.get(item.key)} size={size === 'compact' ? 'sm' : 'md'} />
         </span>
       ) : item.accent && typeof item.icon === 'string' ? (
-        <Icon name={item.icon} tile accent={item.accent} className={`${baseClass}__tile`} />
+        <Icon name={item.icon} tile inline accent={item.accent} className={`${baseClass}__tile`} />
       ) : (
         item.icon
       ),
@@ -1648,6 +1648,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                         <Icon
                           name={item.icon}
                           tile
+                          inline
                           accent={item.accent}
                           className={`${baseClass}__btn-icon ${baseClass}__tile`}
                         />

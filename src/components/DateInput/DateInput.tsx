@@ -42,9 +42,10 @@ type DateInputOwnProps = {
   ariaLabel?: string;
   /**
    * Turns the calendar glyph into a button that opens the library's DatePicker
-   * in a popover, held to `min` and `max`. Picking a day sets the value through
-   * `onValueChange` (there is no native change event to pass) and closes it.
-   * The field still takes a typed date.
+   * in a popover, held to `min` and `max`. Picking a day writes it to the
+   * field as typing would, so `onChange` and `onValueChange` both fire and an
+   * uncontrolled field shows it, then closes the calendar. The field still
+   * takes a typed date, and a read-only field keeps the plain glyph.
    */
   calendar?: boolean;
   /** The calendar button's accessible name, with `calendar`. */
@@ -95,6 +96,23 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
     const baseClass = 'ds-date-input';
     const locale = useLocale(localeProp);
     const [picking, setPicking] = React.useState(false);
+    const inputRef = React.useRef<HTMLInputElement | null>(null);
+    const setRefs = (node: HTMLInputElement | null) => {
+      inputRef.current = node;
+      if (typeof ref === 'function') ref(node);
+      else if (ref) ref.current = node;
+    };
+    /* A picked day reaches the field as a typed one does: written through the
+       native setter and announced with an input event, so React's onChange
+       fires with it and an uncontrolled field keeps it. */
+    const pick = (date: string) => {
+      const input = inputRef.current;
+      if (input) {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, date);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      setPicking(false);
+    };
 
     const hasErrorText = errorText != null && errorText !== false && errorText !== '';
     const invalid = error || hasErrorText;
@@ -129,7 +147,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
         id={inputId}
       >
         <div className={`${baseClass}__field-wrapper`}>
-          {calendar && !disabled ? (
+          {calendar && !disabled && !rest.readOnly ? (
             <Popover
               open={picking}
               onOpenChange={setPicking}
@@ -142,13 +160,10 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
                   bare
                   size={size}
                   locale={locale}
-                  value={value || undefined}
+                  value={(value === undefined ? inputRef.current?.value : value) || undefined}
                   min={min}
                   max={max}
-                  onDateSelect={(date) => {
-                    onValueChange?.(date);
-                    setPicking(false);
-                  }}
+                  onDateSelect={pick}
                 />
               }
             >
@@ -165,7 +180,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
           )}
           <input
             {...rest}
-            ref={ref}
+            ref={setRefs}
             className={`${baseClass}__field`}
             type="date"
             id={inputId}

@@ -119,7 +119,7 @@ const menuEntries = (menu: AppFrameMenu): DrillMenuEntry[] => [
       // An accented row wears its accent tile here too, seated as the rail's drawer seats it.
       icon:
         item.accent && typeof item.icon === "string" ? (
-          <Icon name={item.icon} tile accent={item.accent} className={styles.menuTile} />
+          <Icon name={item.icon} tile inline accent={item.accent} className={styles.menuTile} />
         ) : (
           item.icon
         ),

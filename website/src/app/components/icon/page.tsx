@@ -65,6 +65,25 @@ export default function IconPage() {
         </div>
       </section>
 
+      <section className={styles.section}>
+        <SectionTitle title="Inline tiles" />
+        <p className={styles.sectionBody}>
+          An inline tile is the small mark beside a name, in a table row, a list row or a nav row. It is the icon&apos;s own size across in place of a control&apos;s height, with the glyph two thirds of it, so it sits on the name&apos;s line at either density. A link around the name underlines the name and never the glyph.
+        </p>
+        <div className={styles.demoSurface}>
+          <Stack gap="300">
+            <Stack direction="row" gap="200" align="center">
+              <Icon name="storefront" tile inline accent="cobalt" />
+              <span>Default, on the 600 step</span>
+            </Stack>
+            <Stack direction="row" gap="200" align="center">
+              <Icon name="menu_book" size="500" tile inline accent="mint" />
+              <span>Compact, on the 500 step</span>
+            </Stack>
+          </Stack>
+        </div>
+      </section>
+
       <ComponentInstallStrip slug="icon" />
     </div>
   );

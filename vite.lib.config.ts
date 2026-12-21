@@ -86,6 +86,7 @@ export default defineConfig({
         'behaviors/AppShellSize': 'src/behaviors/AppShellSize.tsx',
         'behaviors/AppControls': 'src/behaviors/AppControls.tsx',
         'behaviors/appControlValues': 'src/behaviors/appControlValues.ts',
+        'behaviors/useTrail': 'src/behaviors/useTrail.ts',
         // The chat widget's subpaths (scripts/package-manifest.mjs owns
         // the list; each carries its own optional peers, externalised below).
         'chat/index': 'src/chat/index.ts',

@@ -122,6 +122,12 @@ const SUBPATHS = [
   // App controls paragraph owns the contract.
   { key: './behaviors/AppControls', srcJs: './src/behaviors/AppControls.tsx', dist: './behaviors/AppControls' },
   { key: './behaviors/appControlValues', srcJs: './src/behaviors/appControlValues.ts', dist: './behaviors/appControlValues' },
+  // The trail through a panel: what a reader opened from inside a panel
+  // whose content links on (a client, then one of its invoices), kept in
+  // order so Drawer's `breadcrumb` can show the way back. An app's own
+  // record panel keeps the same rule with it, so it is published;
+  // design.md's Drawer spec owns the contract.
+  { key: './behaviors/useTrail', srcJs: './src/behaviors/useTrail.ts', dist: './behaviors/useTrail' },
   // The chat widget: the composed chat as one installable thing, in five
   // subpaths so the main barrel never pulls a peer a consumer did not ask
   // for. `./chat` needs react-markdown and remark-gfm, `./chat/server` the

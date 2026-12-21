@@ -294,6 +294,12 @@
   flex-shrink: 0;
 }
 
+/* The trail runs the header's full width over the title row. */
+.ds-drawer__breadcrumb {
+  flex-basis: 100%;
+  min-width: 0;
+}
+
 .ds-drawer__heading {
   display: contents;
 }

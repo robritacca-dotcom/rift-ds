@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { trailCrumbs, useTrail } from "rift-ds/behaviors/useTrail";
 import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
 import { Drawer } from "rift-ds/components/Drawer/Drawer";
 import { Button } from "rift-ds/components/Button/Button";
@@ -26,11 +27,36 @@ type OpenKey =
   | "detail"
   | null;
 
+/* A crumb is a link to its record; pressed plainly, it steps into it in the panel. */
+const TrailStepContext = React.createContext<(href: string) => void>(() => {});
+function TrailLink({ href, onClick, ...rest }: React.ComponentPropsWithRef<"a"> & { href: string }) {
+  const into = React.useContext(TrailStepContext);
+  return (
+    <a
+      {...rest}
+      href={href}
+      onClick={(event) => {
+        onClick?.(event);
+        event.preventDefault();
+        into(href);
+      }}
+    />
+  );
+}
+
+const trailRecords: Record<string, { title: string; next?: string }> = {
+  "#northwind": { title: "Northwind", next: "#order-10482" },
+  "#order-10482": { title: "Order 10482" },
+};
+
 const detailRows = ["Northwind order", "Contoso renewal", "Fabrikam refund"];
 
 export default function DrawerPage() {
   const [open, setOpen] = useState<OpenKey>(null);
   const [detailRow, setDetailRow] = useState(detailRows[0]);
+  /* The trail demo: a client, then one of its orders, each a link that opens in the panel. */
+  const trail = useTrail<string>();
+  const trailTip = trailRecords[trail.current ?? "#northwind"];
   const close = () => setOpen(null);
   const isOpen = (key: OpenKey) => open === key;
 
@@ -288,6 +314,41 @@ export default function DrawerPage() {
             Choose another row to follow it here, or press Escape to close.
           </p>
         </Drawer>
+      </section>
+
+      {/* A trail through the panel */}
+      <section className={styles.section}>
+        <SectionTitle title="A trail through the panel" />
+        <p className={styles.demoCaption}>
+          When a panel&apos;s content links on to more content, <code>breadcrumb</code> draws
+          the way the reader came over the title, ending on what is in view. A crumb steps
+          back, through <code>linkComponent</code>, so the host decides that a link opens in
+          the panel. A trail of one draws nothing. <code>useTrail</code>, from{" "}
+          <code>rift-ds/behaviors/useTrail</code>, keeps the trail: <code>open</code> starts
+          it from the page, <code>into</code> adds a step or cuts back to one it holds, and{" "}
+          <code>trailCrumbs</code> writes it as the breadcrumb.
+        </p>
+        <div className={styles.demoRow}>
+          <Button label="Northwind" variant="secondary" onClick={() => trail.open("#northwind")} />
+        </div>
+        <TrailStepContext.Provider value={trail.into}>
+        <Drawer
+          open={trail.current !== null}
+          onOpenChange={(next) => !next && trail.close()}
+          modal={false}
+          layout="floating"
+          size="sm"
+          title={trailTip.title}
+          breadcrumb={trailCrumbs(trail.trail, { label: (href) => trailRecords[href].title, href: (href) => href })}
+          linkComponent={TrailLink}
+        >
+          {trailTip.next ? (
+            <Button label={trailRecords[trailTip.next].title} variant="secondary" onClick={() => trail.into(trailTip.next!)} />
+          ) : (
+            <p style={{ margin: 0 }}>The trail above leads back.</p>
+          )}
+        </Drawer>
+        </TrailStepContext.Provider>
       </section>
 
       <ComponentInstallStrip slug="drawer" />

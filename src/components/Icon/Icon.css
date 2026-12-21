@@ -53,6 +53,27 @@
   background-color: var(--color-icon-bg);
 }
 
+/* Inline: the tile as a small mark beside a name (a table row, a list
+   row, a nav row). It is the icon's own size across, or the seat's when
+   a host sets --ds-icon-tile-size, with the glyph two thirds of it, at
+   an organisation's mark corner. The glyph sits out of the flow, since
+   an underline reaches every in-flow box inside its link: a link around
+   the name underlines the name and never the glyph. */
+.ds-icon--inline {
+  --ds-icon-tile: var(--ds-icon-tile-size, var(--ds-icon-size, var(--icon-size-600)));
+  position: relative;
+  width: var(--ds-icon-tile);
+  height: var(--ds-icon-tile);
+  border-radius: var(--ds-mark-radius, var(--radius-300));
+}
+
+.ds-icon--inline .ds-icon__glyph {
+  --icon-size: calc(var(--ds-icon-tile) * 2 / 3);
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
 /* Round: the shared mark hook at a true circle, as Avatar's `round`. */
 .ds-icon--round {
   --ds-mark-radius: 50%;

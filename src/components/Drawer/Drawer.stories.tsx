@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Drawer } from './Drawer';
+import { useTrail, trailCrumbs } from '../../behaviors/useTrail';
 import { AppLayout } from '../AppLayout/AppLayout';
 import { AppToolbar } from '../AppToolbar/AppToolbar';
 import { Button } from '../Button/Button';
@@ -326,6 +327,72 @@ export const Docked: Story = {
  * trap, and a press outside never closes it. The detail view of a list,
  * where the next row opens without closing the panel first.
  */
+/* A panel whose content links on: a client, then one of its orders. The trail's links open their record in the panel rather than leaving the page. */
+const TRAIL_RECORDS: Record<string, { title: string; next?: string }> = {
+  '#northwind': { title: 'Northwind', next: '#order-10482' },
+  '#order-10482': { title: 'Order 10482' },
+};
+
+/* A crumb is a link to its record; pressed plainly, it steps into it in the panel. */
+const TrailStepContext = React.createContext<(href: string) => void>(() => {});
+const TrailLink = ({ href, onClick, ...rest }: React.ComponentPropsWithRef<'a'> & { href: string }) => {
+  const into = React.useContext(TrailStepContext);
+  return (
+    <a
+      {...rest}
+      href={href}
+      onClick={(event) => {
+        onClick?.(event);
+        event.preventDefault();
+        into(href);
+      }}
+    />
+  );
+};
+
+const BreadcrumbDemo = () => {
+  const { trail, current, open, into, close } = useTrail<string>();
+  const shown = TRAIL_RECORDS[current ?? '#northwind'];
+  return (
+    <TrailStepContext.Provider value={into}>
+      <Button label="Northwind" variant="secondary" onClick={() => open('#northwind')} />
+      <Drawer
+        open={current !== null}
+        onOpenChange={(next) => !next && close()}
+        modal={false}
+        layout="floating"
+        size="sm"
+        title={shown.title}
+        breadcrumb={trailCrumbs(trail, { label: (href) => TRAIL_RECORDS[href].title, href: (href) => href })}
+        linkComponent={TrailLink}
+      >
+        {shown.next ? <Button label={TRAIL_RECORDS[shown.next].title} variant="secondary" onClick={() => into(shown.next!)} /> : <p style={{ margin: 0 }}>The trail above leads back.</p>}
+      </Drawer>
+    </TrailStepContext.Provider>
+  );
+};
+
+/** `breadcrumb` is the way the reader came through the panel, over its title; a crumb steps back. */
+export const WithBreadcrumb: Story = {
+  render: () => <BreadcrumbDemo />,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Northwind' }));
+    const panel = await within(document.body).findByRole('dialog');
+    // One record: no trail yet.
+    await expect(within(panel).queryByRole('navigation')).toBeNull();
+    await userEvent.click(within(panel).getByRole('button', { name: 'Order 10482' }));
+    await expect(panel).toHaveAccessibleName('Order 10482');
+    const trail = within(panel).getByRole('navigation', { name: 'Panel breadcrumb' });
+    await expect(within(trail).getByText('Order 10482')).toHaveAttribute('aria-current', 'page');
+    // A crumb steps back, and the trail of one is gone again.
+    await userEvent.click(within(trail).getByRole('link', { name: 'Northwind' }));
+    await expect(panel).toHaveAccessibleName('Northwind');
+    await expect(within(panel).queryByRole('navigation')).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(panel).toHaveAttribute('data-state', 'closed'));
+  },
+};
+
 export const NonModal: Story = {
   render: () => <NonModalDemo />,
   play: async ({ canvasElement }) => {

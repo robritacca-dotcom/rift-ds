@@ -2,6 +2,8 @@
 
 import React, { useContext, useRef, useId } from 'react';
 import { IconButton } from '../IconButton/IconButton';
+import { Breadcrumb, type BreadcrumbItem } from '../Breadcrumb/Breadcrumb';
+import { useLinkComponent, type LinkComponent } from '../../behaviors/LinkProvider';
 import ReactDOM from 'react-dom';
 import './Drawer.css';
 import '../../behaviors/direction.css';
@@ -37,6 +39,23 @@ type DrawerOwnProps = {
    * IconButtons, such as one that opens the same content as a full page.
    */
   actions?: React.ReactNode;
+  /**
+   * The way the reader came to what the panel shows, drawn over the title:
+   * each thing they opened from inside the panel, in order, ending on the
+   * one in view. For a panel whose content links on to more content (a
+   * client, then one of its invoices), so they can step back. An item with
+   * an `href` is a link, drawn through `linkComponent`; the last is the
+   * current one. A trail of one item draws nothing.
+   */
+  breadcrumb?: BreadcrumbItem[];
+  /** Accessible name of the breadcrumb's landmark, apart from the page's own. */
+  breadcrumbLabel?: string;
+  /**
+   * The component the breadcrumb's links render with, such as Next.js's
+   * `Link`, or a host's own that opens the item in the panel. Falls back
+   * to the nearest LinkProvider, then a plain `<a>`.
+   */
+  linkComponent?: LinkComponent;
   /** Drawer body content */
   children?: React.ReactNode;
   /** Optional footer slot — typically a row of Buttons */
@@ -109,6 +128,9 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
       description,
       heading,
       actions,
+      breadcrumb,
+      breadcrumbLabel = 'Panel breadcrumb',
+      linkComponent,
       children,
       footer,
       side: sideProp = 'right',
@@ -123,6 +145,7 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
     },
     ref,
   ) => {
+    const Link = useLinkComponent(linkComponent);
     const docked = layout === 'docked';
     const side = docked ? 'end' : sideProp;
     const modal = modalProp && !docked;
@@ -220,6 +243,15 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
           tabIndex={-1}
         >
           <div className={`${baseClass}__header`}>
+            {breadcrumb && breadcrumb.length > 1 && (
+              <Breadcrumb
+                items={breadcrumb}
+                maxItems={3}
+                linkComponent={Link}
+                aria-label={breadcrumbLabel}
+                className={`${baseClass}__breadcrumb`}
+              />
+            )}
             <div className={`${baseClass}__heading`}>
               <h2
                 className={heading ? 'ds-visually-hidden' : `${baseClass}__title`}

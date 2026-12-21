@@ -424,7 +424,7 @@
       "keys": { "by": "component", "note": "On a focused card, the arrow keys walk the cards, Alt+Left or Alt+Right moves it a column, and on a reorderable board Alt+Up or Alt+Down moves it a place. Escape cancels a drag." },
       "alternatives": [
         { "name": "DataTable", "when": "the rows need sorting, totals or comparing across many fields" },
-        { "name": "GanttChart", "when": "when each piece of work starts and ends matters more than its stage" }
+        { "name": "GanttChart", "when": "the dates each piece of work starts and ends on matter more than its stage" }
       ]
     },
     {
@@ -755,11 +755,11 @@
       "name": "DateInput",
       "label": "Date input",
       "slug": "date-input",
-      "description": "Date input with native picker, calendar icon, label, and validation states.",
+      "description": "Date input with the browser’s native picker or, with calendar, the library’s own in a popover, plus a label and validation states.",
       "category": "forms",
       "client": true,
       "families": ["field"],
-      "keys": { "by": "platform", "note": "A native date input: the browser owns its keys and its picker." },
+      "keys": { "by": "platform", "note": "A native date input: the browser owns its keys and its picker. With calendar, its button opens a DatePicker in a Popover, which bring their own keys." },
       "alternatives": [
         { "name": "DatePicker", "when": "the calendar sits on the page rather than behind a field" }
       ]
@@ -872,7 +872,7 @@
       "name": "Drawer",
       "label": "Drawer",
       "slug": "drawer",
-      "description": "An edge-anchored panel that slides in from any side, modal by default or resting beside a live page, for filter panels, detail views, and mobile navigation.",
+      "description": "An edge-anchored panel, modal by default, beside a live page, or docked in an app shell, for filters, detail views, and mobile navigation.",
       "category": "overlays",
       "client": true,
       "partPatterns": [{ "pattern": "dialog", "part": "modal drawer, the default" }],
@@ -1138,7 +1138,7 @@
       "name": "Icon",
       "label": "Icon",
       "slug": "icon",
-      "description": "One Material Symbol on the icon scale, decorative or named, plain, on a round tile or on a tile in an ambient accent.",
+      "description": "One Material Symbol on the icon scale, decorative or named, plain, on a round tile, on a tile in an ambient accent, or as a small inline tile beside a name.",
       "category": "typography",
       "client": false,
       "keys": { "by": "none" }
@@ -1460,7 +1460,7 @@
       "name": "Meter",
       "label": "Meter",
       "slug": "meter",
-      "description": "Level indicator for a known quantity, with a status-coloured fill and an optional value readout.",
+      "description": "Level indicator for a known quantity, with a status-coloured fill, or cut into shares of a whole, and an optional value readout.",
       "category": "feedback",
       "client": false,
       "keys": { "by": "none" },
@@ -1519,7 +1519,7 @@
       "name": "PageBackdrop",
       "label": "Page backdrop",
       "slug": "page-backdrop",
-      "description": "A live scene behind the opening of a page, such as a map, that dissolves into the page and leaves with it as it scrolls.",
+      "description": "A live scene behind the opening of a page, such as a map, that can dissolve into the page and drift away as it scrolls.",
       "category": "layout",
       "client": false,
       "keys": { "by": "platform", "note": "It takes no keys of its own: the scene and the header passed in keep theirs, reached with Tab." },

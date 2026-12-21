@@ -64,6 +64,29 @@ export const RoundTile: Story = {
   args: { name: 'payments', tile: true, round: true, size: '500' },
 };
 
+/** `inline` draws the tile as a small mark beside a name: the icon's own size across, the glyph two thirds of it, and no underline on the glyph inside a link. */
+export const InlineTile: Story = {
+  args: { name: 'storefront', tile: true, inline: true, accent: 'cobalt' },
+  render: (args) => (
+    <a href="#clients" style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--gap-200)', textDecoration: 'underline' }}>
+      <Icon {...args} />
+      Harbour and Pine
+    </a>
+  ),
+  play: async ({ canvasElement }) => {
+    const tile = canvasElement.querySelector('.ds-icon--inline') as HTMLElement;
+    const glyph = tile.querySelector('.ds-icon__glyph') as HTMLElement;
+    // The tile is the icon's size across, and the glyph two thirds of it, centred.
+    await expect(tile.offsetWidth).toBe(24);
+    await expect(glyph.offsetWidth).toBe(16);
+    const [outer, inner] = [tile.getBoundingClientRect(), glyph.getBoundingClientRect()];
+    await expect(Math.abs(outer.left + outer.width / 2 - (inner.left + inner.width / 2))).toBeLessThan(1);
+    await expect(Math.abs(outer.top + outer.height / 2 - (inner.top + inner.height / 2))).toBeLessThan(1);
+    // Out of the flow, so the link's underline never reaches it.
+    await expect(getComputedStyle(glyph).position).toBe('absolute');
+  },
+};
+
 /** `accent` colours a tile in one of the ambient accent roles: the accent as a soft fill and the glyph in the accent. A mark for one of a set of things, never an action. */
 export const AccentTiles: Story = {
   render: (args) => (

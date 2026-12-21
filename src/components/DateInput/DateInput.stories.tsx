@@ -93,6 +93,33 @@ export const WithCalendar: Story = {
   },
 };
 
+/** A picked day reaches an uncontrolled field as a typed one does: the field shows it, and both `onChange` and `onValueChange` fire. */
+export const CalendarUncontrolled: Story = {
+  args: {
+    label: 'Booking date',
+    calendar: true,
+    defaultValue: '2026-03-14',
+    onChange: fn(),
+    onValueChange: fn(),
+  },
+  play: async ({ canvasElement, args, userEvent }) => {
+    const input = canvasElement.querySelector<HTMLInputElement>('input[type="date"]')!;
+    await userEvent.click(canvasElement.querySelector<HTMLElement>('.ds-date-input__calendar-button')!);
+    const day = await new Promise<HTMLElement>((resolve) => {
+      const find = () => {
+        const cell = Array.from(document.querySelectorAll<HTMLElement>('.ds-date-input__calendar button')).find((node) => node.textContent?.trim() === '20');
+        if (cell) resolve(cell);
+        else requestAnimationFrame(find);
+      };
+      find();
+    });
+    await userEvent.click(day);
+    await expect(input.value).toBe('2026-03-20');
+    await expect(args.onValueChange).toHaveBeenCalledWith('2026-03-20');
+    await expect(args.onChange).toHaveBeenCalled();
+  },
+};
+
 export const Error: Story = {
   args: {
     label: 'Start date',

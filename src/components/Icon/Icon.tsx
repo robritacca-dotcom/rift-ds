@@ -25,6 +25,11 @@ type IconOwnProps = {
    * @default undefined
    */
   accent?: IconAccent;
+  /**
+   * With `tile`, draws the tile as a small mark beside a name, in a table row, a list row or a nav row: the tile is the icon's own `size` across in place of a control's height, its glyph two thirds of it, at an organisation's mark corner. A link around the name underlines the name and never the glyph.
+   * @default false
+   */
+  inline?: boolean;
   /** With `tile`, draws the tile as a true circle whatever the theme's radius. A container's `roundMarks` (Table, DataTable) does the same for every tile inside it. */
   round?: boolean;
   /** Additional CSS classes */
@@ -46,6 +51,7 @@ export function Icon({
   label,
   tile = false,
   accent,
+  inline = false,
   round = false,
   className = '',
   style,
@@ -59,6 +65,7 @@ export function Icon({
     filled ? 'ds-icon--filled' : '',
     tile ? 'ds-icon--tile' : '',
     tile && accent ? `ds-icon--accent ds-icon--accent-${accent}` : '',
+    tile && inline ? 'ds-icon--inline' : '',
     tile && round ? 'ds-icon--round' : '',
     className,
   ]

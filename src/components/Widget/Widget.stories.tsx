@@ -361,6 +361,51 @@ export const LongDescription: Story = {
   },
 };
 
+/** In a tile on a small phone, a wide action drops under the heading rather than squeezing the title into a sliver. */
+export const NarrowTileWideAction: Story = {
+  parameters: { frameWidth: '256px' },
+  render: (args) => (
+    <Widget
+      {...args}
+      title="Overdue invoices"
+      count={4}
+      description="$38,250.00 past its due date"
+      action={<Button variant="secondary" size="compact" iconLeft="send" label="Send reminders" />}
+    >
+      {invoices}
+    </Widget>
+  ),
+  play: async ({ canvasElement }) => {
+    const heading = canvasElement.querySelector<HTMLElement>('.ds-widget__heading')!;
+    const title = canvasElement.querySelector<HTMLElement>('.ds-widget__title')!;
+    const action = canvasElement.querySelector<HTMLElement>('.ds-widget__action')!;
+    // The action sits under the heading, and the title stays inside its box.
+    await expect(action.getBoundingClientRect().top).toBeGreaterThanOrEqual(heading.getBoundingClientRect().bottom);
+    await expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth + 1);
+  },
+};
+
+/** At a tile's usual width the action holds the end of the heading's line. */
+export const ActionBesideHeading: Story = {
+  render: (args) => (
+    <Widget
+      {...args}
+      title="Overdue invoices"
+      count={4}
+      description="$38,250.00 past its due date"
+      action={<Button variant="secondary" size="compact" iconLeft="send" label="Send reminders" />}
+    >
+      {invoices}
+    </Widget>
+  ),
+  play: async ({ canvasElement }) => {
+    const heading = canvasElement.querySelector<HTMLElement>('.ds-widget__heading')!;
+    const action = canvasElement.querySelector<HTMLElement>('.ds-widget__action')!;
+    await expect(action.getBoundingClientRect().top).toBeLessThan(heading.getBoundingClientRect().bottom);
+    await expect(action.getBoundingClientRect().left).toBeGreaterThanOrEqual(heading.getBoundingClientRect().right);
+  },
+};
+
 /** While its data is being fetched, the component holds a placeholder in its own shape. */
 export const Loading: Story = {
   ...Default,

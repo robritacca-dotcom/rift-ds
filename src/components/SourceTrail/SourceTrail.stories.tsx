@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect } from 'storybook/test';
 import { SourceTrail } from './SourceTrail';
 
 const meta = {
@@ -99,4 +100,21 @@ export const LinksOut: Story = {
       <SourceTrail {...args} />
     </div>
   ),
+};
+
+/** In a chat on a small phone the chip gives way, so a long title ends in an ellipsis inside the card rather than being sliced by its edge. */
+export const NarrowLongTitles: Story = {
+  args: { items: WithDetails.args!.items },
+  render: (args) => (
+    <div style={{ inlineSize: 256 }}>
+      <SourceTrail {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const list = canvasElement.querySelector<HTMLElement>('.ds-source-trail__list')!;
+    const edge = list.getBoundingClientRect().right - parseFloat(getComputedStyle(list).paddingInlineEnd);
+    for (const chip of canvasElement.querySelectorAll<HTMLElement>('.ds-source-chip')) {
+      await expect(chip.getBoundingClientRect().right).toBeLessThanOrEqual(edge + 1);
+    }
+  },
 };

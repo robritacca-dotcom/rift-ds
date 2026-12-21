@@ -172,6 +172,20 @@
   min-width: 0;
 }
 
+/* The file formats are named by a word, not a step, and a word cut to
+   "Spread…" names nothing. Their row has room to spare, so a cell is one
+   track of the grid above at least and as wide as its own word at most:
+   "PDF" lines up with the ramps, and a longer name widens its swatch. */
+.alphaCellsFit {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.alphaCellsFit .alphaCell {
+  flex: 0 0 auto;
+  min-width: calc((100% - 5 * var(--gap-200)) / 6);
+}
+
 .alphaSwatch {
   display: block;
   width: 100%;
@@ -270,6 +284,17 @@
   @media (max-width: 480px) {
     .alphaCells {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* The word-wide cells keep to the same tracks. */
+  .alphaCellsFit .alphaCell {
+    min-width: calc((100% - 3 * var(--gap-200)) / 4);
+  }
+
+  @media (max-width: 480px) {
+    .alphaCellsFit .alphaCell {
+      min-width: calc((100% - var(--gap-200)) / 2);
     }
   }
 

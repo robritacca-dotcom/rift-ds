@@ -563,3 +563,34 @@ export const CrowdedFold: Story = {
     });
   },
 };
+
+/** On a small phone the folded bar's icons and the host's own controls do not fit one line: the end cluster stays inside the bar, and what does not fit takes a second line at its end. */
+export const SmallPhoneEndFits: Story = {
+  render: () => (
+    <div style={{ inlineSize: 288 }}>
+      <DataTable
+        columns={columns}
+        rows={rows}
+        caption="Issues"
+        toolbar={
+          <TableToolbar
+            command={{ onSubmit: async () => ({ message: 'Nothing to change.' }) }}
+            primaryAction={{ id: 'new', label: 'New issue', icon: 'add', onSelect: () => {} }}
+            actions={<Button variant="secondary" iconLeft="download" label="Export" />}
+          />
+        }
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const bar = canvasElement.querySelector<HTMLElement>('.ds-table-toolbar')!;
+    await waitFor(() => expect(bar).toHaveClass('ds-table-toolbar--narrow'));
+    const edge = bar.getBoundingClientRect().right;
+    const end = bar.querySelector<HTMLElement>('.ds-table-toolbar__end')!;
+    await waitFor(() => expect(end.getBoundingClientRect().right).toBeLessThanOrEqual(edge + 1));
+    for (const control of end.querySelectorAll<HTMLElement>('button')) {
+      await expect(control.getBoundingClientRect().right).toBeLessThanOrEqual(edge + 1);
+      await expect(control.getBoundingClientRect().left).toBeGreaterThanOrEqual(bar.getBoundingClientRect().left - 1);
+    }
+  },
+};

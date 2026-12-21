@@ -67,6 +67,22 @@
   border: 1px solid var(--color-bg-container-border);
 }
 
+/* A demo that opens the side panel beside the rail needs more width than a
+   narrow page column gives its frame (the rail and the panel together took
+   all of it, leaving the content column a sliver). Wider than a phone,
+   where AppLayout draws the rail and panel in the flow, its frame keeps a
+   floor and scrolls sideways in this box; on a phone the panel is a drawer
+   and the frame fits. */
+.layoutDemoScroll {
+  overflow-x: auto;
+}
+
+@media not (max-width: 768px) {
+  .layoutDemoWide {
+    min-width: 800px;
+  }
+}
+
 /* Contain the fixed-position sidebar and its side panel within the demo
    box, as the AppSidebar page's demos do. */
 .layoutDemo :global(.ds-app-sidebar),

@@ -263,9 +263,11 @@ function inspect() {
   };
   const record = (kind, el, detail) => out.push({ kind, label: label(el), path: path(el), detail });
 
+  /* A TextSwap's leaving words (`.ds-text-swap__text--out`) are on their way
+     out, laid over the words that replace them: they are not the layout. */
   const shown = (el) =>
     el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
-    !el.closest('[inert], .ds-visually-hidden');
+    !el.closest('[inert], .ds-visually-hidden, .ds-text-swap__text--out');
   const isIcon = (el) => /Material Symbols/i.test(getComputedStyle(el).fontFamily);
   const tiny = (r) => r.width <= 2 || r.height <= 2;
   const isRoot = (el) => el === document.documentElement || el === document.body;
@@ -485,11 +487,15 @@ async function sweepRoute(context, origin, route, widths) {
       /* A layout a ResizeObserver sets (a toolbar's fold, a chart's width)
          can land after the settle on a heavy page, so a first measure can
          see the last width's layout. A layout finding is kept only when a
-         second measure, after a longer wait, still finds it. */
-      if (seen.some((f) => f.kind !== 'truncated')) {
+         second measure, after a longer wait, still finds it. At the width
+         the page loads at, that holds for a truncation too: a page that
+         fetches before it draws can be measured while a table is still the
+         server's wide one, with a header its phone card layout never draws. */
+      const loading = width === widths[0];
+      if (seen.some((f) => loading || f.kind !== 'truncated')) {
         await page.waitForTimeout(SETTLE_MS * 4);
         const again = new Set((await page.evaluate(inspect)).map((f) => `${f.kind}|${f.label}|${f.path}`));
-        seen = seen.filter((f) => f.kind === 'truncated' || again.has(`${f.kind}|${f.label}|${f.path}`));
+        seen = seen.filter((f) => (f.kind === 'truncated' && !loading) || again.has(`${f.kind}|${f.label}|${f.path}`));
       }
       for (const f of seen) found.push({ ...f, route, width });
     }
@@ -543,7 +549,23 @@ async function shoot(browser, origin, groups, dir) {
       const handle = await page.$(g.example.path);
       if (!handle) continue;
       await handle.evaluate((el) => {
-        el.scrollIntoView({ block: 'center', inline: 'nearest' });
+        /* Not scrollIntoView: it also scrolls every ancestor that hides its
+           overflow, which a person cannot scroll, so the picture would show
+           a layout nobody sees (a clipped trail slid along, a cropped window
+           moved). Only what really scrolls is scrolled: each scroller
+           between the element and the page, then the page. */
+        for (let n = el.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+          const cs = getComputedStyle(n);
+          const r = el.getBoundingClientRect();
+          const c = n.getBoundingClientRect();
+          if (['auto', 'scroll'].includes(cs.overflowY)) n.scrollTop += (r.top + r.bottom) / 2 - (c.top + c.bottom) / 2;
+          if (['auto', 'scroll'].includes(cs.overflowX)) {
+            if (r.right > c.right) n.scrollLeft += r.right - c.right;
+            else if (r.left < c.left) n.scrollLeft += r.left - c.left;
+          }
+        }
+        const r = el.getBoundingClientRect();
+        window.scrollBy(0, (r.top + r.bottom) / 2 - window.innerHeight / 2);
         el.style.outline = '2px solid red';
         el.style.outlineOffset = '1px';
       });

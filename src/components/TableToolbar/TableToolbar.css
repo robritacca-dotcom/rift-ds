@@ -97,6 +97,16 @@
   flex: 0 0 auto;
 }
 
+/* Folded on a bar too narrow for even its icons (a small phone, a host's
+   own controls in the `actions` slot), the end cluster gives way rather than
+   running off the table's edge: it takes the room the start leaves, and what
+   does not fit its line takes a second, held to the end. */
+.ds-table-toolbar--narrow .ds-table-toolbar__end {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 /* Folded, search moves into the end cluster and the start cluster is empty:
    out of the row, so its gap cannot push the controls off the table's edge. */
 .ds-table-toolbar__start:empty {

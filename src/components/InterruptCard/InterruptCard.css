@@ -191,6 +191,9 @@
 
 .ds-interrupt-card__options {
   display: flex;
+  /* Options that do not fit one line take another, whole: a button never
+     gives up its label to share a line. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
   gap: var(--gap-200);

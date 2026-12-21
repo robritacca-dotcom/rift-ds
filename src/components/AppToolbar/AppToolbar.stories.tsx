@@ -311,3 +311,28 @@ export const SearchAtEnd: Story = {
     await expect(gap).toBeLessThan(24);
   },
 };
+
+/** A phone's bar from its first paint: the trail is clipped from its start behind a fade, so the page it ends on stays in view. The bar folds its search on the same first measure, and the trail narrowing after that is measured too. */
+export const PhoneTrailClippedOnLoad: Story = {
+  args: {
+    leading: (
+      <Breadcrumb
+        items={[
+          { label: 'Larkspur', href: '#' },
+          { label: 'Sales', href: '#' },
+          { label: 'Fulfilment', href: '#' },
+          { label: 'Returns and exchanges' },
+        ]}
+      />
+    ),
+    searchPlacement: 'center',
+  },
+  decorators: [(Story) => <div style={{ inlineSize: 288 }}><Story /></div>],
+  play: async ({ canvasElement }) => {
+    const trail = canvasElement.querySelector<HTMLElement>('.ds-app-toolbar__leading')!;
+    const inner = trail.querySelector<HTMLElement>('.ds-app-toolbar__leading-inner')!;
+    await waitFor(() => expect(trail).toHaveAttribute('data-clipped'));
+    // Clipped from its start: the trail's end, the current page, sits at the box's end.
+    await expect(Math.abs(inner.getBoundingClientRect().right - trail.getBoundingClientRect().right)).toBeLessThanOrEqual(1);
+  },
+};

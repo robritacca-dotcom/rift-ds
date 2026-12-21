@@ -382,7 +382,7 @@ export default function PrimitiveColoursPage() {
           {fixedRamps.map((ramp) => (
             <div className={styles.alphaGroup} key={ramp.title}>
               <span className={styles.rampLabel}>{ramp.title}</span>
-              <div className={styles.alphaCells}>
+              <div className={`${styles.alphaCells} ${styles.alphaCellsFit}`}>
                 {ramp.swatches.map((s, i) => (
                   <div className={styles.alphaCell} key={s.cssVar}>
                     <Tooltip

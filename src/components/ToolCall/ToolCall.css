@@ -245,6 +245,9 @@
 
 .ds-tool-call__actions {
   display: flex;
+  /* Actions that do not fit one line take another, whole (InterruptCard's
+     options footer mirrors this row). */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
   gap: var(--gap-200);

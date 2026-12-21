@@ -1,8 +1,14 @@
+/* The page holds to the screen's width (its parent would otherwise let it
+   grow to its measure on a phone), so the card grids below fold to one
+   column and the table scrolls inside its own frame. */
 .page {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--gap-1000);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   max-width: 1080px; /* ds-allow(mockup): a lab's reading measure */
   margin: 0 auto;
   padding: var(--padding-1000) var(--padding-500);
@@ -14,6 +20,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--gap-300);
+  min-width: 0;
 }
 
 .head h1,
@@ -30,6 +37,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--gap-500);
+  min-width: 0;
 }
 
 .bar {
@@ -74,8 +82,16 @@
 
 .titleRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   align-self: stretch;
   gap: var(--gap-300);
+}
+
+/* On a phone the bench's two switches (the theme, the agent) are wider than
+   the page: each keeps to the column and scrolls sideways inside itself. */
+.head :global(.ds-segmented-control) {
+  max-width: 100%;
+  overflow-x: auto;
 }

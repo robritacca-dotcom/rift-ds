@@ -27,8 +27,13 @@
   backdrop-filter: blur(24px);
 }
 
+/* The heading takes the line's spare room, and the action drops under it
+   once the heading would be left less than its floor (three cover icons,
+   about a short title), so a narrow tile never squeezes its title into a
+   sliver beside a wide action. Wider, the action holds the end of the line. */
 .ds-widget__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--gap-200);
@@ -80,6 +85,7 @@
 
 .ds-widget__heading {
   display: flex;
+  flex: 1 1 calc(var(--icon-size-1200) * 3);
   flex-direction: column;
   gap: var(--gap-050);
   min-width: 0;

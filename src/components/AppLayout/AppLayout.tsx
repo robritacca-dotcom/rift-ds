@@ -265,6 +265,33 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
         html.style.removeProperty('--ds-chat-dock-start');
       };
     }, []);
+    // The room the page and a docked panel share, published as
+    // --ds-app-layout-pair so the seat can size the panel from it
+    // (AppLayout.css, SEAT): the two trade width as the panel opens, so their
+    // sum moves only when the window, the rail or a docked chat does. Written
+    // to the DOM when an observer says a box changed, never through state.
+    useEffect(() => {
+      const root = rootRef.current;
+      if (!root) return;
+      const seatBox = root.querySelector<HTMLElement>(`.${baseClass}__seat`);
+      const page = root.querySelector<HTMLElement>(layout === 'inset' ? `.${baseClass}__scroller` : `.${baseClass}__main`);
+      if (!seatBox || !page) return;
+      let last = -1;
+      const publish = () => {
+        const pair = Math.round(page.offsetWidth + seatBox.offsetWidth);
+        if (pair === last) return;
+        last = pair;
+        root.style.setProperty('--ds-app-layout-pair', `${pair}px`);
+      };
+      publish();
+      const observer = new ResizeObserver(publish);
+      observer.observe(page);
+      observer.observe(seatBox);
+      return () => {
+        observer.disconnect();
+        root.style.removeProperty('--ds-app-layout-pair');
+      };
+    }, [layout]);
     const handleSurfaceScroll = useCallback((event: React.UIEvent<HTMLDivElement>) => {
       const scroller = event.currentTarget;
       scroller.dataset.scrolling = '';

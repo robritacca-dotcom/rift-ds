@@ -322,6 +322,39 @@ export const Docked: Story = {
   },
 };
 
+/** Where the page cannot spare the panel's own width, the panel narrows with the room and covers none of the page. */
+export const DockedNarrowsWithRoom: Story = {
+  args: { title: 'Trailhead signs', open: true, onOpenChange: () => {} },
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    /* A 1060px host: beside the folded rail the page keeps its 576px, which leaves the panel less than its own 420px. */
+    <div style={{ inlineSize: 1060 }}>
+      <AppLayout theme="inherit" defaultExpanded={false} sections={[{ items: [{ key: 'work', icon: 'task_alt', label: 'Work' }] }]} activeKey="work" toolbar={<AppToolbar onSearch={() => {}} />}>
+        <div>The page</div>
+        <Drawer open onOpenChange={() => {}} layout="docked" title="Trailhead signs">
+          Twelve new signs for the north trail.
+        </Drawer>
+      </AppLayout>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const panel = await canvas.findByRole('dialog', { name: 'Trailhead signs' });
+    const seat = panel.closest<HTMLElement>('.ds-app-layout__seat')!;
+    const page = canvasElement.querySelector<HTMLElement>('.ds-app-layout__scroller')!;
+    await waitFor(() => {
+      const width = panel.getBoundingClientRect().width;
+      /* Narrower than its own width, never under the small one. */
+      expect(width).toBeLessThan(420);
+      expect(width).toBeGreaterThanOrEqual(320);
+      /* It fills its seat exactly, so it laps nothing. */
+      expect(Math.abs(width - seat.getBoundingClientRect().width)).toBeLessThan(1);
+      expect(Math.round(page.getBoundingClientRect().width)).toBeGreaterThanOrEqual(576);
+      expect(seat.getBoundingClientRect().left).toBeGreaterThanOrEqual(page.getBoundingClientRect().right - 1);
+    });
+  },
+};
+
 /**
  * `modal={false}` leaves the page live beside the panel: no scrim, no focus
  * trap, and a press outside never closes it. The detail view of a list,

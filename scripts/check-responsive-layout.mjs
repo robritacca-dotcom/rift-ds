@@ -196,12 +196,6 @@ const ACCEPTED = [
     routes: ['/templates/workspace'],
     reason: 'A short event keeps a readable height and overhangs the slot below, so two back-to-back short events touch (src/components/ScheduleTimeGrid/ScheduleTimeGrid.css, the sizing comment).',
   },
-  {
-    kind: 'overlap',
-    selector: 'button.ds-world-map__marker',
-    routes: ['/templates/analytics'],
-    reason: 'The map is the page\'s backdrop: on a phone one marker dot sits at the edge of the Map/Globe switch, which rests on its own solid surface above the map and stays readable and pressable; no label is hidden.',
-  },
   // The 2026-12-01 sweep's truncations, judged by eye and accepted by the owner.
   ...[
     ['ds-event-calendar__event-title', 'An event chip sits in a day cell of fixed width.'],

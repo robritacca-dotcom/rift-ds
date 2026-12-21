@@ -385,6 +385,12 @@ export function AppToolbar({
     if (form) setSecondaryForm(form);
     setOpenPanel((current) => (open ? key : current === key ? null : current));
   };
+  /* A link pressed in a panel leaves for another page, which a client router opens under a bar that stays mounted: the panel closes with it, unless the link opens elsewhere. */
+  const closeOnLink = (event: React.MouseEvent<HTMLElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = (event.target as Element).closest<HTMLAnchorElement>('a[href]');
+    if (link && (!link.target || link.target === '_self')) setOpenPanel(null);
+  };
   const openSecondary = (open: boolean) => {
     setSecondaryForm(formRefs.wide.current?.offsetParent ? 'wide' : 'narrow');
     setOpenPanel((current) => (open ? 'secondary' : current === 'secondary' ? null : current));
@@ -513,6 +519,7 @@ export function AppToolbar({
                     <Popover
                       open={openPanel === action.id}
                       onOpenChange={panelChange(action.id)}
+                      onClick={closeOnLink}
                       className={`${baseClass}__panel-host`}
                       content={action.panel}
                       position="bottom"
@@ -574,6 +581,7 @@ export function AppToolbar({
                     <Popover
                       open={openPanel === 'secondary' && secondaryForm === form}
                       onOpenChange={panelChange('secondary', form)}
+                      onClick={closeOnLink}
                       /* Plain content in the popover's own padding, never the panel host's bare frame. */
                       content={secondaryAction.panel}
                       position="bottom"

@@ -275,7 +275,7 @@ export const WithNotifications: Story = {
         label: 'Notifications',
         badge: 2,
         panel: (
-          <NotificationCenter unreadCount={2}>
+          <NotificationCenter unreadCount={2} seeAllHref="#all-notifications">
             <NotificationItem title="Payment received" time="2m" unread>
               Northwind Supply paid invoice 1042.
             </NotificationItem>
@@ -293,6 +293,14 @@ export const WithNotifications: Story = {
     await userEvent.click(bell);
     await waitFor(() => expect(canvasElement.querySelector('.ds-popover__panel--open')).not.toBeNull());
     await waitFor(() => expect(canvas.getByText('Payment received')).toBeVisible());
+    // A link in the panel closes it, as the page it opens may keep this bar mounted.
+    // The press is held to this page, as a client router's is: following it would take the test's own page away.
+    const seeAll = canvas.getByRole('link', { name: 'See all' });
+    seeAll.addEventListener('click', (event) => event.preventDefault(), { once: true });
+    await userEvent.click(seeAll);
+    await waitFor(() => expect(canvasElement.querySelector('.ds-popover__panel--open')).toBeNull());
+    await userEvent.click(bell);
+    await waitFor(() => expect(canvasElement.querySelector('.ds-popover__panel--open')).not.toBeNull());
     // Rest closed, as the snapshot expects.
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(canvasElement.querySelector('.ds-popover__panel--open')).toBeNull());

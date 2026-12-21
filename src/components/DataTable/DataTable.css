@@ -171,6 +171,11 @@
   min-width: var(--ds-dt-total);
 }
 
+/* One row height for tables that sit side by side or a page apart: a host sets --ds-data-table-content-height, and every body cell keeps that much room, so a row of plain text stands as tall as one with an avatar or a badge. Unset, a row is as tall as what it holds. Records stacked on a phone are lines of a list, not rows, and take none. */
+.ds-table:not(.ds-data-table__grid--stacked) > .ds-table__body .ds-table__cell-content {
+  min-height: var(--ds-data-table-content-height, 0);
+}
+
 /* A declared width is the cell's whole width, padding included, on a page with no reset of its own too: the offsets and the total are summed from it. */
 .ds-data-table__grid--fixed > * > tr > :where(th, td) {
   box-sizing: border-box;

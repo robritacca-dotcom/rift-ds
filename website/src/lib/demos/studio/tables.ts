@@ -61,15 +61,15 @@ const WIDTH = {
 
 /*
  * A column's width and floor: what its content needs, or what its header
- * needs (its label beside its sort glyph and menu button, about 90px of
+ * needs (its label beside its sort glyph and menu button, about 96px of
  * controls and padding), whichever is wider. The floor is set too, since by
  * default it is the header's controls with two letters of label, which would
  * hold every small column at one width.
  */
 const REM = 16;
-const HEADER_CONTROLS = 90;
+const HEADER_CONTROLS = 96;
 /* Per character of label at the default density, the wider one (compact text is smaller). */
-const LABEL_CHAR = 8;
+const LABEL_CHAR = 9;
 const sized = (role: keyof typeof WIDTH, header: string) => {
   const px = Math.max(Math.round(parseFloat(WIDTH[role]) * REM), Math.ceil(header.length * LABEL_CHAR) + HEADER_CONTROLS);
   return { width: `${px}px`, minWidth: px };

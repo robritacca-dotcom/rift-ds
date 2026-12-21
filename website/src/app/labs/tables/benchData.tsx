@@ -152,7 +152,7 @@ export const wideColumns: DataTableColumn[] = [
     header: "Budget",
     sortable: true,
     align: "end",
-    width: "130px",
+    width: "172px",
     render: (r) => money(r.values.budget),
   },
   {

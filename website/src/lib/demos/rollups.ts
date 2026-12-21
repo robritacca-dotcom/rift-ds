@@ -258,9 +258,9 @@ export const CUSTOMER_COLUMNS: DataTableColumn[] = [
   { key: "customer", header: "Customer", rowHeader: true, sortable: true, width: "280px", pin: "start", locked: true },
   { key: "segment", header: "Segment", sortable: true, groupable: true, width: "150px", options: optionsOf("segment") },
   { key: "region", header: "Region", sortable: true, groupable: true, width: "180px", options: optionsOf("region") },
-  { key: "accountOwner", header: "Account owner", type: "person", sortable: true, groupable: true, width: "180px", options: optionsOf("accountOwner") },
+  { key: "accountOwner", header: "Account owner", type: "person", sortable: true, groupable: true, width: "204px", options: optionsOf("accountOwner") },
   { key: "orders", header: "Orders", type: "number", sortable: true, width: "100px", aggregate: "sum", format: { fractionDigits: 0 } },
-  { key: "netRevenue", header: "Net revenue", type: "currency", sortable: true, width: "160px", aggregate: "sum", format: { fractionDigits: 0 } },
+  { key: "netRevenue", header: "Net revenue", type: "currency", sortable: true, width: "180px", aggregate: "sum", format: { fractionDigits: 0 } },
   { key: "marginPct", header: "Margin %", type: "number", sortable: true, width: "110px", aggregate: "avg", format: { fractionDigits: 1 } },
   { key: "overdue", header: "Overdue", type: "currency", sortable: true, width: "140px", aggregate: "sum", format: { fractionDigits: 0 } },
   { key: "nps", header: "NPS", type: "number", sortable: true, width: "90px", aggregate: "avg", format: { fractionDigits: 1 } },
@@ -272,9 +272,9 @@ export const PRODUCT_COLUMNS: DataTableColumn[] = [
   { key: "category", header: "Category", sortable: true, groupable: true, width: "160px", options: optionsOf("category") },
   { key: "orders", header: "Orders", type: "number", sortable: true, width: "100px", aggregate: "sum", format: { fractionDigits: 0 } },
   { key: "units", header: "Units", type: "number", sortable: true, width: "110px", aggregate: "sum", format: { fractionDigits: 0 } },
-  { key: "netRevenue", header: "Net revenue", type: "currency", sortable: true, width: "160px", aggregate: "sum", format: { fractionDigits: 0 } },
+  { key: "netRevenue", header: "Net revenue", type: "currency", sortable: true, width: "180px", aggregate: "sum", format: { fractionDigits: 0 } },
   { key: "marginPct", header: "Margin %", type: "number", sortable: true, width: "110px", aggregate: "avg", format: { fractionDigits: 1 } },
-  { key: "discountPct", header: "Discount %", type: "number", sortable: true, width: "120px", aggregate: "avg", format: { fractionDigits: 1 } },
+  { key: "discountPct", header: "Discount %", type: "number", sortable: true, width: "176px", aggregate: "avg", format: { fractionDigits: 1 } },
   { key: "returnPct", header: "Return %", type: "number", sortable: true, width: "110px", aggregate: "avg", format: { fractionDigits: 1 } },
 ];
 

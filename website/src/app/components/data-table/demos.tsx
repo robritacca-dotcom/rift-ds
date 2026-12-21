@@ -44,12 +44,12 @@ export const accountColumns: DataTableColumn[] = [
     groupable: true,
     width: "170px",
   },
-  { key: "value", header: "Value", type: "currency", format: { fractionDigits: 0 }, sortable: true, aggregate: "sum", width: "120px" },
-  { key: "seats", header: "Seats", type: "number", sortable: true, aggregate: "sum", width: "90px" },
+  { key: "value", header: "Value", type: "currency", format: { fractionDigits: 0 }, sortable: true, aggregate: "sum", width: "130px" },
+  { key: "seats", header: "Seats", type: "number", sortable: true, aggregate: "sum", width: "130px" },
   { key: "onboarded", header: "Onboarded", type: "progress", sortable: true, aggregate: "avg", width: "180px" },
-  { key: "renews", header: "Renews", type: "date", sortable: true, width: "130px" },
+  { key: "renews", header: "Renews", type: "date", sortable: true, width: "148px" },
   { key: "tags", header: "Tags", type: "tags", width: "180px" },
-  { key: "billable", header: "Billable", type: "checkbox", sortable: true, width: "120px" },
+  { key: "billable", header: "Billable", type: "checkbox", sortable: true, width: "142px" },
   { key: "site", header: "Site", type: "link", width: "180px" },
 ];
 

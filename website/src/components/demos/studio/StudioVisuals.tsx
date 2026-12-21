@@ -123,7 +123,7 @@ function CashCard({ ledger }: { ledger: StudioLedger }) {
   const spends = canRead(access, "expenses");
   return (
     <Part id="cash-chart">
-      <Panel bordered surface="glass">
+      <Panel bordered>
         <AreaChart
           bare
         title={spends ? "Money in and out" : "Money in"}
@@ -145,7 +145,7 @@ function OwedCard({ ledger }: { ledger: StudioLedger }) {
   const { total, overdue, notDue, drafts } = owedSplit(ledger);
   return (
     <Part id="studio-kpis">
-      <Panel bordered surface="glass" className={styles.card}>
+      <Panel bordered className={styles.card}>
         <Stat captionPlacement="label" icon="account_balance_wallet" caption="On open invoices" value={money(total)} label="Outstanding" />
         <SplitBar
           label="Outstanding"
@@ -166,7 +166,7 @@ function OwedCard({ ledger }: { ledger: StudioLedger }) {
 function AgingCard({ ledger }: { ledger: StudioLedger }) {
   return (
     <Part id="aging-chart">
-      <Panel bordered surface="glass">
+      <Panel bordered>
         <BarChart
           bare
         title="What clients owe, by how late"
@@ -187,7 +187,7 @@ function AgingCard({ ledger }: { ledger: StudioLedger }) {
 function WorkCard({ ledger }: { ledger: StudioLedger }) {
   return (
     <Part id="work-chart">
-      <Panel bordered surface="glass">
+      <Panel bordered>
         <PieChart
           bare
         title="Where the hours go"
@@ -207,7 +207,7 @@ function WonCard({ ledger }: { ledger: StudioLedger }) {
   const { winRate, out } = estimatePipeline(ledger);
   return (
     <Part id="win-rate">
-      <Panel bordered surface="glass">
+      <Panel bordered>
         <Gauge
           bare  title="Estimates won" subtitle={`${money(out.value)} out now`} value={winRate} formatValue={(value) => `${value}%`} label="Of those decided" size={HOME_HEIGHT - 40} tone="positive" />
       </Panel>
@@ -224,7 +224,7 @@ function ReadyCard({ ledger }: { ledger: StudioLedger }) {
   const most = Math.max(1, ...projects.map((project) => Number(project.value)));
   return (
     <Part id="ready-card">
-      <Panel bordered surface="glass">
+      <Panel bordered>
         <Stat captionPlacement="label" icon="hourglass_top" caption={`${hours(unbilledMinutes(ledger) / 60)} not on an invoice yet`} value={money(total)} label="Ready to bill" />
         <div className={styles.meters}>
           {projects.slice(0, READY_SHOWN).map((project) => (

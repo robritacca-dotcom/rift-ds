@@ -44,7 +44,7 @@ export default function PageBackdropPage() {
         <div className={styles.frame}>
           <PageBackdrop scene={<WorldMap points={OFFICES} fit="cover" showLabels graticuleStep={0} label="Offices by city" />}>
             <PageHeader title="Offices" />
-            <Panel surface="glass" bordered padding="compact" className={styles.key}>
+            <Panel glass bordered padding="compact" className={styles.key}>
               <MapLegend
                 title="Offices"
                 items={[
@@ -54,7 +54,7 @@ export default function PageBackdropPage() {
               />
             </Panel>
           </PageBackdrop>
-          <Panel surface="glass" bordered className={styles.below}>
+          <Panel glass bordered className={styles.below}>
             <Text>What follows sits over the foot of the scene. A glass Panel lets the scene show through it, softly.</Text>
           </Panel>
         </div>

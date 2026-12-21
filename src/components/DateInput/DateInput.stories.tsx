@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn } from 'storybook/test';
+import { expect, fn, waitFor, within } from 'storybook/test';
 import { DateInput } from './DateInput';
 
 const meta = {
@@ -90,6 +90,23 @@ export const WithCalendar: Story = {
   render: function Render(args) {
     const [value, setValue] = React.useState('2026-03-14');
     return <DateInput {...args} value={value} onValueChange={setValue} />;
+  },
+};
+
+/** `calendarLabels` passes the calendar's own words through, here the month buttons' names in German beside a German `locale`. */
+export const CalendarLabels: Story = {
+  args: {
+    label: 'Buchungsdatum',
+    calendar: true,
+    calendarLabel: 'Datum wählen',
+    calendarLabels: { previousLabel: 'Vorheriger Monat', nextLabel: 'Nächster Monat' },
+    locale: 'de-DE',
+    defaultValue: '2026-03-14',
+  },
+  play: async ({ canvasElement, userEvent }) => {
+    await userEvent.click(canvasElement.querySelector<HTMLElement>('.ds-date-input__calendar-button')!);
+    await waitFor(() => expect(within(document.body).getByRole('button', { name: 'Nächster Monat' })).toBeInTheDocument());
+    await expect(within(document.body).getByRole('button', { name: 'Vorheriger Monat' })).toBeInTheDocument();
   },
 };
 

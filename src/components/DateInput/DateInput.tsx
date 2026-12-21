@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useLocale } from '../../behaviors/LocaleProvider';
-import { DatePicker } from '../DatePicker/DatePicker';
+import { DatePicker, type DatePickerProps } from '../DatePicker/DatePicker';
 import { Field } from '../Field/Field';
 import { Popover } from '../Popover/Popover';
 import './DateInput.css';
@@ -50,6 +50,13 @@ type DateInputOwnProps = {
   calendar?: boolean;
   /** The calendar button's accessible name, with `calendar`. */
   calendarLabel?: string;
+  /**
+   * The calendar's own words, with `calendar`, merged over the DatePicker's
+   * defaults: the previous and next month buttons' names ("Previous month",
+   * "Next month"), which stay English until given, and the month heading, the
+   * day names and the weekday headers, which follow `locale` unless given.
+   */
+  calendarLabels?: Pick<DatePickerProps, 'previousLabel' | 'nextLabel' | 'monthLabel' | 'dayLabel' | 'weekdayLabels' | 'weekdayNames'>;
   /** The locale the calendar's month and weekdays are written in. Defaults to the nearest LocaleProvider's, else `en-US`. */
   locale?: string;
 };
@@ -88,6 +95,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
       id,
       calendar = false,
       calendarLabel = 'Choose a date',
+      calendarLabels,
       locale: localeProp,
       ...rest
     },
@@ -157,6 +165,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
               className={`${baseClass}__calendar`}
               content={
                 <DatePicker
+                  {...calendarLabels}
                   bare
                   size={size}
                   locale={locale}

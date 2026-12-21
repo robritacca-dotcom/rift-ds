@@ -67,7 +67,7 @@
             "default"
           ],
           "required": false,
-          "description": "`compact` sets the titles and descriptions a step smaller and the entries closer, for a panel or a card.",
+          "description": "`compact` sets the titles and descriptions a step smaller and the entries closer, for a panel or a card. Default layout only: the `company` layout has one size.",
           "default": "default"
         },
         {

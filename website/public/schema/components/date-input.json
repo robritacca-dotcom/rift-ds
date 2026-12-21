@@ -118,6 +118,16 @@
           "default": "Choose a date"
         },
         {
+          "name": "calendarLabels",
+          "type": "Pick<DatePickerProps, \"previousLabel\" | \"nextLabel\" | \"monthLabel\" | \"dayLabel\" | \"weekdayLabels\" | \"weekdayNames\">",
+          "typeKind": "reference",
+          "required": false,
+          "description": "The calendar's own words, with `calendar`, merged over the DatePicker's\ndefaults: the previous and next month buttons' names (\"Previous month\",\n\"Next month\"), which stay English until given, and the month heading, the\nday names and the weekday headers, which follow `locale` unless given.",
+          "typeRefs": [
+            "DatePickerProps"
+          ]
+        },
+        {
           "name": "locale",
           "type": "string",
           "typeKind": "primitive",
@@ -127,7 +137,15 @@
       ]
     }
   ],
+  "types": {
+    "DatePickerProps": {
+      "kind": "component-props",
+      "component": "DatePicker",
+      "see": "get_component(\"DatePicker\")"
+    }
+  },
   "externalTypes": {
+    "Pick": "typescript",
     "ReactNode": "react"
   },
   "keys": {

@@ -120,7 +120,7 @@ Use this skill when asked to make completed work live — phrases like "send it"
    ```bash
    node scripts/smoke-hydration.mjs "$(node -e "import('./scripts/brand.mjs').then(b=>console.log(b.SITE_URL))")"
    ```
-   Then prove every assistant answers on the live site (three real messages, every deploy, whatever the change):
+   Then prove every assistant answers on the live site (one real message to each, every deploy, whatever the change):
    ```bash
    node scripts/smoke-assistants.mjs "$(node -e "import('./scripts/brand.mjs').then(b=>console.log(b.SITE_URL))")"
    ```

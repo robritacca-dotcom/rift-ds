@@ -7,8 +7,8 @@
 import { describe, expect, it } from "vitest";
 import { formatMoney, sumDecimal } from "rift-ds/format";
 import { demoById } from "@/data/demos";
-import { STUDIO_PLACES, STUDIO_PROSPECTS, daysOverdue, studioLedger, utcToday } from "@/data/studio-ledger";
-import { STUDIO_READING_PARTS, billedByMonth, cashByMonth, clientPlaces, clientTotals, daysToPay, estimatePipeline, hoursByPerson, hoursByWeek, openByStatus, overdueInvoices, owedByClient, owedSplit, quotedByMonth, readyToBill, studioPartReading } from "./figures";
+import { daysOverdue, studioLedger, utcToday } from "@/data/studio-ledger";
+import { STUDIO_READING_PARTS, billedByMonth, cashByMonth, clientTotals, daysToPay, estimatePipeline, hoursByPerson, hoursByWeek, openByStatus, overdueInvoices, owedByClient, owedSplit, quotedByMonth, readyToBill, studioPartReading } from "./figures";
 import { STUDIO_TABLES, currentPeriod } from "./tables";
 
 const ledger = studioLedger(utcToday());
@@ -31,15 +31,6 @@ describe("the figures", () => {
     const totals = clientTotals(ledger);
     expect(totals.clients).toBe(rows.length);
     for (const key of ["billed", "outstanding", "overdue"] as const) expect(sum(key), key).toBeCloseTo(Number(totals[key]), 2);
-  });
-
-  it("put every client on the map, and any that may be added, with the money its table says", () => {
-    const places = clientPlaces(ledger);
-    expect(places.map((client) => client.id)).toEqual(ledger.clients.map((client) => client.id));
-    for (const { city } of STUDIO_PROSPECTS) expect(STUDIO_PLACES[city], city).toBeDefined();
-    const totals = clientTotals(ledger);
-    expect(total(places.map((client) => client.billed))).toBeCloseTo(Number(totals.billed), 2);
-    expect(total(places.map((client) => client.overdue))).toBeCloseTo(Number(totals.overdue), 2);
   });
 
   it("say the same total ready to bill as its projects add up to", () => {

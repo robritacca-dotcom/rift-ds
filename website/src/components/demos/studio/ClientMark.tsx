@@ -1,15 +1,12 @@
-import { Avatar } from "rift-ds/components/Avatar/Avatar";
+import { Icon } from "rift-ds/components/Icon/Icon";
 import { STUDIO_CLIENTS } from "@/data/studio-ledger";
-import { studioLogo } from "@/lib/demos/studio/logos";
-import styles from "./ClientMark.module.css";
+import { clientTile } from "@/lib/demos/studio/logos";
+import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 
 const CLIENT_BY_NAME = new Map(STUDIO_CLIENTS.map((client) => [client.name, client.id]));
 
-/** The fictional logo of a client by its name, as the tables hold it: one on the books by its id, one a visit added by its name. */
-const clientLogo = (name: string) => studioLogo(CLIENT_BY_NAME.get(name) ?? name);
-
-/** A client's mark: its logo in an organisation's Avatar, decorative beside the name. */
+/** A client's mark by its name, as the tables hold it: the accent tile the rail lists it with (Icon's `inline` tile), sized by the screen's density, decorative beside the name. */
 export function ClientMark({ name }: { name: string }) {
-  const logo = clientLogo(name);
-  return <Avatar shape="square" size="sm" src={logo} name={name} className={logo ? styles.mark : undefined} aria-hidden />;
+  const { icon, accent } = clientTile(CLIENT_BY_NAME.get(name) ?? name);
+  return <Icon name={icon} tile inline accent={accent} size={useTemplateDensity() === "compact" ? "500" : "600"} />;
 }

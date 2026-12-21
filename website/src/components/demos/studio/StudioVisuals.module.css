@@ -55,9 +55,10 @@
   gap: var(--gap-300);
 }
 
+/* Side by side while each tile holds its figure, one under the other when the card is narrow. */
 .splitLegend {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
   gap: var(--gap-200) var(--gap-400);
 }
 

@@ -51,6 +51,8 @@ const WIDTH = {
   date: "8.5rem",
   /** Money up to tens of thousands: $10,124.80. */
   money: "7.5rem",
+  /** Money in a pinned column whose bold total runs to six figures: $257,340.55. */
+  sum: "8.5rem",
   /** A count or a few digits. */
   count: "5rem",
   /** Hours with a decimal, under a longer header. */
@@ -209,7 +211,7 @@ export const ESTIMATE_COLUMNS: DataTableColumn[] = [
   { key: "status", header: "Status", type: "status", sortable: true, groupable: true, options: [...ESTIMATE_STATUS_OPTIONS], ...sized("status", "Status") },
   { key: "issued", header: "Issued", type: "date", sortable: true, format: { locale: STUDIO_LOCALE }, ...sized("date", "Issued") },
   { key: "validUntil", header: "Valid until", type: "date", sortable: true, format: { locale: STUDIO_LOCALE }, ...sized("date", "Valid until") },
-  { key: "total", header: "Total", type: "currency", sortable: true, format: money, aggregate: "sum", ...sized("money", "Total"), pin: "end" },
+  { key: "total", header: "Total", type: "currency", sortable: true, format: money, aggregate: "sum", ...sized("sum", "Total"), pin: "end" },
 ];
 
 export function estimateRows(ledger: StudioLedger): DataTableRow[] {

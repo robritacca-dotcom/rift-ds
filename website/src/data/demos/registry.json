@@ -536,12 +536,6 @@
           "feature": "payments"
         },
         {
-          "id": "client-map",
-          "label": "the map of the clients",
-          "about": "Each client at its city, coloured by whether it has an active project, with its projects and what it has been billed, owes and is late on.",
-          "feature": "clients"
-        },
-        {
           "id": "ready-card",
           "label": "the ready to bill card",
           "about": "Logged work that no invoice carries yet, worth what each service charges before tax, in all and by project.",
@@ -662,10 +656,9 @@
           "path": "/demo/studio",
           "title": "Home",
           "icon": "home",
-          "description": "Where the clients are, and the studio's money and time at a glance.",
+          "description": "The studio's money and time at a glance.",
           "feature": null,
           "shows": [
-            "client-map",
             "cash-chart",
             "studio-kpis",
             "overdue-list",

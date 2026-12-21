@@ -1,5 +1,0 @@
-/* A client's logo brings its own outline, so the avatar draws no box behind it and clips no corner. */
-.mark {
-  --ds-mark-radius: 0;
-  background-color: transparent;
-}

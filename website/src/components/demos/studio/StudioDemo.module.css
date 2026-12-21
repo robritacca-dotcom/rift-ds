@@ -11,8 +11,9 @@
   align-items: start;
 }
 
+/* Doubled like the rule it overrides, or the two columns outrank it and never stack. */
 @media (max-width: 1151px) {
-  .invoiceGrid {
+  .invoiceGrid.invoiceGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

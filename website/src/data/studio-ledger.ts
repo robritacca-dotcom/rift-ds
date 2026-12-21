@@ -2,7 +2,7 @@
  * Fernwork Studio's ledger: the second demo's fictional records (plans/studio-demo.md),
  * a small design and development studio that bills by the hour and by fixed fee.
  * Every business, person and figure here is invented; the cities are real
- * ones around the world, so Home can put each client on the map. Generated the same way on every
+ * ones around the world. Generated the same way on every
  * call from a fixed seed, and read-only, like the Rift demo's order ledger; a
  * visit's changes are a log replayed over it (lib/demos/engine/records.ts).
  *
@@ -223,30 +223,6 @@ export const STUDIO_PROSPECTS: Omit<StudioClient, "id" | "terms">[] = [
   { name: "Paper Lantern Films", contact: "Suki Arden", email: "suki@paperlantern.example", city: "Bangkok" },
   { name: "Stonecrop Gardens", contact: "Wes Callahan", email: "wes@stonecrop.example", city: "San Francisco" },
 ];
-
-/** Where each client's city is, for Home's map. A city a client is in without a row here is left off the map (figures.test.ts holds every one to having one). */
-export const STUDIO_PLACES: Readonly<Record<string, { lat: number; lng: number }>> = {
-  Bangkok: { lat: 13.76, lng: 100.5 },
-  Bogotá: { lat: 4.71, lng: -74.07 },
-  "Buenos Aires": { lat: -34.6, lng: -58.38 },
-  Copenhagen: { lat: 55.68, lng: 12.57 },
-  Dakar: { lat: 14.72, lng: -17.47 },
-  Dubai: { lat: 25.2, lng: 55.27 },
-  Lisbon: { lat: 38.72, lng: -9.14 },
-  London: { lat: 51.51, lng: -0.13 },
-  "Mexico City": { lat: 19.43, lng: -99.13 },
-  Milan: { lat: 45.46, lng: 9.19 },
-  Mumbai: { lat: 19.08, lng: 72.88 },
-  "New York": { lat: 40.71, lng: -74.01 },
-  Perth: { lat: -31.95, lng: 115.86 },
-  "San Francisco": { lat: 37.77, lng: -122.42 },
-  "São Paulo": { lat: -23.55, lng: -46.63 },
-  Singapore: { lat: 1.35, lng: 103.82 },
-  Stockholm: { lat: 59.33, lng: 18.07 },
-  Sydney: { lat: -33.87, lng: 151.21 },
-  Tokyo: { lat: 35.68, lng: 139.69 },
-  Vancouver: { lat: 49.28, lng: -123.12 },
-};
 
 /** What a project is called, and the closed list a new one's name is picked from. */
 export const PROJECT_NAMES = [

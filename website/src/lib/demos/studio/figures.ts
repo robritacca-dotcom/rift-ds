@@ -15,7 +15,6 @@ import {
   STUDIO_LOCALE,
   STUDIO_PEOPLE,
   isActiveProject,
-  STUDIO_PLACES,
   STUDIO_SERVICES,
   addDays,
   aging,
@@ -98,27 +97,6 @@ export function readyToBill(ledger: StudioLedger) {
       .filter((project) => compareDecimal(project.value, "0") > 0)
       .sort((a, b) => compareDecimal(b.value, a.value)),
   };
-}
-
-/** Home's map: each client where it is, with its projects and what it has been billed, owes and is late on. */
-export function clientPlaces(ledger: StudioLedger) {
-  return ledger.clients.flatMap((client) => {
-    const place = STUDIO_PLACES[client.city];
-    if (!place) return [];
-    const invoices = ledger.invoices.filter((invoice) => invoice.client === client.id);
-    const projects = ledger.projects.filter((project) => project.client === client.id);
-    return {
-      id: client.id,
-      name: client.name,
-      city: client.city,
-      ...place,
-      projects,
-      active: projects.some(isActiveProject),
-      billed: sumDecimal(invoices.filter((invoice) => invoice.state !== "draft" && invoice.state !== "void").map((invoice) => invoice.total)),
-      owed: sumDecimal(invoices.filter(isOpen).map((invoice) => invoice.balance)),
-      overdue: sumDecimal(invoices.filter((invoice) => invoiceStatus(invoice, ledger.today) === "overdue").map((invoice) => invoice.balance)),
-    };
-  });
 }
 
 const RAIL_CLIENTS = 5;
@@ -329,10 +307,6 @@ const READINGS: Record<string, { features: readonly string[]; read: (ledger: Stu
   },
   "aging-chart": { features: ["invoices"], read: (ledger) => `${list(aging(ledger).map((row) => `${row.bucket} ${money(row.amount)} on ${row.count}`))}.` },
   "work-chart": { features: ["time"], read: (ledger) => `Last four weeks: ${list(timeByService(ledger).map((row) => `${row.name} ${row.hours} h`))}.` },
-  "client-map": {
-    features: ["clients", "projects", "invoices"],
-    read: (ledger) => `${list(clientPlaces(ledger).map((client) => `${client.name} in ${client.city}, ${client.active ? "a project active" : "projects complete"}, ${money(client.billed)} billed, ${money(client.overdue)} overdue`))}.`,
-  },
   "ready-card": {
     features: ["time"],
     read: (ledger) => {

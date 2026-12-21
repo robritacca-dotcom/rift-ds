@@ -64,7 +64,7 @@ export function ProjectBoard({ opened, onOpen, openPage }: { /** The project ope
               {owed ? <Badge variant="warning" label={`${shortMoney(project.outstanding)} owed`} /> : null}
             </>
           ) : undefined,
-        meta: !seesTime ? undefined : project.lastWorked ? `Last worked ${day(project.lastWorked)}` : "No time logged",
+        meta: !seesTime ? undefined : project.lastWorked ? `Worked ${day(project.lastWorked)}` : "No time logged",
       };
     });
 

@@ -552,7 +552,7 @@ export const SmallPhoneEndFits: Story = {
         toolbar={
           <TableToolbar
             command={{ onSubmit: async () => ({ message: 'Nothing to change.' }) }}
-            primaryAction={{ label: 'New issue', icon: 'add', onSelect: () => {} }}
+            primaryAction={{ id: 'new', label: 'New issue', icon: 'add', onSelect: () => {} }}
             actions={<Button variant="secondary" iconLeft="download" label="Export" />}
           />
         }

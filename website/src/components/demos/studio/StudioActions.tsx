@@ -88,22 +88,40 @@ export function useStudioChangeToast(openPage?: OpenPage | null) {
   return { show: notify, withdraw, refused, goTo };
 }
 
-/** Moves a project to a stage, from the board or the project's own control: the move-project action, with its toast and Undo. */
-export function useProjectMove(openPage?: OpenPage | null) {
+/**
+ * Makes one change straight from a control on the page (a drag on the board or
+ * the timeline, an inline Save, a menu's Delete): the action's own path, with
+ * its toast and Undo. A change that leaves nothing to show (a deleted entry)
+ * toasts without Show. Whether it landed, so a form can close.
+ */
+export function useStudioRun(openPage?: OpenPage | null) {
   const { run } = useStudioRecords();
   const toast = useStudioChangeToast(openPage);
-  return (id: string, status: string) => {
-    const made = run("move-project", [id], { status }, "bar");
-    if ("problems" in made) return toast.refused(made.problems.join(" "));
+  return (action: StudioActionId, ids: string[], params: ParamValues): boolean => {
+    const made = run(action, ids, params, "bar");
+    if ("problems" in made) {
+      toast.refused(made.problems.join(" "));
+      return false;
+    }
+    if (!made.ids.length) return false;
     toast.show({
       key: made.change,
       description: `${made.readout.title}.`,
-      ids: made.ids,
+      ids: action === "delete-time" ? [] : made.ids,
       onUndo: () => {
         const undone = made.undo("bar");
         if (!undone.ok) toast.refused(undone.problem);
       },
     });
+    return true;
+  };
+}
+
+/** Moves a project to a stage, from the board or the project's own control: the move-project action, with its toast and Undo. */
+export function useProjectMove(openPage?: OpenPage | null) {
+  const change = useStudioRun(openPage);
+  return (id: string, status: string) => {
+    change("move-project", [id], { status });
   };
 }
 
@@ -132,6 +150,7 @@ export function StudioActionDialog({
   openPage,
   size = "default",
   pickFrom,
+  initial,
 }: {
   action: StudioActionId;
   ids: string[];
@@ -141,14 +160,16 @@ export function StudioActionDialog({
   size?: "default" | "compact";
   /** With no record named, the records to pick it from (Log time from the Timesheet picks its project): the dialog's first field. */
   pickFrom?: { label: string; options: { value: string; label: string }[] };
+  /** Values to start from over the action's defaults (a shift drawn on the timeline: its person, day, start and end). */
+  initial?: ParamValues;
 }) {
   const { today, ledger, propose, run } = useStudioRecords();
   const row = STUDIO_ACTIONS[action];
   const [picked, setPicked] = React.useState(pickFrom?.options[0]?.value ?? "");
   const ids = given.length || !pickFrom ? given : picked ? [picked] : [];
-  const recordOf = (id: string | undefined) => (id ? [ledger.invoices, ledger.estimates, ledger.clients, ledger.projects, ledger.expenses].flatMap((list) => list as { id: string }[]).find((record) => record.id === id) : undefined);
+  const recordOf = (id: string | undefined) => (id ? [ledger.invoices, ledger.estimates, ledger.clients, ledger.projects, ledger.expenses, ledger.time].flatMap((list) => list as { id: string }[]).find((record) => record.id === id) : undefined);
   const first = recordOf(ids[0]);
-  const [values, setValues] = React.useState<ParamValues>(() => (first ? row.defaults(actionValues(first as never, today), today, ledger) : row.defaults({ today }, today, ledger)));
+  const [values, setValues] = React.useState<ParamValues>(() => ({ ...(first ? row.defaults(actionValues(first as never, today), today, ledger) : row.defaults({ today }, today, ledger)), ...initial }));
   const toast = useStudioChangeToast(openPage);
   const proposal = propose(action, ids, values);
   const problems = proposal.ok ? [] : proposal.problems;

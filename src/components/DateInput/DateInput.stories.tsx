@@ -1,3 +1,4 @@
+import React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
 import { DateInput } from './DateInput';
@@ -75,6 +76,20 @@ export const WithMinMax: Story = {
     min: '2026-01-01',
     max: '2026-12-31',
     helperText: 'Must be within 2026',
+  },
+};
+
+/** The calendar glyph opens the library's DatePicker, held to the bounds; picking a day sets the value and closes it. */
+export const WithCalendar: Story = {
+  args: {
+    label: 'Booking date',
+    calendar: true,
+    min: '2026-01-01',
+    max: '2026-12-31',
+  },
+  render: function Render(args) {
+    const [value, setValue] = React.useState('2026-03-14');
+    return <DateInput {...args} value={value} onValueChange={setValue} />;
   },
 };
 

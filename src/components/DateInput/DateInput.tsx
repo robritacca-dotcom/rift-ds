@@ -1,7 +1,10 @@
 'use client';
 
 import React from 'react';
+import { useLocale } from '../../behaviors/LocaleProvider';
+import { DatePicker } from '../DatePicker/DatePicker';
 import { Field } from '../Field/Field';
+import { Popover } from '../Popover/Popover';
 import './DateInput.css';
 import '../../fonts/material-symbols.css';
 
@@ -37,6 +40,17 @@ type DateInputOwnProps = {
    * @deprecated Pass the native `aria-label` attribute instead.
    */
   ariaLabel?: string;
+  /**
+   * Turns the calendar glyph into a button that opens the library's DatePicker
+   * in a popover, held to `min` and `max`. Picking a day sets the value through
+   * `onValueChange` (there is no native change event to pass) and closes it.
+   * The field still takes a typed date.
+   */
+  calendar?: boolean;
+  /** The calendar button's accessible name, with `calendar`. */
+  calendarLabel?: string;
+  /** The locale the calendar's month and weekdays are written in. Defaults to the nearest LocaleProvider's, else `en-US`. */
+  locale?: string;
 };
 
 export interface DateInputProps
@@ -71,11 +85,16 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
       ariaLabel,
       name,
       id,
+      calendar = false,
+      calendarLabel = 'Choose a date',
+      locale: localeProp,
       ...rest
     },
     ref,
   ) => {
     const baseClass = 'ds-date-input';
+    const locale = useLocale(localeProp);
+    const [picking, setPicking] = React.useState(false);
 
     const hasErrorText = errorText != null && errorText !== false && errorText !== '';
     const invalid = error || hasErrorText;
@@ -84,6 +103,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
       `${baseClass}--${size}`,
       invalid ? `${baseClass}--error` : '',
       disabled ? `${baseClass}--disabled` : '',
+      calendar ? `${baseClass}--calendar` : '',
       className,
     ]
       .filter(Boolean)
@@ -109,9 +129,40 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
         id={inputId}
       >
         <div className={`${baseClass}__field-wrapper`}>
-          <span className={`${baseClass}__icon material-symbols-rounded`} aria-hidden="true">
-            calendar_today
-          </span>
+          {calendar && !disabled ? (
+            <Popover
+              open={picking}
+              onOpenChange={setPicking}
+              position="bottom"
+              align="start"
+              aria-label={calendarLabel}
+              className={`${baseClass}__calendar`}
+              content={
+                <DatePicker
+                  bare
+                  size={size}
+                  locale={locale}
+                  value={value || undefined}
+                  min={min}
+                  max={max}
+                  onDateSelect={(date) => {
+                    onValueChange?.(date);
+                    setPicking(false);
+                  }}
+                />
+              }
+            >
+              <button type="button" className={`${baseClass}__calendar-button`} aria-label={calendarLabel} aria-haspopup="dialog" aria-expanded={picking}>
+                <span className="material-symbols-rounded" aria-hidden="true">
+                  calendar_today
+                </span>
+              </button>
+            </Popover>
+          ) : (
+            <span className={`${baseClass}__icon material-symbols-rounded`} aria-hidden="true">
+              calendar_today
+            </span>
+          )}
           <input
             {...rest}
             ref={ref}

@@ -31,6 +31,9 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 | onValueChange | `((value: string) => void)` | no |  | Convenience callback receiving the value directly. Fires alongside `onChange`, which keeps the standard React event signature so form libraries work unmodified. |
 | className | `string` | no | `''` | Additional CSS classes — applied to the wrapper, not the <input> |
 | ariaLabel | `string` | no |  | Legacy accessible-name prop. Deprecated: Pass the native `aria-label` attribute instead. |
+| calendar | `boolean` | no | `false` | Turns the calendar glyph into a button that opens the library's DatePicker in a popover, held to `min` and `max`. Picking a day sets the value through `onValueChange` (there is no native change event to pass) and closes it. The field still takes a typed date. |
+| calendarLabel | `string` | no | `'Choose a date'` | The calendar button's accessible name, with `calendar`. |
+| locale | `string` | no |  | The locale the calendar's month and weekdays are written in. Defaults to the nearest LocaleProvider's, else `en-US`. |
 
 ## Keyboard
 

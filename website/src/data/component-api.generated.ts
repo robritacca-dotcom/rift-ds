@@ -8596,6 +8596,26 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Legacy accessible-name prop.",
             "deprecated": "Pass the native `aria-label` attribute instead."
+          },
+          {
+            "name": "calendar",
+            "type": "boolean",
+            "required": false,
+            "description": "Turns the calendar glyph into a button that opens the library's DatePicker\nin a popover, held to `min` and `max`. Picking a day sets the value through\n`onValueChange` (there is no native change event to pass) and closes it.\nThe field still takes a typed date.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "calendarLabel",
+            "type": "string",
+            "required": false,
+            "description": "The calendar button's accessible name, with `calendar`.",
+            "defaultValue": "'Choose a date'"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "description": "The locale the calendar's month and weekdays are written in. Defaults to the nearest LocaleProvider's, else `en-US`."
           }
         ]
       }

@@ -32,7 +32,7 @@
 import { defineAppAction, type AppActionRow } from "@/lib/demos/engine/actions";
 import type { ParamValues } from "@/lib/demos/engine/params";
 import { compareDecimal, documentTotals, multiplyDecimal } from "rift-ds/format";
-import { EXPENSE_CATEGORIES, PROJECT_NAMES, PROJECT_STAGES, isActiveProject, stageOf, type StudioProject, STUDIO_PEOPLE, STUDIO_PROSPECTS, STUDIO_SERVICES, STUDIO_CURRENCY, VENDORS, addDays, daysOverdue, mondayOf, studioLine, studioTotal, type StudioEstimateStatus, type StudioInvoiceStatus, type StudioInvoice, type StudioLedger, type StudioLine, type StudioTimeEntry } from "@/data/studio-ledger";
+import { EXPENSE_CATEGORIES, PROJECT_NAMES, PROJECT_STAGES, isActiveProject, stageOf, type StudioProject, STUDIO_PEOPLE, STUDIO_PROSPECTS, STUDIO_SERVICES, STUDIO_CURRENCY, VENDORS, addDays, clockOf, endOf, minutesOfDay, daysOverdue, mondayOf, studioLine, studioTotal, type StudioEstimateStatus, type StudioInvoiceStatus, type StudioInvoice, type StudioLedger, type StudioLine, type StudioTimeEntry } from "@/data/studio-ledger";
 
 type Values = Record<string, unknown>;
 
@@ -62,7 +62,7 @@ export const VOID_REASONS = [
   { value: "cancelled", label: "Work cancelled" },
 ] as const;
 
-export type StudioActionId = "create-client" | "create-project" | "move-project" | "log-time" | "add-expense" | "categorise-expense" | "create-invoice" | "create-estimate" | "edit-draft" | "send" | "remind" | "record-payment" | "void" | "accept-estimate" | "decline-estimate" | "chase-overdue" | "bill-time" | "invoice-deposit";
+export type StudioActionId = "create-client" | "create-project" | "move-project" | "log-time" | "edit-time" | "delete-time" | "add-expense" | "categorise-expense" | "create-invoice" | "create-estimate" | "edit-draft" | "send" | "remind" | "record-payment" | "void" | "accept-estimate" | "decline-estimate" | "chase-overdue" | "bill-time" | "invoice-deposit";
 
 /** How a draft's lines change: the lines given join its own, or become all of them. */
 export const EDIT_MODES = [
@@ -223,6 +223,24 @@ export const RECEIPT_OPTIONS = [
   { value: "none", label: "No receipt" },
 ] as const;
 
+/** A shift's start and end as an action takes them: times of day on the 24-hour clock, in quarter hours. */
+const SHIFT_PARAMS = {
+  start: { kind: "time", label: "Start", description: "When the work started, on the 24-hour clock in quarter hours: 09:00, 13:30.", min: "06:00", max: "22:00" },
+  end: { kind: "time", label: "End", description: "When the work ended, on the 24-hour clock in quarter hours, after the start: 10:30 for an hour and a half from 09:00.", min: "06:15", max: "23:00" },
+} as const;
+/** A shift's length from its params, in whole minutes. */
+export const shiftMinutes = (params: ParamValues) => minutesOfDay(String(params.end)) - minutesOfDay(String(params.start));
+/* The end after the start, by at least a quarter hour, and no longer than a twelve-hour day. */
+const shiftProblem = (params: ParamValues) => {
+  const minutes = shiftMinutes(params);
+  return minutes < 15 ? "End must be at least 15 minutes after the start." : minutes > 720 ? "End must be within 12 hours of the start." : null;
+};
+/** Where a new shift starts when none is named: after the person's last one that day, else 09:00. */
+export function nextShiftStart(ledger: StudioLedger, person: unknown, date: unknown): string {
+  const ends = ledger.time.filter((entry) => entry.person === person && entry.date === date).map((entry) => minutesOfDay(endOf(entry)));
+  return clockOf(Math.min(Math.max(9 * 60, ...ends), 21 * 60));
+}
+
 export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
   "create-client": {
     ...defineAppAction<Values, Values>({
@@ -322,7 +340,7 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
     ...defineAppAction<Values, Values>({
       id: "log-time",
       description:
-        "Logs time on one active project: who did it, the hourly service, the day (today unless told otherwise) and how long in whole minutes (90 for an hour and a half). The entry is unbilled until invoiced. Acts on the project, by its id (PR-01). Skips complete projects.",
+        "Logs a shift on one active project: who did it, the hourly service, the day (today unless told otherwise), and when it started and ended (24-hour clock, quarter hours; for \"90 minutes\" with no start, start after the person's last shift that day). The entry is unbilled until invoiced. Acts on the project, by its id (PR-01). Skips complete projects.",
       label: "Log time",
       done: "logged",
       confirm: () => "Yes, log this time",
@@ -338,20 +356,86 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
         person: { kind: "choice", label: "Person", description: "Who did the work.", options: STUDIO_PEOPLE.map((person) => ({ value: person, label: person })) },
         service: { kind: "choice", label: "Service", description: "The hourly service the time was spent on.", options: HOURLY_OPTIONS },
         date: { kind: "date", label: "Date", description: "The day the work was done. Today unless the person names another day.", max: (values) => String(values.today) },
-        minutes: { kind: "minutes", label: "Time", description: "How long, in whole minutes: 90 for an hour and a half, 150 for 2.5 hours.", min: 15, max: 720 },
+        ...SHIFT_PARAMS,
       },
       skip: (values) => (values.status === "complete" ? "complete" : null),
       apply: () => ({}),
     }),
     id: "log-time",
     single: true,
+    check: (_values, params) => shiftProblem(params),
     creates: {
       entity: "time",
       prefix: "T-",
       width: 5,
-      build: (project, params) => ({ person: params.person, project: project.id, client: project.client, service: params.service, date: params.date, minutes: params.minutes, billed: false }),
+      build: (project, params) => ({ person: params.person, project: project.id, client: project.client, service: params.service, date: params.date, start: params.start, minutes: shiftMinutes(params), billed: false }),
     },
-    defaults: (_values, today) => ({ person: STUDIO_PEOPLE[0], service: "design", date: today }),
+    /* The start after the first person's last shift today, an hour long: a caller naming another person or day names the times too. */
+    defaults: (_values, today, ledger) => {
+      const start = nextShiftStart(ledger, STUDIO_PEOPLE[0], today);
+      return { person: STUDIO_PEOPLE[0], service: "design", date: today, start, end: clockOf(minutesOfDay(start) + 60) };
+    },
+  },
+  "edit-time": {
+    ...defineAppAction<Values, Values>({
+      id: "edit-time",
+      description:
+        "Corrects one time entry: when it started and ended (24-hour clock, quarter hours), who did it, the day, the hourly service and the project (an active one, or the one it is on; the client follows the project). Give only what changes; the rest stays. Acts on the time entry, by its id (T-00042). Skips billed time, which is on an invoice.",
+      label: "Edit time",
+      done: "edited",
+      confirm: () => "Yes, save these changes",
+      verb: "Save",
+      effect: () => "The time entry changes, and the project's hours and unbilled time follow.",
+      icon: "edit_calendar",
+      entity: "time",
+      needs: { time: "write", projects: "read" },
+      consequence: "minor",
+      risk: "safe",
+      undo: "revert",
+      params: {
+        person: { kind: "choice", label: "Person", description: "Who did the work.", options: STUDIO_PEOPLE.map((person) => ({ value: person, label: person })) },
+        date: { kind: "date", label: "Date", description: "The day the work was done, up to today.", max: (values) => String(values.today) },
+        ...SHIFT_PARAMS,
+        service: { kind: "choice", label: "Work", description: "The hourly service the time was spent on.", options: HOURLY_OPTIONS },
+        project: { kind: "record", entity: "projects", label: "Project", description: "The project it was spent on, by its id (PR-01) or its exact name. An active project, or the one it is on now." },
+      },
+      skip: (values) => (values.billed ? "already billed" : null),
+      /* The client follows the project, read from the project as it stands (studioModel passes it as projectClient). */
+      apply: (values, params) => (params ? { person: params.person, date: params.date, start: params.start, minutes: shiftMinutes(params), service: params.service, project: params.project, client: values.projectClient ?? values.client } : {}),
+    }),
+    id: "edit-time",
+    single: true,
+    /* Time moves only onto an active project, or stays on its own. */
+    check: (values, params, ledger) => {
+      const shift = shiftProblem(params);
+      if (shift) return shift;
+      const project = projectIn(ledger, params.project);
+      return project && project.id !== values.project && !isActiveProject(project) ? `${project.name} is complete, so no time goes on it. Pick an active project.` : null;
+    },
+    skipWith: (values, params) => (["person", "date", "start", "service", "project"].every((field) => values[field] === params[field]) && endOf(values as never) === params.end ? "no change" : null),
+    defaults: (values) => ({ person: values.person, date: values.date, start: values.start, end: endOf(values as never), service: values.service, project: values.project }),
+  },
+  "delete-time": {
+    ...defineAppAction<Values, Values>({
+      id: "delete-time",
+      description: "Deletes time entries logged by mistake, so they leave the timesheet, the project's hours and its unbilled time. Undo brings them back. Acts on the time entries, by their ids (T-00042). Skips billed time, which is on an invoice.",
+      label: "Delete time",
+      done: "deleted",
+      confirm: (these) => `Yes, delete ${these}`,
+      verb: "Delete",
+      effect: (count) => (count === 1 ? "It leaves the timesheet, and the project's hours and unbilled time follow." : "They leave the timesheet, and the projects' hours and unbilled time follow."),
+      icon: "delete",
+      entity: "time",
+      needs: { time: "write" },
+      consequence: "minor",
+      risk: "destructive",
+      undo: "revert",
+      skip: (values) => (values.billed ? "already billed" : null),
+      /* A deleted entry stays in the log, marked, so its undo is the mark taken off (studioLedgerAt leaves it out). */
+      apply: () => ({ removed: true }),
+    }),
+    id: "delete-time",
+    defaults: () => ({}),
   },
   "add-expense": {
     ...defineAppAction<Values, Values>({

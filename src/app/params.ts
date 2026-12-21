@@ -1,6 +1,6 @@
 /**
  * What an action takes beyond the records it acts on: an amount, a date, a
- * choice, a list of lines. Declared once on the action as a spec of closed
+ * time of day, a choice, a list of lines. Declared once on the action as a spec of closed
  * kinds, then read by every surface: one validator for every caller (a page's
  * form, the assistant's card, an agent's preview) and one JSON Schema for the
  * chat's tool.
@@ -40,6 +40,7 @@ export type ParamKind =
   | (ParamBase & { kind: 'date'; /** Inclusive bounds, as YYYY-MM-DD. */ min?: Bound<string>; max?: Bound<string> })
   | (ParamBase & { kind: 'choice'; options: readonly ParamOption[] })
   | (ParamBase & { kind: 'minutes'; min?: number; max?: number })
+  | (ParamBase & { kind: 'time'; /** Inclusive bounds, as HH:MM on the 24-hour clock. */ min?: Bound<string>; max?: Bound<string> })
   | (ParamBase & { kind: 'number'; min?: Bound<number>; max?: Bound<number> })
   | (ParamBase & { kind: 'flag' })
   | (ParamBase & { kind: 'text'; /** The most characters it holds. 200 when left out. */ maxLength?: number })
@@ -55,7 +56,7 @@ export type ParamKind =
 /** An action's params, by name. */
 export type ParamSpec = Readonly<Record<string, ParamKind>>;
 
-/** Validated params: decimal strings, dates, option ids, whole minutes, and lists of those. */
+/** Validated params: decimal strings, dates, times of day, option ids, whole minutes, and lists of those. */
 export type ParamValues = Record<string, unknown>;
 
 type ValueOf<K extends ParamKind> = K extends { kind: 'minutes' | 'number' }
@@ -75,6 +76,7 @@ export type ParamsOf<Spec extends ParamSpec> = {
 
 const DEFAULT_TEXT_LENGTH = 200;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const CLOCK = /^([01]?\d|2[0-3]):([0-5]\d)$/;
 const DECIMAL = /^-?\d+(\.\d+)?$/;
 const NAME = /^[a-z][a-zA-Z0-9]*$/;
 
@@ -100,6 +102,16 @@ function checkScalar(name: string, spec: Exclude<ParamKind, { kind: 'lines' }>, 
       if (min !== undefined && raw < min) return { refusal: `${spec.label} must be on or after ${min}.` };
       if (max !== undefined && raw > max) return { refusal: `${spec.label} must be on or before ${max}.` };
       return { value: raw };
+    }
+    case 'time': {
+      /* A time of day on the 24-hour clock, kept as HH:MM; 9:30 is read as 09:30. */
+      const match = typeof raw === 'string' ? CLOCK.exec(raw.trim()) : null;
+      if (!match) return { refusal: `${spec.label} must be a time of day as HH:MM, such as "09:30".` };
+      const time = `${match[1].padStart(2, '0')}:${match[2]}`;
+      const [min, max] = [bound(spec.min, record), bound(spec.max, record)];
+      if (min !== undefined && time < min) return { refusal: `${spec.label} must be at ${min} or later.` };
+      if (max !== undefined && time > max) return { refusal: `${spec.label} must be at ${max} or earlier.` };
+      return { value: time };
     }
     case 'choice': {
       /* A choice that reads as a number (60 days) is often sent as one: the same choice, not a wrong one. */
@@ -210,6 +222,8 @@ function scalarSchema(kind: Exclude<ParamKind, { kind: 'lines' }>): Record<strin
       return { ...base, type: 'string', pattern: '^-?\\d+(\\.\\d+)?$' };
     case 'date':
       return { ...base, type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' };
+    case 'time':
+      return { ...base, type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' };
     case 'choice':
       return { ...base, type: 'string', enum: kind.options.map((option) => option.value) };
     case 'number':

@@ -32,7 +32,8 @@ const sentEstimate = seed.estimates.find((estimate) => estimate.state === "sent"
 const software = seed.expenses.filter((expense) => expense.category === "Software").slice(0, 2);
 const active = seed.projects.find((project) => project.status !== "complete")!;
 const late = seed.invoices.filter((invoice) => daysOverdue(invoice, today) >= 30);
-const withTime = seed.time.find((entry) => !entry.billed)!.client;
+const unbilledTime = seed.time.filter((entry) => !entry.billed);
+const withTime = unbilledTime[0].client;
 const lines = [{ service: "design", quantity: "3" }];
 /* A project name the client has not used: a client has one project of each. */
 const freeName = PROJECT_NAMES.find((name) => !seed.projects.some((project) => project.client === active.client && project.name === name))!;
@@ -41,7 +42,9 @@ const CASES: Record<StudioActionId, { record_ids: string[]; params?: Record<stri
   "create-client": { record_ids: [], params: { client: "Kettleby Cycles", terms: "15" } },
   "create-project": { record_ids: [active.client], params: { name: freeName } },
   "move-project": { record_ids: [active.id], params: { status: "in review" } },
-  "log-time": { record_ids: [active.id], params: { minutes: 90 } },
+  "log-time": { record_ids: [active.id], params: { start: "18:00", end: "19:30" } },
+  "edit-time": { record_ids: [unbilledTime[0].id], params: { start: "08:00", end: "09:15", person: "Kofi Mensah" } },
+  "delete-time": { record_ids: [unbilledTime[1].id] },
   "add-expense": { record_ids: [], params: { vendor: "Monitor", amount: "429.00" } },
   "categorise-expense": { record_ids: software.map((expense) => expense.id), params: { category: "Office" } },
   "create-invoice": { record_ids: [active.client], params: { lines } },
@@ -125,7 +128,7 @@ describe("Fernwork Studio, every action over MCP", () => {
     expect(read(await demoUndo({ store, change_id: client.change_id })).body.error).toMatch(/Kettleby Cycles has a project on it/);
 
     const made = (await ledgerOf(store)).projects.at(-1)!;
-    expect((await make("log-time", [made.id], { minutes: 60 })).applied).toBe(true);
+    expect((await make("log-time", [made.id], { start: "18:00", end: "19:00" })).applied).toBe(true);
     expect((await make("create-invoice", ["Kettleby Cycles"], { lines, project: "Online shop" })).applied).toBe(true);
     const invoice = (await ledgerOf(store)).invoices.at(-1)!;
     expect(invoice).toMatchObject({ client: made.client, project: made.id });
@@ -190,7 +193,7 @@ describe("Fernwork Studio, every action over MCP", () => {
     const store = await openStore();
     const preview = read(await demoPreview({ store, action: "bill-time", ...CASES["bill-time"] }));
     const project = seed.time.find((entry) => !entry.billed)!.project;
-    await studioPageChange(store, { id: "page-change-0011", action: "log-time", ids: [project], params: { minutes: 60 }, source: "bar" });
+    await studioPageChange(store, { id: "page-change-0011", action: "log-time", ids: [project], params: { start: "18:00", end: "19:00" }, source: "bar" });
     expect(read(await demoApply({ store, plan_id: preview.body.plan_id })).body.error).toMatch(/changed since the preview/);
   });
 

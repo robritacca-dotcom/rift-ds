@@ -280,15 +280,51 @@ describe("time and expenses", () => {
   const complete = seed.projects.find((project) => project.status === "complete")!;
 
   it("logs time on an active project, unbilled, and the undo takes it back", () => {
-    const proposal = applied(proposeStudio(TODAY, [], "log-time", [active.id], { person: "Kofi Mensah", service: "development", minutes: 150 }, meta()));
+    const proposal = applied(proposeStudio(TODAY, [], "log-time", [active.id], { person: "Kofi Mensah", service: "development", start: "13:00", end: "15:30" }, meta()));
     const after = studioLedgerAt(TODAY, proposal.events);
     const entry = after.time.at(-1)!;
-    expect(entry).toMatchObject({ person: "Kofi Mensah", project: active.id, client: active.client, service: "development", date: TODAY, minutes: 150, billed: false });
+    expect(entry).toMatchObject({ person: "Kofi Mensah", project: active.id, client: active.client, service: "development", date: TODAY, start: "13:00", minutes: 150, billed: false });
     expect(entry.id).toMatch(/^T-\d{5}$/);
     expect(after.time).toHaveLength(seed.time.length + 1);
     const undo = undoStudioChange(TODAY, proposal.events, proposal.events[0].id, meta());
     if (!undo.ok) throw new Error(undo.problem);
     expect(studioLedgerAt(TODAY, [...proposal.events, ...undo.events]).time).toHaveLength(seed.time.length);
+  });
+
+  it("refuses a shift that ends before it starts", () => {
+    expect(proposeStudio(TODAY, [], "log-time", [active.id], { start: "15:00", end: "14:00" }, meta())).toEqual({ ok: false, problems: ["End must be at least 15 minutes after the start."] });
+  });
+
+  it("edits a time entry's shift, person and project, the client following, and says only what moved", () => {
+    const entry = seed.time.find((row) => !row.billed)!;
+    const other = seed.projects.find((project) => project.status !== "complete" && project.client !== entry.client)!;
+    const proposal = applied(proposeStudio(TODAY, [], "edit-time", [entry.id], { start: "08:00", end: "09:30", project: other.id }, meta()));
+    const edited = studioLedgerAt(TODAY, proposal.events).time.find((row) => row.id === entry.id)!;
+    expect(edited).toMatchObject({ start: "08:00", minutes: 90, project: other.id, client: other.client, person: entry.person, date: entry.date });
+    const labels = proposal.readout.facts.map(([label]) => label);
+    expect(labels).toContain("Project");
+    expect(labels).toContain("Client");
+    expect(labels).not.toContain("Person");
+    const undo = undoStudioChange(TODAY, proposal.events, proposal.events[0].id, meta());
+    if (!undo.ok) throw new Error(undo.problem);
+    expect(studioLedgerAt(TODAY, [...proposal.events, ...undo.events]).time.find((row) => row.id === entry.id)).toEqual(entry);
+  });
+
+  it("leaves billed time alone, and an edit that changes nothing", () => {
+    const billed = seed.time.find((row) => row.billed)!;
+    expect(applied(proposeStudio(TODAY, [], "edit-time", [billed.id], { start: "08:00", end: "09:00" }, meta())).skipped).toEqual({ "already billed": 1 });
+    const open = seed.time.find((row) => !row.billed)!;
+    expect(applied(proposeStudio(TODAY, [], "edit-time", [open.id], {}, meta())).skipped).toEqual({ "no change": 1 });
+  });
+
+  it("deletes time entries, and the undo brings them back", () => {
+    const open = seed.time.filter((row) => !row.billed).slice(0, 2).map((row) => row.id);
+    const proposal = applied(proposeStudio(TODAY, [], "delete-time", open, {}, meta()));
+    expect(studioLedgerAt(TODAY, proposal.events).time.some((row) => open.includes(row.id))).toBe(false);
+    expect(proposal.readout.title).toBe("2 time entries to delete");
+    const undo = undoStudioChange(TODAY, proposal.events, proposal.events[0].id, meta());
+    if (!undo.ok) throw new Error(undo.problem);
+    expect(studioLedgerAt(TODAY, [...proposal.events, ...undo.events]).time.filter((row) => open.includes(row.id))).toHaveLength(2);
   });
 
   it("moves a project to a stage, the next one when none is named, skips one already there, and the undo puts it back", () => {

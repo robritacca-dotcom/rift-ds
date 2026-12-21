@@ -952,9 +952,19 @@
           "id": "time-actions",
           "label": "Log time",
           "where": "the head of a project's page and of the Timesheet, and the Projects table's row menus",
-          "does": "Logs time on an active project: who did it, the hourly service, the day and how long. It lands unbilled, with a notice: Show, then Undo.",
+          "does": "Logs a shift on an active project: who did it, the hourly service, the day, and its start and end picked from time selectors. On the Timesheet's timeline in Edit mode, dragging across a person's empty time starts the same form with those times filled in. It lands unbilled, with a notice: Show, then Undo.",
           "actions": [
             "log-time"
+          ]
+        },
+        {
+          "id": "time-entry-edit",
+          "label": "Edit time and Delete time",
+          "where": "Edit in a time entry's panel and page; the Timesheet's timeline in Edit mode, and a shift's right-click menu",
+          "does": "Edit turns a time entry's details into controls: start and end, person, date, work and project, with what will change shown before Save. On the timeline, Edit mode shows grips: drag a shift to move it, stretch either edge to change its length, or drop it on another person's row to hand it over. Right-clicking a shift offers Open, Edit and Delete. Billed time stays as it is. Each lands with a notice: Show, then Undo.",
+          "actions": [
+            "edit-time",
+            "delete-time"
           ]
         },
         {
@@ -1017,6 +1027,8 @@
             "create-project",
             "move-project",
             "log-time",
+            "edit-time",
+            "delete-time",
             "add-expense",
             "categorise-expense",
             "create-invoice",

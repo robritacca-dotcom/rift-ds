@@ -15,6 +15,7 @@ import { Dropdown } from '../components/Dropdown/Dropdown';
 import { Input } from '../components/Input/Input';
 import { Stack } from '../components/Stack/Stack';
 import { Textarea } from '../components/Textarea/Textarea';
+import { TimePicker } from '../components/TimePicker/TimePicker';
 import { ToggleSwitch } from '../components/ToggleSwitch/ToggleSwitch';
 import { formatDuration, parseDuration } from '../format';
 import { useState } from 'react';
@@ -85,7 +86,9 @@ function ParamField(props: FieldProps) {
     case 'amount':
       return <CurrencyInput {...common} currency={currency} value={typeof value === 'string' && value !== '' ? value : null} onValueChange={(next) => onValueChange(next ?? '')} />;
     case 'date':
-      return <DateInput {...common} value={typeof value === 'string' ? value : ''} onValueChange={onValueChange} />;
+      return <DateInput {...common} calendar value={typeof value === 'string' ? value : ''} onValueChange={onValueChange} />;
+    case 'time':
+      return <TimePicker {...common} stepMinutes={15} value={typeof value === 'string' ? value : ''} onValueChange={onValueChange} />;
     case 'flag':
       return <ToggleSwitch size={size} label={kind.label} checked={value === true} onCheckedChange={onValueChange} />;
     case 'record':

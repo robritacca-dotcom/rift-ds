@@ -386,4 +386,27 @@
   margin-block-start: var(--gap-200);
 }
 
+/* An outlined button in the action slot (Show, Undo) is drawn on the toast's
+   status fill, where the neutral outline all but disappears: it takes the
+   toast's own edge colour instead, so it reads as a button on every status. */
+.ds-toast--info .ds-toast__action .ds-button--secondary-neutral {
+  border-color: var(--color-status-info-border);
+}
+
+.ds-toast--positive .ds-toast__action .ds-button--secondary-neutral {
+  border-color: var(--color-status-positive-border);
+}
+
+.ds-toast--warning .ds-toast__action .ds-button--secondary-neutral {
+  border-color: var(--color-status-warning-border);
+}
+
+.ds-toast--error .ds-toast__action .ds-button--secondary-neutral {
+  border-color: var(--color-status-error-border);
+}
+
+.ds-toast--neutral .ds-toast__action .ds-button--secondary-neutral {
+  border-color: var(--color-status-neutral-border);
+}
+
 } /* @layer rift.components */

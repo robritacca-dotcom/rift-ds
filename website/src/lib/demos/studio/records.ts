@@ -36,6 +36,8 @@ import { demoById } from "@/data/demos";
 import { setActivity, type StudioActivityRow } from "./tables";
 import { validateParams, type ParamSpec, type ParamValues } from "@/lib/demos/engine/params";
 import { STUDIO_CURRENCY,
+  minutesOfDay,
+  endOf as clockOfEnd,
   STUDIO_LOCALE,
   daysOverdue,
   estimateStatus,
@@ -51,7 +53,7 @@ import { STUDIO_CURRENCY,
   type StudioLedger,
   type StudioPayment,
 } from "@/data/studio-ledger";
-import { STUDIO_ACTIONS, isStudioAction, optionLabel, type StudioActionId } from "./actions";
+import { STUDIO_ACTIONS, isStudioAction, optionLabel, shiftMinutes, type StudioActionId } from "./actions";
 
 /** The kinds of record a change can touch, the invoices first (a change that names none is theirs). */
 export const STUDIO_ENTITIES = ["invoices", "payments", "estimates", "time", "expenses", "clients", "projects"] as const;
@@ -77,7 +79,7 @@ export function studioModel(seed: StudioLedger): RecordModel {
     apply: (action, values, params, state) => {
       if (!isStudioAction(action)) return {};
       const beside = (entity: Entity, id: unknown) => (state && typeof id === "string" ? currentValues(model, state, entity, id) : undefined);
-      return STUDIO_ACTIONS[action].apply({ ...values, clientTerms: beside("clients", values.client)?.terms, projectName: beside("projects", values.project)?.name }, params);
+      return STUDIO_ACTIONS[action].apply({ ...values, clientTerms: beside("clients", values.client)?.terms, projectName: beside("projects", values.project)?.name, projectClient: beside("projects", params?.project)?.client }, params);
     },
     /* A payment stands on its invoice; a project on its client; a document, time and an expense on the client and the project they name. */
     links: {
@@ -136,7 +138,7 @@ function studioLedgerOf(today: string, events: readonly RecordEvent[]): StudioLe
     const state = compareDecimal(balance, "0") <= 0 ? "paid" : compareDecimal(paid, "0") > 0 ? "partly paid" : invoice.state;
     return { ...invoice, paid, balance, state };
   });
-  return { ...seed, clients: edited<StudioClient>("clients", seed.clients), projects: edited<StudioProject>("projects", seed.projects), invoices, payments, estimates: edited<StudioEstimate>("estimates", seed.estimates), time: edited<StudioTimeEntry>("time", seed.time), expenses: edited<StudioExpense>("expenses", seed.expenses) };
+  return { ...seed, clients: edited<StudioClient>("clients", seed.clients), projects: edited<StudioProject>("projects", seed.projects), invoices, payments, estimates: edited<StudioEstimate>("estimates", seed.estimates), time: edited<StudioTimeEntry & { removed?: boolean }>("time", seed.time).filter((entry) => !entry.removed), expenses: edited<StudioExpense>("expenses", seed.expenses) };
 }
 
 /** The records an action can act on, as it reads them: each kind's list in a ledger and its values with its status as a reader sees it and the day it is. */
@@ -148,14 +150,16 @@ const TARGETS = {
   /* A project has time logged on it; an expense is moved between categories. */
   projects: { noun: "project", list: (ledger: StudioLedger) => ledger.projects as { id: string }[], status: (record: unknown) => (record as StudioProject).status },
   expenses: { noun: "expense", list: (ledger: StudioLedger) => ledger.expenses as { id: string }[], status: () => "expense" },
+  /* A time entry is corrected while it is unbilled. */
+  time: { noun: "time entry", list: (ledger: StudioLedger) => ledger.time as { id: string }[], status: (record: unknown) => ((record as StudioTimeEntry).billed ? "billed" : "unbilled") },
 } as const;
 type Target = keyof typeof TARGETS;
 const targetOf = (action: StudioActionId) => STUDIO_ACTIONS[action].entity as Target;
 
 /** A record as an action reads it: its stored values with its status as a reader sees it and the day it is. */
-export const actionValues = (record: StudioInvoice | StudioEstimate | StudioClient | StudioProject | StudioExpense, today: string): RecordValues => ({
+export const actionValues = (record: StudioInvoice | StudioEstimate | StudioClient | StudioProject | StudioExpense | StudioTimeEntry, today: string): RecordValues => ({
   ...record,
-  status: record.id.startsWith("PR-") ? (record as StudioProject).status : record.id.startsWith("EXP-") ? "expense" : record.id.startsWith("CL-") ? "client" : record.id.startsWith("EST-") ? estimateStatus(record as StudioEstimate, today) : invoiceStatus(record as StudioInvoice, today),
+  status: record.id.startsWith("T-") ? ((record as StudioTimeEntry).billed ? "billed" : "unbilled") : record.id.startsWith("PR-") ? (record as StudioProject).status : record.id.startsWith("EXP-") ? "expense" : record.id.startsWith("CL-") ? "client" : record.id.startsWith("EST-") ? estimateStatus(record as StudioEstimate, today) : invoiceStatus(record as StudioInvoice, today),
   today,
 });
 
@@ -197,6 +201,32 @@ const named = (ids: string[], noun: string) => (ids.length === 1 ? ids[0] : `${i
 /* Invoices and estimates by id, as one ledger holds them. */
 const recordsIn = (ledger: StudioLedger, ids: string[]) => ids.flatMap((id) => (ledger.invoices.find((row) => row.id === id) ?? ledger.estimates.find((row) => row.id === id)) ?? []);
 const fact = (label: string, value: string): [string, string] => [label, value];
+
+const clockFormat = new Intl.DateTimeFormat(STUDIO_LOCALE, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+/** A shift as a reader says it: "9:00 AM – 12:30 PM". */
+const shiftText = (start: string, minutes: number) => {
+  const at = (offset: number) => clockFormat.format(new Date(Date.UTC(2000, 0, 1, 0, offset)));
+  return `${at(minutesOfDay(start))} – ${at(minutesOfDay(start) + minutes)}`;
+};
+
+/** What a time entry's edit moved, from → to, and only that: the client too when it moves with the project. */
+function timeMoves(id: string, before: StudioLedger, after: StudioLedger): [string, string][] {
+  const [old, edited] = [before.time.find((row) => row.id === id), after.time.find((row) => row.id === id)];
+  if (!old || !edited) return [];
+  const clock = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+  const name = (ledger: StudioLedger, list: "projects" | "clients", key: string) => ledger[list].find((row) => row.id === key)?.name ?? key;
+  const service = (key: string) => before.services.find((row) => row.id === key)?.name ?? key;
+  const moved = (label: string, from: string, to: string) => (from === to ? [] : [fact(label, `${from} → ${to}`)]);
+  return [
+    ...moved("Shift", shiftText(old.start, old.minutes), shiftText(edited.start, edited.minutes)),
+    ...moved("Time", clock(old.minutes), clock(edited.minutes)),
+    ...moved("Person", old.person, edited.person),
+    ...moved("Date", date(old.date), date(edited.date)),
+    ...moved("Work", service(old.service), service(edited.service)),
+    ...moved("Project", name(before, "projects", old.project), name(after, "projects", edited.project)),
+    ...moved("Client", name(before, "clients", old.client), name(after, "clients", edited.client)),
+  ];
+}
 
 /** A change in words, read from the records before it and after it: `will` for a proposal, `did` once made. */
 export function studioReadout(action: StudioActionId, ids: string[], params: ParamValues, before: StudioLedger, after: StudioLedger, skipped: Record<string, number> = {}, tense: "will" | "did" = "did"): StudioReadout {
@@ -242,10 +272,20 @@ export function studioReadout(action: StudioActionId, ids: string[], params: Par
       const service = before.services.find((row) => row.id === params.service);
       const logged = (ledger: StudioLedger) => ledger.time.filter((entry) => entry.project === ids[0] && !entry.billed).reduce((sum, entry) => sum + entry.minutes, 0);
       return {
-        title: `${hoursText(Number(params.minutes))} ${did ? "logged on" : "on"} ${project?.name ?? ids[0]}`,
-        facts: [fact("Person", String(params.person)), fact("Service", service?.name ?? String(params.service)), fact("Date", date(String(params.date))), fact("Unbilled", `${hoursText(logged(before))} → ${hoursText(logged(after))}`), ...leftAlone],
+        title: `${hoursText(shiftMinutes(params))} ${did ? "logged on" : "on"} ${project?.name ?? ids[0]}`,
+        facts: [fact("Shift", shiftText(String(params.start), shiftMinutes(params))), fact("Person", String(params.person)), fact("Service", service?.name ?? String(params.service)), fact("Date", date(String(params.date))), fact("Unbilled", `${hoursText(logged(before))} → ${hoursText(logged(after))}`), ...leftAlone],
       };
     }
+    case "delete-time": {
+      const gone = before.time.filter((row) => ids.includes(row.id));
+      const project = (id: string) => before.projects.find((row) => row.id === id)?.name ?? id;
+      return {
+        title: `${named(ids, "time entry").replace(/entrys$/, "entries")} ${did ? "deleted" : "to delete"}`,
+        facts: [fact("Time", hoursText(gone.reduce((sum, row) => sum + row.minutes, 0))), ...(gone.length === 1 ? [fact("Project", project(gone[0].project)), fact("Person", gone[0].person), fact("Date", date(gone[0].date))] : []), ...leftAlone],
+      };
+    }
+    case "edit-time":
+      return { title: `${ids[0]} ${did ? "edited" : "to edit"}`, facts: [...timeMoves(ids[0], before, after), ...leftAlone] };
     case "add-expense": {
       const made = after.expenses.find((row) => !before.expenses.some((old) => old.id === row.id));
       const project = params.project ? before.projects.find((row) => row.id === params.project) : undefined;
@@ -384,6 +424,8 @@ export function studioUndoReadout(ids: string[], before: StudioLedger, after: St
   const gone = ids.filter((id) => holds(before, id) && !holds(after, id));
   if (gone.length === ids.length && gone.length) return { title: `${gone.length === 1 ? calledIn(before, gone[0]) : `${gone.length} records`} removed`, facts: [] };
   const [was, now] = [recordsIn(before, ids), recordsIn(after, ids)];
+  /* A time entry's edit taken back: what moved back. */
+  if (ids.length === 1 && ids[0].startsWith("T-")) return { title: `${ids[0]} restored`, facts: timeMoves(ids[0], before, after) };
   if (!was.length) return { title: `${ids.length === 1 ? (before.projects.find((row) => row.id === ids[0])?.name ?? ids[0]) : `${ids.length} records`} restored`, facts: [] };
   const invoices = (list: typeof was) => list.filter((record): record is StudioInvoice => record.id.startsWith("INV-"));
   const owes = invoices(was).length > 0;
@@ -432,7 +474,7 @@ export function studioRecordText(ledger: StudioLedger, kind: string, id: string)
   if (kind === "time entry") {
     const entry = ledger.time.find((row) => row.id === id);
     if (!entry) return null;
-    return `${entry.person}, ${entry.minutes} minutes of ${entry.service} on ${projectName(entry.project)} (${entry.project}) for ${clientName(entry.client)}, on ${entry.date}; ${entry.billed ? "billed" : "not billed yet"}.`;
+    return `${entry.person}, ${entry.start} to ${clockOfEnd(entry)} (${entry.minutes} minutes) of ${entry.service} on ${projectName(entry.project)} (${entry.project}) for ${clientName(entry.client)}, on ${entry.date}; ${entry.billed ? "billed" : "not billed yet"}.`;
   }
   if (kind === "expense") {
     const expense = ledger.expenses.find((row) => row.id === id);
@@ -531,7 +573,7 @@ export function proposeStudio(today: string, events: readonly RecordEvent[], act
   if (!row) return { ok: false, problems: [`No action ${action}.`] };
   const target = TARGETS[targetOf(action)];
   const before = studioLedgerAt(today, events);
-  const byId = new Map(target.list(before).map((record) => [record.id, record as StudioInvoice | StudioEstimate | StudioClient | StudioProject | StudioExpense]));
+  const byId = new Map(target.list(before).map((record) => [record.id, record as StudioInvoice | StudioEstimate | StudioClient | StudioProject | StudioExpense | StudioTimeEntry]));
   if (row.standalone) return proposeStandalone(today, events, action, rawParams, meta, before);
   /* A client may be named by its name: every caller (the chat, an agent) plans through here. */
   const given = rawParams && typeof rawParams === "object" && !Array.isArray(rawParams) ? (rawParams as Record<string, unknown>) : {};

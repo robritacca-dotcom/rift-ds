@@ -5,6 +5,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { defineApp, defineEntity, defineFeature, planChange } from './index';
+import { paramsSchema, validateParams } from './params';
 import { biggerShop, shop, type Product } from '../stories/app-fixture';
 import { createAppHandler, createAppMcpHandler, createAppServer, createMemoryData, createMemoryStore, type AppPreview, type AppServerOptions, type NothingToChange } from './server';
 import type { AppDefinition } from './index';
@@ -413,5 +414,19 @@ describe('planChange', () => {
     const a = defineEntity<{ n: number }>('a', { one: 'a', many: 'as' });
     const app = defineApp({ name: 'X', features: [defineFeature({ id: 'f', label: 'F', records: [a, defineEntity('b', { one: 'b', many: 'bs' })], actions: [a.action({ id: 'go', label: 'Go', description: 'Goes.', done: 'gone', icon: 'x', also: () => [{ entity: 'b', id: '1', set: { n: 1 } }] })] })] });
     expect(planChange(app, { action: 'go', ids: ['1'], records: { a: [{ id: '1', values: { n: 1 } }] }, today: '2026-12-19' })).toMatchObject({ ok: false, problems: [expect.stringContaining('Name "b" in its `reads`')] });
+  });
+});
+
+describe('a time of day', () => {
+  const spec = { start: { kind: 'time', label: 'Start', description: 'When it starts.', min: '06:00', max: '22:00' } } as const;
+  it('is kept as HH:MM, reading 9:30 as 09:30', () => {
+    expect(validateParams(spec, { start: '9:30' })).toEqual({ ok: true, params: { start: '09:30' } });
+  });
+  it('refuses what is not a time, and one outside its bounds', () => {
+    expect(validateParams(spec, { start: '25:00' })).toEqual({ ok: false, problems: ['Start must be a time of day as HH:MM, such as "09:30".'] });
+    expect(validateParams(spec, { start: '05:45' })).toEqual({ ok: false, problems: ['Start must be at 06:00 or later.'] });
+  });
+  it('is described to a model as a pattern', () => {
+    expect(paramsSchema(spec)).toMatchObject({ properties: { start: { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' } } });
   });
 });

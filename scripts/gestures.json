@@ -266,6 +266,22 @@
       "axis": "x"
     },
     {
+      "label": "studio timesheet, edit mode: move a shift",
+      "route": "/demo/studio/timesheet",
+      "ready": ".ds-schedule-timeline [data-event-id]",
+      "setup": [{ "click": "button[aria-pressed=\"false\"]:has-text(\"Edit\")" }, { "waitFor": ".ds-schedule-timeline [data-grip]" }],
+      "grip": ".ds-schedule-timeline [data-event-id]",
+      "axis": "both"
+    },
+    {
+      "label": "studio timesheet, edit mode: stretch a shift's end",
+      "route": "/demo/studio/timesheet",
+      "ready": ".ds-schedule-timeline [data-event-id]",
+      "setup": [{ "click": "button[aria-pressed=\"false\"]:has-text(\"Edit\")" }, { "waitFor": ".ds-schedule-timeline [data-grip]" }],
+      "grip": ".ds-schedule-timeline [data-grip=\"end\"]",
+      "axis": "x"
+    },
+    {
       "label": "schedule time grid page: move an event",
       "route": "/components/schedule-time-grid",
       "grip": ".ds-schedule-time-grid [data-event-id=\"review\"]",

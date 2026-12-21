@@ -42,6 +42,53 @@
   pointer-events: none;
 }
 
+/* With `calendar` the glyph is a button that opens the DatePicker: it takes
+   presses, its box is the glyph's own, and it shows its focus as every tab
+   stop does. It sits above the field so a press reaches it. Named under the
+   field's root so it outranks Popover's own position whatever order the two
+   stylesheets load in. */
+.ds-date-input .ds-date-input__calendar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--padding-300); /* the glyph's place, the icon side's step (see the padding rule below) */
+  z-index: 1;
+  align-items: center;
+}
+
+.ds-date-input--compact .ds-date-input__field-wrapper .ds-date-input__calendar {
+  inset-inline-start: var(--padding-200);
+}
+
+.ds-date-input__calendar-button {
+  --icon-size: var(--icon-size-600);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-100);
+  background: none;
+  color: var(--color-icon-primary);
+  cursor: pointer;
+}
+
+.ds-date-input__calendar-button:hover {
+  color: var(--color-text-primary);
+}
+
+.ds-date-input__calendar-button:focus-visible {
+  outline: var(--border-050) solid var(--color-action-primary-bg);
+  outline-offset: var(--border-050);
+}
+
+.ds-date-input--compact .ds-date-input__calendar-button {
+  --icon-size: var(--icon-size-500);
+}
+
+.ds-date-input__calendar-button .material-symbols-rounded {
+  color: inherit;
+}
+
 /* ============================================
    FIELD
    ============================================ */

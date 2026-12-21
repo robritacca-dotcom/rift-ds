@@ -114,8 +114,9 @@ export type StudioTargets = { record_ids?: string[]; order_ids?: string[]; filte
 
 /** The tables an action's records come from, with an id to show and the prefix every id of theirs takes. */
 const TARGET_TABLES = STUDIO_RECORD_KINDS;
-/* The tables an action acts on: a time entry is only ever made, by Log time on its project. */
-type StudioTargetTable = Exclude<keyof typeof TARGET_TABLES, "timesheet">;
+/* The tables an action acts on, by its entity: time entries live on the Timesheet. */
+type StudioTargetTable = keyof typeof TARGET_TABLES;
+const tableOfEntity = (entity: string) => (entity === "time" ? "timesheet" : entity) as StudioTargetTable;
 
 /** Records in words: the one by its id, or how many of their own kind. */
 const named = (ids: string[]) => {
@@ -137,7 +138,7 @@ function movedSince(events: RecordEvent[], held: { action: string; ids: string[]
   const row = STUDIO_ACTIONS[held.action as StudioActionId];
   if (row.standalone) return false;
   const today = utcToday();
-  const recordsAt = (log: RecordEvent[]) => new Map(studioLedgerAt(today, log)[row.entity as StudioTargetTable].map((record) => [record.id, actionValues(record, today)]));
+  const recordsAt = (log: RecordEvent[]) => new Map((studioLedgerAt(today, log)[row.entity as "time"] as Parameters<typeof actionValues>[0][]).map((record) => [record.id, actionValues(record, today)]));
   const then = recordsAt(events.slice(0, held.seen));
   const now = recordsAt(events);
   return held.ids.some((id) => !sameValues(then.get(id) ?? {}, now.get(id) ?? {}));
@@ -147,7 +148,7 @@ function resolveTargets(events: RecordEvent[], action: StudioActionId, targets: 
   /* The table of the records the action acts on: invoices, estimates, or the clients a new document is drafted for. */
   /* An action on no record (add an expense) takes none. */
   if (STUDIO_ACTIONS[action].standalone) return [];
-  const table = STUDIO_ACTIONS[action].entity as StudioTargetTable;
+  const table = tableOfEntity(STUDIO_ACTIONS[action].entity);
   const { example, prefix } = TARGET_TABLES[table];
   if (targets.order_ids?.length) throw new DemoStoreError(`Fernwork Studio has invoices, estimates and clients, not orders: name them in record_ids, as ${example}.`);
   if (targets.record_ids?.length) return [...new Set(targets.record_ids.filter((id) => typeof id === "string"))];

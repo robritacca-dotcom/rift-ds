@@ -108,3 +108,10 @@
   line-height: var(--font-paragraph-sm-line-height);
   color: var(--color-text-tertiary);
 }
+
+/* A time entry's Edit and Delete, and Save and Cancel while it is edited: one row, wrapping on a narrow panel. */
+.entryActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-200);
+}

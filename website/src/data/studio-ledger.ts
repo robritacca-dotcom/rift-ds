@@ -136,9 +136,22 @@ export interface StudioTimeEntry {
   client: string;
   service: string;
   date: string;
+  /** When the shift started, on the 24-hour clock (HH:MM). */
+  start: string;
+  /** How long it ran: its end is its start plus these. */
   minutes: number;
   billed: boolean;
 }
+
+/** HH:MM on the 24-hour clock as minutes after midnight. */
+export const minutesOfDay = (clock: string) => {
+  const [hours, minutes] = clock.split(":").map(Number);
+  return hours * 60 + minutes;
+};
+/** Minutes after midnight as HH:MM on the 24-hour clock. */
+export const clockOf = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+/** When a shift ended, as HH:MM. */
+export const endOf = (entry: Pick<StudioTimeEntry, "start" | "minutes">) => clockOf(minutesOfDay(entry.start) + entry.minutes);
 
 export const EXPENSE_CATEGORIES = ["Software", "Hardware", "Travel", "Meals", "Office", "Contractors"] as const;
 
@@ -463,6 +476,8 @@ export function studioLedger(today: string): StudioLedger {
     if (weekday === 0 || weekday === 6) continue;
     for (const person of STUDIO_PEOPLE) {
       const entries = 1 + Math.floor(next() * 2);
+      /* Each person's day starts at 9:00, one shift after another. */
+      let clock = 9 * 60;
       for (let e = 0; e < entries; e++) {
         const project = pick(active);
         time.push({
@@ -472,9 +487,11 @@ export function studioLedger(today: string): StudioLedger {
           client: project.client,
           service: pick(["design", "design", "development", "development", "research"]),
           date,
+          start: clockOf(clock),
           minutes: 30 + Math.floor(next() * 16) * 15,
           billed: day > 14 && next() < 0.97,
         });
+        clock += time[time.length - 1].minutes;
       }
     }
   }

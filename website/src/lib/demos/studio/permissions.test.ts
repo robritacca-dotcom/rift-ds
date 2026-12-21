@@ -359,7 +359,7 @@ describe("the activity log", () => {
   it("shows no line about a feature that cannot be read", async () => {
     const store = await openStore();
     await studioPageChange(store, { id: "page-change-0050", action: "remind", ids: [open.id], params: {}, source: "bar" });
-    await studioPageChange(store, { id: "page-change-0051", action: "log-time", ids: [seed.time[0].project], params: { person: "Ana Ferreira", minutes: 60, service: "design" }, source: "bar" });
+    await studioPageChange(store, { id: "page-change-0051", action: "log-time", ids: [seed.time[0].project], params: { person: "Ana Ferreira", start: "18:00", end: "19:00", service: "design" }, source: "bar" });
     const ledger = studioLedgerAt(today, (await readStore(store)).events as RecordEvent[]);
     expect(activityIn(ledger).map((row) => row.area).sort()).toEqual(["Invoices", "Time"]);
     const designer = STUDIO.roles.find((role) => role.id === "designer")!.access;

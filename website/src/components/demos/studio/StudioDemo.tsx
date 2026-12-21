@@ -22,9 +22,10 @@ import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControl
 import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
 import { ScheduleToolbar } from "rift-ds/components/ScheduleToolbar/ScheduleToolbar";
 import { OpenRecordContext, StudioLink as Link } from "./StudioLink";
+import { TimeEntryDetails } from "./TimeEntryEditor";
 import { LinkProvider } from "rift-ds/behaviors/LinkProvider";
 import { Drawer } from "rift-ds/components/Drawer/Drawer";
-import { TimesheetTimeline } from "./TimesheetTimeline";
+import { TimesheetTimeline, type TimesheetEdits } from "./TimesheetTimeline";
 import { ProjectBoard } from "./ProjectBoard";
 import { Alert } from "rift-ds/components/Alert/Alert";
 import { Badge } from "rift-ds/components/Badge/Badge";
@@ -62,7 +63,7 @@ import { usePageFocus } from "@/components/templates/MerchantSales/SalesBoard";
 import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
 import { OrderEditsProvider } from "@/components/templates/MerchantSales/orderEdits";
 import { StudioRecordsProvider, useStudioRecords } from "./records";
-import { STUDIO_RENDERERS, StudioActionDialog, recordOptions, useProjectMove, useStudioAskReadout, useStudioChangeToast } from "./StudioActions";
+import { STUDIO_RENDERERS, StudioActionDialog, recordOptions, useProjectMove, useStudioAskReadout, useStudioChangeToast, useStudioRun } from "./StudioActions";
 import { DemoAppProvider, usePermissionsTrail } from "../permissions";
 import { railSections } from "../rail";
 import { useDemoPermissions } from "../permissionGate";
@@ -81,6 +82,8 @@ import { allDemoPages, demoById, type DemoPage } from "@/data/demos";
 import { studioPageOf } from "@/lib/demos/studio/kinds";
 import { STUDIO_CURRENCY,
   STUDIO_LOCALE,
+  minutesOfDay,
+  type StudioTimeEntry,
   STUDIO_TAX_RATE,
   daysBetween,
   daysOverdue,
@@ -181,7 +184,7 @@ type StudioValue = {
   beside: RecordRef | null;
   setBeside: (record: RecordRef | null) => void;
 };
-type RecordRef = { page: (typeof RECORD_PAGES)[number]; id: string };
+type RecordRef = { page: (typeof RECORD_PAGES)[number]; id: string; /** Opened to be edited: a time entry's details start as controls. */ edit?: boolean };
 const StudioContext = React.createContext<StudioValue | null>(null);
 export const useStudio = () => {
   const value = React.useContext(StudioContext);
@@ -210,7 +213,7 @@ export function StudioDemoProviders({ today, children }: { today: string; childr
   const [pendingRun, setPendingRun] = React.useState<StudioValue["pendingRun"]>(null);
   /* The panel belongs to the page it was opened on, so moving page closes it. */
   const [opened, setOpened] = React.useState<(RecordRef & { path: string }) | null>(null);
-  const beside = useMemo(() => (opened?.path === pathname ? { page: opened.page, id: opened.id } : null), [opened, pathname]);
+  const beside = useMemo(() => (opened?.path === pathname ? { page: opened.page, id: opened.id, ...(opened.edit ? { edit: true } : {}) } : null), [opened, pathname]);
   const setBeside = React.useCallback((record: RecordRef | null) => setOpened(record && { ...record, path: pathname }), [pathname]);
   const openRecord = React.useCallback(
     (href: string) => {
@@ -1055,6 +1058,36 @@ export function StudioTimesheet() {
   /* A phone's row has no room for the year, which the chart's own title gives. */
   const rowText = (period: readonly string[]) => (roomy ? periodText(period) : periodText(period).replace(/,? \d{4}$/, ""));
   const [view, setView] = React.useState<"table" | "timeline">("timeline");
+  /* Edit mode: the timeline's shifts take grips, and drawing on empty time logs a new one. */
+  const [editing, setEditing] = React.useState(false);
+  useAppControl({
+    id: "timesheet.editing",
+    label: "Timesheet: edit mode",
+    does: "Turns the timeline's Edit mode on or off: on, a person drags shifts to move them, stretches them to change their length, and draws on empty time to log a new one. Each of those is Log time, Edit time or Delete time, which Rift AI and an agent make directly.",
+    values: ["on", "off"],
+    value: editing ? "on" : "off",
+    set: (next) => setEditing(next === "on"),
+    valueLabel: (value) => (value === "on" ? "On" : "Off"),
+  });
+  const { access } = useStudioRecords();
+  const canChangeTime = allows(access, STUDIO_ACTIONS["edit-time"].needs);
+  const { openPage } = useStudio();
+  const change = useStudioRun(openPage);
+  const refused = useStudioChangeToast(openPage).refused;
+  const [logging, setLogging] = React.useState<ParamValues | null>(null);
+  const edits: TimesheetEdits = {
+    onEdit: (id, params) => {
+      const entry = ledger.time.find((row) => row.id === id);
+      if (!entry) return;
+      if (entry.billed) return refused("Billed time is on an invoice, so it stays as it is.");
+      change("edit-time", [id], { ...params, person: params.person ?? entry.person });
+    },
+    onLog: (params) => setLogging(params),
+    onDelete: (id) => {
+      if (change("delete-time", [id], {}) && beside?.id === id) setBeside(null);
+    },
+    onEditDetails: (id) => setBeside({ page: "timesheet", id, edit: true }),
+  };
   useAppControl({
     id: "timesheet.view",
     label: "Timesheet: view",
@@ -1097,8 +1130,32 @@ export function StudioTimesheet() {
             rowsOf={rowsOf}
             caption={current ? undefined : `Time for ${periodText(days)}`}
             links={{ project: (row) => recordPath("timesheet", row.id), client: clientLink(ledger) }}
-            body={view === "timeline" ? <TimesheetTimeline ledger={ledger} days={days} entries={entries} opened={beside?.page === "timesheet" ? beside.id : null} onOpen={(id) => setBeside(id ? { page: "timesheet", id } : null)} /> : undefined}
+            body={
+              view === "timeline" ? (
+                <TimesheetTimeline
+                  ledger={ledger}
+                  days={days}
+                  entries={entries}
+                  opened={beside?.page === "timesheet" ? beside.id : null}
+                  onOpen={(id) => setBeside(id ? { page: "timesheet", id } : null)}
+                  editing={editing && canChangeTime}
+                  edits={canChangeTime ? edits : undefined}
+                />
+              ) : undefined
+            }
             toolbarActions={
+              <>
+              {view === "timeline" && canChangeTime ? (
+                <Button
+                  size={density}
+                  variant={editing ? "primary" : "secondary"}
+                  tone={editing ? "default" : "neutral"}
+                  iconLeft={editing ? "check" : "edit"}
+                  label={editing ? "Done" : "Edit"}
+                  aria-pressed={editing}
+                  onClick={() => setEditing((was) => !was)}
+                />
+              ) : null}
               <SegmentedControl
                 aria-label="View"
                 size={density}
@@ -1111,8 +1168,21 @@ export function StudioTimesheet() {
                   { value: "table", label: "Table", icon: "table_rows" },
                 ]}
               />
+              </>
             }
           />
+          {logging ? (
+            <StudioActionDialog
+              action="log-time"
+              ids={[]}
+              initial={logging}
+              pickFrom={{ label: "Project", options: recordOptions({ ...ledger, projects: ledger.projects.filter(isActiveProject) }, "projects") }}
+              open
+              onOpenChange={(open) => !open && setLogging(null)}
+              openPage={openPage}
+              size={density}
+            />
+          ) : null}
           <TimesheetRow ledger={ledger} days={days} period={periodText(days)} />
         </>
       }
@@ -1902,6 +1972,20 @@ function expenseRecord({ ledger, density, narrow }: RecordHost, id: string): Rec
   };
 }
 
+/** A time entry's details, editable in place (TimeEntryDetails): it closes its panel when deleted. */
+function TimeEntryFacts({ entry, facts: shown, size }: { entry: StudioTimeEntry; facts: React.ReactNode; size: "default" | "compact" }) {
+  const { openPage, beside, setBeside } = useStudio();
+  const edit = beside?.id === entry.id && beside.edit === true;
+  return <TimeEntryDetails key={`${entry.id}:${edit}`} entry={entry} facts={shown} size={size} openPage={openPage} startEditing={edit} onDeleted={() => beside?.id === entry.id && setBeside(null)} />;
+}
+
+/** A shift's start and end as a reader says them: "9:00 AM – 12:30 PM". */
+const shiftFormat = new Intl.DateTimeFormat(STUDIO_LOCALE, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+const shiftOf = (entry: StudioTimeEntry) => {
+  const at = (minutes: number) => shiftFormat.format(new Date(Date.UTC(2000, 0, 1, 0, minutes)));
+  return `${at(minutesOfDay(entry.start))} – ${at(minutesOfDay(entry.start) + entry.minutes)}`;
+};
+
 /** A time entry: who worked, on what, when and for how long, with the rest of that person's day. */
 function timeRecord({ ledger, density, narrow }: RecordHost, id: string): RecordParts | null {
   const entry = ledger.time.find((row) => row.id === id);
@@ -1922,7 +2006,12 @@ function timeRecord({ ledger, density, narrow }: RecordHost, id: string): Record
         title: "Details",
         aside: true,
         boxed: true,
-        body: facts(density, [
+        body: (
+          <TimeEntryFacts
+            entry={entry}
+            size={density}
+            facts={facts(density, [
+          { term: "Shift", details: shiftOf(entry) },
           { term: "Time", details: hours(entry.minutes) },
           { term: "Person", details: entry.person },
           { term: "Date", details: dateText(entry.date) },
@@ -1930,7 +2019,9 @@ function timeRecord({ ledger, density, narrow }: RecordHost, id: string): Record
           { term: "Project", details: project ? <Link href={recordPath("projects", project.id)}>{project.name}</Link> : entry.project },
           { term: "Client", details: client ? <Link href={recordPath("clients", client.id)}>{client.name}</Link> : entry.client },
           { term: "Status", details: <Badge variant={entry.billed ? "positive" : "warning"} label={entry.billed ? "Billed" : "Not billed"} /> },
-        ]),
+            ])}
+          />
+        ),
       },
       {
         id: "day",

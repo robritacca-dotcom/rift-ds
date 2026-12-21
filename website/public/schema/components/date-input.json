@@ -100,6 +100,29 @@
           "required": false,
           "description": "Legacy accessible-name prop.",
           "deprecated": "Pass the native `aria-label` attribute instead."
+        },
+        {
+          "name": "calendar",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Turns the calendar glyph into a button that opens the library's DatePicker\nin a popover, held to `min` and `max`. Picking a day sets the value through\n`onValueChange` (there is no native change event to pass) and closes it.\nThe field still takes a typed date.",
+          "default": false
+        },
+        {
+          "name": "calendarLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The calendar button's accessible name, with `calendar`.",
+          "default": "Choose a date"
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The locale the calendar's month and weekdays are written in. Defaults to the nearest LocaleProvider's, else `en-US`."
         }
       ]
     }

@@ -4,8 +4,10 @@
  * An action's params as a form (lib/demos/engine/params.ts): one field per
  * param, of the kind it declares, so the page asks for exactly what Rift AI's
  * tool and an agent's demo_preview take, checked by the same validator. A
- * choice is a Dropdown, a record a Dropdown of the ones the host lists for it
- * (`records`, read from the ledger as it stands), an amount a CurrencyInput, a date a DateInput, minutes
+ * choice is a Dropdown, whatever its length, so a list can grow (more people,
+ * more services) without the form changing shape; a record a Combobox of the ones the host lists for it, searchable by name
+ * (`records`, read from the ledger as it stands); a time of day a TimePicker in
+ * quarter hours; an amount a CurrencyInput, a date a DateInput, minutes
  * an Input read as a duration ("1:30", "1.5h" or "90m", a bare number in
  * hours, as DataTable's duration editor reads it, through rift-ds/format). The form is controlled: the host keeps the values and the
  * problems the validator found, so its confirm and its readout see the same
@@ -16,8 +18,11 @@
 import React from "react";
 import { CurrencyInput } from "rift-ds/components/CurrencyInput/CurrencyInput";
 import { DateInput } from "rift-ds/components/DateInput/DateInput";
+import { Combobox } from "rift-ds/components/Combobox/Combobox";
 import { Dropdown } from "rift-ds/components/Dropdown/Dropdown";
+import { TimePicker } from "rift-ds/components/TimePicker/TimePicker";
 import { Input } from "rift-ds/components/Input/Input";
+import { Grid } from "rift-ds/components/Grid/Grid";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { formatDuration, parseDuration } from "rift-ds/format";
 import type { ParamSpec, ParamValues } from "@/lib/demos/engine/params";
@@ -41,14 +46,12 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
   const [typed, setTyped] = React.useState<Record<string, string>>({});
   /* A problem names its param by label ("Amount must be at most …"), so each field takes its own. */
   const problemOf = (label: string) => problems.find((problem) => problem.startsWith(`${label} `));
-  return (
-    <Stack gap="300">
-      {Object.entries(spec).map(([name, kind]) => {
+  /* One field per param, then the runs of when-fields (a date, a start, an end) set side by side, wrapping where the form is narrow. */
+  const field = ([name, kind]: [string, ParamSpec[string]]) => {
         const errorText = problemOf(kind.label);
         const common = { label: kind.label, error: Boolean(errorText), errorText };
         switch (kind.kind) {
           case "choice":
-          case "record":
             return (
               <Dropdown
                 key={name}
@@ -56,11 +59,26 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
                 size={size}
                 {...common}
                 name={name}
-                options={kind.kind === "record" ? (records?.(kind.entity) ?? []) : kind.options.map((option) => ({ value: option.value, label: option.label }))}
+                options={kind.options.map((option) => ({ value: option.value, label: option.label }))}
                 value={typeof values[name] === "string" ? (values[name] as string) : undefined}
                 onValueChange={(value) => set(name, value)}
               />
             );
+          case "record":
+            return (
+              <Combobox
+                key={name}
+                /* density: the host's size, which the studio's dialog takes from useTemplateDensity */
+                size={size}
+                {...common}
+                name={name}
+                options={records?.(kind.entity) ?? []}
+                value={typeof values[name] === "string" ? (values[name] as string) : ""}
+                onValueChange={(value) => set(name, Array.isArray(value) ? value[0] : value)}
+              />
+            );
+          case "time":
+            return <TimePicker key={name} /* density: the host's size, which the studio's dialog takes from useTemplateDensity */ size={size} {...common} name={name} locale={locale} stepMinutes={15} value={typeof values[name] === "string" ? (values[name] as string) : ""} onValueChange={(value) => set(name, value)} />;
           case "amount":
             return (
               <CurrencyInput
@@ -76,7 +94,7 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
               />
             );
           case "date":
-            return <DateInput key={name} /* density: the host's size, which the studio's dialog takes from useTemplateDensity */ size={size} {...common} name={name} value={typeof values[name] === "string" ? (values[name] as string) : ""} onValueChange={(value) => set(name, value)} />;
+            return <DateInput key={name} calendar locale={locale} /* density: the host's size, which the studio's dialog takes from useTemplateDensity */ size={size} {...common} name={name} value={typeof values[name] === "string" ? (values[name] as string) : ""} onValueChange={(value) => set(name, value)} />;
           case "minutes":
             return (
               <Input
@@ -98,7 +116,25 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
           default:
             return null;
         }
-      })}
+  };
+  const runs: [string, ParamSpec[string]][][] = [];
+  for (const entry of Object.entries(spec)) {
+    const when = entry[1].kind === "date" || entry[1].kind === "time";
+    const last = runs[runs.length - 1];
+    if (when && last && (last[0][1].kind === "date" || last[0][1].kind === "time")) last.push(entry);
+    else runs.push([entry]);
+  }
+  return (
+    <Stack gap="300">
+      {runs.map((run) =>
+        run.length > 1 ? (
+          <Grid key={run[0][0]} columns={Math.min(run.length, 4) as 2 | 3 | 4} minColumnWidth="8rem" gap="300">
+            {run.map(field)}
+          </Grid>
+        ) : (
+          field(run[0])
+        ),
+      )}
     </Stack>
   );
 }

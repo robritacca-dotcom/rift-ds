@@ -195,6 +195,11 @@
   min-width: 0;
 }
 
+/* With no line beside it, the menu keeps the foot's far end. */
+.ds-board__card-foot--bare {
+  justify-content: flex-end;
+}
+
 .ds-board__context,
 .ds-board__meta {
   flex: 1;
@@ -261,6 +266,13 @@
 }
 
 @media (hover: hover) {
+  /* A foot with no line of its own takes no row: its menu is out of the
+     line here, so the row would be empty and the card's gap would leave the
+     title sitting high. The card's padding is then even all round. */
+  .ds-board__card-foot--bare {
+    display: contents;
+  }
+
   /* Out of the line until it shows, so the last line keeps its whole width at rest. */
   .ds-board__card-menu {
     position: absolute;

@@ -450,8 +450,8 @@ export function Board({
           <div className="ds-board__title">{card.title}</div>
         )}
         {card.meta || menu.length ? (
-          <div className="ds-board__card-foot">
-            <div className="ds-board__meta">{card.meta}</div>
+          <div className={card.meta ? 'ds-board__card-foot' : 'ds-board__card-foot ds-board__card-foot--bare'}>
+            {card.meta ? <div className="ds-board__meta">{card.meta}</div> : null}
             {menu.length ? (
               <DropdownMenu
                 className="ds-board__card-menu"

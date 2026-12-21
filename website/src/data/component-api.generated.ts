@@ -8515,7 +8515,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "Date input",
     "slug": "date-input",
     "category": "forms",
-    "description": "Date input with native picker, calendar icon, label, and validation states.",
+    "description": "Date input with the browser’s native picker or, with calendar, the library’s own in a popover, plus a label and validation states.",
     "client": true,
     "importPath": "rift-ds/components/DateInput/DateInput",
     "barrel": "main",
@@ -8601,7 +8601,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "calendar",
             "type": "boolean",
             "required": false,
-            "description": "Turns the calendar glyph into a button that opens the library's DatePicker\nin a popover, held to `min` and `max`. Picking a day sets the value through\n`onValueChange` (there is no native change event to pass) and closes it.\nThe field still takes a typed date.",
+            "description": "Turns the calendar glyph into a button that opens the library's DatePicker\nin a popover, held to `min` and `max`. Picking a day writes it to the\nfield as typing would, so `onChange` and `onValueChange` both fire and an\nuncontrolled field shows it, then closes the calendar. The field still\ntakes a typed date, and a read-only field keeps the plain glyph.",
             "defaultValue": "false"
           },
           {
@@ -9996,7 +9996,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "Drawer",
     "slug": "drawer",
     "category": "overlays",
-    "description": "An edge-anchored panel that slides in from any side, modal by default or resting beside a live page, for filter panels, detail views, and mobile navigation.",
+    "description": "An edge-anchored panel, modal by default, beside a live page, or docked in an app shell, for filters, detail views, and mobile navigation.",
     "client": true,
     "importPath": "rift-ds/components/Drawer/Drawer",
     "barrel": "main",
@@ -10039,6 +10039,31 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "ReactNode",
             "required": false,
             "description": "Controls at the end of the header, before the close button: compact\nIconButtons, such as one that opens the same content as a full page."
+          },
+          {
+            "name": "breadcrumb",
+            "type": "BreadcrumbItem[]",
+            "required": false,
+            "description": "The way the reader came to what the panel shows, drawn over the title:\neach thing they opened from inside the panel, in order, ending on the\none in view. For a panel whose content links on to more content (a\nclient, then one of its invoices), so they can step back. An item with\nan `href` is a link, drawn through `linkComponent`; the last is the\ncurrent one. A trail of one item draws nothing.",
+            "typeRefs": [
+              "BreadcrumbItem"
+            ]
+          },
+          {
+            "name": "breadcrumbLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name of the breadcrumb's landmark, apart from the page's own.",
+            "defaultValue": "'Panel breadcrumb'"
+          },
+          {
+            "name": "linkComponent",
+            "type": "LinkComponent",
+            "required": false,
+            "description": "The component the breadcrumb's links render with, such as Next.js's\n`Link`, or a host's own that opens the item in the panel. Falls back\nto the nearest LinkProvider, then a plain `<a>`.",
+            "typeRefs": [
+              "LinkComponent"
+            ]
           },
           {
             "name": "children",
@@ -12717,7 +12742,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "Icon",
     "slug": "icon",
     "category": "typography",
-    "description": "One Material Symbol on the icon scale, decorative or named, plain, on a round tile or on a tile in an ambient accent.",
+    "description": "One Material Symbol on the icon scale, decorative or named, plain, on a round tile, on a tile in an ambient accent, or as a small inline tile beside a name.",
     "client": false,
     "importPath": "rift-ds/components/Icon/Icon",
     "barrel": "main",
@@ -12793,6 +12818,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "typeRefs": [
               "IconAccent"
             ]
+          },
+          {
+            "name": "inline",
+            "type": "boolean",
+            "required": false,
+            "description": "With `tile`, draws the tile as a small mark beside a name, in a table row, a list row or a nav row: the tile is the icon's own `size` across in place of a control's height, its glyph two thirds of it, at an organisation's mark corner. A link around the name underlines the name and never the glyph.",
+            "defaultValue": "false"
           },
           {
             "name": "round",
@@ -15218,7 +15250,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "Meter",
     "slug": "meter",
     "category": "feedback",
-    "description": "Level indicator for a known quantity, with a status-coloured fill and an optional value readout.",
+    "description": "Level indicator for a known quantity, with a status-coloured fill, or cut into shares of a whole, and an optional value readout.",
     "client": false,
     "importPath": "rift-ds/components/Meter/Meter",
     "barrel": "main",
@@ -16014,7 +16046,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "Page backdrop",
     "slug": "page-backdrop",
     "category": "layout",
-    "description": "A live scene behind the opening of a page, such as a map, that dissolves into the page and leaves with it as it scrolls.",
+    "description": "A live scene behind the opening of a page, such as a map, that can dissolve into the page and drift away as it scrolls.",
     "client": false,
     "importPath": "rift-ds/components/PageBackdrop/PageBackdrop",
     "barrel": "main",

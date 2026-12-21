@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 - Import: `import { ScheduleEventForm } from 'rift-ds';`
 - Deep import: `import { ScheduleEventForm } from 'rift-ds/components/ScheduleEventForm/ScheduleEventForm';`
 - Rendering: client component (declares 'use client')
-- Size: 14.1 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 17.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/schedule-event-form
 - Schema: https://rift-ds.com/schema/components/schedule-event-form.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

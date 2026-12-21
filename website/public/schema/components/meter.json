@@ -6,7 +6,7 @@
   "label": "Meter",
   "slug": "meter",
   "category": "feedback",
-  "description": "Level indicator for a known quantity, with a status-coloured fill and an optional value readout.",
+  "description": "Level indicator for a known quantity, with a status-coloured fill, or cut into shares of a whole, and an optional value readout.",
   "client": false,
   "importPath": "rift-ds/components/Meter/Meter",
   "barrel": "main",

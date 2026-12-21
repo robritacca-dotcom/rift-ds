@@ -1,6 +1,6 @@
 # Meter
 
-Level indicator for a known quantity, with a status-coloured fill and an optional value readout.
+Level indicator for a known quantity, with a status-coloured fill, or cut into shares of a whole, and an optional value readout.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 

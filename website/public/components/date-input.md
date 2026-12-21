@@ -1,6 +1,6 @@
 # Date input
 
-Date input with native picker, calendar icon, label, and validation states.
+Date input with the browser’s native picker or, with calendar, the library’s own in a popover, plus a label and validation states.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 - Import: `import { DateInput } from 'rift-ds';`
 - Deep import: `import { DateInput } from 'rift-ds/components/DateInput/DateInput';`
 - Rendering: client component (declares 'use client')
-- Size: 1.1 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 7.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/date-input
 - Schema: https://rift-ds.com/schema/components/date-input.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -31,12 +31,12 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 | onValueChange | `((value: string) => void)` | no |  | Convenience callback receiving the value directly. Fires alongside `onChange`, which keeps the standard React event signature so form libraries work unmodified. |
 | className | `string` | no | `''` | Additional CSS classes — applied to the wrapper, not the <input> |
 | ariaLabel | `string` | no |  | Legacy accessible-name prop. Deprecated: Pass the native `aria-label` attribute instead. |
-| calendar | `boolean` | no | `false` | Turns the calendar glyph into a button that opens the library's DatePicker in a popover, held to `min` and `max`. Picking a day sets the value through `onValueChange` (there is no native change event to pass) and closes it. The field still takes a typed date. |
+| calendar | `boolean` | no | `false` | Turns the calendar glyph into a button that opens the library's DatePicker in a popover, held to `min` and `max`. Picking a day writes it to the field as typing would, so `onChange` and `onValueChange` both fire and an uncontrolled field shows it, then closes the calendar. The field still takes a typed date, and a read-only field keeps the plain glyph. |
 | calendarLabel | `string` | no | `'Choose a date'` | The calendar button's accessible name, with `calendar`. |
 | locale | `string` | no |  | The locale the calendar's month and weekdays are written in. Defaults to the nearest LocaleProvider's, else `en-US`. |
 
 ## Keyboard
 
-A native date input: the browser owns its keys and its picker. Those keys belong to the platform, so no test of this library presses them.
+A native date input: the browser owns its keys and its picker. With calendar, its button opens a DatePicker in a Popover, which bring their own keys. Those keys belong to the platform, so no test of this library presses them.
 
 Types from other packages: `ReactNode` (react).

@@ -1,6 +1,6 @@
 # Page backdrop
 
-A live scene behind the opening of a page, such as a map, that dissolves into the page and leaves with it as it scrolls.
+A live scene behind the opening of a page, such as a map, that can dissolve into the page and drift away as it scrolls.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 

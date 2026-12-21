@@ -367,7 +367,7 @@
       "name": "date-input",
       "type": "registry:ui",
       "title": "Date input",
-      "description": "Date input with native picker, calendar icon, label, and validation states."
+      "description": "Date input with the browser’s native picker or, with calendar, the library’s own in a popover, plus a label and validation states."
     },
     {
       "name": "date-picker",
@@ -427,7 +427,7 @@
       "name": "drawer",
       "type": "registry:ui",
       "title": "Drawer",
-      "description": "An edge-anchored panel that slides in from any side, modal by default or resting beside a live page, for filter panels, detail views, and mobile navigation."
+      "description": "An edge-anchored panel, modal by default, beside a live page, or docked in an app shell, for filters, detail views, and mobile navigation."
     },
     {
       "name": "drill-menu",
@@ -559,7 +559,7 @@
       "name": "icon",
       "type": "registry:ui",
       "title": "Icon",
-      "description": "One Material Symbol on the icon scale, decorative or named, plain, on a round tile or on a tile in an ambient accent."
+      "description": "One Material Symbol on the icon scale, decorative or named, plain, on a round tile, on a tile in an ambient accent, or as a small inline tile beside a name."
     },
     {
       "name": "icon-button",
@@ -727,7 +727,7 @@
       "name": "meter",
       "type": "registry:ui",
       "title": "Meter",
-      "description": "Level indicator for a known quantity, with a status-coloured fill and an optional value readout."
+      "description": "Level indicator for a known quantity, with a status-coloured fill, or cut into shares of a whole, and an optional value readout."
     },
     {
       "name": "model-picker",
@@ -757,7 +757,7 @@
       "name": "page-backdrop",
       "type": "registry:ui",
       "title": "Page backdrop",
-      "description": "A live scene behind the opening of a page, such as a map, that dissolves into the page and leaves with it as it scrolls."
+      "description": "A live scene behind the opening of a page, such as a map, that can dissolve into the page and drift away as it scrolls."
     },
     {
       "name": "page-header",

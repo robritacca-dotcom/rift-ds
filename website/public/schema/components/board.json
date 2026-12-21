@@ -245,7 +245,7 @@
     },
     {
       "name": "GanttChart",
-      "when": "when each piece of work starts and ends matters more than its stage",
+      "when": "the dates each piece of work starts and ends on matter more than its stage",
       "schemaUrl": "https://rift-ds.com/schema/components/gantt-chart.json"
     }
   ]

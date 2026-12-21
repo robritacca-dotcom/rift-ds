@@ -6,7 +6,7 @@
   "label": "Date input",
   "slug": "date-input",
   "category": "forms",
-  "description": "Date input with native picker, calendar icon, label, and validation states.",
+  "description": "Date input with the browser’s native picker or, with calendar, the library’s own in a popover, plus a label and validation states.",
   "client": true,
   "importPath": "rift-ds/components/DateInput/DateInput",
   "barrel": "main",
@@ -106,7 +106,7 @@
           "type": "boolean",
           "typeKind": "primitive",
           "required": false,
-          "description": "Turns the calendar glyph into a button that opens the library's DatePicker\nin a popover, held to `min` and `max`. Picking a day sets the value through\n`onValueChange` (there is no native change event to pass) and closes it.\nThe field still takes a typed date.",
+          "description": "Turns the calendar glyph into a button that opens the library's DatePicker\nin a popover, held to `min` and `max`. Picking a day writes it to the\nfield as typing would, so `onChange` and `onValueChange` both fire and an\nuncontrolled field shows it, then closes the calendar. The field still\ntakes a typed date, and a read-only field keeps the plain glyph.",
           "default": false
         },
         {
@@ -132,10 +132,10 @@
   },
   "keys": {
     "by": "platform",
-    "note": "A native date input: the browser owns its keys and its picker."
+    "note": "A native date input: the browser owns its keys and its picker. With calendar, its button opens a DatePicker in a Popover, which bring their own keys."
   },
   "size": {
-    "gzip": 1062
+    "gzip": 7530
   },
   "alternatives": [
     {

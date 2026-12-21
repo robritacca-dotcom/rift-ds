@@ -6,7 +6,7 @@
   "label": "Icon",
   "slug": "icon",
   "category": "typography",
-  "description": "One Material Symbol on the icon scale, decorative or named, plain, on a round tile or on a tile in an ambient accent.",
+  "description": "One Material Symbol on the icon scale, decorative or named, plain, on a round tile, on a tile in an ambient accent, or as a small inline tile beside a name.",
   "client": false,
   "importPath": "rift-ds/components/Icon/Icon",
   "barrel": "main",
@@ -93,6 +93,14 @@
           ]
         },
         {
+          "name": "inline",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "With `tile`, draws the tile as a small mark beside a name, in a table row, a list row or a nav row: the tile is the icon's own `size` across in place of a control's height, its glyph two thirds of it, at an organisation's mark corner. A link around the name underlines the name and never the glyph.",
+          "default": false
+        },
+        {
           "name": "round",
           "type": "boolean",
           "typeKind": "primitive",
@@ -122,6 +130,6 @@
     "by": "none"
   },
   "size": {
-    "gzip": 668
+    "gzip": 682
   }
 }

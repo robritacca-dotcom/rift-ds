@@ -6,7 +6,7 @@
   "label": "Page backdrop",
   "slug": "page-backdrop",
   "category": "layout",
-  "description": "A live scene behind the opening of a page, such as a map, that dissolves into the page and leaves with it as it scrolls.",
+  "description": "A live scene behind the opening of a page, such as a map, that can dissolve into the page and drift away as it scrolls.",
   "client": false,
   "importPath": "rift-ds/components/PageBackdrop/PageBackdrop",
   "barrel": "main",

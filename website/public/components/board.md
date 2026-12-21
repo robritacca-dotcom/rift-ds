@@ -15,7 +15,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 ## Alternatives
 
 - Use [Data table](https://rift-ds.com/components/data-table.md) instead when the rows need sorting, totals or comparing across many fields.
-- Use [Gantt chart](https://rift-ds.com/components/gantt-chart.md) instead when when each piece of work starts and ends matters more than its stage.
+- Use [Gantt chart](https://rift-ds.com/components/gantt-chart.md) instead when the dates each piece of work starts and ends on matter more than its stage.
 
 ## Board props
 

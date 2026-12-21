@@ -6,7 +6,7 @@
   "label": "Drawer",
   "slug": "drawer",
   "category": "overlays",
-  "description": "An edge-anchored panel that slides in from any side, modal by default or resting beside a live page, for filter panels, detail views, and mobile navigation.",
+  "description": "An edge-anchored panel, modal by default, beside a live page, or docked in an app shell, for filters, detail views, and mobile navigation.",
   "client": true,
   "importPath": "rift-ds/components/Drawer/Drawer",
   "barrel": "main",
@@ -57,6 +57,34 @@
           "typeKind": "reference",
           "required": false,
           "description": "Controls at the end of the header, before the close button: compact\nIconButtons, such as one that opens the same content as a full page."
+        },
+        {
+          "name": "breadcrumb",
+          "type": "BreadcrumbItem[]",
+          "typeKind": "array",
+          "required": false,
+          "description": "The way the reader came to what the panel shows, drawn over the title:\neach thing they opened from inside the panel, in order, ending on the\none in view. For a panel whose content links on to more content (a\nclient, then one of its invoices), so they can step back. An item with\nan `href` is a link, drawn through `linkComponent`; the last is the\ncurrent one. A trail of one item draws nothing.",
+          "typeRefs": [
+            "BreadcrumbItem"
+          ]
+        },
+        {
+          "name": "breadcrumbLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Accessible name of the breadcrumb's landmark, apart from the page's own.",
+          "default": "Panel breadcrumb"
+        },
+        {
+          "name": "linkComponent",
+          "type": "LinkComponent",
+          "typeKind": "reference",
+          "required": false,
+          "description": "The component the breadcrumb's links render with, such as Next.js's\n`Link`, or a host's own that opens the item in the panel. Falls back\nto the nearest LinkProvider, then a plain `<a>`.",
+          "typeRefs": [
+            "LinkComponent"
+          ]
         },
         {
           "name": "children",
@@ -156,7 +184,28 @@
       ]
     }
   ],
+  "types": {
+    "BreadcrumbItem": {
+      "kind": "interface",
+      "definition": "interface BreadcrumbItem {\n  /** Display label */\n  label: string;\n  /** Link href — omit for the current / last item */\n  href?: string;\n}"
+    },
+    "LinkComponent": {
+      "kind": "type",
+      "definition": "type LinkComponent = React.ElementType<LinkComponentProps>;",
+      "description": "A component that renders a link in place of a plain `<a>`, such as a router's.",
+      "refs": [
+        "LinkComponentProps"
+      ]
+    },
+    "LinkComponentProps": {
+      "kind": "type",
+      "definition": "type LinkComponentProps = React.ComponentPropsWithRef<'a'> & { href: string };",
+      "description": "The props a link component receives: every anchor attribute, the ref, and\nan `href` that is always a string. Next.js's `Link` takes these as they\nare; a router whose link takes `to` instead needs a one-line adapter:\n`({ href, ...props }) => <RouterLink to={href} {...props} />`."
+    }
+  },
   "externalTypes": {
+    "ComponentPropsWithRef": "react",
+    "ElementType": "react",
     "HTMLElement": "typescript",
     "ReactNode": "react",
     "RefObject": "react"
@@ -196,7 +245,7 @@
     }
   ],
   "size": {
-    "gzip": 6564
+    "gzip": 6991
   },
   "alternatives": [
     {

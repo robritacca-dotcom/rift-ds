@@ -3,7 +3,7 @@
   "name": "page-backdrop",
   "type": "registry:ui",
   "title": "Page backdrop",
-  "description": "A live scene behind the opening of a page, such as a map, that dissolves into the page and leaves with it as it scrolls.",
+  "description": "A live scene behind the opening of a page, such as a map, that can dissolve into the page and drift away as it scrolls.",
   "author": "Robert Ritacca <https://robertritacca.com>",
   "registryDependencies": [
     "https://rift-ds.com/r/base.json"

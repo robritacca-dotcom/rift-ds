@@ -1,6 +1,6 @@
 # Drawer
 
-An edge-anchored panel that slides in from any side, modal by default or resting beside a live page, for filter panels, detail views, and mobile navigation.
+An edge-anchored panel, modal by default, beside a live page, or docked in an app shell, for filters, detail views, and mobile navigation.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 - Import: `import { Drawer } from 'rift-ds';`
 - Deep import: `import { Drawer } from 'rift-ds/components/Drawer/Drawer';`
 - Rendering: client component (declares 'use client')
-- Size: 6.6 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 7.0 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/drawer
 - Schema: https://rift-ds.com/schema/components/drawer.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -26,6 +26,9 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 | description | `string` | no |  | Optional subtitle under the title |
 | heading | `ReactNode` | no |  | Content shown in place of the title text, such as a site's logo. The `title` still names the dialog, read by assistive tech from a visually hidden heading. |
 | actions | `ReactNode` | no |  | Controls at the end of the header, before the close button: compact IconButtons, such as one that opens the same content as a full page. |
+| breadcrumb | `BreadcrumbItem[]` | no |  | The way the reader came to what the panel shows, drawn over the title: each thing they opened from inside the panel, in order, ending on the one in view. For a panel whose content links on to more content (a client, then one of its invoices), so they can step back. An item with an `href` is a link, drawn through `linkComponent`; the last is the current one. A trail of one item draws nothing. |
+| breadcrumbLabel | `string` | no | `'Panel breadcrumb'` | Accessible name of the breadcrumb's landmark, apart from the page's own. |
+| linkComponent | `LinkComponent` | no |  | The component the breadcrumb's links render with, such as Next.js's `Link`, or a host's own that opens the item in the panel. Falls back to the nearest LinkProvider, then a plain `<a>`. |
 | children | `ReactNode` | no |  | Drawer body content |
 | footer | `ReactNode` | no |  | Optional footer slot — typically a row of Buttons |
 | side | `"top" \| "bottom" \| "left" \| "right" \| "start" \| "end"` | no | `'right'` | Edge the panel slides in from. `left` and `right` are the screen's edges in any reading direction; `start` and `end` follow it, so a `start` drawer opens on the left in English and on the right in Arabic. |
@@ -50,4 +53,36 @@ The modal drawer, the default follows the WAI-ARIA dialog pattern (https://www.w
 | Shift + Tab | Moves to the previous control inside, and from the first to the last. |
 | Escape | Closes it and returns focus to what opened it. |
 
-Types from other packages: `HTMLElement` (typescript), `ReactNode` (react), `RefObject` (react).
+## Types
+
+### BreadcrumbItem
+
+```ts
+interface BreadcrumbItem {
+  /** Display label */
+  label: string;
+  /** Link href — omit for the current / last item */
+  href?: string;
+}
+```
+
+### LinkComponent
+
+A component that renders a link in place of a plain `<a>`, such as a router's.
+
+```ts
+type LinkComponent = React.ElementType<LinkComponentProps>;
+```
+
+### LinkComponentProps
+
+The props a link component receives: every anchor attribute, the ref, and
+an `href` that is always a string. Next.js's `Link` takes these as they
+are; a router whose link takes `to` instead needs a one-line adapter:
+`({ href, ...props }) => <RouterLink to={href} {...props} />`.
+
+```ts
+type LinkComponentProps = React.ComponentPropsWithRef<'a'> & { href: string };
+```
+
+Types from other packages: `ComponentPropsWithRef` (react), `ElementType` (react), `HTMLElement` (typescript), `ReactNode` (react), `RefObject` (react).

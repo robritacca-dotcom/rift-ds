@@ -987,7 +987,7 @@ Every error on a form at the top of it, each a link that moves focus to its fiel
 
 ### Meter
 
-Level indicator for a known quantity, with a status-coloured fill and an optional value readout.
+Level indicator for a known quantity, with a status-coloured fill, or cut into shares of a whole, and an optional value readout.
 
 - Import: `import { Meter } from 'rift-ds';`
 - Rendering: server-renderable (no 'use client')
@@ -1079,7 +1079,7 @@ An amount of money as a decimal string, read in the locale's marks and grouped o
 
 ### Date input
 
-Date input with native picker, calendar icon, label, and validation states.
+Date input with the browser’s native picker or, with calendar, the library’s own in a popover, plus a label and validation states.
 
 - Import: `import { DateInput } from 'rift-ds';`
 - Rendering: client component (declares 'use client')
@@ -1367,7 +1367,7 @@ Equal columns that fold by their own width, with a gap from the scale and cells 
 
 ### Page backdrop
 
-A live scene behind the opening of a page, such as a map, that dissolves into the page and leaves with it as it scrolls.
+A live scene behind the opening of a page, such as a map, that can dissolve into the page and drift away as it scrolls.
 
 - Import: `import { PageBackdrop } from 'rift-ds';`
 - Rendering: server-renderable (no 'use client')
@@ -1643,7 +1643,7 @@ A general-purpose modal for focused tasks, with sizes, an optional footer, and f
 
 ### Drawer
 
-An edge-anchored panel that slides in from any side, modal by default or resting beside a live page, for filter panels, detail views, and mobile navigation.
+An edge-anchored panel, modal by default, beside a live page, or docked in an app shell, for filters, detail views, and mobile navigation.
 
 - Import: `import { Drawer } from 'rift-ds';`
 - Rendering: client component (declares 'use client')
@@ -1703,7 +1703,7 @@ A heading whose outline level and type tier are chosen apart, with an optional l
 
 ### Icon
 
-One Material Symbol on the icon scale, decorative or named, plain, on a round tile or on a tile in an ambient accent.
+One Material Symbol on the icon scale, decorative or named, plain, on a round tile, on a tile in an ambient accent, or as a small inline tile beside a name.
 
 - Import: `import { Icon } from 'rift-ds';`
 - Rendering: server-renderable (no 'use client')

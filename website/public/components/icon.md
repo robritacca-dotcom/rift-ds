@@ -1,6 +1,6 @@
 # Icon
 
-One Material Symbol on the icon scale, decorative or named, plain, on a round tile or on a tile in an ambient accent.
+One Material Symbol on the icon scale, decorative or named, plain, on a round tile, on a tile in an ambient accent, or as a small inline tile beside a name.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
@@ -23,6 +23,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 | label | `string` | no |  | What the icon means, when it carries meaning no text beside it says. With a label the icon is an image with that name; without one it is decorative and hidden from assistive tech. |
 | tile | `boolean` | no | `false` | Sets the glyph on a round tile of the icon fill, the mark at the head of a stat card or a list row. |
 | accent | `IconAccent` | no | `undefined` | With `tile`, colours the tile in one of the ambient accent roles: the accent as a soft fill behind the glyph, and the glyph in the accent. A mark for one thing in a list of its kind (a project, a site), never an action. Unset, the tile takes the icon fill. |
+| inline | `boolean` | no | `false` | With `tile`, draws the tile as a small mark beside a name, in a table row, a list row or a nav row: the tile is the icon's own `size` across in place of a control's height, its glyph two thirds of it, at an organisation's mark corner. A link around the name underlines the name and never the glyph. |
 | round | `boolean` | no | `false` | With `tile`, draws the tile as a true circle whatever the theme's radius. A container's `roundMarks` (Table, DataTable) does the same for every tile inside it. |
 | className | `string` | no | `''` | Additional CSS classes |
 

@@ -1,0 +1,52 @@
+/* The stage is the whole page, as the shell is in the app it lands in, where
+   the body has no padding. The site's body carries a doc-page inset and a
+   centred flex column; here both stand down (the block previews do the same,
+   docs/blocks/preview.module.css). */
+:global(body):has(.stage) {
+  display: block;
+  padding: 0;
+}
+
+/* The stage's placeholder page: a title over a short list of records. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-heading-3-size);
+  line-height: var(--font-heading-3-line-height);
+  font-weight: var(--font-heading-3-weight);
+  color: var(--color-text-heading);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-400);
+}
+
+.rowTitle,
+.rowHint {
+  margin: 0;
+}
+
+.rowTitle {
+  color: var(--color-text-primary);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+}
+
+.rowHint {
+  color: var(--color-text-secondary);
+  font-size: var(--font-paragraph-sm-size);
+}

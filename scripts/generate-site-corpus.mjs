@@ -1335,6 +1335,8 @@ const EXCLUDED_ROUTES = new Map([
     'the merchant sales template rendered full viewport — its prose is a fictional merchant ledger; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
   ['/templates/sign-in',
     'the sign-in template rendered full viewport — its prose is a fictional product\'s front door; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
+  ['/components/app-layout/stage',
+    'a noindex stage that draws the app shell full screen over placeholder records for the frames on the App layout and Drawer pages; those pages carry the prose'],
   ['/docs/blocks/app-shell',
     'the app-shell block rendered full screen from the file the init bin ships: placeholder data in a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
   ['/docs/blocks/dashboard',

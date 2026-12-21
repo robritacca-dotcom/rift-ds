@@ -145,3 +145,16 @@
     overflow-y: auto;
   }
 }
+
+/* The shell in a frame, under the switches that pick what it shows. */
+.permutations {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-400);
+}
+
+.permutationSwitches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-300);
+}

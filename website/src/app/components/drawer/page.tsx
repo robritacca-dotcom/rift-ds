@@ -10,6 +10,7 @@ import { Checkbox } from "rift-ds/components/Checkbox/Checkbox";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import PageLinks from "../../../components/PageLinks/PageLinks";
 import styles from "./page.module.css";
+import { ShellPermutations } from "../app-layout/ShellPermutations";
 import ComponentInstallStrip from "@/components/ComponentInstallStrip/ComponentInstallStrip";
 
 
@@ -317,6 +318,29 @@ export default function DrawerPage() {
       </section>
 
       {/* A trail through the panel */}
+      <section className={styles.section}>
+        <SectionTitle title="Docked in an app shell" />
+        <p className={styles.demoCaption}>
+          With <code>layout=&quot;docked&quot;</code> the panel is part of the
+          app shell. Render it inside an AppLayout and it takes the seat the
+          shell keeps at the far end of the page, under the bar and before a
+          docked chat, so the page gives it room and nothing is covered. It is
+          never modal: the page and the rail stay live, Escape and the close
+          button give the room back, and focus returns to what opened it. Its
+          header takes <code>actions</code>, such as a button that opens the
+          record&apos;s full page. Outside a shell it falls back to the
+          floating form.
+        </p>
+        <ShellPermutations
+          views={[
+            { value: "panel", label: "Panel", chat: "none", panel: true },
+            { value: "both", label: "Panel and chat", chat: "docked", panel: true },
+          ]}
+          title="A docked panel in the app shell"
+          viewsLabel="Beside the page"
+        />
+      </section>
+
       <section className={styles.section}>
         <SectionTitle title="A trail through the panel" />
         <p className={styles.demoCaption}>

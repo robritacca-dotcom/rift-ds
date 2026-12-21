@@ -7,10 +7,21 @@ import { AppToolbar } from "rift-ds/components/AppToolbar/AppToolbar";
 import { Breadcrumb } from "rift-ds/components/Breadcrumb/Breadcrumb";
 import PageLinks from "../../../components/PageLinks/PageLinks";
 import styles from "./page.module.css";
+import { ShellPermutations, type ShellView } from "./ShellPermutations";
 import { openSitePalette } from "@/components/SitePalette/palette-bus";
 import { useDemoNotifications } from "@/components/AppToolbarDemo/useDemoNotifications";
 import ComponentInstallStrip from "@/components/ComponentInstallStrip/ComponentInstallStrip";
 
+
+/* What each framed example can show beside the page (ShellPermutations). */
+const CHAT_VIEWS: ShellView[] = [
+  { value: "docked", label: "Docked", chat: "docked", panel: false },
+  { value: "floating", label: "Floating", chat: "floating", panel: false },
+];
+const PANEL_VIEWS: ShellView[] = [
+  { value: "panel", label: "Panel", chat: "none", panel: true },
+  { value: "both", label: "Panel and chat", chat: "docked", panel: true },
+];
 
 const demoSections = [
   {
@@ -293,6 +304,39 @@ export default function AppLayoutPage() {
           </AppLayout>
         </div>
         </div>
+      </section>
+
+      {/* A chat in each layout */}
+      <section className={styles.section}>
+        <SectionTitle title="A chat in each layout" />
+        <p className={styles.introBody}>
+          A chat docks at the far edge of the shell and takes its room from the
+          page, and it wears the layout&apos;s own edge: in flush it runs full
+          height behind a hairline with its header on the bar&apos;s line, in
+          inset it is a second raised surface beside the content, and in
+          floating it is a card off the edge. Pass ChatLauncher the matching
+          surface (flush, inset, or raised for floating) and the shell makes
+          the room itself. Floating is the reader&apos;s other seat in every
+          layout: a card over the page that takes no room. Below the dock
+          width the same chat becomes an overlay, and on a phone a full
+          screen. Open the frame to try it.
+        </p>
+        <ShellPermutations views={CHAT_VIEWS} title="A chat in the app shell" viewsLabel="Chat seat" />
+      </section>
+
+      {/* A panel in each layout */}
+      <section className={styles.section}>
+        <SectionTitle title="A panel in each layout" />
+        <p className={styles.introBody}>
+          A record opens beside the page in a Drawer with layout set to docked.
+          Render it inside the layout and it takes the seat the shell keeps at
+          the far end of the page, under the bar, so opening it narrows the
+          page rather than covering the shell. It follows the layout the same
+          way a chat does, and with a chat docked too the panel sits between
+          the page and the chat. The Drawer page covers its header, its trail
+          and its keys.
+        </p>
+        <ShellPermutations views={PANEL_VIEWS} title="A docked panel in the app shell" viewsLabel="Beside the page" />
       </section>
 
       {/* Height */}

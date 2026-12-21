@@ -51,6 +51,8 @@ export const CHROMELESS_ROUTES = new Set([
   "/templates/sign-in",
   "/templates/landing-page",
   "/templates/docs",
+  /* The app shell drawn full screen for the frames on the App layout and Drawer pages. */
+  "/components/app-layout/stage",
   "/docs/blocks/app-shell",
   "/docs/blocks/dashboard",
   "/docs/blocks/settings",

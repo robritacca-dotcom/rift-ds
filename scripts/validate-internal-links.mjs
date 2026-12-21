@@ -13,7 +13,8 @@
  * The target set is deliberately concrete: prerendered pages are the .html
  * files Next wrote, not patterns derived from the app tree, so a link to a
  * page that never built fails even where a [slug] pattern would have matched
- * it. Route handlers (route.ts) and public files are matched by path,
+ * it. The one exception is ON_DEMAND, routes with a page per record that are
+ * rendered when asked for, each naming what holds its ids. Route handlers (route.ts) and public files are matched by path,
  * redirects by their source, and Next's metadata files (the icons, the share
  * cards, the manifest) by the URL each is served at.
  */
@@ -99,6 +100,22 @@ for (const m of configSource.matchAll(/source:\s*["'`]([^"'`]+)["'`]/g)) {
   if (!m[1].includes(':') && !m[1].includes('*')) targets.add(m[1]);
 }
 
+/* Routes rendered on request, one page per record, so the build writes no
+   .html for them. Each names the page that draws it, which must exist, and
+   what holds its ids, since this check cannot. */
+const RIFT_IDS = 'website/src/lib/demos/rift-records.test.ts';
+const ON_DEMAND = [
+  { path: '/demo/orders/', source: 'demo/(rift)/orders/[id]/page.tsx', idsHeldBy: RIFT_IDS },
+  { path: '/demo/customers/', source: 'demo/(rift)/customers/[id]/page.tsx', idsHeldBy: RIFT_IDS },
+  { path: '/demo/products/', source: 'demo/(rift)/products/[id]/page.tsx', idsHeldBy: RIFT_IDS },
+];
+for (const { path, source, idsHeldBy } of ON_DEMAND) {
+  if (existsSync(join(appSrcDir, source)) && existsSync(join(repoRoot, idsHeldBy))) continue;
+  console.error(`✗ ON_DEMAND names ${path}[id], but ${source} or ${idsHeldBy} is gone. Drop or fix its row.`);
+  process.exit(1);
+}
+const onDemand = (path) => ON_DEMAND.some((route) => path.startsWith(route.path) && /^[a-z0-9-]+$/i.test(path.slice(route.path.length)));
+
 /* ---- The links the pages actually render ---- */
 
 // Absolute links to the site's own origin (brand.mjs owns the host) are
@@ -123,7 +140,7 @@ for (const file of walk(appHtmlDir, (n) => n.endsWith('.html'))) {
   const html = readFileSync(file, 'utf8');
   for (const m of html.matchAll(/href="([^"]+)"/g)) {
     const path = normalize(m[1]);
-    if (path === null || targets.has(path)) continue;
+    if (path === null || targets.has(path) || onDemand(path)) continue;
     if (!broken.has(path)) broken.set(path, new Set());
     broken.get(path).add(page === '/index' ? '/' : page);
   }

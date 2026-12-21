@@ -4,6 +4,7 @@ import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 import { TableToolbar } from './TableToolbar';
 import { DataTable, reconcileDataTableView, type DataTableColumn, type DataTableRow } from '../DataTable/DataTable';
 import { Button } from '../Button/Button';
+import { SplitButton } from '../SplitButton/SplitButton';
 
 const meta = {
   title: 'Components/TableToolbar',
@@ -40,6 +41,28 @@ export const Default: Story = {
     defaultFilters: [{ id: 'status-1', column: 'status', operator: 'isAnyOf', value: ['Open'] }],
     count: { shown: 2, total: 4 },
     actions: <Button variant="secondary" iconLeft="download" label="Export" />,
+  },
+};
+
+/** A split button in the bar keeps its squared seam: the row's shared curve reaches only its two outer ends. */
+export const SplitAction: Story = {
+  render: () => (
+    <DataTable
+      columns={columns}
+      rows={rows}
+      caption="Issues"
+      toolbar={<TableToolbar actions={<SplitButton label="New issue" iconLeft="add" menuLabel="More ways to add" items={[{ label: 'Import issues' }]} />} />}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const main = getComputedStyle(canvasElement.querySelector('.ds-split-button__main')!);
+    const trigger = getComputedStyle(canvasElement.querySelector('.ds-split-button__trigger')!);
+    /* The meeting corners are the split button's own small radius, tighter than the outer ones. */
+    await expect(parseFloat(main.borderStartEndRadius)).toBeLessThan(parseFloat(main.borderStartStartRadius));
+    await expect(main.borderEndEndRadius).toBe(main.borderStartEndRadius);
+    await expect(trigger.borderStartStartRadius).toBe(main.borderStartEndRadius);
+    await expect(trigger.borderEndStartRadius).toBe(main.borderStartEndRadius);
+    await expect(trigger.borderStartEndRadius).toBe(main.borderStartStartRadius);
   },
 };
 

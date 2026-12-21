@@ -136,7 +136,7 @@ function ladder() {
 const ACCEPTED = [
   {
     kind: 'clipped',
-    selector: 'div.map > div.ds-world-map',
+    selector: 'div.ds-page-backdrop__scene > div.ds-world-map',
     routes: ['/templates/analytics'],
     reason: 'The map fades out at its foot by design; a label that sits in the fade at the widest widths stays readable.',
   },
@@ -148,8 +148,7 @@ const ACCEPTED = [
   {
     kind: 'truncated',
     selector: 'span.ds-app-sidebar__btn-caption',
-    routes: ['/components/ai-chat'],
-    reason: 'The collapsed rail\'s caption under each icon is cut by the rail\'s width by design; the full label is the row\'s name.',
+    reason: 'The collapsed rail\'s caption under each icon is cut by the rail\'s 72px width by design, on every route that draws the rail (src/components/AppSidebar/AppSidebar.css, "The caption"); the full label is the row\'s name.',
   },
   {
     kind: 'truncated',
@@ -185,6 +184,24 @@ const ACCEPTED = [
     selector: 'ds-contribution-graph__month-label',
     reason: 'A month label sits in its first week column and runs across the next ones by design, like every contribution calendar.',
   },
+  // The 2026-12-21 sweep's layout findings, judged by eye and accepted by the owner.
+  {
+    kind: 'clipped',
+    selector: 'span.ds-schedule-month__title',
+    reason: 'A month chip narrower than 3rem cuts its title at its edge rather than spending the room on an ellipsis (src/components/ScheduleMonth/ScheduleMonth.css, `text-overflow: clip`).',
+  },
+  {
+    kind: 'overlap',
+    selector: 'button.ds-schedule-time-grid__event',
+    routes: ['/templates/workspace'],
+    reason: 'A short event keeps a readable height and overhangs the slot below, so two back-to-back short events touch (src/components/ScheduleTimeGrid/ScheduleTimeGrid.css, the sizing comment).',
+  },
+  {
+    kind: 'overlap',
+    selector: 'button.ds-world-map__marker',
+    routes: ['/templates/analytics'],
+    reason: 'The map is the page\'s backdrop: on a phone one marker dot sits at the edge of the Map/Globe switch, which rests on its own solid surface above the map and stays readable and pressable; no label is hidden.',
+  },
   // The 2026-12-01 sweep's truncations, judged by eye and accepted by the owner.
   ...[
     ['ds-event-calendar__event-title', 'An event chip sits in a day cell of fixed width.'],
@@ -201,7 +218,7 @@ const ACCEPTED = [
     ['ds-notification-item__title', 'A notification\'s title is one line.'],
     ['ds-chat-widget__brand-name', 'The brand name gives way in a narrow chat header so the controls keep their place.'],
     ['ds-chat-header__title', 'A thread title ends in an ellipsis in the header row.'],
-    ['ds-artifact-panel__', 'The page says so: the meta line gives way first, then the title truncates, and the controls keep their place.', ['/components/artifact-panel']],
+    ['ds-artifact-panel__', 'The page says so: the meta line gives way first, then the title truncates, and the controls keep their place.', ['/components/artifact-panel', '/components/artifact-card']],
     ['ds-artifact-card__title', 'A card title is one line.'],
     ['ds-code-block__filename', 'A long filename gives way to the header\'s Copy button on a phone.'],
     ['ds-codediff__filename', 'A long filename gives way in the diff header on a phone.'],
@@ -222,6 +239,15 @@ const ACCEPTED = [
     ['div.colHead > small', 'A column\'s path and count; the counts are printed again in the Nodes legend.', ['/graph']],
     ['div.depGroup > button.depRow', 'A dependency row\'s title is one line in the side panel.', ['/templates/roadmap-planner']],
     ['span.linkCaption > span.linkLabel', 'Lab chrome.', ['/labs/raceway-chat']],
+    // The 2026-12-21 sweep's truncations, accepted by the owner.
+    ['ds-schedule-month__title', 'A month bar or pill is one line in a day cell and ends in an ellipsis (ScheduleMonth.css).'],
+    ['ds-schedule-time-grid__title', 'An event\'s title is one line in a column of set width and ends in an ellipsis (ScheduleTimeGrid.css).'],
+    ['ds-schedule-timeline__title', 'A timeline event\'s title is cut by the event\'s length, which is the time it spans (ScheduleTimeline.css).'],
+    ['ds-schedule-timeline__time', 'A timeline event\'s time is one line inside the event and gives way with its title (ScheduleTimeline.css).'],
+    ['ds-schedule-toolbar__title', 'The lead takes the room and the title truncates from its end, folded or not (ScheduleToolbar.css).'],
+    ['ds-tool-call__name', 'The name yields to the status when the row is short of room, ending in an ellipsis (ToolCall.css).'],
+    ['ds-board__context', 'A card\'s context line is one line and ends in an ellipsis (Board.css).'],
+    ['span.rankedName > span.rankedClient', 'A ranked row\'s client hint is one line beside the project name (StudioVisuals.module.css, .rankedName).', ['/demo/studio']],
     ['span.activityText > span.rowHint', 'Lab bench: a home-page dashboard row\'s hint.', ['/labs/site-frame']],
   ].map(([selector, reason, routes]) => ({ kind: 'truncated', selector, reason, ...(routes && { routes }) })),
 ];

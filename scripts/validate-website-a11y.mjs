@@ -112,6 +112,22 @@ export async function checkForcedColors(browser, origin) {
         await page.locator('#bench-toolbar [role="tab"]', { hasText: 'Phone' }).first().click();
         await page.waitForTimeout(600);
       }
+      /* A fill that animates in (the checkbox's runs 200ms) is read once it has settled: wait for it to leave the page's
+         colour, and when it never does, the read below reports it as lost. */
+      if (check.fill) {
+        await page
+          .waitForFunction(
+            (selector) => {
+              const el = document.querySelector(selector);
+              if (!el) return true;
+              const fill = getComputedStyle(el).backgroundColor;
+              return fill !== getComputedStyle(document.body).backgroundColor && !/rgba\(.*, 0\)$/.test(fill);
+            },
+            check.selector,
+            { timeout: 1500 },
+          )
+          .catch(() => {});
+      }
       const result = await page.evaluate((selector) => {
         const el = document.querySelector(selector);
         if (!el) return { missing: true };

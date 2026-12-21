@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.58.0",
+      "date": "2026-12-21",
+      "title": "A board, and a record beside the page",
+      "body": [
+        "Board is new: work as cards in columns, moved by drag, by Alt and an arrow key or from a card's menu, with counts and limits on each column and a card that opens. Your app owns the cards, so a move can be refused, confirmed or undone. PageBackdrop is new too, a live scene such as a map behind the opening of a page.",
+        "A record can open beside the page. Drawer takes `layout=\"docked\"` and sits in a seat AppLayout keeps at the far end of the page, narrowing the page instead of covering it. Its `breadcrumb` shows the way back through the records opened from inside it, and `useTrail` from `rift-ds/behaviors/useTrail` keeps that trail. With a rail, a panel and a docked chat all open, the panel narrows with the room so nothing is covered.",
+        "Icon takes `inline`, DateInput takes `calendar`, Panel takes `glass`, Timeline takes `size`, ScheduleTimeline takes `startHour` and `endHour`, Table takes `stickyHeader` and DataTable takes `spreadColumns`. Nothing is removed or renamed."
+      ]
+    },
+    {
       "version": "1.57.0",
       "date": "2026-12-19",
       "title": "Build the feature, and the assistant comes with it",

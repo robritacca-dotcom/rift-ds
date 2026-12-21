@@ -438,12 +438,17 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
         toolbar={
           <TemplateToolbar
             onSearch={() => setSearching(true)}
+            /* Ordered and shaped so the bar fits a small phone: AppToolbar folds every
+               control after the first into its More menu, except one that opens a
+               panel or is a link. The bell opens a panel, so it leads and stays; Reset
+               and How it works follow as plain presses and fold together. */
             actions={[
-              /* Reset starts the whole demo over from any page, confirmed first (ResetDemoDialog). */
-              { id: "reset", icon: "restart_alt", label: "Reset demo", onSelect: () => setConfirmingReset(true) },
               /* The bell is the demo's activity: every change, whoever made it, each with its Undo. */
               { id: "activity", icon: "notifications", label: "Activity", badge: activity.unread > 0 ? activity.unread : undefined, panel: <ActivityPanel seenAt={seenAt} onSeen={() => setSeenAt(Date.now())} onShow={showChange} /> },
-              { id: "help", icon: "help", label: "How it works", href: pageOf("how-it-works").path },
+              /* Reset starts the whole demo over from any page, confirmed first (ResetDemoDialog). */
+              { id: "reset", icon: "restart_alt", label: "Reset demo", onSelect: () => setConfirmingReset(true) },
+              /* A press through the router rather than a link, which a menu row cannot be; the rail lists the same page as a link. */
+              { id: "help", icon: "help", label: "How it works", onSelect: () => router.push(pageOf("how-it-works").path) },
             ]}
             secondaryAction={connectAction}
             chatLabel="Agent"

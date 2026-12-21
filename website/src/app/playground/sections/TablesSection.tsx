@@ -12,14 +12,19 @@ import { Table, type TableColumn, type TableRow } from "rift-ds/components/Table
 
 /* The working table: typed columns so every cell kind the table draws
    (status, person, currency, progress, date, tags) sits under
-   one theme at once, with a toolbar, selectable rows and a pager. */
+   one theme at once, with a toolbar, selectable rows and a pager. The
+   columns whose cells are narrower than their header (a short name, a
+   badge, a progress bar) state a floor: left to the browser, the narrow
+   stage gave them less than the header's word and its controls need, so
+   the word was cut ("Acco…", "Onboar…"). */
 export const ACCOUNT_COLUMNS: DataTableColumn[] = [
-  { key: "account", header: "Account", type: "text", rowHeader: true, sortable: true },
+  { key: "account", header: "Account", type: "text", rowHeader: true, sortable: true, minWidth: 150 },
   {
     key: "stage",
     header: "Stage",
     type: "status",
     sortable: true,
+    minWidth: 130,
     options: [
       { value: "lead", label: "Lead", status: "neutral" },
       { value: "trial", label: "Trial", status: "info" },
@@ -29,7 +34,7 @@ export const ACCOUNT_COLUMNS: DataTableColumn[] = [
   },
   { key: "owner", header: "Owner", type: "person", sortable: true },
   { key: "value", header: "Value", type: "currency", format: { fractionDigits: 0 }, sortable: true },
-  { key: "onboarded", header: "Onboarded", type: "progress" },
+  { key: "onboarded", header: "Onboarded", type: "progress", minWidth: 150 },
   { key: "renews", header: "Renews", type: "date", sortable: true },
   { key: "tags", header: "Tags", type: "tags" },
 ];

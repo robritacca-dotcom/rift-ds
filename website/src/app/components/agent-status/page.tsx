@@ -311,7 +311,7 @@ export default function AgentStatusPage() {
         <SectionTitle title="Sizes and variants" />
         <div className={styles.stack}>
           <AgentStatus label="Default, matching message text" />
-          <AgentStatus size="compact" label="Compact, matching compact message text" />
+          <AgentStatus size="compact" label="Compact, for compact message text" />
         </div>
         <p className={styles.demoText}>
           The bar variant is a full-width row for the top of a panel, where

@@ -75,6 +75,12 @@
   gap: var(--gap-300);
 }
 
+/* A status never runs past the column on a phone: its label wraps or gives
+   way inside it instead. */
+.stack > * {
+  max-width: 100%;
+}
+
 /* Two columns of patterns, matching the gallery they came from */
 .patternGrid {
   display: grid;

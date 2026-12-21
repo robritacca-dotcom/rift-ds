@@ -251,7 +251,9 @@ export default function AppLayoutPage() {
           panel&apos;s title gives way to the bar. Floating ignores it and keeps
           the bar in the content column.
         </p>
-        <div className={styles.layoutDemo}>
+        {/* The rail and its open panel leave this frame no content column in a narrow page column, so the frame keeps a floor and scrolls sideways inside this box. */}
+        <div className={styles.layoutDemoScroll}>
+        <div className={`${styles.layoutDemo} ${styles.layoutDemoWide}`}>
           <AppLayout
             theme="inherit"
             skipLinkLabel=""
@@ -289,6 +291,7 @@ export default function AppLayoutPage() {
               body="The bar starts at the rail's edge, over the open panel. Close the panel and the trail stays where it is."
             />
           </AppLayout>
+        </div>
         </div>
       </section>
 

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parking mock: Kestrel Valley General</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../src/tokens/tokens.css">
+  <link rel="stylesheet" href="../src/fonts/material-symbols.css">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/package/build/three.module.js" } }</script>
+</head>
+<body>
+  <div class="shell">
+    <nav class="rail" aria-label="Main">
+      <div class="rail-mark" aria-hidden="true">K</div>
+      <a class="rail-item" href="#home/overview" data-scope="home" title="Home: all lots"><span class="ms" aria-hidden="true">home</span><span class="vh">Home</span></a>
+      <div class="rail-sep"></div>
+      <div id="railLots" class="rail-lots"></div>
+      <div class="rail-spacer"></div>
+      <button class="rail-item" id="themeBtn" title="Light or dark"><span class="ms" aria-hidden="true">contrast</span><span class="vh">Light or dark</span></button>
+      <div class="rail-avatar" aria-hidden="true">HP</div>
+    </nav>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="crumbs">
+          <button class="crumb">Kestrel Valley General <span class="ms sm" aria-hidden="true">expand_more</span></button>
+          <span class="crumb-sep">/</span>
+          <button class="crumb muted" id="lotCrumb">All lots <span class="ms sm" aria-hidden="true">expand_more</span></button>
+        </div>
+        <div class="topbar-mid" id="topbarMid"></div>
+        <div class="topbar-end" id="topbarEnd"></div>
+        <div class="lot-menu" id="lotMenu" hidden></div>
+      </header>
+
+      <div class="view" id="view">
+        <div class="stage" id="stage">
+          <canvas id="scene" aria-hidden="true"></canvas>
+          <div class="pins" id="pins"></div>
+        </div>
+        <div class="screen" id="screen"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="devbar" id="devbar">
+    <span class="devbar-label">Mock</span>
+    <div class="seg" role="group" aria-label="Layout">
+      <button data-layout-pick="backdrop" aria-pressed="false">Backdrop</button>
+      <button data-layout-pick="card" aria-pressed="true">Card</button>
+      <button data-layout-pick="split" aria-pressed="false">Split</button>
+      <button data-layout-pick="band" aria-pressed="false">Band</button>
+    </div>
+    <span class="devbar-div"></span>
+    <div class="seg" id="lookSeg" role="group" aria-label="3D look">
+      <button data-look="iso" aria-pressed="true">Isometric</button>
+      <button data-look="map">Map</button>
+      <button data-look="xray">X-ray</button>
+      <button data-look="dots">Dots</button>
+    </div>
+    <label class="devbar-check"><input type="checkbox" id="motionChk" checked> Motion</label>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

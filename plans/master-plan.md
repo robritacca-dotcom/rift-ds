@@ -1,6 +1,6 @@
 # Master plan
 
-Status: 2026-12-19. This file is the one plan. It replaces plans 1, 2 and 3 in this folder, and the plans kept on one machine only (the demos-over-MCP plan, the post-launch MVP, the reference-app side plan and the print-shop demo plan). It lives in the repo so every machine reads the same plan. Update it in the same change as the work, and don't keep a second plan anywhere else.
+Status: 2026-12-20. This file is the one plan. It replaces plans 1, 2 and 3 in this folder, and the plans kept on one machine only (the demos-over-MCP plan, the post-launch MVP, the reference-app side plan and the print-shop demo plan). It lives in the repo so every machine reads the same plan. Update it in the same change as the work, and don't keep a second plan anywhere else.
 
 ## The goal
 
@@ -52,10 +52,13 @@ This section sets the order. Where the phases below disagree, it wins; they keep
    4. **Any model.** The handler's types are Anthropic's (`SystemBlocks`, `ChatTool.definition`, the stream loop). A `ChatModelAdapter` of one method, stream a pass (system text, messages, tools as JSON Schema, in; text, thinking, tool calls, usage and why it stopped, out), with Anthropic's as the default and the current options kept as they are. App tools are already plain JSON Schema. The stream the widget reads is written up as a spec. *Done when* a second provider passes one conformance test: text, a tool round, a question, a refusal, a cut-off, an abort.
    5. **Hosted agents.** A key in a header suits Claude Code and other desktop clients; claude.ai and ChatGPT ask for OAuth. `createAppMcpHandler` already takes `authenticate`; add the discovery documents and a guide for one provider, or a small authorisation server over the same store. Also a shared rate limit in the store (today's is per process), and the host's mark on the activity log.
    6. **The rest of the demos on the framework.** **Half done 2026-12-19:** both demos are declared as apps (`website/src/lib/demos/app.ts`), and the framework holds their agents, every permission, the Permissions and Activity pages and the one decision on each use, in the browser until a page has a store and over the store from then on (`agents.ts`, `/api/demos/app/CODE`). An agent joins by the store's code and its name, and is refused from the moment it is disconnected. What they still do for themselves, in `website/src/lib/demos/engine/`: planning a change, keeping it and undoing it, and the chat's proposal cards. Two things the framework needs before it can take those: **a change over very many records** (one press in the Rift demo can touch 20,000 orders, and a preview and a log line hold every field of each, where the demo's log holds ids), and **several actions as one change**. Table views, controls an assistant can set, access by feature and sensitive reads would come with them. *Done when* `engine/` is gone and `eval:demos` is as green as before.
-5. **The true library gaps the fork needs** (below). They touch other files, so they can run alongside steps 1 to 4.
-6. **The fork: Freshbos, rebuilt as a Rift product.**
+5. **The true library gaps** (below), found in a read of Freshbos's source. They no longer wait on a fork: each is fixed when the parking demo or a real app needs it, and they touch other files, so they can run alongside steps 1 to 4.
+6. **The parking demo** (owner, 2026-12-20, in place of the Freshbos fork): big-picture parking management for the head of parking at Kestrel Valley General Hospital (money, status against a comparison, full control, who is on duty, anomalies), fully Rift, with a 3D dashboard model and any layouts it needs added to the library, over five years of fictional history, with MIT packages only. [`parking-demo.md`](parking-demo.md) owns its order of work, its status and its open decisions. Its Phase 1 is a throwaway HTML and CSS mock outside git, which can start now since it touches nothing, and nothing after it starts until the owner calls the mock good.
 
-### The fork, and its definition of done
+### The fork, and its definition of done (dropped 2026-12-20)
+
+The owner dropped the fork on 2026-12-20 for the parking demo (step 6). This section stays as the record; the two after it still hold, since what Freshbos's MCP teaches applies to `rift-ds/app` whatever app comes next.
+
 
 [Freshbos](https://github.com/wesbos/freshbos) (MIT) is an open-source invoicing and accounting app. The fork goes all the way (owner, 2026-12-19): never Freshbos with Rift jammed in, but its good parts under a full Rift app.
 

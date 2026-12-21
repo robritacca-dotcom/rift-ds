@@ -44,6 +44,19 @@
   border-radius: calc(var(--radius-pill) + var(--padding-100));
 }
 
+/* A split button's two halves take the row's curve on their outer corners
+   only: the edges that meet stay squared, as SplitButton draws them, or
+   the rule above rounds the seam into two separate buttons. */
+.ds-table-toolbar__main .ds-split-button .ds-split-button__main {
+  border-start-end-radius: var(--radius-050);
+  border-end-end-radius: var(--radius-050);
+}
+
+.ds-table-toolbar__main .ds-split-button .ds-split-button__trigger {
+  border-start-start-radius: var(--radius-050);
+  border-end-start-radius: var(--radius-050);
+}
+
 .ds-table-toolbar__start,
 .ds-table-toolbar__end {
   display: flex;

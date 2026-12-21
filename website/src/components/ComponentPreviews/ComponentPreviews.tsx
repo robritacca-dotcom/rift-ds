@@ -1915,7 +1915,7 @@ const previews: Record<string, () => ReactNode> = {
         >
           <Heading level={3} tier="heading-3">Trails</Heading>
         </PageBackdrop>
-        <Panel surface="glass" bordered padding="compact" style={{ position: "relative" }}>
+        <Panel glass bordered padding="compact" style={{ position: "relative" }}>
           <Text tier="paragraph-sm">4 open now</Text>
         </Panel>
       </div>

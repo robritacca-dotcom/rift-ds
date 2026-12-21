@@ -14,7 +14,7 @@
  *
  * The `send` skill runs it against the live site after every deploy, beside
  * the hydration smoke, and before the push against a local dev server when the
- * change can reach an assistant. It makes three model calls (a few cents) and
+ * change can reach an assistant. It makes one model call per probe (a few cents) and
  * stores nothing. Never in CI or `verify`: it spends real money and needs the
  * API key the routes hold.
  *
@@ -56,6 +56,15 @@ const PROBES = [
     body: {
       messages: [{ role: "user", content: "What does Reset demo do?" }],
       path: JSON.stringify({ ...ORDERS_VIEW, assistant: "Rift AI", page: "Home", onScreen: ["kpis"], focus: null }),
+    },
+  },
+  /* Fernwork Studio answers on the same route with its own actions and tables, so its tool schemas need a request of their own. */
+  {
+    name: "Rift AI, Fernwork Studio (/api/merchant-chat)",
+    path: "/api/merchant-chat",
+    body: {
+      messages: [{ role: "user", content: "What is the Invoices page for?" }],
+      path: JSON.stringify({ assistant: "Rift AI", demo: "studio", page: "Home", onScreen: [], focus: null, record: null }),
     },
   },
 ];

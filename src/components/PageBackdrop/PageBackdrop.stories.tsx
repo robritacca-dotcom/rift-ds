@@ -38,7 +38,7 @@ const meta = {
     (Story) => (
       <div style={{ position: 'relative', padding: 'var(--padding-500)', overflow: 'hidden' }}>
         <Story />
-        <Panel surface="glass" bordered style={{ position: 'relative' }}>
+        <Panel glass bordered style={{ position: 'relative' }}>
           <Text>What follows rises over the foot of the scene.</Text>
         </Panel>
       </div>

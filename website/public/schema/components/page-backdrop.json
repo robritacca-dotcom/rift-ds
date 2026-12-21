@@ -28,7 +28,7 @@
           "type": "number",
           "typeKind": "primitive",
           "required": false,
-          "description": "The scene's shape, width over height, so it is never cropped as the page widens.",
+          "description": "The scene's shape as a number, width over height (`2.5` is five wide to two tall), so it is never cropped as the page widens. A plain number, unlike ImageCompare's `aspectRatio`, which takes a CSS `aspect-ratio` string.",
           "default": 2.5
         },
         {

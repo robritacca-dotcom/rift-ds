@@ -146,3 +146,54 @@ export const DragMoves: Story = {
     await waitFor(() => expect(within(column(canvasElement, 'In review')).getByRole('button', { name: 'Draw the winter route map' })).toBeVisible());
   },
 };
+
+/** Cards with nothing to open keep every key on their menu button: Alt with the arrows moves the card, plain arrows walk the cards, a plain Down arrow opens the menu as on any menu button, and Escape puts a dragged card back. */
+export const KeysWithoutOpening: Story = {
+  args: { reorderable: true, onCardOpen: undefined },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const stop = (title: string) => canvas.getByRole('button', { name: `Actions for ${title}` });
+    stop('Order the new signposts').focus();
+    await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    await waitFor(() => expect(args.onCardMove).toHaveBeenLastCalledWith({ cardId: 'signs', from: 'todo', to: 'todo', index: 0 }));
+    await waitFor(() => expect(stop('Order the new signposts')).toHaveFocus());
+    await expect(stop('Order the new signposts')).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    await waitFor(() => expect(within(column(canvasElement, 'In progress')).getByRole('button', { name: 'Actions for Order the new signposts' })).toHaveFocus());
+    await expect(canvas.getByText('Order the new signposts moved to In progress.')).toBeInTheDocument();
+    await expect(stop('Order the new signposts')).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect(stop('Draw the winter route map')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(stop('Order the new signposts')).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(stop('Let groups book a guide for more than one day')).not.toHaveFocus();
+    await expect(stop('Order the new signposts')).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Escape}');
+    await expect(stop('Order the new signposts')).toHaveAttribute('aria-expanded', 'false');
+
+    /* A drag takes hold of the card itself, which holds no focus, so the board gives its menu button the focus that hears Escape. */
+    const grip = canvasElement.querySelector<HTMLElement>('[data-card-id="map"]')!;
+    let held = false;
+    grip.setPointerCapture = () => void (held = true);
+    grip.hasPointerCapture = () => held;
+    grip.releasePointerCapture = () => {
+      held = false;
+      fireEvent(grip, new PointerEvent('lostpointercapture', { pointerId: 1 }));
+    };
+    (document.activeElement as HTMLElement).blur();
+    const start = grip.getBoundingClientRect();
+    const end = column(canvasElement, 'In review').getBoundingClientRect();
+    const from = { clientX: start.left + 8, clientY: start.top + 8, button: 0, pointerId: 1, pointerType: 'mouse' };
+    const to = { ...from, clientX: end.left + end.width / 2, clientY: end.top + 60 };
+    const calls = (args.onCardMove as ReturnType<typeof fn>).mock.calls.length;
+    fireEvent.pointerDown(grip, from);
+    fireEvent.pointerMove(grip, to);
+    await waitFor(() => expect(column(canvasElement, 'In review')).toHaveAttribute('data-over'));
+    await expect(stop('Draw the winter route map')).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await expect(column(canvasElement, 'In review')).not.toHaveAttribute('data-over');
+    fireEvent.pointerUp(grip, to);
+    await expect(args.onCardMove).toHaveBeenCalledTimes(calls);
+  },
+};

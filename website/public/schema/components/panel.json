@@ -38,16 +38,12 @@
           "default": false
         },
         {
-          "name": "surface",
-          "type": "\"glass\" | \"solid\"",
-          "typeKind": "enum",
-          "values": [
-            "glass",
-            "solid"
-          ],
+          "name": "glass",
+          "type": "boolean",
+          "typeKind": "primitive",
           "required": false,
-          "description": "`solid` is the container fill. `glass` is the same fill made translucent over a blur, as Widget's tile is, for a panel that rests over a map, a photo or a shader scene.",
-          "default": "solid"
+          "description": "Frosts the panel for a busy ground (a map, a photo, a shader scene): the container fill turns translucent over a blur of what is behind it, as Widget's tile is.",
+          "default": false
         },
         {
           "name": "className",

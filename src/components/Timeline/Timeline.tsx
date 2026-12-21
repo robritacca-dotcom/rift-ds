@@ -56,7 +56,7 @@ export interface TimelineDefaultProps {
   orientation?: 'vertical' | 'horizontal';
   /** Number the markers 1..n instead of dots */
   numbered?: boolean;
-  /** `compact` sets the titles and descriptions a step smaller and the entries closer, for a panel or a card. */
+  /** `compact` sets the titles and descriptions a step smaller and the entries closer, for a panel or a card. Default layout only: the `company` layout has one size. */
   size?: 'default' | 'compact';
   /** The BCP 47 locale the marker numbers are written in, such as `ar-EG`. Defaults to `en-US`. Timeline can render from a Server Component, so it takes the prop alone and reads no LocaleProvider. */
   locale?: string;

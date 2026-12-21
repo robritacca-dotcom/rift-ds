@@ -696,7 +696,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
     "types": {
       "BoardCard": {
         "kind": "interface",
-        "definition": "interface BoardCard {\n  /** Names the card in every callback. */\n  id: string;\n  /** The column the card stands in. */\n  columnId: string;\n  /** What the card is: its one strong line, and the name its controls are announced with. */\n  title: string;\n  /** The quiet line over the title: where the card belongs, such as a customer or a parent item. */\n  context?: React.ReactNode;\n  /** Who is on it, at the end of the first line: an AvatarGroup or an Avatar at its small size. */\n  people?: React.ReactNode;\n  /** A row of small marks under the context, normally Badges. */\n  tags?: React.ReactNode;\n  /** The quiet last line, such as a date. */\n  meta?: React.ReactNode;\n  /** Where the card leads, which makes the whole card a link. Wins over the board's `onCardOpen`. */\n  href?: string;\n  /** The card's own menu entries, listed above Move to. */\n  menu?: DropdownMenuEntry[];\n  /** Holds the card where it is: no drag, no keys and no Move to. */\n  fixed?: boolean;\n}",
+        "definition": "interface BoardCard {\n  /** Names the card in every callback. */\n  id: string;\n  /** The column the card stands in. */\n  columnId: string;\n  /** What the card is: its one strong line, and the name its controls are announced with. */\n  title: string;\n  /** The quiet line over the title: where the card belongs, such as a customer or a parent item. */\n  context?: React.ReactNode;\n  /** Who is on it, at the end of the first line: an AvatarGroup or an Avatar at its small size. */\n  people?: React.ReactNode;\n  /** A row of small marks under the context, normally Badges. */\n  tags?: React.ReactNode;\n  /** The quiet last line, such as a date. */\n  meta?: React.ReactNode;\n  /** Where the card leads, which makes the whole card a link. Wins over the board's `onCardOpen`. */\n  href?: string;\n  /** The card's own menu entries, listed above Move to. */\n  menu?: DropdownMenuEntry[];\n  /** Holds the card where it is: no drag, no Alt with the arrow keys and no Move to. It still opens, and plain arrows still walk to and from it. */\n  locked?: boolean;\n}",
         "description": "One card of a board. Only the title is needed; each slot left out takes no room.",
         "refs": [
           "DropdownMenuEntry"
@@ -704,7 +704,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "BoardColumn": {
         "kind": "interface",
-        "definition": "interface BoardColumn {\n  /** Names the column in a card's `columnId` and in every callback. */\n  id: string;\n  /** The column's heading. */\n  label: string;\n  /** The most cards the column should hold, shown beside its count (\"3 / 4\"). A column over it says so; nothing is refused. */\n  limit?: number;\n  /** The column's own menu, opened from its header. */\n  menu?: DropdownMenuEntry[];\n  /** Whether the header offers the add button when the board has `onCardAdd`. True unless set. */\n  canAdd?: boolean;\n  /** What an empty column says, in place of the board's `emptyLabel`. */\n  emptyText?: string;\n}",
+        "definition": "interface BoardColumn {\n  /** Names the column in a card's `columnId` and in every callback. */\n  id: string;\n  /** The column's heading. */\n  label: string;\n  /** The most cards the column should hold, shown beside its count (\"3 / 4\"). A column over it says so; nothing is refused. */\n  limit?: number;\n  /** The column's own menu, opened from its header. */\n  menu?: DropdownMenuEntry[];\n  /** Whether the header offers the add button when the board has `onCardAdd`. True unless set. */\n  canAdd?: boolean;\n  /** What an empty column says, in place of the board's `emptyLabel`. */\n  emptyLabel?: string;\n}",
         "description": "One column of a board.",
         "refs": [
           "DropdownMenuEntry"
@@ -1459,8 +1459,15 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
     }
   },
   "date-input": {
-    "types": {},
+    "types": {
+      "DatePickerProps": {
+        "kind": "component-props",
+        "component": "DatePicker",
+        "see": "get_component(\"DatePicker\")"
+      }
+    },
     "externalTypes": {
+      "Pick": "typescript",
       "ReactNode": "react"
     }
   },

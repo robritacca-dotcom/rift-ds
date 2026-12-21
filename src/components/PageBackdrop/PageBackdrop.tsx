@@ -7,7 +7,7 @@ import './PageBackdrop.css';
 type PageBackdropOwnProps = {
   /** What is drawn behind the page's opening: a map, a globe, a picture. It fills the backdrop's box. */
   scene: React.ReactNode;
-  /** The scene's shape, width over height, so it is never cropped as the page widens. */
+  /** The scene's shape as a number, width over height (`2.5` is five wide to two tall), so it is never cropped as the page widens. A plain number, unlike ImageCompare's `aspectRatio`, which takes a CSS `aspect-ratio` string. */
   ratio?: number;
   /** How the scene ends. `edges` dissolves it into the page on every side, lightest behind the title. `none` leaves it whole, for a scene with an outline of its own, such as a globe. */
   fade?: 'edges' | 'none';

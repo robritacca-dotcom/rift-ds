@@ -8612,6 +8612,15 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'Choose a date'"
           },
           {
+            "name": "calendarLabels",
+            "type": "Pick<DatePickerProps, \"previousLabel\" | \"nextLabel\" | \"monthLabel\" | \"dayLabel\" | \"weekdayLabels\" | \"weekdayNames\">",
+            "required": false,
+            "description": "The calendar's own words, with `calendar`, merged over the DatePicker's\ndefaults: the previous and next month buttons' names (\"Previous month\",\n\"Next month\"), which stay English until given, and the month heading, the\nday names and the weekday headers, which follow `locale` unless given.",
+            "typeRefs": [
+              "DatePickerProps"
+            ]
+          },
+          {
             "name": "locale",
             "type": "string",
             "required": false,
@@ -16064,7 +16073,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "ratio",
             "type": "number",
             "required": false,
-            "description": "The scene's shape, width over height, so it is never cropped as the page widens.",
+            "description": "The scene's shape as a number, width over height (`2.5` is five wide to two tall), so it is never cropped as the page widens. A plain number, unlike ImageCompare's `aspectRatio`, which takes a CSS `aspect-ratio` string.",
             "defaultValue": "2.5"
           },
           {
@@ -16376,15 +16385,11 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "false"
           },
           {
-            "name": "surface",
-            "type": "\"glass\" | \"solid\"",
+            "name": "glass",
+            "type": "boolean",
             "required": false,
-            "description": "`solid` is the container fill. `glass` is the same fill made translucent over a blur, as Widget's tile is, for a panel that rests over a map, a photo or a shader scene.",
-            "values": [
-              "glass",
-              "solid"
-            ],
-            "defaultValue": "'solid'"
+            "description": "Frosts the panel for a busy ground (a map, a photo, a shader scene): the container fill turns translucent over a blur of what is behind it, as Widget's tile is.",
+            "defaultValue": "false"
           },
           {
             "name": "className",
@@ -25410,7 +25415,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "size",
             "type": "\"default\" | \"compact\"",
             "required": false,
-            "description": "`compact` sets the titles and descriptions a step smaller and the entries closer, for a panel or a card.",
+            "description": "`compact` sets the titles and descriptions a step smaller and the entries closer, for a panel or a card. Default layout only: the `company` layout has one size.",
             "values": [
               "compact",
               "default"

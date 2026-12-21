@@ -43,7 +43,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 
 ## Keyboard
 
-On a focused card, the arrow keys walk the cards, Alt+Left or Alt+Right moves it a column, and on a reorderable board Alt+Up or Alt+Down moves it a place. Escape cancels a drag. The component's own stories test these keys.
+On a focused card, the arrow keys walk the cards, Alt+Left or Alt+Right moves it a column, and on a reorderable board Alt+Up or Alt+Down moves it a place. A card that does not open takes these on its menu button, where a plain Down arrow opens the menu instead. Escape cancels a drag. The component's own stories test these keys.
 
 ## Types
 
@@ -71,8 +71,8 @@ interface BoardCard {
   href?: string;
   /** The card's own menu entries, listed above Move to. */
   menu?: DropdownMenuEntry[];
-  /** Holds the card where it is: no drag, no keys and no Move to. */
-  fixed?: boolean;
+  /** Holds the card where it is: no drag, no Alt with the arrow keys and no Move to. It still opens, and plain arrows still walk to and from it. */
+  locked?: boolean;
 }
 ```
 
@@ -93,7 +93,7 @@ interface BoardColumn {
   /** Whether the header offers the add button when the board has `onCardAdd`. True unless set. */
   canAdd?: boolean;
   /** What an empty column says, in place of the board's `emptyLabel`. */
-  emptyText?: string;
+  emptyLabel?: string;
 }
 ```
 

@@ -33,10 +33,17 @@ Generated from the rift-ds registry and prop JSDoc, version 1.57.0. The same dat
 | ariaLabel | `string` | no |  | Legacy accessible-name prop. Deprecated: Pass the native `aria-label` attribute instead. |
 | calendar | `boolean` | no | `false` | Turns the calendar glyph into a button that opens the library's DatePicker in a popover, held to `min` and `max`. Picking a day writes it to the field as typing would, so `onChange` and `onValueChange` both fire and an uncontrolled field shows it, then closes the calendar. The field still takes a typed date, and a read-only field keeps the plain glyph. |
 | calendarLabel | `string` | no | `'Choose a date'` | The calendar button's accessible name, with `calendar`. |
+| calendarLabels | `Pick<DatePickerProps, "previousLabel" \| "nextLabel" \| "monthLabel" \| "dayLabel" \| "weekdayLabels" \| "weekdayNames">` | no |  | The calendar's own words, with `calendar`, merged over the DatePicker's defaults: the previous and next month buttons' names ("Previous month", "Next month"), which stay English until given, and the month heading, the day names and the weekday headers, which follow `locale` unless given. |
 | locale | `string` | no |  | The locale the calendar's month and weekdays are written in. Defaults to the nearest LocaleProvider's, else `en-US`. |
 
 ## Keyboard
 
 A native date input: the browser owns its keys and its picker. With calendar, its button opens a DatePicker in a Popover, which bring their own keys. Those keys belong to the platform, so no test of this library presses them.
 
-Types from other packages: `ReactNode` (react).
+## Types
+
+### DatePickerProps
+
+The props of DatePicker: `get_component("DatePicker")`.
+
+Types from other packages: `Pick` (typescript), `ReactNode` (react).

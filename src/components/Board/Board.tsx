@@ -10,6 +10,12 @@
  * drag, Alt with the arrow keys on a focused card, and Move to in its menu,
  * which is the way on a touch screen, where a press on a card scrolls.
  *
+ * The keys ride the card's tab stop: its title when the card opens (an `href`
+ * or the board's `onCardOpen`), its menu button when it does not. On the menu
+ * button a plain ArrowDown stays the menu's and opens it, as on any menu
+ * button, and an open menu owns every key; the other plain arrows still walk
+ * the cards, and Alt with the arrows still moves the card.
+ *
  * The drag follows the gesture rule (src/behaviors/dragGesture.ts): a copy of
  * the card follows the pointer, and the column under it and the line where the
  * card would land are written straight to the DOM a frame at a time. React
@@ -20,6 +26,7 @@ import React, { useCallback, useEffect, useId, useRef } from 'react';
 import { startDrag } from '../../behaviors/dragGesture';
 import { inlineStep } from '../../behaviors/direction';
 import { useLinkComponent, type LinkComponent } from '../../behaviors/LinkProvider';
+import { focusQuietly } from '../../behaviors/quietFocus';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { VisuallyHidden } from '../../behaviors/VisuallyHidden';
 import { DropdownMenu, type DropdownMenuEntry } from '../DropdownMenu/DropdownMenu';
@@ -39,7 +46,7 @@ export interface BoardColumn {
   /** Whether the header offers the add button when the board has `onCardAdd`. True unless set. */
   canAdd?: boolean;
   /** What an empty column says, in place of the board's `emptyLabel`. */
-  emptyText?: string;
+  emptyLabel?: string;
 }
 
 /** One card of a board. Only the title is needed; each slot left out takes no room. */
@@ -62,8 +69,8 @@ export interface BoardCard {
   href?: string;
   /** The card's own menu entries, listed above Move to. */
   menu?: DropdownMenuEntry[];
-  /** Holds the card where it is: no drag, no keys and no Move to. */
-  fixed?: boolean;
+  /** Holds the card where it is: no drag, no Alt with the arrow keys and no Move to. It still opens, and plain arrows still walk to and from it. */
+  locked?: boolean;
 }
 
 /** A move a person asked for. */
@@ -188,7 +195,7 @@ export function Board({
   );
 
   const inColumn = (columnId: string) => cards.filter((card) => card.columnId === columnId);
-  const movable = (card: BoardCard) => Boolean(onCardMove) && !card.fixed;
+  const movable = (card: BoardCard) => Boolean(onCardMove) && !card.locked;
 
   const move = (card: BoardCard, to: string, index: number, focus: boolean) => {
     const others = inColumn(to).filter((other) => other.id !== card.id);
@@ -312,6 +319,9 @@ export function Board({
         overlay.hidden = false;
         node.setAttribute('data-dragging', '');
         root.setAttribute('data-dragging', '');
+        /* Escape is heard on the card, so the card holds focus for the drag: a press on a card with nothing to open leaves focus on the page. */
+        const stop = stopOf(node);
+        if (stop && !node.contains(document.activeElement)) focusQuietly(stop, { preventScroll: true });
         /* Letting go of the pointer ends the gesture through onCancel. */
         cancelDrag.current = () => {
           clear();
@@ -336,25 +346,34 @@ export function Board({
 
   /* ------------------------------------------------------------ the keys */
 
-  const press = (event: React.KeyboardEvent<HTMLElement>, card: BoardCard) => {
+  /* A key on a card, heard on its way down to the control that has focus. True when the board took it. */
+  const press = (event: React.KeyboardEvent<HTMLElement>, card: BoardCard): boolean => {
     if (event.key === 'Escape' && cancelDrag.current) {
       event.preventDefault();
       cancelDrag.current();
-      return;
+      return true;
     }
-    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    /* The keys belong to the card's tab stop: its title, or its menu button when the title only reads. */
+    const stop = event.target as HTMLElement;
+    if (stop !== stopOf(event.currentTarget)) return false;
+    const onMenu = !stop.classList.contains('ds-board__title--control');
+    /* An open menu owns every key. */
+    if (onMenu && stop.getAttribute('aria-expanded') === 'true') return false;
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return false;
     const across = inlineStep(event.key, event.currentTarget);
     const down = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
-    if (!across && !down) return;
+    if (!across && !down) return false;
     const at = columns.findIndex((column) => column.id === card.columnId);
     const place = inColumn(card.columnId).findIndex((row) => row.id === card.id);
     if (event.altKey) {
-      if (!movable(card) || (down && !reorderable)) return;
+      if (!movable(card) || (down && !reorderable)) return false;
       event.preventDefault();
       if (down) move(card, card.columnId, place + down, true);
       else if (columns[at + across]) move(card, columns[at + across].id, reorderable ? place : Infinity, true);
-      return;
+      return true;
     }
+    /* A plain ArrowDown on a menu button opens the menu, as it does on any menu button. */
+    if (onMenu && down === 1) return false;
     /* Plain arrows walk the cards: along the column, or to the nearest column that has any. */
     event.preventDefault();
     let target: BoardCard | undefined = down ? inColumn(card.columnId)[place + down] : undefined;
@@ -363,6 +382,7 @@ export function Board({
       target = there[Math.min(place, there.length - 1)];
     }
     if (target) stopOf(nodeOf(rootRef.current, target.id))?.focus();
+    return true;
   };
 
   /* ------------------------------------------------------------ a card */
@@ -379,11 +399,11 @@ export function Board({
         label: moveToLabel,
         items: columns.map((column) => ({ label: column.label, selected: column.id === card.columnId, onClick: () => move(card, column.id, Infinity, true) })),
       });
+    const shortcuts = canMove ? `Alt+ArrowLeft Alt+ArrowRight${reorderable ? ' Alt+ArrowUp Alt+ArrowDown' : ''}` : undefined;
     const control = {
       className: 'ds-board__title ds-board__title--control',
       'aria-current': selected || undefined,
-      'aria-keyshortcuts': canMove ? `Alt+ArrowLeft Alt+ArrowRight${reorderable ? ' Alt+ArrowUp Alt+ArrowDown' : ''}` : undefined,
-      onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => press(event, card),
+      'aria-keyshortcuts': shortcuts,
       onPointerDown: (event: React.PointerEvent<HTMLElement>) => drag(event, card),
     };
     return (
@@ -398,6 +418,10 @@ export function Board({
         ]
           .filter(Boolean)
           .join(' ')}
+        /* Heard before the control under focus hears it, so a key the board takes on a menu button does not also open the menu. */
+        onKeyDownCapture={(event) => {
+          if (press(event, card)) event.stopPropagation();
+        }}
         /* With nothing to press, the card itself is what a drag takes hold of. */
         onPointerDown={
           pressable || !canMove
@@ -434,7 +458,16 @@ export function Board({
                 align="end"
                 size={size}
                 items={menu}
-                trigger={<IconButton icon="more_horiz" variant="tertiary" tone="neutral" size="compact" label={cardMenuLabel(card.title)} />}
+                trigger={
+                  <IconButton
+                    icon="more_horiz"
+                    variant="tertiary"
+                    tone="neutral"
+                    size="compact"
+                    label={cardMenuLabel(card.title)}
+                    aria-keyshortcuts={pressable ? undefined : shortcuts}
+                  />
+                }
               />
             ) : null}
           </div>
@@ -478,7 +511,7 @@ export function Board({
               {held.length ? (
                 <ul className="ds-board__cards">{held.map(drawCard)}</ul>
               ) : (
-                <div className="ds-board__cards ds-board__empty">{column.emptyText ?? emptyLabel}</div>
+                <div className="ds-board__cards ds-board__empty">{column.emptyLabel ?? emptyLabel}</div>
               )}
             </div>
           );

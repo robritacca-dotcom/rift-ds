@@ -421,7 +421,7 @@
       "description": "A kanban board: cards in columns, moved by drag, keys or menu, with counts, limits and a card that opens.",
       "category": "data-display",
       "client": true,
-      "keys": { "by": "component", "note": "On a focused card, the arrow keys walk the cards, Alt+Left or Alt+Right moves it a column, and on a reorderable board Alt+Up or Alt+Down moves it a place. Escape cancels a drag." },
+      "keys": { "by": "component", "note": "On a focused card, the arrow keys walk the cards, Alt+Left or Alt+Right moves it a column, and on a reorderable board Alt+Up or Alt+Down moves it a place. A card that does not open takes these on its menu button, where a plain Down arrow opens the menu instead. Escape cancels a drag." },
       "alternatives": [
         { "name": "DataTable", "when": "the rows need sorting, totals or comparing across many fields" },
         { "name": "GanttChart", "when": "the dates each piece of work starts and ends on matter more than its stage" }

@@ -28,7 +28,7 @@ Add a change to the Rift demo's orders, written once. The row is the whole featu
 2. **A new field, only if it writes one.** Add it to `OrderEdit`, to `sanitiseEdits` (validated against the ledger's choices), and, if a person needs to see it change, a fact in `readoutFor`. A status or payment change is already a fact.
 3. **The control that performs it.** In `website/src/data/demos/registry.json`, add the id to the `actions` of every control row that performs it (the selection bar, Rift AI's proposal card). The manifest refuses an action no control performs.
 
-A param that names another record (a project, a client) is a `record` param in `website/src/lib/demos/studio/actions.ts`, never a list of ids: its choices are read from the ledger as it stands, so a record added this visit can be named. An action that makes a record gives its kind a row in `website/src/lib/demos/studio/kinds.ts`, which owns the shape of its id and its page.
+A param that names another record (a project, a client) is a `record` param in `website/src/lib/demos/studio/actions.ts`, never a list of ids: its choices are read from the ledger as it stands, so a record added this visit can be named. An action whose callers in words may send something its form never does (a length of time in place of an end) says so in `shorthand`, whose doc comment in the same file owns the rule. An action that makes a record gives its kind a row in `website/src/lib/demos/studio/kinds.ts`, which owns the shape of its id and its page.
 
 ## What follows with no edit
 
@@ -37,6 +37,10 @@ An action that does another's work (makes the record another action makes, or ru
 Its permission: the button, Rift AI's proposal and an agent's preview are offered and refused by `needs`, every use is asked about until the person says always, and the Permissions page lists it (`website/src/lib/demos/app.ts` declares them to the app framework, `rift-ds/app`). What happens next, refuse, ask or confirm, is one decision, `nextActionStep` in `src/chat/permissions.ts`, read by the card, the server and an agent alike: never work it out a second way. Its line in the activity log, with who, through what, when and what it changed.
 
 The toast every order change lands with, worded from the row's `done`, the same from the bar, Rift AI and an agent (`website/src/components/templates/MerchantSales/orderToast.tsx`); the selection bar's button and its confirm; Rift AI's tool, prompt and proposal card; sequences that include it; `demo_overview`, `demo_preview`, `demo_apply` and `demo_undo` with their native confirm; the How it works tables; the round-trip test (it alone, and paired with every other action as a sequence); `eval:demos`'s generated case for it.
+
+## In Fernwork Studio
+
+An action there is a row of `website/src/lib/demos/studio/actions.ts`, and two things do not follow from it: a case in `studioReadout` (`website/src/lib/demos/studio/records.ts`) for what its card shows, and a case in `website/src/lib/demos/studio/round-trip.test.ts` (the types ask for it). Its eval case is written by hand in `evals/demos/cases.mjs`.
 
 ## Check
 

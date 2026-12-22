@@ -9,8 +9,8 @@ import styles from "./ThemeSourceInvite.module.css";
 /** The fanned cards: a picture and a DESIGN.md either side of the palette
     they become. Each is painted from one of the colour lever's own ramps
     (the swatch row in the Colour section) rather than from a theme token:
-    the playground opens on a monochrome preset, and an imported theme
-    narrows the ambient slots to its own hue, so token colours would leave
+    a preset can be monochrome, and an imported theme narrows the
+    ambient slots to its own hue, so token colours would leave
     the invitation grey exactly where it most needs to catch the eye. The
     hues are the fixed palette a visitor picks from, so the art still says
     "this becomes your theme". */

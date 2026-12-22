@@ -1,6 +1,6 @@
 # Master plan
 
-Status: 2026-12-20. This file is the one plan. It replaces plans 1, 2 and 3 in this folder, and the plans kept on one machine only (the demos-over-MCP plan, the post-launch MVP, the reference-app side plan and the print-shop demo plan). It lives in the repo so every machine reads the same plan. Update it in the same change as the work, and don't keep a second plan anywhere else.
+Status: 2026-12-21. This file is the one plan. It replaces plans 1, 2 and 3 in this folder, and the plans kept on one machine only (the demos-over-MCP plan, the post-launch MVP, the reference-app side plan and the print-shop demo plan). It lives in the repo so every machine reads the same plan. Update it in the same change as the work, and don't keep a second plan anywhere else.
 
 ## The goal
 
@@ -99,11 +99,11 @@ From a read of Freshbos's source against rift-ds 1.56.0 (2026-12-19; its largest
 
 ## Where things stand
 
-- **The package:** rift-ds 1.56.0 (2026-12-18). Every package change on main up to then is released.
-- **Fernwork Studio** (`/demo/studio`, [`studio-demo.md`](studio-demo.md)) is the second demo, live with every screen and all twelve of its single actions.
+- **The package:** rift-ds 1.58.0 (2026-12-21). Every package change on main up to then is released.
+- **Fernwork Studio** (`/demo/studio`, [`studio-demo.md`](studio-demo.md)) is the second demo, live with every screen and all of its single actions.
 - **One shell:** done. Every template, the demo and the app-shell block draw the library's `AppLayout`, and `TemplateShell` is a thin wrapper over it.
 - **The Rift demo** (`/demo`) is live, with Activity and Permissions pages beside its own:
-  - **Home**, the sales dashboard: the month, the year's charts, then every business page's key figures.
+  - **Home**, the sales dashboard: the month, the year's charts, then every business page's key figures. On trial since 2026-12-21 (owner): Rift AI's greeting and composer stand in place of its page header; the page's starters sit under it and the month's figures under a Sales title; sending opens the chat full screen on its welcome and plays its own first-send motion, and while the chat is beside the page they step aside, fading as the figures rise and the background drifts off (`website/src/components/demos/HomeAssistant.tsx`). The site's background pick (Horizon by default) lies behind the greeting, in dark mode, set by the Background row in Appearance, None included.
   - **Orders**, **Customers** and **Products**, each a top-level page. The Sales section was dropped on 2026-12-21 (owner, to keep the navigation simple for now); its old addresses redirect. A row in any of the three opens its record in the docked panel, and the panel goes on to the record's own page, as Fernwork Studio's do (2026-12-21). Each opens with visuals of its own, every card under one header, and their rows share one height (2026-12-21).
   - **How it works**: five guide pages, last in the rail, redrawn 2026-12-21 (owner): words beside a picture made of the library's own cards, a rule between parts (`website/src/components/demos/guide.tsx`, `website/src/components/demos/guidePictures.tsx`). Behind the scenes is now How changes work.
 - **Rift AI and an agent over MCP** share one app manifest, one action catalogue (fulfil, cancel, refund, with sequences), page awareness, question cards, row pulses, Activity with Undo, and the agent's live state with its logo. `eval:demos` and `eval:merchant` hold the behaviour, and four recipe skills add an action, a page, a workflow or a demo.

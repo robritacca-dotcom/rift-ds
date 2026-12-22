@@ -1,6 +1,6 @@
 # Rift demo assistant eval
 
-The eval for Rift AI, the Rift demo's assistant, through the real route
+The eval for Rift AI, the assistant of the Rift demo and of Fernwork Studio, through the real route
 (`/api/merchant-chat`). Its cases are not written by hand: `cases.mjs` builds
 them from the demo's app manifest, read the way an agent reads it
 (`demo_overview` on the site's MCP endpoint). A page, control or action added

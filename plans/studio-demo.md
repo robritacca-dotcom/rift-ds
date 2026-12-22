@@ -128,7 +128,7 @@ Each round ships through `send` and runs the master plan's loop: build, prove (u
 - **The invoice editor's fields** (client, dates, terms, discount) register through `useAppControl` in the demo, beside DataTable's own registration, so Rift AI and an agent can fill the form on screen.
 - **The dashboard's charts** use what exists. Aging is a `BarChart` by bucket. Profit and loss is a `ComboChart` with income as the bars and profit as the line, with expenses in its summary items.
 
-**Deferred, not critical**: a horizontal `StackedBarChart` for a one-bar aging strip; `ComboChart` with several bar series and negative bars; a `Stopwatch` component; a timesheet block; the `record` block (master plan Phase 3). Each is raised only if the assembled version falls short.
+**Deferred, not critical**: `ComboChart` with several bar series and negative bars; a `Stopwatch` component; a timesheet block; the `record` block (master plan Phase 3). Each is raised only if the assembled version falls short.
 
 ### Phase 1: the engine (site, in the package's shape; no visible change to the Rift demo)
 

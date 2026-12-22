@@ -400,7 +400,7 @@ Filled area chart for showing volume over time, with stacked and single-series v
 
 ### Bar chart
 
-Vertical bars for comparing values across categories or time, with summary stats and tooltips.
+Bars for comparing values across categories or time, in columns or in rows, with summary stats and tooltips.
 
 - Import: `import { BarChart } from 'rift-ds/charts';` (needs the optional recharts peer)
 - Rendering: client component (declares 'use client')

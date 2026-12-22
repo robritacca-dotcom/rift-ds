@@ -3627,7 +3627,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "Bar chart",
     "slug": "bar-chart",
     "category": "charts",
-    "description": "Vertical bars for comparing values across categories or time, with summary stats and tooltips.",
+    "description": "Bars for comparing values across categories or time, in columns or in rows, with summary stats and tooltips.",
     "client": true,
     "importPath": "rift-ds/components/Chart/BarChart",
     "barrel": "charts",

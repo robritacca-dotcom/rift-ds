@@ -1,6 +1,6 @@
 # Bar chart
 
-Vertical bars for comparing values across categories or time, with summary stats and tooltips.
+Bars for comparing values across categories or time, in columns or in rows, with summary stats and tooltips.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.58.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 

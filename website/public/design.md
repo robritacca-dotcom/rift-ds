@@ -1118,6 +1118,8 @@ Beside a `leading` trail the bar also measures the trail's natural width, held o
 
 **Generated marks.** An AppSidebar item takes `pixelAvatar` to draw a generated PixelAvatar in its icon seat instead of `icon`, for rows that name a thing rather than a place (projects, workspaces, accounts): `true` seeds the character from the label, a string from that value, so a renamed item can keep its character. The sidebar spreads the inks across all of its avatar rows with `distinctPixelInks`, so neighbours differ in colour as well as shape.
 
+**Disabled rows.** An item's `disabled` holds its row inert on the rail and in the phone drawer, for a setting that does not apply right now: the row keeps its place, its icon and its `value`, which can say why, takes the disabled treatment (0.4 opacity, `cursor: not-allowed`), and neither opens its `children` nor follows its `href`.
+
 **Accent tiles.** An item's `accent` (one of Icon's six accent roles) draws its string `icon` as Icon's accent tile, for rows that name one of a set of things (a list of sites or projects), so each is told apart by colour as well as by glyph. The tile fills the icon seat, `--icon-size` across (24px, 20px at compact, through `--ds-icon-tile-size`), with the glyph two thirds of it (16px and 13.3px), which is Icon's `inline` tile, so it sits as wide as the plain glyphs and the labels keep their line; a smaller tile inside the seat reads as shrunken beside them. Its corner is an organisation's mark corner, `--radius-300`, read through the shared mark hook `--ds-mark-radius`. The phone drawer seats the same tile in DrillMenu's icon box, and the collapsed rail keeps it on the icon line. `accent` is ignored with `pixelAvatar` or a custom element `icon`.
 
 ### SubNavPanel

@@ -100,7 +100,8 @@ export default function PrivacyPage() {
             nowhere else, and its assistant works as the merchant sales
             template&apos;s does: your messages go to Anthropic and are not
             stored. With your messages it sends the page you are on, the order,
-            customer or product you have open, the settings of the
+            customer or product you have open, the text you highlight, the
+            rows you tick, the settings of the
             page&apos;s controls (such as its theme, its density and which
             panels are open) and what you have let the assistant do, which are
             not stored either.

@@ -2,7 +2,7 @@
 
 A kanban board: cards in columns, moved by drag, keys or menu, with counts, limits and a card that opens.
 
-Generated from the rift-ds registry and prop JSDoc, version 1.60.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
+Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
 - Category: data-display
 - Import: `import { Board } from 'rift-ds';`

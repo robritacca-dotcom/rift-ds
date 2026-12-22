@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.61.0",
+      "date": "2026-12-22",
+      "title": "Whole pages to start from",
+      "body": [
+        "Six new blocks, whole starting pages you add with one command and then own: `analytics`, `list`, `calendar`, `roadmap`, `chat` and `sign-in-split`. Each page fills a part with sample rows, and the part takes rows and callbacks as props, so it also fits a shell you already have. Try `npx rift-ds init block analytics`, or see them all at /blocks.",
+        "`sign-in` now writes the sign-up page too, and `docs` writes its front page. The old names, `sign-up` and `docs-index`, still work and write the merged block. `planner` is deprecated: it still installs by name and gets no further changes.",
+        "SiteHeader sections take `external`, for a page that opens in a new tab. On Windows, menus and lists inside AppLayout and the chat show their scrollbar again instead of an empty strip. Nothing is removed or renamed."
+      ]
+    },
+    {
       "version": "1.60.0",
       "date": "2026-12-22",
       "title": "A chat that follows the reader",

@@ -1,6 +1,6 @@
 {
   "$comment": "SINGLE SOURCE OF TRUTH for the site's backgrounds: one row per pick the header's background menu offers. The row with no scene is the field, and the row marked `off` paints nothing at all (no field, no scene); `default` names the row a first visit gets (the served default), and the rows' order is the menu's; a row with a scene names a library ShaderScene and its tuning for each band BlurBackground paints (home: the tall bands under a hero; page: the standard band under a title). website/src/lib/shaders/background-storage.ts is the accessor and owns the tuning rationale; scripts/validate-site-backgrounds.mjs holds every row to the scenes, their params, their passes and the token registry.",
-  "default": "horizon",
+  "default": "prism",
   "backgrounds": [
     {
       "id": "prism",
@@ -11,7 +11,8 @@
       "home": {
         "params": {
           "glow": 0.8,
-          "offset": 0.2
+          "offset": 0.2,
+          "drift": 1.8
         },
         "passes": {
           "fadeTop": {
@@ -33,7 +34,8 @@
       "page": {
         "params": {
           "glow": 0.7,
-          "offset": 0.25
+          "offset": 0.25,
+          "drift": 1.8
         },
         "passes": {
           "fadeTop": {

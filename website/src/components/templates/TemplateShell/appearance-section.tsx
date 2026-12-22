@@ -13,7 +13,7 @@ import {
   STAGED_CUSTOM_THEME_ATTR,
   subscribeBrand,
 } from "@/lib/theme/brand";
-import { SITE_BACKGROUNDS, backgroundEntry, setSiteBackground, useBackgroundsShown, useSiteBackground } from "@/lib/shaders/background";
+import { DEMO_BACKGROUND, NO_BACKGROUND, setSiteBackground, useBackgroundsShown, useSiteBackground } from "@/lib/shaders/background";
 import type { ChatBackdrop } from "rift-ds/chat";
 import {
   CHAT_BACKDROPS,
@@ -44,6 +44,13 @@ const readCustom = () => document.documentElement.hasAttribute(STAGED_CUSTOM_THE
 const swatch = (color: string, radius?: string) => (
   <span className={styles.railSwatch} style={{ backgroundColor: color, borderRadius: radius }} />
 );
+
+/* The scene behind a demo's Home, on or off. */
+const SCENE_CHOICES = [
+  { value: "on", label: "On", description: "Light through a cut stone", icon: "diamond" },
+  { value: "off", label: "Off", description: "The plain page", icon: "block" },
+] as const;
+const setScene = (value: string) => setSiteBackground(value === "off" ? NO_BACKGROUND : DEMO_BACKGROUND);
 
 /* The template column's contained width: read after the next frame, once
    the column has mounted, as a string so the snapshot stays stable. */
@@ -76,10 +83,12 @@ function readContainedWidth() {
  * content width (a chat is its own page) and adds the Backdrop a flush
  * chat carries.
  *
- * `background` adds the site's own background pick (lib/shaders/background,
- * the header's switcher), None included, for an app that draws it: the Rift
- * demo, behind its Home. It shows in dark mode only: in light mode the
- * row is disabled and says so, and the pick is kept.
+ * `background` adds the scene behind the page, On or Off, for an app that
+ * draws it: the Rift demo, behind its Home. There is one scene (Prism,
+ * DEMO_BACKGROUND in lib/shaders/background-storage), kept as the site's own
+ * background pick, so Off here is None in the site's header, and any scene
+ * picked there is On here. It shows in dark mode only: in light mode the row
+ * is disabled and says so, and the pick is kept.
  */
 export function useAppearanceRailSection({ scope = "templates", menus = false, background = false }: { scope?: TemplateLayoutScope; menus?: boolean; background?: boolean } = {}): AppSidebarSection {
   const brand = useSyncExternalStore(subscribeBrand, readBrand, () => SERVED_THEME_ID);
@@ -97,7 +106,7 @@ export function useAppearanceRailSection({ scope = "templates", menus = false, b
   const backdrop = useChatBackdrop();
   const backdropNow = CHAT_BACKDROPS.find((option) => option.value === backdrop) ?? CHAT_BACKDROPS[0];
   const layoutNow = TEMPLATE_LAYOUTS.find((option) => option.value === layout) ?? TEMPLATE_LAYOUTS[0];
-  const scene = backgroundEntry(useSiteBackground()) ?? SITE_BACKGROUNDS[0];
+  const sceneOn = useSiteBackground() !== NO_BACKGROUND;
   const scenesShown = useBackgroundsShown();
   /* Default (contained) is the open template's own width, read off its
      column (TemplateShell marks it), so the panel prints the number the
@@ -117,7 +126,7 @@ export function useAppearanceRailSection({ scope = "templates", menus = false, b
   });
   useAppControl(
     background
-      ? { id: "appearance.background", label: "Background", does: "Picks the moving scene behind Home, or None for a plain page. It shows in dark mode only.", values: SITE_BACKGROUNDS.map((entry) => entry.id), value: scene.id, set: scenesShown ? setSiteBackground : undefined, valueLabel: label(SITE_BACKGROUNDS.map((entry) => ({ value: entry.id, label: entry.label }))) }
+      ? { id: "appearance.background", label: "Background", does: "Turns the light behind Home on or off. It shows in dark mode only.", values: SCENE_CHOICES.map((choice) => choice.value), value: sceneOn ? "on" : "off", set: scenesShown ? setScene : undefined, valueLabel: label(SCENE_CHOICES) }
       : null,
   );
   useAppControl({ id: "appearance.mode", label: "Mode", does: "Picks light or dark, or follows the device.", values: themeSegments.map((segment) => segment.value), value: setting, set: setSetting, valueLabel: label(themeSegments) });
@@ -167,17 +176,17 @@ export function useAppearanceRailSection({ scope = "templates", menus = false, b
             {
               key: "appearance-background",
               label: "Background",
-              icon: scene.icon,
-              value: scenesShown ? scene.label : "Dark only",
+              icon: SCENE_CHOICES[sceneOn ? 0 : 1].icon,
+              value: scenesShown ? SCENE_CHOICES[sceneOn ? 0 : 1].label : "Dark only",
               /* No scene paints in light mode; the pick is kept for dark. */
               disabled: !scenesShown,
-              children: SITE_BACKGROUNDS.map((entry) => ({
-                key: `background-${entry.id}`,
-                label: entry.label,
-                description: entry.description,
-                icon: entry.icon,
-                selected: entry.id === scene.id,
-                onClick: () => setSiteBackground(entry.id),
+              children: SCENE_CHOICES.map((choice) => ({
+                key: `background-${choice.value}`,
+                label: choice.label,
+                description: choice.description,
+                icon: choice.icon,
+                selected: (choice.value === "on") === sceneOn,
+                onClick: () => setScene(choice.value),
               })),
             },
           ]

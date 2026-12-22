@@ -23,7 +23,7 @@ export const LEGACY_BASE_THEME_ID = "default";
     one home for that fact — change it here and every surface follows
     (THEME_SELECTOR_ORDER should lead with it, so the row opens on the look
     the visitor is already seeing). */
-export const SERVED_THEME_ID = "contrast";
+export const SERVED_THEME_ID = "mono";
 
 /** Whether a theme id names the base theme (current or legacy id). */
 export function isBaseTheme(id: string | null | undefined): boolean {

@@ -94,7 +94,9 @@ export type SiteBackgroundEntry = {
    Prism, both bands: the stone sits right of centre, so the strong beams
    fall beside a centred headline and behind a page's links rather than
    through a title, with the glow eased and a long bottom fade, so the
-   beams give out into the page before the content starts.
+   beams give out into the page before the content starts. It drifts
+   nearly twice as fast as the scene's own, whose swing is too slow to
+   notice at a glance. The Rift demo's Home paints the page row.
 
    Meteors, home: the limb is flattened and levelled and set so it only
    just clears the top of the chat frame across its whole width, the sun
@@ -241,3 +243,9 @@ export function restoreSiteBackground(root: HTMLElement, stored: string | null) 
   if (isSceneBackground(background)) root.setAttribute(BACKGROUND_ATTR, background);
   else root.removeAttribute(BACKGROUND_ATTR);
 }
+
+/** The one scene a demo's Home paints behind its greeting: its Background control is this, or nothing. */
+export const DEMO_BACKGROUND = "prism";
+
+/** The row that paints nothing. */
+export const NO_BACKGROUND = SITE_BACKGROUNDS.find((entry) => entry.off)!.id;

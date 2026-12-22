@@ -7,8 +7,8 @@
  * the panel's own (ChatProvider and MerchantChat hold them), and sending, or
  * picking a starter, opens the panel full screen with the message in it.
  *
- * The visitor's background lies behind it (PageBackdrop), the one the rail's
- * Background row picks: it dissolves into the page on every side and leaves more
+ * The prism lies behind it (PageBackdrop), which the rail's Background row turns
+ * on and off, in the colours it has on the site: it dissolves into the page on every side and leaves more
  * slowly than the figures that pass over it. In dark mode only, the site's rule
  * for its backgrounds, and loaded on its own, so the page never waits for it.
  *
@@ -26,12 +26,10 @@ import { Composer } from "rift-ds/components/Composer/Composer";
 import { ModelPicker } from "rift-ds/components/ModelPicker/ModelPicker";
 import { PageBackdrop } from "rift-ds/components/PageBackdrop/PageBackdrop";
 import { PromptSuggestions } from "rift-ds/components/PromptSuggestions/PromptSuggestions";
-import { ShaderField } from "rift-ds/components/ShaderField/ShaderField";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import { MERCHANT_WELCOME, useMerchantChatContext } from "@/components/templates/MerchantSales/MerchantChat";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
-import { shaderBackground } from "@/data/shader-background";
-import { backgroundEntry, useBackgroundsShown, useSiteBackground, type SiteBackgroundEntry } from "@/lib/shaders/background";
+import { backgroundEntry, DEMO_BACKGROUND, NO_BACKGROUND, useBackgroundsShown, useSiteBackground } from "@/lib/shaders/background";
 import { useShaderSceneModule } from "@/lib/shaders/lazy-scene";
 import styles from "./HomeAssistant.module.css";
 
@@ -68,7 +66,7 @@ export function HomeAssistant({ title, pool, poolKey }: { title: string; /** The
   const model = chosenModel && !locked.includes(chosenModel) ? chosenModel : (modelPolicy?.default ?? MERCHANT_WELCOME.defaultModel);
 
   const backgroundsShown = useBackgroundsShown();
-  const background = backgroundEntry(useSiteBackground());
+  const sceneOn = useSiteBackground() !== NO_BACKGROUND;
   const starters = pickStarters(pool, starterSeed, poolKey);
 
   /* Opens the chat full screen, then sends: a new chat opens on its welcome, so the message plays the chat's own first-send motion
@@ -97,7 +95,7 @@ export function HomeAssistant({ title, pool, poolKey }: { title: string; /** The
         <h1>{title}</h1>
       </VisuallyHidden>
       <section className={styles.assistant} aria-label="Ask Rift AI" hidden={away} inert={away} data-returning={hasLeft || undefined}>
-        <PageBackdrop className={styles.backdrop} parallax scene={backgroundsShown && background && !background.off && <HomeScene key={background.id} entry={background} />}>
+        <PageBackdrop className={styles.backdrop} parallax scene={backgroundsShown && sceneOn && <HomeScene />}>
           <div className={styles.greeting}>
             <ChatWelcome align="center" logo={<BrandMark />} showGreeting={false} tagline={MERCHANT_WELCOME.tagline} description={MERCHANT_WELCOME.description} />
             <Composer
@@ -136,20 +134,22 @@ export function HomeAssistant({ title, pool, poolKey }: { title: string; /** The
 }
 
 /**
- * The picked background, tuned as the site tunes it behind a page's title: a
- * library scene once its module has arrived, or the site's field. PageBackdrop's
- * mask is the only fade, so the scene's own are off.
+ * The prism, tuned as the site tunes it behind a page's title, once its module
+ * has arrived. PageBackdrop's mask is the only fade, so the scene's own are off.
+ * `data-prism` is what globals.css gives Smoke's prism its colour by, here and
+ * on the site's own band.
  */
-function HomeScene({ entry }: { entry: SiteBackgroundEntry }) {
-  const { module } = useShaderSceneModule(entry.scene !== undefined);
-  if (!entry.scene) return <ShaderField className={styles.scene} params={shaderBackground.params} blobs={shaderBackground.blobs} />;
+function HomeScene() {
+  const entry = backgroundEntry(DEMO_BACKGROUND)!;
+  const { module } = useShaderSceneModule(true);
   return (
     module && (
       <module.ShaderScene
         className={styles.scene}
-        scene={entry.scene}
+        scene={entry.scene!}
         params={entry.page?.params}
         passes={{ ...entry.page?.passes, fadeTop: { on: false }, fadeBottom: { on: false } }}
+        data-prism=""
         aria-hidden="true"
       />
     )

@@ -442,7 +442,7 @@
           "id": "appearance",
           "label": "Appearance",
           "where": "the foot of the side rail, on every page",
-          "does": "Six rows that each show their setting and open its choices: Theme (the look), Background (the scene behind Home, or None, in dark mode only), Mode (System, Light or Dark), Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content (the page's width). A pick applies at once and lasts the visit. Rift AI and a connected agent can read and set each one but Background, with the same notice and Undo.",
+          "does": "Six rows that each show their setting and open its choices: Theme (the look), Background (the light behind Home, On or Off, in dark mode only), Mode (System, Light or Dark), Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content (the page's width). A pick applies at once and lasts the visit. Rift AI and a connected agent can read and set each one but Background, with the same notice and Undo.",
           "guide": {
             "group": "The side rail",
             "icon": "palette",

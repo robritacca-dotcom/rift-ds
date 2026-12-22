@@ -362,8 +362,10 @@ body:has([data-bg-extended]) .blur-container {
    base look's own pairing), so the prism's beams split into colour at
    their edges and the highway's trails run in colour, while every other scene
    and the field stay smoke. Scoped to the band, so nothing else that reads
-   the ambient roles changes. */
+   the ambient roles changes, and to a demo's own prism (`data-prism`, the
+   Rift demo's Home), so it wears the same colours there. */
 :root[data-brand="mono"][data-background="prism"] .blur-container,
+:root[data-brand="mono"] [data-prism],
 :root[data-brand="mono"][data-background="highway"] .blur-container {
   --color-ambient-1: var(--color-core-accent-gold);
   --color-ambient-2: var(--color-core-accent-mint);

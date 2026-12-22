@@ -115,7 +115,7 @@ export const viewport: Viewport = {
   // Matches the white-floor UI: the served theme's page colour, pure white in light and its night ground in dark.
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
-    { media: "(prefers-color-scheme: dark)", color: "#191B23" },
+    { media: "(prefers-color-scheme: dark)", color: "#1A1A1A" },
   ],
 };
 

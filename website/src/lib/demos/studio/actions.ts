@@ -275,7 +275,7 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
     ...defineAppAction<Values, Values>({
       id: "create-client",
       description:
-        "Adds a client to the studio's books: the business, picked from a list (its contact, email and city come with it), and its payment terms (net 30 unless told otherwise). The demo keeps no typed names, so a business off the list cannot be added. It starts with no project; create-project adds its first. Acts on no record: record_ids stays empty.",
+        "Adds a client to the studio's books: the business, picked from a list (its contact, email and city come with it), and its payment terms (net 30 unless told otherwise). The demo keeps no typed names, so a business off the list cannot be added. The list holds only businesses that are not clients yet. It starts with no project; create-project adds its first. Acts on no record: record_ids stays empty.",
       label: "New client",
       done: "added",
       confirm: () => "Yes, add this client",
@@ -309,7 +309,7 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
     ...defineAppAction<Values, Values>({
       id: "create-project",
       description:
-        "Starts a project for one client: what it is, picked from a list. It starts at Planned, with no time or invoices, ready to log time on, quote and bill. Acts on the client, by its id (CL-01). A client has one project of each name.",
+        "Starts a project for one client: what it is, picked from a list. It starts at Planned, with no time or invoices, ready to log time on, quote and bill. Acts on the client, by its id (CL-01), or by its name exactly as the person gives it: they mean a client already on the books, so propose it, and only the result can say there is none. A client has one project of each name.",
       label: "New project",
       done: "given a project",
       confirm: () => "Yes, start this project",
@@ -861,7 +861,7 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
       risk: "safe",
       undo: "revert",
       params: {
-        period: { kind: "choice", label: "Time", description: "week: the time logged this week, Monday to today. all: every unbilled entry. This week unless the person says otherwise.", options: BILL_PERIODS },
+        period: { kind: "choice", label: "Time", description: "week: the time logged this week, Monday to today. all: every unbilled entry. all when they speak of the client's unbilled time or hours and name no week; otherwise this week, unless they say more.", options: BILL_PERIODS },
         next: { kind: "choice", label: "Then", description: "send: the invoice is sent. draft: it stays a draft, when the person wants to check it first or asks only to draft it.", options: BILL_NEXT },
         issuedOn: { kind: "date", label: "Dated", description: "The invoice's date. Today unless the person names another day.", max: (values) => String(values.today) },
       },

@@ -25,7 +25,7 @@
  * people will type it in. MCP clients negotiate with their own Accept
  * headers and never see it.
  */
-import { CHART_INTERVALS, CHART_KIND_IDS, type ChartKind } from "@/lib/demos/engine/chart";
+import { CHART_INTERVALS, CHART_KIND_IDS, WEEKDAY, type ChartKind } from "@/lib/demos/engine/chart";
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
 
@@ -362,11 +362,12 @@ const handler = createMcpHandler(
             .object({
               kind: z.enum(CHART_KIND_IDS as [ChartKind, ...ChartKind[]]).optional().describe("The kind of chart; the best fit when left out"),
               title: z.string().max(80).optional(),
-              measures: z.array(z.object({ metric: z.string().max(20), column: z.string().max(40).nullable() })).min(1).max(4).optional().describe("What to measure; metric and metric_column when left out. rate is the share of rows where a yes or no column is yes"),
+              measures: z.array(z.object({ metric: z.string().max(20), column: z.string().max(40).nullable(), over: z.string().max(40).optional().describe("With metric sum: the amount column the total is a percentage of") })).min(1).max(4).optional().describe("What to measure; metric and metric_column when left out. rate is the share of rows where a yes or no column is yes"),
               group_by: z.string().max(40).optional().describe("The column key along the axis, a date column for a trend; group_by above when left out"),
-              interval: z.enum(CHART_INTERVALS).optional().describe("For a date in group_by"),
+              interval: z.enum([...CHART_INTERVALS, WEEKDAY]).optional().describe("For a date in group_by; weekday puts every Monday together, and so on"),
               split_by: z.string().max(40).optional().describe("A second column key, one series per value"),
               compare_year: z.boolean().optional().describe("Draw the same period a year before beside it, on a line over dates"),
+              running: z.boolean().optional().describe("A running total: each period adds to the ones before it, on a line or area over dates"),
               limit: z.number().int().min(1).max(200).optional().describe("How many groups to keep, largest first"),
             })
             .optional()

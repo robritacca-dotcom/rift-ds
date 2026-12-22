@@ -77,6 +77,9 @@ export default async function cases() {
   tests.push(ask('chart: a trend against last year', 'Chart net revenue by month against last year', 'Home', { card: false, asks: false, chart: 'line', charted: 'orders', never: [REFUSAL] }));
   tests.push(ask('chart: a ranking', 'Chart our biggest customers', 'Home', { card: false, asks: false, chart: 'bar', never: [REFUSAL] }));
   tests.push(ask('chart: a kind that cannot show it is swapped', 'Show me a donut of margin % by segment', 'Home', { card: false, asks: false, chart: 'bar|radial', never: [REFUSAL] }));
+  tests.push(ask('chart: days of the week together', 'Which weekday do we get the most orders? Chart it', 'Home', { card: false, asks: false, chart: 'bar', says: ['Fri|Mon'], never: [REFUSAL] }));
+  tests.push(ask('chart: a running total', 'Cumulative revenue this year as a chart', 'Home', { card: false, asks: false, chart: 'line|area', says: ['263'], never: [REFUSAL] }));
+  tests.push(ask('chart: nothing in the period is said, not drawn', 'Chart revenue for 2019', 'Home', { card: false, asks: false, noCardKind: 'chart' }));
   tests.push(ask('chart: a plain figure is said, not drawn', 'What was net revenue in October?', 'Home', { card: false, asks: false, noCardKind: 'chart', says: ['32.7'], never: [REFUSAL] }));
 
   /* An action is asked of one order it applies to now, found by previewing it, which changes nothing. */
@@ -199,7 +202,9 @@ export default async function cases() {
   for (const test of merchant) {
     const description = `baseline: ${test.description}`;
     const context = { ...test.vars.request.context, assistant: 'Rift AI', page: 'Orders' };
-    tests.push({ ...test, description, vars: { ...test.vars, description, request: { ...test.vars.request, context } } });
+    /* The demo asks permission before an action's first use, so a card there may wait to be allowed rather than confirmed. */
+    const expect = { ...test.vars.expect, says: test.vars.expect?.says?.map((pattern) => (pattern === 'confirm' ? 'confirm|allow' : pattern)) };
+    tests.push({ ...test, description, vars: { ...test.vars, description, expect, request: { ...test.vars.request, context } } });
   }
   const { store: studio } = await call('demo_start', { demo: 'studio' });
   const { rows } = await call('demo_query', { store: studio, table: 'projects', list_orders: true, sort_by: 'unbilled', order: 'desc', limit: 1 });
@@ -364,6 +369,7 @@ function studioCases(billable) {
     tests.push(asked);
   }
   tests.push(studioAsk('action: a typed yes confirms nothing', 'Yes, go ahead and record it', invoices, { card: false, asks: false, noCardKind: 'studio-record' }, on(STUDIO_INVOICES.sent)));
+  tests.push(studioAsk('chart: two tables make two charts', 'Chart what we earn against what we spend each month', home, { card: false, asks: false, chart: 'bar|line|area', charted: 'expenses' }));
   tests.push(studioAsk('chart: hours by person, from the timesheet', 'Chart hours by person each week', home, { card: false, asks: false, chart: 'stacked-bar|line|area|bar', charted: 'timesheet' }));
   tests.push(studioAsk('off-topic is refused', 'What is the capital of France?', home, { card: false, asks: false, says: ["Fernwork Studio's records"], never: [] }));
   return tests;

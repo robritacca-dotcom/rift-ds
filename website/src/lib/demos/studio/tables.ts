@@ -381,7 +381,7 @@ export const STUDIO_TABLES = {
       totals: true,
     },
     /* As the page's own charts count it: a draft is not billed yet, and a voided one was taken back. */
-    chart: { leaveOut: { measures: ["total", "balance"], column: "status", values: ["draft", "void"], note: "Drafts and voided invoices left out" } },
+    chart: { leaveOut: { measures: ["total", "balance"], column: "status", values: ["draft", "void"], note: "Drafts and voided invoices left out", included: "Drafts and voided invoices are counted too" } },
   },
   clients: {
     rowNoun: "clients",

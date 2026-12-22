@@ -9,6 +9,7 @@ import { LEDGER_TODAY } from "@/data/order-ledger";
 import { MODEL_TABLE_IDS, modelTable } from "@/lib/model-tables";
 import { chartToolSchema, withLedgerEdits } from "@/lib/order-ledger-tools";
 import { withStudioEvents } from "@/lib/demos/studio/current";
+import { orderKpis } from "./rollups";
 import { CHART_ASK_KEYS, CHART_KIND_IDS, CHART_KINDS, CHART_TOOL_DESCRIPTION, chartFacts, type ChartAsk, type ChartKind } from "./engine/chart";
 
 const year = { column: "placedOn", operator: "between", value: ["2025-11-01", "2026-10-31"] } as never;
@@ -95,6 +96,14 @@ describe("a chart drawn on the fly", () => {
     expect(spec.data).toHaveLength(12);
   });
 
+  it("compares the later year when the dates asked for name both", () => {
+    const between = (from: string) => ({ column: "placedOn", operator: "between", value: [from, "2026-10-30"] }) as never;
+    const ask = { kind: "line" as const, group_by: "placedOn", interval: "month" as const, compare_year: true };
+    const [both, one] = ["2025-01-01", "2026-01-01"].map((from) => drawn({ ...ask, filters: [between(from)] }));
+    expect(both.spec.data).toEqual(one.spec.data);
+    expect(both.spec.rows.count).toBe(one.spec.rows.count);
+  });
+
   it("follows the visit's changes", () => {
     const ask = { measures: [count], group_by: "status", filters: [october] };
     const placed = (plan: ReturnType<typeof drawn>) => Number(plan.spec.data.find((row) => row.label === "Placed")?.s0);
@@ -148,6 +157,76 @@ describe("a chart drawn on the fly", () => {
     expect(spec.data.length).toBeLessThanOrEqual(12);
     expect(spec.data[0].label).toMatch(/ to /);
     expect(spec.data.reduce((sum, row) => sum + Number(row.s0), 0)).toBe(spec.rows.count);
+  });
+
+  it("gives a few far larger numbers one open range, so the rest are not all in one bar", () => {
+    const { data, rows } = drawn({ kind: "bar", measures: [count], group_by: "netRevenue" }).spec;
+    expect(data.at(-1)!.label).toMatch(/and over$/);
+    expect(Number(data[0].s0)).toBeLessThan(rows.count * 0.75);
+    expect(data.reduce((sum, row) => sum + Number(row.s0), 0)).toBe(rows.count);
+  });
+
+  it("puts the days of the week together, and adds up a running total", () => {
+    const week = drawn({ measures: [count], group_by: "placedOn", interval: "weekday" });
+    expect(week.spec.kind).toBe("bar");
+    expect(week.spec.data.map((row) => row.label)).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
+    expect(week.spec.data.reduce((sum, row) => sum + Number(row.s0), 0)).toBe(week.spec.rows.count);
+    const mondays = modelTable("orders").rows().filter((row) => new Date(`${row.values.placedOn}T00:00:00Z`).getUTCDay() === 1).length;
+    expect(week.spec.data[0].s0).toBe(mondays);
+    const running = drawn({ kind: "area", group_by: "placedOn", running: true, filters: [year] });
+    expect(Number(running.spec.data.at(-1)!.s0)).toBeCloseTo(running.total!.now, 0);
+    expect(running.spec.subtitle).toContain("running total");
+    expect(chartFacts(running)).toHaveProperty("rose_most");
+    expect(refused({ measures: [margin], group_by: "placedOn", running: true })).toMatch(/count or a sum/);
+    expect(refused({ kind: "calendar", measures: [count], group_by: "placedOn", interval: "weekday" })).toMatch(/use bar/);
+  });
+
+  it("tells a model which series is ahead, and where it is not", () => {
+    const customers = ["Zenith Systems International", "Massive Systems Ltd"];
+    const plan = drawn({ kind: "line", group_by: "placedOn", interval: "month", split_by: "customer", filters: [{ column: "customer", operator: "isAnyOf", value: customers } as never] });
+    const [one, other] = plan.spec.series.map(({ key }) => plan.spec.data.filter((row) => Number(row[key]) > Number(row[key === "s0" ? "s1" : "s0"])));
+    const said = chartFacts(plan).ahead!.join("; ");
+    expect(one.length + other.length).toBe(plan.spec.data.length);
+    for (const led of [one, other]) if (led.length) expect(said).toContain(led.length === plan.spec.data.length ? `all ${led.length}` : `${led.length} of ${plan.spec.data.length}`);
+    expect(said).toContain("(Oct 2025)");
+  });
+
+  it("draws one amount as a share of another, each group by its own totals", () => {
+    const { spec } = drawn({ measures: [{ metric: "sum", column: "refund", over: "netRevenue" }], group_by: "placedOn", interval: "month", filters: [year] });
+    const amounts = drawn({ kind: "line", measures: [{ metric: "sum", column: "refund" }, revenue], group_by: "placedOn", interval: "month", filters: [year] }).spec;
+    spec.data.forEach((row, index) => expect(Number(row.s0)).toBeCloseTo((Number(amounts.data[index].s0) / Number(amounts.data[index].s1)) * 100, 1));
+    expect(spec.series[0].format.style).toBe("percent");
+    expect(spec.subtitle).toContain("Refund as % of net revenue");
+    expect(refused({ kind: "donut", measures: [{ metric: "sum", column: "refund", over: "netRevenue" }], group_by: "region" })).toMatch(/does not add up/);
+    expect(refused({ measures: [{ metric: "sum", column: "refund", over: "region" }], group_by: "region" })).toMatch(/Region is not one/);
+  });
+
+  it("tells a model which stack is tallest and shortest by the whole of it", () => {
+    const ask = { group_by: "placedOn", interval: "weekday" as const, filters: [year] };
+    const facts: Record<string, unknown> = chartFacts(drawn({ ...ask, kind: "stacked-bar", split_by: "channel" }));
+    const whole: Record<string, unknown> = chartFacts(drawn(ask));
+    for (const end of ["highest", "lowest"] as const) expect(String(facts[end]).split(":")[0]).toBe(String(whole[end]).split(":")[0]);
+  });
+
+  it("gives an on-time rate of finished orders only, as the Orders page does", () => {
+    const { spec } = drawn({ kind: "gauge", ...EXAMPLES.gauge });
+    const page = orderKpis(modelTable("orders").rows()).find((figure) => figure.label === "On-time delivery")!;
+    expect(`${Number(spec.data[0].s0).toFixed(1)}%`).toBe(page.value);
+    expect(spec.subtitle).toContain("Finished orders only");
+    const finished = modelTable("orders").tools.matchingRows([october, { column: "status", operator: "isAnyOf", value: ["Delivered", "Returned"] } as never]).length;
+    expect(spec.rows.count).toBe(finished);
+    /* Orders split by it are the same ones: an order on its way is not a late one. */
+    const sides = drawn({ measures: [count], group_by: "onTime", filters: [october] }).spec;
+    expect(sides.data.reduce((sum, row) => sum + Number(row.s0), 0)).toBe(finished);
+    expect(sides.subtitle).toContain("Finished orders only");
+  });
+
+  it("counts the rows it draws, and says when cancelled orders are among them", () => {
+    const days = drawn({ kind: "calendar", ...EXAMPLES.calendar });
+    expect(days.spec.rows.count).toBe(days.total!.now);
+    expect(modelTable("orders").tools.matchingRows(days.spec.rows.filters as never)).toHaveLength(days.spec.rows.count);
+    expect(chartFacts(days).counted).toContain("Cancelled orders are counted too");
+    expect(chartFacts(drawn({ group_by: "category" })).counted).not.toContain("Cancelled");
   });
 
   it("runs a funnel that only narrows, and writes time in hours", () => {

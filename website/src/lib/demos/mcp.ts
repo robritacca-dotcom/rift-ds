@@ -246,7 +246,7 @@ function queryAs(app: DemoApp, edits: unknown, table: string | undefined, input:
       const measures = input.chart.measures ?? [{ metric: input.metric ?? "count", column: input.metric_column ?? null }];
       const plan = app.reads.chart(edits, { group_by: input.group_by ?? null, limit: input.limit ?? null, ...input.chart, measures, filters: input.filters ?? [], search: input.search ?? null }, table);
       if ("error" in plan) throw new DemoStoreError(plan.error);
-      return { chart: { ...plan.spec, notes: plan.notes } };
+      return { chart: { ...plan.spec, notes: [...plan.notes, ...(plan.includes ? [`${plan.includes}.`] : [])] } };
     }
     const result = app.reads.query(edits, {
       filters: input.filters ?? [],

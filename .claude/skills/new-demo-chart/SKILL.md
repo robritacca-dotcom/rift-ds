@@ -20,6 +20,8 @@ A chart in chat is planned, never typed: the assistant asks for measures, a grou
 Nothing to do. A row of `website/src/lib/demos/tables.ts` or `website/src/lib/demos/studio/tables.ts` is chartable by its own columns the day it lands, and `website/src/lib/demos/chart.test.ts` draws one of it. Give the row a `chart` only when its page has a rule its charts must keep:
 
 - `leaveOut`: the rows its money never counts (cancelled orders, drafts), by which measures, and the words the chart says it in. Use the page's own rule, so a chart and the page's figures agree.
+  `included` is what is said of a count that does hold them.
+- `rates`: which rows have an answer for a yes or no column (only a finished order is on time or late), so its rate is a share of those alone.
 - `stages`: the stages of its status column in order, and which stage any other status had reached. A funnel needs it.
 
 ## A new kind

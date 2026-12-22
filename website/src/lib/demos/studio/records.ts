@@ -469,7 +469,10 @@ export function studioRecordText(ledger: StudioLedger, kind: string, id: string)
     const project = ledger.projects.find((row) => row.id === id);
     if (!project) return null;
     const unbilled = ledger.time.filter((entry) => entry.project === id && !entry.billed).reduce((sum, entry) => sum + entry.minutes, 0);
-    return `${project.name}, ${project.status}, for ${clientName(project.client)} (${project.client}); unbilled time ${Math.floor(unbilled / 60)}:${String(unbilled % 60).padStart(2, "0")}.`;
+    const people = new Map<string, number>();
+    for (const entry of ledger.time) if (entry.project === id) people.set(entry.person, (people.get(entry.person) ?? 0) + entry.minutes);
+    const worked = [...people].sort((a, b) => b[1] - a[1]).map(([person, minutes]) => `${person} ${Math.round(minutes / 6) / 10} h`).join(", ");
+    return `${project.name}, ${project.status}, for ${clientName(project.client)} (${project.client}); worked on, over all its time, by ${worked || "nobody yet"}; unbilled time ${Math.floor(unbilled / 60)}:${String(unbilled % 60).padStart(2, "0")}.`;
   }
   if (kind === "time entry") {
     const entry = ledger.time.find((row) => row.id === id);

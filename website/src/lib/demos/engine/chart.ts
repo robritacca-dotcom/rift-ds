@@ -64,12 +64,16 @@ export const CHART_KIND_IDS = Object.keys(CHART_KINDS) as ChartKind[];
 
 export const CHART_INTERVALS = ["day", "week", "month", "quarter", "year"] as const;
 export type ChartInterval = (typeof CHART_INTERVALS)[number];
+/** Not a stretch of time but a day of the week: every Monday together, and so on, for a pattern within the week. */
+export const WEEKDAY = "weekday";
 
 /* ------------------------------------------------------- the ask, the spec */
 
 export interface ChartMeasure {
   metric: string;
   column: string | null;
+  /** With sum: what the total is a percentage of, as refunds over net revenue. */
+  over?: string | null;
 }
 
 /** What a chart is asked for. Every field but `measures` may be left out. */
@@ -79,9 +83,11 @@ export interface ChartAsk {
   title?: string | null;
   measures: ChartMeasure[];
   group_by?: string | null;
-  interval?: ChartInterval | null;
+  interval?: ChartInterval | typeof WEEKDAY | null;
   split_by?: string | null;
   compare_year?: boolean | null;
+  /** Each period adds to the ones before it. */
+  running?: boolean | null;
   filters?: Filter[] | null;
   search?: string | null;
   limit?: number | null;
@@ -119,12 +125,14 @@ export interface ChartSpec {
   ranked: boolean;
   /** Only the largest groups are drawn, so the smallest of them is not the smallest there is. */
   cut?: boolean;
+  /** Each point adds to the ones before it. */
+  running?: boolean;
   /** The rows behind it, for the table to show. */
   rows: { table: string; noun: string; filters: Filter[]; search: string; count: number };
 }
 
-/** `total` is one adding measure over every row it covers, the ones past a top ten included, and the year before's when it is compared. */
-export type ChartPlan = { spec: ChartSpec; notes: string[]; total: { now: number; yearBefore?: number } | null } | { error: string };
+/** `total` is one adding measure over every row it covers, the ones past a top ten included, and the year before's when it is compared. `includes` says what a count holds that money would leave out, for the words beside the chart. */
+export type ChartPlan = { spec: ChartSpec; notes: string[]; total: { now: number; yearBefore?: number } | null; includes?: string } | { error: string };
 
 /** What a table hands in to be charted. */
 export interface ChartSource {
@@ -150,7 +158,9 @@ export interface ChartSource {
 /** What a table's row may say of its charts, so every chart of it keeps the rules its page keeps. */
 export interface ChartRules {
   /** Rows its money leaves out (cancelled orders, say), unless the ask is about that column itself. */
-  leaveOut?: { measures: readonly string[]; column: string; values: readonly string[]; note: string };
+  leaveOut?: { measures: readonly string[]; column: string; values: readonly string[]; note: string; included: string };
+  /** What a yes or no column's rate is a share of, when not every row has its answer yet (an order not delivered is neither on time nor late). */
+  rates?: { of: string; column: string; values: readonly string[]; note: string };
   /** The stages of a status column in order, and which stage any other status had reached, for a funnel. */
   stages?: { column: string; order: readonly string[]; reached?: Readonly<Record<string, string>> };
 }
@@ -161,6 +171,8 @@ const RATE = "rate";
 const MAX_SPLITS = 5;
 const RANKED = 10;
 const BINS = 10;
+/** A ranking this little longer than its top ten is drawn whole: leaving out one or two hides more than it saves. */
+const SLACK = 2;
 const OTHER = "Other";
 const NONE = "None";
 const LOCALE = "en-US";
@@ -255,12 +267,16 @@ export function planChart(source: ChartSource, ask: ChartAsk): ChartPlan {
   /* What it names must be there. */
   if (!measures.length) return { error: "Give at least one measure." };
   if (ask.kind && !(ask.kind in CHART_KINDS)) return { error: `No chart ${ask.kind}. The kinds are ${CHART_KIND_IDS.join(", ")}.` };
-  if (ask.interval && !CHART_INTERVALS.includes(ask.interval)) return { error: `interval is one of ${CHART_INTERVALS.join(", ")}.` };
+  if (ask.interval && ask.interval !== WEEKDAY && !CHART_INTERVALS.includes(ask.interval)) return { error: `interval is one of ${[...CHART_INTERVALS, WEEKDAY].join(", ")}.` };
   for (const key of [ask.group_by, ask.split_by]) if (key && !columns.has(key)) return { error: `The ${source.noun} table has no column ${key}.` };
   if (ask.split_by && ask.split_by === ask.group_by) return { error: "split_by must be a different column from group_by." };
   const filterProblems = source.problems(filters);
   if (filterProblems.length) return { error: filterProblems.join(" ") };
-  for (const { metric, column } of measures) {
+  for (const { metric, column, over } of measures) {
+    if (over) {
+      const bad = [column, over].find((key) => !key || !["number", "currency", "duration"].includes(columns.get(key)?.type ?? ""));
+      if (metric !== "sum" || bad !== undefined) return { error: `over makes one total a percentage of another: use metric sum with two columns that hold amounts${bad && columns.has(bad) ? `, and ${header(bad)} is not one` : ""}.` };
+    }
     if (metric !== RATE && !source.metrics.includes(metric)) return { error: `No metric ${metric}. The metrics are ${[...source.metrics, RATE].join(", ")}.` };
     if (metric === "count" || metric === "margin_rate") continue;
     if (!column) return { error: `${metric} needs a column.` };
@@ -271,19 +287,29 @@ export function planChart(source: ChartSource, ask: ChartAsk): ChartPlan {
 
   /* Money keeps the page's own rule about which rows it counts, unless the ask is about that column. */
   const leaves = saidLeaveOut || Boolean(
-    leaveOut && ask.group_by !== leaveOut.column && ask.split_by !== leaveOut.column && !filters.some((filter) => filter.column === leaveOut.column) && measures.some(({ metric, column }) => leaveOut.measures.includes(column ?? metric)),
+    leaveOut && ask.group_by !== leaveOut.column && ask.split_by !== leaveOut.column && !filters.some((filter) => filter.column === leaveOut.column) && measures.some(({ metric, column, over }) => leaveOut.measures.includes(column ?? metric) || (over ? leaveOut.measures.includes(over) : false)),
   );
-  const ran: Filter[] = leaves ? [...filters, { column: leaveOut!.column, operator: "isNoneOf", value: [...leaveOut!.values] }] : filters;
+  /* A rate is a share of the rows that have an answer. Drawn alone, those are the rows behind the chart too. */
+  const rates = source.rules?.rates;
+  const isRated = ({ metric, column }: ChartMeasure) => rates !== undefined && metric === RATE && column === rates.of;
+  /* So is a split by that column: a row with no answer yet belongs to neither side. */
+  const answered = rates !== undefined && (measures.every(isRated) || ask.group_by === rates.of || ask.split_by === rates.of);
+  let ran: Filter[] = [
+    ...filters,
+    ...(leaves ? [{ column: leaveOut!.column, operator: "isNoneOf", value: [...leaveOut!.values] } as Filter] : []),
+    ...(answered ? [{ column: rates!.column, operator: "isAnyOf", value: [...rates!.values] } as Filter] : []),
+  ];
 
   /* How a measure is written, and what it is called. */
-  const formatOf = ({ metric, column }: ChartMeasure): ChartFormat => {
+  const formatOf = ({ metric, column, over }: ChartMeasure): ChartFormat => {
     const col = column ? columns.get(column) : undefined;
-    if (metric === RATE || metric === "margin_rate" || col?.type === "progress" || (metric !== "count" && col?.header.endsWith("%"))) return { style: "percent", digits: 1 };
+    if (over || metric === RATE || metric === "margin_rate" || col?.type === "progress" || (metric !== "count" && col?.header.endsWith("%"))) return { style: "percent", digits: 1 };
     if (metric === "count") return { style: "number", digits: 0 };
     if (col?.type === "currency") return { style: "currency", currency: col.format?.currency ?? "USD", digits: metric === "sum" ? 0 : (col.format?.fractionDigits ?? 2), locale: col.format?.locale };
     return { style: "number", digits: metric === "sum" && col?.type !== "duration" ? (col?.format?.fractionDigits ?? 0) : 1 };
   };
-  const nameOf = ({ metric, column }: ChartMeasure): string => {
+  const nameOf = ({ metric, column, over }: ChartMeasure): string => {
+    if (over) return `${header(column!)} as % of ${lower(header(over))}`;
     if (metric === "count") return capital(source.noun);
     if (metric === "margin_rate") return "Margin %";
     if (metric === RATE) return `${header(column!)} %`;
@@ -292,19 +318,24 @@ export function planChart(source: ChartSource, ask: ChartAsk): ChartPlan {
   };
   const valueOf = (measure: ChartMeasure, rows: DataTableRow[]): number | null => {
     if (measure.metric === RATE) {
-      const known = rows.filter((row) => typeof row.values[measure.column!] === "boolean");
+      const known = rows.filter((row) => typeof row.values[measure.column!] === "boolean" && (!isRated(measure) || rates!.values.includes(String(row.values[rates!.column]))));
       return known.length ? round((known.filter((row) => row.values[measure.column!] === true).length / known.length) * 100) : null;
+    }
+    if (measure.over) {
+      const [part, whole] = [measure.column!, measure.over].map((column) => source.calculate({ metric: "sum", column }, rows));
+      return whole ? round(((part ?? 0) / whole) * 100) : null;
     }
     const value = source.calculate(measure, rows);
     /* Time is kept in minutes and read in hours. */
     return round(value !== null && measure.metric !== "count" && columns.get(measure.column ?? "")?.type === "duration" ? value / 60 : value);
   };
-  const adds = ({ metric }: ChartMeasure) => metric === "count" || metric === "sum";
+  const adds = ({ metric, over }: ChartMeasure) => !over && (metric === "count" || metric === "sum");
   const formats = measures.map(formatOf);
   const sameUnit = formats.every((format) => format.style === formats[0].style);
   const groupColumn = ask.group_by ? columns.get(ask.group_by)! : null;
   const ordered = groupColumn ? groupColumn.type === "date" || ["number", "currency", "progress", "duration"].includes(groupColumn.type ?? "") : false;
   const dated = groupColumn?.type === "date";
+  const weekly = dated && ask.interval === WEEKDAY;
 
   /* The kind: the one asked for, or the one that suits. */
   const kind: ChartKind =
@@ -313,7 +344,7 @@ export function planChart(source: ChartSource, ask: ChartAsk): ChartPlan {
       ? "gauge"
       : measures.length === 2 && !sameUnit
         ? "combo"
-        : dated
+        : dated && !weekly
           ? "line"
           : ask.split_by
             ? adds(measures[0])
@@ -325,7 +356,7 @@ export function planChart(source: ChartSource, ask: ChartAsk): ChartPlan {
   /* What the kind needs. */
   if (kind === "gauge") {
     if (groupColumn) return { error: "A gauge shows one figure: leave out group_by, or use radial for one rate per group." };
-    if (formats[0].style !== "percent") return { error: "A gauge needs a percentage (margin_rate, rate, or the average of a % column). For a single other figure, say it in words: it needs no chart." };
+    if (formats[0].style !== "percent") return { error: "A gauge needs a percentage (margin_rate, rate, a sum over another, or the average of a % column). For a single other figure, say it in words: it needs no chart." };
   } else if (!groupColumn) return { error: `A ${kind} chart needs group_by. For a single figure, say it in words: it needs no chart.` };
   if (measures.length < rule.measures[0] || measures.length > rule.measures[1]) {
     const [min, max] = rule.measures;
@@ -340,7 +371,10 @@ export function planChart(source: ChartSource, ask: ChartAsk): ChartPlan {
   if (measures.length > 1 && !sameUnit && kind !== "combo" && kind !== "scatter") return { error: `${measures.map(nameOf).join(" and ")} are in different units, so one axis cannot show them. Use combo for two.` };
   if (ask.compare_year && (kind !== "line" || !dated || ask.split_by || measures.length > 1)) return { error: "compare_year draws one measure over dates as a line, with no split." };
 
-  const matched = source.match(ran, ask.search);
+  if (weekly && (kind === "calendar" || ask.compare_year)) return { error: "A weekday chart puts every Monday together, and so on: use bar, with no compare_year." };
+  if (ask.running && (!dated || weekly || !["line", "area"].includes(kind) || !measures.every(adds))) return { error: "running adds up a count or a sum over dates: use line or area, with a date in group_by." };
+
+  let matched = source.match(ran, ask.search);
   if (!matched.length) return { error: `No ${source.noun} match, so there is nothing to draw. Say so, or ask with other filters.` };
 
   /* The groups. */
@@ -364,11 +398,17 @@ export function planChart(source: ChartSource, ask: ChartAsk): ChartPlan {
   let groups: Group[] = [];
   let earlier: Group[] | null = null;
   let cut = false;
-  let interval: ChartInterval | null = null;
+  let interval: ChartInterval | typeof WEEKDAY | null = null;
   let span: [string, string] | null = null;
 
   if (kind === "gauge") groups = [{ label: nameOf(measures[0]), rows: matched }];
-  else if (dated) {
+  else if (weekly) {
+    const known = matched.filter((row) => isDate(row.values[key]));
+    if (!known.length) return { error: `None of these ${source.noun} has a ${lower(header(key))} date.` };
+    interval = WEEKDAY;
+    /* Monday first: January 1, 2024 was one. */
+    groups = Array.from({ length: 7 }, (_, day) => ({ label: written(`2024-01-0${day + 1}`, { weekday: "short" }), rows: known.filter((row) => new Date(utc(String(row.values[key]))).getUTCDay() === (day + 1) % 7) }));
+  } else if (dated) {
     const rowsWithDate = matched.filter((row) => isDate(row.values[key]));
     if (!rowsWithDate.length) return { error: `None of these ${source.noun} has a ${lower(header(key))} date.` };
     const [first, to] = rowsWithDate.reduce(([low, high], row) => [String(row.values[key]) < low ? String(row.values[key]).slice(0, 10) : low, String(row.values[key]) > high ? String(row.values[key]).slice(0, 10) : high], ["9999", "0000"]);
@@ -377,26 +417,38 @@ export function planChart(source: ChartSource, ask: ChartAsk): ChartPlan {
     const bounded = filters.some((filter) => filter.column === key);
     if (!bounded && kind === "calendar") from = [from, isoOf(utc(yearBefore(to)) + DAY_MS)].sort()[1];
     /* Whole months, this one included, so no sliver of a month opens the chart. */
-    if (!bounded && ask.compare_year) from = [from, nextBucket(`${yearBefore(to).slice(0, 7)}-01`, "month")].sort()[1];
+    const twelveMonths = nextBucket(`${yearBefore(to).slice(0, 7)}-01`, "month");
+    if (!bounded && ask.compare_year) from = [from, twelveMonths].sort()[1];
+    /* Dates that name both years mean the later one, since the earlier is drawn beside it. */
+    if (bounded && ask.compare_year && utc(to) - utc(from) > 370 * DAY_MS) {
+      const later = `${Number(from.slice(0, 4)) + 1}${from.slice(4)}`;
+      from = later > twelveMonths ? later : twelveMonths;
+    }
     if (kind === "calendar" && utc(to) - utc(from) > 370 * DAY_MS) from = isoOf(utc(to) - 370 * DAY_MS);
     span = [from, to];
+    /* The rows behind the chart are the ones it draws. */
+    if (from > first) {
+      ran = [...ran, { column: key, operator: "between", value: [from, to] } as Filter];
+      matched = rowsWithDate.filter((row) => String(row.values[key]).slice(0, 10) >= from);
+    }
     const days = (utc(to) - utc(from)) / DAY_MS;
-    interval = kind === "calendar" ? "day" : (ask.interval ?? (days <= 31 ? "day" : days <= 120 ? "week" : days <= 1100 ? "month" : "quarter"));
-    if (kind !== "calendar") while (interval !== "year" && bucketsBetween(from, to, interval).length > Math.min(MOST_BUCKETS[interval], rule.most)) interval = CHART_INTERVALS[CHART_INTERVALS.indexOf(interval) + 1];
-    if (ask.interval && interval !== ask.interval && kind !== "calendar") notes.push(`That is too many ${ask.interval}s to read, so it is drawn by ${interval}.`);
-    const starts = bucketsBetween(from, to, interval);
+    let step: ChartInterval = kind === "calendar" ? "day" : ((ask.interval as ChartInterval | null | undefined) ?? (days <= 31 ? "day" : days <= 120 ? "week" : days <= 1100 ? "month" : "quarter"));
+    if (kind !== "calendar") while (step !== "year" && bucketsBetween(from, to, step).length > Math.min(MOST_BUCKETS[step], rule.most)) step = CHART_INTERVALS[CHART_INTERVALS.indexOf(step) + 1];
+    if (ask.interval && step !== ask.interval && kind !== "calendar") notes.push(`That is too many ${ask.interval}s to read, so it is drawn by ${step}.`);
+    interval = step;
+    const starts = bucketsBetween(from, to, step);
     const byBucket = (rows: DataTableRow[], shift: (iso: string) => string = (iso) => iso) => {
       const map = new Map<string, DataTableRow[]>();
       for (const row of rows) {
-        const at = bucketOf(shift(String(row.values[key])), interval!);
+        const at = bucketOf(shift(String(row.values[key])), step);
         const list = map.get(at);
         if (list) list.push(row);
         else map.set(at, [row]);
       }
       return map;
     };
-    const oneYear = starts.length <= 1 || (interval === "month" ? starts.length <= 12 : days <= 366 && interval !== "quarter");
-    const labels = starts.map((start) => (kind === "calendar" ? start : bucketLabel(start, interval!, oneYear)));
+    const oneYear = starts.length <= 1 || (step === "month" ? starts.length <= 12 : days <= 366 && step !== "quarter");
+    const labels = starts.map((start) => (kind === "calendar" ? start : bucketLabel(start, step, oneYear)));
     const inSpan = rowsWithDate.filter((row) => String(row.values[key]).slice(0, 10) >= from);
     const now = byBucket(inSpan);
     groups = starts.map((start, index) => ({ label: labels[index], rows: now.get(start) ?? [] }));
@@ -409,7 +461,7 @@ export function planChart(source: ChartSource, ask: ChartAsk): ChartPlan {
       const before = byBucket(then, forward);
       earlier = starts.map((start, index) => ({ label: labels[index], rows: before.get(start) ?? [] }));
     }
-    if (source.today && kind !== "calendar" && interval !== "day" && nextBucket(starts.at(-1)!, interval) > isoOf(utc(source.today) + DAY_MS) && to.slice(0, 7) === source.today.slice(0, 7)) notes.push(`${labels.at(-1)} is still under way, so its figure is to date.`);
+    if (source.today && kind !== "calendar" && step !== "day" && nextBucket(starts.at(-1)!, step) > isoOf(utc(source.today) + DAY_MS) && to.slice(0, 7) === source.today.slice(0, 7)) notes.push(`${labels.at(-1)} is still under way, so its figure is to date.`);
   } else if (ordered) {
     const values = matched.map((row) => row.values[key]).filter((value): value is number => typeof value === "number");
     if (!values.length) return { error: `None of these ${source.noun} has a ${lower(header(key))}.` };
@@ -417,19 +469,23 @@ export function planChart(source: ChartSource, ask: ChartAsk): ChartPlan {
     if (distinct.length <= 15) groups = distinct.map((value) => ({ label: String(value), rows: matched.filter((row) => row.values[key] === value) }));
     else {
       const [low, high] = [distinct[0], distinct.at(-1)!];
-      const step = niceStep(high - low);
+      /* A few far larger than the rest would leave everything else in one bar, so the last range is open. */
+      const usual = [...values].sort((a, b) => a - b)[Math.floor(values.length * 0.95)];
+      const long = usual > low && high - low > 2.5 * (usual - low);
+      const step = niceStep((long ? usual : high) - low);
       const first = Math.floor(low / step) * step;
+      const last = Math.floor(((long ? usual : high) - first) / step) + (long ? 1 : 0);
       const compact = new Intl.NumberFormat(LOCALE, { notation: "compact", maximumFractionDigits: 1 });
       const bins = new Map<number, DataTableRow[]>();
       for (const row of matched) {
         const value = row.values[key];
         if (typeof value !== "number") continue;
-        const at = Math.floor((value - first) / step);
+        const at = Math.min(Math.floor((value - first) / step), last);
         const bin = bins.get(at);
         if (bin) bin.push(row);
         else bins.set(at, [row]);
       }
-      groups = Array.from({ length: Math.max(...bins.keys()) + 1 }, (_, at) => ({ label: `${compact.format(first + at * step)} to ${compact.format(first + (at + 1) * step)}`, rows: bins.get(at) ?? [] }));
+      groups = Array.from({ length: last + 1 }, (_, at) => ({ label: long && at === last ? `${compact.format(first + at * step)} and over` : `${compact.format(first + at * step)} to ${compact.format(first + (at + 1) * step)}`, rows: bins.get(at) ?? [] }));
     }
   } else if (kind === "funnel") {
     const stages = source.rules?.stages;
@@ -448,8 +504,9 @@ export function planChart(source: ChartSource, ask: ChartAsk): ChartPlan {
     if (kind === "radar" && order.size) groups.sort((a, b) => (order.get(a.label) ?? 99) - (order.get(b.label) ?? 99));
     else groups.sort((a, b) => (valueOf(measures[0], b.rows) ?? -Infinity) - (valueOf(measures[0], a.rows) ?? -Infinity));
     const keep = ask.limit && ask.limit > 0 ? Math.floor(ask.limit) : null;
-    const most = Math.min(keep ?? (kind === "bar" || kind === "stacked-bar" || kind === "combo" ? RANKED : rule.most), rule.most);
-    if (groups.length > most) {
+    const ranks = kind === "bar" || kind === "stacked-bar" || kind === "combo";
+    const most = Math.min(keep ?? (ranks ? RANKED : rule.most), rule.most);
+    if (groups.length > most + (ranks && !keep ? SLACK : 0)) {
       const all = groups.length;
       if (rule.whole && kind !== "stacked-bar") {
         /* A whole keeps every part: the small ones are one part together. */
@@ -458,7 +515,7 @@ export function planChart(source: ChartSource, ask: ChartAsk): ChartPlan {
       } else {
         groups = groups.slice(0, most);
         cut = true;
-        notes.push(`Only the top ${most} of ${all.toLocaleString(LOCALE)} by ${lower(nameOf(measures[0]))} are drawn, so the lowest of them is not the lowest overall.`);
+        notes.push(`Only the top ${most} of ${all.toLocaleString(LOCALE)} by ${lower(nameOf(measures[0]))} are drawn: call none of them the lowest.`);
       }
     }
   }
@@ -493,6 +550,11 @@ export function planChart(source: ChartSource, ask: ChartAsk): ChartPlan {
       data = data.map((row, index) => ({ ...row, s1: valueOf(measures[0], earlier![index].rows) ?? (adds(measures[0]) ? 0 : null) }));
     }
   }
+  if (ask.running)
+    for (const { key: at } of series) {
+      let sum = 0;
+      data = data.map((row) => ({ ...row, [at]: round((sum += Number(row[at] ?? 0))) }));
+    }
   /* A point with half its place, or a ring with no figure, cannot be drawn. */
   if (kind === "scatter" || kind === "radial" || kind === "bar") data = data.filter((row) => series.every(({ key: at }) => row[at] !== null));
   if (kind === "scatter" && new Set(data.map((row) => row.split)).size > MAX_SPLITS + 2) return { error: `${header(ask.split_by!)} has too many values to colour points by. Leave out split_by.` };
@@ -507,20 +569,21 @@ export function planChart(source: ChartSource, ask: ChartAsk): ChartPlan {
     if (dates.length) span = [dates[0], dates.at(-1)!];
   }
   const period = span && periodWords(span);
-  const measured = measures.map(nameOf).map((name, index) => (index ? lower(name) : name)).join(" and ");
+  const measured = measures.map(nameOf).map((name, index) => (index ? lower(name) : name)).join(" and ") + (ask.running ? ", running total" : "");
   const narrowed = filters.filter((filter) => filter.column !== dateColumn).map((filter) => filterWords(filter, header(filter.column), (value) => text(filter.column, value)));
   if (ask.search?.trim()) narrowed.push(`matching “${ask.search.trim()}”`);
   const by = groupColumn ? ` by ${interval ?? lower(groupColumn.header)}` : "";
   const title = ask.title?.trim().slice(0, MAX_TITLE) || `${measured}${by}${ask.split_by ? ` and ${lower(header(ask.split_by))}` : ""}`;
-  const subtitle = [measured, period, ...narrowed, leaves ? leaveOut!.note : null].filter(Boolean).join(" · ");
+  const subtitle = [measured, period, ...narrowed, leaves ? leaveOut!.note : null, answered || measures.some(isRated) ? rates!.note : null].filter(Boolean).join(" · ");
 
   return {
-    spec: { kind, title, subtitle, data, series, groupLabel: groupColumn?.header ?? "", ranked: !ordered && kind !== "gauge" && kind !== "funnel", ...(cut ? { cut } : {}), rows: { table: source.table, noun: source.noun, filters: ran, search: ask.search?.trim() ?? "", count: matched.length } },
+    spec: { kind, title, subtitle, data, series, groupLabel: groupColumn?.header ?? "", ranked: !ordered && kind !== "gauge" && kind !== "funnel", ...(cut ? { cut } : {}), ...(ask.running ? { running: true } : {}), rows: { table: source.table, noun: source.noun, filters: ran, search: ask.search?.trim() ?? "", count: matched.length } },
     notes,
     total:
       measures.length === 1 && adds(measures[0]) && kind !== "funnel"
         ? { now: valueOf(measures[0], dated ? groups.flatMap((group) => group.rows) : matched) ?? 0, ...(earlier ? { yearBefore: valueOf(measures[0], earlier.flatMap((group) => group.rows)) ?? 0 } : {}) }
         : null,
+    ...(leaveOut && !leaves && !filters.some((filter) => filter.column === leaveOut.column) && !answered ? { includes: leaveOut.included } : {}),
   };
 }
 
@@ -562,16 +625,32 @@ const MAX_TOLD = 40;
  * A planned chart as a model reads it: what was drawn, its figures as they are
  * written on it, and what was left out, so the words beside a chart match it.
  */
-export function chartFacts({ spec, notes, total }: Extract<ChartPlan, { spec: ChartSpec }>) {
-  const said = (row: ChartSpec["data"][number]) => `${row.label}: ${spec.series.map((series) => `${spec.series.length > 1 ? `${series.label} ` : ""}${row[series.key] === null ? "none" : chartValue(Number(row[series.key]), series.format)}`).join(", ")}`;
+export function chartFacts({ spec, notes, total, includes }: Extract<ChartPlan, { spec: ChartSpec }>) {
+  /* Stacked parts are read by what they add up to, not by the first of them. */
+  const stacked = spec.kind === "stacked-bar" || (spec.kind === "area" && spec.series.length > 1);
+  const size = (row: ChartSpec["data"][number]) => (stacked ? spec.series.reduce((sum, series) => sum + Number(row[series.key] ?? 0), 0) : Number(row[spec.series[0].key]));
+  const said = (row: ChartSpec["data"][number]) => `${row.label}: ${spec.series.map((series) => `${spec.series.length > 1 ? `${series.label} ` : ""}${row[series.key] === null ? "none" : chartValue(Number(row[series.key]), series.format)}`).join(", ")}${stacked ? `, ${chartValue(size(row), spec.series[0].format)} in all` : ""}`;
   const first = spec.series[0];
-  const ranked = [...spec.data].filter((row) => row[first.key] !== null).sort((a, b) => Number(b[first.key]) - Number(a[first.key]));
+  const ranked = [...spec.data].filter((row) => row[first.key] !== null).sort((a, b) => size(b) - size(a));
+  /* A running total is always highest at its end: what tells is where it rose most. */
+  const rises = spec.running ? spec.data.map((row, index) => ({ label: row.label, by: size(row) - (index ? size(spec.data[index - 1]) : 0) })).sort((a, b) => b.by - a.by) : [];
+  /* Which line or side is ahead, group by group, so a reply never has to work out an "always". */
+  const sided = !stacked && spec.series.length > 1 && spec.kind !== "scatter" && spec.series.every(({ format }) => format.style === first.format.style);
+  const ahead = !sided
+    ? null
+    : spec.series.flatMap(({ key, label }) => {
+        const led = spec.data.filter((row) => row[key] !== null && spec.series.every((other) => other.key === key || row[other.key] === null || Number(row[key]) > Number(row[other.key])));
+        return led.length ? [`${label} in ${led.length === spec.data.length ? `all ${led.length}` : `${led.length} of ${spec.data.length}${led.length <= 3 ? ` (${led.map((row) => row.label).join(", ")})` : ""}`}`] : [];
+      });
   return {
     drawn: spec.kind,
     title: spec.title,
     covers: spec.subtitle,
+    counted: `${spec.rows.count.toLocaleString(LOCALE)} ${spec.rows.noun}${includes ? `. ${includes}` : ""}`,
+    drawn_groups: spec.data.length,
     ...(spec.data.length <= MAX_TOLD ? { points: spec.data.map(said) } : { points_count: spec.data.length, first: said(spec.data[0]), last: said(spec.data.at(-1)!) }),
-    ...(ranked.length > 1 ? { highest: said(ranked[0]), ...(spec.cut ? {} : { lowest: said(ranked.at(-1)!) }) } : {}),
+    ...(rises.length ? { rose_most: `${rises[0].label}, by ${chartValue(rises[0].by, first.format)}` } : ranked.length > 1 ? { highest: said(ranked[0]), ...(spec.cut ? {} : { lowest: said(ranked.at(-1)!) }) } : {}),
+    ...(ahead?.length ? { ahead } : {}),
     ...(total ? { total: chartValue(total.now, first.format) } : {}),
     ...(total?.yearBefore !== undefined ? { total_year_before: chartValue(total.yearBefore, first.format) } : {}),
     ...(notes.length ? { notes } : {}),
@@ -589,11 +668,15 @@ export const CHART_TOOL_DESCRIPTION =
 /** When to draw and how to speak of it, for an assistant's prompt. It names no table, so every app's assistant is told the same. */
 export const CHARTS_PROMPT = `Drawing charts:
 - Call draw_chart when asked for a chart, graph, plot or picture of the records, or to show a trend or a breakdown over time. A plain question for a figure is answered in words, and a request to filter, sort or find rows is set_table's.
+- Asked for a chart, draw it, even when a page already shows one like it.
 - One chart per reply unless they ask for more. Name a kind only when they do or the shape clearly needs one; when the kind they named cannot show it, the tool says why: draw the nearest one that can and say so.
 - A chart covers the period they name. With none named, a trend covers the last twelve whole months, this one included, and anything else the period they are looking at. The table's other filters come along only when they mean what the table shows ("chart these").
 - Leave out what the table never counts in its money (cancelled or voided records) to the tool: it does it and says so on the chart, so add no filter for it.
+- To compare how often something happens between groups, chart its rate, not its count: groups differ in size.
+- For a pattern within the week, group by the date with interval weekday; only for a cumulative or running total, set running; for one amount as a share of another, give the measure's over.
+- A chart reads one table. When what they compare sits in two, draw one of each, over the same dates. Two customers, regions or anything else from one column go on one chart: filter to them and split by that column.
 - To change the chart you just drew ("by week", "as bars", "only wholesale"), call it again with the whole ask and that change.
-- The chart is drawn above your words, with its title, its period and every value on it. Say in one or two sentences what it shows: the takeaway, with one or two figures from the result. Never list its points, never describe how it looks, and never say you cannot draw. When the result has notes, say the one that changes how it reads.`;
+- The chart is drawn above your words, with its title, its period and every value on it. Say in one or two sentences what it shows: the takeaway, with one or two figures, each copied from the chart's own result and never from another query. Give the highest, lowest, first, last, total or who is ahead as the result states them; never a range for part of the chart, or an every, never or only, that it does not state. Say something was left out only when covers says so. Never list its points, never describe how it looks, and never say you cannot draw. When the result has notes, say the one that changes how it reads.`;
 
 /** The same for an agent, in its guide: it draws nothing itself, so it is told how to get the figures and how to put one in front of the person. */
 export const AGENT_CHARTS =
@@ -614,15 +697,17 @@ export const chartAskSchema = (filters: object, metrics: readonly string[]) => (
       properties: {
         metric: { type: "string", enum: [...metrics, RATE], description: "rate is the share of rows where a yes or no column is yes" },
         column: { anyOf: [{ type: "string" }, { type: "null" }], description: "The column key it reads; null for count and margin_rate" },
+        over: { anyOf: [{ type: "string" }, { type: "null" }], description: "With metric sum only: a second amount column the total is a percentage of, such as refund over netRevenue for refunds as a share of revenue; otherwise null" },
       },
     },
   },
   group_by: { anyOf: [{ type: "string" }, { type: "null" }], description: "The column key along the axis, one point, bar or slice per value; a date column for a trend; null only for a gauge" },
-  interval: { anyOf: [{ type: "string", enum: [...CHART_INTERVALS] }, { type: "null" }], description: "For a date in group_by; null picks one that suits the span" },
+  interval: { anyOf: [{ type: "string", enum: [...CHART_INTERVALS, WEEKDAY] }, { type: "null" }], description: "For a date in group_by; null picks one that suits the span. weekday puts every Monday together, and so on, to compare the days of the week" },
   split_by: { anyOf: [{ type: "string" }, { type: "null" }], description: "A second column key, one series per value; null for one series" },
   compare_year: { type: "boolean", description: "True to draw the same period a year before beside it, on a line over dates" },
+  running: { type: "boolean", description: "True only when they ask for a cumulative or running total: each period adds to the ones before it, on a line or area over dates. False for each period on its own, compared with last year included" },
   filters,
   search: { anyOf: [{ type: "string" }, { type: "null" }] },
   limit: { anyOf: [{ type: "integer" }, { type: "null" }], description: "How many groups to keep, largest first, when the reader says (top 5); null otherwise" },
 });
-export const CHART_ASK_KEYS = ["kind", "title", "measures", "group_by", "interval", "split_by", "compare_year", "filters", "search", "limit"] as const;
+export const CHART_ASK_KEYS = ["kind", "title", "measures", "group_by", "interval", "split_by", "compare_year", "running", "filters", "search", "limit"] as const;

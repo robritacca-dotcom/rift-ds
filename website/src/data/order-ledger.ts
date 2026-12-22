@@ -134,7 +134,8 @@ export const LEDGER_COLUMNS = [
  * having been delivered. (lib/demos/engine/chart.ts reads them.)
  */
 export const LEDGER_CHART = {
-  leaveOut: { measures: ['netRevenue', 'grossRevenue', 'margin', 'marginPct', 'margin_rate', 'cost'], column: 'status', values: ['Cancelled'], note: 'Cancelled orders left out' },
+  leaveOut: { measures: ['netRevenue', 'grossRevenue', 'margin', 'marginPct', 'margin_rate', 'cost'], column: 'status', values: ['Cancelled'], note: 'Cancelled orders left out', included: 'Cancelled orders are counted too' },
+  rates: { of: 'onTime', column: 'status', values: ['Delivered', 'Returned'], note: 'Finished orders only' },
   stages: { column: 'status', order: ['Placed', 'Picking', 'Shipped', 'Delivered'], reached: { Delayed: 'Shipped', Returned: 'Delivered' } },
 } as const;
 

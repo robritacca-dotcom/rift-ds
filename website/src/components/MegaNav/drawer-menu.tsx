@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { DrillMenuEntry, DrillMenuItem } from "rift-ds/components/DrillMenu/DrillMenu";
 import type { SiteHeaderDrawerItem } from "rift-ds/components/SiteHeader/SiteHeader";
-import { componentsSidebarGroups, getNavSections, type MegaItem } from "@/config/navigation";
+import { componentsSidebarGroups, type MegaItem } from "@/config/navigation";
 import { SHOW_FIGMA_LINKS } from "@/config/social";
 import { AUTHOR_NAME, AUTHOR_URL, DISCORD_URL, FIGMA_URL, NPM_URL, REPOSITORY_URL, STORYBOOK_URL } from "@/config/brand.generated";
 import { AuthorMarkIcon, DiscordIcon, FigmaIcon, GitHubIcon, NpmIcon, StorybookIcon } from "@/components/BrandIcons/BrandIcons";
@@ -166,8 +166,7 @@ export function useAppearanceSection({ background: withBackground = true }: { ba
 }
 
 /**
- * The header drawer's rows after the sections: the sections the bar draws as
- * buttons, which the folded bar has given up, then Resources, which drills into the
+ * The header drawer's rows after the sections: Resources, which drills into the
  * links off-site, then the Appearance group. It is there at every width the
  * menu opens at: on a phone the bar has given those controls up, and on a
  * tablet, where the bar still shows them as small circles, the menu is the
@@ -184,8 +183,5 @@ export function useDrawerEntries(phone: boolean): DrillMenuEntry[] {
     ...(phone ? { value: "GitHub, npm, Figma" } : {}),
     items: RESOURCES,
   };
-  const buttons: DrillMenuEntry[] = getNavSections()
-    .filter((section) => section.asButton)
-    .map(({ id, label, href }) => ({ id, label, href }));
-  return [...buttons, resources, appearance];
+  return [resources, appearance];
 }

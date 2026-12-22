@@ -43,7 +43,7 @@ export default function PageBackdropPage() {
         <SectionTitle title="A map behind the page’s name" />
         <div className={styles.frame}>
           <PageBackdrop scene={<WorldMap points={OFFICES} fit="cover" showLabels graticuleStep={0} label="Offices by city" />}>
-            <PageHeader title="Offices" />
+            <PageHeader title="Offices" headingLevel={2} />
             <Panel glass bordered padding="compact" className={styles.key}>
               <MapLegend
                 title="Offices"

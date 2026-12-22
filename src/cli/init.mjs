@@ -596,16 +596,18 @@ function initBlock({ name, app, dryRun }) {
   if (!existsSync(registryFile)) {
     fail('this copy carries no blocks: run the published bin (npx ' + PACKAGE_NAME + ' init block).');
   }
-  const { blocks } = JSON.parse(readFileSync(registryFile, 'utf8'));
+  const { blocks: all } = JSON.parse(readFileSync(registryFile, 'utf8'));
+  /* The catalogue is what is listed. A block outside it is documented on a page of its own or deprecated, and still added by name. */
+  const blocks = all.filter((block) => block.category);
   if (!name) {
     console.log('Blocks:\n');
     const width = Math.max(...blocks.map((block) => block.name.length));
     for (const block of blocks) console.log(`  ${block.name.padEnd(width)}  ${block.description}`);
     console.log(`\nAdd one with: npx ${PACKAGE_NAME} init block <name>`);
-    console.log(`See them: ${SITE_ORIGIN}/docs/blocks`);
+    console.log(`See them: ${SITE_ORIGIN}/blocks`);
     return;
   }
-  const block = blocks.find((b) => b.name === name);
+  const block = all.find((b) => b.name === name || b.aliases?.includes(name));
   if (!block) {
     fail(`no block named "${name}". The blocks: ${blocks.map((b) => b.name).join(', ')}.`);
   }
@@ -621,7 +623,10 @@ function initBlock({ name, app, dryRun }) {
   console.log(`\nNext:`);
   console.log(`  1. If you have not, run npx ${PACKAGE_NAME} init app and make your root layout the one it prints,`);
   console.log(`     so the tokens, the base sheet, the font and the colour mode are in place.`);
+  if (block.peers) console.log(`     This block also needs: npm install ${block.peers.join(' ')}`);
   console.log(`  2. Open ${block.route} in your dev server. The files are yours: rename, restyle and grow them.`);
+  if (block.deprecated) console.log(`  The ${block.label} block is deprecated: it still works, and gets no further changes.`);
+  if (block.category) console.log(`  3. It runs on sample data. What to connect: ${SITE_ORIGIN}/blocks/${block.name}`);
 }
 
 const args = process.argv.slice(2);

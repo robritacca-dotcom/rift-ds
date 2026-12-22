@@ -84,7 +84,7 @@ export default function SiteFrame({
       className={styles.frame}
       width={settings.width}
       // The narrow step is a reading width for an article beside a sidebar;
-      // a page with no sidebar (the home page, privacy, the templates index)
+      // a page with no sidebar (the home page, privacy, the demo's landing page)
       // keeps the default step's full width.
       containedWidth={nav ? settings.containedWidth : "default"}
       sidebarDock={settings.sidebarDock}

@@ -26,11 +26,13 @@
  * light-mode landing never shows them.
  */
 import { useSyncExternalStore } from "react";
+import { inReel } from "@/lib/demos/reel";
 import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
 import {
   BACKGROUND_ATTR,
   BACKGROUND_STORAGE_KEY,
   FIELD_BACKGROUND,
+  NO_BACKGROUND,
   isSceneBackground,
 } from "./background-storage";
 
@@ -54,6 +56,8 @@ export {
 } from "./background-storage";
 
 const read = (): string => {
+  /* The home page's frame of the demo sits on the page's own scene, so it paints none. */
+  if (inReel()) return NO_BACKGROUND;
   const value = document.documentElement.getAttribute(BACKGROUND_ATTR);
   return isSceneBackground(value) ? value : FIELD_BACKGROUND;
 };

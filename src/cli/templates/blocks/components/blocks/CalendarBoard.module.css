@@ -1,0 +1,65 @@
+/* The calendar's two columns: the pane at a reading width and the schedule
+   in the rest, both as tall as the window leaves under the page's header. */
+
+.board {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: var(--gap-400);
+  block-size: max(36rem, calc(100dvh - 16rem));
+}
+
+.board[data-pane='closed'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pane {
+  min-block-size: 0;
+  overflow-y: auto;
+}
+
+.stage {
+  min-inline-size: 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.calendars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+}
+
+.group {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-inline-size: 0;
+}
+
+.groupTitle {
+  padding: 0;
+  margin-block-end: var(--gap-100);
+  font-family: var(--font-paragraph-sm-emphasis-family);
+  font-size: var(--font-paragraph-sm-emphasis-size);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  line-height: var(--font-paragraph-sm-emphasis-line-height);
+  color: var(--color-text-primary);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-200);
+  min-block-size: var(--control-height-compact);
+}
+
+/* The calendar's colour sits beside its checkbox: a checked control wears
+   the action colour, and a calendar's colour is a mark, not a state. */
+.swatch {
+  flex: none;
+  inline-size: var(--padding-300);
+  block-size: var(--padding-300);
+  border-radius: var(--radius-100);
+}

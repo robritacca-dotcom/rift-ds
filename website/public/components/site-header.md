@@ -38,6 +38,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.60.0. The same dat
 | tintAfter | `number` | no | `0` | How far, in pixels, the page scrolls before the page-surface tint fades in over the sticky header's blur. By default it arrives with the first pixel of scroll, at the fast step, so page text never slides up under a clear bar. |
 | linkComponent | `LinkComponent` | no |  | The component every link renders through, so a router's link (Next.js `Link`) navigates without a reload. Falls back to the nearest `LinkProvider`, then `<a>`. |
 | navLabel | `string` | no | `'Primary'` | The accessible name of the section links' `<nav>` landmark. |
+| newTabLabel | `string` | no | `'(opens in a new tab)'` | Read after an `external` section's label, since its arrow is drawn, not spoken. Defaults to "(opens in a new tab)". |
 | drawerOpenLabel | `string` | no | `'Open menu'` | The accessible name of the menu button that opens the drawer. |
 | drawerTitle | `string` | no | `'Menu'` | The drawer's title, naming the dialog. Shown at its top when there is no `brand`; with one, the brand takes its place and the title is read only by assistive tech. |
 | drawerCloseLabel | `string` | no | `'Close menu'` | The accessible name of the drawer's close button. |
@@ -149,6 +150,12 @@ interface SiteHeaderSection {
    * any page its menu lists.
    */
   current?: boolean;
+  /**
+   * Opens the section's page in a new tab, for a page a reader keeps beside
+   * the site, such as a playground. The pill and the drawer's row wear the
+   * external arrow, and the pill carries `newTabLabel` in its name.
+   */
+  external?: boolean;
 }
 ```
 

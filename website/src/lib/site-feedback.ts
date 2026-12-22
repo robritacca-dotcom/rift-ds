@@ -11,11 +11,11 @@
  * `FEEDBACK_SUBJECTS_MAX`, or none: a request for a new component has no
  * page to name. A subject is one of three shapes: `component:<slug>` for a component page
  * (the library's and the chat widget's, from the same list the docs pages
- * use), `template:<slug>` for a template screen, or `site` for anything else.
+ * use), `block:<name>` for a block, or `site` for anything else.
  * Safe to import from client and server alike.
  */
 import { componentPages } from "@/data/component-pages";
-import { templatesSidebarLinks } from "@/config/navigation";
+import { catalogueBlocks } from "@/data/blocks";
 
 /** The subject that means "nothing in particular": the site, the docs, the package. */
 export const GENERAL_SUBJECT = "site";
@@ -52,25 +52,18 @@ export interface FeedbackSubject {
   label: string;
 }
 
-const TEMPLATE_PREFIX = "/templates/";
-
 /** Every component page, alphabetical by label. */
 export const COMPONENT_SUBJECTS: FeedbackSubject[] = componentPages
   .map((page) => ({ value: `component:${page.slug}`, label: page.label }))
   .sort((a, b) => a.label.localeCompare(b.label));
 
-/** Every template screen in the order the templates index lists them. */
-export const TEMPLATE_SUBJECTS: FeedbackSubject[] = templatesSidebarLinks
-  .filter((link) => link.href.startsWith(TEMPLATE_PREFIX))
-  .map((link) => ({
-    value: `template:${link.href.slice(TEMPLATE_PREFIX.length)}`,
-    label: link.label,
-  }));
+/** Every block in the catalogue's order. */
+export const BLOCK_SUBJECTS: FeedbackSubject[] = catalogueBlocks.map(({ name, label }) => ({ value: `block:${name}`, label }));
 
 const SUBJECT_VALUES: ReadonlySet<string> = new Set([
   GENERAL_SUBJECT,
   ...COMPONENT_SUBJECTS.map((subject) => subject.value),
-  ...TEMPLATE_SUBJECTS.map((subject) => subject.value),
+  ...BLOCK_SUBJECTS.map((subject) => subject.value),
 ]);
 
 /** Whether a subject is one the form offers. */

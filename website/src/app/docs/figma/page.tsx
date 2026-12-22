@@ -69,6 +69,11 @@ const KIT_PAGES = [
     body: "The chat widget docked, as an overlay and full screen, its placements, and a reply with its follow-ups.",
   },
   {
+    icon: "view_quilt",
+    title: "Blocks",
+    body: "Every block as one screen at desktop, tablet and phone widths, built from kit components. Each links to its live page.",
+  },
+  {
     icon: "dashboard",
     title: "Templates",
     body: "Product screens from this site rebuilt from kit components at web and phone sizes, with each AI step of a flow as its own frame.",

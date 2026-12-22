@@ -31,7 +31,7 @@
  *      underneath) hands it a TemplateToolbar as its `toolbar`, so every
  *      app screen on the site carries the same bar, seated by AppLayout in
  *      every mode, rather than drawing one of its own or none
- *      (design.md's Template screens rule 9).
+ *      (design.md's Demo screens rule 9).
  *   6. The flush app bar's geometry lives in the recipe (THE FLUSH APP BAR:
  *      BAR_PROPERTIES), and the shell hosts' stylesheets read it rather
  *      than restate it: the band's height, the painted hairline at its foot

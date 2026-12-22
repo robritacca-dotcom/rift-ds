@@ -1,6 +1,7 @@
 import type { MegaShowcase } from "@/config/navigation";
 import { SceneCover } from "./SceneCover";
 import { FigmaCover } from "./FigmaCover";
+import { ShellCover } from "./ShellCover";
 import { ThemesCover } from "./ThemesCover";
 
 /**
@@ -11,5 +12,6 @@ import { ThemesCover } from "./ThemesCover";
 export function ShowcaseCover({ graphic }: { graphic: MegaShowcase["graphic"] }) {
   if (graphic === "themes") return <ThemesCover />;
   if (graphic === "scene") return <SceneCover />;
+  if (graphic === "shell") return <ShellCover />;
   return <FigmaCover />;
 }

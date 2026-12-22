@@ -31,7 +31,7 @@ describe("feedback receipt", () => {
 describe("feedback draft", () => {
   it("matches subjects loosely and reports the ones it cannot", () => {
     expect(matchSubject("button")?.value).toBe("component:button");
-    expect(matchSubject("Merchant sales")?.value).toBe("template:merchant-sales");
+    expect(matchSubject("Dashboard")?.value).toBe("block:dashboard");
     const built = buildFeedbackDraft({ kind: "feedback", subjects: ["Button", "button", "Nonsense widget"], message: "Hi" }, "d1");
     expect("draft" in built && built.draft.subjects.map((subject) => subject.value)).toEqual(["component:button"]);
     expect("unmatched" in built && built.unmatched).toEqual(["Nonsense widget"]);

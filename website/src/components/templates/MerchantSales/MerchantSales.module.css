@@ -19,35 +19,6 @@
   display: none;
 }
 
-/* A tab switch: the page drifts in from the side of the tab picked, as the
-   rail's nav does. Two names of one animation, swapped each switch, so a
-   page that stays mounted replays it. */
-.pageInA {
-  animation: merchant-page-in-a var(--motion-duration-slow) var(--motion-ease-emphasized) both;
-}
-
-.pageInB {
-  animation: merchant-page-in-b var(--motion-duration-slow) var(--motion-ease-emphasized) both;
-}
-
-.pageBack {
-  --merchant-page-dir: -1;
-}
-
-@keyframes merchant-page-in-a {
-  from {
-    opacity: 0;
-    transform: translateX(calc(var(--padding-1000) * var(--merchant-page-dir, 1) * var(--ds-inline-sign, 1)));
-  }
-}
-
-@keyframes merchant-page-in-b {
-  from {
-    opacity: 0;
-    transform: translateX(calc(var(--padding-1000) * var(--merchant-page-dir, 1) * var(--ds-inline-sign, 1)));
-  }
-}
-
 .content {
   width: 100%;
   min-width: 0;
@@ -56,25 +27,6 @@
   gap: var(--gap-500);
   padding: var(--padding-500) var(--padding-1000) var(--padding-1500);
 }
-
-/* ------------------------------------------------------------ page head */
-
-.pageHead {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--gap-200);
-  flex-wrap: wrap;
-}
-
-.headActions {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-200);
-  flex-wrap: wrap;
-}
-
-/* --------------------------------------------------------------- KPIs */
 
 /* -------------------------------------------------------- table section */
 

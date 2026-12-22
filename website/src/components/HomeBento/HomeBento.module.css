@@ -35,6 +35,11 @@
 }
 
 /* Three tiles, one row of equal columns. */
+/* The tiles keep their corner light without the line texture over it. */
+.grid :global(.ds-bento-tile-art) {
+  display: none;
+}
+
 .grid {
   display: grid;
   width: 100%;

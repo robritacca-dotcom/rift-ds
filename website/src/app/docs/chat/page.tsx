@@ -387,12 +387,16 @@ export default function ChatInstallPage() {
           <div className={`${s.introSection} animate-in animate-delay-1`}>
             <p className={s.subDisplay}>A complete chat, added with one command</p>
             <p className={s.introBody}>
-              The package ships the whole AI chat assembled: the panel in its docked, overlay and
-              full-screen forms, the streaming replies with their status and reasoning, the cards a
-              reply can carry, the thread history and tabs, the agent pane, the artifact panel for
-              what a reply makes, the composer with files
-              and mentions, and the server handlers behind it all. The chat in the corner of this
-              page is it. Every option is a prop, listed on{" "}
+              This is the chat on its own. To build an app whose records the chat and outside
+              agents can change, start with{" "}
+              <Link href="/docs/ai-actions" className={s.inlineLink}>AI actions</Link>, which
+              includes it.
+            </p>
+            <p className={s.introBody}>
+              The package ships the whole chat: the panel in its docked, overlay and full-screen
+              forms, streaming replies with status and reasoning, cards, thread history and tabs,
+              the agent pane, the artifact panel, the composer with files and mentions, and the
+              server handlers. The chat in the corner of this page is it. Every option is a prop, listed on{" "}
               <Link href={`/components/${chatWidget.slug}`} className={s.inlineLink}>
                 its component page
               </Link>
@@ -414,15 +418,13 @@ export default function ChatInstallPage() {
               disclosure. While the model works its dots run and the label names the step. When
               the answer lands, the dots draw a tick in the positive status colour and the label
               reads how long it thought, such as “Thought for 4s”; open it to read the trace. A
-              failed reply draws a cross in the error colour, and a reply holding a card that
-              waits on Confirm shows the waiting prompt in the warning colour until it is
-              answered.
+              failed reply draws a cross in the error colour, and one waiting on Confirm a prompt
+              in the warning colour.
             </p>
             <p className={s.introBody}>
               There are three ways to add it. The full install adds everything to a Next.js app
               with one command; bring a key. UI only puts the chat panel over an endpoint you
-              already have. Headless gives you the engine under your own design. The packages are
-              at the end.
+              already have. Headless gives you the engine under your own design.
             </p>
           </div>
 
@@ -681,8 +683,7 @@ export default function ChatInstallPage() {
             <p className={s.sectionNote}>
               The chat can follow what the reader puts in front of it and propose changes they
               confirm. This site&apos;s own chat follows the reader on every page: highlight a
-              heading, a row of a props table or a line of code, then ask about it. The merchant
-              sales template shows the rest: tick rows or highlight a figure, ask about it, then
+              heading, a row of a props table or a line of code, then ask about it. The Rift demo shows the rest: tick rows or highlight a figure, ask about it, then
               ask the assistant to change some orders.
             </p>
 

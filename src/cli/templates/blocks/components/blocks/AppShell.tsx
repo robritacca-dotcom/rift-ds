@@ -4,8 +4,9 @@
  * The app shell every rift-ds app block page sits in, composed from the
  * library's own shell pieces: AppLayout (its AppSidebar in one of the three
  * app shell modes, SHELL_LAYOUT below, at the width CONTENT_WIDTH sets), an
- * AppToolbar in AppLayout's toolbar slot (the page's trail, the search,
- * the notifications, help, settings and the AI entry), and a PageHeader
+ * AppToolbar in AppLayout's toolbar slot (the page's trail, the
+ * notifications and settings, with search, help and the AI entry once you
+ * pass what each one opens), and a PageHeader
  * (title, actions, and the trail when the bar is too tight for it) over the
  * page. The rift-ds documentation site's templates and demo are built
  * the same way. This file is yours: rename the
@@ -17,8 +18,7 @@
  * brand line), moves the page over while the sidebar's panel is open, sets the
  * content in a raised surface in the inset mode, and on a phone turns the
  * sidebar into a drawer behind its menu button. The toolbar folds itself by
- * its own width: the AI entry to its icon, then the search. Help stays in the
- * bar, since a More menu would hold it alone.
+ * its own width: the AI entry to its icon, then the search.
  */
 
 import type { ReactNode } from 'react';
@@ -67,22 +67,33 @@ const CONTENT_WIDTH: ContentWidth = 'contained';
 /** The product's name: beside the logo in the sidebar, and wherever a page names it (import it there). */
 export const PRODUCT_NAME = 'Acme';
 
+/**
+ * Where the toolbar's links go: the notifications and settings blocks'
+ * pages, which every block that writes this shell writes too, so both
+ * resolve from the first one you add. Relative, so they resolve beside the page they are on: every block
+ * is a top-level route in your app (`notifications` from /dashboard is
+ * /notifications), and the rift-ds docs preview finds its own copies the
+ * same way. Make them absolute ('/notifications') if your pages nest.
+ */
+const ROUTES = { notifications: 'notifications', settings: 'settings' };
+
 /** The sidebar's navigation. Give an item an `href` (`'/dashboard'`) to make it a link. */
-const NAV_SECTIONS: AppSidebarSection[] = [
+export const NAV_SECTIONS: AppSidebarSection[] = [
   {
     category: 'Main',
     items: [
       { key: 'home', label: 'Home', icon: 'home' },
       { key: 'dashboard', label: 'Dashboard', icon: 'space_dashboard' },
-      { key: 'projects', label: 'Projects', icon: 'folder' },
-      { key: 'tasks', label: 'Tasks', icon: 'check_circle', badge: 4 },
-      { key: 'inbox', label: 'Inbox', icon: 'inbox' },
+      { key: 'customers', label: 'Customers', icon: 'group' },
+      { key: 'calendar', label: 'Calendar', icon: 'calendar_month' },
+      { key: 'roadmap', label: 'Roadmap', icon: 'route' },
+      { key: 'inbox', label: 'Inbox', icon: 'inbox', href: ROUTES.notifications },
     ],
   },
   {
     category: 'Workspace',
     items: [
-      { key: 'reports', label: 'Reports', icon: 'bar_chart' },
+      { key: 'analytics', label: 'Analytics', icon: 'bar_chart' },
       { key: 'activity', label: 'Activity', icon: 'history' },
       { key: 'permissions', label: 'Permissions', icon: 'shield_person' },
       { key: 'settings', label: 'Settings', icon: 'settings' },
@@ -135,16 +146,6 @@ function navFor(activeKey: string): AppSidebarSection[] {
   }));
 }
 
-/**
- * Where the toolbar's links go: the notifications and settings blocks'
- * pages, which every block that writes this shell writes too, so both
- * resolve from the first one you add. Relative, so they resolve beside the page they are on: every block
- * is a top-level route in your app (`notifications` from /dashboard is
- * /notifications), and the rift-ds docs preview finds its own copies the
- * same way. Make them absolute ('/notifications') if your pages nest.
- */
-const ROUTES = { notifications: 'notifications', settings: 'settings' };
-
 /** How many of the newest notifications the bell's panel lists. */
 const BELL_ROWS = 3;
 
@@ -153,7 +154,7 @@ const BELL_ROWS = 3;
  * holds the account's commands. Account settings opens the settings page at
  * its profile section; wire Log out to your own sign-out.
  */
-const PROFILE: AppSidebarProfile = {
+export const PROFILE: AppSidebarProfile = {
   name: 'Alex Morgan',
   email: 'alex@example.com',
   actions: [
@@ -175,11 +176,19 @@ export interface AppShellProps {
   description?: string;
   /** Compact buttons at the end of the page header. */
   actions?: ReactNode;
+  /** Opens your search. The search field is drawn once this is passed. */
+  onSearch?: () => void;
+  /** Opens your help. The help button is drawn once this is passed. */
+  onHelp?: () => void;
+  /** Opens your assistant (`npx rift-ds init app --ai` writes one). The Ask AI button is drawn once this is passed. */
+  onChat?: () => void;
+  /** Draws the page header inside something, such as a PageBackdrop for a map or a picture behind the top of the page. */
+  renderHeader?: (header: ReactNode) => ReactNode;
   /** The page content. */
   children: ReactNode;
 }
 
-export function AppShell({ activeKey, activeSubKey, breadcrumb, title, description, actions, children }: AppShellProps) {
+export function AppShell({ activeKey, activeSubKey, breadcrumb, title, description, actions, onSearch, onHelp, onChat, renderHeader, children }: AppShellProps) {
   const [mode, setMode] = useColorMode();
   const notifications = useNotifications();
   const { unread } = notifications;
@@ -218,6 +227,17 @@ export function AppShell({ activeKey, activeSubKey, breadcrumb, title, descripti
     ],
   };
 
+  const header = (
+    <PageHeader
+      breadcrumb={breadcrumb}
+      breadcrumbFromBar
+      title={title}
+      description={description}
+      actions={actions}
+      linkComponent={linkComponent}
+    />
+  );
+
   return (
     <AppLayout
       className={styles.shell}
@@ -242,7 +262,7 @@ export function AppShell({ activeKey, activeSubKey, breadcrumb, title, descripti
           leading={breadcrumb && <Breadcrumb items={breadcrumb} linkComponent={linkComponent} />}
           leadingOverflow={breadcrumb ? 'page' : undefined}
           searchPlacement={SHELL_LAYOUT === 'floating' ? 'start' : 'end'}
-          onSearch={() => {}}
+          onSearch={onSearch}
           actions={[
             {
               id: 'notifications',
@@ -270,21 +290,14 @@ export function AppShell({ activeKey, activeSubKey, breadcrumb, title, descripti
                 </NotificationCenter>
               ),
             },
-            { id: 'help', icon: 'help', label: 'Help' },
+            ...(onHelp ? [{ id: 'help', icon: 'help', label: 'Help', onSelect: onHelp }] : []),
             { id: 'settings', icon: 'settings', label: 'Settings', href: ROUTES.settings },
           ]}
-          onChat={() => {}}
+          onChat={onChat}
         />
       }
     >
-      <PageHeader
-        breadcrumb={breadcrumb}
-        breadcrumbFromBar
-        title={title}
-        description={description}
-        actions={actions}
-        linkComponent={linkComponent}
-      />
+      {renderHeader ? renderHeader(header) : header}
       {children}
     </AppLayout>
   );

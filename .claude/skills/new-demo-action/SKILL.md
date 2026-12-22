@@ -18,7 +18,6 @@ Add a change to the Rift demo's orders, written once. The row is the whole featu
 ## Before you start
 
 - Read `website/src/lib/order-actions.ts` (the catalogue) and `website/src/lib/demos/engine/actions.ts` (`defineAppAction`, the row's required fields).
-- The catalogue is shared with the merchant sales template (`/templates/merchant-sales`), so a new action shows on its selection bar too. Say so to the owner before adding one.
 - Decide what the action writes. The fields an action may write are `OrderEdit`'s (`status`, `payment`, `shippedOn`, `refund`), each held to the ledger's own values by `sanitiseEdits`.
 
 ## Steps
@@ -46,6 +45,6 @@ An action there is a row of `website/src/lib/demos/studio/actions.ts`, and two t
 
 - `npx vitest run --project site` (the round trip covers it) and the website's type-check.
 - `node scripts/generate-site-icons.mjs` if the icon is new, then `node scripts/validate-generated-files.mjs`.
-- `npm run eval:demos` and `npm run eval:merchant` (the template shares the catalogue) against the dev server.
+- `npm run eval:demos` and `npm run eval:merchant` against the dev server.
 - Ask Rift AI for it on a ticked order, and an agent over MCP (`demo_preview`, then `demo_apply`).
 - Make it from the bar, from Rift AI and from an agent: each lands with the same toast, Show then Undo (ai-layer principle 8), and Rift AI's cards say what changed, from → to (principle 7; `/labs/chat-cards` shows every card part).

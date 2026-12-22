@@ -521,7 +521,6 @@ export const inlineValueKeys = () => [...INLINE_VALUES.keys()];
  * A line holding one is left out of the corpus, by decision, with the reason.
  */
 const RUNTIME_EXPRESSIONS = new Map([
-  ['docs/blocks/page.tsx::block.route', 'one line per block, drawn in a loop; the Block catalogue section lists each block with its command, route and description'],
   ['foundations/themes/page.tsx::preset.radiusScale', 'a per-theme readout drawn in a loop over the presets'],
   ['foundations/themes/page.tsx::preset.density', 'a per-theme readout drawn in a loop over the presets'],
   ['foundations/themes/page.tsx::motionSpeedPercent(preset.motionScale)', 'a per-theme readout drawn in a loop over the presets'],
@@ -1140,7 +1139,7 @@ export function sanctionedFacts() {
 
 const linkLines = (links) =>
   links
-    .map((l) => `- ${l.label} (${l.href})${l.description ? `: ${l.description}` : ''}${l.mobileOnly ? ' (phone only, no tablet or desktop layout)' : ''}`)
+    .map((l) => `- ${l.label} (${l.href})${l.description ? `: ${l.description}` : ''}`)
     .join('\n');
 
 /**
@@ -1218,15 +1217,9 @@ ${linkLines(navLinks(nav, 'docsSidebarLinks'))}
 
 ${linkLines(navLinks(nav, 'foundationsSidebarLinks'))}
 
-### Templates
-
-Complete product screens built from the system alone, with fictional data. The /templates index previews each one live.
-
-${linkLines(navLinks(nav, 'templatesSidebarLinks'))}
-
 ### Component documentation
 
-- Components overview (/components)
+- All components (/components)
 ${componentDocLines()}
 
 ### Elsewhere
@@ -1291,6 +1284,8 @@ const EXCLUDED_ROUTES = new Map([
     'a noindex test page hosting the site chat over a soft planet horizon drawn in a shader, a surface experiment whose only prose is the chat widget\'s own'],
   ['/labs/rift',
     'a noindex test page hosting the site chat as frosted glass over a glowing tear in the page, a surface experiment whose only prose is the chat widget\'s own'],
+  ['/labs/home-chat',
+    'the AI chat frame the home page used to play, kept so it can go back: its only prose is a scripted, fictional finance review'],
   ['/labs/tables',
     'the table test bench: fictional projects staged to judge the tables, a labs page outside the IA'],
   ['/labs/table-command',
@@ -1319,56 +1314,12 @@ const EXCLUDED_ROUTES = new Map([
   ...demoPagePaths(repoRoot).map((path) => [path, DEMO_EXCLUDED]),
   /* And every other route under /demo (a record's page, a new invoice's editor), since every route there is a demo's. */
   ...siteRoutes().filter((route) => route.startsWith('/demo/') && !demoPagePaths(repoRoot).includes(route)).map((route) => [route, DEMO_EXCLUDED]),
-  ['/templates/analytics',
-    'the analytics template rendered full viewport — its prose is fictional demo data; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
-  ['/templates/chat-home',
-    'the chat home template rendered full viewport, an assistant product whose welcome screen is a board of tiles — its prose is fictional demo data and scripted replies; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
-  ['/templates/mobile-dashboard',
-    'the mobile dashboard template rendered full viewport, a phone-only app screen — its prose is fictional demo data; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
-  ['/templates/workspace',
-    'the workspace template rendered full viewport, a fictional team\'s calendar and people timeline — its prose is fictional schedule data; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
-  ['/templates/household-accounts',
-    'the household accounts template rendered full viewport — its prose is a fictional household\'s balances; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
-  ['/templates/roadmap-planner',
-    'the roadmap planner template rendered full viewport — its prose is a fictional product plan; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
-  ['/templates/merchant-sales',
-    'the merchant sales template rendered full viewport — its prose is a fictional merchant ledger; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
-  ['/templates/sign-in',
-    'the sign-in template rendered full viewport — its prose is a fictional product\'s front door; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
   ['/components/app-layout/stage',
     'a noindex stage that draws the app shell full screen over placeholder records for the frames on the App layout and Drawer pages; those pages carry the prose'],
-  ['/docs/blocks/app-shell',
-    'the app-shell block rendered full screen from the file the init bin ships: placeholder data in a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
-  ['/docs/blocks/dashboard',
-    'the dashboard block rendered full screen from the file the init bin ships: placeholder data in a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
-  ['/docs/blocks/settings',
-    'the settings block rendered full screen from the file the init bin ships: placeholder data in a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
-  ['/docs/blocks/planner',
-    'the planner block rendered full screen from the file the init bin ships: placeholder data in a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
-  ['/docs/blocks/notifications',
-    'the notifications block rendered full screen from the file the init bin ships: placeholder data in a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
-  ['/docs/blocks/permissions',
-    'the permissions block rendered full screen from the file the init bin ships: placeholder data in a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
-  ['/docs/blocks/activity',
-    'the activity block rendered full screen from the file the init bin ships: placeholder data in a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
-  ['/docs/blocks/sign-in',
-    'the sign-in block rendered full screen from the file the init bin ships: placeholder data in a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
-  ['/docs/blocks/sign-up',
-    'the sign-up block rendered full screen from the file the init bin ships: placeholder data in a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
-  ['/docs/blocks/shader-scene',
-    'the shader-scene block rendered full screen from the file the init bin ships: a starter scene and its sliders; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry, and writing a scene is the subject of /docs/shaders'],
-  ['/docs/blocks/docs',
-    'the docs block rendered full screen from the file the init bin ships: placeholder docs for a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
-  ['/docs/blocks/docs-index',
-    'the docs-index block rendered full screen from the file the init bin ships: placeholder docs for a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
-  ['/docs/blocks/landing',
-    'the landing block rendered full screen from the file the init bin ships: placeholder marketing copy for a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
-  ['/docs/blocks/pricing',
-    'the pricing block rendered full screen from the file the init bin ships: placeholder plans and prices for a fictional product; the block\'s name, description and command reach the corpus through /docs/blocks, which maps over the blocks registry'],
-  ['/templates/docs',
-    'the docs template rendered full viewport — its prose is a fictional UI kit\'s documentation; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
-  ['/templates/landing-page',
-    'the landing page template rendered full viewport — its prose is a fictional payments product\'s marketing page; its name and summary reach the corpus through the site map\'s Templates list, drawn from templatesSidebarLinks'],
+  ['/blocks/[name]',
+    'one page per block, written from the blocks registry and the block\'s own files: its name, description, command and address reach the corpus through the Block catalogue section'],
+  ['/blocks/[name]/preview/[[...page]]',
+    'a block rendered full screen from the file the init bin ships: placeholder data in a fictional product'],
 ]);
 
 /** Component showcase pages: excluded as a class, with one shared reason. */
@@ -1556,11 +1507,11 @@ ${groups}`;
 function sectionBlocks() {
   const registry = JSON.parse(read(join(repoRoot, 'src', 'cli', 'templates', 'blocks', 'registry.json')));
   const lines = registry.blocks
-    .map((b) => `- ${b.label} (\`npx ${PACKAGE_NAME} init block ${b.name}\`, preview at /docs/blocks/${b.name}): ${b.description}`)
+    .map((b) => `- ${b.label} (\`init block ${b.name}\`, ${b.category ? `/blocks/${b.name}` : b.documentedAt}): ${b.description}`)
     .join('\n');
   return `## Block catalogue
 
-Whole starting pages the init bin copies into an app, documented at /docs/blocks. Once copied, the files are the app's own.
+Whole starting pages, each added with \`npx ${PACKAGE_NAME} init block <name>\`. Once copied, the files are the app's own.
 
 ${lines}`;
 }

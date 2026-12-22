@@ -419,6 +419,10 @@ All of it is optional: the components, the chat widget over your own transport, 
 
 Timer-driven timings (hover delays, toast auto-dismiss, the streaming reveal's pacing) are exported as constants from \`${PACKAGE_NAME}/tokens/motion\`. Import the constant rather than writing a literal millisecond value.
 
+## Money, durations and dates
+
+Money is a decimal string, never a float. Parse, add and write it with \`${PACKAGE_NAME}/format\` (\`parseDecimal\`, \`addDecimal\`, \`formatMoney\`), which also writes durations and relative dates (\`formatDuration\`, \`formatRelative\`) and imports no React.
+
 ## Breakpoints
 
 The widths the library's layouts switch at are exported from \`${PACKAGE_NAME}/tokens/breakpoints\`, each the last width of the narrower side. In JavaScript, build a query with \`mediaBelow(BREAKPOINT_MOBILE_PX)\` or \`mediaAbove(...)\` rather than writing the string. In CSS, a media query cannot read a variable, so write the number from that module, and match the library's steps where your layout meets its components.
@@ -903,10 +907,22 @@ import { Button } from '${PACKAGE_NAME}';
 - Bind keyboard shortcuts with \`useShortcut\` from \`${subpath('./behaviors/shortcuts')}\` (\`mod+k\` is Cmd+K on a Mac and Ctrl+K elsewhere), never a document keydown listener: it is the listener the components use, so a binding stays quiet in text fields and never takes Escape from an open overlay. Draw a shortcut with Kbd's \`keys\` prop, not hand-typed ⌘ glyphs.
 - For a right-to-left language set \`dir="rtl"\` on \`<html>\` and the components mirror themselves. In your own CSS use logical properties (\`margin-inline-start\`, not \`margin-left\`), and pass \`start\`/\`end\`, not \`left\`/\`right\`, to Drawer's \`side\`, popup positions and column \`align\`, unless the side belongs to the screen.
 - Wrap the tree in \`ToastProvider\` only if you call \`useToast\` (both from the ${component('Toast')} module). No other component needs a provider. \`useToast\` throws when no provider surrounds the caller; where one may be missing (a component shared with a page outside the provider, or a framework pass that renders a page without its root layout), call \`useOptionalToast\` from the same module, which returns null there, and guard the call: \`useOptionalToast()?.toast({ ... })\`.
+- Money is a decimal string, never a float. Parse, add and write it, and write durations and relative dates, with \`${subpath('./format')}\` (\`parseDecimal\`, \`addDecimal\`, \`formatMoney\`, \`formatRelative\`), which has no React in it.
+
+## An app with an assistant
+
+When the app has records and things to do to them, and an assistant or an outside agent should do them too, declare each feature once and wire nothing by hand. In a Next.js app router project:
+
+\`\`\`bash
+npx ${BIN_NAME} init app --ai
+npx ${BIN_NAME} init feature orders
+\`\`\`
+
+The first writes a working app: its pages, the chat, an MCP endpoint, a permission for each action and a log of every change. It runs with no key and no database. The second adds a feature to it, one file under \`features/\` that says what a record holds and what can be done to it. To change what the app can do, edit that file: never add a chat tool, a permission or a log line by hand. Both use \`${subpath('./app')}\`, which is optional, and ${origin}/docs/ai-actions is the guide.
 
 ## AI chat
 
-Do not build a chat UI by hand. \`npx ${BIN_NAME} ${widget.command}\` scaffolds the package's chat widget into a Next.js app router project: the routes, the mount and an env example. It never overwrites a file, and it ends by printing the optional peers to install and the steps to wire it in. Follow that output. For a chat that proposes changes the reader confirms, add \`--actions\` and build on the example it writes rather than inventing the flow. In any other framework, use the panel over your own endpoint or the headless engine instead: ${origin}/docs/chat covers both and the protocol, and every prop is on ${origin}/components/${widget.slug}.
+For a chat on its own, do not build the UI by hand. \`npx ${BIN_NAME} ${widget.command}\` scaffolds the package's chat widget into a Next.js app router project: the routes, the mount and an env example. It never overwrites a file, and it ends by printing the optional peers to install and the steps to wire it in. Follow that output. For a chat that proposes changes the reader confirms, add \`--actions\` and build on the example it writes rather than inventing the flow. Put the pages inside the mount it writes, \`<ChatMount>{children}</ChatMount>\`: "this" then means the rows the reader ticked in a \`DataTable\` or the record a page names with \`useReaderRecord\`, as well as the text they highlighted, which works either way. In any other framework, use the panel over your own endpoint or the headless engine instead: ${origin}/docs/chat covers both and the protocol, and every prop is on ${origin}/components/${widget.slug}.
 
 ## Rules
 

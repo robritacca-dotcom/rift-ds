@@ -3,7 +3,7 @@
  * opens, the same rows the panel shows, laid out as a page. Filter by All or
  * Unread and by category, open a row to read it, clear one with its close
  * button, or read or clear them all from the page header. The notifications
- * are placeholders (Inbox.tsx beside this page holds them); read your own.
+ * are placeholders (components/blocks/notifications.ts holds them); read your own.
  */
 
 import { Inbox } from './Inbox';

@@ -1,0 +1,101 @@
+/* ============================================
+   SHELL COVER
+   The Blocks showcase card's drawing: an inset app shell running off the
+   card's end edge, above the card's copy and fade.
+   ============================================ */
+.canvas {
+  position: relative;
+  padding-block-start: var(--padding-1000);
+  padding-inline-start: var(--padding-500);
+  background: var(--color-bg-page-primary);
+  overflow: hidden;
+}
+
+.shell {
+  display: flex;
+  inline-size: 420px;
+  block-size: 320px;
+  padding-block-start: var(--padding-200);
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-600);
+  background: var(--color-bg-container-secondary);
+  box-shadow: var(--shadow-floating);
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-100);
+  inline-size: 128px;
+  flex: none;
+  padding: var(--padding-200);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-200);
+  padding: var(--padding-150) var(--padding-200);
+  border-radius: var(--radius-200);
+  color: var(--color-text-secondary);
+}
+
+.row[data-active] {
+  background: var(--color-bg-container-border);
+  color: var(--color-text-primary);
+}
+
+.line {
+  flex: 1;
+  max-inline-size: 64px;
+  block-size: 6px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  opacity: 0.4;
+}
+
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+  padding: var(--padding-300);
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-start-start-radius: var(--radius-400);
+  background: var(--color-bg-container-primary);
+  color: var(--color-text-secondary);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dot {
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-container-border);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap-300);
+}
+
+.card,
+.panel {
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-300);
+  background: var(--color-bg-container-secondary);
+}
+
+.card {
+  block-size: 56px;
+}
+
+.panel {
+  flex: 1;
+}

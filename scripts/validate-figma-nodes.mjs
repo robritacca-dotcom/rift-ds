@@ -18,7 +18,10 @@
  *      src/components/registry.json or a widget in src/chat/registry.json
  *      with no frame yet (the `new-figma-component` skill draws one), and a
  *      key naming a slug neither registry knows.
- *   3. Pages: a route key with no page.tsx under website/src/app/.
+ *   3. Pages: a route key with no page.tsx under website/src/app/, or a
+ *      /blocks/<name> key naming a block the registry does not have.
+ *   4. Blocks: a live block in src/cli/templates/blocks/registry.json with
+ *      no drawing yet (the `new-figma-template` skill draws one).
  *
  * It cannot prove a node id still exists in the Figma file (that needs the
  * Figma API); a frame rebuilt under a new id is updated here by hand. Runs in
@@ -62,11 +65,24 @@ for (const slug of Object.keys(components)) {
   }
 }
 
+const blocks = readJson('src/cli/templates/blocks/registry.json').blocks;
+const blockNames = new Set(blocks.map((b) => b.name));
+
 for (const route of Object.keys(pages)) {
+  const block = route.match(/^\/blocks\/([a-z0-9-]+)$/)?.[1];
+  if (block) {
+    if (!blockNames.has(block)) notes.push(`"${route}" in ${MAP_PATH} names no block in the registry.`);
+    continue;
+  }
   const file = join(repoRoot, 'website/src/app', route, 'page.tsx');
   if (!route.startsWith('/') || !existsSync(file)) {
     notes.push(`Page route "${route}" in ${MAP_PATH} has no website/src/app${route}/page.tsx.`);
   }
+}
+
+const undrawn = blocks.filter((b) => b.category && !b.deprecated && !(`/blocks/${b.name}` in pages)).map((b) => b.name);
+if (undrawn.length > 0) {
+  notes.push(`${undrawn.length} block${undrawn.length === 1 ? ' has' : 's have'} no Figma drawing yet (${undrawn.join(', ')}). Optional: run the new-figma-template skill when you want them in the kit.`);
 }
 
 if (unmapped.length > 0) {

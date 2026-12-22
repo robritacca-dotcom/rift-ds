@@ -19,7 +19,7 @@ npx rift-ds init block dashboard
 3. **The skills.** `init` writes the library's agent skills to `.claude/skills/`, where Claude Code loads them every session. For another agent, `npx skills add robritacca-dotcom/rift-ds` installs the same skills where that agent looks.
 4. **The MCP endpoint.** `init mcp` adds https://rift-ds.com/api/mcp, as `rift-ds`, to the project's `.mcp.json` (Claude Code), and to `.cursor/mcp.json` or `.vscode/mcp.json` when the project has that folder. It needs no key. Clients load a server when a session starts, so its tools will not appear in this session; the rules below carry the work until they do.
 5. **The theme.** Ask the person once which shipped theme to wear, recommending the one that fits the product (Before the first screen lists them). Import its stylesheet and set `data-brand` as that section says, and drop the base font lines `init app` printed. If they have no view, keep the base theme and say so.
-6. **A first page.** `init block <name>` copies in a whole starting page built from the library, laid out for desktop and phone: `app-shell`, `dashboard`, `settings`, `notifications`, `permissions`, `activity`, `planner`, `sign-in`, `sign-up`, `shader-scene`, `docs`, `docs-index`, `landing` and `pricing`. With no name it lists them. The files are the project's own from then on, so change them freely. Start every new screen from a block, or inside the `AppShell` the app shell and dashboard blocks write to `components/blocks/`, never from a blank file, then fill it with library components.
+6. **A first page.** `init block <name>` copies in a whole starting page built from the library, laid out for desktop and phone: `app-shell`, `dashboard`, `analytics`, `list`, `calendar`, `roadmap`, `chat`, `planner`, `notifications`, `settings`, `sign-in`, `sign-in-split`, `landing`, `pricing`, `docs`, `permissions`, `activity` and `shader-scene`. With no name it lists them. The files are the project's own from then on, so change them freely. Start every new screen from a block, or inside the `AppShell` the app shell and dashboard blocks write to `components/blocks/`, never from a blank file, then fill it with library components.
 7. **Prove it runs.** Run the type check and start the dev server, load the block's route, and fix any error before going on.
 
 Then tell the person what is in place, one line each: the package and its version, the root layout, the skills and where they are, the MCP configs that gained the endpoint and that it loads in their next session (Claude Code asks once to approve `rift-ds`), the theme, and the first page's route. Name any step that did not finish, and why. Suggest they commit the MCP config so everyone who opens the project has it.
@@ -61,10 +61,22 @@ import { Button } from 'rift-ds';
 - Bind keyboard shortcuts with `useShortcut` from `rift-ds/behaviors/shortcuts` (`mod+k` is Cmd+K on a Mac and Ctrl+K elsewhere), never a document keydown listener: it is the listener the components use, so a binding stays quiet in text fields and never takes Escape from an open overlay. Draw a shortcut with Kbd's `keys` prop, not hand-typed ⌘ glyphs.
 - For a right-to-left language set `dir="rtl"` on `<html>` and the components mirror themselves. In your own CSS use logical properties (`margin-inline-start`, not `margin-left`), and pass `start`/`end`, not `left`/`right`, to Drawer's `side`, popup positions and column `align`, unless the side belongs to the screen.
 - Wrap the tree in `ToastProvider` only if you call `useToast` (both from the `Toast` module). No other component needs a provider. `useToast` throws when no provider surrounds the caller; where one may be missing (a component shared with a page outside the provider, or a framework pass that renders a page without its root layout), call `useOptionalToast` from the same module, which returns null there, and guard the call: `useOptionalToast()?.toast({ ... })`.
+- Money is a decimal string, never a float. Parse, add and write it, and write durations and relative dates, with `rift-ds/format` (`parseDecimal`, `addDecimal`, `formatMoney`, `formatRelative`), which has no React in it.
+
+## An app with an assistant
+
+When the app has records and things to do to them, and an assistant or an outside agent should do them too, declare each feature once and wire nothing by hand. In a Next.js app router project:
+
+```bash
+npx rift-ds init app --ai
+npx rift-ds init feature orders
+```
+
+The first writes a working app: its pages, the chat, an MCP endpoint, a permission for each action and a log of every change. It runs with no key and no database. The second adds a feature to it, one file under `features/` that says what a record holds and what can be done to it. To change what the app can do, edit that file: never add a chat tool, a permission or a log line by hand. Both use `rift-ds/app`, which is optional, and https://rift-ds.com/docs/ai-actions is the guide.
 
 ## AI chat
 
-Do not build a chat UI by hand. `npx rift-ds init chat` scaffolds the package's chat widget into a Next.js app router project: the routes, the mount and an env example. It never overwrites a file, and it ends by printing the optional peers to install and the steps to wire it in. Follow that output. For a chat that proposes changes the reader confirms, add `--actions` and build on the example it writes rather than inventing the flow. In any other framework, use the panel over your own endpoint or the headless engine instead: https://rift-ds.com/docs/chat covers both and the protocol, and every prop is on https://rift-ds.com/components/ai-chat.
+For a chat on its own, do not build the UI by hand. `npx rift-ds init chat` scaffolds the package's chat widget into a Next.js app router project: the routes, the mount and an env example. It never overwrites a file, and it ends by printing the optional peers to install and the steps to wire it in. Follow that output. For a chat that proposes changes the reader confirms, add `--actions` and build on the example it writes rather than inventing the flow. Put the pages inside the mount it writes, `<ChatMount>{children}</ChatMount>`: "this" then means the rows the reader ticked in a `DataTable` or the record a page names with `useReaderRecord`, as well as the text they highlighted, which works either way. In any other framework, use the panel over your own endpoint or the headless engine instead: https://rift-ds.com/docs/chat covers both and the protocol, and every prop is on https://rift-ds.com/components/ai-chat.
 
 ## Rules
 

@@ -324,7 +324,7 @@ export default function TableToolbarPage() {
           setup, and the library calls no model. A change lands in a toast
           with an Undo, and an error lands in a toast with the table left
           alone and the text back in the composer. Try it here; the
-          handler is a stand-in, and the merchant sales template runs it on a
+          handler is a stand-in, and the Rift demo runs it on a
           real model.
         </p>
         <DataTable

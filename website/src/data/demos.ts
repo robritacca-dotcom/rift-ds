@@ -28,6 +28,12 @@ export interface DemoPage {
    * pages that name none (components/demos/rail.ts).
    */
   railGroup?: string;
+  /** One thing to do on this screen, for a visitor who has just opened it. A page with one gets a slide on the demo's landing page (app/demo/(landing)). */
+  tryThis?: string;
+  /** The Demo page's picture of it shows a made-up year (lib/demos/sample-visit.ts), since a new visit would leave it empty. */
+  sample?: boolean;
+  /** One of its rows opened, as a slide of its own after the page's on the Demo page: `view` is the picture's place in the page's address, `opens` the one its button goes to. */
+  opened?: { title: string; description: string; tryThis: string; view: string; opens: string };
   /** The feature whose permission opens it (`features` on the demo); null for a page open to everyone. */
   feature: string | null;
   /** The parts (`parts` on the demo) this page draws, so an assistant knows where each one is. */

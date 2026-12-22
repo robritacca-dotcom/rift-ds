@@ -391,7 +391,7 @@ export default function AiChatPage() {
         <p className={styles.sectionNote}>
           Where the chat is the page rather than a panel over one, as on a chat home,{" "}
           <code>layout</code> seats it in one of the three app shell modes that AppLayout and
-          the templates draw. <code>flush</code> runs the history rail on the shell colour
+          the blocks draw. <code>flush</code> runs the history rail on the shell colour
           behind a hairline with the conversation crisp beside it, and takes a{" "}
           <code>backdrop</code> of solid or blur. <code>floating</code> lifts the rail into a
           card of the app surface. <code>inset</code>, below, seats the conversation and each trailing panel

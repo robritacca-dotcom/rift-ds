@@ -59,7 +59,7 @@ export default function TemplateToolbar({
   /** A secondary button before the AI button, such as the Rift demo's MCP. */
   secondaryAction?: AppToolbarSecondaryAction;
 }) {
-  const notifications = useDemoNotifications({ seeAllHref: "/docs/blocks/notifications" });
+  const notifications = useDemoNotifications({ seeAllHref: "/blocks/notifications/preview" });
   const trail = useContext(TemplateTrailContext);
   const layout = useContext(TemplateShellContext);
   /* Floating keeps the trail in the page header, with the search leading the bar. */
@@ -76,7 +76,7 @@ export default function TemplateToolbar({
         actions ?? [
           notifications.action,
           { id: "help", icon: "help", label: "Help" },
-          { id: "settings", icon: "settings", label: "Settings", href: "/docs/blocks/settings" },
+          { id: "settings", icon: "settings", label: "Settings", href: "/blocks/settings/preview" },
         ]
       }
       linkComponent={Link}

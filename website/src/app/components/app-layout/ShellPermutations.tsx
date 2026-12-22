@@ -3,7 +3,7 @@
 /**
  * The app shell drawn live in a frame, with a switch for the layout and one
  * for what sits beside the page: the real shell, on its stage route
- * (stage/page.tsx), in the scaled window the templates gallery uses. A docked
+ * (stage/page.tsx), in the scaled window the blocks index uses. A docked
  * chat is fixed to the window, so a frame with a window of its own is the only
  * honest way to show it inside a page. The picture links to the stage full
  * screen, where everything in it works.

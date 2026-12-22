@@ -1,6 +1,6 @@
 # AI chat
 
-The whole AI chat: the panel, or the page itself in an app shell mode, the streaming replies, the history, the cards and questions a reply can carry and the server handlers, set up with props.
+The whole AI chat, as a panel or as the page itself: streaming replies, history, cards and questions in a reply, and the server handlers, set up with props.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.60.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 

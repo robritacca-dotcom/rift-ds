@@ -1,0 +1,80 @@
+/* The roadmap's two columns: the timeline takes the room and the details
+   keep a reading width, under it once the page is too narrow for both. */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-200);
+}
+
+/* Doubled so it outranks the control's own width whichever loads first. */
+.filter.filter {
+  inline-size: 10rem;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  align-items: start;
+  gap: var(--gap-500);
+}
+
+.timeline {
+  min-inline-size: 0;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-400);
+}
+
+.heading,
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-100);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-title-body-family);
+  font-size: var(--font-title-body-size);
+  font-weight: var(--font-title-body-weight);
+  line-height: var(--font-title-body-line-height);
+  letter-spacing: var(--font-title-body-letter-spacing);
+  color: var(--color-text-primary);
+}
+
+.quiet,
+.summary,
+.owner {
+  margin: 0;
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  font-weight: var(--font-paragraph-sm-weight);
+  line-height: var(--font-paragraph-sm-line-height);
+  color: var(--color-text-secondary);
+}
+
+.owner {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-200);
+  color: var(--color-text-primary);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-200);
+  /* The button's own padding, so its words start on the panel's text edge. */
+  margin-inline-start: calc(var(--padding-300) * -1);
+}
+
+@media (max-width: 1279px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

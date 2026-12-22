@@ -158,7 +158,7 @@ function InboxDemo() {
         onClearAll={() => setItems([])}
         loading={loading}
         menuItems={[{ label: "Reload", icon: "refresh", onClick: () => setLoading(true) }]}
-        seeAllHref="/docs/blocks/notifications"
+        seeAllHref="/blocks/notifications"
       >
         {visible.map((item) => (
           <NotificationItem

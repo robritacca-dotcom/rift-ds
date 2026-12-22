@@ -1327,7 +1327,7 @@ Page scaffolding: app shells, sidebars, dividers, and section headings.
 
 ### App layout
 
-Full-page template pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, at either width and either density.
+Full-page shell pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, at either width and either density.
 
 - Import: `import { AppLayout } from 'rift-ds';`
 - Rendering: client component (declares 'use client')

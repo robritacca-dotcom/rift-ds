@@ -58,9 +58,12 @@ const nextConfig: NextConfig = {
       // The DS landing was promoted to the home page when the site became
       // the design system's own; the old URL keeps resolving.
       { source: "/design-system", destination: "/", permanent: true },
+      // The Dashboard moved from /demo when that became the demo's landing page. An
+      // agent's link to the old home carries its store's code, and goes on to the app with it.
+      { source: "/demo", has: [{ type: "query", key: "store" }], destination: "/demo/dashboard", permanent: false },
       // The Rift demo's Sales section was flattened: its dashboard is Home and its pages are top-level.
       // Temporary, since the demo's navigation may change again.
-      { source: "/demo/sales", destination: "/demo", permanent: false },
+      { source: "/demo/sales", destination: "/demo/dashboard", permanent: false },
       { source: "/demo/sales/:page", destination: "/demo/:page", permanent: false },
       { source: "/demo/how-it-works/behind-the-scenes", destination: "/demo/how-it-works/how-changes-work", permanent: false },
       // CircularButton was renamed IconButton; its page, markdown, schema and
@@ -101,25 +104,32 @@ const nextConfig: NextConfig = {
       // docs, a page that never existed; the bins already installed keep
       // pointing there, so the URL resolves to where it meant.
       { source: "/chat", destination: "/docs/chat", permanent: true },
-      // The sales pipeline template became merchant sales; shared links keep resolving.
-      { source: "/templates/sales-pipeline", destination: "/templates/merchant-sales", permanent: true },
-      // The marketing dashboard was folded into merchant sales, which took its
-      // charts, its switcher and its place at the head of the list.
-      { source: "/templates/marketing-dashboard", destination: "/templates/merchant-sales", permanent: true },
-      // The agent workbench template was retired; shared links land on the index.
-      { source: "/templates/agent-workbench", destination: "/templates", permanent: true },
-      // The profit and loss template was retired; it showed nothing the other
-      // report screens do not. Shared links land on the index.
-      { source: "/templates/profit-and-loss", destination: "/templates", permanent: true },
-      // The relay console was folded into analytics, which took its globe and
-      // its Globe/Map switch for the same visitor cities.
-      { source: "/templates/relay-console", destination: "/templates/analytics", permanent: true },
-      // The team calendar was folded into the workspace, a full calendar app
-      // over the same Scheduler.
-      { source: "/templates/team-calendar", destination: "/templates/workspace", permanent: true },
+      // Blocks became a section of its own, a page for each. A block merged into
+      // another goes to that one's page of the preview; the ones documented
+      // elsewhere go to their full-screen preview.
+      { source: "/docs/blocks", destination: "/blocks", permanent: true },
+      { source: "/docs/blocks/planner", destination: "/blocks", permanent: true },
+      { source: "/docs/blocks/sign-up", destination: "/blocks/sign-in/preview/sign-up", permanent: true },
+      { source: "/docs/blocks/docs-index", destination: "/blocks/docs/preview/docs", permanent: true },
+      { source: "/docs/blocks/:name(permissions|activity|shader-scene)", destination: "/blocks/:name/preview", permanent: true },
+      { source: "/docs/blocks/:name", destination: "/blocks/:name", permanent: true },
+      // The templates became the blocks: the index goes to theirs.
+      { source: "/templates", destination: "/blocks", permanent: true },
+      // Each template went to the block that replaced it, and the ones with none
+      // to the index. Some names are older still.
+      { source: "/templates/:name(merchant-sales|sales-pipeline|marketing-dashboard)", destination: "/blocks/dashboard", permanent: true },
+      { source: "/templates/:name(workspace|team-calendar)", destination: "/blocks/calendar", permanent: true },
+      { source: "/templates/chat-home", destination: "/blocks/chat", permanent: true },
+      { source: "/templates/roadmap-planner", destination: "/blocks/roadmap", permanent: true },
+      { source: "/templates/sign-in", destination: "/blocks/sign-in-split", permanent: true },
+      { source: "/templates/landing-page", destination: "/blocks/landing", permanent: true },
+      { source: "/templates/docs", destination: "/blocks/docs", permanent: true },
+      { source: "/templates/:name(analytics|relay-console)", destination: "/blocks/analytics", permanent: true },
+      { source: "/templates/:name(mobile-dashboard|household-accounts|agent-workbench|profit-and-loss)", destination: "/blocks", permanent: true },
       // The per-skill walkthrough pages and the loops page were folded into
       // /skills in November 2026: a walkthrough lands on its skill's card,
       // and the loops page on the recurring skills.
+      { source: "/skills/new-template", destination: "/skills#new-block", permanent: true },
       { source: "/skills/:slug", destination: "/skills#:slug", permanent: true },
       { source: "/loops", destination: "/skills#recurring-skills", permanent: true },
       { source: "/blueprints", destination: "/docs", permanent: true },

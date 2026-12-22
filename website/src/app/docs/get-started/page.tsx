@@ -45,6 +45,7 @@ const PAGE_SECTIONS = [
   { id: "money", label: "Money and dates" },
   { id: "shortcuts", label: "Keyboard shortcuts" },
   { id: "forms", label: "Forms" },
+  { id: "ai-app", label: "AI app" },
   { id: "chat-agent-ui", label: "Chat" },
   { id: "ambient-background", label: "Ambient background" },
   { id: "support", label: "What's supported" },
@@ -186,6 +187,10 @@ import { TagInput } from 'rift-ds/components/TagInput/TagInput';
 /* The widget's scaffold: the registry owns the subcommand and the peers it
    installs beside the package. */
 const CHAT_SNIPPET = `npx rift-ds ${chatWidget.command}`;
+
+/* A whole app with its assistant, then a feature added to it (src/cli/init.mjs). */
+const AI_APP_SNIPPET = `npx rift-ds init app --ai
+npx rift-ds init feature orders`;
 
 const COLOR_MODE_SNIPPET = `// app/layout.tsx: apply the visitor's stored mode before first paint.
 import { colorModeScript } from 'rift-ds/components/ThemeToggle/colorMode';
@@ -445,6 +450,10 @@ export default function GetStartedPage() {
           <Link href="/playground" className={styles.inlineLink}>
             Try it in the playground
           </Link>
+          , or{" "}
+          <Link href="/demo" className={styles.inlineLink}>
+            see the demo
+          </Link>
           .
         </p>
       </div>
@@ -560,12 +569,11 @@ export default function GetStartedPage() {
                         <p className={styles.sectionNote}>
                           <code>npx rift-ds init</code> writes them to <code>.claude/skills/</code>.
                           Add <code>--skill</code> and a name to install one, and re-run it to
-                          refresh them. No npm nearby? The same files are one curl each:
+                          refresh them. Without npm, one curl each:
                         </p>
                         <CodeBlock code={SKILL_SNIPPET} language="bash" showCopy />
                         <p className={styles.sectionNote}>
-                          Using another agent? The skills CLI installs the same files where
-                          Cursor, Codex and the rest look for them:
+                          For Cursor, Codex and others, the skills CLI puts them where each one looks:
                         </p>
                         <CodeBlock code={SKILLS_CLI_SNIPPET} language="bash" showCopy />
                       </div>
@@ -604,7 +612,7 @@ export default function GetStartedPage() {
               <CodeBlock code={LAYOUT_SNIPPET} language="tsx" showCopy />
               <p className={styles.sectionNote}>
                 Your first page is at <code>/dashboard</code>. Neither <code>init</code>{" "}
-                command overwrites a file. <Link href="/docs/blocks" className={styles.inlineLink}>Blocks</Link>{" "}
+                command overwrites a file. <Link href="/blocks" className={styles.inlineLink}>Blocks</Link>{" "}
                 lists the other starting pages.
               </p>
             </div>
@@ -848,17 +856,27 @@ export default function GetStartedPage() {
               <CodeBlock code={FORMS_SNIPPET} language="tsx" showCopy />
             </div>
 
+            <div id="ai-app" className={styles.subsection}>
+              <h3 className={styles.subheading}>AI app</h3>
+              <p className={styles.sectionNote}>
+                Say what a feature holds and does, and its page, chat, MCP, permissions and log
+                follow. This writes a working Next.js app, then adds a feature.{" "}
+                <Link href="/docs/ai-actions" className={styles.inlineLink}>AI actions</Link>{" "}
+                is the guide.
+              </p>
+              <CodeBlock code={AI_APP_SNIPPET} language="bash" showCopy onCopied={countInstall("init-app-ai")} />
+            </div>
+
             <div id="chat-agent-ui" className={styles.subsection}>
               <h3 className={styles.subheading}>Chat</h3>
               <p className={styles.sectionNote}>
-                One command scaffolds the{" "}
-                <Link href="/docs/chat" className={styles.inlineLink}>chat widget</Link> into a
-                Next.js app, with its server handlers, and a scripted mode runs it with no
-                key. Keys stay on the server. This site&apos;s{" "}
+                Only want the chat?{" "}
+                <Link href="/docs/chat" className={styles.inlineLink}>Add AI chat</Link> to a
+                Next.js app with one command, server handlers included. A scripted mode needs
+                no key. Keys stay on the server. This site&apos;s{" "}
                 <OpenChatLink className={styles.inlineLinkButton}>{ASSISTANT_NAME}</OpenChatLink>{" "}
                 is that widget.{" "}
-                <Link href="/components/ai-chat" className={styles.inlineLink}>Its component page</Link>{" "}
-                has every option.
+                See{" "}<Link href="/components/ai-chat" className={styles.inlineLink}>every option</Link>.
               </p>
               <CodeBlock code={CHAT_SNIPPET} language="bash" showCopy />
             </div>
@@ -887,7 +905,7 @@ export default function GetStartedPage() {
               package managers.
             </p>
             <p className={styles.sectionNote}>
-              <strong>Yours to adapt:</strong> blocks and templates are starting code you
+              <strong>Yours to adapt:</strong> blocks are starting code you
               own and edit, and an example theme&rsquo;s contrast is not guaranteed.
             </p>
           </section>

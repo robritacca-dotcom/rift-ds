@@ -143,7 +143,8 @@ function HomeScene() {
   const entry = backgroundEntry(DEMO_BACKGROUND)!;
   const { module } = useShaderSceneModule(true);
   return (
-    module && (
+    <>
+      {module && (
       <module.ShaderScene
         className={styles.scene}
         scene={entry.scene!}
@@ -152,6 +153,9 @@ function HomeScene() {
         data-prism=""
         aria-hidden="true"
       />
-    )
+      )}
+      {/* The site's shader loader until the first frame: the scene's own status, read in the stylesheet, ends it. */}
+      <span className={`blur-shimmer ${styles.loader}`} data-loading="true" aria-hidden="true" />
+    </>
   );
 }

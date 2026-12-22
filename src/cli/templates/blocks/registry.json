@@ -1,76 +1,394 @@
 {
-  "$comment": "The blocks: whole starting pages the init bin copies into a consumer's app, composed from the library alone. Each lists every file it writes, at its target path (app/** lands in the app router folder, components/** beside it). A file may belong to more than one block; init never overwrites, so the shared shell is written once. A block lists every page its own links reach, so nothing it writes points at a page that is not there: each app shell block carries the settings and notifications pages the shell's toolbar opens, sign-in and sign-up carry each other, and so do docs and docs-index. scripts/validate-blocks.mjs holds this file to the tree and the site's previews.",
+  "$comment": "The blocks: whole starting pages the init bin copies into a consumer's app, composed from the library alone. `files` is every file a block writes, at its target path (app/** lands in the app router folder, components/** beside it). A file may belong to more than one block; init never overwrites, so the shared shell is written once. `parts` are the files under components/ that take rows and callbacks as props and hold no data, which a page here fills with samples and an app can host in a shell of its own. A block lists every page its own links reach, so nothing it writes points at a page that is not there. `category` groups the blocks on /blocks; one without it is not in the catalogue and names the page that documents it in `documentedAt`. `deprecated` marks one that is off the site and out of Storybook and the list, and that init still writes for anyone who asks for it by name. `aliases` are names init still takes from a block that was merged into this one. `pages` names each page of a block that writes several, the first at `route`. `peers` are the optional packages a block needs beside rift-ds, which init names. `demo` is the demo's screen that wires the same kind of page to AI. scripts/validate-blocks.mjs holds this file to the tree and the site.",
+  "categories": [
+    {
+      "id": "app",
+      "label": "App",
+      "description": "The pages inside a product, each in the same app shell."
+    },
+    {
+      "id": "account",
+      "label": "Account",
+      "description": "The pages a product shows before its shell."
+    },
+    {
+      "id": "website",
+      "label": "Website",
+      "description": "The pages that sell and explain a product, under a site header and footer."
+    }
+  ],
   "blocks": [
     {
       "name": "app-shell",
       "label": "App shell",
-      "description": "A sidebar in your pick of the three shell modes, a top bar with the page’s trail, search, notifications and AI, a page header, and an empty page.",
+      "description": "A sidebar in your pick of the three shell modes, a top bar with the page’s trail and notifications, a page header and an empty page.",
+      "category": "app",
       "route": "/starter",
+      "parts": [
+        "components/blocks/AppShell.tsx"
+      ],
       "files": [
+        "app/starter/page.tsx",
+        "app/starter/page.module.css",
         "components/blocks/AppShell.tsx",
         "components/blocks/AppShell.module.css",
         "components/blocks/notifications.ts",
-        "app/starter/page.tsx",
-        "app/starter/page.module.css",
         "app/settings/page.tsx",
-        "app/settings/page.module.css",
         "app/settings/Settings.tsx",
+        "components/blocks/SettingsRows.tsx",
+        "components/blocks/SettingsRows.module.css",
         "app/notifications/page.tsx",
-        "app/notifications/page.module.css",
-        "app/notifications/Inbox.tsx"
+        "app/notifications/Inbox.tsx",
+        "components/blocks/NotificationList.tsx",
+        "components/blocks/NotificationList.module.css"
       ]
     },
     {
       "name": "dashboard",
       "label": "Dashboard",
       "description": "The app shell with a row of stats, two panels and a project table, stacking down to one column on a phone.",
+      "category": "app",
       "route": "/dashboard",
+      "parts": [
+        "components/blocks/DashboardOverview.tsx"
+      ],
       "files": [
+        "app/dashboard/page.tsx",
+        "components/blocks/DashboardOverview.tsx",
+        "components/blocks/DashboardOverview.module.css",
         "components/blocks/AppShell.tsx",
         "components/blocks/AppShell.module.css",
         "components/blocks/notifications.ts",
-        "app/dashboard/page.tsx",
-        "app/dashboard/page.module.css",
         "app/settings/page.tsx",
-        "app/settings/page.module.css",
         "app/settings/Settings.tsx",
+        "components/blocks/SettingsRows.tsx",
+        "components/blocks/SettingsRows.module.css",
         "app/notifications/page.tsx",
-        "app/notifications/page.module.css",
-        "app/notifications/Inbox.tsx"
+        "app/notifications/Inbox.tsx",
+        "components/blocks/NotificationList.tsx",
+        "components/blocks/NotificationList.module.css"
+      ],
+      "demo": "/demo/dashboard"
+    },
+    {
+      "name": "analytics",
+      "label": "Analytics",
+      "description": "A live map of who is here behind the page header, over charts of the hour, the week and where people came from, and a table of cities.",
+      "category": "app",
+      "route": "/analytics",
+      "parts": [
+        "components/blocks/AnalyticsBoard.tsx"
+      ],
+      "files": [
+        "app/analytics/page.tsx",
+        "components/blocks/AnalyticsBoard.tsx",
+        "components/blocks/AnalyticsBoard.module.css",
+        "components/blocks/AppShell.tsx",
+        "components/blocks/AppShell.module.css",
+        "components/blocks/notifications.ts",
+        "app/settings/page.tsx",
+        "app/settings/Settings.tsx",
+        "components/blocks/SettingsRows.tsx",
+        "components/blocks/SettingsRows.module.css",
+        "app/notifications/page.tsx",
+        "app/notifications/Inbox.tsx",
+        "components/blocks/NotificationList.tsx",
+        "components/blocks/NotificationList.module.css"
+      ],
+      "peers": [
+        "recharts"
       ]
     },
     {
-      "name": "settings",
-      "label": "Settings",
-      "description": "A standard page per settings section, opened from the sidebar’s side panel: rows of a label, its help, the value and an Edit that changes it in place.",
-      "route": "/settings",
+      "name": "list",
+      "label": "List",
+      "description": "Figures over a table that searches, filters, sorts and groups, each row opening its record in a panel beside the page.",
+      "category": "app",
+      "route": "/list",
+      "parts": [
+        "components/blocks/CustomerList.tsx"
+      ],
       "files": [
+        "app/list/page.tsx",
+        "components/blocks/CustomerList.tsx",
+        "components/blocks/CustomerList.module.css",
         "components/blocks/AppShell.tsx",
         "components/blocks/AppShell.module.css",
         "components/blocks/notifications.ts",
         "app/settings/page.tsx",
-        "app/settings/page.module.css",
         "app/settings/Settings.tsx",
+        "components/blocks/SettingsRows.tsx",
+        "components/blocks/SettingsRows.module.css",
         "app/notifications/page.tsx",
-        "app/notifications/page.module.css",
-        "app/notifications/Inbox.tsx"
+        "app/notifications/Inbox.tsx",
+        "components/blocks/NotificationList.tsx",
+        "components/blocks/NotificationList.module.css"
+      ],
+      "demo": "/demo/orders"
+    },
+    {
+      "name": "calendar",
+      "label": "Calendar",
+      "description": "Day, week, month, year, agenda and people views of one schedule, with events that move and edit, beside a small month and the calendars to show.",
+      "category": "app",
+      "route": "/calendar",
+      "parts": [
+        "components/blocks/CalendarBoard.tsx"
+      ],
+      "files": [
+        "app/calendar/page.tsx",
+        "components/blocks/CalendarBoard.tsx",
+        "components/blocks/CalendarBoard.module.css",
+        "components/blocks/AppShell.tsx",
+        "components/blocks/AppShell.module.css",
+        "components/blocks/notifications.ts",
+        "app/settings/page.tsx",
+        "app/settings/Settings.tsx",
+        "components/blocks/SettingsRows.tsx",
+        "components/blocks/SettingsRows.module.css",
+        "app/notifications/page.tsx",
+        "app/notifications/Inbox.tsx",
+        "components/blocks/NotificationList.tsx",
+        "components/blocks/NotificationList.module.css"
+      ]
+    },
+    {
+      "name": "roadmap",
+      "label": "Roadmap",
+      "description": "A timeline of work by team with filters, beside the details of the one that is picked and what it waits on.",
+      "category": "app",
+      "route": "/roadmap",
+      "parts": [
+        "components/blocks/RoadmapBoard.tsx"
+      ],
+      "files": [
+        "app/roadmap/page.tsx",
+        "components/blocks/RoadmapBoard.tsx",
+        "components/blocks/RoadmapBoard.module.css",
+        "components/blocks/AppShell.tsx",
+        "components/blocks/AppShell.module.css",
+        "components/blocks/notifications.ts",
+        "app/settings/page.tsx",
+        "app/settings/Settings.tsx",
+        "components/blocks/SettingsRows.tsx",
+        "components/blocks/SettingsRows.module.css",
+        "app/notifications/page.tsx",
+        "app/notifications/Inbox.tsx",
+        "components/blocks/NotificationList.tsx",
+        "components/blocks/NotificationList.module.css"
+      ]
+    },
+    {
+      "name": "chat",
+      "label": "Chat",
+      "description": "The whole chat as a page: history and projects, tabs, a board of tiles, the composer, the agent’s side panel and the documents it makes.",
+      "category": "app",
+      "route": "/chat",
+      "parts": [
+        "components/blocks/ChatScreen.tsx"
+      ],
+      "files": [
+        "app/chat/page.tsx",
+        "components/blocks/ChatScreen.tsx",
+        "components/blocks/ChatScreen.module.css"
+      ],
+      "peers": [
+        "react-markdown",
+        "remark-gfm",
+        "recharts"
+      ]
+    },
+    {
+      "name": "planner",
+      "label": "Planner",
+      "description": "The app shell with a plan across weeks, each cell editable with totals down and across, over a queue of requests to decide.",
+      "deprecated": true,
+      "route": "/planner",
+      "parts": [
+        "components/blocks/PlannerGrid.tsx",
+        "components/blocks/RequestQueue.tsx"
+      ],
+      "files": [
+        "app/planner/page.tsx",
+        "app/planner/page.module.css",
+        "components/blocks/PlannerGrid.tsx",
+        "components/blocks/RequestQueue.tsx",
+        "components/blocks/AppShell.tsx",
+        "components/blocks/AppShell.module.css",
+        "components/blocks/notifications.ts",
+        "app/settings/page.tsx",
+        "app/settings/Settings.tsx",
+        "components/blocks/SettingsRows.tsx",
+        "components/blocks/SettingsRows.module.css",
+        "app/notifications/page.tsx",
+        "app/notifications/Inbox.tsx",
+        "components/blocks/NotificationList.tsx",
+        "components/blocks/NotificationList.module.css"
       ]
     },
     {
       "name": "notifications",
       "label": "Notifications",
       "description": "The full list a notification panel’s See all opens: All and Unread tabs, a category filter, and rows by day, each read on open and cleared on its own.",
+      "category": "app",
       "route": "/notifications",
+      "parts": [
+        "components/blocks/NotificationList.tsx"
+      ],
       "files": [
+        "app/notifications/page.tsx",
+        "app/notifications/Inbox.tsx",
+        "components/blocks/NotificationList.tsx",
+        "components/blocks/NotificationList.module.css",
+        "components/blocks/AppShell.tsx",
+        "components/blocks/AppShell.module.css",
+        "components/blocks/notifications.ts",
+        "app/settings/page.tsx",
+        "app/settings/Settings.tsx",
+        "components/blocks/SettingsRows.tsx",
+        "components/blocks/SettingsRows.module.css"
+      ]
+    },
+    {
+      "name": "settings",
+      "label": "Settings",
+      "description": "A standard page per settings section, opened from the sidebar’s side panel: rows of a label, its help, the value and an Edit that changes it in place.",
+      "category": "app",
+      "route": "/settings",
+      "parts": [
+        "components/blocks/SettingsRows.tsx"
+      ],
+      "files": [
+        "app/settings/page.tsx",
+        "app/settings/Settings.tsx",
+        "components/blocks/SettingsRows.tsx",
+        "components/blocks/SettingsRows.module.css",
         "components/blocks/AppShell.tsx",
         "components/blocks/AppShell.module.css",
         "components/blocks/notifications.ts",
         "app/notifications/page.tsx",
-        "app/notifications/page.module.css",
         "app/notifications/Inbox.tsx",
-        "app/settings/page.tsx",
-        "app/settings/page.module.css",
-        "app/settings/Settings.tsx"
+        "components/blocks/NotificationList.tsx",
+        "components/blocks/NotificationList.module.css"
+      ]
+    },
+    {
+      "name": "sign-in",
+      "label": "Sign in",
+      "description": "Sign in and sign up on a centred card: the fields checked in the browser, and a single sign-on route.",
+      "category": "account",
+      "route": "/sign-in",
+      "parts": [
+        "components/blocks/AuthCard.tsx"
+      ],
+      "files": [
+        "app/sign-in/page.tsx",
+        "app/sign-up/page.tsx",
+        "components/blocks/AuthCard.tsx",
+        "components/blocks/AuthCard.module.css"
+      ],
+      "aliases": [
+        "sign-up"
+      ],
+      "pages": [
+        {
+          "key": "sign-in",
+          "label": "Sign in",
+          "route": "/sign-in"
+        },
+        {
+          "key": "sign-up",
+          "label": "Sign up",
+          "route": "/sign-up"
+        }
+      ]
+    },
+    {
+      "name": "sign-in-split",
+      "label": "Split sign in",
+      "description": "Sign in beside a shader that follows your theme: a button for each provider over an email and a password.",
+      "category": "account",
+      "route": "/sign-in-split",
+      "parts": [
+        "components/blocks/AuthCard.tsx",
+        "components/blocks/ProviderMarks.tsx"
+      ],
+      "files": [
+        "app/sign-in-split/page.tsx",
+        "app/sign-up/page.tsx",
+        "app/sign-in/page.tsx",
+        "components/blocks/AuthCard.tsx",
+        "components/blocks/AuthCard.module.css",
+        "components/blocks/ProviderMarks.tsx"
+      ]
+    },
+    {
+      "name": "landing",
+      "label": "Landing page",
+      "description": "A product's front page: a hero, tiles with the product at work, features, a code sample, quotes, questions and a call to act, under a site header and footer.",
+      "category": "website",
+      "route": "/landing",
+      "parts": [
+        "components/blocks/MarketingShell.tsx"
+      ],
+      "files": [
+        "components/blocks/MarketingShell.tsx",
+        "components/blocks/MarketingShell.module.css",
+        "app/landing/page.tsx",
+        "app/landing/page.module.css"
+      ]
+    },
+    {
+      "name": "pricing",
+      "label": "Pricing",
+      "description": "Plans side by side with a monthly or yearly choice, each price written for a locale, over a table comparing every feature.",
+      "category": "website",
+      "route": "/pricing",
+      "parts": [
+        "components/blocks/PricingPlans.tsx",
+        "components/blocks/MarketingShell.tsx"
+      ],
+      "files": [
+        "components/blocks/MarketingShell.tsx",
+        "components/blocks/MarketingShell.module.css",
+        "components/blocks/PricingPlans.tsx",
+        "components/blocks/PricingPlans.module.css",
+        "app/pricing/page.tsx"
+      ]
+    },
+    {
+      "name": "docs",
+      "label": "Docs",
+      "description": "A documentation section: a front page of cards, and an article with a long sidebar, tabbed commands, live examples and an on-this-page rail.",
+      "category": "website",
+      "route": "/guide",
+      "parts": [
+        "components/blocks/DocsShell.tsx"
+      ],
+      "files": [
+        "components/blocks/DocsShell.tsx",
+        "components/blocks/DocsShell.module.css",
+        "components/blocks/docsRoutes.ts",
+        "app/guide/page.tsx",
+        "app/guide/page.module.css",
+        "app/guide/PageFeedback.tsx",
+        "app/docs/page.tsx",
+        "app/docs/page.module.css"
+      ],
+      "aliases": [
+        "docs-index"
+      ],
+      "pages": [
+        {
+          "key": "docs",
+          "label": "Article",
+          "route": "/guide"
+        },
+        {
+          "key": "docs-front",
+          "label": "Front page",
+          "route": "/docs"
+        }
       ]
     },
     {
@@ -78,6 +396,10 @@
       "label": "AI permissions",
       "description": "Every agent in one table, your own first, and what each may do: Blocked, Ask first or Always allow. Reads the app `init app --ai` writes.",
       "route": "/permissions",
+      "parts": [
+        "components/blocks/AppPermissions.tsx",
+        "components/blocks/AppPermissionsPanel.tsx"
+      ],
       "files": [
         "app/permissions/page.tsx",
         "app/permissions/Permissions.tsx",
@@ -95,18 +417,24 @@
         "components/blocks/AppShell.module.css",
         "components/blocks/notifications.ts",
         "app/settings/page.tsx",
-        "app/settings/page.module.css",
         "app/settings/Settings.tsx",
+        "components/blocks/SettingsRows.tsx",
+        "components/blocks/SettingsRows.module.css",
         "app/notifications/page.tsx",
-        "app/notifications/page.module.css",
-        "app/notifications/Inbox.tsx"
-      ]
+        "app/notifications/Inbox.tsx",
+        "components/blocks/NotificationList.tsx",
+        "components/blocks/NotificationList.module.css"
+      ],
+      "documentedAt": "/docs/ai-actions"
     },
     {
       "name": "activity",
       "label": "Activity log",
       "description": "Every change by day on a timeline, with who made it and through what, a year on a graph, and filters. Reads the app `init app --ai` writes.",
       "route": "/activity",
+      "parts": [
+        "components/blocks/AppActivity.tsx"
+      ],
       "files": [
         "app/activity/page.tsx",
         "app/activity/Activity.tsx",
@@ -120,124 +448,30 @@
         "components/blocks/AppShell.module.css",
         "components/blocks/notifications.ts",
         "app/settings/page.tsx",
-        "app/settings/page.module.css",
         "app/settings/Settings.tsx",
+        "components/blocks/SettingsRows.tsx",
+        "components/blocks/SettingsRows.module.css",
         "app/notifications/page.tsx",
-        "app/notifications/page.module.css",
-        "app/notifications/Inbox.tsx"
-      ]
-    },
-    {
-      "name": "planner",
-      "label": "Planner",
-      "description": "The app shell with a plan across weeks, each cell editable with totals down and across, over a queue of requests to decide.",
-      "route": "/planner",
-      "files": [
-        "components/blocks/AppShell.tsx",
-        "components/blocks/AppShell.module.css",
-        "components/blocks/notifications.ts",
-        "app/planner/page.tsx",
-        "app/planner/page.module.css",
-        "app/planner/PlannerGrid.tsx",
-        "app/planner/Requests.tsx",
-        "app/settings/page.tsx",
-        "app/settings/page.module.css",
-        "app/settings/Settings.tsx",
-        "app/notifications/page.tsx",
-        "app/notifications/page.module.css",
-        "app/notifications/Inbox.tsx"
-      ]
-    },
-    {
-      "name": "sign-in",
-      "label": "Sign in",
-      "description": "A centred sign-in card with email and password, remember me and a single sign-on route.",
-      "route": "/sign-in",
-      "files": [
-        "app/sign-in/page.tsx",
-        "app/sign-in/page.module.css",
-        "app/sign-up/page.tsx",
-        "app/sign-up/page.module.css"
-      ]
-    },
-    {
-      "name": "sign-up",
-      "label": "Sign up",
-      "description": "The sign-in card for a new account: name, email and a new password, agreement to the terms and a single sign-on route.",
-      "route": "/sign-up",
-      "files": [
-        "app/sign-up/page.tsx",
-        "app/sign-up/page.module.css",
-        "app/sign-in/page.tsx",
-        "app/sign-in/page.module.css"
-      ]
+        "app/notifications/Inbox.tsx",
+        "components/blocks/NotificationList.tsx",
+        "components/blocks/NotificationList.module.css"
+      ],
+      "documentedAt": "/docs/ai-actions"
     },
     {
       "name": "shader-scene",
       "label": "Shader scene",
       "description": "A shader scene of your own on a stage, written in GLSL from the theme's colour roles, with a slider for each setting it declares.",
       "route": "/shader",
+      "parts": [
+        "components/blocks/emberScene.ts"
+      ],
       "files": [
         "components/blocks/emberScene.ts",
         "app/shader/page.tsx",
         "app/shader/page.module.css"
-      ]
-    },
-    {
-      "name": "docs",
-      "label": "Docs",
-      "description": "A documentation page: a site header, a long sidebar of pages, an article with tabbed install commands and live examples, an on-this-page rail and a footer.",
-      "route": "/guide",
-      "files": [
-        "components/blocks/DocsShell.tsx",
-        "components/blocks/DocsShell.module.css",
-        "components/blocks/docsRoutes.ts",
-        "app/guide/page.tsx",
-        "app/guide/page.module.css",
-        "app/guide/PageFeedback.tsx",
-        "app/docs/page.tsx",
-        "app/docs/page.module.css"
-      ]
-    },
-    {
-      "name": "docs-index",
-      "label": "Docs index",
-      "description": "The front page of a docs section in the docs shell: a title, an introduction and a grid of cards, one per page, in groups.",
-      "route": "/docs",
-      "files": [
-        "components/blocks/DocsShell.tsx",
-        "components/blocks/DocsShell.module.css",
-        "components/blocks/docsRoutes.ts",
-        "app/docs/page.tsx",
-        "app/docs/page.module.css",
-        "app/guide/page.tsx",
-        "app/guide/page.module.css",
-        "app/guide/PageFeedback.tsx"
-      ]
-    },
-    {
-      "name": "landing",
-      "label": "Landing page",
-      "description": "A product's front page in bands: a hero, customer names, features, numbers, quotes, questions and a closing call to act, under a site header and footer.",
-      "route": "/landing",
-      "files": [
-        "components/blocks/MarketingShell.tsx",
-        "components/blocks/MarketingShell.module.css",
-        "app/landing/page.tsx",
-        "app/landing/page.module.css"
-      ]
-    },
-    {
-      "name": "pricing",
-      "label": "Pricing",
-      "description": "Plans side by side with a monthly or yearly choice, each price written for a locale, over a table comparing every feature.",
-      "route": "/pricing",
-      "files": [
-        "components/blocks/MarketingShell.tsx",
-        "components/blocks/MarketingShell.module.css",
-        "app/pricing/page.tsx",
-        "app/pricing/page.module.css"
-      ]
+      ],
+      "documentedAt": "/docs/shaders"
     }
   ]
 }

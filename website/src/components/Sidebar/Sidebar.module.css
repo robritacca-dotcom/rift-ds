@@ -56,7 +56,7 @@
   white-space: nowrap;
 }
 
-/* Pinned section-landing link ("Components overview") above the
+/* Pinned section-landing link ("All components") above the
    grouped list */
 .pinnedHome {
   margin-bottom: var(--primitive-gap-500);

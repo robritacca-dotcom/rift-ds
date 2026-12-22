@@ -1,5 +1,5 @@
 /**
- * The table command's model route, for the merchant sales template, the Rift
+ * The table command's model route, for the Rift
  * demo's Orders, Customers and Products tables (`table` names which; the
  * ledger when absent, lib/model-tables.ts) and the labs bench: one sentence and the table's current
  * setup in, a new setup and a one-line account out. Claude never sees the

@@ -82,6 +82,12 @@ if (!chromelessBlock) {
 }
 /* Every route under the demos' prefix is chromeless too (a demo's record pages), read from the same file. */
 const demosPrefix = chromelessSource.match(/DEMOS_PREFIX = "([^"]+)"/)?.[1];
+/* A block's full-screen preview is chromeless by pattern, kept in the same file. */
+const blockPreview = /^\/blocks\/[^/]+\/preview(\/|$)/;
+if (!chromelessSource.includes('BLOCK_PREVIEW.test(pathname)')) {
+  console.error('✗ chromeless.ts no longer names BLOCK_PREVIEW');
+  failStep();
+}
 const chromeless = new Set(
   /* The demos' pages are spread into the set from their registry, so read them from there too (scripts/lib/demo-pages.mjs). */
   [...[...chromelessBlock[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]), ...demoPagePaths(fromRoot())]
@@ -160,7 +166,7 @@ const componentPages = [...componentRegistry.components, ...widgetRegistry.widge
 const componentSlugs = new Set(componentPages.map((c) => c.slug));
 
 for (const route of routes) {
-  if (chromeless.has(route) || (demosPrefix && route.startsWith(demosPrefix))) continue; // no FAB, no panel
+  if (chromeless.has(route) || blockPreview.test(route) || (demosPrefix && route.startsWith(demosPrefix))) continue; // no FAB, no panel
   if (/^\/components\/[^/]+$/.test(route)) {
     const slug = route.split('/')[2];
     if (!componentSlugs.has(slug))

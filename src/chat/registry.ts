@@ -2,7 +2,7 @@
  * The chat widget's registry accessor (registry.json beside it).
  *
  * One entry by design: the composed chat is the package's fourth kind of
- * thing, between the components and the templates. Its implementation is
+ * thing, between the components and the blocks. Its implementation is
  * src/chat/ behind the hand-written barrel index.ts, and the engine
  * (useChat, the transports, useThreads, the ChatEvent protocol in types.ts)
  * is importable on its own under the widget.

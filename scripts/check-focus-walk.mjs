@@ -2,7 +2,7 @@
 /**
  * check-focus-walk.mjs
  *
- * Tabs through the served template screens the way a keyboard user would,
+ * Tabs through the served blocks the way a keyboard user would,
  * and reports every stop that cannot be seen where it lands.
  *
  * The focus contract (src/stories/FocusContract.stories.tsx) holds each
@@ -10,8 +10,8 @@
  * sees: a sticky toolbar, a fixed tab bar, a docked chat panel. A control
  * the browser scrolls into view on focus can still end up underneath one of
  * those (WCAG 2.4.11, Focus Not Obscured), and only a real page at a real
- * width shows it. So, for every template route (the hrefs of
- * templatesSidebarLinks in website/src/config/navigation.ts) at a desktop
+ * width shows it. So, for every block's full-screen page (the
+ * catalogue in src/cli/templates/blocks/registry.json) at a desktop
  * and a phone width, it presses Tab from the top of the page and, at each
  * stop, reads the page:
  *
@@ -26,7 +26,7 @@
  *
  * Run on demand, in no chain and not in `verify` or CI. It needs the
  * finished website build and a real browser, like the served-site checks,
- * but it is not a gate yet: the templates have never been walked, so a
+ * but it is not a gate yet: the blocks have never been walked, so a
  * first run reports whatever is there, and making it a gate means deciding
  * which findings to fix and which to pin, which is the owner's call. Until
  * then it is a report, the way scripts/check-responsive-layout.mjs is for
@@ -34,8 +34,8 @@
  * `verify` and CI's website job, added together.
  *
  *   npm --prefix website run build        (once, or after a change)
- *   node scripts/check-focus-walk.mjs                     every template
- *   node scripts/check-focus-walk.mjs /templates/analytics /components/button
+ *   node scripts/check-focus-walk.mjs                     every block
+ *   node scripts/check-focus-walk.mjs /blocks/list/preview /components/button
  */
 /* global window, document, getComputedStyle -- page.evaluate() callbacks execute in the browser */
 import { chromium } from 'playwright';
@@ -49,12 +49,10 @@ const WIDTHS = [
 /** A page with more stops than this is walked this far and says so. */
 const STOP_LIMIT = 80;
 
-/** The template routes: every /templates/<slug> href in the nav's template list. */
+/** Every block's full-screen page. */
 function templateRoutes() {
-  const nav = read(fromRoot('website', 'src', 'config', 'navigation.ts'));
-  const start = nav.indexOf('export const templatesSidebarLinks');
-  const block = nav.slice(start, nav.indexOf('\n];', start));
-  return [...new Set([...block.matchAll(/href:\s*"(\/templates\/[a-z0-9-]+)"/g)].map((m) => m[1]))];
+  const { blocks } = JSON.parse(read(fromRoot('src', 'cli', 'templates', 'blocks', 'registry.json')));
+  return blocks.filter((block) => block.category).map((block) => `/blocks/${block.name}/preview`);
 }
 
 /**
@@ -166,7 +164,7 @@ async function walk(browser, origin, route, size) {
 async function main() {
   const asked = process.argv.slice(2).filter((arg) => arg.startsWith('/'));
   const routes = asked.length > 0 ? asked : templateRoutes();
-  if (routes.length === 0) throw new Error('no template routes found in website/src/config/navigation.ts');
+  if (routes.length === 0) throw new Error('no blocks found in the registry');
   const server = await startServer();
   const browser = await chromium.launch();
   let total = 0;

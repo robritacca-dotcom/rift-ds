@@ -26,14 +26,14 @@ export const SITE_BREAKPOINTS: readonly Breakpoint[] = [
     px: BREAKPOINT_TEMPLATE_NARROW_PX,
     axis: "width",
     side: "below",
-    role: "Template screens hand their app sidebar to its mobile drawer.",
+    role: "Demo screens hand their app sidebar to its mobile drawer.",
   },
   {
     label: "Template compact",
     px: BREAKPOINT_TEMPLATE_COMPACT_PX,
     axis: "width",
     side: "below",
-    role: "Template screens tighten their content padding, and multi-column boards fall to one column.",
+    role: "Demo screens tighten their content padding, and multi-column boards fall to one column.",
   },
   {
     label: "Stage compact",

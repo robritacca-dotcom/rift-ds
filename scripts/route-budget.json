@@ -6,8 +6,67 @@
     "html": 34000
   },
   "routes": {
-    "/": {
-      "js": 716000
+    "/blocks/analytics": {
+      "js": 622000,
+      "css": 226000,
+      "html": 134000
+    },
+    "/blocks/analytics/preview": {
+      "html": 121000
+    },
+    "/blocks/app-shell": {
+      "js": 622000,
+      "css": 226000
+    },
+    "/blocks/calendar": {
+      "js": 622000,
+      "css": 226000
+    },
+    "/blocks/chat": {
+      "js": 622000,
+      "css": 226000
+    },
+    "/blocks/dashboard": {
+      "js": 622000,
+      "css": 226000
+    },
+    "/blocks/docs": {
+      "js": 622000,
+      "css": 226000,
+      "html": 38000
+    },
+    "/blocks/landing": {
+      "js": 622000,
+      "css": 226000,
+      "html": 40000
+    },
+    "/blocks/list": {
+      "js": 622000,
+      "css": 226000
+    },
+    "/blocks/notifications": {
+      "js": 622000,
+      "css": 226000
+    },
+    "/blocks/pricing": {
+      "js": 622000,
+      "css": 226000
+    },
+    "/blocks/roadmap": {
+      "js": 622000,
+      "css": 226000
+    },
+    "/blocks/settings": {
+      "js": 622000,
+      "css": 226000
+    },
+    "/blocks/sign-in": {
+      "js": 622000,
+      "css": 226000
+    },
+    "/blocks/sign-in-split": {
+      "js": 622000,
+      "css": 226000
     },
     "/blueprints/claude": {
       "html": 101000
@@ -54,19 +113,19 @@
     "/components/world-map": {
       "html": 355000
     },
-    "/demo": {
-      "js": 722000
-    },
     "/demo/activity": {
       "js": 737000
+    },
+    "/demo/customers": {
+      "js": 723000
+    },
+    "/demo/dashboard": {
+      "js": 722000
     },
     "/demo/how-it-works": {
       "js": 722000
     },
     "/demo/how-it-works/ai-layer": {
-      "js": 722000
-    },
-    "/demo/how-it-works/how-changes-work": {
       "js": 722000
     },
     "/demo/how-it-works/connect": {
@@ -76,17 +135,20 @@
       "js": 722000,
       "html": 42000
     },
-    "/demo/permissions": {
-      "js": 737000
-    },
-    "/demo/customers": {
-      "js": 723000
+    "/demo/how-it-works/how-changes-work": {
+      "js": 722000
     },
     "/demo/orders": {
       "js": 722000
     },
+    "/demo/permissions": {
+      "js": 737000
+    },
     "/demo/products": {
       "js": 723000
+    },
+    "/labs/home-chat": {
+      "js": 632000
     },
     "/labs/marketing": {
       "js": 658000
@@ -94,9 +156,6 @@
     "/labs/raceway-chat": {
       "js": 614000,
       "html": 54000
-    },
-    "/labs/site-frame": {
-      "js": 718000
     },
     "/labs/site-frame/components": {
       "js": 715000,
@@ -119,16 +178,6 @@
     },
     "/skills": {
       "html": 203000
-    },
-    "/templates/analytics": {
-      "js": 769000,
-      "html": 135000
-    },
-    "/templates/chat-home": {
-      "js": 670000
-    },
-    "/templates/merchant-sales": {
-      "js": 667000
     }
   },
   "images": {

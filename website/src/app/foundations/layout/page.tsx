@@ -117,7 +117,7 @@ const widthProperties = [
     id: "contained-width",
     name: "--ds-shell-contained-width",
     value: "1440px",
-    role: "The contained width. A host or a page sets its own on any element down to the column: AppLayout takes 1120px for an app's working column, and a template sets its own through TemplateShell's containedWidth.",
+    role: "The contained width. A host or a page sets its own on any element down to the column: AppLayout takes 1120px for an app's working column, and a demo screen sets its own through TemplateShell's containedWidth.",
   },
   {
     id: "content-max",
@@ -143,7 +143,7 @@ const widthHosts = [
   { id: "app-layout", host: "AppLayout", how: "width: contained (1120px) or full, in flush, floating or inset" },
   { id: "site-layout", host: "SiteLayout", how: "width and containedWidth: the columns contained (narrow 1200px, default 1440px, wide 1680px) or full; the header and footer move with the sidebar's dock" },
   { id: "site-header", host: "SiteHeader", how: "width: the bar's contents contained or edge to edge, with the gutter; unset, it fills its host with none" },
-  { id: "templates", host: "The templates", how: "The Content width group in the Layout panel of the rail's Appearance section, kept for every template: Narrow (960px), Default (the contained width, 1440px) or Full width, the same on every template and in every layout" },
+  { id: "templates", host: "The demo", how: "The Content width group in the Layout panel of the rail's Appearance section, kept for every screen: Narrow (960px), Default (the contained width, 1440px) or Full width, the same on every screen and in every layout" },
   { id: "app-block", host: "The app shell block", how: "CONTENT_WIDTH beside SHELL_LAYOUT at the top of the file" },
   { id: "docs-block", host: "The docs block", how: "PAGE_WIDTH and SIDEBAR_DOCK at the top of the file; the header and footer move with the dock" },
 ] as const;
@@ -237,7 +237,7 @@ export default function LayoutPage() {
       <section className={`${styles.group} animate-in animate-delay-2`}>
         <SectionTitle title="Breakpoints" />
         <p className={styles.groupNote}>
-          The library’s steps ship in rift-ds/tokens/breakpoints, where JavaScript builds its media queries from them; the site’s own steps belong to its templates and stages. A stylesheet can’t read a variable inside a media query, so CSS writes the number, and the build fails on any width outside the set unless the rule says why it breaks somewhere else. Each bar below is the viewport’s width (its height, for a height step), from nothing to {RULER_PX}px, and the filled part is where the step’s rules apply.
+          The library’s steps ship in rift-ds/tokens/breakpoints, where JavaScript builds its media queries from them; the site’s own steps belong to its demo screens and stages. A stylesheet can’t read a variable inside a media query, so CSS writes the number, and the build fails on any width outside the set unless the rule says why it breaks somewhere else. Each bar below is the viewport’s width (its height, for a height step), from nothing to {RULER_PX}px, and the filled part is where the step’s rules apply.
         </p>
         <ul className={styles.breakpointList}>
           {breakpoints.map((b) => {
@@ -274,7 +274,7 @@ export default function LayoutPage() {
       <section className={styles.group}>
         <SectionTitle title="App shells" />
         <p className={styles.groupNote}>
-          An app built from the package lays out in one of three shell modes: how the navigation rail and the content meet the page. AppLayout (and through it the templates) and the chat home draw the same three from one recipe in the package, so a mode looks the same wherever it is used. The edge belongs to the mode, never a choice of its own: floating and inset are raised, flush never is. A chat in flush takes one lever more, the backdrop: blur says it rests above something, as the site chat rests over a page, and solid that it is its own page. An app layout or a template is always the floor, so it has no backdrop. The mode also decides where the app&apos;s toolbar sits: flush lifts it out of the page into an app bar on the rail&apos;s brand line, inset runs it across the top of its raised surface on the same line, floating keeps it at the top of the content, and a phone keeps it in the page in every mode. The templates open inset; a chat that is the page opens flush with the blur backdrop. How wide the content runs is not the mode&apos;s to decide: Page width, below, is its own axis.
+          An app built from the package lays out in one of three shell modes: how the navigation rail and the content meet the page. AppLayout (and through it the blocks and the demo) and the chat as a page draw the same three from one recipe in the package, so a mode looks the same wherever it is used. The edge belongs to the mode, never a choice of its own: floating and inset are raised, flush never is. A chat in flush takes one lever more, the backdrop: blur says it rests above something, as the site chat rests over a page, and solid that it is its own page. An app layout or a template is always the floor, so it has no backdrop. The mode also decides where the app&apos;s toolbar sits: flush lifts it out of the page into an app bar on the rail&apos;s brand line, inset runs it across the top of its raised surface on the same line, floating keeps it at the top of the content, and a phone keeps it in the page in every mode. The templates open inset; a chat that is the page opens flush with the blur backdrop. How wide the content runs is not the mode&apos;s to decide: Page width, below, is its own axis.
         </p>
         <div className={styles.appShells}>
           {appShells.map((shell) => (

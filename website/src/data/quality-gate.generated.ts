@@ -386,6 +386,10 @@ export const QUALITY_GATE: QualityGateGroup[] = [
         "text": "A :has() on an ancestor styles a named element, never any element, so no DOM change restyles the whole page."
       },
       {
+        "name": "validate-scrollbars",
+        "text": "A region that hides its scrollbar never hides the ones inside it, and a floating list draws a thin scrollbar of its own."
+      },
+      {
         "name": "validate-design-counts",
         "text": "The family sizes design.md states in words match the token CSS."
       },

@@ -56,6 +56,15 @@
 /* ============================================
    TOC GRID - 4 column
    ============================================ */
+/* A group of pages: its heading over its cards. */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--primitive-gap-500);
+  /* Anchor targets clear the sticky header, as on the components index */
+  scroll-margin-top: var(--layout-anchor-clearance);
+}
+
 .tocGrid {
   display: flex;
   flex-wrap: wrap;

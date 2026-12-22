@@ -58,26 +58,26 @@
       "axis": "x"
     },
     {
-      "label": "playground templates stage: right edge",
-      "route": "/playground?preset=contrast&view=templates",
+      "label": "playground blocks stage: right edge",
+      "route": "/playground?preset=contrast&view=blocks",
       "grip": "[data-axis=\"x\"]:not([data-edge=\"left\"])",
       "axis": "x"
     },
     {
-      "label": "playground templates stage: left edge",
-      "route": "/playground?preset=contrast&view=templates",
+      "label": "playground blocks stage: left edge",
+      "route": "/playground?preset=contrast&view=blocks",
       "grip": "[data-axis=\"x\"][data-edge=\"left\"]",
       "axis": "x"
     },
     {
-      "label": "playground templates stage: bottom edge",
-      "route": "/playground?preset=contrast&view=templates",
+      "label": "playground blocks stage: bottom edge",
+      "route": "/playground?preset=contrast&view=blocks",
       "grip": "[data-axis=\"y\"]",
       "axis": "y"
     },
     {
-      "label": "playground templates stage: corner",
-      "route": "/playground?preset=contrast&view=templates",
+      "label": "playground blocks stage: corner",
+      "route": "/playground?preset=contrast&view=blocks",
       "grip": "[data-axis=\"both\"]",
       "axis": "both"
     },
@@ -94,7 +94,7 @@
     },
     {
       "label": "shader scene block: a setting's slider over the live scene",
-      "route": "/docs/blocks/shader-scene",
+      "route": "/blocks/shader-scene/preview",
       "grip": ".ds-slider__input",
       "axis": "x"
     },
@@ -129,8 +129,8 @@
       "axis": "x"
     },
     {
-      "label": "template shell: assistant widen grip",
-      "route": "/templates/analytics",
+      "label": "demo shell: assistant widen grip",
+      "route": "/demo/orders",
       "ready": ".ds-app-toolbar__wide .ds-ai-button",
       "setup": [
         { "click": ".ds-app-toolbar__wide .ds-ai-button" },
@@ -140,8 +140,8 @@
       "axis": "x"
     },
     {
-      "label": "template shell: assistant overlay widen grip",
-      "route": "/templates/analytics",
+      "label": "demo shell: assistant overlay widen grip",
+      "route": "/demo/orders",
       "ready": ".ds-app-toolbar__wide .ds-ai-button",
       "setup": [
         { "click": ".ds-app-toolbar__wide .ds-ai-button" },
@@ -193,12 +193,6 @@
       "grip": "#bench-stress th.ds-data-table__header--movable",
       "at": [0.2, 0.5],
       "axis": "x"
-    },
-    {
-      "label": "household accounts template: row grip",
-      "route": "/templates/household-accounts",
-      "grip": ".ds-data-table__grip",
-      "axis": "y"
     },
     {
       "label": "tables bench: row grip",
@@ -326,9 +320,9 @@
       "axis": "x"
     },
     {
-      "label": "workspace: move an event in the week",
-      "route": "/templates/workspace",
-      "grip": "[data-event-id=\"one-one\"]",
+      "label": "calendar block: move an event in the week",
+      "route": "/blocks/calendar/preview",
+      "grip": "[data-event-id=\"e4\"]",
       "axis": "both"
     }
   ]

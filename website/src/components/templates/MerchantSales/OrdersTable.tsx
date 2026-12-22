@@ -26,10 +26,13 @@ import { ORDER_ACTIONS, ORDER_ACTION_IDS, withEdit, type OrderActionId, type Ord
 import type { TableToolbarSelection } from "rift-ds/components/TableToolbar/TableToolbar";
 import styles from "./MerchantSales.module.css";
 import { useAppContext } from "@/lib/demos/engine/context";
+import { inReel } from "@/lib/demos/reel";
 import { useTemplateTableSize } from "../TemplateShell/useTemplateLayout";
 
 const SHOWN = MERCHANT_SHOWN_COLUMNS;
 const HIDDEN = COLUMN_KEYS.filter((key) => !SHOWN.includes(key));
+/* Put away too in the home page's frame of the demo, so Status shows beside the docked chat. */
+const REEL_HIDDEN = [...HIDDEN, "placedOn", "category", "channel", "units"];
 
 /* One column for where an order stands: its status as the badge, its payment in words beside it. Payment stays in the Columns panel and in reach of Describe. */
 const withPayment = (col: DataTableColumn): DataTableColumn => ({
@@ -78,6 +81,8 @@ function TableBridgeSeat({ bridge: bridgeRef, onPageView }: { bridge: RefObject<
   useEffect(() => {
     onPageView({ filtered, count, storefront });
   }, [onPageView, filtered, count, storefront]);
+  /* And its filters go with it, or the next page's note still counts the orders this one was narrowed to. */
+  useEffect(() => () => onPageView({ filtered: false, count: 0 }), [onPageView]);
   return null;
 }
 
@@ -148,7 +153,7 @@ function OrdersTable({
       loading={rows === null}
       caption="Orders"
       defaultColumnOrder={[...SHOWN, ...HIDDEN]}
-      defaultHiddenColumns={HIDDEN}
+      defaultHiddenColumns={inReel() ? REEL_HIDDEN : HIDDEN}
       defaultPageSize={25}
       defaultFilters={[MERCHANT_OPENING_FILTER]}
       defaultSort={MERCHANT_OPENING_SORT}

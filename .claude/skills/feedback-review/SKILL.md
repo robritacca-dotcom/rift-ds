@@ -1,6 +1,6 @@
 ---
 name: feedback-review
-description: "Weekly loop that reads what visitors sent from the /feedback page and the site chat's feedback card, turns it into a ranked list of work. Pull the submissions from the live Redis, group them by component, template and the site, separate bugs from requests and confusion, check each claim against the code, and write a local report with the proposed next steps. Use when asked to review the feedback, run the feedback loop, or see what people are asking for. Never pushes, merges, or deploys."
+description: "Weekly loop that reads what visitors sent from the /feedback page and the site chat's feedback card, turns it into a ranked list of work. Pull the submissions from the live Redis, group them by component, block and the site, separate bugs from requests and confusion, check each claim against the code, and write a local report with the proposed next steps. Use when asked to review the feedback, run the feedback loop, or see what people are asking for. Never pushes, merges, or deploys."
 icon: rate_review
 displayDescription: "Reads every note visitors leave on the feedback page, the requests and the complaints alike, and sorts them into a ranked list of work: bugs confirmed against the code, requests grouped by component and counted, and docs that left people confused. The report stays local because it quotes visitors; what the loop proposes goes to the owner for a decision."
 invoke: ["review the feedback","run the feedback loop","/feedback-review","what are people asking for"]
@@ -42,10 +42,10 @@ Use the number of days since the last report, or every entry on the first run. C
 
 ### 2. Triage each note
 
-Read every note in full, with its kind (`feedback` or `request`) and its subjects (`component:<slug>`, `template:<slug>`, `site`). File each under one of:
+Read every note in full, with its kind (`feedback` or `request`) and its subjects (`component:<slug>`, `block:<name>`, `site`). File each under one of:
 
 - **Bug**: something the visitor says is broken. Reproduce it before calling it one: read the component's source, load its page in the Browser pane in both colour modes, try the interaction. A bug you could not reproduce stays "unconfirmed", with what you tried.
-- **Request**: something that does not exist yet (a component, a prop, a variant, a template, a docs page). Check it really does not exist: the component registry, the props, the blocks, the templates. A request for something that exists is a **findability** note instead.
+- **Request**: something that does not exist yet (a component, a prop, a variant, a block, a docs page). Check it really does not exist: the component registry, the props, the blocks, the demo's pages. A request for something that exists is a **findability** note instead.
 - **Confusion**: the visitor misread something the docs say, or could not find it. The page that misled them is the finding.
 - **Praise**: counted, quoted briefly, nothing to do.
 - **Noise**: spam, tests, empty or abusive notes. Counted, not quoted.

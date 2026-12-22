@@ -27,6 +27,7 @@ import {
 } from "./reel-script";
 import BoardReport from "./BoardReport";
 import FinanceBoard from "./FinanceBoard";
+import { ReelCursor } from "../ReelCursor/ReelCursor";
 import styles from "./HomeChatFrame.module.css";
 
 /* ============================================
@@ -77,8 +78,8 @@ const ARTIFACT_RENDERERS = {
 
 /* The review footprint for the stage, not a layout token, and the strip of
    ground it keeps clear above the chat for the header, in footprint pixels. */
-export const FOOTPRINT = { w: 1440, h: 1040 };
-export const HEADER_ROOM = 88;
+const FOOTPRINT = { w: 1440, h: 1040 };
+const HEADER_ROOM = 88;
 /* The stage's padding around the card, --gap-1000 in footprint pixels,
    for the skeleton's placement before the frame is measured. */
 const STAGE_MARGIN = 40;
@@ -86,8 +87,8 @@ const STAGE_MARGIN = 40;
 /** The frame header's strip as shares of the frame's width: the header room
     at the stage's scale for its height, the stage's margin for its sides.
     Drawn by CSS from the first paint, so the strip never shifts when the
-    frame measures its scale. The dashboard frame's header shares it. */
-export const headerStripStyle = (footprint: { w: number }): React.CSSProperties => ({
+    frame measures its scale. */
+const headerStripStyle = (footprint: { w: number }): React.CSSProperties => ({
   aspectRatio: `${footprint.w} / ${HEADER_ROOM}`,
   paddingInline: `${(STAGE_MARGIN / footprint.w) * 100}%`,
 });
@@ -99,8 +100,8 @@ export const headerStripStyle = (footprint: { w: number }): React.CSSProperties 
    header stands down altogether, the chat plays on the desktop alone and
    takes back the strip. Measured against the three buttons with their
    labels and the title, not layout tokens. */
-export const HEADER_TOGGLE_LABELS_MIN = 1100;
-export const HEADER_MIN = 900;
+const HEADER_TOGGLE_LABELS_MIN = 1100;
+const HEADER_MIN = 900;
 
 const HEADER_LINKS = [
   { href: "/components/ai-chat", label: "Component", icon: "category" },
@@ -110,11 +111,11 @@ const HEADER_LINKS = [
 
 /* The phone the mobile preview stands on its ground: the playground's
    mobile preset, a 390 by 844 screen. */
-export const PHONE = { w: 390, h: 844 };
+const PHONE = { w: 390, h: 844 };
 
 type Device = "desktop" | "mobile";
 
-export const DEVICE_SEGMENTS = [
+const DEVICE_SEGMENTS = [
   { value: "desktop", label: "Desktop", icon: "desktop_windows" },
   { value: "mobile", label: "Mobile", icon: "smartphone" },
 ];
@@ -392,7 +393,7 @@ export default function HomeChatFrame({
               <AttachmentTile name={REEL_COPY.file} kind="pdf" meta="248 KB" />
             </div>
           )}
-          <Cursor key={`cursor-${device}`} ref={cursorRef} touch={phone} name={CURSOR_NAME} />
+          <ReelCursor key={`cursor-${device}`} ref={cursorRef} touch={phone} name={CURSOR_NAME} />
         </div>
       )}
       {!bare && <Link href={TARGET_HREF} className={styles.hit} aria-label="Open the AI chat playground" />}
@@ -480,27 +481,6 @@ function Phone({ children }: { children: React.ReactNode }) {
           <span className={styles.homeIndicator} />
         </div>
       </div>
-    </div>
-  );
-}
-
-/** The staged pointer, dressed as a collaborator's cursor so it never reads
-    as the visitor's own: a rounded arrow, or an I-beam while it types, with
-    a name tag trailing it and a ring that pulses on a click. On the phone
-    it is a fingertip instead, a soft disc with the same ring on a tap.
-    Positioned by the reel, never by React state. */
-export function Cursor({ ref, touch, name }: { ref: React.Ref<HTMLDivElement>; touch: boolean; name: string }) {
-  return (
-    <div ref={ref} className={styles.cursor} data-mode="pointer" data-touch={touch || undefined}>
-      <span className={styles.ring} />
-      <span className={styles.finger} />
-      <svg className={styles.arrow} viewBox="0 0 28 28" width="30" height="30">
-        <path d="M4.2 3.1 24.5 10.6c1.2.45 1.15 2.15-.07 2.52l-8.6 2.62-2.66 8.6c-.37 1.22-2.07 1.27-2.52.07L3.1 4.2c-.33-.88.22-1.43 1.1-1.1Z" />
-      </svg>
-      <svg className={styles.beam} viewBox="0 0 16 28" width="16" height="28">
-        <path d="M3 2h4l1 1 1-1h4v2.5h-3V23.5h3V26H9l-1-1-1 1H3v-2.5h3V4.5H3z" />
-      </svg>
-      <span className={styles.tag}>{name}</span>
     </div>
   );
 }
@@ -1080,78 +1060,48 @@ function Reel({
 
 /** A frame's card before its live content has painted, as quiet
     placeholder blocks in the card's own place on the ground: the chat's
-    history rail, greeting, composer and welcome board, or the analytics
-    dashboard's nav rail, heading, map and panels. Drawn on the server, so a
+    history rail, greeting, composer and welcome board. Drawn on the server, so a
     fresh load shows the frame's final shape at once; it fades as the stage
     fades in over it (HomeChatFrame.module.css). The desktop card only: the
-    phone preview is reached by a press, long after load. The dashboard
-    frame shares it. */
-export function FrameSkeleton({
-  footprint,
-  kind = "chat",
-}: {
-  footprint: { w: number; h: number };
-  kind?: "chat" | "dashboard";
-}) {
+    phone preview is reached by a press, long after load. */
+function FrameSkeleton({ footprint }: { footprint: { w: number; h: number } }) {
   /* The stage's padding (--gap-1000, 40px) and the header's strip, as
      shares of the footprint, so the blocks land where the card will. */
   const pct = (px: number, of: number) => `${(px / of) * 100}%`;
   return (
     <div
-      className={`${styles.skeleton} ${kind === "dashboard" ? styles.skeletonDashboard : ""}`}
+      className={styles.skeleton}
       aria-hidden="true"
       style={{
         insetBlock: `${pct(HEADER_ROOM, footprint.h)} ${pct(STAGE_MARGIN, footprint.h)}`,
         insetInline: pct(STAGE_MARGIN, footprint.w),
       }}
     >
-      {kind === "dashboard" ? (
-        <>
-          <div className={styles.skeletonRail}>
-            <Bone width="55%" height="20px" />
-            <Bones lines={6} />
-            <Bones lines={3} />
-          </div>
-          <div className={styles.skeletonDashMain}>
-            <Bone width="34%" height="28px" />
-            <Bone width="18%" height="24px" />
-            <Bone className={styles.skeletonMap} height="100%" />
-            <div className={styles.skeletonPanels}>
-              <Bone height="100%" />
-              <Bone height="100%" />
-            </div>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className={styles.skeletonRail}>
-            <Bone width="60%" />
-            <Bone height="36px" />
-            <Bones lines={3} />
-            <Bones lines={4} />
-          </div>
-          <div className={styles.skeletonMain}>
-            <div className={styles.skeletonGreeting}>
-              <Bone width="22%" />
-              <Bone width="48%" height="32px" />
-            </div>
-            <Bone className={styles.skeletonComposer} />
-            <div className={styles.skeletonBoard}>
-              <Bone height="100%" />
-              <Bone height="100%" />
-              <Bone height="100%" />
-              <Bone height="100%" />
-            </div>
-          </div>
-        </>
-      )}
+            <div className={styles.skeletonRail}>
+        <Bone width="60%" />
+        <Bone height="36px" />
+        <Bones lines={3} />
+        <Bones lines={4} />
+      </div>
+      <div className={styles.skeletonMain}>
+        <div className={styles.skeletonGreeting}>
+          <Bone width="22%" />
+          <Bone width="48%" height="32px" />
+        </div>
+        <Bone className={styles.skeletonComposer} />
+        <div className={styles.skeletonBoard}>
+          <Bone height="100%" />
+          <Bone height="100%" />
+          <Bone height="100%" />
+          <Bone height="100%" />
+        </div>
+      </div>
     </div>
   );
 }
 
 /* The skeleton's blocks, drawn here rather than with the library's
-   Skeleton: importing that component into this module (which the
-   dashboard frame and the home page share) pulled its stylesheet into the
+   Skeleton: importing that component into this module pulled its stylesheet into the
    site's shared CSS chunks and grew every page that loads them. One
    shimmer sweeps the whole card (.skeleton::after), not each block. */
 function Bone({ width, height, className }: { width?: string; height?: string; className?: string }) {

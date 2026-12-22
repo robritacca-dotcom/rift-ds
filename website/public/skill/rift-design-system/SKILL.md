@@ -55,7 +55,7 @@ The primary typeface is not bundled: set `--font-family-primary` to your own (th
 
 ## The chat widget
 
-The whole AI chat: the panel, or the page itself in an app shell mode, the streaming replies, the history, the cards and questions a reply can carry and the server handlers, set up with props. It is the package's one widget, separate from the components: `ChatWidget`, `ChatProvider` and `ChatLauncher` over a `useChat` engine, with the server half as web-standard request handlers. Scaffold it into a Next.js app router project with one command, which writes the three routes, the mount and an env example and never overwrites a file:
+The whole AI chat, as a panel or as the page itself: streaming replies, history, cards and questions in a reply, and the server handlers, set up with props. It is the package's one widget, separate from the components: `ChatWidget`, `ChatProvider` and `ChatLauncher` over a `useChat` engine, with the server half as web-standard request handlers. Scaffold it into a Next.js app router project with one command, which writes the three routes, the mount and an env example and never overwrites a file:
 
 ```bash
 npx rift-ds init chat
@@ -95,6 +95,10 @@ All of it is optional: the components, the chat widget over your own transport, 
 ## Timings in JavaScript
 
 Timer-driven timings (hover delays, toast auto-dismiss, the streaming reveal's pacing) are exported as constants from `rift-ds/tokens/motion`. Import the constant rather than writing a literal millisecond value.
+
+## Money, durations and dates
+
+Money is a decimal string, never a float. Parse, add and write it with `rift-ds/format` (`parseDecimal`, `addDecimal`, `formatMoney`), which also writes durations and relative dates (`formatDuration`, `formatRelative`) and imports no React.
 
 ## Breakpoints
 

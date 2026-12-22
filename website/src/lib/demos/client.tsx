@@ -4,7 +4,7 @@
  * The page's side of a demo store (lib/demos/store.ts, over app/api/demos/store).
  *
  * Until someone connects an agent, the page keeps its changes itself, as the
- * merchant sales template does. `open` uploads them into a new store and the page
+ * Rift demo does. `open` uploads them into a new store and the page
  * starts following it; so does arriving with `?store=CODE` in the address (the
  * link `demo_start` gives an agent to hand over), and a reload of a paired tab.
  * From then on:
@@ -29,6 +29,7 @@ import { replayChanges, withEdit, type ChangeEvent, type ChangeLogEntry, type Or
 import type { OrderEditsStore } from "@/components/templates/MerchantSales/orderEdits";
 import type { StudioRecordsStore } from "@/components/demos/studio/records";
 import type { RecordEvent } from "@/lib/demos/engine/records";
+import { inReel } from "./reel";
 import type { PageState, ShowRequest } from "./store";
 import type { ActionPermissions } from "rift-ds/chat/actions";
 import { demoById } from "@/data/demos";
@@ -231,6 +232,8 @@ export function useDemoStore(demo: string) {
 
   /* A link with ?store=, or a reload of a paired tab, follows that store. */
   React.useEffect(() => {
+    /* The home page's frame shares this tab's storage and must leave its store alone. */
+    if (inReel()) return;
     const fromLink = new URL(window.location.href).searchParams.get("store");
     const saved = fromLink ?? sessionStorage.getItem(storeKeyOf(demo));
     if (!saved || !ours(saved.trim().toUpperCase())) return;

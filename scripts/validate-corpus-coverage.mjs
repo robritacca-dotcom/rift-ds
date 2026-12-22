@@ -99,11 +99,10 @@ const CONDENSED_ROUTES = new Map([
     'the shortfall is the code samples, the words on the sample cards and the two ' +
     'blocks\' placeholder rows; the corpus carries every paragraph of the guide, which ' +
     'states the same rules the cards and the table show'],
-  ['/templates',
-    'the shortfall is the template cards\' one-line descriptions, which live in ' +
-    'templatesSidebarLinks (navigation.ts) outside the route folder the prose ' +
-    'extractor reads — the index\'s own prose is carried, and the site map ' +
-    'names every template route'],
+  ['/demo',
+    'the shortfall is the screens\' one-line descriptions and what to try on each, ' +
+    'which live in the demo registry (website/src/data/demos/registry.json) outside the ' +
+    'route folder the prose extractor reads; the page\'s own prose is carried'],
 ]);
 
 /** A route fails above this share of its sentences missing… */

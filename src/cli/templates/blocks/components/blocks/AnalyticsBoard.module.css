@@ -1,0 +1,81 @@
+/* The board: panels in two columns, one on a tablet, then the table. It is
+   positioned so it passes over the map behind the header as the page scrolls. */
+
+.board {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+  min-inline-size: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-500);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-400);
+  min-inline-size: 0;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gap-200);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-title-body-family);
+  font-size: var(--font-title-body-size);
+  font-weight: var(--font-title-body-weight);
+  line-height: var(--font-title-body-line-height);
+  letter-spacing: var(--font-title-body-letter-spacing);
+  color: var(--color-text-primary);
+}
+
+.figures {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: space-around;
+  gap: var(--gap-500);
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  gap: var(--gap-200);
+}
+
+/* The key keeps to the open ocean at the map's lower left. */
+.key {
+  align-self: flex-start;
+  margin-block-start: auto;
+  padding: var(--padding-400);
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-600);
+  background: var(--color-bg-container-primary);
+}
+
+.dot {
+  inline-size: var(--padding-200);
+  block-size: var(--padding-200);
+  border-radius: var(--radius-pill);
+}
+
+/* A narrow map has no corner to spare; the panel below names the sources. */
+@media (max-width: 959px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .key {
+    display: none;
+  }
+}

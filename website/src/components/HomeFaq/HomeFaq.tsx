@@ -17,7 +17,7 @@ const ITEMS = [
     content: (
       <p>
         A React design system on npm as <code>rift-ds</code>: {COMPONENT_COUNT} components,
-        the semantic tokens they are styled from, theme presets, template screens and an AI
+        the semantic tokens they are styled from, theme presets, ready-to-use blocks and an AI
         chat you can drop into an app. Every page of this site is built from it.
       </p>
     ),

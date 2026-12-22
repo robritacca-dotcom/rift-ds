@@ -3,7 +3,7 @@
  * validate-template-thumbnails.mjs
  *
  * Holds website/public/images/templates/ to the playground's template list
- * (template-thumbnails.mjs, read from templatesSidebarLinks) in both
+ * (template-thumbnails.mjs, read from the blocks registry) in both
  * directions:
  *
  *   1. Every template the Templates rail offers has a thumbnail in every

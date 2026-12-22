@@ -67,7 +67,7 @@ Use this skill when asked to audit copy, check prose quality, find AI-writing te
    - Skill instruction bodies, `design.md`, `CLAUDE.md` — agent-facing references, out of scope by design (see the guide's Overview)
    - Code, identifiers, token names, class names, and anything inside backticks or code fences
    - Text authored by third parties (external-skill copies keep their upstream voice)
-   - The labs rebuilds under `website/src/app/labs/**` and the template screens under `website/src/components/templates/**` (served under `/templates/<slug>`, whether or not they began in labs) — their copy is fictional demo data staging a product screen, excluded from the chat corpus for the same reason, so register and voice rules do not apply to it. The `/templates` index page's own prose is ordinary page copy and stays in scope
+   - The labs rebuilds under `website/src/app/labs/**` and the demos' screens under `website/src/components/templates/**` and `website/src/components/demos/**` — their copy is fictional demo data staging a product screen, excluded from the chat corpus for the same reason, so register and voice rules do not apply to it. The `/demo` landing page and the blocks' own pages are ordinary page copy and stay in scope
 
 5. **For each finding**, output:
    - File path (repo-relative) and line number, or the entry label for JSON surfaces

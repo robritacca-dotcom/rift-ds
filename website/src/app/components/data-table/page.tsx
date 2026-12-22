@@ -135,7 +135,7 @@ export default function DataTablePage() {
           turns into a composer, your handler turns the sentence into a whole
           view, and a toast reports the change with an Undo. The library calls
           no model; this demo&apos;s handler is a stand-in you can try for free.
-          The merchant sales template runs it on a real model.
+          The Rift demo runs it on a real model.
         </p>
         <CommandDemo />
       </section>
@@ -152,7 +152,7 @@ export default function DataTablePage() {
           A view can also hold a list on a text column, which no filter
           menu offers: an id that is any of the rows a reader ticked, or
           the ten customers a model picked. It is how a host shows these
-          rows, and how the merchant sales template turns the table to the
+          rows, and how the Rift demo turns the table to the
           orders a confirmed change touched. Its chip opens to the values
           it holds, each one a tick that can be let go and taken back.
         </p>
@@ -178,7 +178,7 @@ export default function DataTablePage() {
           the view and applyView, the rows that match and how many, the
           selection and its setter, and setPending, which draws skeleton rows
           while an answer is on its way. It is the reach the bar itself has,
-          and how the merchant sales template&apos;s assistant filters and
+          and how the Rift demo&apos;s assistant filters and
           selects orders. Here, Show won applies a filter and the second
           button selects every row that matches.
         </p>

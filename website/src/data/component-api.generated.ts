@@ -1377,7 +1377,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "App layout",
     "slug": "app-layout",
     "category": "layout",
-    "description": "Full-page template pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, at either width and either density.",
+    "description": "Full-page shell pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, at either width and either density.",
     "client": true,
     "importPath": "rift-ds/components/AppLayout/AppLayout",
     "barrel": "main",
@@ -21758,6 +21758,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'Primary'"
           },
           {
+            "name": "newTabLabel",
+            "type": "string",
+            "required": false,
+            "description": "Read after an `external` section's label, since its arrow is drawn, not spoken. Defaults to \"(opens in a new tab)\".",
+            "defaultValue": "'(opens in a new tab)'"
+          },
+          {
             "name": "drawerOpenLabel",
             "type": "string",
             "required": false,
@@ -27272,7 +27279,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "AI chat",
     "slug": "ai-chat",
     "category": "widget",
-    "description": "The whole AI chat: the panel, or the page itself in an app shell mode, the streaming replies, the history, the cards and questions a reply can carry and the server handlers, set up with props.",
+    "description": "The whole AI chat, as a panel or as the page itself: streaming replies, history, cards and questions in a reply, and the server handlers, set up with props.",
     "client": true,
     "importPath": "rift-ds/chat",
     "barrel": "chat",

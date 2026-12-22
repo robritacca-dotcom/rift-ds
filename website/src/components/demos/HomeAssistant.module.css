@@ -21,6 +21,15 @@
   block-size: 100%;
 }
 
+/* Gone once the scene paints, or cannot. */
+.scene:not([data-status="pending"]) + .loader {
+  opacity: 0;
+}
+
+.scene:not([data-status="pending"]) + .loader::before {
+  animation-play-state: paused;
+}
+
 /* The page's sections pass over the scene. */
 .assistant ~ section {
   position: relative;

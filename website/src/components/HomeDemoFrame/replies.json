@@ -1,0 +1,325 @@
+{
+ "chartAsk": {
+  "kind": "bar",
+  "measures": [
+   {
+    "metric": "count",
+    "column": null
+   }
+  ],
+  "group_by": "category",
+  "filters": [
+   {
+    "column": "status",
+    "operator": "isAnyOf",
+    "value": [
+     "Placed"
+    ]
+   }
+  ]
+ },
+ "replies": [
+  [
+   {
+    "type": "status",
+    "label": "Reading the orders"
+   },
+   {
+    "type": "status",
+    "label": "Drawing the chart",
+    "point": "Drew a chart of the orders"
+   },
+   {
+    "type": "card",
+    "card": {
+     "kind": "chart",
+     "data": {
+      "spec": {
+       "kind": "bar",
+       "title": "Orders by category",
+       "subtitle": "Orders · Oct 29 to Oct 30, 2026 · Status Placed",
+       "data": [
+        {
+         "label": "Furniture",
+         "s0": 15
+        },
+        {
+         "label": "Grocery",
+         "s0": 15
+        },
+        {
+         "label": "Industrial",
+         "s0": 14
+        },
+        {
+         "label": "Apparel",
+         "s0": 13
+        },
+        {
+         "label": "Office supplies",
+         "s0": 12
+        },
+        {
+         "label": "Electronics",
+         "s0": 9
+        },
+        {
+         "label": "Software",
+         "s0": 7
+        }
+       ],
+       "series": [
+        {
+         "key": "s0",
+         "label": "Orders",
+         "format": {
+          "style": "number",
+          "digits": 0
+         }
+        }
+       ],
+       "groupLabel": "Category",
+       "ranked": true,
+       "rows": {
+        "table": "orders",
+        "noun": "orders",
+        "filters": [
+         {
+          "column": "status",
+          "operator": "isAnyOf",
+          "value": [
+           "Placed"
+          ]
+         }
+        ],
+        "search": "",
+        "count": 85
+       }
+      },
+      "shown": true,
+      "open": {
+       "title": "Orders",
+       "path": "/demo/orders"
+      }
+     }
+    }
+   },
+   {
+    "type": "delta",
+    "text": "You have "
+   },
+   {
+    "type": "delta",
+    "text": "85 orders "
+   },
+   {
+    "type": "delta",
+    "text": "waiting to "
+   },
+   {
+    "type": "delta",
+    "text": "ship. Furniture "
+   },
+   {
+    "type": "delta",
+    "text": "and Grocery "
+   },
+   {
+    "type": "delta",
+    "text": "lead, with "
+   },
+   {
+    "type": "delta",
+    "text": "15 each."
+   },
+   {
+    "type": "done"
+   }
+  ],
+  [
+   {
+    "type": "status",
+    "label": "Reading the orders"
+   },
+   {
+    "type": "status",
+    "label": "Looking it up",
+    "point": "Checked which orders can be marked fulfilled"
+   },
+   {
+    "type": "card",
+    "card": {
+     "kind": "order-action",
+     "data": {
+      "id": "7203d1c6-1144-458d-824b-d90b21121a24",
+      "action": "fulfil",
+      "ids": [
+       "ORD-1000013",
+       "ORD-1000201",
+       "ORD-1001257"
+      ],
+      "skipped": {}
+     }
+    }
+   },
+   {
+    "type": "delta",
+    "text": "I need your permission to mark"
+   },
+   {
+    "type": "delta",
+    "text": " or"
+   },
+   {
+    "type": "delta",
+    "text": "ders as"
+   },
+   {
+    "type": "delta",
+    "text": " fulfilled before I can"
+   },
+   {
+    "type": "delta",
+    "text": " go"
+   },
+   {
+    "type": "delta",
+    "text": " further"
+   },
+   {
+    "type": "delta",
+    "text": ". Once"
+   },
+   {
+    "type": "delta",
+    "text": " you allow it, a card will"
+   },
+   {
+    "type": "delta",
+    "text": " show the change"
+   },
+   {
+    "type": "delta",
+    "text": " for you to confirm."
+   },
+   {
+    "type": "done"
+   }
+  ],
+  [
+   {
+    "type": "status",
+    "label": "Reading the orders"
+   },
+   {
+    "type": "delta",
+    "text": "The card for mar"
+   },
+   {
+    "type": "delta",
+    "text": "king these 3 orders as"
+   },
+   {
+    "type": "delta",
+    "text": " fulfilled is ready"
+   },
+   {
+    "type": "delta",
+    "text": " for you to check. Noth"
+   },
+   {
+    "type": "delta",
+    "text": "ing chang"
+   },
+   {
+    "type": "delta",
+    "text": "es until you press Confirm"
+   },
+   {
+    "type": "delta",
+    "text": " on it."
+   },
+   {
+    "type": "done"
+   }
+  ],
+  [
+   {
+    "type": "status",
+    "label": "Reading the orders"
+   },
+   {
+    "type": "delta",
+    "text": "Done. These "
+   },
+   {
+    "type": "delta",
+    "text": "3 orders "
+   },
+   {
+    "type": "delta",
+    "text": "are now "
+   },
+   {
+    "type": "delta",
+    "text": "Shipped, worth "
+   },
+   {
+    "type": "delta",
+    "text": "$48,139 in "
+   },
+   {
+    "type": "delta",
+    "text": "all. Undo "
+   },
+   {
+    "type": "delta",
+    "text": "puts them "
+   },
+   {
+    "type": "delta",
+    "text": "back to "
+   },
+   {
+    "type": "delta",
+    "text": "Placed."
+   },
+   {
+    "type": "done"
+   }
+  ],
+  [
+   {
+    "type": "status",
+    "label": "Reading the orders"
+   },
+   {
+    "type": "delta",
+    "text": "Undone. The "
+   },
+   {
+    "type": "delta",
+    "text": "3 orders "
+   },
+   {
+    "type": "delta",
+    "text": "are back "
+   },
+   {
+    "type": "delta",
+    "text": "to Placed, "
+   },
+   {
+    "type": "delta",
+    "text": "as they "
+   },
+   {
+    "type": "delta",
+    "text": "were."
+   },
+   {
+    "type": "done"
+   }
+  ]
+ ]
+}

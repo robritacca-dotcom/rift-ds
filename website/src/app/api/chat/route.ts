@@ -191,7 +191,7 @@ const CHAT_TOOLS: ChatTool[] = [
       name: "draft_feedback",
       description:
         "Draft a note to the site's author for the visitor to send: feedback on " +
-        "components, templates or the site, or a request for something the system " +
+        "components, blocks or the site, or a request for something the system " +
         "lacks. Use it when the visitor wants to give feedback, report a problem, rate " +
         "their experience or ask for something new, once you know what they want to " +
         "say. Write the message for them, short and in their first person, from what " +
@@ -214,7 +214,7 @@ const CHAT_TOOLS: ChatTool[] = [
           },
           subjects: {
             type: "array",
-            description: "The components and templates the note is about, by name or slug (Button, merchant-sales), or site for the site and docs; empty for a request for something new",
+            description: "The components and blocks the note is about, by name or slug (Button, dashboard), or site for the site and docs; empty for a request for something new",
             items: { type: "string" },
           },
           message: { type: "string", description: "The note, in the visitor's first person" },

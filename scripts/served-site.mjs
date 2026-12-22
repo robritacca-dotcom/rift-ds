@@ -28,7 +28,7 @@ const componentRegistry = JSON.parse(
 export const SMOKE_ROUTES = [
   '/',
   '/overview',
-  '/templates',
+  '/demo',
   `/components/${componentRegistry.components[0].slug}`,
 ];
 

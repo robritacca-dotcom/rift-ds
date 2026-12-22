@@ -11,11 +11,9 @@ export function CrumbProvider({ children }: { children: ReactNode }) {
 }
 
 /** The crumb the page in view has added. */
-// eslint-disable-next-line react-refresh/only-export-components
 export const useOpenCrumb = () => useContext(CrumbContext).crumb;
 
 /** Adds a crumb for as long as the page shows it; none while it is null. */
-// eslint-disable-next-line react-refresh/only-export-components
 export function useCrumb(label: string | null | undefined) {
   const { setCrumb } = useContext(CrumbContext);
   useEffect(() => {

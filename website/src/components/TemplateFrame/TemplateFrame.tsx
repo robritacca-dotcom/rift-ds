@@ -7,15 +7,16 @@
  * get a fixed size) inside a bordered shell, with a link overlay that opens
  * it full screen. The frame mounts only once the shell nears the viewport
  * (see LIVE_MARGIN), because every preview is a whole app document. It
- * follows the site's theme and preset live, and in the phone it wears the
- * app dressing AppFrame owns. The templates carousel draws its previews
- * with it.
+ * follows the site's theme and preset live, and wears the site's shader loader
+ * until it has loaded (FrameShimmer). A phone shows the page's own phone
+ * layout. The demo page's carousel draws its previews with it.
  */
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type React from "react";
 import { APP_FRAME_ATTR } from "@/components/templates/AppFrame/AppFrame";
+import { FrameShimmer } from "@/components/FrameShimmer/FrameShimmer";
 import styles from "./TemplateFrame.module.css";
 
 /* The design viewports a template can be drawn at before scaling into
@@ -36,27 +37,28 @@ export type DeviceKey = keyof typeof DEVICES;
    a carousel and vertically on a page. */
 const LIVE_MARGIN = "25%";
 
-/**
- * The page inside follows the site's theme, live: same-origin, so the board's
- * applyTheme pattern reaches straight into the document. The preview is a
- * snapshot, not a scroll container, so its own scrollbar is hidden too (the
- * frame is inert either way).
- */
-export function syncTemplateFrame(doc: Document, designH: number, mobile: boolean) {
+/** The page inside a frame wears the site's theme and preset: same-origin, so the board's applyTheme pattern reaches straight into the document. */
+export function syncFrameTheme(doc: Document) {
   const theme = document.documentElement.getAttribute("data-theme") ?? "dark";
   doc.documentElement.setAttribute("data-theme", theme);
-  /* The theme preset rides along the same way: mirror data-brand into the
-     frame (and its absence — "default" is the attribute removed), so a
-     pick from the header or the hero re-themes every live preview too. */
+  /* The absence rides along too: "default" is the attribute removed. */
   const brand = document.documentElement.getAttribute("data-brand");
   if (brand) doc.documentElement.setAttribute("data-brand", brand);
   else doc.documentElement.removeAttribute("data-brand");
+}
+
+/**
+ * A preview that is a picture rather than a page: the theme, the viewport it is
+ * drawn for, and no scrollbar of its own (the frame is inert either way).
+ */
+export function syncTemplateFrame(doc: Document, designH: number, app: boolean) {
+  syncFrameTheme(doc);
   doc.documentElement.style.setProperty("--layout-viewport-height", `${designH}px`);
   doc.documentElement.style.overflow = "hidden";
-  /* In the phone, the template previews as an app: its top app bar and
+  /* A phone on the home page previews its template as an app: its top app bar and
      tab bar in place of the web top bar and sidebar (AppFrame owns the
      dressing; the full template page never carries the flag). */
-  if (mobile) doc.documentElement.setAttribute(APP_FRAME_ATTR, "");
+  if (app) doc.documentElement.setAttribute(APP_FRAME_ATTR, "");
   else doc.documentElement.removeAttribute(APP_FRAME_ATTR);
   /* The preview is a picture, not a scroll surface: inner scroll
      areas (a DataTable's wrapper, the Gantt's track) keep working in
@@ -72,6 +74,7 @@ export function syncTemplateFrame(doc: Document, designH: number, mobile: boolea
 
 export function TemplateFrame({
   href,
+  src = href,
   title,
   device,
   rootRef,
@@ -79,6 +82,8 @@ export function TemplateFrame({
 }: {
   /** The template's route. */
   href: string;
+  /** The address the frame draws, when it is not the one the link opens. */
+  src?: string;
   /** The template's name, for the frame title and the open link. */
   title: string;
   /** The device viewport the template is drawn at. */
@@ -89,14 +94,10 @@ export function TemplateFrame({
   className?: string;
 }) {
   const { w: designW, h: designH } = DEVICES[device];
-  /* The phone mockup's OS strips (54px status bar + 24px home bar),
-     rendered inside the scaled device so the chrome shrinks with the
-     screen. Geometry mirrors the playground chat stage's set dressing
-     (ChatView.module.css owns the strip recipe). */
-  const chromeH = device === "mobile" ? 78 : 0;
   const shellRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [live, setLive] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   /* Mount the frame as it nears the viewport (or its scroller's). A touch-first device
      also releases it once the slide is far again, because that is where
@@ -107,8 +108,13 @@ export function TemplateFrame({
     if (!shell) return;
     const release = window.matchMedia("(hover: none)").matches;
     const observer = new IntersectionObserver(
-      ([entry]) =>
-        setLive((was) => (entry.isIntersecting ? true : release ? false : was)),
+      ([entry]) => {
+        if (entry.isIntersecting) setLive(true);
+        else if (release) {
+          setLive(false);
+          setLoaded(false);
+        }
+      },
       { root: rootRef?.current ?? null, rootMargin: LIVE_MARGIN }
     );
     observer.observe(shell);
@@ -118,8 +124,8 @@ export function TemplateFrame({
   const sync = useCallback(() => {
     const doc = frameRef.current?.contentDocument;
     if (!doc) return;
-    syncTemplateFrame(doc, designH, device === "mobile");
-  }, [designH, device]);
+    syncTemplateFrame(doc, designH, false);
+  }, [designH]);
 
   useEffect(() => {
     const observer = new MutationObserver(sync);
@@ -142,12 +148,12 @@ export function TemplateFrame({
       const pad = device === "desktop" ? 0 : 24;
       shell.style.setProperty(
         "--frame-scale",
-        `${(shell.clientHeight - pad * 2) / (designH + chromeH)}`
+        `${(shell.clientHeight - pad * 2) / designH}`
       );
     });
     observer.observe(shell);
     return () => observer.disconnect();
-  }, [designH, chromeH, device]);
+  }, [designH, device]);
 
   return (
     <div
@@ -155,56 +161,28 @@ export function TemplateFrame({
       className={`${styles.frameShell} ${device !== "desktop" ? styles.frameShellDevice : ""} ${className}`}
       style={{ "--design-w": `${designW}px`, "--design-h": `${designH}px` } as React.CSSProperties}
     >
-      {device === "mobile" ? (
-        /* The phone mockup: OS chrome above and below the app, the whole
-           device scaled as one so the strips shrink with the screen. */
-        <div className={styles.phoneMock}>
-          <div className={styles.phoneMockInner}>
-            <div className={styles.mockStatusBar} aria-hidden="true">
-              <span className={styles.mockStatusTime}>9:41</span>
-              <span className={styles.mockStatusIcons}>
-                <span className="material-symbols-rounded">signal_cellular_alt</span>
-                <span className="material-symbols-rounded">wifi</span>
-                <span className="material-symbols-rounded">battery_full</span>
-              </span>
-            </div>
-            <div className={styles.mockScreen}>
-              {live && (
-                <iframe
-                  ref={frameRef}
-                  src={href}
-                  title={title}
-                  className={styles.frame}
-                  tabIndex={-1}
-                  onLoad={sync}
-                />
-              )}
-            </div>
-            <div className={styles.mockHomeBar} aria-hidden="true">
-              <span className={styles.mockHomeIndicator} />
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className={styles.frameViewport}>
-          {live && (
-            <iframe
-              ref={frameRef}
-              src={href}
-              title={title}
-              className={styles.frame}
-              tabIndex={-1}
-              onLoad={sync}
-            />
-          )}
-        </div>
-      )}
+      <div className={styles.frameViewport}>
+        {live && (
+          <iframe
+            ref={frameRef}
+            src={src}
+            title={title}
+            className={styles.frame}
+            tabIndex={-1}
+            onLoad={() => {
+              sync();
+              setLoaded(true);
+            }}
+          />
+        )}
+        <FrameShimmer loading={!live || !loaded} />
+      </div>
       <Link
         href={href}
         target="_blank"
         rel="noopener noreferrer"
         className={styles.frameLink}
-        aria-label={`Open the ${title.toLowerCase()} template in a new tab`}
+        aria-label={`Open ${title} in a new tab`}
       />
     </div>
   );

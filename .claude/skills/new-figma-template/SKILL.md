@@ -17,7 +17,7 @@ Rebuild an existing screen or flow in the Figma kit from the kit's own component
 
 Use when asked to put a template, a prototype, a mock or a flow into Figma. The source can be:
 
-- **A template route** (`/templates/<slug>` on the site, the template's code under `website/src/components/templates/`). The merchant sales frames on the kit's Templates page are the reference build.
+- **A block or a demo screen** (`/blocks/<name>/preview` or `/demo/<page>`, the block's code under `src/cli/templates/blocks/`). A block is drawn as a single screen at three widths, desktop, tablet and phone on the kit's Blocks page: one card per block with its name, its registry description and a link to its live page, and the three screens side by side. The cards already there are the reference build. A demo screen goes on the Templates page, where the merchant sales frames are the reference.
 - **A lab or any other route** in the site, local or deployed.
 - **A prototype or mock from outside**: a URL, a screenshot or image, or a frame in another Figma file.
 

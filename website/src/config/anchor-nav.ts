@@ -24,7 +24,8 @@ export const ANCHOR_NAV_EXCLUDED_ROUTES = new Set([
   "/",
   "/docs",
   "/foundations",
-  "/templates",
+  "/demo",
+  "/blocks",
   "/playground",
   "/graph",
 ]);

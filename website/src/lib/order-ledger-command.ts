@@ -1,7 +1,7 @@
 /**
  * The browser's half of the table command over the order ledger: one sentence
  * and the table's setup to /api/table-command, a new setup and a one-line account
- * back. The merchant sales template and the labs bench share it, since the route
+ * back. The Rift demo and the labs bench share it, since the route
  * answers over the ledger they both show.
  */
 

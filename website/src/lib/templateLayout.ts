@@ -21,6 +21,7 @@
  */
 import type { AppSidebarLayout } from "rift-ds/components/AppSidebar/AppSidebar";
 import type { ChatBackdrop } from "rift-ds/chat";
+import { inReel } from "./demos/reel";
 import { readStoredChoice as read, subscribeStoredChoice, writeStoredChoice } from "./storedChoice";
 
 export type TemplateLayout = AppSidebarLayout;
@@ -125,8 +126,9 @@ export function setTemplateLayout(layout: TemplateLayout, scope: TemplateLayoutS
   writeStoredChoice(LAYOUT_KEYS[scope], layout, CHANGE_EVENT);
 }
 
-/** The templates' stored page width, or the default when none (or an unknown one) is kept. */
+/** Narrow in the home page's frame of the demo; otherwise the templates' stored page width, or the default when none (or an unknown one) is kept. */
 export function readTemplateWidth(): TemplateWidth {
+  if (inReel()) return "narrow";
   return read(WIDTH_KEY, isWidth, DEFAULT_TEMPLATE_WIDTH);
 }
 
@@ -134,8 +136,9 @@ export function setTemplateWidth(width: TemplateWidth) {
   writeStoredChoice(WIDTH_KEY, width, CHANGE_EVENT);
 }
 
-/** The templates' stored density, or the default when none (or an unknown one) is kept. */
+/** Compact in the home page's frame of the demo; otherwise the templates' stored density, or the default when none (or an unknown one) is kept. */
 export function readTemplateDensity(): TemplateDensity {
+  if (inReel()) return "compact";
   return read(DENSITY_KEY, isDensity, DEFAULT_TEMPLATE_DENSITY);
 }
 

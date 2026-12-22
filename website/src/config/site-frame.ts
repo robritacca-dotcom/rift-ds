@@ -16,8 +16,13 @@
 import { isChromeless } from "./chromeless";
 import { ANCHOR_NAV_EXCLUDED_ROUTES, ANCHOR_NAV_SELF_MANAGED_ROUTES } from "./anchor-nav";
 import {
+  blocksSidebarGroups,
   componentsSidebarGroups,
+  docsSidebarGroups,
+  blocksSidebarLinks,
+  componentsSidebarLinks,
   docsSidebarLinks,
+  foundationsSidebarGroups,
   foundationsSidebarLinks,
   type NavLink,
   type SidebarGroup,
@@ -69,26 +74,33 @@ export type SiteFrameNavSource = {
 
 /**
  * The sidebar for a route: the components section's grouped list under
- * /components, otherwise the flat list (foundations, or the docs cluster)
- * that holds the route, or, for a page under a listed one (a theme's
+ * /components and the blocks section's under /blocks, otherwise the list (foundations, or the docs cluster, in its
+ * groups) that holds the route, or, for a page under a listed one (a theme's
  * specimen), its parent's list with the parent marked current. A route in
- * no list (the home page, privacy, the templates index) has no sidebar.
+ * no list (the home page, privacy, the demo's landing page) has no sidebar.
  */
 export function siteFrameNavFor(pathname: string): SiteFrameNavSource | undefined {
   if (pathname === "/components" || pathname.startsWith("/components/")) {
-    return { links: [{ href: "/components", label: "Components overview" }], groups: componentsSidebarGroups };
+    return { links: componentsSidebarLinks.slice(0, 1), groups: componentsSidebarGroups };
   }
-  const lists = [foundationsSidebarLinks, docsSidebarLinks];
-  for (const list of lists) {
-    if (list.some((link) => link.href === pathname)) return { links: list, groups: [] };
+  if (pathname === "/blocks" || pathname.startsWith("/blocks/")) {
+    return { links: blocksSidebarLinks.slice(0, 1), groups: blocksSidebarGroups };
+  }
+  /* Each list draws its groups under its index link. */
+  const sections = [
+    { list: foundationsSidebarLinks, groups: foundationsSidebarGroups },
+    { list: docsSidebarLinks, groups: docsSidebarGroups },
+  ];
+  for (const { list, groups } of sections) {
+    if (list.some((link) => link.href === pathname)) return { links: list.slice(0, 1), groups };
   }
   // A page under a listed one (a theme's specimen under the themes
   // gallery) takes its parent's section, the parent marked current.
-  for (const list of lists) {
+  for (const { list, groups } of sections) {
     const parent = list
       .filter((link) => pathname.startsWith(`${link.href}/`))
       .sort((a, b) => b.href.length - a.href.length)[0];
-    if (parent) return { links: list, groups: [], current: parent.href };
+    if (parent) return { links: list.slice(0, 1), groups, current: parent.href };
   }
   return undefined;
 }

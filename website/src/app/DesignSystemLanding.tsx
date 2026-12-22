@@ -9,14 +9,13 @@ import FadeDivider from "../components/FadeDivider/FadeDivider";
 import styles from "./page.module.css";
 import HomeBento from "@/components/HomeBento/HomeBento";
 import HomeFaq from "@/components/HomeFaq/HomeFaq";
-import HomeChatFrame from "@/components/HomeChatFrame/HomeChatFrame";
-import HomeDashboardFrame from "@/components/HomeDashboardFrame/HomeDashboardFrame";
+import HomeDemoFrame from "@/components/HomeDemoFrame/HomeDemoFrame";
 import { AUTHOR_NAME, AUTHOR_URL, BRAND_TAGLINE, FIGMA_URL, NPM_URL, REPOSITORY_URL, STORYBOOK_URL } from "@/config/brand.generated";
 import { THEME_SELECTOR_ORDER, themeSelectorTiles } from "@/lib/theme/presets";
 import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
 import { applyBrand, readBrand, SERVED_THEME_ID, subscribeBrand } from "@/lib/theme/brand";
 import { SHOW_FIGMA_LINKS } from "@/config/social";
-import { STORY_COUNT } from "@/data/a11y-coverage";
+import { BLOCK_COUNT } from "@/data/blocks";
 import {
   SITE_BACKGROUNDS,
   setSiteBackground,
@@ -226,7 +225,7 @@ const SUBTITLE_PHRASES = [
   "Theme it from a DESIGN.md or any image.",
   "Three tiers of tokens, in the W3C DTCG format.",
   "Agent skills plus a keyless MCP endpoint.",
-  "AI chat patterns and templates, ready to ship.",
+  "Blocks ready to use, from sign in to dashboard.",
   "Accessible by default, tested on every story.",
   ...(SHOW_FIGMA_LINKS ? ["A Figma kit that mirrors every component."] : []),
   "MIT licensed. Install via npm, shadcn or git.",
@@ -352,8 +351,8 @@ export default function DesignSystemLanding({
               label="Semantic tokens"
             />
             <Stat value={<AnimatedNumber value={THEME_SELECTOR_ORDER.length} />} label="Themes" />
+            <Stat value={<AnimatedNumber value={BLOCK_COUNT} />} label="Blocks" />
             <Stat value={<AnimatedNumber value={DOCS_MCP_TOOLS.length} />} label="MCP tools" />
-            <Stat value={<AnimatedNumber value={STORY_COUNT} />} label="Accessibility tests" />
             {npmDownloads !== null && (
               <Stat value={<AnimatedNumber value={npmDownloads} />} label="npm installs" />
             )}
@@ -366,7 +365,7 @@ export default function DesignSystemLanding({
             aria-label="Explore the system"
             buttons={[
               { label: "Playground", variant: "primary" as const, size: "compact" as const, href: "/playground", iconLeft: "palette", iconRight: "arrow_forward" },
-              { label: "Templates", variant: "secondary" as const, tone: "neutral" as const, size: "compact" as const, glass: true, href: "/templates", iconLeft: "dashboard", iconRight: "arrow_forward" },
+              { label: "Demo", variant: "secondary" as const, tone: "neutral" as const, size: "compact" as const, glass: true, href: "/demo", iconLeft: "play_circle", iconRight: "arrow_forward" },
               ...(SHOW_FIGMA_LINKS
                 ? [
                     {
@@ -387,14 +386,13 @@ export default function DesignSystemLanding({
           </div>
         </section>
 
-        {/* ---------- the chat widget, framed and playing a scripted
-             finance review; the whole frame opens the playground's Chat
-             view ---------- */}
+        {/* ---------- the Rift demo, live and played by a script; the whole
+             card opens the demo ---------- */}
         <section
-          className={`${styles.chatFrame} animate-in animate-delay-1`}
-          aria-label="The AI chat playground"
+          className={`${styles.demoFrame} animate-in animate-delay-1`}
+          aria-label="The Rift demo"
         >
-          <HomeChatFrame layout="inset" />
+          <HomeDemoFrame />
         </section>
 
         {/* ---------- the collage's own header and its one call to action;
@@ -426,28 +424,6 @@ export default function DesignSystemLanding({
           <Suspense fallback={null}>
             {collageReady && <DeferredCollage />}
           </Suspense>
-        </section>
-
-        {/* ---------- those components assembled: a whole template, framed
-             and playing a scripted session; the frame opens the template ---------- */}
-        <header className={`${styles.collageHeader} ${styles.screensHeader}`}>
-          <h2 className={styles.collageTitle}>Skip the blank page</h2>
-          <p className={styles.collageSub}>
-            Start from a template: a whole product screen, made from the same components, in your theme.
-          </p>
-        </header>
-        <div className={styles.statsCta}>
-          <Button
-            label="Templates"
-            variant="secondary"
-            tone="neutral"
-            href="/templates"
-            iconLeft="dashboard"
-            iconRight="arrow_forward"
-          />
-        </div>
-        <section className={styles.chatFrame} aria-label="The analytics template">
-          <HomeDashboardFrame />
         </section>
 
         {/* ---------- three tiles: the look, the agent, the install ---------- */}

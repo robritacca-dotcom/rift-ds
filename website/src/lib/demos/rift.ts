@@ -207,7 +207,7 @@ export async function pageReport(code: string, input: Record<string, unknown>) {
   const filters = pickedFilters(Array.isArray(input.filters) ? input.filters.slice(0, MAX_FILTERS) : []);
   const clean = filterProblems(filters as Omit<Filter, "id">[]).length ? [] : filters;
   const page: PageState = {
-    path: typeof input.path === "string" && input.path.startsWith("/demo") ? input.path.slice(0, 100) : "/demo",
+    path: typeof input.path === "string" && input.path.startsWith("/demo") ? input.path.slice(0, 100) : "/demo/dashboard",
     selected,
     filters: clean,
     matching: typeof input.matching === "number" ? Math.max(0, Math.min(ROW_COUNT, Math.floor(input.matching))) : 0,

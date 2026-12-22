@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import {
+  blocksSidebarLinks,
   componentsSidebarLinks,
   docsSidebarLinks,
   foundationsSidebarLinks,
-  templatesSidebarLinks,
 } from "@/config/navigation";
 import { SITE_URL } from "@/lib/structuredData";
 import { THEME_SELECTOR_ORDER } from "@/lib/theme/presets";
@@ -53,6 +53,8 @@ function fileForRoute(route: string): string {
   if (route.startsWith(THEME_SPECIMEN_BASE)) {
     return path.join(appDir, "foundations", "themes", "[id]", "page.tsx");
   }
+  // The blocks share one dynamic page too.
+  if (route.startsWith("/blocks/")) return path.join(appDir, "blocks", "[name]", "page.tsx");
   const rel = route === "" ? "page.tsx" : `${route.replace(/^\//, "")}/page.tsx`;
   return path.join(appDir, rel);
 }
@@ -78,11 +80,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/feedback",
     "/playground",
     "/graph",
+    "/demo",
     ...docsSidebarLinks.map((l) => l.href),
     ...foundationsSidebarLinks.map((l) => l.href),
     // One specimen per theme, from the same list generateStaticParams reads.
     ...THEME_SELECTOR_ORDER.map((id) => `${THEME_SPECIMEN_BASE}${id}`),
-    ...templatesSidebarLinks.map((l) => l.href),
+    ...blocksSidebarLinks.map((l) => l.href),
     ...componentsSidebarLinks.map((l) => l.href),
   ];
 

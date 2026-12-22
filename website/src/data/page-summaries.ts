@@ -69,9 +69,11 @@ function componentSummary(slug: string): PageSummary | null {
 }
 
 /** A route's written entry: its own, or its dynamic route's
-    (`/foundations/themes/coral` reads `/foundations/themes/[id]`). */
+    (`/foundations/themes/coral` reads `/foundations/themes/[id]`,
+    `/blocks/dashboard` reads `/blocks/[name]`). */
 function writtenSummary(path: string): PageSummary | undefined {
-  return staticSummaries[path] ?? staticSummaries[path.replace(/\/[^/]+$/, "/[id]")];
+  const parent = path.replace(/\/[^/]+$/, "");
+  return staticSummaries[path] ?? staticSummaries[`${parent}/[id]`] ?? staticSummaries[`${parent}/[name]`];
 }
 
 /** The FAB panel's content for a route, or null for the plain button. */

@@ -210,7 +210,7 @@
       "name": "AppLayout",
       "label": "App layout",
       "slug": "app-layout",
-      "description": "Full-page template pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, at either width and either density.",
+      "description": "Full-page shell pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, at either width and either density.",
       "category": "layout",
       "client": true,
       "keys": { "by": "component", "note": "The rail is AppSidebar, which carries the layout’s keys. The layout adds only its skip link, a native link.", "see": "AppSidebar" },

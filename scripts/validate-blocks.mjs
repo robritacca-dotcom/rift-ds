@@ -10,7 +10,7 @@
  *   1. Structure: every block carries a kebab-case unique name, a label, a
  *      description of at most 160 characters ending in a full stop, a route
  *      starting with a slash, and a non-empty file list. The description
- *      ships verbatim on /docs/blocks and in the bin's listing.
+ *      ships verbatim on /blocks and in the bin's listing.
  *   2. Files, both directions: every listed file exists and sits under
  *      app/ or components/ (the two places the bin knows how to write),
  *      and every file in the tree is listed by some block, so a file the
@@ -18,11 +18,16 @@
  *   3. Closure: every relative import in a block's files resolves to a file
  *      that block also lists. A block that imports a shared file it does
  *      not write would install into an app as a broken import.
- *   4. The site, both directions: BLOCK_PREVIEWS in
- *      website/src/data/block-previews.tsx has exactly the registry's names,
- *      each block has its preview route under website/src/app/docs/blocks/
- *      and no route there lacks a block, and every preview route is in
- *      CHROMELESS_ROUTES, so the block renders as the whole page.
+ *   4. The catalogue: a block sits in one of the registry's categories, or
+ *      names the page that documents it; its parts are files it writes
+ *      under components/; an alias is never a live block's name.
+ *   5. The site and Storybook, both directions: a preview
+ *      (website/src/data/block-previews.tsx) for every page of every block that is not deprecated,
+ *      and a "Make it live" guide (website/src/data/block-guides.ts) and a
+ *      story (src/stories/Blocks.stories.tsx) for every one in the catalogue.
+ *   6. Every identifier a guide's step names is in that block's files.
+ *   7. No control in a block has an empty handler: a button works on the
+ *      sample data, or is drawn only once the app passes what it does.
  *
  * Package subpath imports and git tracking are checked with the other
  * scaffold templates in validate-chat-widget.mjs, which covers this folder
@@ -38,7 +43,8 @@ import { finish } from './lib/report.mjs';
 const toPosix = (p) => p.split('\\').join('/');
 
 const blocksDir = join(repoRoot, 'src', 'cli', 'templates', 'blocks');
-const { blocks } = JSON.parse(read(join(blocksDir, 'registry.json')));
+const registry = JSON.parse(read(join(blocksDir, 'registry.json')));
+const { blocks } = registry;
 const errors = [];
 
 /* 1. Structure. */
@@ -116,31 +122,66 @@ for (const block of blocks) {
   }
 }
 
-/* 4. The site, both directions. */
-const previewsSource = read(join(repoRoot, 'website', 'src', 'data', 'block-previews.tsx'));
-const mapBody = previewsSource.slice(previewsSource.indexOf('BLOCK_PREVIEWS'));
-const previewKeys = new Set([...mapBody.matchAll(/^\s+"?([a-z0-9-]+)"?:\s/gm)].map((m) => m[1]));
-const routesDir = join(repoRoot, 'website', 'src', 'app', 'docs', 'blocks');
-const routeFolders = new Set(
-  readdirSync(routesDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
+/* 4. The catalogue: a category or the page that documents it, parts and pages the block writes. */
+const categoryIds = new Set(registry.categories.map((category) => category.id));
+const catalogue = blocks.filter((block) => block.category);
+const pagesOf = (block) => block.pages ?? [{ key: block.name, label: block.label, route: block.route }];
+for (const block of blocks) {
+  if (block.deprecated) {
+    if (block.category) errors.push(`${block.name}: a deprecated block has no "category", so the site and init's list leave it out`);
+  } else if (block.category ? !categoryIds.has(block.category) : !block.documentedAt) {
+    errors.push(`${block.name}: needs a "category" from the registry's list, or "documentedAt", the page that documents it`);
+  }
+  if (!Array.isArray(block.parts) || block.parts.length === 0) errors.push(`${block.name}: "parts" must name at least one file`);
+  for (const part of block.parts ?? []) {
+    if (!block.files?.includes(part) || !part.startsWith('components/')) errors.push(`${block.name}: the part "${part}" is not a file under components/ the block lists`);
+  }
+  if (pagesOf(block)[0].key !== block.name) errors.push(`${block.name}: the key of its first page must be the block's own name`);
+  if (pagesOf(block)[0].route !== block.route) errors.push(`${block.name}: the first of its "pages" must be the one at "route"`);
+  for (const alias of block.aliases ?? []) if (names.has(alias)) errors.push(`${block.name}: the alias "${alias}" is a block's own name`);
+}
+for (const id of categoryIds) if (!catalogue.some((block) => block.category === id)) errors.push(`the category "${id}" holds no block`);
+
+/* 5. The site: a preview, a story and a guide for each, and none for anything else. */
+const compare = (what, have, want) => {
+  for (const key of want) if (!have.has(key)) errors.push(`${what} has no entry for "${key}"`);
+  for (const key of have) if (!want.has(key)) errors.push(`${what} has "${key}", which no block in the registry is named`);
+};
+const keysOf = (file, name) => {
+  const source = read(join(repoRoot, ...file.split('/')));
+  return new Set([...source.slice(source.indexOf(`const ${name}`)).matchAll(/^ {2}"?([a-z0-9-]+)"?:\s/gm)].map((m) => m[1]));
+};
+const pageKeys = (list) => new Set(list.flatMap((block) => pagesOf(block).map((page) => page.key)));
+const pascal = (key) => key.replace(/(^|-)([a-z0-9])/g, (_, __, letter) => letter.toUpperCase());
+compare('BLOCK_PREVIEWS in website/src/data/block-previews.tsx', keysOf('website/src/data/block-previews.tsx', 'BLOCK_PREVIEWS'), pageKeys(blocks.filter((block) => !block.deprecated)));
+compare('BLOCK_GUIDES in website/src/data/block-guides.ts', keysOf('website/src/data/block-guides.ts', 'BLOCK_GUIDES'), new Set(catalogue.map((block) => block.name)));
+const stories = read(join(repoRoot, 'src', 'stories', 'Blocks.stories.tsx'));
+compare(
+  'src/stories/Blocks.stories.tsx',
+  new Set([...stories.matchAll(/^export const (\w+): Story/gm)].map((m) => m[1])),
+  new Set([...pageKeys(catalogue)].map((key) => pascal(key)))
 );
-const chromeless = read(join(repoRoot, 'website', 'src', 'config', 'chromeless.ts'));
-for (const name of names) {
-  if (!previewKeys.has(name)) errors.push(`BLOCK_PREVIEWS in website/src/data/block-previews.tsx has no entry for "${name}"`);
-  if (!routeFolders.has(name)) errors.push(`website/src/app/docs/blocks/${name}/ does not exist (the block's preview route)`);
-  if (!chromeless.includes(`"/docs/blocks/${name}"`)) {
-    errors.push(`"/docs/blocks/${name}" is not in CHROMELESS_ROUTES (website/src/config/chromeless.ts)`);
+
+/* 6. A guide's steps name things the block's files hold, so a step cannot outlive what it is about. */
+const guides = read(join(repoRoot, 'website', 'src', 'data', 'block-guides.ts'));
+for (const block of catalogue) {
+  const own = guides.match(new RegExp(`^ {2}"?${block.name}"?: \\[([\\s\\S]*?)^ {2}\\],`, 'm'))?.[1] ?? '';
+  const source = block.files.filter((file) => existsSync(join(blocksDir, ...file.split('/')))).map((file) => read(join(blocksDir, ...file.split('/')))).join('\n');
+  for (const [, list] of own.matchAll(/names: \[([^\]]*)\]/g)) {
+    for (const [, name] of list.matchAll(/"([^"]+)"/g)) {
+      if (!new RegExp(`\\b${name}\\b`).test(source)) errors.push(`BLOCK_GUIDES → ${block.name} names ${name}, which none of the block's files hold`);
+    }
   }
 }
-for (const key of previewKeys) {
-  if (!names.has(key)) errors.push(`BLOCK_PREVIEWS has "${key}", which no block in the registry is named`);
-}
-for (const folder of routeFolders) {
-  if (!names.has(folder)) errors.push(`website/src/app/docs/blocks/${folder}/ is the route of no registered block`);
+
+/* 7. No button that does nothing: a block never ships an empty handler on a control. */
+for (const file of treeFiles.filter((name) => name.endsWith('.tsx'))) {
+  const inert = read(join(blocksDir, ...file.split('/'))).match(/\bon(?:Click|Select|Search|Help|Chat|Press)[=:]\s*\{?\(\)\s*=>\s*\{\s*\}/);
+  if (inert) errors.push(`${file}: ${inert[0]} is a control that does nothing. Make it work on the sample data, or draw it only when the app passes a handler`);
 }
 
 finish(
   '✗ Blocks validation failed:',
   errors,
-  `✓ Blocks valid — ${blocks.length} blocks, ${claimed.size} files, previews and routes in step.`
+  `✓ Blocks valid — ${catalogue.length} in the catalogue, ${blocks.length} in all, ${claimed.size} files, previews, stories and guides in step.`
 );

@@ -112,10 +112,11 @@
       "pages": [
         {
           "id": "home",
-          "path": "/demo",
+          "path": "/demo/dashboard",
           "title": "Dashboard",
           "icon": "home",
           "description": "The month's sales against the last, the year by channel, and the key figures of every page.",
+          "tryThis": "Ask how October is going, or ask for the year as a chart.",
           "feature": null,
           "chatStarters": [
             "How is Oct going so far?",
@@ -143,6 +144,7 @@
           "title": "Orders",
           "icon": "receipt_long",
           "description": "Every order, to filter, ask about, fulfil, cancel or refund.",
+          "tryThis": "Tick a few orders and ask Rift AI to fulfil them. Then press Undo.",
           "feature": "orders",
           "chatStarters": [
             "Show only overdue orders",
@@ -208,6 +210,8 @@
           "title": "Activity",
           "icon": "history",
           "description": "Every change to the orders, newest first: what it was, who made it and through what.",
+          "sample": true,
+          "tryThis": "Change an order first. It appears here with who made the change, and an Undo.",
           "feature": null,
           "shows": [
             "activity-log"
@@ -228,6 +232,15 @@
           "title": "Permissions",
           "icon": "shield_person",
           "description": "Every agent that may act for you, Rift AI first, and what each may do without asking.",
+          "sample": true,
+          "tryThis": "Connect your own agent and it joins the list, starting on Ask first.",
+          "opened": {
+            "title": "One agent's permissions",
+            "description": "Every action the app has, each set to Blocked, Ask first or Always allow.",
+            "tryThis": "Set refunds to Blocked, then ask Rift AI for one.",
+            "view": "claude",
+            "opens": "assistant"
+          },
           "feature": null,
           "chatStarters": [
             "What do you ask me about?",
@@ -465,6 +478,17 @@
             "group": "The side rail",
             "icon": "palette",
             "brief": "Theme, background, mode, shell, density and content width."
+          }
+        },
+        {
+          "id": "get-started",
+          "label": "Get started",
+          "where": "the left rail, under How it works",
+          "does": "Leaves the demo for Rift's get started guide, /docs/get-started: how to install the package and build with it.",
+          "guide": {
+            "group": "The side rail",
+            "icon": "rocket_launch",
+            "brief": "Opens Rift's guide to installing and building with it."
           }
         },
         {

@@ -76,11 +76,11 @@ export default function CardPage() {
           <Card
             variant="case-study"
             title="Shipping the northlight docs site in a weekend"
-            dek="How a fictional team assembled a docs site from the system's templates"
+            dek="How a fictional team assembled a docs site from the system's blocks"
             companyName="Northlight"
             companyLogo="/logos/storybook.svg"
             coverSrc={PHOTO_LANDSCAPE}
-            href="/templates"
+            href="/blocks"
           />
           <Card
             variant="case-study"

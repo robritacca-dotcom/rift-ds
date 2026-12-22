@@ -6,7 +6,7 @@ import { pageOpenGraph } from "@/config/navigation";
 // literal rather than pageMetadata().
 const title = "Feedback";
 const description =
-  "Send feedback or a request about a component, a template or the site, or join the Discord.";
+  "Send feedback or a request about a component, a block or the site, or join the Discord.";
 
 export const metadata: Metadata = {
   title,

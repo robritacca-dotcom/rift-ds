@@ -1,5 +1,5 @@
 /**
- * POST /api/merchant-chat: the merchant sales template's assistant, as the
+ * POST /api/merchant-chat: the Rift demo's assistant, as the
  * package's chat handler configured for this one page. It reads the page's
  * figures and, through tools that run here, the seeded ledger the page's table
  * shows, and nothing else: no site corpus, no web. It changes the table

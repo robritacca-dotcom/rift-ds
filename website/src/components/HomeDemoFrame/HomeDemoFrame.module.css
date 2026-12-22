@@ -1,0 +1,238 @@
+/* One card on the page, with nothing round it: the demo at its own desktop
+   size, scaled to the card's width from the top-left corner. */
+.frame {
+  position: relative;
+  container-type: inline-size;
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-600);
+  background: var(--color-bg-container-primary);
+  box-shadow: var(--shadow-floating);
+}
+
+/* The card's edge clips the page and never the cursor, which has a stage of
+   its own over it, so its name tag can pass the edge. That layer reaches the
+   page's narrowest gutter and no further, or the tag would give the page a
+   sideways scroll. */
+.clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: calc(var(--radius-600) - var(--border-025));
+}
+
+.over {
+  position: absolute;
+  z-index: 1;
+  inset: calc(-1 * var(--gap-400));
+  overflow: clip;
+  pointer-events: none;
+}
+
+.over .stage {
+  top: var(--gap-400);
+  left: var(--gap-400); /* ds-allow(physical): in step with the page's own stage beneath */
+}
+
+.stage {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0; /* ds-allow(physical): the scale origin is the screen's top-left in either direction */
+  transform-origin: top left;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion-duration-slower) var(--motion-ease-standard);
+}
+
+.stage[data-ready] {
+  opacity: 1;
+}
+
+.page {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.hit {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.hit:focus-visible {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: -2px;
+}
+
+/* The page in outline beneath the stage, which is opaque and fades in over
+   it. Its measures are the page's own pixels, scaled with it. */
+.skeleton {
+  /* One pixel of the page inside, at the scale it is shown. */
+  --px: calc(100cqw / var(--page-w));
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: calc(44 * var(--px)) 1fr;
+  gap: calc(12 * var(--px));
+  padding: calc(11 * var(--px));
+  padding-inline-start: 0;
+  overflow: hidden;
+}
+
+/* One shimmer across the whole card, the Skeleton component's look. */
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 50%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--color-text-primary) 6%, transparent) 50%,
+    transparent 100%
+  );
+  /* ds-allow(motion): the skeleton's symmetric in-out curve (Skeleton.css),
+     which no --motion-ease-* token provides; the duration is tokenized. */
+  animation: sweep calc(var(--motion-duration-loop-shimmer) * 1.5) ease-in-out infinite;
+}
+
+.frame:has(> .stage[data-ready]) > .skeleton::after {
+  animation-play-state: paused;
+}
+
+@keyframes sweep {
+  from {
+    transform: translateX(calc(-100% * var(--ds-inline-sign, 1)));
+  }
+  to {
+    transform: translateX(calc(200% * var(--ds-inline-sign, 1)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+.bone {
+  display: block;
+  border-radius: calc(6 * var(--px));
+  background: var(--color-bg-container-secondary);
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(18 * var(--px));
+  padding-block-start: calc(16 * var(--px));
+}
+
+.icon {
+  width: calc(20 * var(--px));
+  height: calc(20 * var(--px));
+}
+
+.icon:first-child {
+  margin-block-end: calc(26 * var(--px));
+}
+
+.panel {
+  min-width: 0;
+  overflow: hidden;
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: calc(12 * var(--px));
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  height: calc(54 * var(--px));
+  padding-inline: calc(18 * var(--px));
+  border-block-end: var(--border-025) solid var(--color-bg-container-border);
+}
+
+.label {
+  width: calc(64 * var(--px));
+  height: calc(14 * var(--px));
+}
+
+.greeting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block-start: calc(66 * var(--px));
+}
+
+.mark {
+  width: calc(42 * var(--px));
+  height: calc(40 * var(--px));
+}
+
+.title {
+  width: calc(242 * var(--px));
+  height: calc(30 * var(--px));
+  margin-block-start: calc(26 * var(--px));
+}
+
+.line {
+  width: calc(348 * var(--px));
+  height: calc(14 * var(--px));
+  margin-block-start: calc(24 * var(--px));
+}
+
+.composer {
+  width: calc(768 * var(--px));
+  height: calc(98 * var(--px));
+  margin-block-start: calc(44 * var(--px));
+  border-radius: calc(14 * var(--px));
+}
+
+.starters {
+  display: flex;
+  gap: calc(8 * var(--px));
+  margin-block-start: calc(22 * var(--px));
+}
+
+.starter {
+  width: calc(230 * var(--px));
+  height: calc(32 * var(--px));
+}
+
+.figures {
+  width: calc(960 * var(--px));
+  margin-inline: auto;
+  padding-block-start: calc(86 * var(--px));
+}
+
+.heading {
+  width: calc(70 * var(--px));
+  height: calc(22 * var(--px));
+}
+
+.stats,
+.charts {
+  display: grid;
+  gap: calc(20 * var(--px));
+}
+
+.stats {
+  grid-template-columns: repeat(4, 1fr);
+  margin-block-start: calc(27 * var(--px));
+}
+
+.charts {
+  grid-template-columns: repeat(2, 1fr);
+  margin-block-start: calc(20 * var(--px));
+}
+
+.stat {
+  height: calc(198 * var(--px));
+  border-radius: calc(12 * var(--px));
+}

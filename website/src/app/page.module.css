@@ -681,7 +681,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--gap-400);
-  margin-top: var(--gap-1000);
+  margin-top: var(--gap-2000);
 }
 
 .resourcesStrip :global(.ds-button-group) {
@@ -745,10 +745,10 @@
    one copy's height, so the loop never shows a seam. The outer columns run
    down, the middle runs up, all slower than a reading pace — ambient motion,
    not a carousel. The mask fades the cards out at the window's edges. */
-/* The framed chat between the hero and the collage: the page
+/* The live demo between the hero and the collage: the page
    column's width, with the widest section step below it, so the stats
    header opens a new section rather than captioning the frame. */
-.chatFrame {
+.demoFrame {
   max-width: 1440px;
   margin: 0 auto var(--gap-3000);
 }
@@ -765,11 +765,6 @@
 }
 
 
-
-/* The screens header opens a new section under the escalator columns. */
-.screensHeader {
-  margin-block-start: var(--gap-3000);
-}
 
 /* The collage's one call to action, a step under its header, with room
    before the escalator columns, whose fade opens the next band. */

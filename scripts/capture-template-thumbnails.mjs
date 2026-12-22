@@ -78,8 +78,9 @@ try {
     const page = await context.newPage();
     for (const { href, slug } of thumbnailTemplates()) {
       await page.goto(`${origin}${href}`, { waitUntil: 'networkidle', timeout: 60_000 });
-      // A dev server's build badge is not part of the template.
-      await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' });
+      // A dev server's build badge is not part of the page, and at half scale
+      // headless Chromium draws a header's backdrop blur as a blot.
+      await page.addStyleTag({ content: 'nextjs-portal, .ds-progressive-blur { display: none !important; }' });
       await page.waitForTimeout(SETTLE_MS);
       const out = join(THUMBNAIL_DIR, thumbnailFile(slug, mode));
       await page.screenshot({ path: out, type: 'jpeg', quality: QUALITY });

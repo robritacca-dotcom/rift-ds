@@ -8,6 +8,6 @@ import type { EntitySwitcherAction } from "rift-ds/components/EntitySwitcher/Ent
  * profile row is the account card.
  */
 export const ACCOUNT_ACTIONS: EntitySwitcherAction[] = [
-  { id: "settings", label: "Account settings", icon: "manage_accounts", href: "/docs/blocks/settings" },
-  { id: "sign-out", label: "Log out", icon: "logout", destructive: true, href: "/docs/blocks/sign-in" },
+  { id: "settings", label: "Account settings", icon: "manage_accounts", href: "/blocks/settings/preview" },
+  { id: "sign-out", label: "Log out", icon: "logout", destructive: true, href: "/blocks/sign-in/preview" },
 ];

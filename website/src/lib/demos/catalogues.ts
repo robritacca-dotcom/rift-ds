@@ -34,7 +34,7 @@ export interface DemoCatalogue {
   noun: (count: number, action?: string) => string;
 }
 
-/** The orders' catalogue: the Rift demo's, and the merchant sales template's, which shares its actions (lib/order-actions.ts). */
+/** The orders' catalogue, the Rift demo's (its actions are lib/order-actions.ts). */
 export const ORDERS_CATALOGUE: DemoCatalogue = {
   actionIds: ORDER_ACTION_IDS,
   actions: ORDER_ACTIONS,

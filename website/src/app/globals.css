@@ -547,11 +547,16 @@ body:has([data-bg-hidden]) .blur-container {
   animation: blur-shimmer-sweep calc(var(--motion-duration-loop-shimmer) * 1.5) ease-in-out infinite;
 }
 
+/* The same loader over a live preview until its page has loaded
+   (components/FrameShimmer), and over the demo's own scene until its first
+   frame (components/demos/HomeAssistant.tsx). */
+.blur-shimmer[data-loading="true"],
 .blur-container[data-shader="pending"] .blur-shimmer {
   opacity: 1;
 }
 
-.blur-container:not([data-shader="pending"]) .blur-shimmer::before {
+.blur-shimmer[data-loading="false"]::before,
+.blur-container:not([data-shader="pending"]) .blur-shimmer:not([data-loading])::before {
   animation-play-state: paused;
 }
 

@@ -224,7 +224,7 @@
         }
       ]
     },
-    "/docs/blocks": {
+    "/blocks": {
       "title": "Blocks",
       "text": "Whole starting pages for a new app, the layout and spacing set, each added with one command.",
       "chips": [
@@ -271,6 +271,43 @@
         {
           "id": "overwrite",
           "label": "Can a block overwrite files?"
+        }
+      ]
+    },
+    "/blocks/[name]": {
+      "title": "Block",
+      "text": "One block, live at three sizes, with the command that adds it, the files it writes and how to make it live.",
+      "chips": [
+        {
+          "id": "live",
+          "label": "How do I make it live?",
+          "prompt": "How do I connect the block on this page to my own data and give its buttons something to do?"
+        }
+      ],
+      "starters": [
+        {
+          "id": "add",
+          "label": "How do I add this block?"
+        },
+        {
+          "id": "files",
+          "label": "What files does it write?"
+        },
+        {
+          "id": "data",
+          "label": "How do I use my own data?"
+        },
+        {
+          "id": "ai",
+          "label": "Can I add AI to this block?"
+        },
+        {
+          "id": "theme",
+          "label": "Will it follow my theme?"
+        },
+        {
+          "id": "parts",
+          "label": "Which components does it use?"
         }
       ]
     },
@@ -457,36 +494,45 @@
         }
       ]
     },
-    "/templates": {
-      "title": "Templates",
-      "text": "Complete screens built from the system alone, proving the parts compose into real products.",
+    "/demo": {
+      "title": "Demo",
+      "text": "A working store app that you, its assistant and your own agent can all change.",
       "chips": [
         {
-          "id": "templates",
-          "label": "What do they prove?",
-          "prompt": "What do the template screens demonstrate about the design system?"
+          "id": "try",
+          "label": "What should I try first?",
+          "prompt": "What should I try first in the Rift demo?"
+        },
+        {
+          "id": "agent",
+          "label": "Can my agent use it?",
+          "prompt": "How do I connect my own agent to the Rift demo over MCP?"
         }
       ],
       "starters": [
         {
-          "id": "purpose",
-          "label": "What are the templates for?"
+          "id": "what",
+          "label": "What is the demo?"
         },
         {
-          "id": "which",
-          "label": "Which template should I open?"
+          "id": "first",
+          "label": "What should I try first?"
         },
         {
-          "id": "package",
-          "label": "Do templates ship in npm?"
+          "id": "agent",
+          "label": "Can my agent use it?"
         },
         {
-          "id": "built",
-          "label": "How is a template built?"
+          "id": "undo",
+          "label": "Can I undo a change?"
         },
         {
-          "id": "data",
-          "label": "Is the data in them real?"
+          "id": "real",
+          "label": "Is the store real?"
+        },
+        {
+          "id": "own",
+          "label": "How do I add this to my app?"
         }
       ]
     },
@@ -1284,7 +1330,7 @@
     },
     "/feedback": {
       "title": "Feedback",
-      "text": "A form for feedback or a request about any components, templates or the site, with the Discord for a conversation instead.",
+      "text": "A form for feedback or a request about any components, blocks or the site, with the Discord for a conversation instead.",
       "chips": [
         {
           "id": "kept",

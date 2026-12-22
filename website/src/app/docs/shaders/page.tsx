@@ -137,7 +137,7 @@ export default function ShadersPage() {
             <CodeBlock code={WAYS_SNIPPET} language="tsx" showCopy />
             <p className={s.sectionNote}>
               Or start from a working file. The{" "}
-              <Link href="/docs/blocks" className={s.inlineLink}>shader scene block</Link> writes a
+              <Link href="/blocks/shader-scene/preview" className={s.inlineLink}>shader scene block</Link> writes a
               scene and a page that stages it with a slider for each setting, and both are yours
               to change.
             </p>

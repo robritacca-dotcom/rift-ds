@@ -81,12 +81,12 @@ export default function AppLayoutPage() {
 
       <div className={`${styles.introSection} animate-in animate-delay-1`}>
         <p className={styles.subDisplay}>
-          Full-page template with a collapsible sidebar
+          Full-page shell with a collapsible sidebar
         </p>
         <p className={styles.introBody}>
           A page shell that pairs the App sidebar with a content area. The sidebar
           collapses to a labelled rail; the main region reflows automatically. The layout prop
-          picks one of the three app shell modes the templates and the chat share: inset
+          picks one of the three app shell modes the blocks and the chat share: inset
           (the default), the content in a raised surface of its own; flush, the rail on the
           shell colour behind a hairline with the content crisp beside it; or floating, the
           rail as a card of the app surface with the content crisp around it. With a toolbar,
@@ -349,7 +349,6 @@ export default function AppLayoutPage() {
           client, passes height=&quot;viewport&quot;: the shell holds the
           window&apos;s height at every width, the page never scrolls, and the
           content&apos;s last child grows into the height left under the bar.
-          The workspace template is built this way.
         </p>
       </section>
 

@@ -61,7 +61,7 @@ This section sets the order. Where the phases below disagree, it wins; they keep
 
 **The Rift demo is the one we stick with** (owner, 2026-12-22). The Merchant Sales template and Fernwork Studio are finished: no more edits to either. Shared code may still change under them, and how both look and behave stays the same.
 
-The goal for 2026-12-23 is a social post with a highly complete demo behind it. In order:
+The goal is a social post with a highly complete demo behind it. It was set for 2026-12-23; on 2026-12-22 the owner put [`blocks-plan.md`](blocks-plan.md) ahead of it, so nothing is posted until that is done. In order:
 
 1. [x] Send everything built so far, and release it: 1.59.0, then 1.60.0 with the Dashboard, key stats, dates, storefronts and a chat that follows the reader (both 2026-12-22).
 2. [ ] The owner tests on the live site: Rift AI, charts, changes with Confirm and Undo, and an agent over MCP. Fix what that finds, and nothing else.
@@ -262,7 +262,7 @@ Each page and action is a one-line ask through the recipes, on the published pac
 
 - **The film:** a change made in Rift AI, one made from Claude's side panel, then "what just changed?".
 - **One AI engine:** every assistant becomes one `createChatHandler` configured by a manifest. Routes stay separate. Start with the docs tools, which are wrapped twice.
-- **The templates:** replace them with the demo and rebuild the templates page as a map of it, if the owner decides to.
+- **The templates:** the owner decided on 2026-12-22 to fold them into two things, blocks and the demo. [`blocks-plan.md`](blocks-plan.md) owns how (approved and built 2026-12-22), and it lands before the demo post.
 - **Dogfooding moves onto the app:** the sweep, axe, gestures, the route budgets and the audit skills aim at the demo. CI does not grow.
 - **WebMCP and native confirms** in a real host, once clients support them. Widgets (MCP Apps) stay parked.
 
@@ -292,6 +292,7 @@ Held until the phases above are done (owner, 2026-12-18). The site becomes one m
 
 10. **The MCP tools' names:** `demo_*` reads wrongly on the main site ("join my page with `demo_start`"). Recommended: `app_*` everywhere. Needed before Phase 2, since they are permanent once published.
 11. **What an agent may do on the live site:** whether it may send messages to Rift AI, which spends the chat's budget. Needed before Phase 6.
+12. **Blocks and the demo in place of templates:** the plan and its open decisions are in [`blocks-plan.md`](blocks-plan.md) (approved as recommended, 2026-12-22).
 
 ## Rules that hold throughout
 

@@ -2,11 +2,10 @@ import {
   componentsSidebarLinks,
   docsSidebarLinks,
   foundationsSidebarLinks,
-  templatesSidebarLinks,
   type NavLink,
 } from "@/config/navigation";
 import { SITE_URL } from "@/lib/structuredData";
-import { blocks } from "@/data/blocks";
+import { catalogueBlocks } from "@/data/blocks";
 import {
   AUTHOR_NAME,
   AUTHOR_URL,
@@ -33,7 +32,7 @@ export const dynamic = "force-static";
 
 function section(title: string, intro: string, links: NavLink[]): string {
   const items = links
-    .filter((link) => !link.disabled && link.label !== "Contents")
+    .filter((link) => !link.disabled && !link.index)
     .map(
       (link) =>
         `- [${link.label}](${SITE_URL}${link.href})${link.description ? `: ${link.description}` : ""}`
@@ -65,12 +64,6 @@ export function GET() {
     ),
     "",
     section(
-      "Templates",
-      `Complete screens built from the system's components and tokens alone. Index at ${SITE_URL}/templates.`,
-      templatesSidebarLinks
-    ),
-    "",
-    section(
       "Components",
       `React component documentation with live examples. Index at ${SITE_URL}/components. ` +
         `Each page prints its props, their allowed values and defaults, and the keys it is tested against. ` +
@@ -84,7 +77,8 @@ export function GET() {
     "Live tools for exploring and re-theming the design system.",
     "",
     `- [AI chat](${SITE_URL}/docs/chat): how to add the whole AI chat as one installable widget: the full install (one command scaffolds the routes and guardrails), the panel alone over your own endpoint (with the streaming protocol it reads) or the headless engine under your own UI; its page under /components holds every prop, and .md on that URL is the contract as markdown`,
-    `- [Blocks](${SITE_URL}/docs/blocks): whole starting pages for a new app (${blocks.map((block) => block.label.toLowerCase()).join(", ")}), laid out for desktop and phone and added with \`npx rift-ds init block <name>\`; the files are yours from then on`,
+    `- [Blocks](${SITE_URL}/blocks): whole starting pages for a new app (${catalogueBlocks.map((block) => block.label.toLowerCase()).join(", ")}), laid out for desktop and phone and added with \`npx rift-ds init block <name>\`; the files are yours from then on`,
+    `- [Demo](${SITE_URL}/demo): a working app built from the system over fictional data, which a person, its own assistant and an agent connected over MCP can all change; the MCP server's demo tools drive it`,
     `- [Playground](${SITE_URL}/playground): re-theme the design system live (components, type, chat and a full dashboard) and export it as one AGENTS.md for a coding agent (the setup, the theme in words and its CSS), or as CSS, a THEME.md and a setup prompt`,
     `- [Theme presets](${SITE_URL}/docs/get-started): complete looks ship in the package as generated stylesheets, applied by one data-brand attribute on the root element`,
     `- [System graph](${SITE_URL}/graph): every token, component and page as one dependency graph, traceable in both directions`,

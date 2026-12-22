@@ -1,0 +1,21 @@
+/* A block preview is the whole page, as it is in the app it lands in,
+   where base.css leaves the body with no padding. The site's body carries
+   a doc-page inset and a flex column; on a preview route both stand down,
+   so the block sits edge to edge at every width. */
+:global(body):has(.stage) {
+  display: block;
+  padding: 0;
+}
+
+/* As a phone app, the dressing's bars stand in for the shell's own: its
+   toolbar and its menu button go, and the page clears the tab bar. */
+.phone :global(.ds-app-layout__toolbar),
+.phone :global(.ds-app-layout__app-bar),
+.phone :global(.ds-app-sidebar__mobile-trigger) {
+  display: none;
+}
+
+.phone {
+  /* ds-allow(spacing): the iOS tab bar's 62px capsule and its 13px seat, with a step of air. */
+  padding-block-end: calc(62px + 13px + var(--gap-400));
+}

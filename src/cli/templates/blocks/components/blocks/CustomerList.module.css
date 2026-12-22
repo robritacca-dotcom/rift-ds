@@ -1,0 +1,14 @@
+/* The list's figures, as many across as fit, and the open
+   record's fields. The table and the panel draw themselves. */
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--gap-500);
+}
+
+.record {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-400);
+}

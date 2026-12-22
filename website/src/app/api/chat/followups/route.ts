@@ -30,7 +30,7 @@ const handler = createFollowupsHandler({
   apiKey: process.env.ANTHROPIC_API_KEY,
   enabled: process.env.CHAT_ENABLED === "true" && Boolean(process.env.ANTHROPIC_API_KEY),
   model: FOLLOWUP_MODEL,
-  about: `${SITE_HOST}, the documentation site of the ${BRAND_SHORT} design system: its tokens, components, themes and templates, how the site is built and maintained, or established design craft`,
+  about: `${SITE_HOST}, the documentation site of the ${BRAND_SHORT} design system: its tokens, components, themes, blocks and demo, how the site is built and maintained, or established design craft`,
   examples: [
     "How do I install the package?",
     "How do the theme presets work?",

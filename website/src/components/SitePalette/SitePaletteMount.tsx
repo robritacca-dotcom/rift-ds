@@ -250,11 +250,8 @@ export function SitePaletteMount() {
     ];
   }, [hasQuery, trimmedQuery, isDesktop, router, setChatOpen, sendChat, chromelessHere]);
 
-  /* The template screens are chromeless, but their bar's search opens this palette
-     (TemplateToolbar), so it mounts there too; every other chromeless route, the
-     Rift demo included, brings its own or none. */
-  const onTemplate = pathname.startsWith("/templates/");
-  if (chromelessHere && !onTemplate) return null;
+  /* A chromeless route, the Rift demo included, brings its own palette or none. */
+  if (chromelessHere) return null;
 
   return (
     <CommandPalette

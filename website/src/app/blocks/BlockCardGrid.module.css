@@ -1,0 +1,26 @@
+/* Cards that fold by the room they have: two, then one on a phone. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: var(--gap-500);
+}
+
+/* The card's cover: the block's page, scaled to fill the slot. */
+.frame {
+  display: block;
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  background-color: var(--color-bg-page-primary);
+}
+
+.frameDoc {
+  position: absolute;
+  inset-block-start: 0;
+  left: 0; /* ds-allow(physical): the frame scales from its top-left corner in both directions */
+  display: block;
+  border: 0;
+  transform-origin: top left;
+  pointer-events: none;
+}

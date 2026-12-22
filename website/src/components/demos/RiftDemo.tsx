@@ -69,7 +69,7 @@ import { STOREFRONTS } from "@/data/order-ledger";
 import { StorefrontMark } from "./StorefrontMark";
 import { SECTION_DATES, STATS_PERIODS, salesDates, type DashboardSection } from "@/lib/demos/rollups";
 import { useStatsDates } from "./StatsDates";
-import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
+import type { AppSidebarItem, AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
 import { InPageLinks } from "../../../../src/cli/templates/blocks/components/blocks/inPage";
 import { nextView } from "@/lib/demos/engine/table-change";
 import { AgentAskDialog, useAgentPageReport, useAgentViewRequests, useConnectAction as useSharedConnectAction } from "./agent";
@@ -157,12 +157,15 @@ const sectionsFor = (pages: DemoPage[]) =>
 /** A storefront's row in the rail, by its key. */
 const storefrontKey = (name: string) => `storefront-${name}`;
 
-/** The rail with the storefronts under the demo's working pages and the Agent pages; Orders itself goes back to every one. */
+/** The way on to building with Rift: a link out to the site's get started guide. Not a page of the demo, so it has no page row in the registry. */
+const GET_STARTED: AppSidebarItem = { key: "get-started", label: "Get started", icon: "rocket_launch", href: "/docs/get-started" };
+
+/** The rail with Get started under How it works, and the storefronts under the demo's working pages and the Agent pages; Orders itself goes back to every one. */
 const withStorefronts = ([pages, agent, ...rest]: AppSidebarSection[], pick: (storefront: string | null) => void): AppSidebarSection[] => [
   { ...pages, items: pages.items?.map((item) => (item.key === "orders" ? { ...item, onClick: () => pick(null) } : item)) },
   agent,
   { category: STOREFRONTS_LABEL, items: STOREFRONTS.map((name) => ({ key: storefrontKey(name), label: name, icon: <StorefrontMark name={name} />, onClick: () => pick(name) })) },
-  ...rest,
+  ...rest.map((section) => (section.items.some((item) => item.key === "how-it-works") ? { ...section, items: [...section.items, GET_STARTED] } : section)),
 ];
 
 /**
@@ -518,8 +521,8 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
           logo: <BrandMark />,
           logoText: DEMO.label,
           panelLocked: true,
-          /* The way out of the demo is back into the system it is drawn with. */
-          footerButton: { label: "Back to Rift", icon: "arrow_back", href: "/" },
+          /* The way out of the demo is back to the page that introduces it. */
+          footerButton: { label: "Back to Rift", icon: "arrow_back", href: "/demo" },
           drawerOpen,
           onDrawerOpenChange: setDrawerOpen,
           /* The bar's Agent button, pinned at the foot of the phone drawer on every level; only while the drawer is open, as the wide rail has the bar's. */

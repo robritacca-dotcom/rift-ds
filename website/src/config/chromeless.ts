@@ -6,9 +6,7 @@
  * panels over a dotted stage — whose Chat view hosts its own copy of the widget
  * (two live widgets would double-bill and confuse QA); and the labs pages
  * are full-viewport rebuilds of reference products, where the shared
- * chrome would sit inside the app shell being tested — as are the template
- * screens under /templates, which render the same full-viewport app shells
- * as their labs origins; and the graph page is the dependency-graph
+ * chrome would sit inside the app shell being tested; and the graph page is the dependency-graph
  * instrument, a full-width tracing surface with its own top bar, where the
  * shared chrome would crowd the columns it exists to show.
  *
@@ -28,6 +26,7 @@ export const CHROMELESS_ROUTES = new Set([
   "/labs/horizon",
   "/labs/rift",
   "/labs/bento",
+  "/labs/home-chat",
   "/labs/tables",
   "/labs/tables/full",
   "/labs/table-command",
@@ -41,32 +40,8 @@ export const CHROMELESS_ROUTES = new Set([
   "/labs/site-frame/components/button",
   /* Every page of every demo, from the demo registry, so a page a demo adds is chromeless with no line here. */
   ...DEMOS.flatMap((demo) => allDemoPages(demo).map((page) => page.path)),
-  "/templates/analytics",
-  "/templates/chat-home",
-  "/templates/mobile-dashboard",
-  "/templates/workspace",
-  "/templates/household-accounts",
-  "/templates/roadmap-planner",
-  "/templates/merchant-sales",
-  "/templates/sign-in",
-  "/templates/landing-page",
-  "/templates/docs",
   /* The app shell drawn full screen for the frames on the App layout and Drawer pages. */
   "/components/app-layout/stage",
-  "/docs/blocks/app-shell",
-  "/docs/blocks/dashboard",
-  "/docs/blocks/settings",
-  "/docs/blocks/planner",
-  "/docs/blocks/notifications",
-  "/docs/blocks/permissions",
-  "/docs/blocks/activity",
-  "/docs/blocks/sign-in",
-  "/docs/blocks/sign-up",
-  "/docs/blocks/shader-scene",
-  "/docs/blocks/docs",
-  "/docs/blocks/docs-index",
-  "/docs/blocks/landing",
-  "/docs/blocks/pricing",
 ]);
 
 /** Gitignored local labs; every route under it is chromeless and never ships. */
@@ -75,7 +50,10 @@ export const LOCAL_LABS_PREFIX = "/labs/local/";
 /** Every demo lives under /demo and brings its own app shell, so a record page a demo draws at a path of its own (an invoice at /demo/studio/invoices/INV-0142) is chromeless too. */
 export const DEMOS_PREFIX = "/demo/";
 
+/** A block full screen, and each page of a block that writes several: every one is the whole page, as it is in the app it lands in. */
+const BLOCK_PREVIEW = /^\/blocks\/[a-z0-9-]+\/preview(\/|$)/;
+
 /** True when a route renders none of the shared site chrome. */
 export function isChromeless(pathname: string): boolean {
-  return CHROMELESS_ROUTES.has(pathname) || pathname.startsWith(LOCAL_LABS_PREFIX) || pathname.startsWith(DEMOS_PREFIX);
+  return CHROMELESS_ROUTES.has(pathname) || pathname.startsWith(LOCAL_LABS_PREFIX) || pathname.startsWith(DEMOS_PREFIX) || BLOCK_PREVIEW.test(pathname);
 }

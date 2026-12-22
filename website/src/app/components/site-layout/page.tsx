@@ -6,7 +6,8 @@ import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import { CodeBlock } from "rift-ds/components/CodeBlock/CodeBlock";
 import { Table } from "rift-ds/components/Table/Table";
 import PageLinks from "../../../components/PageLinks/PageLinks";
-import { BlockPreview } from "../../docs/blocks/BlockPreview";
+import { blockPreviewPath } from "@/data/blocks";
+import { BlockPreview } from "../../blocks/BlockPreview";
 import styles from "./page.module.css";
 import ComponentInstallStrip from "@/components/ComponentInstallStrip/ComponentInstallStrip";
 
@@ -57,7 +58,7 @@ export default function SiteLayoutPage() {
 
       <section className={styles.section}>
         <SectionTitle title="Live" />
-        <BlockPreview src="/docs/blocks/docs" title="The docs block, built on SiteLayout" />
+        <BlockPreview pages={[{ key: "docs", label: "The docs block, built on SiteLayout", src: blockPreviewPath("docs") }]} title="The docs block, built on SiteLayout" />
         <p className={styles.demoText}>
           The docs block, <code>npx rift-ds init block docs</code>: a full-width header over a sidebar docked to the
           window&apos;s edge.
@@ -71,7 +72,7 @@ export default function SiteLayoutPage() {
           a swap is one value changed in one place. A SideNav in the sidebar hangs by its own text inset, so its
           words line up with the header&apos;s brand, and a host that narrows the page itself (padding on the
           body for a docked chat) moves the edge aside with <code>--ds-site-layout-aside-inset</code>. The widths read the
-          shell recipe&apos;s width axis, the same one AppLayout and the templates read, apart from any shell mode.
+          shell recipe&apos;s width axis, the same one AppLayout and the demo screens read, apart from any shell mode.
         </p>
         <Table
           columns={[

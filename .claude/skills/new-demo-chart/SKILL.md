@@ -41,7 +41,7 @@ A way of counting or grouping that every kind may use, as `running`, `over` and 
 
 ## What follows with no edit
 
-Rift AI's `draw_chart` in every demo and in the merchant sales template, with its description, schema and prompt; an agent's `demo_query` `chart`, over the same plan; the card with its way to the rows it counts; the subtitle, which the plan writes so the period and the rows left out are always said; a studio reader's permissions, asked before a chart as before a query.
+Rift AI's `draw_chart` in every demo, with its description, schema and prompt; an agent's `demo_query` `chart`, over the same plan; the card with its way to the rows it counts; the subtitle, which the plan writes so the period and the rows left out are always said; a studio reader's permissions, asked before a chart as before a query.
 
 If a new kind needs an edit to a route, a tool or the prompt, stop: that is a gap in the plumbing, fixed in the engine first.
 

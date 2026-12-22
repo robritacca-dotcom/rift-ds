@@ -6,7 +6,7 @@
   "label": "App layout",
   "slug": "app-layout",
   "category": "layout",
-  "description": "Full-page template pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, at either width and either density.",
+  "description": "Full-page shell pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, at either width and either density.",
   "client": true,
   "importPath": "rift-ds/components/AppLayout/AppLayout",
   "barrel": "main",

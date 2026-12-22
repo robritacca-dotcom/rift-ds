@@ -10,7 +10,7 @@
  * the page's own controls take it from the screen, which reads
  * `useTemplateDensity()` and passes it as `size`, or, for a DataTable, the
  * pair `useTemplateTableSize()` returns (the table's density is the
- * reader's state too). design.md's Template screens rule 10 owns the rule.
+ * reader's state too). design.md's Demo screens rule 10 owns the rule.
  * A control a screen leaves at its default size stays at the default when
  * the reader picks Compact, and nothing on the page says why.
  *
@@ -70,7 +70,8 @@ const screens = readdirSync(TEMPLATES, { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && entry.name !== 'TemplateShell')
   .map((entry) => walk(fromRoot('website', 'src', 'components', 'templates', entry.name), isSource))
   .filter((files) => files.some((file) => read(file).includes(`"${SHELL_IMPORT}"`)))
-  .concat([DEMO_FOLDERS.flatMap((folder) => walk(folder, isSource))]);
+  /* The (landing) group is the site's page about the demo, in the site frame, so no Density row reaches it. */
+  .concat([DEMO_FOLDERS.flatMap((folder) => walk(folder, isSource)).filter((file) => !/[\\/]\(landing\)[\\/]/.test(file))]);
 
 const errors = [];
 let controls = 0;

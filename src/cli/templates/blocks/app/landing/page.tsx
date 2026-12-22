@@ -1,26 +1,53 @@
 /**
  * The landing block: a product's front page as a stack of bands. A hero,
- * the names that vouch for it, what it does, the numbers, what customers
- * say, the questions people ask, and a closing call to act. Every section
+ * the names that vouch for it, the product at work in tiles, what it does,
+ * the numbers, how a developer starts, what customers say, the questions people ask, and a closing call to act. Every section
  * is composed from rift-ds components; the copy is placeholder for a
  * fictional product. Replace the constants below with your own.
  */
 
 import { Accordion, type AccordionItem } from 'rift-ds/components/Accordion/Accordion';
+import { Badge } from 'rift-ds/components/Badge/Badge';
+import { BentoTile } from 'rift-ds/components/BentoTile/BentoTile';
 import { Button } from 'rift-ds/components/Button/Button';
+import { CodeBlock } from 'rift-ds/components/CodeBlock/CodeBlock';
 import { Grid } from 'rift-ds/components/Grid/Grid';
 import { Heading } from 'rift-ds/components/Heading/Heading';
 import { Icon } from 'rift-ds/components/Icon/Icon';
+import { Meter } from 'rift-ds/components/Meter/Meter';
 import { Panel } from 'rift-ds/components/Panel/Panel';
 import { Quote } from 'rift-ds/components/Quote/Quote';
+import { ShaderScene } from 'rift-ds/components/ShaderScene/ShaderScene';
+import { Sparkline } from 'rift-ds/components/Sparkline/Sparkline';
 import { Stack } from 'rift-ds/components/Stack/Stack';
 import { Stat } from 'rift-ds/components/Stat/Stat';
+import { StatusDot } from 'rift-ds/components/StatusDot/StatusDot';
 import { Text } from 'rift-ds/components/Text/Text';
 import { Band, MarketingShell } from '../../components/blocks/MarketingShell';
 import styles from './page.module.css';
 
 /** The companies named under the hero. Swap the names for logo images of one height. */
 const CUSTOMERS = ['Northwind', 'Lumen', 'Harbor', 'Fieldstone', 'Juniper', 'Atlas'];
+
+/** The figures the product tiles show, each a small piece of the product at work. */
+const SHIPPED = [12, 14, 13, 17, 16, 19, 22, 21, 25, 24, 28, 31];
+const HOURS_SAVED = [28, 29, 31, 30, 33, 34, 36, 35, 38, 40, 41, 44];
+const CHECKS = [
+  { label: 'Design', status: 'Done', variant: 'positive' as const },
+  { label: 'Build', status: 'In review', variant: 'info' as const },
+  { label: 'Launch', status: 'Next', variant: 'neutral' as const },
+];
+
+/** The first lines a developer writes. */
+const SNIPPET = `import { Acme } from "@acme/node";
+
+const acme = new Acme(process.env.ACME_KEY);
+
+await acme.tasks.create({
+  project: "website",
+  title: "Publish the new pricing page",
+  due: "2027-04-02",
+});`;
 
 /** What the product does, three to six at a time. */
 const FEATURES = [
@@ -34,7 +61,7 @@ const FEATURES = [
 
 /** The numbers that make the case. */
 const STATS = [
-  { value: '12,000+', label: 'Teams on Acme' },
+  { value: '12k+', label: 'Teams on Acme' },
   { value: '99.99%', label: 'Uptime over the last year' },
   { value: '38%', label: 'Less time in status meetings' },
   { value: '4.8 / 5', label: 'Average customer rating' },
@@ -55,9 +82,25 @@ const FAQ: AccordionItem[] = [
   { id: 'cancel', title: 'What happens if I cancel?', content: 'You keep access until the end of the period you paid for, and you can export everything at any time.' },
 ];
 
+/** A figure over its trend. */
+function Trend({ label, value, change, data }: { label: string; value: string; change: string; data: number[] }) {
+  return (
+    <div className={styles.trend}>
+      <Stack direction="row" gap="300" justify="between" align="center">
+        <Text tier="paragraph-sm" tone="neutral">{label}</Text>
+        <Stack direction="row" gap="200" align="center">
+          <span className={styles.trendValue}>{value}</span>
+          <Badge label={change} variant="positive" />
+        </Stack>
+      </Stack>
+      <Sparkline data={data} variant="area" width={720} height={96} label={`${label}, trending up`} className={styles.trendChart} />
+    </div>
+  );
+}
+
 export default function LandingPage() {
   return (
-    <MarketingShell currentHref="#product">
+    <MarketingShell currentHref="#product" backdrop={<ShaderScene scene="prism" params={{ glow: 0.7, offset: 0.25, drift: 1.8 }} passes={{ fadeTop: { on: false } }} />}>
       {/* Hero: one line that says what it is, one that says why, two ways forward. */}
       <Band spacing="large" aria-label="Introduction">
         <Stack gap="500" align="center" className={styles.hero}>
@@ -84,6 +127,36 @@ export default function LandingPage() {
               <li key={name} className={styles.customer}>{name}</li>
             ))}
           </ul>
+        </Stack>
+      </Band>
+
+      {/* The product at work: each tile holds working parts, not a picture. */}
+      <Band aria-labelledby="work-title">
+        <Stack gap="1000">
+          <Heading level={2} tier="display-2" balance id="work-title" className={styles.sectionHead}>
+            One plan, from idea to shipped
+          </Heading>
+          <div className={styles.bento}>
+            <BentoTile title="See what is moving" description="Every project's progress, added up as the work gets done." headingLevel={3} align="end" className={styles.wide}>
+              <Trend label="Tasks shipped each week" value="31" change="+10.7%" data={SHIPPED} />
+            </BentoTile>
+            <BentoTile title="Know what is next" description="Each step says where it stands." headingLevel={3} align="end">
+              <ul className={styles.checks}>
+                {CHECKS.map((check) => (
+                  <li key={check.label}>
+                    {check.label}
+                    <StatusDot variant={check.variant} label={check.status} />
+                  </li>
+                ))}
+              </ul>
+            </BentoTile>
+            <BentoTile title="Keep to a budget" description="Hours against the plan, as they are spent." headingLevel={3} align="end">
+              <Meter label="Hours this month" value={72} showValue valueText="144 of 200" variant="info" size="compact" />
+            </BentoTile>
+            <BentoTile title="Get the time back" description="Fewer status meetings, because the status is already there." headingLevel={3} align="end" className={styles.wide}>
+              <Trend label="Hours saved each week" value="44" change="+7.3%" data={HOURS_SAVED} />
+            </BentoTile>
+          </div>
         </Stack>
       </Band>
 
@@ -117,8 +190,20 @@ export default function LandingPage() {
         </Grid>
       </Band>
 
+      {/* How a developer starts. */}
+      <Band aria-labelledby="developers-title">
+        <div className={styles.developers}>
+          <Stack gap="500" align="start">
+            <Heading level={2} tier="display-2" balance id="developers-title">Build on it in an afternoon</Heading>
+            <Text tone="neutral">Everything the app does is in the API, and it keeps the same shape as you add to it.</Text>
+            <Button variant="secondary" tone="neutral" label="Read the docs" href="/docs" iconRight="arrow_forward" />
+          </Stack>
+          <CodeBlock code={SNIPPET} language="ts" filename="tasks.ts" />
+        </div>
+      </Band>
+
       {/* What customers say. */}
-      <Band>
+      <Band surface="raised">
         <Stack gap="1000">
           <Heading level={2} tier="display-2" balance className={styles.sectionHead}>
             Teams that switched, in their words
@@ -134,7 +219,7 @@ export default function LandingPage() {
       </Band>
 
       {/* The questions people ask. */}
-      <Band surface="raised" width="narrow">
+      <Band width="narrow">
         <Stack gap="1000">
           <Heading level={2} tier="display-2">Questions, answered</Heading>
           <Accordion items={FAQ} />
@@ -142,7 +227,7 @@ export default function LandingPage() {
       </Band>
 
       {/* The closing call to act. */}
-      <Band spacing="large" width="narrow" aria-label="Get started">
+      <Band surface="raised" spacing="large" width="narrow" aria-label="Get started">
         <Stack gap="500" align="center">
           <Heading level={2} tier="display-2" align="center" balance>Ready when your team is</Heading>
           <Text align="center" tone="neutral">Start free for 14 days. No card, no call, no catch.</Text>

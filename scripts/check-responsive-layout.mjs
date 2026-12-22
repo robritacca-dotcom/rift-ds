@@ -137,7 +137,7 @@ const ACCEPTED = [
   {
     kind: 'clipped',
     selector: 'div.ds-page-backdrop__scene > div.ds-world-map',
-    routes: ['/templates/analytics'],
+    routes: ['/blocks/analytics'],
     reason: 'The map fades out at its foot by design; a label that sits in the fade at the widest widths stays readable.',
   },
   {
@@ -193,14 +193,8 @@ const ACCEPTED = [
   {
     kind: 'overlap',
     selector: 'button.ds-schedule-time-grid__event',
-    routes: ['/templates/workspace'],
+    routes: ['/blocks/calendar'],
     reason: 'A short event keeps a readable height and overhangs the slot below, so two back-to-back short events touch (src/components/ScheduleTimeGrid/ScheduleTimeGrid.css, the sizing comment).',
-  },
-  {
-    kind: 'overlap',
-    selector: 'button.ds-world-map__marker',
-    routes: ['/templates/analytics'],
-    reason: 'The map is the page\'s backdrop: on a phone one marker dot sits at the edge of the Map/Globe switch, which rests on its own solid surface above the map and stays readable and pressable; no label is hidden.',
   },
   // The 2026-12-01 sweep's truncations, judged by eye and accepted by the owner.
   ...[
@@ -225,7 +219,7 @@ const ACCEPTED = [
     ['ds-widget-row__', 'A widget row\'s title and description are one line each.'],
     ['ds-composer__context-text', 'The context line names the document in one line above the field.'],
     ['ds-chip__label', 'CLAUDE.md: a chip never wraps and ends in an ellipsis at a narrower container\'s edge.'],
-    ['ds-bottom-nav__label', 'Five Android destinations at the small-phone width; the label gives way like the platform\'s own bar.', ['/components/bottom-nav', '/templates/mobile-dashboard']],
+    ['ds-bottom-nav__label', 'Five Android destinations at the small-phone width; the label gives way like the platform\'s own bar.', ['/components/bottom-nav']],
     ['ds-data-table__text--', 'The lab demonstrates the truncate and lines cell options.', ['/labs/tables']],
     ['ds-data-table__group-value', 'A group row\'s value is one line beside its count.'],
     ['ds-data-table__typed-name', 'A person cell\'s name sits beside the avatar in a column of set width.'],
@@ -237,7 +231,6 @@ const ACCEPTED = [
     ['ds-thread-history__description', 'A thread\'s description ends in an ellipsis in a rail of fixed width, as its title does.'],
     ['div.paneList > span', 'The Bounded sidebar demo squeezes the pane to show minSplit; its labels truncating is the demo.', ['/components/split-pane']],
     ['div.colHead > small', 'A column\'s path and count; the counts are printed again in the Nodes legend.', ['/graph']],
-    ['div.depGroup > button.depRow', 'A dependency row\'s title is one line in the side panel.', ['/templates/roadmap-planner']],
     ['span.linkCaption > span.linkLabel', 'Lab chrome.', ['/labs/raceway-chat']],
     // The 2026-12-21 sweep's truncations, accepted by the owner.
     ['ds-schedule-month__title', 'A month bar or pill is one line in a day cell and ends in an ellipsis (ScheduleMonth.css).'],

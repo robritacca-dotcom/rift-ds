@@ -11,7 +11,8 @@
  * A page is a stack of bands. Alternate `surface` between `page` and
  * `raised` to separate one section from the next with no rule between
  * them, and pass `width="narrow"` for a band of reading copy (a FAQ, a
- * closing line).
+ * closing line). `backdrop` puts a scene behind the header and the first
+ * band, where it fades into the page.
  */
 
 import type { ReactNode } from 'react';
@@ -74,17 +75,24 @@ const FOOTER_COLUMNS: SiteFooterColumn[] = [
 export interface MarketingShellProps {
   /** The path of the page being shown, which marks its section in the header. */
   currentHref?: string;
+  /** A scene behind the top of the page, such as a ShaderScene. It shows in dark mode, which shaders are drawn for, and is hidden from assistive technology. */
+  backdrop?: ReactNode;
   /** The page: a stack of bands. */
   children: ReactNode;
 }
 
-export function MarketingShell({ currentHref, children }: MarketingShellProps) {
+export function MarketingShell({ currentHref, backdrop, children }: MarketingShellProps) {
   /* SiteFooter renders on the server and takes its link component as a
      prop, so the footer's links route through the app's links (RiftRoot's
      LinkProvider) like the header's do. */
   const linkComponent = useLinkComponent();
   return (
     <div className={styles.shell} data-ds-width="contained" data-ds-contained={PAGE_WIDTH}>
+      {backdrop ? (
+        <div className={styles.backdrop} aria-hidden="true">
+          {backdrop}
+        </div>
+      ) : null}
       <SiteHeader
         brand={<span className={styles.brand}>{PRODUCT_NAME}</span>}
         sections={SECTIONS}

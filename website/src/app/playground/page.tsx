@@ -2,7 +2,7 @@
 
 /**
  * The playground: the immersive re-theming tool. Five views over one set
- * of levers (Components, Type, Chat, Templates, Shaders), chromeless, its
+ * of levers (Components, Type, Chat, Blocks, Shaders), chromeless, its
  * rails built from the library's Inspector family. The theme rail sits on the
  * left and every view seats a panel of its own on the right, so each stage
  * centres under the toolbar's view switch:
@@ -159,7 +159,7 @@ import {
 import MockNav from "./views/MockNav";
 import TypeView from "./views/TypeView";
 import TemplatesView from "./views/TemplatesView";
-import TemplatesRail, { DEFAULT_TEMPLATE_HREF, STAGE_TEMPLATES } from "./TemplatesRail";
+import TemplatesRail, { DEFAULT_SCREEN_HREF, STAGE_SCREENS, stageScreen } from "./TemplatesRail";
 import ComponentsRail, {
   COMPONENT_SECTIONS,
   sectionAnchor,
@@ -199,12 +199,12 @@ import FeedbackSection from "./sections/FeedbackSection";
 
 /* The tool's lenses on the same theme state. One page, one set of levers —
    switching views never resets what you've styled. */
-type View = "components" | "type" | "chat" | "templates" | "shaders";
+type View = "components" | "type" | "chat" | "blocks" | "shaders";
 const VIEWS = [
   { value: "components", label: "Components" },
   { value: "type", label: "Typography" },
   { value: "chat", label: "AI Chat" },
-  { value: "templates", label: "Templates" },
+  { value: "blocks", label: "Blocks" },
   { value: "shaders", label: "Shaders" },
 ];
 
@@ -309,9 +309,9 @@ export default function PlaygroundPage() {
     // MegaNav's navigation effect).
     const q = new URLSearchParams(window.location.search).get("view");
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (q === "chat" || q === "type" || q === "templates" || q === "shaders") setView(q);
-    /* The Templates view was the Dashboard view, and links to it remain. */
-    else if (q === "dashboard") setView("templates");
+    if (q === "chat" || q === "type" || q === "blocks" || q === "shaders") setView(q);
+    /* The view's earlier names, whose links remain. */
+    else if (q === "templates" || q === "dashboard") setView("blocks");
   }, []);
   /* Flipped on every view switch: the layout swaps between two copies of
      the entrance keyframes, so the panels and the stage arrive again
@@ -408,33 +408,34 @@ export default function PlaygroundPage() {
   /* The right rail's fold, shared by the two views that seat one (the chat
      director and the templates rail), since they hold the same seat. */
   const [rightRailCollapsed, setRightRailCollapsed] = useState(false);
-  /* The template the Templates view stages, kept across view switches and
-     mirrored into ?template=<slug> (the route's last segment) the way the
-     view is, so a staged template can be linked. A slug the stage cannot
-     run is ignored, leaving the default. A link that names a template but
-     no view opens on the Templates view, since that is the only place a
-     template shows. */
-  const [templateHref, setTemplateHref] = useState(DEFAULT_TEMPLATE_HREF);
+  /* The page the Blocks view stages, kept across view switches and
+     mirrored into ?block=<name> the way the view is, so a staged page can be
+     linked. ?template=, its earlier name, still lands. A name the stage
+     cannot run is ignored, leaving the default. A link that names a page but
+     no view opens on the Blocks view, since that is the only place one
+     shows. */
+  const [templateHref, setTemplateHref] = useState(DEFAULT_SCREEN_HREF);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const slug = params.get("template");
-    const linked = slug && STAGE_TEMPLATES.find((t) => t.href === `/templates/${slug}`);
+    const slug = params.get("block") ?? params.get("template");
+    const linked = slug && stageScreen(slug);
     if (!linked) return;
     // Once-on-mount sync from the URL, the view effect's pattern above.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setTemplateHref(linked.href);
     if (!params.get("view")) {
-      setView("templates");
+      setView("blocks");
       const url = new URL(window.location.href);
-      url.searchParams.set("view", "templates");
+      url.searchParams.set("view", "blocks");
       window.history.replaceState(null, "", url);
     }
   }, []);
   const pickTemplate = (href: string) => {
     setTemplateHref(href);
     const url = new URL(window.location.href);
-    if (href === DEFAULT_TEMPLATE_HREF) url.searchParams.delete("template");
-    else url.searchParams.set("template", href.split("/").pop() ?? "");
+    url.searchParams.delete("template");
+    if (href === DEFAULT_SCREEN_HREF) url.searchParams.delete("block");
+    else url.searchParams.set("block", STAGE_SCREENS.find((screen) => screen.href === href)?.slug ?? "");
     window.history.replaceState(null, "", url);
   };
   /* The Components and Type views' own rails: viewing choices, kept
@@ -632,7 +633,7 @@ export default function PlaygroundPage() {
      template to stage (the phone version draws its own handset), not as a
      column width. */
   const stageMobile =
-    view !== "chat" && view !== "templates" && stageSize === "mobile" && !compact;
+    view !== "chat" && view !== "blocks" && stageSize === "mobile" && !compact;
   const stageCss = stageMobile ? stageMobileCss() : "";
   /* The dotted ground, on by default. Remembered per browser as a viewing
      preference: storage can be blocked, so a read or write that throws
@@ -1805,7 +1806,7 @@ export default function PlaygroundPage() {
                       artifacts={artifactPanel}
                     />
                   </>
-                ) : view === "templates" && compact ? (
+                ) : view === "blocks" && compact ? (
                   /* The templates rail's picker, the same way. */
                   <TemplatesRail
                     variant="drawer"
@@ -1972,7 +1973,7 @@ export default function PlaygroundPage() {
           styles.dsLayout,
           view === "components" || view === "type" ? styles.dsLayoutDocument : "",
           view === "chat" && !compact ? styles.dsLayoutChat : "",
-          view === "templates" ? styles.dsLayoutTemplates : "",
+          view === "blocks" ? styles.dsLayoutTemplates : "",
         ]
           .filter(Boolean)
           .join(" ")}
@@ -2111,7 +2112,7 @@ export default function PlaygroundPage() {
                as its widget preset, so the views agree on what the bar's
                Desktop/Mobile means. */
             stageMobile ? styles.dsContentMobile : "",
-            view === "templates" ? styles.dsContentTemplates : "",
+            view === "blocks" ? styles.dsContentTemplates : "",
             view === "components" && componentsView.layout === "collage" && !stageMobile
               ? styles.dsContentCollage
               : "",
@@ -2170,7 +2171,7 @@ export default function PlaygroundPage() {
               mirrors the levers, on the Chat view's stage. Desktop/Mobile
               picks the app or its phone version in the bezel; a phone
               always gets the phone version, bare. */}
-          {view === "templates" && (
+          {view === "blocks" && (
             <TemplatesView
               template={templateHref}
               size={compact ? "mobile" : stageSize}
@@ -2247,7 +2248,7 @@ export default function PlaygroundPage() {
 
         {/* The templates rail: the Templates view's own panel, in the chat
             director's seat. Compact screens get the picker in the Drawer. */}
-        {view === "templates" && !compact && (
+        {view === "blocks" && !compact && (
           <TemplatesRail
             variant="panel"
             value={templateHref}

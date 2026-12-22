@@ -85,7 +85,7 @@
       "name": "app-layout",
       "type": "registry:ui",
       "title": "App layout",
-      "description": "Full-page template pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, at either width and either density."
+      "description": "Full-page shell pairing the collapsible App sidebar with a content area, in flush, floating or inset mode, at either width and either density."
     },
     {
       "name": "app-sidebar",
@@ -1267,7 +1267,7 @@
       "name": "ai-chat",
       "type": "registry:lib",
       "title": "Rift ai chat",
-      "description": "The whole AI chat: the panel, or the page itself in an app shell mode, the streaming replies, the history, the cards and questions a reply can carry and the server handlers, set up with props."
+      "description": "The whole AI chat, as a panel or as the page itself: streaming replies, history, cards and questions in a reply, and the server handlers, set up with props."
     }
   ]
 }

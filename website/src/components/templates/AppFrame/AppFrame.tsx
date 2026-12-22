@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * The phone-app dressing a template wears in a Mobile preview (the
- * templates carousel's Mobile mode, or the playground's Mobile stage): an iOS large-title TopAppBar where the web top bar was, and
+ * The phone-app dressing a screen wears in a Mobile preview (a block's
+ * phone preview on /blocks, or the playground's Mobile stage): an iOS large-title TopAppBar where the web top bar was, and
  * a floating glass BottomNav built from the template's own nav, with the
  * assistant on its search circle, and a menu button opening a full-screen
  * drawer with the whole sidebar as a DrillMenu (its entity switcher, every
@@ -12,7 +12,7 @@
  * so the Drawer's portal covers exactly the phone, with none of the mobile
  * dashboard's scaling.
  *
- * Only a Mobile preview asks for it. The carousel and the playground mark
+ * Only a Mobile preview asks for it. A block's preview and the playground mark
  * a Mobile preview's frame with `data-app-frame` on the root element
  * (same-origin, the way the playground stages a product name), and a
  * template reads it through useAppFrame. A narrowed Desktop stage never
@@ -44,7 +44,7 @@ const subscribe = (onChange: () => void) => {
   return () => observer.disconnect();
 };
 
-/** Whether the carousel is previewing this template as a phone app. */
+/** Whether this page is being previewed as a phone app. */
 export function useAppFrame(): boolean {
   return useSyncExternalStore(
     subscribe,
@@ -71,8 +71,9 @@ function tabsFrom(
     const active = items.find((item) => item.key === activeKey);
     if (active) tabs[TAB_COUNT - 1] = active;
   }
-  return tabs.map(({ key, label, icon, badge }) => ({
+  return tabs.map(({ key, label, icon, badge, href }) => ({
     key,
+    href,
     label,
     icon,
     badge,

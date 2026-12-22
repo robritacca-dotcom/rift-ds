@@ -21,7 +21,8 @@ async function openStore() {
 }
 
 describe("an agent's message to the page's assistant", () => {
-  it("is kept, answered once, and handed back by demo_show", async () => {
+  /* demo_show waits on the clock for the page, about two seconds alone, so a full run with every browser suite beside it needs more than the default five. */
+  it("is kept, answered once, and handed back by demo_show", { timeout: 20_000 }, async () => {
     const store = await openStore();
     const call = demoShow({ store, controls: [{ control: "chat.message", value: "Hello from Claude!" }], agent_name: "Claude" });
     /* The page takes the request, then its assistant answers. */

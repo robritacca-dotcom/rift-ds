@@ -12,7 +12,7 @@
  */
 
 import React from "react";
-import { AppProvider, connectApp, useApp, useAppConnection } from "rift-ds/app/client";
+import { AppProvider, connectApp, useApp, useAppConnection, type AppConnection } from "rift-ds/app/client";
 import { createMemoryStore } from "rift-ds/app/server";
 import type { ActionPermission } from "rift-ds/chat/actions";
 import type { BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
@@ -45,7 +45,13 @@ export function DemoAppProvider({ demo, handle, children }: { demo: string; hand
     return connectApp({ person, server: createDemoServer(demo, { store: createMemoryStore(), person, events: held.events, undo: held.undo }) });
   });
   const { code } = handle;
-  const connection = React.useMemo(() => (code ? connectApp(`/api/demos/app/${code}`) : local), [code, local]);
+  /* The Demo page's pictures of Activity and Permissions ask for a made-up year (lib/demos/sample-visit.ts). Only a frame can: the demo itself is always the visitor's own. */
+  const [sample, setSample] = React.useState<AppConnection | null>(null);
+  React.useEffect(() => {
+    if (window.self === window.top || !new URLSearchParams(window.location.search).has("sample")) return;
+    void import("@/lib/demos/sample-visit").then(({ sampleVisit }) => sampleVisit(demo)).then(setSample);
+  }, [demo]);
+  const connection = React.useMemo(() => sample ?? (code ? connectApp(`/api/demos/app/${code}`) : local), [sample, code, local]);
   return (
     <AppProvider connection={connection}>
       <DemoPermissionsProvider demo={demo} handle={handle} held={held}>

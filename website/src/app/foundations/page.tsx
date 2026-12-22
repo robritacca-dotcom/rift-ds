@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
+import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import RiftLogo from "@/components/RiftLogo/RiftLogo";
 import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
 import TocCard from "../../components/TocCard/TocCard";
 import PageLinks from "../../components/PageLinks/PageLinks";
-import { sectionLandingMetadata } from "@/config/navigation";
+import { foundationsSidebarGroups, sectionLandingMetadata } from "@/config/navigation";
 import styles from "./page.module.css";
 
 /* The Primitive colours card draws the live ramps, so a preset that re-keys
@@ -16,6 +18,119 @@ const STATUS_ROLES = ["info", "positive", "warning", "error", "neutral"] as cons
 
 // Page-level, so it never cascades to the sub-pages (see sectionLandingMetadata).
 export const metadata = sectionLandingMetadata("/foundations");
+
+/* Each page's drawing, by its path; the groups and titles come from the nav config. */
+const PREVIEWS: Record<string, ReactNode> = {
+  "/foundations/accessibility": (
+    <span className="material-symbols-rounded" aria-hidden="true">
+      accessibility_new
+    </span>
+  ),
+  /* Brand: the logo itself, in the theme that is on */
+  "/foundations/brand": (
+    <RiftLogo className={styles.brandLogo} />
+  ),
+  "/foundations/elevation": (
+    <div className={styles.elevationScene}>
+      <div className={styles.elevationWindow}>
+        <div className={styles.elevationBarWide} />
+        <div className={styles.elevationBar} />
+        <div className={styles.elevationBarShort} />
+      </div>
+      <div className={styles.elevationPopover}>
+        <div className={styles.elevationPopoverBar} />
+        <div className={styles.elevationPopoverBar} />
+      </div>
+    </div>
+  ),
+  /* The icon-size scale: one glyph at three --icon-size steps, each on its keyline tile */
+  "/foundations/icons": (
+    <div className={styles.iconScale} aria-hidden="true">
+      {(["600", "800", "1200"] as const).map((step) => (
+        <span key={step} className={styles.iconTile}>
+          <span
+            className="material-symbols-rounded"
+            style={{ "--icon-size": `var(--icon-size-${step})` } as React.CSSProperties}
+          >
+            star
+          </span>
+        </span>
+      ))}
+    </div>
+  ),
+  "/foundations/layout": (
+    <div className={styles.layoutFrames}>
+      <span className={styles.layoutPhone} />
+      <span className={styles.layoutTablet} />
+      <span className={styles.layoutDesktop} />
+    </div>
+  ),
+  "/foundations/logos": (
+    <div className={styles.logoMarks}>
+      <BrandMark size={32} />
+      <BrandMark size={56} />
+    </div>
+  ),
+  "/foundations/motion": (
+    <div className={styles.motionTrack}>
+      <div className={styles.motionDot} />
+    </div>
+  ),
+  /* Primitive colours: the theme's own ramps, one column per family */
+  "/foundations/colour-primitives": (
+    <div className={styles.primitiveGrid} aria-hidden="true">
+      {PRIMITIVE_STEPS.map((step) =>
+        PRIMITIVE_FAMILIES.map((family) => (
+          <span
+            key={`${family}-${step}`}
+            className={styles.primitiveCell}
+            style={{ background: `var(--primitive-${family}-${step})` }}
+          />
+        )),
+      )}
+    </div>
+  ),
+  /* Semantic colours: roles, not hues (the action colour and the status set) */
+  "/foundations/colour-mode": (
+    <div className={styles.semanticPreview} aria-hidden="true">
+      <span className={styles.semanticAction} />
+      <div className={styles.semanticStatuses}>
+        {STATUS_ROLES.map((role) => (
+          <span
+            key={role}
+            className={styles.semanticStatus}
+            style={{
+              background: `var(--color-status-${role}-bg)`,
+              borderColor: `var(--color-status-${role}-border)`,
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  ),
+  /* Two blocks held apart by a real gap token, the gap itself marked */
+  "/foundations/spatial": (
+    <div className={styles.spatialPreview} aria-hidden="true">
+      <span className={styles.spatialBlock} />
+      <span className={styles.spatialGap} />
+      <span className={styles.spatialBlock} />
+    </div>
+  ),
+  "/foundations/themes": (
+    <div className={styles.themesDots}>
+      <span className={styles.themesDot} style={{ background: "var(--color-core-accent-coral)" }} />
+      <span className={styles.themesDot} style={{ background: "var(--color-core-accent-gold)" }} />
+      <span className={styles.themesDot} style={{ background: "var(--color-core-accent-mint)" }} />
+      <span className={styles.themesDot} style={{ background: "var(--color-core-accent-cobalt)" }} />
+    </div>
+  ),
+  "/foundations/typography": (
+    <div className={styles.typographyPreview} aria-hidden="true">
+      <span className={styles.typographyLightA}>A</span>
+      <span className={styles.typographyBoldA}>A</span>
+    </div>
+  ),
+};
 
 export default function FoundationsPage() {
   return (
@@ -37,130 +152,18 @@ export default function FoundationsPage() {
         </p>
       </div>
 
-      <div className={`${styles.tocGrid} animate-in animate-delay-2`}>
-        {/* Brand: the logo itself, in the theme that is on */}
-        <TocCard disc href="/foundations/brand" title="Brand">
-          <RiftLogo className={styles.brandLogo} />
-        </TocCard>
-
-        {/* Elevation */}
-        <TocCard disc href="/foundations/elevation" title="Elevation">
-          <div className={styles.elevationScene}>
-            <div className={styles.elevationWindow}>
-              <div className={styles.elevationBarWide} />
-              <div className={styles.elevationBar} />
-              <div className={styles.elevationBarShort} />
-            </div>
-            <div className={styles.elevationPopover}>
-              <div className={styles.elevationPopoverBar} />
-              <div className={styles.elevationPopoverBar} />
-            </div>
-          </div>
-        </TocCard>
-
-        {/* Icons */}
-        <TocCard disc href="/foundations/icons" title="Icons">
-          {/* The icon-size scale: one glyph at three --icon-size steps, each on its keyline tile */}
-          <div className={styles.iconScale} aria-hidden="true">
-            {(["600", "800", "1200"] as const).map((step) => (
-              <span key={step} className={styles.iconTile}>
-                <span
-                  className="material-symbols-rounded"
-                  style={{ "--icon-size": `var(--icon-size-${step})` } as React.CSSProperties}
-                >
-                  star
-                </span>
-              </span>
+      {foundationsSidebarGroups.map((group) => (
+        <section key={group.id} id={group.id} className={`${styles.group} animate-in animate-delay-2`}>
+          <SectionTitle title={group.label} trailing={`${group.links.length}`} divider={false} />
+          <div className={styles.tocGrid}>
+            {group.links.map((link) => (
+              <TocCard key={link.href} disc href={link.href} title={link.label}>
+                {PREVIEWS[link.href]}
+              </TocCard>
             ))}
           </div>
-        </TocCard>
-
-        {/* Layout */}
-        <TocCard disc href="/foundations/layout" title="Layout">
-          <div className={styles.layoutFrames}>
-            <span className={styles.layoutPhone} />
-            <span className={styles.layoutTablet} />
-            <span className={styles.layoutDesktop} />
-          </div>
-        </TocCard>
-
-        {/* Logos */}
-        <TocCard disc href="/foundations/logos" title="Logos">
-          <div className={styles.logoMarks}>
-            <BrandMark size={32} />
-            <BrandMark size={56} />
-          </div>
-        </TocCard>
-
-        {/* Motion */}
-        <TocCard disc href="/foundations/motion" title="Motion">
-          <div className={styles.motionTrack}>
-            <div className={styles.motionDot} />
-          </div>
-        </TocCard>
-
-        {/* Primitive colours: the theme's own ramps, one column per family */}
-        <TocCard disc href="/foundations/colour-primitives" title="Primitive colours">
-          <div className={styles.primitiveGrid} aria-hidden="true">
-            {PRIMITIVE_STEPS.map((step) =>
-              PRIMITIVE_FAMILIES.map((family) => (
-                <span
-                  key={`${family}-${step}`}
-                  className={styles.primitiveCell}
-                  style={{ background: `var(--primitive-${family}-${step})` }}
-                />
-              )),
-            )}
-          </div>
-        </TocCard>
-
-        {/* Semantic colours: roles, not hues (the action colour and the status set) */}
-        <TocCard disc href="/foundations/colour-mode" title="Semantic colours">
-          <div className={styles.semanticPreview} aria-hidden="true">
-            <span className={styles.semanticAction} />
-            <div className={styles.semanticStatuses}>
-              {STATUS_ROLES.map((role) => (
-                <span
-                  key={role}
-                  className={styles.semanticStatus}
-                  style={{
-                    background: `var(--color-status-${role}-bg)`,
-                    borderColor: `var(--color-status-${role}-border)`,
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-        </TocCard>
-
-        {/* Semantic Spacing */}
-        <TocCard disc href="/foundations/spatial" title="Semantic spacing">
-          {/* Two blocks held apart by a real gap token, the gap itself marked */}
-          <div className={styles.spatialPreview} aria-hidden="true">
-            <span className={styles.spatialBlock} />
-            <span className={styles.spatialGap} />
-            <span className={styles.spatialBlock} />
-          </div>
-        </TocCard>
-
-        {/* Themes */}
-        <TocCard disc href="/foundations/themes" title="Themes">
-          <div className={styles.themesDots}>
-            <span className={styles.themesDot} style={{ background: "var(--color-core-accent-coral)" }} />
-            <span className={styles.themesDot} style={{ background: "var(--color-core-accent-gold)" }} />
-            <span className={styles.themesDot} style={{ background: "var(--color-core-accent-mint)" }} />
-            <span className={styles.themesDot} style={{ background: "var(--color-core-accent-cobalt)" }} />
-          </div>
-        </TocCard>
-
-        {/* Typography */}
-        <TocCard disc href="/foundations/typography" title="Typography">
-          <div className={styles.typographyPreview} aria-hidden="true">
-            <span className={styles.typographyLightA}>A</span>
-            <span className={styles.typographyBoldA}>A</span>
-          </div>
-        </TocCard>
-      </div>
+        </section>
+      ))}
     </div>
   );
 }

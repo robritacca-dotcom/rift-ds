@@ -7,7 +7,7 @@
  * The draft is checked here with the same lists and limits the /feedback
  * page and its route use (`website/src/lib/site-feedback.ts`), so a card can
  * only ever hold a note that route would accept: subjects the model names
- * loosely ("the button", "Merchant sales") are matched to the list, and any
+ * loosely ("the button", "Dashboard") are matched to the list, and any
  * it cannot match are left in the message rather than invented.
  */
 import {
@@ -16,7 +16,7 @@ import {
   FEEDBACK_NAME_MAX,
   FEEDBACK_SUBJECTS_MAX,
   GENERAL_SUBJECT,
-  TEMPLATE_SUBJECTS,
+  BLOCK_SUBJECTS,
   isFeedbackKind,
   isFeedbackRating,
   isPlausibleEmail,
@@ -39,13 +39,13 @@ export interface FeedbackDraft {
 }
 
 const GENERAL: FeedbackSubject = { value: GENERAL_SUBJECT, label: "The site and docs" };
-const ALL_SUBJECTS: FeedbackSubject[] = [GENERAL, ...COMPONENT_SUBJECTS, ...TEMPLATE_SUBJECTS];
+const ALL_SUBJECTS: FeedbackSubject[] = [GENERAL, ...COMPONENT_SUBJECTS, ...BLOCK_SUBJECTS];
 
 const loose = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** A subject the list holds, matched by value, slug or label in any case and spacing. */
 export function matchSubject(name: string): FeedbackSubject | null {
-  const wanted = loose(name.replace(/^(component|template):/i, ""));
+  const wanted = loose(name.replace(/^(component|block):/i, ""));
   if (!wanted) return null;
   return (
     ALL_SUBJECTS.find((subject) => subject.value === name) ??

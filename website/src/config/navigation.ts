@@ -7,6 +7,7 @@
 import type { Metadata } from "next";
 import { COMPONENT_COUNT, componentCategoryMetadata, componentMetadata } from "rift-ds/components/registry";
 import { componentPages } from "@/data/component-pages";
+import { blockCategories, blockPath, catalogueBlocks } from "@/data/blocks";
 
 /* The Components panel's featured page. A registry entry, so a rename or
    a retired component fails the build here rather than linking nowhere. */
@@ -21,28 +22,16 @@ export interface NavLink {
   label: string;
   active?: boolean;
   disabled?: boolean;
+  /**
+   * The section's own index page, first in its list and above the sidebar's
+   * groups. Every one is named "All <section>", and the surfaces that list a
+   * section's pages under a heading that already links it leave it out.
+   */
+  index?: boolean;
   /** Optional logo path (e.g. "/logos/Intuit.svg") rendered to the left of the label in Sidebar */
   logo?: string;
   /** One-line summary — Sidebar's `searchable` filter matches against it too */
   description?: string;
-  /**
-   * Templates only: the screen has no tablet or desktop layout, so the
-   * templates carousel previews it in the phone frame at every device size.
-   */
-  mobileOnly?: boolean;
-  /**
-   * Templates only: left out of the templates index carousel. The page still
-   * exists and stays in the sidebar, sitemap and llms.txt; the carousel just
-   * does not preview it.
-   */
-  hideFromShowcase?: boolean;
-  /**
-   * Templates only: left out of the playground's Templates view. For a
-   * screen the playground already stages in a view of its own (the chat
-   * home is the Chat view's widget as a page), so the rail never offers
-   * the same thing twice.
-   */
-  hideFromPlayground?: boolean;
 }
 
 /** A row in a mega menu — provide either an `icon` (Material Symbol) or a `logo` (image path) */
@@ -87,12 +76,11 @@ export interface MegaShowcase {
   label: string;
   description: string;
   /** Which cover the card draws: a token-drawn vector or a live library scene, never a raster. */
-  graphic: "themes" | "scene" | "figma";
+  graphic: "themes" | "scene" | "figma" | "shell";
 }
 
 /**
- * One top-level nav section. Every section renders as a header trigger, or with
- * `asButton` as a button beside Get started; a
+ * One top-level nav section. Every section renders as a header trigger; a
  * section with a `mega` opens its own panel on hover or focus, and a click
  * on the trigger lands on `href`. Everything below (drawer, footer, palette,
  * breadcrumbs, sitemap) derives from this array — add a section here and it
@@ -118,8 +106,8 @@ export interface NavSection {
      */
     drawerItems?: MegaItem[];
   };
-  /** Drawn in the header as a secondary button beside Get started, rather than as a pill among the sections. Everywhere else it is a section like the rest. */
-  asButton?: boolean;
+  /** Opens in a new tab from the header: a page people keep beside the docs. */
+  external?: boolean;
   isActive: (path: string) => boolean;
 }
 
@@ -185,7 +173,6 @@ export const DOC_ITEM_ICONS: Record<string, string> = {
   "/docs/get-started": "rocket_launch",
   "/docs/chat": "forum",
   "/docs/ai-actions": "verified_user",
-  "/docs/blocks": "view_quilt",
   "/docs/shaders": "landscape",
   "/docs/schemas": "data_object",
   "/docs/figma": "draw",
@@ -196,21 +183,35 @@ export const DOC_ITEM_ICONS: Record<string, string> = {
   "/releases": "new_releases",
 };
 
-/* The Docs panel's grouping. The Figma kit is the showcase, the blueprints
-   and the system-at-work pages have named groups, and Learn takes the rest,
-   so no docs page can be left out of the panel. */
+/* A glyph for each block, keyed by name, for the Blocks panel. */
+export const BLOCK_ICONS: Record<string, string> = {
+  "app-shell": "view_sidebar",
+  dashboard: "dashboard",
+  notifications: "notifications",
+  settings: "settings",
+  "sign-in": "login",
+  "sign-in-split": "vertical_split",
+  landing: "web",
+  pricing: "sell",
+  docs: "menu_book",
+};
+
+/* The page each panel lifts out of its grid into its showcase card. */
 const DOCS_SHOWCASE_HREF = "/docs/figma";
+/* The Blocks panel's featured page: the block every other app block is built in. */
+const SHOWCASE_BLOCK = (() => {
+  const block = catalogueBlocks.find((entry) => entry.name === "app-shell");
+  if (!block) throw new Error("navigation.ts: the Blocks showcase names app-shell, which is not in the catalogue");
+  return block;
+})();
 const FOUNDATIONS_SHOWCASE_HREF = "/foundations/themes";
-const isBlueprintDoc = (l: NavLink) => l.href.startsWith("/blueprints");
-const isSystemAtWorkDoc = (l: NavLink) =>
-  ["/skills", "/releases"].includes(l.href);
 
 const linksToMegaItems = (
   links: NavLink[],
   icons: Record<string, string>
 ): MegaItem[] =>
   links
-    .filter((l) => l.label !== "Contents")
+    .filter((l) => !l.index)
     .map((l) => ({
       href: l.href,
       label: l.label,
@@ -257,17 +258,12 @@ function buildNavSections(): NavSection[] {
       description:
         "Colours, type, spacing, motion, and icons, defined once as tokens",
       mega: {
-        groups: [
-          {
-            id: "foundations",
-            label: "Foundations",
-            // Themes leaves the grid: it is the panel's showcase.
-            items: linksToMegaItems(
-              foundationsSidebarLinks.filter((l) => l.href !== FOUNDATIONS_SHOWCASE_HREF),
-              FOUNDATION_ICONS
-            ),
-          },
-        ],
+        groups: foundationsSidebarGroups.map(({ id, label, links }) => ({
+          id,
+          label,
+          // Themes leaves the grid: it is the panel's showcase.
+          items: linksToMegaItems(links.filter((l) => l.href !== FOUNDATIONS_SHOWCASE_HREF), FOUNDATION_ICONS),
+        })),
         // The drawer has no showcase card, so Themes keeps its row there.
         drawerItems: linksToMegaItems(foundationsSidebarLinks, FOUNDATION_ICONS),
         showcase: {
@@ -282,33 +278,31 @@ function buildNavSections(): NavSection[] {
       isActive: (path) => path.startsWith("/foundations"),
     },
     {
-      id: "templates",
-      label: "Templates",
-      href: "/templates",
-      icon: "dashboard_customize",
-      description:
-        "Whole screens assembled from the system's components and tokens",
-      // Deliberately no mega: the index page is the menu.
-      isActive: (path) => path.startsWith("/templates"),
-    },
-    {
-      id: "playground",
-      label: "Playground",
-      href: "/playground",
-      icon: "tune",
-      description: "Re-theme the whole system live: components, type, chat and a dashboard",
-      // Deliberately no mega: the trigger is the destination.
-      isActive: (path) => path === "/playground" || path === "/graph",
-    },
-    {
-      id: "demo",
-      label: "Demo",
-      href: "/demo",
-      icon: "play_circle",
-      description: "A working app that you, its assistant and your own agent can all change",
-      // Deliberately no mega: the trigger opens the app, which brings its own shell.
-      asButton: true,
-      isActive: (path) => path === "/demo" || path.startsWith("/demo/"),
+      id: "blocks",
+      label: "Blocks",
+      href: "/blocks",
+      icon: "view_quilt",
+      description: "Whole starting pages, added with one command",
+      mega: {
+        groups: blocksSidebarGroups.map(({ id, label, links }) => ({
+          id,
+          label,
+          items: links.filter((link) => link.href !== blockPath(SHOWCASE_BLOCK.name)).map((link) => ({
+            href: link.href,
+            label: link.label,
+            description: trimForPanel(link.description ?? ""),
+            icon: BLOCK_ICONS[link.href.slice("/blocks/".length)] ?? "view_quilt",
+          })),
+        })),
+        showcase: {
+          href: blockPath(SHOWCASE_BLOCK.name),
+          overline: "Start here",
+          label: SHOWCASE_BLOCK.label,
+          description: SHOWCASE_BLOCK.description,
+          graphic: "shell",
+        },
+      },
+      isActive: (path) => path.startsWith("/blocks"),
     },
     {
       id: "docs",
@@ -318,43 +312,14 @@ function buildNavSections(): NavSection[] {
       description:
         "How the system works, what you can reuse, and where to start",
       mega: {
-        groups: [
-          {
-            id: "learn",
-            label: "Learn",
-            // Every docs link the other groups and the showcase do not
-            // claim, so a new docs page joins the panel by existing.
-            items: linksToMegaItems(
-              docsSidebarLinks.filter(
-                (l) =>
-                  l.href !== DOCS_SHOWCASE_HREF &&
-                  !isBlueprintDoc(l) &&
-                  !isSystemAtWorkDoc(l)
-              ),
-              DOC_ITEM_ICONS
-            ),
-          },
-          {
-            id: "blueprints",
-            label: "Blueprints",
-            items: linksToMegaItems(docsSidebarLinks.filter(isBlueprintDoc), DOC_ITEM_ICONS),
-          },
-          {
-            id: "meta",
-            label: "The system at work",
-            items: linksToMegaItems(docsSidebarLinks.filter(isSystemAtWorkDoc), DOC_ITEM_ICONS),
-          },
-        ],
-        // The drawer has no showcase card, so the Figma kit keeps its row
-        // there, among the Learn pages it was lifted from.
-        drawerItems: linksToMegaItems(
-          [
-            ...docsSidebarLinks.filter((l) => !isBlueprintDoc(l) && !isSystemAtWorkDoc(l)),
-            ...docsSidebarLinks.filter(isBlueprintDoc),
-            ...docsSidebarLinks.filter(isSystemAtWorkDoc),
-          ],
-          DOC_ITEM_ICONS
-        ),
+        groups: docsSidebarGroups.map(({ id, label, links }) => ({
+          id,
+          label,
+          // The Figma kit leaves the grid: it is the panel's showcase.
+          items: linksToMegaItems(links.filter((l) => l.href !== DOCS_SHOWCASE_HREF), DOC_ITEM_ICONS),
+        })),
+        // The drawer has no showcase card, so the Figma kit keeps its row there.
+        drawerItems: linksToMegaItems(docsSidebarGroups.flatMap((group) => group.links), DOC_ITEM_ICONS),
         showcase: {
           href: DOCS_SHOWCASE_HREF,
           overline: "For designers",
@@ -370,6 +335,25 @@ function buildNavSections(): NavSection[] {
         path.startsWith("/blueprints") ||
         path.startsWith("/skills") ||
         path.startsWith("/releases"),
+    },
+    {
+      id: "demo",
+      label: "Demo",
+      href: "/demo",
+      icon: "play_circle",
+      description: "A working app that you, its assistant and your own agent can all change",
+      // Deliberately no mega: the landing page is the menu.
+      isActive: (path) => path === "/demo" || path.startsWith("/demo/"),
+    },
+    {
+      id: "playground",
+      label: "Playground",
+      href: "/playground",
+      icon: "tune",
+      description: "Re-theme the whole system live: components, type, chat and a dashboard",
+      // Deliberately no mega: the trigger is the destination.
+      external: true,
+      isActive: (path) => path === "/playground" || path === "/graph",
     },
   ];
 }
@@ -408,7 +392,7 @@ export function getSectionItems(): MegaItem[] {
  * validate-website-surfaces.mjs; both are now structurally guaranteed.
  */
 export const componentsSidebarLinks: NavLink[] = [
-  { href: "/components", label: "Components overview" },
+  { href: "/components", label: "All components", index: true },
   ...[...componentPages]
     .sort((a, b) => a.label.localeCompare(b.label))
     .map((c) => ({
@@ -446,21 +430,54 @@ export const componentsSidebarGroups: SidebarGroup[] = componentCategoryMetadata
   })
 );
 
+/** The blocks: the index, then every block in the catalogue, in the registry's order (src/cli/templates/blocks/registry.json). */
+export const blocksSidebarLinks: NavLink[] = [
+  { href: "/blocks", label: "All blocks", index: true },
+  ...catalogueBlocks.map((block) => ({ href: blockPath(block.name), label: block.label, description: block.description })),
+];
+
+/** The blocks sidebar and the header's Blocks panel, grouped the way /blocks groups them. */
+export const blocksSidebarGroups: SidebarGroup[] = blockCategories.map((category) => ({
+  id: category.id,
+  label: category.label,
+  links: catalogueBlocks
+    .filter((block) => block.category === category.id)
+    .map((block) => ({ href: blockPath(block.name), label: block.label, description: block.description })),
+}));
+
+/** Groups a section's pages under headings, in order. A page no group names joins the last, so none can go missing; the index link stays above them. */
+const groupLinks = (links: NavLink[], groups: { id: string; label: string; hrefs: string[] }[]): SidebarGroup[] => {
+  const named = new Set(groups.flatMap((group) => group.hrefs));
+  return groups.map(({ id, label, hrefs }, i) => ({
+    id,
+    label,
+    links: links.slice(1).filter((link) => hrefs.includes(link.href) || (i === groups.length - 1 && !named.has(link.href))),
+  }));
+};
+
 export const foundationsSidebarLinks: NavLink[] = [
-  { href: "/foundations", label: "Contents" },
-  { href: "/foundations/accessibility", label: "Accessibility", description: "What the build enforces" },
-  { href: "/foundations/brand", label: "Brand", description: "The logo, the mark, the icons and the share cards" },
-  { href: "/foundations/elevation", label: "Elevation", description: "The shadow and depth tokens" },
+  { href: "/foundations", label: "All foundations", index: true },
+  { href: "/foundations/themes", label: "Themes", description: "Every shipped look, applied live or copied into your app" },
+  { href: "/foundations/colour-mode", label: "Semantic colours", description: "Every colour token in both themes" },
+  { href: "/foundations/colour-primitives", label: "Primitive colours", description: "The raw values behind the colour tokens" },
+  { href: "/foundations/typography", label: "Typography", description: "The type scale, weights, and faces" },
   { href: "/foundations/icons", label: "Icons", description: "The icon font and its size scale" },
   { href: "/foundations/layout", label: "Layout", description: "The breakpoints, the site frame and the three app shell modes" },
-  { href: "/foundations/logos", label: "Logos", description: "The brand marks and how they are used" },
-  { href: "/foundations/motion", label: "Motion", description: "The duration and easing tokens" },
-  { href: "/foundations/colour-primitives", label: "Primitive colours", description: "The raw values behind the colour tokens" },
-  { href: "/foundations/colour-mode", label: "Semantic colours", description: "Every colour token in both themes" },
   { href: "/foundations/spatial", label: "Semantic spacing", description: "The spacing, radius, and border tokens" },
-  { href: "/foundations/themes", label: "Themes", description: "Every shipped look, applied live or copied into your app" },
-  { href: "/foundations/typography", label: "Typography", description: "The type scale, weights, and faces" },
+  { href: "/foundations/elevation", label: "Elevation", description: "The shadow and depth tokens" },
+  { href: "/foundations/motion", label: "Motion", description: "The duration and easing tokens" },
+  { href: "/foundations/accessibility", label: "Accessibility", description: "What the build enforces" },
+  { href: "/foundations/brand", label: "Brand", description: "The logo, the mark, the icons and the share cards" },
+  { href: "/foundations/logos", label: "Logos", description: "The brand marks and how they are used" },
 ];
+
+/** The foundations pages in their groups: the sidebar, the header's panel and the /foundations contents page all draw these. */
+export const foundationsSidebarGroups: SidebarGroup[] = groupLinks(foundationsSidebarLinks, [
+  { id: "colour", label: "Colour", hrefs: ["/foundations/themes", "/foundations/colour-mode", "/foundations/colour-primitives"] },
+  { id: "type", label: "Type and icons", hrefs: ["/foundations/typography", "/foundations/icons"] },
+  { id: "space", label: "Space and motion", hrefs: ["/foundations/layout", "/foundations/spatial", "/foundations/elevation", "/foundations/motion"] },
+  { id: "standards", label: "Standards", hrefs: ["/foundations/accessibility", "/foundations/brand", "/foundations/logos"] },
+]);
 
 /**
  * Sidebar for the Docs cluster — the /docs index page, the system overview,
@@ -468,93 +485,32 @@ export const foundationsSidebarLinks: NavLink[] = [
  * the list). (Sub-pages keep their original URLs; /docs is the landing.)
  */
 export const docsSidebarLinks: NavLink[] = [
-  { href: "/docs", label: "Contents" },
+  { href: "/docs", label: "All docs", index: true },
   { href: "/overview", label: "Overview", description: "How the system is built, tested, and shipped" },
   { href: "/docs/get-started", label: "Get started", description: "Install the package and theme it" },
-  { href: "/docs/chat", label: "Add AI chat", description: "One command, the panel alone, or the engine" },
-  { href: "/docs/ai-actions", label: "AI actions", description: "Features that bring chat, MCP and permissions" },
-  { href: "/docs/blocks", label: "Blocks", description: "Whole starting pages, added with one command" },
   { href: "/docs/shaders", label: "Shaders", description: "A scene of your own, in your theme's colours" },
-  { href: "/docs/schemas", label: "Schemas", description: "Component contracts and tokens as JSON" },
   { href: "/docs/figma", label: "Figma kit", description: "Every component in Figma, on the same tokens" },
+  { href: "/docs/ai-actions", label: "AI actions", description: "Features that bring chat, MCP and permissions" },
+  { href: "/docs/chat", label: "Add AI chat", description: "One command, the panel alone, or the engine" },
+  { href: "/docs/schemas", label: "Schemas", description: "Component contracts and tokens as JSON" },
+  { href: "/skills", label: "Skills", description: "The agent skills that maintain the site" },
   { href: "/blueprints/claude", label: "Claude MD", description: "The agent instructions behind this repo" },
   { href: "/blueprints/design", label: "Design MD", description: "The design spec behind the system" },
   { href: "/blueprints/content-design", label: "Content MD", description: "The style guide behind the words" },
-  { href: "/skills", label: "Skills", description: "The agent skills that maintain the site" },
   { href: "/releases", label: "Release log", description: "One entry per npm release" },
 ];
 
-/**
- * Sidebar for the Templates section — complete screens built from the
- * library's components and tokens alone. Curated order: strongest first.
- * The authoritative list of templates: the showcase carousel, the sidebar,
- * the sitemap and llms.txt all derive from it.
- */
-export const templatesSidebarLinks: NavLink[] = [
-  { href: "/templates", label: "Contents" },
+/** The docs pages in their groups: the sidebar, the header's Docs panel and the /docs contents page all draw these. */
+export const docsSidebarGroups: SidebarGroup[] = groupLinks(docsSidebarLinks, [
+  { id: "start", label: "Start", hrefs: ["/overview", "/docs/get-started"] },
+  { id: "build", label: "Build", hrefs: ["/docs/shaders", "/docs/figma"] },
+  { id: "ai", label: "Add AI", hrefs: ["/docs/ai-actions", "/docs/chat"] },
   {
-    href: "/templates/merchant-sales",
-    label: "Merchant sales",
-    description: "A merchant's year, month and orders, with a live assistant that follows what you pick and proposes changes you confirm",
+    id: "reference",
+    label: "Reference",
+    hrefs: ["/docs/schemas", "/skills", "/blueprints/claude", "/blueprints/design", "/blueprints/content-design", "/releases"],
   },
-  {
-    href: "/templates/workspace",
-    label: "Workspace",
-    description: "A team's calendar in every view, with the people timeline and the calendars to show beside it",
-  },
-  {
-    href: "/templates/analytics",
-    label: "Analytics",
-    description: "Realtime web analytics over a world map of live visitors",
-  },
-  {
-    href: "/templates/chat-home",
-    label: "Chat home",
-    description: "An assistant's home screen: a prompt over a board of live tiles",
-    hideFromPlayground: true,
-  },
-  {
-    href: "/templates/mobile-dashboard",
-    label: "Mobile dashboard",
-    description: "The same analytics as an iOS app, under a glass tab bar",
-    mobileOnly: true,
-    hideFromShowcase: true,
-  },
-  {
-    href: "/templates/household-accounts",
-    label: "Household accounts",
-    description: "Every account a family holds, who owns it and what it holds today",
-  },
-  {
-    href: "/templates/roadmap-planner",
-    label: "Roadmap planner",
-    description: "A planning tool around the Gantt timeline and its detail rail",
-  },
-  {
-    href: "/templates/sign-in",
-    label: "Sign in",
-    description: "A product front door: the providers beside an ambient panel",
-  },
-  {
-    href: "/templates/landing-page",
-    label: "Landing page",
-    description: "A product's front page: hero, products, figures and a call to action",
-  },
-  {
-    href: "/templates/docs",
-    label: "Docs",
-    description: "A documentation site: a long sidebar, highlighted code, live examples and an on-this-page rail",
-  },
-];
-
-/**
- * Template screens parked out of the IA: the route still renders (noindex),
- * but it sits in no sidebar, carousel, sitemap, llms.txt or corpus site map,
- * because every one of those reads templatesSidebarLinks. Kept here so the
- * page's title still resolves. Move an entry back into the array above to
- * restore it everywhere.
- */
-export const hiddenTemplateLinks: NavLink[] = [];
+]);
 
 /* ============================================
    HELPERS
@@ -567,10 +523,9 @@ export const hiddenTemplateLinks: NavLink[] = [];
  */
 const allSidebarLinks: NavLink[] = [
   ...componentsSidebarLinks,
+  ...blocksSidebarLinks,
   ...foundationsSidebarLinks,
   ...docsSidebarLinks,
-  ...templatesSidebarLinks,
-  ...hiddenTemplateLinks,
 ];
 
 /** The canonical label for a route, taken from the nav config (or undefined). */
@@ -683,10 +638,15 @@ export const SECTION_LANDINGS = {
     description:
       "Colours, typography, spacing, icons, and logos: the tokens behind every component on this site.",
   },
-  "/templates": {
-    label: "Templates",
+  "/blocks": {
+    label: "Blocks",
     description:
-      "Complete screens built from the design system's components and tokens alone.",
+      "Whole starting pages for a new app, such as an app shell, a dashboard or a settings page, each added with one command.",
+  },
+  "/demo": {
+    label: "Demo",
+    description:
+      "A working app built from the design system, which you, its own assistant and your own agent can all change.",
   },
 } as const;
 
@@ -774,7 +734,7 @@ const breadcrumbSections: SectionConfig[] = [
   // docsSidebarLinks) since their URLs don't share a /docs prefix.
   { base: "/foundations", label: "Foundations", sidebar: foundationsSidebarLinks },
   { base: "/components", label: "Components", sidebar: componentsSidebarLinks },
-  { base: "/templates", label: "Templates", sidebar: templatesSidebarLinks },
+  { base: "/blocks", label: "Blocks", sidebar: blocksSidebarLinks },
 ];
 
 function slugToTitle(slug: string): string {
@@ -789,7 +749,7 @@ export function getBreadcrumbs(pathname: string): BreadcrumbItem[] {
   const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
 
   // Top-level pages carry no breadcrumb — the home page IS the landing.
-  if (path === "/" || path === "/docs") {
+  if (path === "/" || path === "/docs" || path === "/demo") {
     return [];
   }
 

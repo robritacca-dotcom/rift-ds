@@ -16,7 +16,7 @@ import {
   FEEDBACK_RATING_MAX,
   FEEDBACK_SUBJECTS_MAX,
   GENERAL_SUBJECT,
-  TEMPLATE_SUBJECTS,
+  BLOCK_SUBJECTS,
   isPlausibleEmail,
   type FeedbackKind,
 } from "@/lib/site-feedback";
@@ -30,7 +30,7 @@ const KIND_SEGMENTS = [
 const SUBJECT_GROUPS = [
   { label: "General", options: [{ value: GENERAL_SUBJECT, label: "The site and docs" }] },
   { label: "Components", options: COMPONENT_SUBJECTS },
-  { label: "Templates", options: TEMPLATE_SUBJECTS },
+  { label: "Blocks", options: BLOCK_SUBJECTS },
 ];
 
 const MESSAGE_PROMPT: Record<FeedbackKind, { label: string; placeholder: string; helper: string }> = {
@@ -41,7 +41,7 @@ const MESSAGE_PROMPT: Record<FeedbackKind, { label: string; placeholder: string;
   },
   request: {
     label: "Your request",
-    placeholder: "A component, a prop, a template or a fix, and what you need it for.",
+    placeholder: "A component, a prop, a block or a fix, and what you need it for.",
     helper: "Say what you're building, if it helps.",
   },
 };
@@ -55,7 +55,7 @@ const ERROR_COPY: Record<string, string> = {
 
 /**
  * The /feedback form: feedback or a request, any number of components and
- * templates picked from a type-to-filter list, an open message, and an
+ * blocks picked from a type-to-filter list, an open message, and an
  * optional rating, name and email. It posts to /api/feedback, which checks every
  * field against the same lists and limits (`website/src/lib/site-feedback.ts`).
  */
@@ -187,7 +187,7 @@ export default function FeedbackForm({ discordUrl }: { discordUrl: string }) {
       <Combobox
         multiple
         label="About"
-        placeholder="Search components and templates"
+        placeholder="Search components and blocks"
         groups={SUBJECT_GROUPS}
         options={[]}
         value={subjects}

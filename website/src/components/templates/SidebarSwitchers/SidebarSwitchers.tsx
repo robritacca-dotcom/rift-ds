@@ -37,7 +37,7 @@ import styles from "./SidebarSwitchers.module.css";
  * upward and left-aligned, because these sit at the sidebar's floor. One
  * component so every template's rows stay identical, including the sign-in
  * screen, which has no sidebar and carries it on the form pane's floor
- * instead. `backLink` stacks the way back to the templates index above
+ * instead. `backLink` stacks the way back to the site above
  * them, for screens whose controls sit in a column of their own. `scope`
  * names whose choice the switches write: every template's (the default),
  * or the chat home's, which keeps its own.
@@ -165,7 +165,7 @@ export function CollapsedSidebarSwitchers({
 }
 
 /**
- * The way back to the templates index from a template at its own route.
+ * The way back to the site from a template at its own route.
  * Staged in the playground, the screen is a stranger's product in a frame,
  * so the link is not drawn.
  */
@@ -174,8 +174,8 @@ export function TemplatesBackLink() {
   if (staged) return null;
   return (
     <Button
-      href="/templates"
-      label="Templates"
+      href="/"
+      label="Back to Rift"
       iconLeft="arrow_back"
       variant="tertiary"
       size="compact"

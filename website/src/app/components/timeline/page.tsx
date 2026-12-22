@@ -57,7 +57,7 @@ const EXPERIENCE = [
           "Shipped the embedded assistant experiences inside ChatGPT and Claude.",
           <>
             Designed the bidirectional review checklist (full story in the{" "}
-            <Link href="/templates">templates</Link>)
+            <Link href="/demo">demo</Link>)
           </>,
         ],
       },

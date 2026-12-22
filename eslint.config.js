@@ -30,6 +30,11 @@ export default defineConfig([globalIgnores(['dist', 'storybook-static', 'website
     ],
   },
 }, {
+  // A block's file is the consumer's to edit, so its constants sit beside the
+  // component they fill, and no lint comment ships in it.
+  files: ['src/cli/templates/**/*.tsx'],
+  rules: { 'react-refresh/only-export-components': 'off' },
+}, {
   files: ['**/*.mjs', 'eslint.config.js'],
   extends: [js.configs.recommended],
   languageOptions: {

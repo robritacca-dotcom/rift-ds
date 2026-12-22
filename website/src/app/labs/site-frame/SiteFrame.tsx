@@ -40,7 +40,7 @@ const labHref = (href: string) =>
 
 /** The components section's pages, pointed at their lab copies where the lab has one. */
 const NAV: SiteFrameNav = {
-  links: [{ href: labHref("/components"), label: "Components overview" }],
+  links: [{ href: labHref("/components"), label: "All components" }],
   groups: componentsSidebarGroups.map((group) => ({
     ...group,
     links: group.links.map((link) => ({ ...link, href: labHref(link.href) })),

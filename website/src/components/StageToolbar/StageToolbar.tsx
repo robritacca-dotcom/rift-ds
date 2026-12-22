@@ -25,7 +25,7 @@ export interface StageToolbarProps {
   /** A short status word next to the title ("Alpha"), for a surface
       that is live but not finished. */
   badge?: string;
-  /** How the surface is left. "close" is the X, which goes back to
+  /** How the surface is left. "close" is the return arrow (an X over an overlay), which goes back to
       wherever the visitor came from (or home, opened cold); "home" is a
       labelled way home for a surface reached by its address alone, where
       "back" would usually mean nowhere. */
@@ -45,7 +45,7 @@ export interface StageToolbarProps {
       page (an expanded map's name). Left out of the structured data,
       which describes real pages only. */
   append?: string;
-  /** Overrides what the X does, for a toolbar heading an in-page overlay
+  /** Overrides what the exit button does, and draws it as an X, for a toolbar heading an in-page overlay
       rather than a route: called instead of any navigation. */
   onExit?: () => void;
 }
@@ -53,7 +53,7 @@ export interface StageToolbarProps {
 /**
  * The immersive surfaces' header: a slim floating glass pill carrying the
  * brand mark and breadcrumb trail, an optional view switch after the trail (the hosting
- * page decides what it toggles — views, surfaces), and the X out — a
+ * page decides what it toggles — views, surfaces), and the way out — a
  * full-screen view's toolbar, not the site's full navigation. Pages
  * beneath reserve --layout-stage-clearance (globals.css) of room for it.
  */
@@ -84,7 +84,7 @@ export default function StageToolbar({
   }, [activeTab]);
 
   const router = useRouter();
-  /* The X is the way back to wherever the visitor came from; opened cold
+  /* The way back to wherever the visitor came from; opened cold
      (a shared link), it goes home. An overlay's toolbar closes the
      overlay instead. */
   const leave = () => {
@@ -160,12 +160,12 @@ export default function StageToolbar({
           />
         ) : (
           <IconButton
-            icon="close"
+            icon={onExit ? "close" : "keyboard_return"}
             variant="tertiary"
-            label="Close this view"
+            label={onExit ? "Close this view" : "Return to the site"}
             /* The toolbar hugs the viewport's top right corner: a top
                tooltip clips above, and the full label clips right. */
-            tooltip="Close"
+            tooltip={onExit ? "Close" : "Return"}
             tooltipPosition="bottom"
             onClick={leave}
           />

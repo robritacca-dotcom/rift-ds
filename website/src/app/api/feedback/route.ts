@@ -139,7 +139,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!isFeedbackKind(body.kind)) return invalid("Choose feedback or a request.");
   const subjects = Array.isArray(body.subjects) ? body.subjects : [];
   if (subjects.length > FEEDBACK_SUBJECTS_MAX || !subjects.every(isFeedbackSubject)) {
-    return invalid("Pick components and templates from the list.");
+    return invalid("Pick components and blocks from the list.");
   }
   const message = text(body.message);
   if (!message) return invalid("Write a message.");

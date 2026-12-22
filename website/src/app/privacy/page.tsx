@@ -31,7 +31,7 @@ export default function PrivacyPage() {
           <h2 className={styles.sectionTitle}>Your picks</h2>
           <p className={styles.body}>
             The site remembers what you pick for it: light or dark, the
-            theme, the background, and a template&apos;s
+            theme, the background, and a demo&apos;s
             shell, density, width and backdrop.
             They are kept in your browser&apos;s local storage, on this device.
             They leave it only as described below: the site chat records the
@@ -55,15 +55,16 @@ export default function PrivacyPage() {
             30 days. Do not type anything private into it.
           </p>
           <p className={styles.body}>
-            The table command (Describe) on the merchant sales template, the Rift demo&apos;s and Fernwork Studio&apos;s tables and the labs bench works the same way, with less
+            The table command (Describe) on the Rift demo&apos;s and Fernwork Studio&apos;s tables and the labs bench works the same way, with less
             kept: what you type and the table&apos;s current setup go to
             Anthropic, whose model picks the new setup. Its rate limit and
             budget share the chat&apos;s, and the commands themselves are not
-            stored. The assistant on the merchant sales template is the same: your
+            stored. The assistant on the Rift demo is the same: your
             messages in that conversation, the table&apos;s setup, the changes
             you make to its demo orders, and the text you highlight or the
-            orders you tick on that page go to Anthropic, and none of it is
-            stored. Those changes live in the page until you reload it. While the assistant is open, a highlight or
+            rows you tick on that page go to Anthropic, and none of it is
+            stored unless you connect an agent, which the Rift demo&apos;s own
+            section below covers. While the assistant is open, a highlight or
             a tick is sent as you make it, before you type anything, so it can
             suggest questions about it.
           </p>
@@ -81,7 +82,7 @@ export default function PrivacyPage() {
           <p className={styles.body}>
             The feedback page keeps what you send, and so does the site
             chat when it drafts a note for you and you press Send on it: whether it is feedback or
-            a request, the components and templates you picked, your message,
+            a request, the components and blocks you picked, your message,
             and your star rating, name and email if you give them. It carries the same
             scrambled stand-in for your network address the chat uses, so
             abuse can be spotted. The site&apos;s author reads every note and
@@ -97,8 +98,7 @@ export default function PrivacyPage() {
           <p className={styles.body}>
             The Rift demo&apos;s orders are fictional. Until you connect an
             agent, the changes you make to them live in your browser tab and
-            nowhere else, and its assistant works as the merchant sales
-            template&apos;s does: your messages go to Anthropic and are not
+            nowhere else, and your messages to its assistant go to Anthropic and are not
             stored. With your messages it sends the page you are on, the order,
             customer or product you have open, the text you highlight, the
             rows you tick, the settings of the
@@ -181,7 +181,7 @@ export default function PrivacyPage() {
             sample its colours or read its tokens, and nothing about it is
             uploaded or kept. The same
             goes for files you attach in a scripted chat, on the
-            playground, the chat home template or the chat widget&apos;s own
+            playground, the chat block or the chat widget&apos;s own
             page: they are read in your browser to draw their previews, and
             are never uploaded or kept. The site’s own chat takes text
             only.

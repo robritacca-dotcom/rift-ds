@@ -16,7 +16,7 @@ export const NAVIGATION_FILE = join(repoRoot, 'website', 'src', 'config', 'navig
 
 /**
  * The entries of `export const <exportName> = [ … ];`, less the section's
- * "Contents" link. Throws when the export is missing, is not a flat array
+ * index link. Throws when the export is missing, is not a flat array
  * literal, or yields nothing, so a reshaped file fails loudly rather than
  * reading as an empty list.
  */
@@ -36,13 +36,11 @@ export function navLinks(source, exportName) {
     };
     const href = field('href');
     const label = field('label');
-    if (!href || !label || label === 'Contents') continue;
+    if (!href || !label || /index:\s*true/.test(entry)) continue;
     links.push({
       href,
       label,
       description: field('description'),
-      mobileOnly: /mobileOnly:\s*true/.test(entry),
-      hideFromPlayground: /hideFromPlayground:\s*true/.test(entry),
     });
   }
   if (links.length === 0) throw new Error(`navigation.ts: ${exportName} yielded no links`);

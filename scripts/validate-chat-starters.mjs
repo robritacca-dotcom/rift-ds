@@ -31,7 +31,7 @@
  * a name substituted into one can be any length, which is why starters.ts
  * falls back to the unnamed wording when the named one does not fit.
  */
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fromRoot, read, readRel } from './lib/fs.mjs';
 import { failStep, finish } from './lib/report.mjs';
@@ -94,7 +94,7 @@ const SOURCES = [
   },
   {
     /* The demo script's starters (rift-ds/chat/demo), shown on the welcome
-       screen of the playground's stage, the chat home template and the
+       screen of the playground's stage, the chat block and the
        widget's own stories. */
     path: join('src', 'chat', 'demo-script.ts'),
     scope: /DEMO_STARTERS: Starter\[\] = \[([\s\S]*?)\]/g,
@@ -129,6 +129,7 @@ const SOURCES = [
     withFileTypes: true,
   })
     .filter((entry) => entry.isDirectory() && entry.name !== 'TemplateAssistant')
+    .filter((entry) => existsSync(fromRoot('website', 'src', 'components', 'templates', entry.name, `${entry.name}.tsx`)))
     .map((entry) => ({
       path: join('website', 'src', 'components', 'templates', entry.name, `${entry.name}.tsx`),
       scope: /const CHAT_(?:SUGGESTIONS|STARTERS) = \[([\s\S]*?)\];/g,

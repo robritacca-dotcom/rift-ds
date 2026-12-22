@@ -68,14 +68,14 @@ export default function MegaNav() {
   }, [menuOpen]);
 
   const navSections = getNavSections();
-  const buttonSections = navSections.filter((section) => section.asButton);
-  const sections: SiteHeaderSection[] = navSections.filter((section) => !section.asButton).map((section) => {
+  const sections: SiteHeaderSection[] = navSections.map((section) => {
     const items = (section.mega?.groups ?? []).flatMap((group) => group.items);
     const showcase = section.mega?.showcase;
     return {
       id: section.id,
       label: section.label,
       href: section.href,
+      external: section.external,
       current: section.isActive(pathname),
       ...(section.mega
         ? {
@@ -168,12 +168,7 @@ export default function MegaNav() {
       // Demo sits beside Get started as the quieter of the two; folded, the
       // drawer lists it with the sections.
       wideActions={
-        <>
-          {buttonSections.map(({ id, label, href }) => (
-            <Button key={id} label={label} variant="secondary" size="compact" href={href} />
-          ))}
-          <GetStartedSplit />
-        </>
+        <GetStartedSplit />
       }
       // The level's title already names the section, so its index row is
       // just "Overview" rather than repeating it.

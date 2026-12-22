@@ -4,7 +4,7 @@ import type { AppSidebarFooterButton } from "rift-ds/components/AppSidebar/AppSi
 import { useIsStaged } from "./useStagedProductName";
 
 /**
- * The templates' way back to the index as a rail's last word: AppSidebar's
+ * The templates' way back to the site as a rail's last word: AppSidebar's
  * `footerButton`, a full-width primary button on the expanded rail and an
  * icon-only one on the collapsed rail, seated by TemplateShell and by the
  * chat home's rail (through ChatThreads' `footerButton`). None while the
@@ -12,5 +12,5 @@ import { useIsStaged } from "./useStagedProductName";
  */
 export function useAllTemplatesButton(): AppSidebarFooterButton | undefined {
   const staged = useIsStaged();
-  return staged ? undefined : { label: "All templates", icon: "arrow_back", href: "/templates" };
+  return staged ? undefined : { label: "Back to Rift", icon: "arrow_back", href: "/" };
 }

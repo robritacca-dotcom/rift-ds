@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * The Templates view: one template screen, live, under the playground's
+ * The Blocks view: one block, live, under the playground's
  * levers, staged the way the Chat view stages the widget. The templates
  * rail (TemplatesRail, beside this folder) picks which one; it opens on
- * merchant sales, the list's first. Desktop fills the safe zone
+ * the dashboard. Desktop fills the safe zone
  * between the two panels and carries the same edge grips, so a drag
  * reflows the template through its real breakpoints; Mobile puts the
  * template's phone version in the chat stage's bezel (a template with a
@@ -30,7 +30,7 @@ import { STAGED_SHADER_ATTR } from "@/lib/shaders/staged";
 import { STAGED_CUSTOM_THEME_ATTR } from "@/lib/theme/brand";
 import { APP_FRAME_ATTR } from "@/components/templates/AppFrame/AppFrame";
 import chatStyles from "./ChatView.module.css";
-import { templatesSidebarLinks } from "@/config/navigation";
+import { STAGE_SCREENS } from "../TemplatesRail";
 import styles from "./TemplatesView.module.css";
 
 /* A template whose phone version is a screen of its own: the Mobile stage
@@ -39,7 +39,7 @@ import styles from "./TemplatesView.module.css";
 const PHONE_SCREENS: Record<string, string> = {};
 
 const templateTitle = (href: string) =>
-  `${templatesSidebarLinks.find((link) => link.href === href)?.label ?? "Template"} template`;
+  `${STAGE_SCREENS.find((screen) => screen.href === href)?.label ?? "Block"} preview`;
 
 /* The bezel's screen: the chat stage's mobile preset, a real phone
    viewport. Narrower than the template's framed breakpoint, so the

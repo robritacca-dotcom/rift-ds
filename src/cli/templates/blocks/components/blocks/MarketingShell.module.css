@@ -3,10 +3,37 @@
    at the bottom. */
 
 .shell {
+  position: relative;
+  isolation: isolate;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background-color: var(--color-bg-page-primary);
+}
+
+/* A scene behind the header and the first band. The mask fades it out, so
+   it ends in the page's own colour with no edge. */
+.backdrop {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  z-index: -1;
+  height: min(100dvh, 960px);
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, black 30%, transparent);
+  /* A scene paints in the theme's ambient tones, which a quiet theme keeps
+     grey. Here it takes the accents, so the light splits into colour. */
+  --color-ambient-1: var(--color-core-accent-gold);
+  --color-ambient-2: var(--color-core-accent-mint);
+  --color-ambient-3: var(--color-core-accent-violet);
+  --color-ambient-4: var(--color-core-accent-cobalt);
+  --color-ambient-5: var(--color-core-accent-coral);
+  --color-ambient-6: var(--color-core-accent-amber);
+}
+
+:global([data-theme='light']) .backdrop {
+  display: none;
 }
 
 .main {

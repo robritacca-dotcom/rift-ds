@@ -1,0 +1,82 @@
+/* ============================================
+   PHONE MOCKUP: a block's phone preview wears the playground chat stage's
+   device chrome (ChatView.module.css owns the strip geometry): status
+   bar above, home bar below, the whole device scaled as one block so
+   the OS strips shrink with the screen.
+   ============================================ */
+.phone {
+  position: relative;
+  width: calc(390px * var(--phone-scale, 0));
+  height: calc((844px + 78px) * var(--phone-scale, 0));
+}
+
+.inner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: 390px;
+  height: calc(844px + 78px);
+  transform: scale(var(--phone-scale, 0));
+  transform-origin: top left;
+  /* ds-allow(mockup): a real Pro Max's 56px screen corner, the same screen
+     radius as the playground device's set dressing (ChatView.module.css),
+     rather than the UI radius scale. This mock is the bare screen, with no
+     bezel around it. */
+  border-radius: 56px;
+  overflow: hidden;
+  border: var(--border-025) solid var(--color-bg-container-border);
+  background: var(--color-bg-page-primary);
+  box-shadow: var(--shadow-floating);
+}
+
+.statusBar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 54px;
+  /* Inboard of the deep screen corner, as on the playground device. */
+  padding: var(--padding-150) 36px 0 44px;
+  flex-shrink: 0;
+  color: var(--color-text-primary);
+}
+
+.time {
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  font-weight: var(--font-paragraph-emphasis-weight);
+  line-height: var(--font-paragraph-sm-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.icons {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-050);
+  --icon-size: var(--icon-size-500);
+}
+
+.screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.homeBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding-bottom: var(--padding-150);
+  flex-shrink: 0;
+}
+
+.homeIndicator {
+  width: 134px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-text-primary);
+}

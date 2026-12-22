@@ -1,0 +1,123 @@
+/* The staged pointer, dressed as a collaborator's cursor so it never reads
+   as the visitor's own: a filled, rounded arrow and a name tag in one
+   colour pair. The pair is the action colour and its text colour, re-pointed
+   for Smoke below. The reel moves it by transform; its glyphs are offset so
+   the arrow's tip, or the I-beam's middle, sits on the point. */
+.cursor {
+  --cursor-fill: var(--color-action-primary-bg);
+  --cursor-ink: var(--color-action-primary-text);
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0; /* ds-allow(physical): the reel's coordinates are the screen's, from the top-left */
+  z-index: 3;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Smoke's action colour is the neutral at its lightest, close enough to a
+   system pointer to pass for one, and Smoke turns the accents neutral too.
+   Its cursor borrows the info status blue, a hue that says nothing good
+   or bad, with a text colour that
+   stays light on it in either mode. */
+:global(:root[data-brand="mono"]) .cursor {
+  --cursor-fill: var(--color-status-info-border);
+  --cursor-ink: var(--color-text-on-inverse);
+}
+
+:global(:root[data-brand="mono"][data-theme="dark"]) .cursor {
+  --cursor-ink: var(--color-status-info-text);
+}
+
+.arrow,
+.beam {
+  position: absolute;
+  fill: var(--cursor-fill);
+  stroke: var(--color-bg-page-primary);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+.arrow { translate: -3px -3px; }
+.beam { translate: -8px -14px; display: none; }
+
+.cursor[data-mode="text"] .arrow { display: none; }
+.cursor[data-mode="text"] .beam { display: block; }
+
+/* The name tag, trailing the tip down and to the right, the way a shared
+   canvas labels a collaborator. */
+.tag {
+  position: absolute;
+  inset-block-start: var(--gap-500);
+  inset-inline-start: var(--gap-500); /* ds-allow(physical): trails the pointer's tip on screen, whatever the reading direction */
+  padding: var(--padding-100) var(--padding-300);
+  border-radius: var(--radius-pill);
+  background: var(--cursor-fill);
+  color: var(--cursor-ink);
+  font-family: var(--font-paragraph-emphasis-family);
+  font-size: var(--font-paragraph-emphasis-size);
+  font-weight: var(--font-paragraph-emphasis-weight);
+  line-height: var(--font-paragraph-emphasis-line-height);
+  white-space: nowrap;
+  box-shadow: var(--shadow-floating);
+}
+
+/* The fingertip, on the phone: a soft disc the size of a touch, centred on
+   the point, in the cursor's colour. The arrow, the I-beam and the name
+   tag stand down; a tap presses it in and rings out from it. */
+.finger {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  translate: -22px -22px;
+  /* Round in every theme: a fingertip is not a pill-shaped control, so
+     it never takes a theme's pill radius. */
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--cursor-fill) 40%, transparent);
+  border: 2px solid color-mix(in srgb, var(--cursor-fill) 80%, transparent);
+  box-shadow: var(--shadow-floating);
+  display: none;
+}
+
+.cursor[data-touch] .finger { display: block; }
+
+.cursor[data-touch] .arrow,
+.cursor[data-touch] .beam,
+.cursor[data-touch] .tag { display: none; }
+
+/* Thumbs on the keys: the fingertip steps back while the keys light. */
+.cursor[data-touch][data-mode="text"] .finger {
+  opacity: 0;
+}
+
+.finger {
+  transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.cursor[data-touch][data-pressed] .finger {
+  animation: fingerPress var(--motion-duration-slow) var(--motion-ease-standard);
+}
+
+@keyframes fingerPress {
+  40% { scale: 0.82; }
+}
+
+/* A click: a ring pulses out from the tip. */
+.ring {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  translate: -20px -20px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--cursor-fill);
+  opacity: 0;
+}
+
+.cursor[data-pressed] .ring {
+  animation: cursorRing var(--motion-duration-slow) var(--motion-ease-standard);
+}
+
+@keyframes cursorRing {
+  from { opacity: 0.9; scale: 0.3; }
+  to { opacity: 0; scale: 1.3; }
+}

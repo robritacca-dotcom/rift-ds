@@ -1,0 +1,8 @@
+/* The chat fills the window and scrolls inside itself, so the page under it
+   never moves. */
+
+.screen {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}

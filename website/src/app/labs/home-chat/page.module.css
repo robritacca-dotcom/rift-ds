@@ -1,0 +1,5 @@
+.page {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: var(--padding-1000);
+}

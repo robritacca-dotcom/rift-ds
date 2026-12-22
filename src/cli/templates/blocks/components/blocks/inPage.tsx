@@ -19,11 +19,9 @@ const subscribe = (callback: () => void) => {
 const read = () => decodeURIComponent(window.location.hash.slice(1));
 
 /** The view that is open, or an empty string for the page itself. */
-// eslint-disable-next-line react-refresh/only-export-components
 export const useView = () => useSyncExternalStore(subscribe, read, () => '');
 
 /** Opens a view, or the page itself for none, as a step Back can undo. */
-// eslint-disable-next-line react-refresh/only-export-components
 export function openView(id: string | null) {
   window.history.pushState(null, '', id ? `#${encodeURIComponent(id)}` : window.location.pathname + window.location.search);
   window.dispatchEvent(new HashChangeEvent('hashchange'));

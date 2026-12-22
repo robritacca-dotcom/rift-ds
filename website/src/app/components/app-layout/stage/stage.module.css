@@ -1,7 +1,7 @@
 /* The stage is the whole page, as the shell is in the app it lands in, where
    the body has no padding. The site's body carries a doc-page inset and a
    centred flex column; here both stand down (the block previews do the same,
-   docs/blocks/preview.module.css). */
+   blocks/preview.module.css). */
 :global(body):has(.stage) {
   display: block;
   padding: 0;

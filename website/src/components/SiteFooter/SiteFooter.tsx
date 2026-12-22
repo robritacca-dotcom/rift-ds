@@ -33,12 +33,12 @@ const designSystemLinks = getSectionItems().map(({ href, label, desktopOnly }) =
 }));
 
 const docsLinks = docsSidebarLinks
-  .filter((link) => link.label !== "Contents")
+  .filter((link) => !link.index)
   .map(({ href, label }) => ({ href, label }));
 
-// Skip the "Contents" entry; /foundations itself sits in the DS column.
+// Skip the index link; /foundations itself sits in the DS column.
 const foundationLinks = foundationsSidebarLinks
-  .slice(1)
+  .filter((link) => !link.index)
   .map(({ href, label }) => ({ href, label }));
 
 const SOCIAL_ICONS: Record<string, ReactNode> = {

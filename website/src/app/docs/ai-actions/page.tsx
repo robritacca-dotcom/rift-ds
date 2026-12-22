@@ -6,7 +6,7 @@ import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import { Table } from "rift-ds/components/Table/Table";
 import { PACKAGE_NAME } from "@/config/brand.generated";
 import { blockPreviewPath } from "@/data/blocks";
-import { BlockPreview } from "../blocks/BlockPreview";
+import { BlockPreview } from "@/app/blocks/BlockPreview";
 import s from "./page.module.css";
 
 /* The guide to rift-ds/app: declare a feature, and the chat, MCP, permissions and
@@ -117,6 +117,10 @@ export default function AiActionsPage() {
           to one. That is the whole job: the chat can already find products and propose those
           changes, an outside agent can too, each action has its permission, and every change is in
           the activity log.
+        </p>
+        <p className={s.introBody}>
+          Only want a chat in an app you have? Go to{" "}
+          <Link href="/docs/chat" className={s.inlineLink}>Add AI chat</Link>.
         </p>
       </div>
 
@@ -236,7 +240,7 @@ export default function AiActionsPage() {
           see every action and its setting. An action can add <code>details</code> when its name
           is not enough to decide by; with none, there is no column for them.
         </p>
-        <BlockPreview src={blockPreviewPath("permissions")} title="AI permissions" />
+        <BlockPreview pages={[{ key: "permissions", label: "AI permissions", src: blockPreviewPath("permissions") }]} title="AI permissions" />
         <CodeBlock code={`npx ${PACKAGE_NAME} init block permissions`} language="bash" showCopy />
       </section>
 
@@ -247,7 +251,7 @@ export default function AiActionsPage() {
           for a person, the assistant&apos;s mark, or an outside agent&apos;s own logo. The log is
           read only, and an undo is a line of its own.
         </p>
-        <BlockPreview src={blockPreviewPath("activity")} title="Activity log" />
+        <BlockPreview pages={[{ key: "activity", label: "Activity log", src: blockPreviewPath("activity") }]} title="Activity log" />
         <CodeBlock code={`npx ${PACKAGE_NAME} init block activity`} language="bash" showCopy />
       </section>
 
@@ -269,8 +273,7 @@ export default function AiActionsPage() {
           rows={LEVELS.map(({ id, want, use, get }) => ({ id, cells: { want, use: <code>{use}</code>, get } }))}
         />
         <p className={s.sectionNote}>
-          <Link href="/docs/chat" className={s.inlineLink}>Add AI chat</Link> covers the middle two,
-          with the transport, the tools and the server options.
+          <Link href="/docs/chat" className={s.inlineLink}>Add AI chat</Link> covers the middle two.
         </p>
       </section>
     </div>

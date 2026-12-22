@@ -76,7 +76,7 @@ export const BANNERS: Banner[] = [
       "Recharts stays an optional peer",
     ],
     primary: { label: "See the bar chart", href: "/components/bar-chart" },
-    secondary: { label: "Merchant sales", href: "/templates/merchant-sales" },
+    secondary: { label: "Rift demo", href: "/demo" },
     factsTitle: "From the same tokens",
     facts: [
       ["Series", "Chart palette tokens"],
@@ -188,8 +188,8 @@ export const BANNERS: Banner[] = [
       "Phone layouts where the screen needs one",
       "Fictional data, real components",
     ],
-    primary: { label: "Browse templates", href: "/templates" },
-    secondary: { label: "Chat home", href: "/templates/chat-home" },
+    primary: { label: "See the demo", href: "/demo" },
+    secondary: { label: "Chat block", href: "/blocks/chat" },
     factsTitle: "Built from",
     facts: [
       ["Layout", "AppLayout, AppSidebar"],

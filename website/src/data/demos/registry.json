@@ -57,7 +57,7 @@
         {
           "id": "order-kpis",
           "label": "the orders band",
-          "about": "October's open orders cut into the stage each is at, the share of finished orders delivered on time, the money overdue and the share cancelled, against September.",
+          "about": "October's open orders by the day they were placed, split by the stage each is at; the share of finished orders delivered on time, against September, over the share each carrier delivered late; and what needs attention, each against September: the money overdue, failed payments, refunds and the share cancelled.",
           "feature": "orders"
         },
         {
@@ -75,7 +75,7 @@
         {
           "id": "product-kpis",
           "label": "the products band",
-          "about": "October's units sold over the last 12 months against the 12 before, the return rate on finished orders by category, revenue per unit and average discount.",
+          "about": "October's units sold against September, over a chart of units by month for the last 12 months against the 12 before, beside October's return rate on finished orders, in all and by category, revenue per unit and average discount.",
           "feature": "products"
         },
         {
@@ -344,7 +344,7 @@
           "id": "connect",
           "label": "MCP",
           "where": "the top bar, just before Agent, on every page",
-          "does": "Hands this page to your own agent, such as Claude, over MCP, through a demo store named by a code (RIFT- and six characters) that keeps the changes made so far. Once an agent joins, it wears the agent's logo (or a status dot) and shows what the agent is doing on its ring; its panel gives the prompt to paste into the agent, the code and the MCP address to copy, a setup guide, and Disconnect all. The store keeps order ids and action names only, and goes a day after its last change.",
+          "does": "Hands this page to your own agent, such as Claude, over MCP, through a demo store named by a code (RIFT- and six characters) that keeps the changes made so far. Once an agent joins, it wears the agent's logo (or a status dot) and shows what the agent is doing on its ring; its panel gives the prompt to paste into the agent, the code and the MCP address to copy, a setup guide, and Disconnect all. The store keeps the changes as order ids and action names, what the page shows, the agents that joined with what each may do, and an agent's last few messages to Rift AI with its replies. It never keeps what you type, and goes a day after its last use.",
           "guide": {
             "group": "The top bar",
             "icon": "link",
@@ -355,7 +355,7 @@
           "id": "assistant",
           "label": "Agent",
           "where": "the top bar",
-          "does": "Opens Rift AI, the assistant built into the demo, in a panel beside the page.",
+          "does": "Opens Rift AI, the assistant built into the demo, in a panel beside the page. It answers from the orders, draws charts of them, sets the tables and proposes changes on a card you confirm. Home has a composer of its own, which opens the same conversation full screen.",
           "guide": {
             "group": "The top bar",
             "icon": "auto_awesome",
@@ -365,7 +365,7 @@
         {
           "id": "describe",
           "label": "Describe",
-          "where": "above the Orders table",
+          "where": "above every table",
           "does": "Turns a sentence such as \"overdue orders over $50,000, largest first\" into the table's own filters, sort and grouping, which you can then change by hand.",
           "guide": {
             "group": "The tables",
@@ -442,7 +442,7 @@
           "id": "appearance",
           "label": "Appearance",
           "where": "the foot of the side rail, on every page",
-          "does": "Six rows that each show their setting and open its choices: Theme (the look), Background (the light behind Home, On or Off, in dark mode only), Mode (System, Light or Dark), Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content (the page's width). A pick applies at once and lasts the visit. Rift AI and a connected agent can read and set each one but Background, with the same notice and Undo.",
+          "does": "Six rows that each show their setting and open its choices: Theme (the look), Background (the light behind Home, On or Off, in dark mode only), Mode (System, Light or Dark), Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content (the page's width). A pick applies at once and is kept in this browser for the next visit. Rift AI and a connected agent can read and set each one, with the same notice and Undo; Background can be set in dark mode only.",
           "guide": {
             "group": "The side rail",
             "icon": "palette",
@@ -939,12 +939,12 @@
           "id": "assistant",
           "label": "Agent",
           "where": "the top bar",
-          "does": "Opens Rift AI, the studio's own assistant, which answers from its records, filters and sorts its tables, takes you to its pages, and proposes changes on a card you confirm: adding a client or a project, logging time, adding or categorising an expense, drafting an invoice or estimate for a client, editing a draft's lines, sending, reminding and recording a payment."
+          "does": "Opens Rift AI, the studio's own assistant, which answers from its records, draws charts of them, filters and sorts its tables, takes you to its pages, and proposes changes on a card you confirm: adding a client or a project, logging time, adding or categorising an expense, drafting an invoice or estimate for a client, editing a draft's lines, sending, reminding and recording a payment."
         },
         {
           "id": "describe",
           "label": "Describe",
-          "where": "above the Invoices table",
+          "where": "above every table",
           "does": "Turns a sentence such as \"overdue invoices over $2,000, oldest first\" into the table's own filters, sort and grouping, which you can then change by hand."
         },
         {

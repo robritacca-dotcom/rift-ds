@@ -24,7 +24,7 @@ export default function AiLayerPage() {
           {
             id: "assistant",
             title: "It sees what you point at",
-            text: "Tick orders or highlight a figure, and “these” or “this” means that. Rift AI queries the same orders the table shows, so every figure is counted rather than guessed.",
+            text: "Tick orders or highlight a figure, and “these” or “this” means that. Rift AI queries the same orders the table shows, so every figure is counted rather than guessed. Ask for a chart and it draws one in the reply, worked out from those same orders.",
             links: [{ href: "/docs/chat", label: "The chat widget" }],
             aside: <PointPicture />,
           },

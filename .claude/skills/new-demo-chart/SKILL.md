@@ -31,11 +31,19 @@ Nothing to do. A row of `website/src/lib/demos/tables.ts` or `website/src/lib/de
 3. **The drawing.** In `website/src/components/demos/ChatChart.tsx`, add its entry to `DRAWN`; the type fails the build until you do. Pass the spec's title, subtitle and formats, and no colours: the system's series colours are the defaults.
 4. **The example.** In `chart.test.ts`, add its ask to `EXAMPLES`; the type asks for that too.
 
+## A new option on the ask
+
+A way of counting or grouping that every kind may use, as `running`, `over` and the `weekday` interval are.
+
+1. **The engine.** In `website/src/lib/demos/engine/chart.ts`: the field on `ChartAsk` or `ChartMeasure`, its property in the tool's schema, its key in `CHART_ASK_KEYS` when it is a top-level one, and its rule in `planChart`, with an error that says what to ask instead. Add a line to the prompt only if the model must be told when to use it.
+2. **The agent's copy.** The same field in the `chart` object of `demo_query` in `website/src/app/api/mcp/route.ts`. It is written by hand, so an option added only to the engine reaches Rift AI and not an agent.
+3. **The checks.** A case in `website/src/lib/demos/chart.test.ts` and one in `evals/demos/cases.mjs`.
+
 ## What follows with no edit
 
 Rift AI's `draw_chart` in every demo and in the merchant sales template, with its description, schema and prompt; an agent's `demo_query` `chart`, over the same plan; the card with its way to the rows it counts; the subtitle, which the plan writes so the period and the rows left out are always said; a studio reader's permissions, asked before a chart as before a query.
 
-If a step above needs an edit to a route, a tool or the prompt, stop: that is a gap in the plumbing, fixed in the engine first.
+If a new kind needs an edit to a route, a tool or the prompt, stop: that is a gap in the plumbing, fixed in the engine first.
 
 ## Check
 

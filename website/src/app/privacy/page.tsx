@@ -32,9 +32,12 @@ export default function PrivacyPage() {
           <p className={styles.body}>
             The site remembers what you pick for it: light or dark, the
             theme, the background, and a template&apos;s
-            shell, width and backdrop.
-            They stay in your browser&apos;s local storage, on this device,
-            and are never sent anywhere.
+            shell, density, width and backdrop.
+            They are kept in your browser&apos;s local storage, on this device.
+            They leave it only as described below: the site chat records the
+            theme and colour mode with each exchange, and the demos send their
+            page&apos;s settings with your messages and to a connected
+            agent&apos;s store.
           </p>
         </div>
 
@@ -96,7 +99,8 @@ export default function PrivacyPage() {
             agent, the changes you make to them live in your browser tab and
             nowhere else, and its assistant works as the merchant sales
             template&apos;s does: your messages go to Anthropic and are not
-            stored. With your messages it sends the settings of the
+            stored. With your messages it sends the page you are on, the order,
+            customer or product you have open, the settings of the
             page&apos;s controls (such as its theme, its density and which
             panels are open) and what you have let the assistant do, which are
             not stored either.
@@ -107,8 +111,8 @@ export default function PrivacyPage() {
             change the same orders. The store keeps the list of changes (which
             orders, which action, when, and whether it came from the page, the
             assistant or an agent, by the name the agent gives), what your page
-            shows (which page, the orders you have ticked, how the table is
-            filtered and searched, and the settings of the page&apos;s controls,
+            shows (which page, the orders you have ticked, the table
+            filters you picked from its choices, amounts or dates, and the settings of the page&apos;s controls,
             such as its theme, its density and whether a panel is open), and
             the previews an agent is waiting to apply, under its name. It also
             keeps when your agent last called and whether that call failed, so

@@ -77,7 +77,7 @@ export const MCP_TOOLS: McpTool[] = [
   {
     name: "demo_query",
     group: "demo",
-    blurb: "figures or the orders themselves from a demo store, with every change made so far",
+    blurb: "figures, the orders themselves or a planned chart of them from a demo store, with every change made so far",
     prompt: "How much is overdue in the demo, and who owes the most?",
   },
   {

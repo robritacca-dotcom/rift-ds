@@ -107,7 +107,7 @@ export interface TemplateShellProps {
   containedWidth?: number;
   /** The template's content column class: its gap and its own layout. The shell's AppLayout gives it its padding and width. */
   contentClassName?: string;
-  /** Adds the Background row to Appearance, for an app that draws the site's picked background itself. */
+  /** Adds the Background row to Appearance, On or Off, for an app that paints the prism behind its own page. */
   background?: boolean;
   /** The page's trail: the bar leads with it, and the page header takes it when the bar is too tight. */
   breadcrumb?: BreadcrumbItem[];

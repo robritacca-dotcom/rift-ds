@@ -787,7 +787,8 @@ export default function ChatInstallPage() {
             <p>
               A model can filter a list and propose a change to it in the same breath, and not always in that
               order. Mark the tool that sets the filter with <code>runsFirst</code> and it runs ahead of the
-              others called beside it, so the proposal always covers what the reader now sees.
+              others called beside it. Have it leave the filter on <code>request</code>, and the
+              proposal covers what the reader now sees.
             </p>
             <p className={s.sectionNote}>
               A change of several steps in order, each acting on the records as the one before

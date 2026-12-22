@@ -193,7 +193,7 @@ Modelled on the site chat's, under their own Redis prefix so they never spend th
 | `demo_list` | Every listed demo | read-only |
 | `demo_start` | Opens a store or joins one; returns the code and the page link | read-only |
 | `demo_overview` | The manifest, plus the page the person is on and what they've selected | read-only |
-| `demo_query` | Reads records through the edits | read-only |
+| `demo_query` | Reads records through the edits: figures, the rows themselves, or a planned chart with every point worked out | read-only |
 | `demo_show` | Moves the person's page and sets its view | changes the view only |
 | `demo_preview` | Plan, skips, "will" readout, plan id | read-only |
 | `demo_apply` | Applies the stored plan, returns the "did" readout | write; destructive from the action's risk |
@@ -221,7 +221,7 @@ Two ways to pair: **agent first** ("show me the Rift demo" → list → start �
 
 ## How it works: learning as well as trying
 
-Every demo has a How it works guide beside its working pages: connecting an agent step by step (one tab per client, rendered from `MCP_CLIENTS` and `MCP_APP_CLIENTS`, ending in "check it works"), walkthroughs of using it, the blueprint of what happens behind the scenes (the parts, one action from ask to undo as numbered steps, each beside a picture of the card it shows, the guarantees in plain words, the anatomy of a real action row), the design system it is built from, and the AI layer. **It can't drift:** the tools, the catalogue, the setup steps, the pages and the controls all render from their registries, and hand-written prose only explains them.
+The Rift demo has a How it works guide beside its working pages: an overview with every control, connecting an agent step by step (one tab per client, rendered from `MCP_CLIENTS` and `MCP_APP_CLIENTS`, ending in prompts to try), how changes work (one action from preview to undo as numbered steps, each beside a picture of the card it shows, then the actions, the tools and the limits), the design system it is built from, and the AI layer. **It can't drift:** the tools, the catalogue, the setup steps, the pages and the controls all render from their registries, and hand-written prose only explains them.
 
 ## Building makes it true
 

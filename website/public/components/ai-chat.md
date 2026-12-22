@@ -2,12 +2,12 @@
 
 The whole AI chat: the panel, or the page itself in an app shell mode, the streaming replies, the history, the cards and questions a reply can carry and the server handlers, set up with props.
 
-Generated from the rift-ds registry and prop JSDoc, version 1.59.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
+Generated from the rift-ds registry and prop JSDoc, version 1.60.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
 - Category: widget
 - Import: `import { ChatWidget, ChatProvider, ChatLauncher, ChatThreads, ChatTabs, ChatWelcome, ChatAgentPane, ChatArtifactPane, ChatArtifactCard } from 'rift-ds/chat';`
-- Subpath `rift-ds/chat`: The widget, the provider, the launcher and the engine under them, with the hooks that let it follow the reader and write starters for what they picked. Optional peers: react-markdown, remark-gfm.
-- Subpath `rift-ds/chat/server`: The streaming chat handler, with an opt-in tool for asking the visitor questions, the cards a reply opens with, the page actions a tool returns, its follow-ups, starters and feedback siblings, and the checks for what a reader highlighted, and web search over the open web or only the sources you name, for any web-standard route. Optional peers: @anthropic-ai/sdk.
+- Subpath `rift-ds/chat`: The widget, the provider, the launcher and the engine under them, with the provider that makes it follow what the reader ticks, highlights and opens, and the hooks that write starters for what they picked. Optional peers: react-markdown, remark-gfm.
+- Subpath `rift-ds/chat/server`: The streaming chat handler, with an opt-in tool for asking the visitor questions, the cards a reply opens with, the page actions a tool returns, its follow-ups, starters and feedback siblings, and the checks for what a reader points at, and web search over the open web or only the sources you name, for any web-standard route. Optional peers: @anthropic-ai/sdk.
 - Subpath `rift-ds/chat/actions`: The action definitions a page and its route share, their dry run alone or in a sequence, the mark that says a change was confirmed on its card, and the declared shape of a page's context, and the one decision of what an assistant may do: its permissions, whether to refuse, ask or confirm, and the activity log's line. It has no dependencies.
 - Subpath `rift-ds/chat/upstash`: Rate limits, a daily budget and the exchange log over Upstash Redis, as the handlers' guardrails. Optional peers: @upstash/ratelimit, @upstash/redis.
 - Subpath `rift-ds/chat/demo`: A scripted conversation with rich cards and fixtures, for a preview that needs no key. Optional peers: recharts.
@@ -64,11 +64,12 @@ Generated from the rift-ds registry and prop JSDoc, version 1.59.0. The same dat
 | aside | `((ctx: { overlay: boolean; close: () => void; }) => ReactNode)` | no |  | A companion rail on the trailing edge, the mirror of `threads`: a render prop for your own pane, seated inline on a wide host and raised as a bottom sheet from a header button on a narrow one. For the built-in pane pass `agent` instead. |
 | agent | `ChatAgentOptions` | no |  | The built-in agent pane: who the agent is and what it has been doing. Seated like `aside`. |
 | artifacts | `boolean` | no | `false` | Seat the artifact panel: a reply's artifact draws a tile that opens it beside the conversation (a bottom sheet on a narrow host), in the trailing seat the agent pane shares. Off, there is no button, tile or panel. |
-| context | `ChatContext \| null` | no |  | What the chat is looking at, named on the composer's context note: a page, a selection, a passage. Omit for none. A host whose context follows the reader (rows they ticked, text they highlighted) updates it as they go, and can offer a way back and repeat it on each message sent. |
+| context | `ChatContext \| null` | no |  | What the chat is looking at, named on the composer's context note: a page, a selection, a passage. Omit for none. Under a ReaderFocusProvider, what the reader points at stands in its place. |
 | contextClearLabel | `string` | no | `'Clear context'` | The accessible name of the context note's clear button, shown when `context.onClear` is set. Defaults to "Clear context". |
+| contextRowsLabel | `((count: number, table: string) => string)` | no |  | Words the note for ticked rows, under a ReaderFocusProvider. Defaults to "3 rows of Orders". |
 | contextLabel | `string \| null` | no |  | The composer's context note, naming what the chat is looking at. Deprecated: Use `context` with its `label`. |
 | contextPlacement | `"inside" \| "above"` | no | `'inside'` | Where the context note sits: `inside` the composer, at the top of the shell, or `above` it as a bar of its own. Defaults to `inside`, the Composer's own default. A note alone never brings the composer's footer: with nothing else to seat there, it sits over the one-row composer. |
-| contextNote | `((title: string) => string)` | no | `` (title: string) => `Looking at “${title}”` `` | The composer's context note, written from `contextLabel`, for a host still on the label prop; `context` takes its `note` as a line. Deprecated: Use `context` with its `note`. |
+| contextNote | `((title: string) => string)` | no | `` (title: string) => `Looking at “${title}”` `` | Writes the context note from `contextLabel`. Deprecated: Use `context` with its `note`. |
 | attachHint | `((maxSize: string, maxFiles: number, maxBytes: number) => string)` | no | `` (maxSize: string, maxFiles: number) => `Up to ${maxSize} each · ${maxFiles} files max` `` | The second line of the drop overlay with attachments on, written from the limits: the largest file as text ("50 MB"), the most files per message, and the largest file in bytes for a host that formats sizes itself. Defaults to `Up to <maxSize> each · <maxFiles> files max`, which reads the first two and leaves `maxBytes` to a custom hint. |
 | greetings | `Partial<GreetingCopy>` | no |  | The welcome greeting for each part of the visitor's day; a key left out keeps its English. Defaults to "Good morning", "Good afternoon" and "Good evening". |
 | placementLabels | `Partial<Record<ChatPlacement, string>>` | no |  | The Chat position menu's rows, one per seat; a key left out keeps its English. Defaults to "Dock right", "Dock left" and "Floating". |
@@ -128,6 +129,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.59.0. The same dat
 | pageActions | `Record<string, (input: unknown, action: ChatPageAction) => void>` | no |  | What the page does when a reply sends an `action` event, by the action's `name`: go to a page, set a table's view, open a tab. Each runs once, as the event arrives, never again on a redraw. The input came from the model, so a handler checks it before acting on it. A name with no handler is ignored, with a warning in development. |
 | endpoint | `string` | no | `'/api/chat'` | The endpoint the default transport posts to. |
 | getContext | `(() => string \| null)` | no |  | What the default transport sends as the request's context, read at each send: the page by default (`window.location.pathname`). A host whose chat follows more than the page (a highlight, a selection) returns its own string, which its handler's `sanitiseContext` checks. Pass a stable function (one that reads the latest state itself), since a new one makes a new transport. A `transport` carries its own; the follow-ups still read this one. While the widget's `context` is set, each message keeps the value read at its send, for the handler's `messageContext`. |
+| followReader | `boolean` | no | `true` | Under a ReaderFocusProvider, send what the reader points at (ticked rows, a highlight, the open record) with each request and name it on the composer. On by default; turn it off for a host that words and sends the focus itself. A `transport` of the host's own carries none. |
 | defaultPlacement | `ChatPlacement` | no | `'right'` | The seat the panel opens in. |
 | placements | `ChatPlacement[]` | no |  | The seats the panel may take, which the position menu offers in the roster's order; a panel in a seat left out moves to the first seat in this list. Empty or left out, all three. |
 | followups | `string \| false \| FollowupsSource` | no | `'/api/chat/followups'` | Where follow-up questions come from after an answer commits: a source function, an endpoint for the built-in fetcher, or `false` for none: with `false` no chips show under an answer at all, not even the written `fallbackFollowups`. Defaults to the fetcher against `/api/chat/followups`. |
@@ -594,7 +596,7 @@ interface ChatContext {
   note?: string;
   /** The note's icon: a Material Symbol name, or your own element. Defaults to `description`. */
   icon?: string | ReactNode;
-  /** Called by the note's clear button, which appears only when this is set: for a context that follows a selection and can go back to the page as a whole. Its name is `contextClearLabel`. */
+  /** Called by the note's clear button, which appears only when this is set: for a context that can go back to the whole page. Its name is `contextClearLabel`. */
   onClear?: () => void;
   /** Repeat the context above each message sent while it is set, so the thread keeps what each question was about. `true` draws `label` as a compact DocumentChip wearing `icon`; a function draws what it returns, called at the send, for a chip that does more, such as bringing its context back. A message sent with files keeps its files there instead. */
   sent?: boolean | (() => ReactNode);
@@ -778,6 +780,31 @@ interface ChatQuestionSet {
 }
 ```
 
+### ChatSelection
+
+A highlight and what it sits in.
+
+```ts
+interface ChatSelection {
+  /** The highlighted words. */
+  text: string;
+  /** What the highlight is, read from the page's structure. */
+  kind: SelectionKind;
+  /** The nearest `data-chat-source`: what the host says the element is. */
+  source?: string;
+  /** For a heading, the heading itself; otherwise the heading of the section it sits in. */
+  heading?: string;
+  /** What it sits in: the section's text, the paragraph, the code example, or the row. */
+  around?: string;
+  /** For a cell, its column's header. */
+  column?: string;
+  /** For a cell, the first cell of its row, which usually names the row. */
+  row?: string;
+  /** The link or button the highlight sits on, when it sits on one. */
+  control?: SelectionControl;
+}
+```
+
 ### ChatSide
 
 The edge a docked panel takes, and the edge it overlays from below the dock threshold.
@@ -848,6 +875,8 @@ interface ChatTransportMessage {
   keepContext?: boolean;
   /** The context a `keepContext` message was sent with, as `getContext` read it then; sent with it on every later request and sanitised like `path`. */
   context?: string | null;
+  /** What the reader pointed at when a `keepContext` message was sent (ReaderFocusProvider), kept the same way. */
+  focus?: SentReaderFocusState | null;
 }
 ```
 
@@ -1066,6 +1095,63 @@ A rail slot: the widget's own panel, or a render prop for a custom one.
 
 ```ts
 type RailSlot = boolean | ((ctx: { overlay: boolean; close: () => void }) => ReactNode);
+```
+
+### SelectionControl
+
+The link or button a highlight sits on.
+
+```ts
+interface SelectionControl {
+  /** A link goes somewhere; a button does something on the page. */
+  role: 'link' | 'button';
+  /** Its accessible name: its `aria-label`, or its visible words. */
+  name: string;
+  /** For a link, where it goes, as the page wrote it. */
+  href?: string;
+  /** For a link, whether it opens in a new tab. */
+  newTab?: boolean;
+  /** What pressing it opens, when it says. */
+  popup?: SelectionPopup;
+}
+```
+
+### SelectionKind
+
+The kinds of thing a highlight can be, read from the page's structure.
+
+```ts
+type SelectionKind = 'prose' | 'heading' | 'code' | 'cell';
+```
+
+### SelectionPopup
+
+What a control opens when pressed, read from `aria-haspopup`.
+
+```ts
+type SelectionPopup = 'menu' | 'dialog' | 'listbox' | 'tree' | 'grid';
+```
+
+### SentReaderFocus
+
+One thing the reader points at, as a request carries it: no DOM, ids capped.
+
+```ts
+type SentReaderFocus =
+  | { kind: 'text'; selection: ChatSelection; table?: string; row?: string; rowName?: string; rows?: string[]; column?: string }
+  | { kind: 'rows'; table: string; label: string; ids: string[]; count: number; all: boolean }
+  | { kind: 'record'; id: string; label: string; recordKind?: string };
+```
+
+### SentReaderFocusState
+
+The focus and what else is still ticked or open, as a request carries them.
+
+```ts
+interface SentReaderFocusState {
+  focus: SentReaderFocus;
+  others?: SentReaderFocus[];
+}
 ```
 
 ### Starter

@@ -4615,7 +4615,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "ChatContext": {
         "kind": "interface",
-        "definition": "interface ChatContext {\n  /** What it is called: a page title, \"ORD-1000116\", \"3 orders\", a passage. The note says it, and a sent message's chip names it. */\n  label: string;\n  /** The note's whole line, for a host that words it itself. Defaults to `Looking at “<label>”`. */\n  note?: string;\n  /** The note's icon: a Material Symbol name, or your own element. Defaults to `description`. */\n  icon?: string | ReactNode;\n  /** Called by the note's clear button, which appears only when this is set: for a context that follows a selection and can go back to the page as a whole. Its name is `contextClearLabel`. */\n  onClear?: () => void;\n  /** Repeat the context above each message sent while it is set, so the thread keeps what each question was about. `true` draws `label` as a compact DocumentChip wearing `icon`; a function draws what it returns, called at the send, for a chip that does more, such as bringing its context back. A message sent with files keeps its files there instead. */\n  sent?: boolean | (() => ReactNode);\n}",
+        "definition": "interface ChatContext {\n  /** What it is called: a page title, \"ORD-1000116\", \"3 orders\", a passage. The note says it, and a sent message's chip names it. */\n  label: string;\n  /** The note's whole line, for a host that words it itself. Defaults to `Looking at “<label>”`. */\n  note?: string;\n  /** The note's icon: a Material Symbol name, or your own element. Defaults to `description`. */\n  icon?: string | ReactNode;\n  /** Called by the note's clear button, which appears only when this is set: for a context that can go back to the whole page. Its name is `contextClearLabel`. */\n  onClear?: () => void;\n  /** Repeat the context above each message sent while it is set, so the thread keeps what each question was about. `true` draws `label` as a compact DocumentChip wearing `icon`; a function draws what it returns, called at the send, for a chip that does more, such as bringing its context back. A message sent with files keeps its files there instead. */\n  sent?: boolean | (() => ReactNode);\n}",
         "description": "What the chat is looking at, as the composer's context note shows it. One\nobject, so a host whose context follows the reader changes the label, the\nline, the icon, the way back and what each sent message carries together."
       },
       "ChatEvent": {
@@ -4681,6 +4681,15 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
           "ChatQuestion"
         ]
       },
+      "ChatSelection": {
+        "kind": "interface",
+        "definition": "interface ChatSelection {\n  /** The highlighted words. */\n  text: string;\n  /** What the highlight is, read from the page's structure. */\n  kind: SelectionKind;\n  /** The nearest `data-chat-source`: what the host says the element is. */\n  source?: string;\n  /** For a heading, the heading itself; otherwise the heading of the section it sits in. */\n  heading?: string;\n  /** What it sits in: the section's text, the paragraph, the code example, or the row. */\n  around?: string;\n  /** For a cell, its column's header. */\n  column?: string;\n  /** For a cell, the first cell of its row, which usually names the row. */\n  row?: string;\n  /** The link or button the highlight sits on, when it sits on one. */\n  control?: SelectionControl;\n}",
+        "description": "A highlight and what it sits in.",
+        "refs": [
+          "SelectionControl",
+          "SelectionKind"
+        ]
+      },
       "ChatSide": {
         "kind": "type",
         "definition": "type ChatSide = 'left' | 'right';",
@@ -4721,10 +4730,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "ChatTransportMessage": {
         "kind": "interface",
-        "definition": "interface ChatTransportMessage {\n  role: 'user' | 'assistant';\n  content: string;\n  /**\n   * What was attached to a user message: names and kinds, never bytes. The\n   * scripted transport reads it to answer about the files. The fetch\n   * transport drops it before the request is built, so nothing about an\n   * attachment reaches the server.\n   */\n  attachments?: { name: string; kind: AttachmentItem['kind']; size?: number }[];\n  /** The change a card's press was about (`send`'s `change`): the preview's id and nothing more, which the server looks up for itself. */\n  change?: string;\n  /** Record the request's context on this message (`send`'s `keepContext`). */\n  keepContext?: boolean;\n  /** The context a `keepContext` message was sent with, as `getContext` read it then; sent with it on every later request and sanitised like `path`. */\n  context?: string | null;\n}",
+        "definition": "interface ChatTransportMessage {\n  role: 'user' | 'assistant';\n  content: string;\n  /**\n   * What was attached to a user message: names and kinds, never bytes. The\n   * scripted transport reads it to answer about the files. The fetch\n   * transport drops it before the request is built, so nothing about an\n   * attachment reaches the server.\n   */\n  attachments?: { name: string; kind: AttachmentItem['kind']; size?: number }[];\n  /** The change a card's press was about (`send`'s `change`): the preview's id and nothing more, which the server looks up for itself. */\n  change?: string;\n  /** Record the request's context on this message (`send`'s `keepContext`). */\n  keepContext?: boolean;\n  /** The context a `keepContext` message was sent with, as `getContext` read it then; sent with it on every later request and sanitised like `path`. */\n  context?: string | null;\n  /** What the reader pointed at when a `keepContext` message was sent (ReaderFocusProvider), kept the same way. */\n  focus?: SentReaderFocusState | null;\n}",
         "refs": [
           "AttachmentItem",
-          "FileKind"
+          "FileKind",
+          "SentReaderFocusState"
         ]
       },
       "ChatWidgetProps": {
@@ -4850,6 +4860,40 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "kind": "type",
         "definition": "type RailSlot = boolean | ((ctx: { overlay: boolean; close: () => void }) => ReactNode);",
         "description": "A rail slot: the widget's own panel, or a render prop for a custom one."
+      },
+      "SelectionControl": {
+        "kind": "interface",
+        "definition": "interface SelectionControl {\n  /** A link goes somewhere; a button does something on the page. */\n  role: 'link' | 'button';\n  /** Its accessible name: its `aria-label`, or its visible words. */\n  name: string;\n  /** For a link, where it goes, as the page wrote it. */\n  href?: string;\n  /** For a link, whether it opens in a new tab. */\n  newTab?: boolean;\n  /** What pressing it opens, when it says. */\n  popup?: SelectionPopup;\n}",
+        "description": "The link or button a highlight sits on.",
+        "refs": [
+          "SelectionPopup"
+        ]
+      },
+      "SelectionKind": {
+        "kind": "type",
+        "definition": "type SelectionKind = 'prose' | 'heading' | 'code' | 'cell';",
+        "description": "The kinds of thing a highlight can be, read from the page's structure."
+      },
+      "SelectionPopup": {
+        "kind": "type",
+        "definition": "type SelectionPopup = 'menu' | 'dialog' | 'listbox' | 'tree' | 'grid';",
+        "description": "What a control opens when pressed, read from `aria-haspopup`."
+      },
+      "SentReaderFocus": {
+        "kind": "type",
+        "definition": "type SentReaderFocus =\n  | { kind: 'text'; selection: ChatSelection; table?: string; row?: string; rowName?: string; rows?: string[]; column?: string }\n  | { kind: 'rows'; table: string; label: string; ids: string[]; count: number; all: boolean }\n  | { kind: 'record'; id: string; label: string; recordKind?: string };",
+        "description": "One thing the reader points at, as a request carries it: no DOM, ids capped.",
+        "refs": [
+          "ChatSelection"
+        ]
+      },
+      "SentReaderFocusState": {
+        "kind": "interface",
+        "definition": "interface SentReaderFocusState {\n  focus: SentReaderFocus;\n  others?: SentReaderFocus[];\n}",
+        "description": "The focus and what else is still ticked or open, as a request carries them.",
+        "refs": [
+          "SentReaderFocus"
+        ]
       },
       "Starter": {
         "kind": "interface",

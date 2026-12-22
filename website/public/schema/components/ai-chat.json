@@ -1,6 +1,6 @@
 {
   "$schema": "https://rift-ds.com/schema/component.schema.json",
-  "version": "1.59.0",
+  "version": "1.60.0",
   "kind": "widget",
   "name": "ChatWidget",
   "label": "AI chat",
@@ -399,7 +399,7 @@
           "type": "ChatContext | null",
           "typeKind": "other",
           "required": false,
-          "description": "What the chat is looking at, named on the composer's context note: a page, a selection, a passage. Omit for none. A host whose context follows the reader (rows they ticked, text they highlighted) updates it as they go, and can offer a way back and repeat it on each message sent.",
+          "description": "What the chat is looking at, named on the composer's context note: a page, a selection, a passage. Omit for none. Under a ReaderFocusProvider, what the reader points at stands in its place.",
           "typeRefs": [
             "ChatContext"
           ]
@@ -411,6 +411,13 @@
           "required": false,
           "description": "The accessible name of the context note's clear button, shown when `context.onClear` is set. Defaults to \"Clear context\".",
           "default": "Clear context"
+        },
+        {
+          "name": "contextRowsLabel",
+          "type": "((count: number, table: string) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Words the note for ticked rows, under a ReaderFocusProvider. Defaults to \"3 rows of Orders\"."
         },
         {
           "name": "contextLabel",
@@ -437,7 +444,7 @@
           "type": "((title: string) => string)",
           "typeKind": "function",
           "required": false,
-          "description": "The composer's context note, written from `contextLabel`, for a host still on the label prop; `context` takes its `note` as a line.",
+          "description": "Writes the context note from `contextLabel`.",
           "defaultExpression": "(title: string) => `Looking at “${title}”`",
           "deprecated": "Use `context` with its `note`."
         },
@@ -918,6 +925,14 @@
           "typeKind": "other",
           "required": false,
           "description": "What the default transport sends as the request's context, read at each\nsend: the page by default (`window.location.pathname`). A host whose chat\nfollows more than the page (a highlight, a selection) returns its own\nstring, which its handler's `sanitiseContext` checks. Pass a stable\nfunction (one that reads the latest state itself), since a new one makes\na new transport. A `transport` carries its own; the follow-ups still\nread this one. While the widget's `context` is set, each message keeps\nthe value read at its send, for the handler's `messageContext`."
+        },
+        {
+          "name": "followReader",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Under a ReaderFocusProvider, send what the reader points at (ticked rows, a\nhighlight, the open record) with each request and name it on the composer.\nOn by default; turn it off for a host that words and sends the focus\nitself. A `transport` of the host's own carries none.",
+          "default": true
         },
         {
           "name": "defaultPlacement",
@@ -1769,7 +1784,7 @@
     },
     "ChatContext": {
       "kind": "interface",
-      "definition": "interface ChatContext {\n  /** What it is called: a page title, \"ORD-1000116\", \"3 orders\", a passage. The note says it, and a sent message's chip names it. */\n  label: string;\n  /** The note's whole line, for a host that words it itself. Defaults to `Looking at “<label>”`. */\n  note?: string;\n  /** The note's icon: a Material Symbol name, or your own element. Defaults to `description`. */\n  icon?: string | ReactNode;\n  /** Called by the note's clear button, which appears only when this is set: for a context that follows a selection and can go back to the page as a whole. Its name is `contextClearLabel`. */\n  onClear?: () => void;\n  /** Repeat the context above each message sent while it is set, so the thread keeps what each question was about. `true` draws `label` as a compact DocumentChip wearing `icon`; a function draws what it returns, called at the send, for a chip that does more, such as bringing its context back. A message sent with files keeps its files there instead. */\n  sent?: boolean | (() => ReactNode);\n}",
+      "definition": "interface ChatContext {\n  /** What it is called: a page title, \"ORD-1000116\", \"3 orders\", a passage. The note says it, and a sent message's chip names it. */\n  label: string;\n  /** The note's whole line, for a host that words it itself. Defaults to `Looking at “<label>”`. */\n  note?: string;\n  /** The note's icon: a Material Symbol name, or your own element. Defaults to `description`. */\n  icon?: string | ReactNode;\n  /** Called by the note's clear button, which appears only when this is set: for a context that can go back to the whole page. Its name is `contextClearLabel`. */\n  onClear?: () => void;\n  /** Repeat the context above each message sent while it is set, so the thread keeps what each question was about. `true` draws `label` as a compact DocumentChip wearing `icon`; a function draws what it returns, called at the send, for a chip that does more, such as bringing its context back. A message sent with files keeps its files there instead. */\n  sent?: boolean | (() => ReactNode);\n}",
       "description": "What the chat is looking at, as the composer's context note shows it. One\nobject, so a host whose context follows the reader changes the label, the\nline, the icon, the way back and what each sent message carries together."
     },
     "ChatEvent": {
@@ -1835,6 +1850,15 @@
         "ChatQuestion"
       ]
     },
+    "ChatSelection": {
+      "kind": "interface",
+      "definition": "interface ChatSelection {\n  /** The highlighted words. */\n  text: string;\n  /** What the highlight is, read from the page's structure. */\n  kind: SelectionKind;\n  /** The nearest `data-chat-source`: what the host says the element is. */\n  source?: string;\n  /** For a heading, the heading itself; otherwise the heading of the section it sits in. */\n  heading?: string;\n  /** What it sits in: the section's text, the paragraph, the code example, or the row. */\n  around?: string;\n  /** For a cell, its column's header. */\n  column?: string;\n  /** For a cell, the first cell of its row, which usually names the row. */\n  row?: string;\n  /** The link or button the highlight sits on, when it sits on one. */\n  control?: SelectionControl;\n}",
+      "description": "A highlight and what it sits in.",
+      "refs": [
+        "SelectionControl",
+        "SelectionKind"
+      ]
+    },
     "ChatSide": {
       "kind": "type",
       "definition": "type ChatSide = 'left' | 'right';",
@@ -1875,10 +1899,11 @@
     },
     "ChatTransportMessage": {
       "kind": "interface",
-      "definition": "interface ChatTransportMessage {\n  role: 'user' | 'assistant';\n  content: string;\n  /**\n   * What was attached to a user message: names and kinds, never bytes. The\n   * scripted transport reads it to answer about the files. The fetch\n   * transport drops it before the request is built, so nothing about an\n   * attachment reaches the server.\n   */\n  attachments?: { name: string; kind: AttachmentItem['kind']; size?: number }[];\n  /** The change a card's press was about (`send`'s `change`): the preview's id and nothing more, which the server looks up for itself. */\n  change?: string;\n  /** Record the request's context on this message (`send`'s `keepContext`). */\n  keepContext?: boolean;\n  /** The context a `keepContext` message was sent with, as `getContext` read it then; sent with it on every later request and sanitised like `path`. */\n  context?: string | null;\n}",
+      "definition": "interface ChatTransportMessage {\n  role: 'user' | 'assistant';\n  content: string;\n  /**\n   * What was attached to a user message: names and kinds, never bytes. The\n   * scripted transport reads it to answer about the files. The fetch\n   * transport drops it before the request is built, so nothing about an\n   * attachment reaches the server.\n   */\n  attachments?: { name: string; kind: AttachmentItem['kind']; size?: number }[];\n  /** The change a card's press was about (`send`'s `change`): the preview's id and nothing more, which the server looks up for itself. */\n  change?: string;\n  /** Record the request's context on this message (`send`'s `keepContext`). */\n  keepContext?: boolean;\n  /** The context a `keepContext` message was sent with, as `getContext` read it then; sent with it on every later request and sanitised like `path`. */\n  context?: string | null;\n  /** What the reader pointed at when a `keepContext` message was sent (ReaderFocusProvider), kept the same way. */\n  focus?: SentReaderFocusState | null;\n}",
       "refs": [
         "AttachmentItem",
-        "FileKind"
+        "FileKind",
+        "SentReaderFocusState"
       ]
     },
     "ChatWidgetProps": {
@@ -2004,6 +2029,40 @@
       "kind": "type",
       "definition": "type RailSlot = boolean | ((ctx: { overlay: boolean; close: () => void }) => ReactNode);",
       "description": "A rail slot: the widget's own panel, or a render prop for a custom one."
+    },
+    "SelectionControl": {
+      "kind": "interface",
+      "definition": "interface SelectionControl {\n  /** A link goes somewhere; a button does something on the page. */\n  role: 'link' | 'button';\n  /** Its accessible name: its `aria-label`, or its visible words. */\n  name: string;\n  /** For a link, where it goes, as the page wrote it. */\n  href?: string;\n  /** For a link, whether it opens in a new tab. */\n  newTab?: boolean;\n  /** What pressing it opens, when it says. */\n  popup?: SelectionPopup;\n}",
+      "description": "The link or button a highlight sits on.",
+      "refs": [
+        "SelectionPopup"
+      ]
+    },
+    "SelectionKind": {
+      "kind": "type",
+      "definition": "type SelectionKind = 'prose' | 'heading' | 'code' | 'cell';",
+      "description": "The kinds of thing a highlight can be, read from the page's structure."
+    },
+    "SelectionPopup": {
+      "kind": "type",
+      "definition": "type SelectionPopup = 'menu' | 'dialog' | 'listbox' | 'tree' | 'grid';",
+      "description": "What a control opens when pressed, read from `aria-haspopup`."
+    },
+    "SentReaderFocus": {
+      "kind": "type",
+      "definition": "type SentReaderFocus =\n  | { kind: 'text'; selection: ChatSelection; table?: string; row?: string; rowName?: string; rows?: string[]; column?: string }\n  | { kind: 'rows'; table: string; label: string; ids: string[]; count: number; all: boolean }\n  | { kind: 'record'; id: string; label: string; recordKind?: string };",
+      "description": "One thing the reader points at, as a request carries it: no DOM, ids capped.",
+      "refs": [
+        "ChatSelection"
+      ]
+    },
+    "SentReaderFocusState": {
+      "kind": "interface",
+      "definition": "interface SentReaderFocusState {\n  focus: SentReaderFocus;\n  others?: SentReaderFocus[];\n}",
+      "description": "The focus and what else is still ticked or open, as a request carries them.",
+      "refs": [
+        "SentReaderFocus"
+      ]
     },
     "Starter": {
       "kind": "interface",

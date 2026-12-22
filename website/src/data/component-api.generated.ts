@@ -27620,7 +27620,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "context",
             "type": "ChatContext | null",
             "required": false,
-            "description": "What the chat is looking at, named on the composer's context note: a page, a selection, a passage. Omit for none. A host whose context follows the reader (rows they ticked, text they highlighted) updates it as they go, and can offer a way back and repeat it on each message sent.",
+            "description": "What the chat is looking at, named on the composer's context note: a page, a selection, a passage. Omit for none. Under a ReaderFocusProvider, what the reader points at stands in its place.",
             "typeRefs": [
               "ChatContext"
             ]
@@ -27631,6 +27631,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "The accessible name of the context note's clear button, shown when `context.onClear` is set. Defaults to \"Clear context\".",
             "defaultValue": "'Clear context'"
+          },
+          {
+            "name": "contextRowsLabel",
+            "type": "((count: number, table: string) => string)",
+            "required": false,
+            "description": "Words the note for ticked rows, under a ReaderFocusProvider. Defaults to \"3 rows of Orders\"."
           },
           {
             "name": "contextLabel",
@@ -27654,7 +27660,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "contextNote",
             "type": "((title: string) => string)",
             "required": false,
-            "description": "The composer's context note, written from `contextLabel`, for a host still on the label prop; `context` takes its `note` as a line.",
+            "description": "Writes the context note from `contextLabel`.",
             "defaultValue": "(title: string) => `Looking at “${title}”`",
             "deprecated": "Use `context` with its `note`."
           },
@@ -28081,6 +28087,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "(() => string | null)",
             "required": false,
             "description": "What the default transport sends as the request's context, read at each\nsend: the page by default (`window.location.pathname`). A host whose chat\nfollows more than the page (a highlight, a selection) returns its own\nstring, which its handler's `sanitiseContext` checks. Pass a stable\nfunction (one that reads the latest state itself), since a new one makes\na new transport. A `transport` carries its own; the follow-ups still\nread this one. While the widget's `context` is set, each message keeps\nthe value read at its send, for the handler's `messageContext`."
+          },
+          {
+            "name": "followReader",
+            "type": "boolean",
+            "required": false,
+            "description": "Under a ReaderFocusProvider, send what the reader points at (ticked rows, a\nhighlight, the open record) with each request and name it on the composer.\nOn by default; turn it off for a host that words and sends the focus\nitself. A `transport` of the host's own carries none.",
+            "defaultValue": "true"
           },
           {
             "name": "defaultPlacement",

@@ -166,7 +166,7 @@ export const QUALITY_GATE: QualityGateGroup[] = [
       },
       {
         "name": "validate-preset-stylesheets",
-        "text": "The Mono stylesheet reads back as exactly what the composer emits, and no two ramp steps collapse."
+        "text": "The Smoke stylesheet reads back as exactly what the composer emits, and no two ramp steps collapse."
       },
       {
         "name": "validate-theme-design-md",
@@ -355,7 +355,7 @@ export const QUALITY_GATE: QualityGateGroup[] = [
       },
       {
         "name": "validate-theme-presets",
-        "text": "Every preset sets every lever and passes the contrast gate, the focus ring included, and the six pixel inks sit inside one contrast band on the dark page, or are pinned with a reason."
+        "text": "Every preset sets every lever, the core themes pass the contrast gate, the focus ring included, and the six pixel inks sit inside one contrast band on the dark page, or are pinned with a reason."
       },
       {
         "name": "validate-token-usage",

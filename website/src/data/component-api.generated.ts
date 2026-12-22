@@ -8108,22 +8108,19 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "pageAnnouncement",
             "type": "((page: number, pageCount: number, first: number, last: number, total: number) => string)",
             "required": false,
-            "description": "Announced when the page changes, given the page, the page count, the first and last row shown and the total. Defaults to \"Page 2 of 7, rows 21 to 40 of 140\".",
-            "defaultValue": "(page: number, pageCount: number, first: number, last: number, total: number) =>\n    `Page ${page} of ${pageCount}, rows ${first} to ${last} of ${total}`"
+            "description": "Announced when the page changes, given the page, the page count, the first and last row shown and the total. Defaults to \"Page 2 of 7, rows 21 to 40 of 140\"."
           },
           {
             "name": "resultsLabel",
             "type": "((count: number) => string)",
             "required": false,
-            "description": "Footer count of the rows that match, given the count. Defaults to \"1 result\" or \"N results\".",
-            "defaultValue": "(count: number) => `${count} result${count === 1 ? '' : 's'}`"
+            "description": "Footer count of the rows that match, given the count. Defaults to \"1 result\" or \"N results\"."
           },
           {
             "name": "selectedLabel",
             "type": "((count: number) => string)",
             "required": false,
-            "description": "Footer count shown instead of the results while rows are selected, given the count. Defaults to \"N selected\".",
-            "defaultValue": "(count: number) => `${count} selected`"
+            "description": "Footer count shown instead of the results while rows are selected, given the count. Defaults to \"N selected\"."
           },
           {
             "name": "paginationLabels",

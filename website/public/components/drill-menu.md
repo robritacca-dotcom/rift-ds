@@ -82,6 +82,8 @@ interface DrillMenuItem {
   current?: boolean;
   /** On an `onClick` row in a list of choices, whether it is the chosen one: true carries the chosen mark, and either value sets `aria-pressed`. */
   selected?: boolean;
+  /** Holds the row inert, for a setting that does not apply right now: it stays in the list, and neither drills in, links nor acts. */
+  disabled?: boolean;
   /** The link leaves the site: it opens in a new tab and carries an outward arrow. */
   external?: boolean;
   /**

@@ -586,8 +586,14 @@
   padding-inline-start: var(--padding-300);
 }
 
-.ds-app-sidebar__btn:hover {
+.ds-app-sidebar__btn:where(:not(:disabled)):hover {
   background-color: var(--color-action-passive-bg-hover);
+}
+
+/* A row held inert (item `disabled`): a setting that does not apply now. */
+.ds-app-sidebar__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .ds-app-sidebar__btn--active {
@@ -684,7 +690,7 @@
 /* On a filled row the quiet pill steps back to the page ground, or it
    would share the row's fill and dissolve into it. */
 .ds-app-sidebar__btn--active .ds-app-sidebar__btn-badge:not(.ds-app-sidebar__btn-badge--count),
-.ds-app-sidebar__btn:hover .ds-app-sidebar__btn-badge:not(.ds-app-sidebar__btn-badge--count),
+.ds-app-sidebar__btn:where(:not(:disabled)):hover .ds-app-sidebar__btn-badge:not(.ds-app-sidebar__btn-badge--count),
 .ds-app-sidebar__sub-btn--active .ds-app-sidebar__btn-badge:not(.ds-app-sidebar__btn-badge--count),
 .ds-app-sidebar__sub-btn:hover .ds-app-sidebar__btn-badge:not(.ds-app-sidebar__btn-badge--count) {
   background-color: var(--color-bg-page-primary);
@@ -1615,13 +1621,13 @@
   transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn:hover,
+.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn:where(:not(:disabled)):hover,
 .ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn--active,
 .ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn--open {
   background-color: transparent;
 }
 
-.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn:hover::before,
+.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn:where(:not(:disabled)):hover::before,
 .ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn--open::before {
   background-color: var(--color-action-passive-bg-hover);
 }
@@ -2265,7 +2271,7 @@
   display: none;
 }
 
-.ds-app-sidebar--compact.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn:hover,
+.ds-app-sidebar--compact.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn:where(:not(:disabled)):hover,
 .ds-app-sidebar--compact.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn--open {
   background-color: var(--color-action-passive-bg-hover);
 }

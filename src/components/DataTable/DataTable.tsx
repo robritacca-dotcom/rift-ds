@@ -70,7 +70,7 @@ import './DataTable.css';
 import '../../fonts/material-symbols.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { isRtl, logicalArrowKey } from '../../behaviors/direction';
-import { formatPercent } from '../../behaviors/locale';
+import { formatNumber as formatCount, formatPercent } from '../../behaviors/locale';
 import { useFootRowHeight, usePageSticky } from './pageSticky';
 
 export interface DataTableColumn<R extends DataTableRow = DataTableRow> {
@@ -1072,10 +1072,9 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     `${name}, sort ${rank}, ${direction === 'asc' ? 'ascending' : 'descending'}`,
   sortAnnouncement = (header: string, direction: DataTableSort['direction'] | null) =>
     direction === null ? 'Sort cleared' : `Sorted by ${header}, ${direction === 'asc' ? 'ascending' : 'descending'}`,
-  pageAnnouncement = (page: number, pageCount: number, first: number, last: number, total: number) =>
-    `Page ${page} of ${pageCount}, rows ${first} to ${last} of ${total}`,
-  resultsLabel = (count: number) => `${count} result${count === 1 ? '' : 's'}`,
-  selectedLabel = (count: number) => `${count} selected`,
+  pageAnnouncement: pageAnnouncementProp,
+  resultsLabel: resultsLabelProp,
+  selectedLabel: selectedLabelProp,
   paginationLabels,
   emptyStateLabels,
   resizableColumns = false,
@@ -1139,6 +1138,13 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   }, [rowsProp, columnsProp]);
   const baseClass = 'ds-data-table';
   const locale = useLocale(localeProp);
+  /* The counts' English defaults, their numbers grouped as the table's locale writes them. */
+  const pageAnnouncement =
+    pageAnnouncementProp ??
+    ((page: number, pageCount: number, first: number, last: number, total: number) =>
+      `Page ${formatCount(page, locale)} of ${formatCount(pageCount, locale)}, rows ${formatCount(first, locale)} to ${formatCount(last, locale)} of ${formatCount(total, locale)}`);
+  const resultsLabel = resultsLabelProp ?? ((count: number) => `${formatCount(count, locale)} result${count === 1 ? '' : 's'}`);
+  const selectedLabel = selectedLabelProp ?? ((count: number) => `${formatCount(count, locale)} selected`);
   const collator = useMemo(() => textCollator(locale), [locale]);
   const compareValues = useMemo(() => valueComparator(collator), [collator]);
 
@@ -1166,6 +1172,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   );
   const filterLabels: FilterLabels = {
     ...DEFAULT_FILTER_LABELS,
+    filteredAnnouncement: (count) => `${formatCount(count, locale)} result${count === 1 ? '' : 's'}`,
     ...filterLabelsProp,
     operators: { ...DEFAULT_FILTER_LABELS.operators, ...filterLabelsProp?.operators },
   };
@@ -1577,25 +1584,21 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
 
   /* The result count after a search settles. Skipped on the first render,
        which has nothing to report. */
-  const searched = useRef(false);
+  const searched = useRef(needle);
   useEffect(() => {
-    if (!searched.current) {
-      searched.current = true;
-      return;
-    }
+    if (searched.current === needle) return;
+    searched.current = needle;
     announce(resultsLabel(matchCount), true);
     // Announce on a new search term only, once the rows have caught up with it; the count is read at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needle]);
 
   /* The match count after the filters change. Skipped on the first render. */
-  const filtered = useRef(false);
   const filtersKey = JSON.stringify(filters);
+  const filtered = useRef(filtersKey);
   useEffect(() => {
-    if (!filtered.current) {
-      filtered.current = true;
-      return;
-    }
+    if (filtered.current === filtersKey) return;
+    filtered.current = filtersKey;
     announce(filterLabels.filteredAnnouncement(matchCount), true);
     // Announce on a change of filters only; the count is read at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps

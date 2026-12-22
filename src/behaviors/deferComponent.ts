@@ -64,10 +64,23 @@ export interface DeferredComponent<Props> {
  * and stays failed there.
  */
 export function deferComponent<Props>(load: () => Promise<ComponentType<Props>>): DeferredComponent<Props> {
-  let pending: Promise<{ default: ComponentType<Props> }> | undefined;
-  const start = () => (pending ??= load().then((component) => ({ default: component })));
+  type Module = { default: ComponentType<Props> };
+  let pending: Promise<Module> | undefined;
+  let loaded: Module | undefined;
+  const start = () =>
+    (pending ??= load().then((component) => (loaded = { default: component })));
+  /* A settled promise still answers a turn late, so React would suspend on
+     the first render even with the code here, show the fallback, and hold it
+     for its reveal throttle (about 300ms). Code that has arrived is handed
+     over in the same turn instead, and the surface opens with its content. */
+  const ready = (module: Module): PromiseLike<Module> => ({
+    then: (onLoaded) => {
+      onLoaded?.(module);
+      return ready(module) as PromiseLike<never>;
+    },
+  });
   return {
-    Component: lazy(start),
+    Component: lazy(() => (loaded ? (ready(loaded) as Promise<Module>) : start())),
     preload: () => {
       start().catch(() => {
         // Forgotten, so that whoever asks next starts a fresh load.

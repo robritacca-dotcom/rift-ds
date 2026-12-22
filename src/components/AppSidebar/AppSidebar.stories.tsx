@@ -1451,3 +1451,33 @@ export const MenuRowsAndAccount: Story = {
     await expect(canvasElement.querySelector('.ds-app-sidebar__profile-switcher .ds-entity-switcher__trigger')).not.toBeNull();
   },
 };
+
+/** A setting that does not apply right now (`disabled`): the row keeps its place and its `value` says why, and its menu does not open. */
+export const DisabledRow: Story = {
+  args: {
+    sections: [
+      ...sampleSections,
+      {
+        category: 'Appearance',
+        placement: 'end',
+        items: [
+          {
+            key: 'background',
+            label: 'Background',
+            icon: 'wallpaper',
+            value: 'Dark only',
+            subNav: 'menu',
+            disabled: true,
+            children: [{ key: 'background-none', label: 'None', selected: true }],
+          },
+        ],
+      },
+    ],
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const row = canvas.getByRole('button', { name: /Background/ });
+    await expect(row).toBeDisabled();
+    await userEvent.click(row, { pointerEventsCheck: 0 });
+    await expect(within(canvasElement.ownerDocument.body).queryByRole('menuitemradio')).toBeNull();
+  },
+};

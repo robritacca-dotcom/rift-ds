@@ -103,6 +103,8 @@ export interface AppSidebarItem {
   children?: AppSidebarSubItem[];
   /** How this row's `children` open, over the rail's own `subNav`: `menu` opens them as a dropdown menu from the row, on the expanded and collapsed rail alike, instead of the side panel or an accordion, for a setting's choices picked in place. The row is a button (`href` is ignored) and every child without an `href` is announced as one of a set of choices. The phone drawer drills into them as it does any row's */
   subNav?: 'menu';
+  /** Holds the row inert on the rail and in the phone drawer, for a setting that does not apply right now: it keeps its place, its icon and its `value`, which can say why, and neither opens its `children` nor follows its `href` */
+  disabled?: boolean;
   /** A keyboard hint at the row's end while expanded, in the shortcut grammar (`mod+shift+o`), drawn in the reader's platform legends. Decorative: bind the action with `useShortcut` */
   keys?: Shortcut;
 }
@@ -1215,6 +1217,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
         item.icon
       ),
       value: item.value,
+      disabled: item.disabled,
       current: item.key === activeKey || undefined,
       ...(item.children?.length
         ? { items: subEntries(item.children, true) }
@@ -1720,7 +1723,13 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                       icons reads each one; elsewhere the stylesheet keeps
                       its panel hidden. Always mounted, so the row keeps its
                       node, and its focus, as the rail opens and closes. */}
-                  {asMenu ? (
+                  {item.disabled ? (
+                    <Tooltip content={item.label} position="end" showDelay={MOTION_HOVER_QUICK_SHOW_DELAY_MS} className={`${baseClass}__row-tip`}>
+                      <button type="button" className={itemClasses} disabled>
+                        {itemContent}
+                      </button>
+                    </Tooltip>
+                  ) : asMenu ? (
                     <MenuRow item={item} className={itemClasses} openClassName={`${baseClass}__btn--open`} baseClass={baseClass} beside={!showExpanded}>
                       {itemContent}
                     </MenuRow>

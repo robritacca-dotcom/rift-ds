@@ -1545,7 +1545,7 @@ export const ServerMode: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(`${manyRows.length} results`)).toBeInTheDocument();
+    await expect(canvas.getByText(`${manyRows.length.toLocaleString('en-US')} results`)).toBeInTheDocument();
     await expect(canvasElement.querySelectorAll('tbody tr')).toHaveLength(5);
     await userEvent.click(canvas.getByRole('button', { name: 'Next page' }));
     // The host fetched page 2: the table shows the rows it was given, unsliced.

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, userEvent } from 'storybook/test';
+import { expect, fn, userEvent, waitFor } from 'storybook/test';
 import { GanttChart } from './GanttChart';
 import type { GanttChartItem, GanttChartMilestone } from './GanttChart';
 
@@ -199,6 +199,38 @@ export const YearSpan: Story = {
     showToday: true,
     title: 'Annual roadmap',
     subtitle: 'Scroll sideways on narrow screens; the labels stay pinned',
+  },
+};
+
+/** Today at either end of the window: the flag stays inside the chart, so a chart that fits never scrolls. */
+export const TodayAtTheEnds: Story = {
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 24, inlineSize: 760 }}>
+      <GanttChart {...args} today="2026-01-01" title="First day" />
+      <GanttChart {...args} today="2026-12-31" title="Last day" />
+    </div>
+  ),
+  args: { ...YearSpan.args },
+  play: async ({ canvasElement }) => {
+    for (const scroll of canvasElement.querySelectorAll<HTMLElement>('.ds-gantt__scroll')) {
+      await expect(scroll.scrollWidth).toBe(scroll.clientWidth);
+      await expect(scroll).not.toHaveAttribute('tabindex');
+    }
+  },
+};
+
+/** Wider than its space, the chart scrolls, and the scroll is a keyboard stop. */
+export const Narrow: Story = {
+  render: (args) => (
+    <div style={{ inlineSize: 360 }}>
+      <GanttChart {...args} />
+    </div>
+  ),
+  args: { ...YearSpan.args },
+  play: async ({ canvasElement }) => {
+    const scroll = canvasElement.querySelector<HTMLElement>('.ds-gantt__scroll')!;
+    await waitFor(() => expect(scroll).toHaveAttribute('tabindex', '0'));
+    await expect(scroll).toHaveAttribute('role', 'region');
   },
 };
 

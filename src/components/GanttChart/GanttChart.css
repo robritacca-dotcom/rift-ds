@@ -180,12 +180,15 @@
 }
 
 /* The rule's flag: an inverse chip, like EventCalendar's today chip. It
-   sits in the axis row and covers whatever month label falls behind it. */
+   sits in the axis row and covers whatever month label falls behind it.
+   Centred on the rule, and over the first and last tenth of the window it
+   slides to stand inside the edge: past it, the flag would make a chart that
+   fits scroll. --ds-gantt-today-at is the rule's place, 0 to 100. */
 .ds-gantt__today-label {
   position: absolute;
   bottom: calc(100% + var(--padding-050));
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(calc(-1% * (min(50, var(--ds-gantt-today-at, 50) * 5) + max(0, (var(--ds-gantt-today-at, 50) - 90) * 5))));
   padding: 0 var(--padding-150);
   border-radius: var(--radius-pill);
   background-color: var(--color-bg-page-inverse);

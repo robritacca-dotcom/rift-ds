@@ -1,5 +1,6 @@
 import React from 'react';
 import { DEFAULT_LOCALE, weekStartOf, type Weekday } from '../../behaviors/locale';
+import { ScrollRegion } from '../../behaviors/ScrollRegion';
 import { buildWeeks } from './weeks';
 import '../Chart/Chart.css';
 import { chartState, type ChartStateLabels } from '../Chart/ChartState';
@@ -213,7 +214,7 @@ export const ContributionGraph = React.forwardRef<HTMLDivElement, ContributionGr
       )}
       <div className={`${chartClass}__body ds-contribution-graph__content`}>
       {state ?? (<>
-      <div className="ds-contribution-graph__scroll">
+      <ScrollRegion className="ds-contribution-graph__scroll">
         {showMonthLabels && (
           <div
             className="ds-contribution-graph__months"
@@ -262,7 +263,7 @@ export const ContributionGraph = React.forwardRef<HTMLDivElement, ContributionGr
             </div>
           ))}
         </div>
-      </div>
+      </ScrollRegion>
 
       {(caption || showLegend) && (
         <div className="ds-contribution-graph__footer">

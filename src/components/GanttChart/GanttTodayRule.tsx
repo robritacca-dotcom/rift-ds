@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type CSSProperties } from 'react';
 
 /** Props owned by GanttTodayRule itself. */
 export interface GanttTodayRuleProps {
@@ -39,7 +39,7 @@ export function GanttTodayRule({ rangeStart, totalDays, baseClass, label }: Gant
   const percent = (Math.round((day - rangeStart) / MS_PER_DAY) / totalDays) * 100;
   if (percent < 0 || percent > 100) return null;
   return (
-    <span className={`${baseClass}__today`} style={{ left: `${percent}%` }}>
+    <span className={`${baseClass}__today`} style={{ left: `${percent}%`, '--ds-gantt-today-at': percent } as CSSProperties}>
       <span className={`${baseClass}__today-label`}>{label}</span>
     </span>
   );

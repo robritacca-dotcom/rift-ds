@@ -1,5 +1,6 @@
 import React from 'react';
 import { DEFAULT_LOCALE } from '../../behaviors/locale';
+import { ScrollRegion } from '../../behaviors/ScrollRegion';
 import '../Chart/Chart.css';
 import { chartState, type ChartStateLabels } from '../Chart/ChartState';
 import { Skeleton } from '../Skeleton/Skeleton';
@@ -373,7 +374,7 @@ export const GanttChart = React.forwardRef<HTMLDivElement, GanttChartProps>(
             <span key={month.label + month.left} className={`${baseClass}__gridline`} style={{ left: `${month.left}%` }} />
           ))}
         {todayVisible && (
-          <span className={`${baseClass}__today`} style={{ left: `${todayPercent}%` }}>
+          <span className={`${baseClass}__today`} style={{ left: `${todayPercent}%`, '--ds-gantt-today-at': todayPercent } as React.CSSProperties}>
             <span className={`${baseClass}__today-label`}>{todayLabel}</span>
           </span>
         )}
@@ -404,7 +405,7 @@ export const GanttChart = React.forwardRef<HTMLDivElement, GanttChartProps>(
         )}
         <div className={`${chartClass}__body ${baseClass}__body`}>
           {loading && (
-            <div className={`${baseClass}__scroll`}>
+            <ScrollRegion className={`${baseClass}__scroll`}>
               <div className={`${baseClass}__canvas`}>
                 <ul className={`${baseClass}__list`} aria-busy="true">
                   {Array.from({ length: items.length || 4 }, (_, index) => {
@@ -432,11 +433,11 @@ export const GanttChart = React.forwardRef<HTMLDivElement, GanttChartProps>(
                   })}
                 </ul>
               </div>
-            </div>
+            </ScrollRegion>
           )}
           {state}
           {drawable && !loading && !state && (
-            <div className={`${baseClass}__scroll`}>
+            <ScrollRegion className={`${baseClass}__scroll`}>
               <div className={`${baseClass}__canvas`}>
                 <div className={`${baseClass}__axis`} aria-hidden="true">
                   <div className={`${baseClass}__corner`} />
@@ -482,7 +483,7 @@ export const GanttChart = React.forwardRef<HTMLDivElement, GanttChartProps>(
                   ))}
                 </div>
               </div>
-            </div>
+            </ScrollRegion>
           )}
         </div>
       </div>

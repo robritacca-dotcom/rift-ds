@@ -86,7 +86,8 @@ export type DemoConnection =
   | { status: "local" }
   | { status: "opening" }
   | { status: "paired"; code: string }
-  | { status: "refused"; notice: string };
+  /** `dropped`: the page lost or could not follow a store without the person having just pressed Connect, so it has to say so itself. */
+  | { status: "refused"; notice: string; dropped: boolean };
 
 /** A store call that failed, with whether the page should give the store up: it is gone, or the demos are paused or off. Anything else (a network blip, a server mid-restart) is retried. */
 class StoreCallError extends Error {
@@ -165,11 +166,16 @@ export function useDemoStore(demo: string) {
   }, []);
 
   /* Gives the store up only when it is gone or the demos are paused; a passing failure while paired is retried by the next poll. */
-  const refuse = React.useCallback((error: unknown) => {
+  const refuse = React.useCallback((error: unknown, dropped = true) => {
     if (latest.current && !(error instanceof StoreCallError && error.final)) return;
     sessionStorage.removeItem(storeKeyOf(demo));
     latest.current = null;
-    setConnection({ status: "refused", notice: error instanceof Error ? error.message : "The demo store did not answer." });
+    /* Nothing is left to answer an agent through, so its question goes with the store. */
+    setAgent(NO_AGENT);
+    setAsks([]);
+    const notice = error instanceof Error ? error.message : "The demo store did not answer.";
+    /* The poll and the page's report can both meet the same pause: the first says it. */
+    setConnection((current) => (current.status === "refused" ? current : { status: "refused", notice, dropped }));
   }, [demo]);
 
   /** Opens a store seeded with the page's changes so far, and what the person had let Rift AI do. */
@@ -184,7 +190,7 @@ export function useDemoStore(demo: string) {
         sessionStorage.setItem(storeKeyOf(demo), opened.code!);
         setConnection({ status: "paired", code: opened.code! });
       } catch (error) {
-        refuse(error);
+        refuse(error, false);
       }
     },
     [demo, adopt, refuse],
@@ -256,7 +262,7 @@ export function useDemoStore(demo: string) {
   const send = React.useCallback(
     (body: Record<string, unknown>) => {
       if (!code) return;
-      call({ ...body, code }).then(adopt, refuse);
+      call({ ...body, code }).then(adopt, (error: unknown) => refuse(error));
     },
     [code, adopt, refuse],
   );

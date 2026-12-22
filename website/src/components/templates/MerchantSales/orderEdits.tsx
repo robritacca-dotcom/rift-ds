@@ -153,8 +153,11 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
     [],
   );
 
+  /* An Undo pressed later goes to the store the page has then: a paused demo gives its store up with the button still on screen. */
+  const storeRef = React.useRef(store);
   /* A store, when the page has one, is followed: its state replaces the page's whenever it moves. */
   React.useEffect(() => {
+    storeRef.current = store;
     if (!store) return;
     return store.subscribe((state) => {
       logRef.current = state.log;
@@ -174,11 +177,9 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
       store?.change({ id, action: next.action, ids: next.ids, source, ...(approved === "once" ? { once: true } : {}) });
       /* Undo puts back the orders this change touched that still hold what it wrote (revertChange). */
       return () => {
-        if (store) {
-          store.undo(id, source);
-        } else {
-          setEdits(revertChange(editsRef.current, applied).edits);
-        }
+        /* Drawn at once and sent, like the change itself, so it holds when the store cannot be reached. */
+        setEdits(revertChange(editsRef.current, applied).edits);
+        storeRef.current?.undo(id, source);
         logRef.current = [...logRef.current, { id, action: next.action, count: next.ids.length, source, undone: true }];
         setEvents([...eventsRef.current, { kind: "undo", id: newChangeId(), change: id, source, at: Date.now() }]);
       };
@@ -186,13 +187,10 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
     [setEdits, setEvents, store],
   );
 
-  /* An undo by id, for a change made anywhere (the list of changes offers it on each): the store's, or replayed here from the page's own log. */
+  /* An undo by id, for a change made anywhere (the list of changes offers it on each): replayed here from the page's log, and sent to the store when there is one. */
   const undoChange = React.useCallback(
     (id: string, source: ChangeLogEntry["source"]) => {
-      if (store) {
-        store.undo(id, source);
-        return;
-      }
+      storeRef.current?.undo(id, source);
       const change = replayChanges(eventsRef.current, baseValues).applied.get(id);
       const made = eventsRef.current.find((event) => event.kind === "change" && event.id === id);
       if (!change || !made || made.kind !== "change") return;
@@ -200,7 +198,7 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
       logRef.current = [...logRef.current, { id, action: made.action, count: made.ids.length, source, undone: true }];
       setEvents([...eventsRef.current, { kind: "undo", id: newChangeId(), change: id, source, at: Date.now() }]);
     },
-    [store, setEdits, setEvents],
+    [setEdits, setEvents],
   );
 
   const reset = React.useCallback(() => {

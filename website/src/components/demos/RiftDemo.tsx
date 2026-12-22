@@ -329,7 +329,14 @@ function useRiftAskReadout() {
 function AgentEffects() {
   const { demo, bridge, tableFor, openPage, showChange } = useDemo();
   const { show: showOrderToast } = useOrderChangeToast();
-  const { store, onRemote } = demo;
+  const { connection, onRemote } = demo;
+  const { undoChange } = useOrderEdits();
+  const { toast } = useToast();
+
+  /* The page lost its store, or a link's store could not be followed: said once, since the MCP button alone would only change its glyph. */
+  useEffect(() => {
+    if (connection.status === "refused" && connection.dropped) toast({ title: "Your agent is disconnected", description: connection.notice, variant: "warning", holdWhileAway: true });
+  }, [connection, toast]);
 
   /* What an agent changed lands as one toast per arrival, however many steps: who, what, a Show to the orders it touched and one Undo for all of it.
      Its timer holds while the reader is away (holdWhileAway), so it is there when they look back from the agent's reply. */
@@ -350,12 +357,12 @@ function AgentEffects() {
           onShow: ids.length ? () => showChange(ids) : undefined,
           onUndo: made.length
             ? () => {
-                for (const entry of [...made].reverse()) if (entry.id) store?.undo(entry.id, "bar");
+                for (const entry of [...made].reverse()) if (entry.id) undoChange(entry.id, "bar");
               }
             : undefined,
         });
       }),
-    [onRemote, showOrderToast, store, showChange],
+    [onRemote, showOrderToast, undoChange, showChange],
   );
 
   /* A view or a control an agent asked for, and the page's report while paired: the same for every demo (components/demos/agent.tsx). */

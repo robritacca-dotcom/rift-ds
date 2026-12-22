@@ -44,7 +44,7 @@ This section sets the order. Where the phases below disagree, it wins; they keep
    - [x] **Agent connections** (owner, 2026-12-19, part of the pattern): the Permissions page is a list of agents, the host agent always first, each with its logo, its type (1st party, MCP, or another such as CLI), whether it is connected or disconnected, when it was last used and connected, and Manage, which opens that agent's full permissions, with a destructive Disconnect there that ends its access at once; and Connect an agent is the page's action (`AppPermissions.tsx`, `ConnectAgent.tsx`, the `permissions` block). Connecting one makes a key, shown once with the command to paste. It grows with hosted agents below: the same table, with more ways in.
    - [x] **The scaffold**: `init app --ai` writes a working app and `init feature <name>` adds to it. Proved in a fresh Next app outside this repo, by hand, by Haiku and by an MCP client; the release smoke test (`scripts/smoke-consumer.mjs`) builds both on every release.
    - [x] **The demos' own retries**: a repeated `demo_apply` returns the first result and `demo_undo` takes a `change_id`.
-   - [ ] **The names**, the owner's decision 1, before the release that publishes them: `rift-ds/app`, `/server`, `/client`, `/upstash`; `defineApp`, `defineFeature`, `defineEntity`; `createAppServer`, `createAppHandler`, `createAppMcpHandler`; `init app --ai`, `init feature`. They are permanent once on npm.
+   - [x] **The names**, the owner's decision 1, settled by publishing them in 1.57.0: `rift-ds/app`, `/server`, `/client`, `/upstash`; `defineApp`, `defineFeature`, `defineEntity`; `createAppServer`, `createAppHandler`, `createAppMcpHandler`; `init app --ai`, `init feature`. They are permanent once on npm.
 
    **Deferred, in order** (owner, 2026-12-19: completeness matters, and can follow). None changes what is above.
 
@@ -59,12 +59,14 @@ This section sets the order. Where the phases below disagree, it wins; they keep
 
 ### The demo post (owner, 2026-12-22)
 
+**The Rift demo is the one we stick with** (owner, 2026-12-22). The Merchant Sales template and Fernwork Studio are finished: no more edits to either. Shared code may still change under them, and how both look and behave stays the same.
+
 The goal for 2026-12-23 is a social post with a highly complete demo behind it. In order:
 
-1. Send everything built so far, and release 1.59.0 with its own release post.
-2. The owner tests on the live site: Rift AI, charts, changes with Confirm and Undo, and an agent over MCP. Fix what that finds, and nothing else.
-3. Regroup on the rest of this plan and pick what the demo needs before the post. Round 6's open items (an agent's limits per store, two visitors kept apart, the pause leaving the page working) come first, since a post brings visitors at once.
-4. The post itself, on the film Phase 5 describes.
+1. [x] Send everything built so far, and release it: 1.59.0, then 1.60.0 with the Dashboard, key stats, dates, storefronts and a chat that follows the reader (both 2026-12-22).
+2. [ ] The owner tests on the live site: Rift AI, charts, changes with Confirm and Undo, and an agent over MCP. Fix what that finds, and nothing else.
+3. [ ] Regroup on the rest of this plan and pick what the demo needs before the post. Round 6's open items (an agent's limits per store, two visitors kept apart, the pause leaving the page working) come first, since a post brings visitors at once.
+4. [ ] The post itself, on the film Phase 5 describes.
 
 ### The fork, and its definition of done (dropped 2026-12-20)
 

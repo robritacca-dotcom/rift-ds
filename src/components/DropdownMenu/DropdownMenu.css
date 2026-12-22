@@ -213,6 +213,9 @@
   align-items: center;
   gap: var(--gap-200); /* Figma: 8px between icon and text */
   line-height: 1;
+  /* The words give way in a panel narrower than they are, so the row's
+     check, chevron or shortcut always keeps its place inside it. */
+  min-width: 0;
 }
 
 /* A row with a description: the label over a caption line, the pair
@@ -230,6 +233,8 @@
 }
 
 .ds-dropdown-menu__item-description {
+  /* Wraps rather than runs past the row where the panel is held narrow. */
+  white-space: normal;
   font-size: var(--font-caption-size);
   font-weight: var(--font-caption-weight);
   line-height: var(--font-caption-line-height);

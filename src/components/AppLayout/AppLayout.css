@@ -137,11 +137,14 @@
    less half a control, so the brand and the bar share one line at either
    density. Inset sets the bar inside the raised surface (INSET LAYOUT);
    flush draws no bar here above a phone's width: it is the app bar below. */
-.ds-app-layout--floating .ds-app-layout__toolbar {
+.ds-app-layout--floating {
   --ds-app-layout-float-bar-top: calc(
     var(--ds-sidebar-float-inset, 20px) + var(--border-025) + var(--ds-shell-bar-inset, var(--padding-500)) + 24px / 2 -
       var(--ds-app-layout-control) / 2
   );
+}
+
+.ds-app-layout--floating .ds-app-layout__toolbar {
   padding-block-start: var(--ds-app-layout-float-bar-top);
 }
 
@@ -271,6 +274,20 @@ html[data-chat-resizing] .ds-app-layout__scroller {
 
 .ds-app-layout:not(.ds-app-layout--app-bar):has(.ds-app-layout__toolbar) {
   --ds-sticky-top: calc(var(--ds-app-layout-control) + var(--padding-400) * 2);
+}
+
+/* The floating bar sits lower than the others, on the rail's brand row, and
+   its blur runs on past it. A table header held under it starts below the
+   bar's own padding, and the blur stops there while one is held, or it
+   would soften the header's words along with the rows. */
+@media (min-width: 769px) {
+  .ds-app-layout--floating:not(.ds-app-layout--app-bar):has(.ds-app-layout__toolbar) {
+    --ds-sticky-top: calc(var(--ds-app-layout-float-bar-top) + var(--ds-app-layout-control) + var(--padding-400));
+  }
+
+  .ds-app-layout--floating:has([data-head-stuck]) .ds-app-layout__toolbar-blur.ds-progressive-blur {
+    height: var(--ds-sticky-top);
+  }
 }
 
 /* The hairline runs on across the rail under its brand row, and across

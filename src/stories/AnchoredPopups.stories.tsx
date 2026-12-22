@@ -56,6 +56,34 @@ const ClipBox = ({ children }: { children: React.ReactNode }) => (
 );
 
 /**
+ * A list wider than its select, at the end of a row: it lines up with the
+ * select's trailing edge instead of being pushed along to an edge of its own.
+ */
+export const WiderThanItsControlAtTheEnd: Story = {
+  render: () => (
+    <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '16px 32px 360px' }}>
+      <Dropdown
+        aria-label="Dates"
+        style={{ inlineSize: 140 }}
+        defaultValue="month"
+        options={[
+          { value: 'month', label: 'This month', description: 'Against the month before' },
+          { value: 'half', label: 'Last 6 months', description: 'Against November to April of the year before' },
+        ]}
+      />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const trigger = canvas.getByRole('combobox');
+    await userEvent.click(trigger);
+    const list = await canvas.findByRole('listbox');
+    const end = getComputedStyle(canvasElement).direction === 'rtl' ? 'left' : 'right';
+    await waitFor(() => expect(Math.abs(list.getBoundingClientRect()[end] - trigger.getBoundingClientRect()[end])).toBeLessThan(1));
+    await expect(list.getBoundingClientRect().width).toBeGreaterThan(trigger.getBoundingClientRect().width);
+  },
+};
+
+/**
  * Waits for the panel matching `selector`, then asserts it reaches outside
  * the clip box and is drawn there, not cut off by it.
  */

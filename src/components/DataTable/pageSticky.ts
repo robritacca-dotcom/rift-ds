@@ -5,14 +5,21 @@
  * for a table with no frame of its own to scroll in (`stickyHeader`,
  * `stickyFooter` without `maxHeight`).
  *
- * CSS `position: sticky` cannot do it: the table sits in a frame that scrolls
- * sideways, and any element that scrolls one way is a scroll container both
- * ways, so a sticky header would stick to the frame, which never scrolls up
- * and down, rather than to the page. Instead the header is shifted down and the
+ * Where the browser lets a frame scroll one way only (`overflow-x: auto` with
+ * `overflow-y: clip`), CSS `position: sticky` does it: the frame scrolls
+ * sideways, the header and the foot stick to the page, and the browser places
+ * them as part of the scroll, so a fast one never leaves them behind. The
+ * script then only measures the page's insets (`--ds-dt-stick-top`,
+ * `--ds-dt-stick-bottom`), marked by `data-sticky-native` on the table and
+ * `data-page-sticky` on its frame.
+ *
+ * Elsewhere any element that scrolls one way is a scroll container both ways,
+ * so a sticky header would stick to the frame, which never scrolls up and
+ * down, rather than to the page. There the header is shifted down and the
  * foot up by just enough to stay on screen, and no further than the table's
  * own rows.
  *
- * The shift is driven by the scroll itself where the browser can: a
+ * That shift is driven by the scroll itself where the browser can: a
  * scroll-driven animation on the page's scroller (`animation-timeline`), which
  * moves with the scroll in the same frame, so the header never trails it. The
  * script only measures, when the layout changes (never per scroll), where on
@@ -62,6 +69,20 @@ const clamp = (value: number, min: number, max: number) => Math.min(Math.max(val
 /** Whether this browser runs animations on a scroll timeline. */
 const scrollDriven = () => typeof CSS !== 'undefined' && CSS.supports('animation-timeline', `${TIMELINE}`);
 
+let oneWay: boolean | undefined;
+
+/** Whether this browser keeps a frame that scrolls sideways from being a scroll container up and down too. It has no `CSS.supports` test, as the values always parse, so it is read once off a probe. */
+function scrollsOneWay(): boolean {
+  if (oneWay === undefined) {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;visibility:hidden;overflow-x:auto;overflow-y:clip';
+    document.body.appendChild(probe);
+    oneWay = getComputedStyle(probe).overflowY === 'clip';
+    probe.remove();
+  }
+  return oneWay;
+}
+
 /**
  * Holds `table`'s header (`head`) and foot (`foot`) on screen while the page
  * scrolls. Does nothing when neither is asked for or there is no table.
@@ -72,7 +93,8 @@ export function usePageSticky(table: HTMLTableElement | null, { head, foot }: { 
     const host = table.parentElement ?? table;
     const scroller = scrollerOf(host);
     const timelineHost = scroller ?? document.documentElement;
-    const driven = scrollDriven();
+    const native = scrollsOneWay();
+    const driven = !native && scrollDriven();
     let offset = 0;
     /* Where, in the scroller's own scroll offset, the header starts and stops holding, and the foot. */
     let headFrom = 0;
@@ -119,7 +141,12 @@ export function usePageSticky(table: HTMLTableElement | null, { head, foot }: { 
       table.style.setProperty('--ds-dt-foot-to', `${Math.max(footStart, footTo)}px`);
       table.style.setProperty('--ds-dt-foot-start', `${clamp(footStart - footTo, -room, 0)}px`);
       table.style.setProperty('--ds-dt-head-cover', `${offset}px`);
-      if (!driven) shift();
+      if (native) {
+        /* A sticky box pins inside its scroller's own padding, so that comes off to reach the scroller's edges. */
+        const pad = scroller ? getComputedStyle(scroller) : null;
+        table.style.setProperty('--ds-dt-stick-top', `${offset - (pad ? parseFloat(pad.paddingTop) : 0)}px`);
+        table.style.setProperty('--ds-dt-stick-bottom', `${pad ? -parseFloat(pad.paddingBottom) : 0}px`);
+      } else if (!driven) shift();
       mark();
     };
 
@@ -127,11 +154,15 @@ export function usePageSticky(table: HTMLTableElement | null, { head, foot }: { 
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        if (!driven) shift();
+        if (!native && !driven) shift();
         mark();
       });
     };
 
+    if (native) {
+      host.setAttribute('data-page-sticky', '');
+      table.setAttribute('data-sticky-native', '');
+    }
     if (driven) {
       timelineHost.style.setProperty('scroll-timeline', `${TIMELINE} block`);
       table.setAttribute('data-sticky-timeline', '');
@@ -150,8 +181,9 @@ export function usePageSticky(table: HTMLTableElement | null, { head, foot }: { 
       window.removeEventListener('resize', measure);
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
-      for (const name of ['--ds-dt-head-shift', '--ds-dt-foot-shift', '--ds-dt-head-cover', '--ds-dt-room', '--ds-dt-head-from', '--ds-dt-head-to', '--ds-dt-foot-from', '--ds-dt-foot-to', '--ds-dt-head-start', '--ds-dt-foot-start']) table.style.removeProperty(name);
-      for (const name of ['data-head-stuck', 'data-foot-stuck', 'data-sticky-timeline']) table.removeAttribute(name);
+      for (const name of ['--ds-dt-head-shift', '--ds-dt-foot-shift', '--ds-dt-head-cover', '--ds-dt-room', '--ds-dt-head-from', '--ds-dt-head-to', '--ds-dt-foot-from', '--ds-dt-foot-to', '--ds-dt-head-start', '--ds-dt-foot-start', '--ds-dt-stick-top', '--ds-dt-stick-bottom']) table.style.removeProperty(name);
+      for (const name of ['data-head-stuck', 'data-foot-stuck', 'data-sticky-timeline', 'data-sticky-native']) table.removeAttribute(name);
+      host.removeAttribute('data-page-sticky');
       /* The timeline stays on a scroller another held table still reads; a name with no animation on it costs nothing. */
     };
   }, [table, head, foot]);

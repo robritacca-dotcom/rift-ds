@@ -340,7 +340,42 @@
   transform: translateY(var(--ds-dt-foot-shift, 0px));
 }
 
-/* Where the browser runs animations on a scroll timeline, the shift is the
+/* Where a frame can scroll sideways alone, the header and the foot are plain
+   sticky boxes against the page: the browser places them as part of the
+   scroll, so neither trails it. pageSticky.ts marks the frame and the table
+   and measures the two insets. */
+.ds-data-table__frame[data-page-sticky] {
+  overflow-y: clip;
+}
+
+.ds-data-table__grid--page-head[data-sticky-native] .ds-table__head {
+  position: sticky;
+  inset-block-start: var(--ds-dt-stick-top, 0px);
+  transform: none;
+}
+
+.ds-data-table__grid--page-foot[data-sticky-native] .ds-data-table__totals {
+  position: sticky;
+  inset-block-end: var(--ds-dt-stick-bottom, 0px);
+  transform: none;
+}
+
+/* The section holds against the page, so its cells do not: their own insets
+   are for a table that scrolls in its frame, and would lift them out of it. */
+.ds-data-table__grid--page-head[data-sticky-native] .ds-table__head .ds-table__header-cell {
+  inset-block-start: auto;
+}
+
+.ds-data-table__grid--page-foot[data-sticky-native] .ds-data-table__totals .ds-table__cell {
+  inset-block-end: auto;
+}
+
+/* The table's top just coming into view: its header shows over the held foot. */
+.ds-data-table__grid--page-foot[data-sticky-native][data-foot-stuck] .ds-table__head {
+  z-index: 6;
+}
+
+/* Elsewhere, where the browser runs animations on a scroll timeline, the shift is the
    scroll's own: the page's scroller names its timeline and each part moves
    across the stretch of scroll pageSticky.ts measured, in the same frame as
    the scroll, so it never trails it. */

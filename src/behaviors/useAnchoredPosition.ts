@@ -26,7 +26,10 @@ import './top-layer.css';
  * On every placement it:
  * - puts the panel on the preferred side, flipping to the opposite side when
  *   the preferred one has too little room and the opposite has more;
- * - shifts it along the edge to stay inside its box, a margin clear of the
+ * - lines it up with the anchor's other edge when it is too wide to start at
+ *   the asked-for one and fits from the other, so a list wider than a control
+ *   at the page's edge still shares an edge with it;
+ * - failing that, shifts it along the edge to stay inside its box, a margin clear of the
  *   edge (`--gap-200` unless the component says otherwise);
  * - optionally caps its height to the room on the side it took (a list then
  *   scrolls inside rather than running off the screen);
@@ -238,7 +241,7 @@ export function useAnchoredPosition({
       const side: AnchoredSide =
         sideRequest === 'start' ? (rtl ? 'right' : 'left') : sideRequest === 'end' ? (rtl ? 'left' : 'right') : sideRequest;
       const flipsAlign = rtl && (side === 'top' || side === 'bottom') && alignRequest !== 'center';
-      const align: AnchoredAlign = flipsAlign ? (alignRequest === 'start' ? 'end' : 'start') : alignRequest;
+      let align: AnchoredAlign = flipsAlign ? (alignRequest === 'start' ? 'end' : 'start') : alignRequest;
 
       const a = anchor.getBoundingClientRect();
       const panelStyle = getComputedStyle(panel);
@@ -271,6 +274,14 @@ export function useAnchoredPosition({
       if (fitHeight && vertical && height > room[chosen]) {
         height = Math.max(room[chosen], 0);
         panel.style.maxHeight = `${height}px`;
+      }
+
+      /* A panel that would run past the screen from one edge of its anchor takes the other, where it fits. */
+      if (vertical && align !== 'center') {
+        const fromLeft = a.left + width <= bounds.right - edge;
+        const fromRight = a.right - width >= bounds.left + edge;
+        if (align === 'start' && !fromLeft && fromRight) align = 'end';
+        else if (align === 'end' && !fromRight && fromLeft) align = 'start';
       }
 
       let x: number;

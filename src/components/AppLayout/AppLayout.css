@@ -161,7 +161,7 @@
     background-color: transparent;
   }
 
-  .ds-app-layout__toolbar-blur.ds-progressive-blur {
+  .ds-app-layout--floating .ds-app-layout__toolbar-blur.ds-progressive-blur {
     --ds-progressive-blur-tint: var(--ds-shell-surface);
     display: block;
     position: fixed;
@@ -764,6 +764,9 @@ html[data-chat='docked-left']:has(.ds-app-layout--inset-bar) .ds-chat-launcher__
      band to the rail and its side panel go with it. */
   .ds-app-layout--app-bar {
     flex-direction: column;
+    /* The bar's own row stands on the root, so the root takes the page's
+       surface, or the clear bar would show the plane as a band. */
+    background-color: var(--ds-shell-surface);
   }
 
   .ds-app-layout__app-bar {
@@ -774,6 +777,33 @@ html[data-chat='docked-left']:has(.ds-app-layout--inset-bar) .ds-chat-launcher__
     padding: var(--padding-400);
     padding-inline-start: calc(var(--padding-400) + var(--control-height-default) + var(--gap-300));
     background-image: none;
+  }
+
+  /* Phones, in every mode: the bar is clear over the progressive blur, which
+     runs the screen's whole width and dissolves below the bar, ending where
+     the page starts at rest, so what scrolls under it softens away with no
+     edge at its foot or its sides. It is placed from the bar (a sticky box
+     holds an absolute child), so a framed layout keeps it. glass={false}
+     keeps flush's and inset's bar solid. */
+  .ds-app-layout--floating .ds-app-layout__toolbar,
+  .ds-app-layout--inset:not(.ds-app-layout--solid) .ds-app-layout__toolbar,
+  .ds-app-layout:not(.ds-app-layout--solid) .ds-app-layout__app-bar {
+    background-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .ds-app-layout__toolbar-blur.ds-progressive-blur {
+    --ds-progressive-blur-tint: var(--ds-shell-surface);
+    display: block;
+    inset-block-end: calc(var(--gap-500) * -1);
+    z-index: -1;
+  }
+
+  /* Floating's bar sits in the content column, so the blur reaches back out
+     through the page's phone gutter to the screen's edges. */
+  .ds-app-layout--floating .ds-app-layout__toolbar-blur.ds-progressive-blur {
+    inset-inline: calc(var(--padding-400) * -1);
   }
 
   .ds-app-layout--app-bar .ds-app-layout__main {

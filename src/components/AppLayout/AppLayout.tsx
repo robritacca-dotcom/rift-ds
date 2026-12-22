@@ -70,7 +70,8 @@ type AppLayoutOwnProps = {
    * either case; `glass` decides whether what scrolls under the bar and
    * what reaches under the panel shows through, softened. Pass `false` for
    * the solid bar and panel. Floating keeps its own progressive blur
-   * either way.
+   * either way. On a phone the bar of every layout is clear over that
+   * blur, and `false` still draws flush's and inset's solid.
    * @default true
    */
   glass?: boolean;
@@ -307,9 +308,11 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
 
     const hasToolbar = toolbar != null && toolbar !== false;
     // Floating's bar is clear over a progressive blur, whose tint arrives
-    // once the page has scrolled (the page scrolls in floating).
+    // once the page has scrolled, and so is every mode's on a phone, where
+    // the page scrolls in all of them. The markup is the same at every width
+    // and the stylesheet shows it where it applies.
     const [pageScrolled, setPageScrolled] = useState(false);
-    const watchPageScroll = hasToolbar && layout === 'floating';
+    const watchPageScroll = hasToolbar && (glass || layout === 'floating');
     useEffect(() => {
       if (!watchPageScroll) return;
       const update = () => setPageScrolled(window.scrollY > 0);
@@ -326,10 +329,12 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
     // column, so it spans the surface as flush's band spans the page;
     // floating keeps it in the content column, at the content's width.
     const insetBar = hasToolbar && layout === 'inset';
-    const floatingBar = hasToolbar && layout === 'floating';
+    const barBlur = watchPageScroll ? (
+      <ProgressiveBlur className={`${baseClass}__toolbar-blur`} tinted={pageScrolled} />
+    ) : null;
     const bar = (
       <div className={`${baseClass}__toolbar`}>
-        {floatingBar && <ProgressiveBlur className={`${baseClass}__toolbar-blur`} tinted={pageScrolled} />}
+        {barBlur}
         {toolbar}
       </div>
     );
@@ -402,7 +407,10 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
         {appBar && (
           // The flush app bar: a band beside the rail, after it in the tab
           // order and before the page, so the skip link still jumps it.
-          <header className={`${baseClass}__app-bar`}>{toolbar}</header>
+          <header className={`${baseClass}__app-bar`}>
+            {barBlur}
+            {toolbar}
+          </header>
         )}
         <main id={mainId} className={`${baseClass}__main`} tabIndex={-1}>
           {layout === 'inset' ? (

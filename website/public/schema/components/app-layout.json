@@ -118,7 +118,7 @@
           "type": "boolean",
           "typeKind": "primitive",
           "required": false,
-          "description": "Draws the bar and an open side panel as glass in `flush` and `inset`:\na thinned surface fill with a blur. The page runs on under both in\neither case; `glass` decides whether what scrolls under the bar and\nwhat reaches under the panel shows through, softened. Pass `false` for\nthe solid bar and panel. Floating keeps its own progressive blur\neither way.",
+          "description": "Draws the bar and an open side panel as glass in `flush` and `inset`:\na thinned surface fill with a blur. The page runs on under both in\neither case; `glass` decides whether what scrolls under the bar and\nwhat reaches under the panel shows through, softened. Pass `false` for\nthe solid bar and panel. Floating keeps its own progressive blur\neither way. On a phone the bar of every layout is clear over that\nblur, and `false` still draws flush's and inset's solid.",
           "default": true
         },
         {

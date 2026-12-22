@@ -90,19 +90,10 @@
   }
 }
 
-/* A figure and the key to the chart under it, side by side while the card has the room. */
-.figureRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--gap-400);
-}
-
+/* The key under the pipeline: its four stages in a line. */
 .stages {
   display: grid;
-  flex: 1 1 27rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--gap-200);
 }
 

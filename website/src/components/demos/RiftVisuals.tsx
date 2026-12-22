@@ -65,14 +65,7 @@ export function OrdersVisuals() {
           node: (
             <Panel bordered className={styles.card} data-chat-source={open.label}>
               <CardHead title={open.label} note={ROLLUP_PERIOD} />
-              <div className={styles.figureRow}>
-                <Figure kpi={open} good="neither" />
-                <div className={styles.stages}>
-                  {stages.map(({ status, orders }) => (
-                    <LegendTile key={status} label={status} value={count(orders)} swatch={STAGE_SWATCH[status]} />
-                  ))}
-                </div>
-              </div>
+              <Figure kpi={open} good="neither" />
               <StackedBarChart
                 bare
                 data={days}
@@ -83,6 +76,11 @@ export function OrdersVisuals() {
                 height={PIPELINE_HEIGHT}
                 locale={LOCALE}
               />
+              <div className={styles.stages}>
+                {stages.map(({ status, orders }) => (
+                  <LegendTile key={status} label={status} value={count(orders)} swatch={STAGE_SWATCH[status]} />
+                ))}
+              </div>
             </Panel>
           ),
         },

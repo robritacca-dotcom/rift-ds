@@ -1010,7 +1010,7 @@ export default function PlaygroundPage() {
     applyPreset(value);
     if (isBaseTheme(value) || THEME_PRESETS[value]) storeBrand(value);
   };
-  /** Reset lands on Smoke, the served default (the raw token files stay
+  /** Reset lands on SERVED_THEME_ID, the served default (the raw token files stay
       reachable as the Tide row in the picker), and drops any theme source:
       the rail's reset and the source card's share it. */
   const resetTheme = () => pickPreset(SERVED_THEME_ID);

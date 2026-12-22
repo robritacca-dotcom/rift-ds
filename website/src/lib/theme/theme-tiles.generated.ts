@@ -8,6 +8,15 @@ import type { RichDropdownOption } from "rift-ds/components/RichDropdown/RichDro
 export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
   "light": [
     {
+      "label": "Blueprint",
+      "value": "contrast",
+      "color": "#1238D4",
+      "swatchRadius": "5px",
+      "headingFont": "'IBM Plex Sans', sans-serif",
+      "bodyFont": "'IBM Plex Sans', sans-serif",
+      "description": "IBM Plex Sans"
+    },
+    {
       "label": "Smoke",
       "value": "mono",
       "color": "#232323",
@@ -98,15 +107,6 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "description": "Nunito Sans"
     },
     {
-      "label": "Blueprint",
-      "value": "contrast",
-      "color": "#1238D4",
-      "swatchRadius": "5px",
-      "headingFont": "'IBM Plex Sans', sans-serif",
-      "bodyFont": "'IBM Plex Sans', sans-serif",
-      "description": "IBM Plex Sans"
-    },
-    {
       "label": "Velvet",
       "value": "violet",
       "color": "#6A1BC2",
@@ -126,6 +126,15 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
     }
   ],
   "dark": [
+    {
+      "label": "Blueprint",
+      "value": "contrast",
+      "color": "#275AFF",
+      "swatchRadius": "5px",
+      "headingFont": "'IBM Plex Sans', sans-serif",
+      "bodyFont": "'IBM Plex Sans', sans-serif",
+      "description": "IBM Plex Sans"
+    },
     {
       "label": "Smoke",
       "value": "mono",
@@ -215,15 +224,6 @@ export const THEME_TILES: Record<"light" | "dark", RichDropdownOption[]> = {
       "headingFont": "'Nunito Sans', sans-serif",
       "bodyFont": "'Nunito Sans', sans-serif",
       "description": "Nunito Sans"
-    },
-    {
-      "label": "Blueprint",
-      "value": "contrast",
-      "color": "#003DFF",
-      "swatchRadius": "5px",
-      "headingFont": "'IBM Plex Sans', sans-serif",
-      "bodyFont": "'IBM Plex Sans', sans-serif",
-      "description": "IBM Plex Sans"
     },
     {
       "label": "Velvet",

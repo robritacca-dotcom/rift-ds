@@ -432,9 +432,11 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
   contrast: {
     label: "Blueprint",
     // Royal blue on the light page, where the electric key read thin; dark
-    // mode keeps the electric key, which glows on the night ground.
+    // mode takes the electric key, which glows on the night ground, lifted
+    // just far enough that the focus ring drawn in it clears 3:1 on the
+    // page, a card and a sidebar.
     brand: "#1238D4",
-    brandDark: "#003DFF",
+    brandDark: "#275AFF",
     tintOn: true,
     tintSeed: "#003DFF",
     tintStrength: 4,
@@ -499,6 +501,9 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-brand-mark": "var(--primitive-blue-05)",
       "--color-brand-mark-end": "var(--primitive-blue-04)",
       "--color-product-mark": "var(--primitive-blue-05)",
+      // The label takes the ramp's next step toward white, so it holds
+      // 4.5:1 on the lifted key.
+      "--color-action-primary-text": "var(--primitive-blue-01)",
     },
   },
   coral: {
@@ -1379,10 +1384,10 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
  * ("tide") is the base look the raw token files carry (no data-brand
  * attribute).
  */
-/* Every look except the served one, walking the colour wheel by brand
-   hue — red, orange, yellow, the greens, teal, blue, violet, magenta — so
-   the swatch row reads as a spectrum. The monochrome look sits with them
-   so a change of served theme never drops it from the row. */
+/* Every look, the base and the served ones included, walking the colour
+   wheel by brand hue — red, orange, yellow, the greens, teal, blue, violet, magenta — so
+   the swatch row reads as a spectrum. The served one leads the row by
+   derivation below, so a change of served theme drops none. */
 const HUE_ORDER: ReadonlyArray<string> = [
   "mono",
   "coral",

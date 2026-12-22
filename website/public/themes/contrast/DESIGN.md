@@ -8,7 +8,7 @@ colors:
   primary-hover: "#0e2ba2"
   primary-active: "#091d6f"
   on-primary: "#dae0f8"
-  primary-dark: "#003dff"
+  primary-dark: "#275aff"
   canvas-light: "#ffffff"
   canvas-dark: "#191b23"
   surface: "#fcfdff"
@@ -21,9 +21,9 @@ colors:
   heading: "#191b23"
   heading-dark: "#e7eaf2"
   logo: "#1238d4"
-  logo-dark: "#507aff"
+  logo-dark: "#6b8eff"
   logo-end: "#091d6f"
-  logo-end-dark: "#819fff"
+  logo-end-dark: "#95aeff"
   text-secondary: "#363840"
   text-tertiary: "#696b73"
   border: "rgba(205, 208, 216, 0.5)"
@@ -172,18 +172,18 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 
 | Role | Light | Dark | Token |
 | --- | --- | --- | --- |
-| `primary` | `#1238d4` | `#003dff` | `--color-action-primary-bg` |
-| `primary-hover` | `#0e2ba2` | `#002ec2` | `--color-action-primary-bg-hover` |
-| `primary-active` | `#091d6f` | `#002085` | `--color-action-primary-bg-active` |
-| `on-primary` | `#dae0f8` | `#d7e1ff` | `--color-action-primary-text` |
+| `primary` | `#1238d4` | `#275aff` | `--color-action-primary-bg` |
+| `primary-hover` | `#0e2ba2` | `#1e45c2` | `--color-action-primary-bg-hover` |
+| `primary-active` | `#091d6f` | `#142f85` | `--color-action-primary-bg-active` |
+| `on-primary` | `#dae0f8` | `#f3f6ff` | `--color-action-primary-text` |
 | `canvas-light` | `#ffffff` | `#191b23` | `--color-bg-page-primary` |
 | `surface` | `#fcfdff` | `rgba(32, 34, 42, 0.8)` | `--color-bg-container-primary` |
 | `surface-soft` | `#efeff1` | `#363840` | `--color-bg-container-secondary` |
 | `ink` | `#191b23` | `#e7eaf2` | `--color-text-primary` |
 | `display` | `#191b23` | `#e7eaf2` | `--color-text-display` |
 | `heading` | `#191b23` | `#e7eaf2` | `--color-text-heading` |
-| `logo` | `#1238d4` | `#507aff` | `--color-brand-mark` |
-| `logo-end` | `#091d6f` | `#819fff` | `--color-brand-mark-end` |
+| `logo` | `#1238d4` | `#6b8eff` | `--color-brand-mark` |
+| `logo-end` | `#091d6f` | `#95aeff` | `--color-brand-mark-end` |
 | `text-secondary` | `#363840` | `#b4b7bf` | `--color-text-secondary` |
 | `text-tertiary` | `#696b73` | `#9c9ea6` | `--color-text-tertiary` |
 | `border` | `rgba(205, 208, 216, 0.5)` | `#282b33` | `--color-bg-container-border` |
@@ -191,7 +191,7 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `error` | `#d32652` | `#ff4c79` | `--color-status-error-icon` |
 | `success` | `#00a66f` | `#00d68f` | `--color-status-positive-icon` |
 | `warning` | `#c15123` | `#ff6b2e` | `--color-status-warning-icon` |
-| `info` | `#3656db` | `#507aff` | `--color-status-info-icon` |
+| `info` | `#3656db` | `#6b8eff` | `--color-status-info-icon` |
 
 Accents, for charts and the background field: amber `#ff8a3d`, cobalt `#2e5bff`, coral `#ff3d7a`, gold `#ffc53d`, mint `#00e0b8`, violet `#7a3dff`.
 

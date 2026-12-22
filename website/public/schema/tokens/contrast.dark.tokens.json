@@ -14,12 +14,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.9765,
           0.9804,
+          0.9843,
           1
         ],
         "alpha": 1,
-        "hex": "#f9faff"
+        "hex": "#fafbff"
       }
     },
     "blue-01": {
@@ -27,12 +27,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.9451,
-          0.9569,
+          0.9529,
+          0.9647,
           1
         ],
         "alpha": 1,
-        "hex": "#f1f4ff"
+        "hex": "#f3f6ff"
       }
     },
     "blue-02": {
@@ -40,12 +40,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.8431,
-          0.8824,
+          0.8667,
+          0.898,
           1
         ],
         "alpha": 1,
-        "hex": "#d7e1ff"
+        "hex": "#dde5ff"
       }
     },
     "blue-03": {
@@ -53,12 +53,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.6863,
-          0.7608,
+          0.7333,
+          0.7961,
           1
         ],
         "alpha": 1,
-        "hex": "#afc2ff"
+        "hex": "#bbcbff"
       }
     },
     "blue-04": {
@@ -66,12 +66,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.5059,
-          0.6235,
+          0.5843,
+          0.6824,
           1
         ],
         "alpha": 1,
-        "hex": "#819fff"
+        "hex": "#95aeff"
       }
     },
     "blue-05": {
@@ -79,15 +79,28 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.3137,
-          0.4784,
+          0.4196,
+          0.5569,
           1
         ],
         "alpha": 1,
-        "hex": "#507aff"
+        "hex": "#6b8eff"
       }
     },
     "blue-06": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.2824,
+          0.451,
+          1
+        ],
+        "alpha": 1,
+        "hex": "#4873ff"
+      }
+    },
+    "blue-07": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
@@ -100,30 +113,17 @@
         "hex": "#275aff"
       }
     },
-    "blue-07": {
-      "$type": "color",
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [
-          0,
-          0.2392,
-          1
-        ],
-        "alpha": 1,
-        "hex": "#003dff"
-      }
-    },
     "blue-08": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0,
-          0.1804,
+          0.1176,
+          0.2706,
           0.7608
         ],
         "alpha": 1,
-        "hex": "#002ec2"
+        "hex": "#1e45c2"
       }
     },
     "blue-09": {
@@ -131,12 +131,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0,
-          0.1255,
+          0.0784,
+          0.1843,
           0.5216
         ],
         "alpha": 1,
-        "hex": "#002085"
+        "hex": "#142f85"
       }
     },
     "blue-10": {
@@ -144,12 +144,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0,
-          0.0706,
+          0.0431,
+          0.102,
           0.2902
         ],
         "alpha": 1,
-        "hex": "#00124a"
+        "hex": "#0b1a4a"
       }
     },
     "blue-11": {
@@ -157,12 +157,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0,
-          0.0471,
+          0.0314,
+          0.0706,
           0.2
         ],
         "alpha": 1,
-        "hex": "#000c33"
+        "hex": "#081233"
       }
     },
     "border-025": {
@@ -1946,7 +1946,7 @@
     },
     "action-primary-text": {
       "$type": "color",
-      "$value": "{primitive.blue-02}",
+      "$value": "{primitive.blue-01}",
       "$description": "Text and icons on the action fill at rest."
     },
     "action-primary-text-active": {
@@ -1961,7 +1961,7 @@
     },
     "action-primary-text-tertiary": {
       "$type": "color",
-      "$value": "{primitive.blue-04}",
+      "$value": "{primitive.blue-05}",
       "$description": "Action-coloured text on the page: tertiary button labels and links, held to 4.5:1 on the page and a card."
     },
     "ai-button-bg": {
@@ -2465,7 +2465,7 @@
     },
     "input-border-selected": {
       "$type": "color",
-      "$value": "{primitive.blue-06}",
+      "$value": "{primitive.blue-07}",
       "$description": "A focused or active field’s border, in the action colour and held to 3:1."
     },
     "input-indicator-border": {

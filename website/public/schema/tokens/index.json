@@ -10,6 +10,12 @@
       "dark": "https://rift-ds.com/schema/tokens/tide.dark.tokens.json"
     },
     {
+      "id": "contrast",
+      "label": "Blueprint",
+      "light": "https://rift-ds.com/schema/tokens/contrast.light.tokens.json",
+      "dark": "https://rift-ds.com/schema/tokens/contrast.dark.tokens.json"
+    },
+    {
       "id": "mono",
       "label": "Smoke",
       "light": "https://rift-ds.com/schema/tokens/mono.light.tokens.json",
@@ -62,12 +68,6 @@
       "label": "Terminal",
       "light": "https://rift-ds.com/schema/tokens/terminal.light.tokens.json",
       "dark": "https://rift-ds.com/schema/tokens/terminal.dark.tokens.json"
-    },
-    {
-      "id": "contrast",
-      "label": "Blueprint",
-      "light": "https://rift-ds.com/schema/tokens/contrast.light.tokens.json",
-      "dark": "https://rift-ds.com/schema/tokens/contrast.dark.tokens.json"
     },
     {
       "id": "violet",

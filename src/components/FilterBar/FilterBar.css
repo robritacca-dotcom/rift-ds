@@ -139,6 +139,8 @@
   z-index: var(--layer-dropdown);
   max-height: 280px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-bg-container-border) transparent;
   padding: var(--padding-100);
   list-style: none;
   border: var(--border-025) solid var(--color-bg-container-border);

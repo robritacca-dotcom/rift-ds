@@ -994,6 +994,8 @@
   gap: var(--gap-200);
   max-height: 240px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-bg-container-border) transparent;
   padding-block: var(--padding-050);
 }
 

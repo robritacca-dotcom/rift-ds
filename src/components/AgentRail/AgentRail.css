@@ -278,6 +278,12 @@
   scrollbar-color: var(--color-divider) transparent;
 }
 
+/* scrollbar-color inherits: without this, every scroller inside (a menu, a
+   table) would hide its own bar too (scripts/validate-scrollbars.mjs). */
+:where(.ds-agent-rail__pane > *) {
+  scrollbar-color: var(--color-divider) transparent;
+}
+
 .ds-agent-rail__pane:focus-visible {
   outline: var(--border-050) solid var(--color-action-primary-bg);
   outline-offset: calc(-1 * var(--border-050));

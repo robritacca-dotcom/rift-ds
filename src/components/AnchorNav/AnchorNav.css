@@ -114,6 +114,8 @@
   /* A long list scrolls inside the panel rather than past the viewport */
   max-height: 70vh;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-bg-container-border) transparent;
   padding: var(--padding-400);
   border: var(--border-025) solid var(--color-bg-container-border);
   border-radius: var(--radius-200);

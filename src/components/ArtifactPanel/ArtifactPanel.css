@@ -148,6 +148,13 @@
   scrollbar-color: var(--color-bg-container-border) transparent;
 }
 
+/* scrollbar-color inherits: without this, every scroller inside (a menu, a
+   table) would hide its own bar too (scripts/validate-scrollbars.mjs). */
+:where(.ds-artifact-panel__content > *),
+:where(.ds-artifact-panel__code > *) {
+  scrollbar-color: var(--color-bg-container-border) transparent;
+}
+
 .ds-artifact-panel__code {
   padding: var(--padding-400);
 }

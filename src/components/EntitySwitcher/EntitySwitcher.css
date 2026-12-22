@@ -331,6 +331,8 @@
   flex-direction: column;
   max-height: calc(var(--control-height-default) * 9);
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-bg-container-border) transparent;
 }
 
 .ds-entity-switcher__row {

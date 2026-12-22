@@ -46,6 +46,8 @@
   min-width: 200px;
   max-width: calc(100vw - 2 * var(--gap-400));
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-bg-container-border) transparent;
 
   /* Appearance — Figma: page/primary bg, input/border/primary, radius/md */
   background: var(--color-bg-page-primary);

@@ -88,6 +88,8 @@
   min-width: 260px;
   max-width: calc(100vw - 2 * var(--gap-400));
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-bg-container-border) transparent;
   padding: var(--padding-100);
   background-color: var(--color-bg-page-primary);
   border: var(--border-025) solid var(--color-input-border-primary);

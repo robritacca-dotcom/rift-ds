@@ -390,6 +390,12 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
   scrollbar-color: var(--color-bg-container-border) transparent;
 }
 
+/* scrollbar-color inherits: without this, every scroller inside (a menu, a
+   table) would hide its own bar too (scripts/validate-scrollbars.mjs). */
+:where(.ds-app-layout__scroller > *) {
+  scrollbar-color: var(--color-bg-container-border) transparent;
+}
+
 /* Inset with a bar: the bar keeps its even padding inside the raised
    surface, and the rail's brand row and the side panel's title row come
    down to centre on its controls, so the three share one row; the shell
@@ -490,6 +496,11 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
     background-color: var(--ds-shell-chrome-fill, var(--ds-shell-surface));
     -webkit-backdrop-filter: var(--ds-shell-chrome-filter, none);
     backdrop-filter: var(--ds-shell-chrome-filter, none);
+    /* Rounded with the surface's own top corners, as the side panel's glass
+       is: a backdrop filter is not held to an ancestor's rounded clip once the
+       page is drawn scaled (an iframe under a transform). */
+    border-start-start-radius: calc(var(--ds-shell-radius) - var(--border-025));
+    border-start-end-radius: calc(var(--ds-shell-radius) - var(--border-025));
     pointer-events: none;
     transition: inset-inline-start var(--motion-duration-slow) var(--motion-ease-emphasized);
   }

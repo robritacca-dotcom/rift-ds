@@ -468,6 +468,12 @@
   scrollbar-color: var(--color-divider) transparent;
 }
 
+/* scrollbar-color inherits: without this, every scroller inside (a menu, a
+   table) would hide its own bar too (scripts/validate-scrollbars.mjs). */
+:where(.ds-chat-widget[data-widgets="scroll"] > *) {
+  scrollbar-color: var(--color-divider) transparent;
+}
+
 .ds-chat-widget[data-widgets="scroll"] .ds-chat-widget__top {
   flex: 0 0 auto;
   height: max(236px, 36cqh);

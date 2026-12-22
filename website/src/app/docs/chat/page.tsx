@@ -784,6 +784,11 @@ export default function ChatInstallPage() {
               the same actions over MCP.
             </p>
             <CodeBlock code={ACTIONS_SNIPPET} language="ts" showCopy />
+            <p>
+              A model can filter a list and propose a change to it in the same breath, and not always in that
+              order. Mark the tool that sets the filter with <code>runsFirst</code> and it runs ahead of the
+              others called beside it, so the proposal always covers what the reader now sees.
+            </p>
             <p className={s.sectionNote}>
               A change of several steps in order, each acting on the records as the one before
               left them, is a sequence: <code>planSequence</code> dry-runs the steps over one set of

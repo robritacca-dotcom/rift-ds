@@ -91,6 +91,11 @@ export interface ChatTool {
   execute: (input: Record<string, unknown>, context: ChatToolContext) => string | ChatToolResult | Promise<string | ChatToolResult>;
   /** The trace point shown while the round runs, e.g. "Checked the Button prop contract". */
   tracePoint?: (input: Record<string, unknown>) => string;
+  /**
+   * Runs ahead of the other tools called in the same round, whatever order the model wrote them in. For a tool
+   * that changes what the others act on (a table's filters), so an action beside it never works from the old view.
+   */
+  runsFirst?: boolean;
 }
 
 /** The name of the built-in tool the model asks the visitor questions through. */
@@ -825,7 +830,9 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
               break;
             }
 
-            for (const block of toolUses) {
+            /* A sort is stable, so tools of one kind keep the order they were called in. */
+            const first = (block: Anthropic.Messages.ToolUseBlock) => Number(toolByName.get(block.name)?.runsFirst ?? false);
+            for (const block of [...toolUses].sort((a, b) => first(b) - first(a))) {
               if (block.name === ASK_USER_TOOL_NAME) {
                 results.push({
                   type: 'tool_result',

@@ -298,6 +298,15 @@ function buildNavSections(): NavSection[] {
       isActive: (path) => path === "/playground" || path === "/graph",
     },
     {
+      id: "demo",
+      label: "Demo",
+      href: "/demo",
+      icon: "play_circle",
+      description: "A working app that you, its assistant and your own agent can all change",
+      // Deliberately no mega: the trigger opens the app, which brings its own shell.
+      isActive: (path) => path === "/demo" || path.startsWith("/demo/"),
+    },
+    {
       id: "docs",
       label: "Docs",
       href: "/docs",

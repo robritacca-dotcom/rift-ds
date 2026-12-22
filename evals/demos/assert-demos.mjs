@@ -28,6 +28,12 @@ export default function assertDemos(output, context) {
   }
   /* table: the table-view card must change this table (the orders table unless named). */
   if (expect.table && !cards.some((card) => card.kind === 'table-view' && card.table === expect.table)) problems.push(`no change to the ${expect.table} table`);
+  /* chart: a chart was drawn, of one of these kinds (a pattern). charted: it must be of this table. */
+  if (expect.chart) {
+    const drawn = cards.filter((card) => card.kind === 'chart');
+    const right = drawn.some((card) => new RegExp(`^(${expect.chart})$`).test(card.chart) && (!expect.charted || card.charted === expect.charted));
+    if (!right) problems.push(`no ${expect.chart} chart of ${expect.charted ?? 'any table'}: ${drawn.map((card) => `${card.chart} of ${card.charted}`).join(', ') || 'none drawn'}`);
+  }
   const result = problems.length ? { pass: false, score: 0, reason: problems.join('; ') } : merchant;
   const about = expect.about;
   if (!about) return result;

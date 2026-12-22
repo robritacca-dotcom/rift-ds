@@ -14,7 +14,8 @@ import { DEMO_TABLES, DEMO_TABLE_IDS, type DemoTable, type DemoTableId } from "@
 import { STUDIO_TABLE_IDS, type StudioTableId } from "@/lib/demos/studio/tables";
 import { studioTableFor } from "@/lib/demos/studio/access";
 import { currentStudioAccess, currentStudioLedger } from "@/lib/demos/studio/current";
-import { ledgerRows } from "@/data/order-ledger";
+import { LEDGER_TODAY, ledgerRows } from "@/data/order-ledger";
+import { utcToday } from "@/data/studio-ledger";
 import { currentLedgerEdits, currentRows, ledgerTools, tableTools, type ModelTable } from "./order-ledger-tools";
 import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
 
@@ -41,7 +42,7 @@ const SPECS = Object.fromEntries([
   ...DEMO_TABLE_IDS.map((id) => {
     const table: DemoTable = DEMO_TABLES[id];
     const rows = id === "orders" ? currentRows : rowsOf(table);
-    return [id, { columns: table.columns as unknown as ModelTable["columns"], rows, rowNoun: table.rowNoun, about: table.about, rowKey: table.rowKey }];
+    return [id, { columns: table.columns as unknown as ModelTable["columns"], rows, rowNoun: table.rowNoun, about: table.about, rowKey: table.rowKey, chart: table.chart, today: () => LEDGER_TODAY }];
   }),
 ]) as Record<DemoTableId, TableSpec>;
 
@@ -51,11 +52,11 @@ const built = new Map<ModelTableId, ReturnType<typeof tableTools>>([["orders", l
 /* A studio table's rows as of the server's today, as its page reads them as of the today the server sent, with only what the one asking may see: one set of tools per set of columns. */
 const studioBuilt = new Map<string, TableSpec & { tools: ReturnType<typeof tableTools> }>();
 function studioModelTable(id: StudioTableId) {
-  const { columns, rows, rowNoun, about, rowKey } = studioTableFor(id, currentStudioAccess());
+  const { columns, rows, rowNoun, about, rowKey, chart } = studioTableFor(id, currentStudioAccess());
   const key = `${id}:${columns.map((column) => column.key).join(",")}`;
   let made = studioBuilt.get(key);
   if (!made) {
-    const spec: TableSpec = { columns: columns as unknown as ModelTable["columns"], rows: () => rows(currentStudioLedger()), rowNoun, about, rowKey };
+    const spec: TableSpec = { columns: columns as unknown as ModelTable["columns"], rows: () => rows(currentStudioLedger()), rowNoun, about, rowKey, chart, today: utcToday };
     studioBuilt.set(key, (made = { ...spec, tools: tableTools(spec) }));
   }
   return made;

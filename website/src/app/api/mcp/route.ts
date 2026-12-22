@@ -25,6 +25,7 @@
  * people will type it in. MCP clients negotiate with their own Accept
  * headers and never see it.
  */
+import { CHART_INTERVALS, CHART_KIND_IDS, type ChartKind } from "@/lib/demos/engine/chart";
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
 
@@ -346,7 +347,7 @@ const handler = createMcpHandler(
         title: "Query a demo's orders",
         description:
           "Reads the store's orders, with every change made so far: a count, sum, average, min or max or margin_rate of a column, " +
-          "optionally grouped by a column; or, with list_orders, the matching orders themselves (at most 25).",
+          "optionally grouped by a column; or, with list_orders, the matching orders themselves (at most 25); or, with chart, a planned chart of them with every point worked out.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
           table: z.string().max(30).optional().describe("The table to read, as demo_overview lists them under tables; omit for the demo's main one (the orders in the Rift demo)"),
@@ -357,6 +358,19 @@ const handler = createMcpHandler(
           metric_column: z.string().max(40).optional().describe("The numeric column the metric reads, e.g. netRevenue; not needed for count or margin_rate"),
           order: z.enum(["asc", "desc"]).optional().describe("Sort direction for groups or listed orders; desc by default"),
           limit: z.number().int().min(1).max(100).optional().describe("How many groups or orders to return"),
+          chart: z
+            .object({
+              kind: z.enum(CHART_KIND_IDS as [ChartKind, ...ChartKind[]]).optional().describe("The kind of chart; the best fit when left out"),
+              title: z.string().max(80).optional(),
+              measures: z.array(z.object({ metric: z.string().max(20), column: z.string().max(40).nullable() })).min(1).max(4).optional().describe("What to measure; metric and metric_column when left out. rate is the share of rows where a yes or no column is yes"),
+              group_by: z.string().max(40).optional().describe("The column key along the axis, a date column for a trend; group_by above when left out"),
+              interval: z.enum(CHART_INTERVALS).optional().describe("For a date in group_by"),
+              split_by: z.string().max(40).optional().describe("A second column key, one series per value"),
+              compare_year: z.boolean().optional().describe("Draw the same period a year before beside it, on a line over dates"),
+              limit: z.number().int().min(1).max(200).optional().describe("How many groups to keep, largest first"),
+            })
+            .optional()
+            .describe("Return a planned chart instead of a figure, over the same filters and search"),
           list_orders: z.boolean().optional().describe("Return the matching orders themselves instead of a figure"),
           sort_by: z.string().max(40).optional().describe("With list_orders, the column to sort by; placedOn by default"),
           agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the person's page as the agent connected to it"),

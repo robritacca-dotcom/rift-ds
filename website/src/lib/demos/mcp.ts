@@ -13,6 +13,7 @@
  * the agent connected to.
  */
 
+import type { ChartAsk } from "./engine/chart";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { DEMOS, DEMO_COUNT, allDemoPages, demoById, demoByPrefix } from "@/data/demos";
 import type { QueryInput } from "@/lib/order-ledger-tools";
@@ -200,7 +201,7 @@ export const demoOverview = (input: { store: string; agent_name?: string }) =>
     };
   }, agentName(input.agent_name));
 
-type QueryArgs = { store: string; agent_name?: string; table?: string; filters?: QueryInput["filters"]; search?: string; group_by?: string; metric?: string; metric_column?: string; order?: "asc" | "desc"; limit?: number; list_orders?: boolean; sort_by?: string };
+type QueryArgs = { store: string; agent_name?: string; table?: string; filters?: QueryInput["filters"]; search?: string; group_by?: string; metric?: string; metric_column?: string; order?: "asc" | "desc"; limit?: number; list_orders?: boolean; sort_by?: string; chart?: Partial<Omit<ChartAsk, "filters" | "search">> };
 
 export const demoQuery = (input: QueryArgs) =>
   guarded("agent", input.store, async () => {
@@ -239,6 +240,13 @@ function queryAs(app: DemoApp, edits: unknown, table: string | undefined, input:
       const { matching, rows } = app.reads.list(edits, { filters: input.filters ?? [], search: input.search ?? "", sortBy: input.sort_by, order: input.order ?? "desc", limit: Math.min(input.limit ?? 10, MAX_ROWS) }, table);
       /* The orders keep their own keys; any other table's rows are rows. */
       return !table || table === "orders" ? (app.tables.ids.includes("orders") ? { matching_orders: matching, orders: rows } : { matching, rows }) : { matching, rows };
+    }
+    if (input.chart) {
+      /* One measure may be given the way a figure is, in metric and metric_column. */
+      const measures = input.chart.measures ?? [{ metric: input.metric ?? "count", column: input.metric_column ?? null }];
+      const plan = app.reads.chart(edits, { group_by: input.group_by ?? null, limit: input.limit ?? null, ...input.chart, measures, filters: input.filters ?? [], search: input.search ?? null }, table);
+      if ("error" in plan) throw new DemoStoreError(plan.error);
+      return { chart: { ...plan.spec, notes: plan.notes } };
     }
     const result = app.reads.query(edits, {
       filters: input.filters ?? [],

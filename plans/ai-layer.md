@@ -64,6 +64,8 @@ The detailed goals behind those three:
     The page, Rift AI and an agent are held by one check on the server, never by hiding a button. An agent acts for a person and never has more than they do; it can be given less, and then cannot ask Rift AI, which sees more. Permissions are the person's alone to change, the one exception to principle 9. Which records of a feature a person may see (their own clients, say) is a second check the app supplies, run on every read.
 11. **Every action is recorded** (owner, 2026-12-19; built in the engine, `activity.ts`, and shown in both demos). The log keeps when, what (the action, its records, and their values before and after), who (the user), and through what (the page, the app's assistant, or the agent by name). The engine writes it on the one path every change takes, so no action can skip it; it is added to and never edited, and an undo is a line of its own. A person can read it: what an agent did, when, and whether it still stands.
 
+12. **A model never writes a data point** (2026-12-21). A chart is asked for by measure, group and rows. The engine works out every figure from the same rows the tables show, by the page's own rules (cancelled orders left out of revenue), and the chart says what it covers. Rift AI and an agent get the same planned chart.
+
 ## The UX baseline
 
 The merchant sales chat's experience is the baseline. It can change, but only on purpose: a change to any line below is a decision, named in the change and seen in `eval:merchant`, never a side effect of the plumbing.
@@ -227,6 +229,7 @@ The recipes carry every layer, so nothing is fed by hand:
 - `new-demo-action`: the action row, the control's `controls` row, a How it works line for a new kind of flow, `eval:demos` cases.
 - `new-demo-page`: the registry row, its parts registering context, page summary and starters.
 - `new-demo-workflow`: a named sequence over existing actions, with its eval case.
+- `new-demo-chart`: a kind of chart, a row and a drawing; a table is chartable with no work.
 - `new-demo`: a whole demo, with the seams to generalise first.
 
 **What a recipe never touches is the measure of the plumbing:** if adding a feature needs an engine, route, MCP or guardrail change, the plumbing has a gap, and that gap is fixed in the engine first.

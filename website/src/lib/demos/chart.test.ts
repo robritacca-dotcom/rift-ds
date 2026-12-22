@@ -1,0 +1,181 @@
+/**
+ * Charts on the fly (engine/chart.ts), over the demos' own tables: every kind
+ * has an ask that draws it, every figure on a chart is the one the query tools
+ * give for the same rows, every table can be charted, and an ask a kind cannot
+ * draw is refused with what to ask instead.
+ */
+import { describe, expect, it } from "vitest";
+import { LEDGER_TODAY } from "@/data/order-ledger";
+import { MODEL_TABLE_IDS, modelTable } from "@/lib/model-tables";
+import { chartToolSchema, withLedgerEdits } from "@/lib/order-ledger-tools";
+import { withStudioEvents } from "@/lib/demos/studio/current";
+import { CHART_ASK_KEYS, CHART_KIND_IDS, CHART_KINDS, CHART_TOOL_DESCRIPTION, chartFacts, type ChartAsk, type ChartKind } from "./engine/chart";
+
+const year = { column: "placedOn", operator: "between", value: ["2025-11-01", "2026-10-31"] } as never;
+const october = { column: "placedOn", operator: "between", value: ["2026-10-01", "2026-10-31"] } as never;
+const revenue = { metric: "sum", column: "netRevenue" };
+const count = { metric: "count", column: null };
+const margin = { metric: "margin_rate", column: null };
+
+const chart = (ask: Partial<ChartAsk>, table: (typeof MODEL_TABLE_IDS)[number] = "orders") => modelTable(table).tools.chart(table, { measures: [revenue], ...ask });
+const drawn = (ask: Partial<ChartAsk>, table?: (typeof MODEL_TABLE_IDS)[number]) => {
+  const plan = chart(ask, table);
+  if ("error" in plan) throw new Error(plan.error);
+  return plan;
+};
+const refused = (ask: Partial<ChartAsk>) => {
+  const plan = chart(ask);
+  return "error" in plan ? plan.error : `drawn as ${plan.spec.kind}`;
+};
+
+/* An ask for each kind: a kind added without one fails to compile. */
+const EXAMPLES: Record<ChartKind, Partial<ChartAsk>> = {
+  line: { group_by: "placedOn", filters: [year] },
+  area: { group_by: "placedOn", split_by: "channel", filters: [year] },
+  bar: { group_by: "customer", filters: [year] },
+  "stacked-bar": { group_by: "region", split_by: "segment", filters: [year] },
+  combo: { measures: [revenue, margin], group_by: "category", filters: [year] },
+  donut: { group_by: "segment", filters: [year] },
+  radial: { measures: [{ metric: "rate", column: "onTime" }], group_by: "segment", filters: [year] },
+  treemap: { group_by: "product", filters: [year] },
+  radar: { measures: [margin], group_by: "region", split_by: "segment", filters: [year] },
+  scatter: { measures: [revenue, margin], group_by: "customer", split_by: "segment", filters: [year] },
+  funnel: { measures: [count], group_by: "status", filters: [october] },
+  calendar: { measures: [count], group_by: "placedOn" },
+  gauge: { measures: [{ metric: "rate", column: "onTime" }], filters: [october] },
+};
+
+describe("a chart drawn on the fly", () => {
+  it.each(CHART_KIND_IDS)("%s draws, within what it can show, and survives JSON", (kind) => {
+    const plan = drawn({ kind, ...EXAMPLES[kind] });
+    expect(plan.spec.kind).toBe(kind);
+    expect(plan.spec.data.length).toBeGreaterThan(0);
+    expect(plan.spec.data.length).toBeLessThanOrEqual(CHART_KINDS[kind].most);
+    for (const row of plan.spec.data) for (const { key } of plan.spec.series) expect(row).toHaveProperty(key);
+    expect(new Set(plan.spec.data.map((row) => row.label)).size).toBe(plan.spec.data.length);
+    expect(JSON.parse(JSON.stringify(plan.spec))).toEqual(plan.spec);
+    expect(chartFacts(plan).drawn).toBe(kind);
+  });
+
+  /* The activity log is empty until something changes. */
+  it.each(MODEL_TABLE_IDS.filter((id) => id !== "activity"))("%s can be charted by one of its own columns", (id) => {
+    withStudioEvents([], () => {
+      const column = modelTable(id).columns.find((col) => "groupable" in col && col.groupable) ?? modelTable(id).columns[0];
+      const plan = drawn({ measures: [count], group_by: column.key }, id);
+      expect(plan.spec.rows.table).toBe(id);
+      expect(plan.spec.rows.count).toBeGreaterThan(0);
+    });
+  });
+
+  it("agrees with the query tools, bar for bar", () => {
+    const filters = [october, { column: "status", operator: "isNoneOf", value: ["Cancelled"] } as never];
+    const { spec } = drawn({ kind: "bar", group_by: "category", filters });
+    const asked = modelTable("orders").tools.queryData({ filters, group_by: "category", metric: "sum", metric_column: "netRevenue", order: "desc", limit: 10 }) as { results: { group: string; value: number }[] };
+    expect(spec.data).toEqual(asked.results.map(({ group, value }) => ({ label: group, s0: value })));
+  });
+
+  it("keeps the page's rule: money leaves out cancelled orders and says so, unless the ask is about status", () => {
+    const { spec, total } = drawn({ group_by: "category", filters: [october] });
+    expect(spec.subtitle).toContain("Cancelled orders left out");
+    expect(spec.rows.filters).toContainEqual(expect.objectContaining({ column: "status", operator: "isNoneOf" }));
+    /* October's net revenue, as the page's band gives it. */
+    expect(total!.now / 1e6).toBeCloseTo(32.7, 1);
+    expect(drawn({ measures: [count], group_by: "category", filters: [october] }).spec.subtitle).not.toContain("Cancelled");
+    expect(drawn({ group_by: "status", filters: [october] }).spec.data.map((row) => row.label)).toContain("Cancelled");
+  });
+
+  it("says that rule once when the ask spells it out", () => {
+    const { spec } = drawn({ group_by: "category", filters: [october, { column: "status", operator: "isNoneOf", value: ["Cancelled"] } as never] });
+    expect(spec).toEqual(drawn({ group_by: "category", filters: [october] }).spec);
+  });
+
+  it("compares the last twelve whole months when no period is named", () => {
+    const { spec } = drawn({ kind: "line", group_by: "placedOn", compare_year: true });
+    expect(spec.data.map((row) => row.label).slice(0, 2)).toEqual(["Nov", "Dec"]);
+    expect(spec.data).toHaveLength(12);
+  });
+
+  it("follows the visit's changes", () => {
+    const ask = { measures: [count], group_by: "status", filters: [october] };
+    const placed = (plan: ReturnType<typeof drawn>) => Number(plan.spec.data.find((row) => row.label === "Placed")?.s0);
+    const row = modelTable("orders").tools.matchingRows([october, { column: "status", operator: "isAnyOf", value: ["Placed"] } as never])[0];
+    const before = placed(drawn(ask));
+    expect(withLedgerEdits({ [row.id]: { status: "Cancelled" } }, () => placed(drawn(ask)))).toBe(before - 1);
+  });
+
+  it("picks the kind that suits when none is named", () => {
+    expect(drawn({ group_by: "placedOn", filters: [year] }).spec.kind).toBe("line");
+    expect(drawn({ group_by: "customer" }).spec.kind).toBe("bar");
+    expect(drawn({ group_by: "region", split_by: "segment" }).spec.kind).toBe("stacked-bar");
+    expect(drawn({ measures: [revenue, margin], group_by: "category" }).spec.kind).toBe("combo");
+    expect(drawn({ measures: [margin] }).spec.kind).toBe("gauge");
+  });
+
+  it("draws time in order, with an empty period kept as a gap at nothing", () => {
+    const { spec } = drawn({ kind: "line", measures: [count], group_by: "placedOn", interval: "month", filters: [year] });
+    expect(spec.data.map((row) => row.label)).toEqual(["Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct"]);
+    const large = { column: "netRevenue", operator: "gt", value: 150000 } as never;
+    const sparse = drawn({ kind: "line", measures: [count], group_by: "placedOn", interval: "day", filters: [october, large] }).spec.data;
+    expect(sparse.some((row) => row.s0 === 0)).toBe(true);
+  });
+
+  it("coarsens an interval too fine to read, and says so", () => {
+    const plan = drawn({ kind: "line", group_by: "placedOn", interval: "day" });
+    expect(plan.spec.data.length).toBeLessThanOrEqual(120);
+    expect(plan.notes.join(" ")).toContain("too many days");
+  });
+
+  it("compares a period with the same one a year before", () => {
+    const { spec, total } = drawn({ kind: "line", group_by: "placedOn", interval: "month", compare_year: true, filters: [year] });
+    expect(spec.series.map((series) => Boolean(series.dashed))).toEqual([false, true]);
+    /* The ledger ends on October 30, so the year before does too: like for like. */
+    const before = drawn({ kind: "line", group_by: "placedOn", interval: "month", filters: [{ column: "placedOn", operator: "between", value: ["2024-11-01", "2025-10-30"] } as never] });
+    expect(spec.data.map((row) => row.s1)).toEqual(before.spec.data.map((row) => row.s0));
+    expect(total!.yearBefore).toBe(before.total!.now);
+  });
+
+  it("keeps a whole whole: the small parts are one, and every slice adds up to the total", () => {
+    const { spec, total } = drawn({ kind: "donut", group_by: "product", filters: [october] });
+    expect(spec.data.at(-1)!.label).toMatch(/^Other \(\d+\)$/);
+    expect(spec.data.reduce((sum, row) => sum + Number(row.s0), 0)).toBeCloseTo(total!.now, 0);
+    const split = drawn({ kind: "stacked-bar", group_by: "region", split_by: "product", filters: [october] });
+    expect(split.spec.series.at(-1)!.label).toBe("Other");
+    expect(split.spec.data.reduce((sum, row) => sum + split.spec.series.reduce((part, { key }) => part + Number(row[key]), 0), 0)).toBeCloseTo(split.total!.now, 0);
+  });
+
+  it("puts a spread of numbers in even ranges, in order", () => {
+    const { spec } = drawn({ kind: "bar", measures: [count], group_by: "netRevenue", filters: [october] });
+    expect(spec.data.length).toBeLessThanOrEqual(12);
+    expect(spec.data[0].label).toMatch(/ to /);
+    expect(spec.data.reduce((sum, row) => sum + Number(row.s0), 0)).toBe(spec.rows.count);
+  });
+
+  it("runs a funnel that only narrows, and writes time in hours", () => {
+    const values = drawn({ kind: "funnel", ...EXAMPLES.funnel }).spec.data.map((row) => Number(row.s0));
+    expect(values).toEqual([...values].sort((a, b) => b - a));
+    withStudioEvents([], () => {
+      const { spec, total } = drawn({ measures: [{ metric: "sum", column: "total" }], group_by: "person" }, "timesheet");
+      const minutes = modelTable("timesheet").rows().reduce((sum, row) => sum + Number(row.values.total), 0);
+      expect(spec.series[0].label).toBe("Hours");
+      expect(total!.now).toBeCloseTo(minutes / 60, 1);
+    });
+  });
+
+  it("refuses what a kind cannot draw, with what to ask instead", () => {
+    expect(refused({ kind: "donut", measures: [margin], group_by: "segment" })).toMatch(/does not add up.*Use bar/);
+    expect(refused({ kind: "line", group_by: "customer" })).toMatch(/Use bar/);
+    expect(refused({ kind: "gauge", measures: [revenue] })).toMatch(/needs a percentage/);
+    expect(refused({ kind: "line", measures: [revenue, margin], group_by: "placedOn" })).toMatch(/combo/);
+    expect(refused({ group_by: "nope" })).toMatch(/no column nope/);
+    expect(refused({ measures: [{ metric: "sum", column: "segment" }], group_by: "region" })).toMatch(/not a number/);
+    expect(refused({ group_by: "category", filters: [{ column: "placedOn", operator: "after", value: LEDGER_TODAY.slice(0, 3) + "9-01-01" } as never] })).toMatch(/nothing to draw/);
+    expect(refused({ group_by: "category", filters: [{ column: "nope", operator: "is", value: "x" } as never] })).toMatch(/Unknown column/);
+  });
+
+  it("tells the model every kind, and asks for every field the plan reads", () => {
+    for (const kind of CHART_KIND_IDS) expect(CHART_TOOL_DESCRIPTION).toContain(`${kind}: `);
+    const schema = chartToolSchema(["orders"]);
+    expect(Object.keys(schema.properties)).toEqual(["table", ...CHART_ASK_KEYS]);
+    expect(schema.required).toEqual(Object.keys(schema.properties));
+  });
+});

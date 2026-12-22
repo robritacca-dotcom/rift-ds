@@ -13,7 +13,7 @@ import {
 } from 'recharts';
 import type { ChartActiveHandler, ChartSummaryItem } from './BarChart';
 import { ActiveReporter } from './ActiveReporter';
-import { getChartSeriesColors, readTokenPx, chartLegendProps, allIntegers, CHART_MIN_TICK_GAP } from './palette';
+import { getChartSeriesColors, readTokenPx, chartLegendProps, allIntegers, rowNameWidth, CHART_MIN_TICK_GAP } from './palette';
 import { useChartAnimation } from './useChartAnimation';
 import { ChartSkeleton } from './ChartSkeleton';
 import { chartState, type ChartStateLabels } from './ChartState';
@@ -32,6 +32,7 @@ interface StackedTooltipPayloadEntry {
 interface StackedTooltipProps {
   /** The locale the values are written in. */
   locale: string;
+  valueFormatter?: (value: number) => string;
   active?: boolean;
   payload?: StackedTooltipPayloadEntry[];
   label?: string | number;
@@ -71,6 +72,13 @@ type StackedBarChartOwnProps = {
   yAxisFormatter?: (value: number) => string;
   /** Show the legend under a multi-series chart. On by default; a chart with one series never draws it. */
   showLegend?: boolean;
+  /** Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. */
+  valueFormatter?: (value: number) => string;
+  /**
+   * Which way the bars run. `horizontal` lays each category on a row of its own with its name in full beside it:
+   * use it for long names, which columns on a narrow chart would thin out.
+   */
+  orientation?: 'vertical' | 'horizontal';
   /** Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface */
   bare?: boolean;
   /**
@@ -111,7 +119,7 @@ function getCSSVar(name: string, fallback: string): string {
   return `var(${name}, ${fallback})`;
 }
 
-function StackedTooltip({ locale, active, payload, label }: StackedTooltipProps) {
+function StackedTooltip({ locale, valueFormatter, active, payload, label }: StackedTooltipProps) {
   if (!active || !payload?.length) return null;
 
   return (
@@ -122,7 +130,7 @@ function StackedTooltip({ locale, active, payload, label }: StackedTooltipProps)
           <span className="ds-chart__tooltip-dot" style={{ backgroundColor: entry.color }} />
           <span className="ds-chart__tooltip-name">{entry.name}</span>
           <span className="ds-chart__tooltip-value">
-            {(entry.value === undefined ? undefined : formatNumber(entry.value, locale))}
+            {(entry.value === undefined ? undefined : (valueFormatter?.(entry.value) ?? formatNumber(entry.value, locale)))}
           </span>
         </div>
       ))}
@@ -144,6 +152,7 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
   height = 350,
   yAxisFormatter,
   showLegend = true,
+  orientation = 'vertical',
   bare = false,
   loading = false,
   loadingLabel = 'Loading chart',
@@ -155,6 +164,7 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
   className = '',
   onActiveChange,
   locale: localeProp,
+  valueFormatter,
   ...rest
 }, ref) => {
   const locale = useLocale(localeProp);
@@ -190,16 +200,18 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
         {onActiveChange && (
           <ActiveReporter {...props} data={data} xKey={xKey} onActiveChange={onActiveChange} />
         )}
-        <StackedTooltip {...props} locale={locale} />
+        <StackedTooltip {...props} locale={locale} valueFormatter={valueFormatter} />
       </>
     ),
-    [locale, data, xKey, onActiveChange],
+    [locale, data, xKey, onActiveChange, valueFormatter],
   );
 
   const state = loading
     ? null
     : chartState({ height, error, onRetry, empty: data.length === 0, emptyState, labels: stateLabels });
   const drawingName = drawingLabel ?? title ?? 'Chart';
+  const horizontal = orientation === 'horizontal';
+  const tick = { fill: textSecondary, fontSize: textSize };
 
   return (
     <div
@@ -234,22 +246,55 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
       <div className={`${baseClass}__body`}>
         {state ?? <ChartSkeleton shape="stacked-bar" height={height} loading={loading} loadingLabel={loadingLabel} />}
         {!loading && !state && <ResponsiveContainer width="100%" height={height}>
-          <RechartsBarChart title={drawingName} data={data} margin={{ top: 8, right: 4, bottom: 0, left: -12 }}>
-            <CartesianGrid vertical={false} stroke={gridColor} />
-            <XAxis
-              dataKey={xKey}
-              minTickGap={CHART_MIN_TICK_GAP}
-              tick={{ fill: textSecondary, fontSize: textSize }}
-              tickLine={false}
-              axisLine={{ stroke: gridColor }}
+          <RechartsBarChart
+            title={drawingName}
+            data={data}
+            layout={horizontal ? 'vertical' : 'horizontal'}
+            margin={horizontal ? { top: 0, right: 8, bottom: 0, left: 0 } : { top: 8, right: 4, bottom: 0, left: -12 }}
+          >
+            <CartesianGrid
+              vertical={horizontal}
+              horizontal={!horizontal}
+              stroke={gridColor}
             />
-            <YAxis
-              allowDecimals={!allIntegers(data, series.map((s) => s.dataKey))}
-              tick={{ fill: textSecondary, fontSize: textSize }}
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={yAxisFormatter ?? formatTick}
-            />
+            {horizontal ? (
+              <XAxis
+                type="number"
+                allowDecimals={!allIntegers(data, series.map((s) => s.dataKey))}
+                minTickGap={CHART_MIN_TICK_GAP}
+                tickFormatter={yAxisFormatter ?? formatTick}
+                tick={tick}
+                tickLine={false}
+                axisLine={false}
+              />
+            ) : (
+              <XAxis
+                dataKey={xKey}
+                minTickGap={CHART_MIN_TICK_GAP}
+                tick={tick}
+                tickLine={false}
+                axisLine={{ stroke: gridColor }}
+              />
+            )}
+            {horizontal ? (
+              <YAxis
+                type="category"
+                dataKey={xKey}
+                interval={0}
+                width={rowNameWidth(data, xKey, textSize)}
+                tick={tick}
+                tickLine={false}
+                axisLine={{ stroke: gridColor }}
+              />
+            ) : (
+              <YAxis
+                allowDecimals={!allIntegers(data, series.map((s) => s.dataKey))}
+                tickFormatter={yAxisFormatter ?? formatTick}
+                tick={tick}
+                tickLine={false}
+                axisLine={false}
+              />
+            )}
             <Tooltip
               content={renderTooltip}
               cursor={{ fill: cursorColor, opacity: 0.4 }}
@@ -263,7 +308,7 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
                 name={s.label}
                 fill={s.color || defaultColors[i % defaultColors.length]}
                 stackId="stack"
-                radius={i === series.length - 1 ? [3, 3, 0, 0] : [0, 0, 0, 0]}
+                radius={i === series.length - 1 ? (horizontal ? [0, 3, 3, 0] : [3, 3, 0, 0]) : [0, 0, 0, 0]}
                 maxBarSize={32}
               />
             ))}

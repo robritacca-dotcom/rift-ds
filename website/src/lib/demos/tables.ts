@@ -14,7 +14,8 @@
  */
 
 import type { DataTableColumn, DataTableRow } from "rift-ds/components/DataTable/DataTable";
-import { LEDGER_COLUMNS, ROW_COUNT } from "@/data/order-ledger";
+import { LEDGER_CHART, LEDGER_COLUMNS, ROW_COUNT } from "@/data/order-ledger";
+import type { ChartRules } from "./engine/chart";
 import { MERCHANT_OPENING_SORT, MERCHANT_SHOWN_COLUMNS } from "@/data/merchant-sales";
 import { CUSTOMER_COLUMNS, PRODUCT_COLUMNS, customerRows, productRows } from "./rollups";
 
@@ -45,6 +46,8 @@ export interface DemoTable {
     /** A totals row under the table. */
     totals?: boolean;
   };
+  /** The rules its charts keep (engine/chart.ts); none when its money counts every row. */
+  chart?: ChartRules;
 }
 
 export const DEMO_TABLES = {
@@ -57,6 +60,7 @@ export const DEMO_TABLES = {
     sort: MERCHANT_OPENING_SORT,
     shownColumns: MERCHANT_SHOWN_COLUMNS,
     pinnedColumns: LEDGER_COLUMNS.filter((col) => "pin" in col && col.pin === "start").map((col) => col.key),
+    chart: LEDGER_CHART,
   },
   customers: {
     rowNoun: "customers",

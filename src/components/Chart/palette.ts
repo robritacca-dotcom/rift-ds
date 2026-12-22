@@ -74,3 +74,14 @@ export function chartLegendProps(textColor: string, textSize: number) {
     formatter: (value: string) => createElement('span', { style: { color: textColor, fontSize: textSize } }, value),
   };
 }
+
+/** A sideways bar chart's name column: its widest, the average glyph as a share of the text size, and the space before the bars, in pixels. */
+const ROW_NAME_MAX_WIDTH = 168;
+const ROW_NAME_GLYPH = 0.58;
+const ROW_NAME_GAP = 12;
+
+/** The room a sideways bar chart gives its row names: the longest in full, up to a share of the plot, so the bars keep the larger part. */
+export function rowNameWidth(data: Record<string, unknown>[], key: string, textSize: number): number {
+  const longest = Math.max(0, ...data.map((row) => String(row[key] ?? '').length));
+  return Math.min(ROW_NAME_MAX_WIDTH, Math.ceil(longest * textSize * ROW_NAME_GLYPH) + ROW_NAME_GAP);
+}

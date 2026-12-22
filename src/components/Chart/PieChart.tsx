@@ -28,6 +28,7 @@ interface PieChartTooltipPayloadEntry {
 interface PieChartTooltipProps {
   /** The locale the values are written in. */
   locale: string;
+  valueFormatter?: (value: number) => string;
   active?: boolean;
   payload?: PieChartTooltipPayloadEntry[];
 }
@@ -64,6 +65,8 @@ type PieChartOwnProps = {
   outerRadius?: number | string;
   /** Show legend */
   showLegend?: boolean;
+  /** Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. */
+  valueFormatter?: (value: number) => string;
   /** Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface */
   bare?: boolean;
   /**
@@ -98,7 +101,7 @@ function getCSSVar(name: string, fallback: string): string {
   return `var(${name}, ${fallback})`;
 }
 
-function PieChartTooltip({ locale, active, payload }: PieChartTooltipProps) {
+function PieChartTooltip({ locale, valueFormatter, active, payload }: PieChartTooltipProps) {
   if (!active || !payload?.length) return null;
   const entry = payload[0];
 
@@ -111,7 +114,7 @@ function PieChartTooltip({ locale, active, payload }: PieChartTooltipProps) {
         />
         <span className="ds-chart__tooltip-name">{entry.name}</span>
         <span className="ds-chart__tooltip-value">
-          {(entry.value === undefined ? undefined : formatNumber(entry.value, locale))}
+          {(entry.value === undefined ? undefined : (valueFormatter?.(entry.value) ?? formatNumber(entry.value, locale)))}
         </span>
       </div>
     </div>
@@ -141,6 +144,7 @@ export const PieChart = React.forwardRef<HTMLDivElement, PieChartProps>(({
   drawingLabel,
   className = '',
   locale: localeProp,
+  valueFormatter,
   ...rest
 }, ref) => {
   const locale = useLocale(localeProp);
@@ -160,8 +164,8 @@ export const PieChart = React.forwardRef<HTMLDivElement, PieChartProps>(({
 
   const renderTooltip = useCallback(
     /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-    (props: any) => <PieChartTooltip {...props} locale={locale} />,
-    [locale],
+    (props: any) => <PieChartTooltip {...props} locale={locale} valueFormatter={valueFormatter} />,
+    [locale, valueFormatter],
   );
 
   // The placeholder's hole, in its viewBox units (a radius of 50): a percentage

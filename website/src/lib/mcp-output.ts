@@ -96,6 +96,7 @@ export const MCP_OUTPUT = {
     rows: list.optional().describe("With list_orders on a table other than the orders: the matching rows"),
     results: list.optional(),
     value: z.unknown().optional(),
+    chart: z.unknown().optional().describe("With chart: the kind, title, subtitle, series, and every point, to draw or describe"),
     needs_approval: z.boolean().optional().describe("True when the person is being asked on their page; call again once they answer"),
     declined: z.boolean().optional(),
   }),

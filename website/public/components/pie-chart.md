@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.58.0. The same dat
 - Import: `import { PieChart } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { PieChart } from 'rift-ds/components/Chart/PieChart';`
 - Rendering: client component (declares 'use client')
-- Size: 5.2 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 5.3 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/pie-chart
 - Schema: https://rift-ds.com/schema/components/pie-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -29,6 +29,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.58.0. The same dat
 | innerRadius | `string \| number` | no | `0` | Inner radius for a donut (0 for a solid pie): pixels, or a percentage of the room the plot has, such as `'60%'`, so the hole scales with the chart. |
 | outerRadius | `string \| number` | no | `'90%'` | Outer radius: pixels, or a percentage of the room the plot has once the header and legend take theirs. Defaults to `'90%'`, so the pie fits any `height` without running into its legend. |
 | showLegend | `boolean` | no | `true` | Show legend |
+| valueFormatter | `((value: number) => string)` | no |  | Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. |
 | bare | `boolean` | no | `false` | Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface |
 | loading | `boolean` | no | `false` | Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched. Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about. |
 | loadingLabel | `string` | no | `'Loading chart'` | Accessible name announced while `loading`. |

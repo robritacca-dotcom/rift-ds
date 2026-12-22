@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.58.0. The same dat
 - Import: `import { DateInput } from 'rift-ds';`
 - Deep import: `import { DateInput } from 'rift-ds/components/DateInput/DateInput';`
 - Rendering: client component (declares 'use client')
-- Size: 7.5 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 7.7 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/date-input
 - Schema: https://rift-ds.com/schema/components/date-input.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

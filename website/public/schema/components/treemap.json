@@ -74,6 +74,13 @@
           "default": 350
         },
         {
+          "name": "valueFormatter",
+          "type": "((value: number) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale."
+        },
+        {
           "name": "bare",
           "type": "boolean",
           "typeKind": "primitive",
@@ -170,7 +177,7 @@
     "by": "none"
   },
   "size": {
-    "gzip": 5905
+    "gzip": 5923
   },
   "alternatives": [
     {

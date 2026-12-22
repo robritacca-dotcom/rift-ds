@@ -16,6 +16,7 @@ import { LEDGER_TODAY } from "@/data/order-ledger";
 import { MERCHANT_SHOWN_COLUMNS } from "@/data/merchant-sales";
 import type { OrderActionId } from "@/lib/order-actions";
 import { matchingRows, queryData, withLedgerEdits, type QueryInput } from "@/lib/order-ledger-tools";
+import { AGENT_CHARTS, type ChartAsk, type ChartPlan } from "./engine/chart";
 import { demoCatalogue, type DemoCatalogue } from "./catalogues";
 import { CHANGEABLE_TABLES, tableViewProblems, tablesForAgents } from "./table-capabilities";
 import type { ModelTableId } from "@/lib/model-tables";
@@ -38,6 +39,8 @@ export interface DemoAppReads {
   list(edits: unknown, input: { filters: QueryInput["filters"]; search: string; sortBy?: string; order: "asc" | "desc"; limit: number }, table?: string): { matching: number; rows: Record<string, unknown>[] };
   /** A count, sum or average, grouped or not, as the chat's query tool answers it, over the named table (the main one when none). */
   query(edits: unknown, input: QueryInput, table?: string): unknown;
+  /** The chart an ask makes of a table: the plan Rift AI's draw_chart runs (engine/chart.ts), over the store's own rows. */
+  chart(edits: unknown, ask: ChartAsk, table?: string): ChartPlan;
 }
 
 /** What a demo's store does when a page, its chat or an agent changes it (lib/demos/rift.ts is the Rift demo's). */
@@ -113,6 +116,7 @@ const riftApp: DemoApp = {
     forAgents: tablesForAgents,
   },
   agentGuide:
+    AGENT_CHARTS +
     "Read with demo_query. Change orders in two steps: demo_preview (changes nothing; show the person what it will do), then demo_apply once they agree. For several changes in order, give demo_preview steps instead of action: they apply together and demo_undo takes them all back. demo_undo reverses the latest change. demo_show changes a table's view on the person's page: the orders table, or another table named in tables (its columns are there); off that table's page, the person is taken to it. Every control on the person's screen is listed under page.controls with its value now and what it accepts (the side rail's Appearance rows, the bell's count, the table's page and selection, the chat, the panels and the rest); demo_show's controls sets any settable one by its id, with the same notice and Undo the person's own pick gets. Setting chat.message opens Rift AI, the page's own assistant, and sends it that message as yours: Rift AI knows an agent wrote it, and demo_show waits for its answer and returns it as reply: write that reply out word for word to the person, labelled as Rift AI's, and your own messages too, so they can follow the conversation.",
   reads: {
     list: (edits, input, table) =>
@@ -130,6 +134,7 @@ const riftApp: DemoApp = {
         };
       }),
     query: (edits, input, table) => withLedgerEdits(edits as rift.StoreEdits, () => (table && table !== "orders" ? modelTable(table as ModelTableId).tools.queryData(input) : queryData(input))),
+    chart: (edits, ask, table = "orders") => withLedgerEdits(edits as rift.StoreEdits, () => modelTable(table as ModelTableId).tools.chart(table, ask)),
   },
   store: {
     describe: rift.describeStore,
@@ -162,6 +167,7 @@ const studioApp: DemoApp = {
   },
   shownColumns: STUDIO_TABLES.invoices.columns.map((col) => col.key),
   agentGuide:
+    AGENT_CHARTS +
     "Read with demo_query, naming a table (clients, projects, timesheet, estimates, invoices, payments or expenses, and activity, the log of every change; invoices when none), by that table's own columns as tables lists them; with list_orders it returns the matching rows. Change invoices and estimates in two steps: demo_preview with an action, its records in record_ids (invoices as INV-0142, estimates as EST-0028), by filters and a search on that action's table, or selected for the rows the person has ticked (page.selected_orders lists them), and the action's params (actions lists each one's; leave one out for its default), which changes nothing; then demo_apply once the person agrees. One change at a time, and three actions are whole workflows applied and undone as one: chase-overdue finds every invoice past due itself (leave record_ids out), bill-time bills a client's unbilled time (record_ids the client, as CL-01), and invoice-deposit accepts an estimate and invoices a deposit. demo_undo reverses the latest change. What you may do is the person's to set: your_access lists your level of each feature (blocked, read or write), and what is blocked is not there for you. The first time you use an action whose consequence is major, or read payments, their page asks them whether you may, and your call waits for the answer: tell them to look at the page. Always allowed lets you use that action without being asked about it again; it never replaces showing the person each change first. You cannot change these settings. Nothing leaves the demo: sending an invoice or a reminder changes its state here and sends no email. demo_show changes a table's view on the person's page, naming the table; off its page, the person is taken to it. Every control on the person's screen is listed under page.controls with its value now and what it accepts; demo_show's controls sets any settable one by its id; setting chat.message sends Rift AI, the page's own assistant, that message as yours, and demo_show returns its answer as reply: write it out word for word to the person, labelled as Rift AI's, and your own messages too. Money is CAD, invoice and estimate totals include 13% tax, and dates move with today.",
   tables: {
     ids: STUDIO_TABLE_IDS,
@@ -172,6 +178,7 @@ const studioApp: DemoApp = {
   reads: {
     list: (events, input, table) => withStudioEvents(events as RecordEvent[], () => listTable((table ?? "invoices") as ModelTableId, { ...input, sortBy: input.sortBy })),
     query: (events, input, table) => withStudioEvents(events as RecordEvent[], () => modelTable((table ?? "invoices") as ModelTableId).tools.queryData(input)),
+    chart: (events, ask, table = "invoices") => withStudioEvents(events as RecordEvent[], () => modelTable(table as ModelTableId).tools.chart(table, ask)),
   },
   store: {
     describe: studio.describeStudioStore,

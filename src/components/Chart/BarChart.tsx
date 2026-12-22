@@ -15,7 +15,7 @@ import { ChartSkeleton } from './ChartSkeleton';
 import { chartState, type ChartStateLabels } from './ChartState';
 import './Chart.css';
 import { ActiveReporter } from './ActiveReporter';
-import { readTokenPx, allIntegers, CHART_MIN_TICK_GAP } from './palette';
+import { readTokenPx, allIntegers, rowNameWidth, CHART_MIN_TICK_GAP } from './palette';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { formatAxisNumber, formatNumber } from '../../behaviors/locale';
 
@@ -27,6 +27,7 @@ interface ChartTooltipPayloadEntry {
 interface ChartTooltipProps {
   /** The locale the values are written in. */
   locale: string;
+  valueFormatter?: (value: number) => string;
   active?: boolean;
   payload?: ChartTooltipPayloadEntry[];
   label?: string | number;
@@ -78,6 +79,13 @@ type BarChartOwnProps = {
   height?: number;
   /** Y-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale. */
   yAxisFormatter?: (value: number) => string;
+  /** Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. */
+  valueFormatter?: (value: number) => string;
+  /**
+   * Which way the bars run. `horizontal` lays each category on a row of its own with its name in full beside it:
+   * use it for a ranking of long names, which columns on a narrow chart would thin out.
+   */
+  orientation?: 'vertical' | 'horizontal';
   /** Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface */
   bare?: boolean;
   /**
@@ -126,7 +134,7 @@ function getCSSVar(name: string, fallback: string): string {
  * Custom tooltip rendered inside the chart on hover.
  */
 function ChartTooltip({
-  locale,
+  locale, valueFormatter,
   active,
   payload,
   label,
@@ -143,7 +151,7 @@ function ChartTooltip({
           <span className="ds-chart__tooltip-dot" style={{ backgroundColor: barColor }} />
           <span className="ds-chart__tooltip-name">{dataLabel}</span>
           <span className="ds-chart__tooltip-value">
-            {(entry.value === undefined ? undefined : formatNumber(entry.value, locale))}
+            {(entry.value === undefined ? undefined : (valueFormatter?.(entry.value) ?? formatNumber(entry.value, locale)))}
           </span>
         </div>
       ))}
@@ -166,6 +174,7 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(({
   summaryItems,
   barColor,
   height = 350,
+  orientation = 'vertical',
   bare = false,
   loading = false,
   loadingLabel = 'Loading chart',
@@ -178,6 +187,7 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(({
   onActiveChange,
   yAxisFormatter,
   locale: localeProp,
+  valueFormatter,
   ...rest
 }, ref) => {
   const locale = useLocale(localeProp);
@@ -210,16 +220,18 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(({
         {onActiveChange && (
           <ActiveReporter {...props} data={data} xKey={xKey} onActiveChange={onActiveChange} />
         )}
-        <ChartTooltip {...props} locale={locale} barColor={resolvedBarColor} dataLabel={dataLabel} />
+        <ChartTooltip {...props} locale={locale} valueFormatter={valueFormatter} barColor={resolvedBarColor} dataLabel={dataLabel} />
       </>
     ),
-    [resolvedBarColor, dataLabel, locale, data, xKey, onActiveChange],
+    [resolvedBarColor, dataLabel, locale, data, xKey, onActiveChange, valueFormatter],
   );
 
   const state = loading
     ? null
     : chartState({ height, error, onRetry, empty: data.length === 0, emptyState, labels: stateLabels });
   const drawingName = drawingLabel ?? title ?? 'Chart';
+  const horizontal = orientation === 'horizontal';
+  const tick = { fill: textSecondary, fontSize: textSize };
 
   return (
     <div
@@ -256,26 +268,56 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(({
       <div className={`${baseClass}__body`}>
         {state ?? <ChartSkeleton shape="bar" height={height} loading={loading} loadingLabel={loadingLabel} />}
         {!loading && !state && <ResponsiveContainer width="100%" height={height}>
-          <RechartsBarChart title={drawingName} data={data} margin={{ top: 8, right: 4, bottom: 0, left: -12 }}>
+          <RechartsBarChart
+            title={drawingName}
+            data={data}
+            layout={horizontal ? 'vertical' : 'horizontal'}
+            margin={horizontal ? { top: 0, right: 8, bottom: 0, left: 0 } : { top: 8, right: 4, bottom: 0, left: -12 }}
+          >
             <CartesianGrid
-              vertical={false}
+              vertical={horizontal}
+              horizontal={!horizontal}
               stroke={gridColor}
               strokeDasharray=""
             />
-            <XAxis
-              dataKey={xKey}
-              minTickGap={CHART_MIN_TICK_GAP}
-              tick={{ fill: textSecondary, fontSize: textSize }}
-              tickLine={false}
-              axisLine={{ stroke: gridColor }}
-            />
-            <YAxis
-              allowDecimals={!allIntegers(data, [yKey])}
-              tickFormatter={yAxisFormatter ?? formatTick}
-              tick={{ fill: textSecondary, fontSize: textSize }}
-              tickLine={false}
-              axisLine={false}
-            />
+            {horizontal ? (
+              <XAxis
+                type="number"
+                allowDecimals={!allIntegers(data, [yKey])}
+                minTickGap={CHART_MIN_TICK_GAP}
+                tickFormatter={yAxisFormatter ?? formatTick}
+                tick={tick}
+                tickLine={false}
+                axisLine={false}
+              />
+            ) : (
+              <XAxis
+                dataKey={xKey}
+                minTickGap={CHART_MIN_TICK_GAP}
+                tick={tick}
+                tickLine={false}
+                axisLine={{ stroke: gridColor }}
+              />
+            )}
+            {horizontal ? (
+              <YAxis
+                type="category"
+                dataKey={xKey}
+                interval={0}
+                width={rowNameWidth(data, xKey, textSize)}
+                tick={tick}
+                tickLine={false}
+                axisLine={{ stroke: gridColor }}
+              />
+            ) : (
+              <YAxis
+                allowDecimals={!allIntegers(data, [yKey])}
+                tickFormatter={yAxisFormatter ?? formatTick}
+                tick={tick}
+                tickLine={false}
+                axisLine={false}
+              />
+            )}
             <Tooltip
               content={renderTooltip}
               cursor={{ fill: cursorColor, opacity: 0.4 }}
@@ -285,7 +327,7 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(({
               className={`${baseClass}__bar`}
               dataKey={yKey}
               fill={resolvedBarColor}
-              radius={[3, 3, 0, 0]}
+              radius={horizontal ? [0, 3, 3, 0] : [3, 3, 0, 0]}
               maxBarSize={32}
             />
           </RechartsBarChart>

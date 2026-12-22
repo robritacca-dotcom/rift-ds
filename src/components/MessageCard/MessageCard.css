@@ -70,7 +70,8 @@
   background-color: transparent;
   border: none;
   border-radius: 0;
-  padding: var(--padding-200) var(--padding-200) 0 0;
+  /* The start edge too: a title, a legend or a long axis value would clip against it. */
+  padding: var(--padding-200);
 }
 
 /* ============================================

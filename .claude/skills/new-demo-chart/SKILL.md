@@ -1,0 +1,43 @@
+---
+name: new-demo-chart
+description: Add a kind of chart Rift AI and a connected agent can draw on the fly from a demo's records, or teach a table's charts a rule of its own, written once so the tool, the prompt, the card, the agent's query and the tests all follow. Use when asked to add a chart type to the chat, make a table chartable, or change how a drawn chart counts something.
+icon: insert_chart
+displayDescription: "Adds a kind of chart the demo's assistant can draw from a question. One row says what it is for and what it needs, one entry draws it with a library chart, and the tool, the agent's version and the tests follow. A new table is chartable with no work at all."
+invoke: ["let Rift AI draw a [X] chart","chart the [X] table in chat","new demo chart"]
+category: build
+metadata:
+  internal: true
+---
+
+# new-demo-chart
+
+**Read the plan first, every time.** Before any demo work, read `plans/master-plan.md` (the order of work, what is frozen, the open decisions) and `plans/ai-layer.md` (the design every demo change keeps). Check the change against the owner's three goals: first-party AI and MCP AI read and write consistently; the act of building guarantees it; the recipe stays consumable. When the work changes what the plan says, update the plan in the same change.
+
+A chart in chat is planned, never typed: the assistant asks for measures, a group and rows, and `planChart` (`website/src/lib/demos/engine/chart.ts`) works out every figure from the table the reader sees. The model cannot supply a value, so a chart cannot show one the records do not hold. Keep it that way: a kind that needs the model to write data does not belong here.
+
+## A new table
+
+Nothing to do. A row of `website/src/lib/demos/tables.ts` or `website/src/lib/demos/studio/tables.ts` is chartable by its own columns the day it lands, and `website/src/lib/demos/chart.test.ts` draws one of it. Give the row a `chart` only when its page has a rule its charts must keep:
+
+- `leaveOut`: the rows its money never counts (cancelled orders, drafts), by which measures, and the words the chart says it in. Use the page's own rule, so a chart and the page's figures agree.
+- `stages`: the stages of its status column in order, and which stage any other status had reached. A funnel needs it.
+
+## A new kind
+
+1. **The library has the chart.** Draw it with a component from `rift-ds`. If none fits, extend or add one in the library first (`new-component`), with a story: the chat never draws a chart of its own.
+2. **The row.** In `CHART_KINDS`, add the kind: `use` (what it shows best, written for a model), `group`, `measures`, `split` and `whole` if they apply, `most` and, if it needs one, `least`. If it groups or refuses in a way no other kind does, add that to `planChart`, with an error that says what to ask instead.
+3. **The drawing.** In `website/src/components/demos/ChatChart.tsx`, add its entry to `DRAWN`; the type fails the build until you do. Pass the spec's title, subtitle and formats, and no colours: the system's series colours are the defaults.
+4. **The example.** In `chart.test.ts`, add its ask to `EXAMPLES`; the type asks for that too.
+
+## What follows with no edit
+
+Rift AI's `draw_chart` in every demo and in the merchant sales template, with its description, schema and prompt; an agent's `demo_query` `chart`, over the same plan; the card with its way to the rows it counts; the subtitle, which the plan writes so the period and the rows left out are always said; a studio reader's permissions, asked before a chart as before a query.
+
+If a step above needs an edit to a route, a tool or the prompt, stop: that is a gap in the plumbing, fixed in the engine first.
+
+## Check
+
+- `npx vitest run --project site website/src/lib/demos/chart.test.ts` and the website's type-check.
+- Ask Rift AI for it in words against the dev server, once, on Haiku. Look at it in the docked chat and on a phone, in light and dark: nothing clipped, every group named or named in its tooltip.
+- Ask for it where it cannot work (a donut of an average): the reply draws the nearest kind that can and says why.
+- The chart cases of `npm run eval:demos` before a ship.

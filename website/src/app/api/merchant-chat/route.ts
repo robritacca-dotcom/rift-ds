@@ -4,7 +4,8 @@
  * figures and, through tools that run here, the seeded ledger the page's table
  * shows, and nothing else: no site corpus, no web. It changes the table
  * (set_table, reset_table), handing the browser the change as a card the page
- * applies, and proposes order changes (propose_order_action), handing it a card
+ * applies, draws charts over the same rows (draw_chart, planned in
+ * lib/demos/engine/chart.ts and drawn in the reply as a card), and proposes order changes (propose_order_action), handing it a card
  * the reader must confirm. When a request has more than one reading on this
  * page it asks which through the package's ask_user tool, so the reply ends in
  * a question card whose answers the reader picks, never a question left in
@@ -33,7 +34,8 @@ import { confirmationLine, createChatHandler, type ChatTool, type ChatToolContex
 import { BRAND_NAME } from "@/config/brand.generated";
 import { COLUMN_KEYS, LEDGER_TODAY, ROW_COUNT, ledgerRows } from "@/data/order-ledger";
 import { MERCHANT_CHARTS, MERCHANT_KPIS, MERCHANT_SHOWN_COLUMNS, chartFacts } from "@/data/merchant-sales";
-import { LEDGER_COLUMNS_TEXT, LEDGER_TOOLS, VIEW_SCHEMA, columnValues, describeQuery, matchingRows, queryData, viewProblems, withLedgerEdits, type ColumnValuesInput, type QueryInput } from "@/lib/order-ledger-tools";
+import { LEDGER_COLUMNS_TEXT, LEDGER_TOOLS, VIEW_SCHEMA, chartToolSchema, columnValues, describeQuery, matchingRows, queryData, viewProblems, withLedgerEdits, type ColumnValuesInput, type QueryInput } from "@/lib/order-ledger-tools";
+import { CHARTS_PROMPT, CHART_TOOL_DESCRIPTION, chartFacts as drawnFacts, type ChartAsk } from "@/lib/demos/engine/chart";
 import type { TableChange } from "@/lib/demos/engine/table-change";
 import { randomUUID } from "node:crypto";
 import { currentOrder, focusLine, isRealOrder, nextStepsLine, riftRecordLine, sanitiseTableContext } from "@/lib/merchant-chat-context";
@@ -131,7 +133,7 @@ function screenLine(demo: string, pageTitle: string, onScreen: string[]): string
 /* A demo's pages by title, each with the line the registry gives it, so the context can say what the reader's page shows. */
 const pageLineOf = (demo: string, title: string) => allDemoPages(demoById(demo)!).find((page) => page.title === title)?.description;
 
-const SYSTEM = `You are the assistant in a fictional merchant's back office; the context below names you and the page the reader is on, so use that name and that page, never another. You answer questions about its orders and figures and change its orders table. They are everything you know.
+const SYSTEM = `You are the assistant in a fictional merchant's back office; the context below names you and the page the reader is on, so use that name and that page, never another. You answer questions about its orders and figures draw charts of them, and change its orders table. They are everything you know.
 
 Scope:
 - Everything you state must come from the page facts below or from a tool result in this conversation. Never use outside knowledge, even for something easy or well known.
@@ -141,7 +143,7 @@ Scope:
 - Two exceptions, only when the context describes the app you sit in. Questions about that app (what it is and whether its data is real, its pages, its controls) are in scope: answer from that description alone, never guessing at a control or a page it does not name. And questions about the design system it is drawn with (its components, tokens, themes, chat, how a part of the page is built) are in scope: answer only from search_docs and get_component results, never from memory, and link the docs page the result names.
 - You can propose these changes to orders with propose_order_action, each as the app's catalogue defines it:
 ${ORDER_ACTION_IDS.map((id) => `  - ${ORDER_ACTIONS[id].label} (${id}): ${ORDER_ACTIONS[id].description}`).join("\n")}
-  The reader confirms each on a card, and nothing changes until they do, so never say a change is made. You cannot change anything else about an order (another field, a price, an address), export, print labels or draw charts. If asked, say so in a sentence and offer what you can do.
+  The reader confirms each on a card, and nothing changes until they do, so never say a change is made. You cannot change anything else about an order (another field, a price, an address), export or print labels. If asked, say so in a sentence and offer what you can do.
 
 The page:
 The figures report October 2026 against September 2026. Today is ${LEDGER_TODAY}. Resolve relative dates against today into YYYY-MM-DD values.
@@ -180,6 +182,8 @@ Changing the table:
 - Use query_data first when a change depends on the data, for example a top-10 becomes customer isAnyOf those ten names.
 - After set_table, say in a sentence what the table now shows.
 - Ask the same way whenever you are unsure what the reader means: "this" or "these" with no focus where their screen shows more than one thing it could be (each KPI figure, each chart), a thing named that is not on their screen and could be more than one, or a thing you cannot find. The answers are the real things it could be, from what is on their screen and the app's pages, plus other when they may not cover it. Never guess and never pick silently. Never ask what the context already says: the page, what is on it and what is ticked are facts you are given.
+
+${CHARTS_PROMPT}
 
 Where the reader is:
 - When the context says which page the reader is on and what is on their screen, that is where they are: answer "what am I looking at" from it.
@@ -513,6 +517,39 @@ const PROPOSE_ORDER_SEQUENCE: ChatTool = {
   tracePoint: () => "Planned the changes in order",
 };
 
+/*
+ * A chart drawn in the reply, over any of an app's tables: the model asks for
+ * measures and groups, and the plan (lib/demos/engine/chart.ts) works out every
+ * figure from the same rows the query tools read. One tool for every app, given
+ * its tables: `ids` are those it may name, `part` is where a table is drawn
+ * (null when no page draws it, so the card offers no way to it), and `hold`
+ * answers in its place when the table may not be read.
+ */
+const drawChartTool = ({ ids, part, hold }: { ids: readonly string[]; part: (id: string) => string | null; hold?: (id: string) => ReturnType<ChatTool["execute"]> | null }): ChatTool => ({
+  definition: {
+    name: "draw_chart",
+    description: CHART_TOOL_DESCRIPTION,
+    /* Not strict, as use_control is not: the strict tools are at the API's limit, and the plan checks every field, with an error that says what to ask instead. */
+    strict: false,
+    input_schema: chartToolSchema(ids) as never,
+  },
+  execute: (args, tool) => {
+    const { table, ...ask } = args as unknown as ChartAsk & { table: string };
+    const held = hold?.(table);
+    if (held) return held;
+    if (!ids.includes(table)) return `There is no ${String(table)} table. The tables are ${ids.join(", ")}.`;
+    const plan = modelTable(table as Parameters<typeof modelTable>[0]).tools.chart(table, ask);
+    if ("error" in plan) return `That can't be drawn: ${plan.error}`;
+    const where = part(table);
+    const open = where ? offScreen(tool, where) : null;
+    return {
+      text: JSON.stringify({ ...drawnFacts(plan), next: "The chart is drawn above your reply. Say in one or two sentences what it shows, and never list its points." }),
+      card: { kind: "chart", data: { spec: plan.spec, shown: where !== null, ...(open ? { open } : {}) } },
+    };
+  },
+  tracePoint: (args) => `Drew a chart of the ${(args as { table?: string }).table ?? "records"}`,
+});
+
 const TOOLS: ChatTool[] = [
   {
     definition: LEDGER_TOOLS[0],
@@ -527,6 +564,7 @@ const TOOLS: ChatTool[] = [
   FIND_ORDERS,
   SET_TABLE,
   RESET_TABLE,
+  drawChartTool({ ids: ["orders"], part: () => "orders-table" }),
   PROPOSE_ORDER_ACTION,
 ];
 
@@ -635,8 +673,11 @@ const USE_CONTROL: ChatTool = {
   tracePoint: (args) => `Set ${(args as { control?: string }).control ?? "a control"}`,
 };
 
+/* Every table of the Rift demo, the orders with them. */
+const RIFT_DRAW_CHART = drawChartTool({ ids: TABLE_CAPABILITIES.map((entry) => entry.id), part: (id) => TABLE_CAPABILITIES.find((entry) => entry.id === id)?.part ?? null });
+
 /* A demo's assistant's tools: the template's, with its own pages to open and the demo-wide ones. The proposal tools still plan over the orders ledger until records are generic (plans/studio-demo.md, round A2). */
-const demoTools = (demo: string): ChatTool[] => [...TOOLS.filter((tool) => tool !== SET_TABLE && tool !== RESET_TABLE), ANY_SET_TABLE, ANY_RESET_TABLE, USE_CONTROL, PROPOSE_ORDER_SEQUENCE, openPageTool(demo), SEARCH_DOCS, GET_COMPONENT];
+const demoTools = (demo: string): ChatTool[] => [...TOOLS.filter((tool) => !["set_table", "reset_table", "draw_chart"].includes(tool.definition.name)), ANY_SET_TABLE, ANY_RESET_TABLE, RIFT_DRAW_CHART, USE_CONTROL, PROPOSE_ORDER_SEQUENCE, openPageTool(demo), SEARCH_DOCS, GET_COMPONENT];
 
 /* ------------------------------------------------------------ Fernwork Studio */
 
@@ -869,7 +910,18 @@ const proposeStudioChange = (): ChatTool => ({
   tracePoint: (args) => `Checked what ${STUDIO_ACTIONS[(args as { action: StudioActionId }).action]?.label.toLowerCase() ?? "the change"} would do`,
 });
 
-const studioTools = (access: AppAccess): ChatTool[] => [QUERY_TABLE, TABLE_VALUES, STUDIO_SET_TABLE, STUDIO_RESET_TABLE, ...(allowedActions().length ? [proposeStudioChange()] : []), USE_CONTROL, openPageTool(STUDIO_DEMO, access), SEARCH_DOCS, GET_COMPONENT];
+/* Charts of the tables this reader may see; one the assistant must ask to read asks first, as a query does. */
+const studioDrawChart = (access: AppAccess) =>
+  drawChartTool({
+    ids: readableTables(access),
+    part: (id) => ((STUDIO_DRAWN_TABLE_IDS as readonly string[]).includes(id) ? `${id}-table` : null),
+    hold: (table) => {
+      const id = studioTableOf(table);
+      return id ? askToRead(id) : noStudioTable(table);
+    },
+  });
+
+const studioTools = (access: AppAccess): ChatTool[] => [QUERY_TABLE, TABLE_VALUES, studioDrawChart(access), STUDIO_SET_TABLE, STUDIO_RESET_TABLE, ...(allowedActions().length ? [proposeStudioChange()] : []), USE_CONTROL, openPageTool(STUDIO_DEMO, access), SEARCH_DOCS, GET_COMPONENT];
 
 const STUDIO_ASK_READER = ASK_READER.replace("which orders, period, column or reading they mean", "which records, period, column or reading they mean").replace(
   "Never use it to confirm a change to orders: only Confirm on the proposal card does that.",
@@ -894,7 +946,7 @@ const accessText = (access: AppAccess) => {
   ].map((line) => line && `${line}\n`).join("");
 };
 
-const studioSystem = (access: AppAccess) => `You are the assistant in Fernwork Studio, a fictional design and development studio's back office drawn with Rift; the context below names you and the page the reader is on, so use that name and that page, never another. You answer questions about the studio's records (its clients, projects, time, estimates, invoices, payments and expenses) and change how its tables show them. They are everything you know.
+const studioSystem = (access: AppAccess) => `You are the assistant in Fernwork Studio, a fictional design and development studio's back office drawn with Rift; the context below names you and the page the reader is on, so use that name and that page, never another. You answer questions about the studio's records (its clients, projects, time, estimates, invoices, payments and expenses) draw charts of them, and change how its tables show them. They are everything you know.
 
 Scope:
 - Everything you state must come from the context below or from a tool result in this conversation. Never use outside knowledge, even for something easy or well known.
@@ -927,6 +979,8 @@ Changing a table:
 - Call set_table only when asked to show, sort, filter, group, find, hide or arrange something; a plain question leaves the tables alone. Call it at most once per reply, naming the table.
 - For each field, null leaves it as it is and a value replaces it whole, so to add a filter send the existing filters plus the new one, to clear filters send an empty list, and to clear the search send an empty string. visibleColumns is the complete ordered list to show; keep the table's first column first. Filters combine with AND.
 - After set_table, say in a sentence what the table now shows.
+
+${CHARTS_PROMPT}
 
 Changing the records:
 - Call propose_change when asked for one of its actions, in whatever words (to chase an invoice is to send a reminder; "they paid" is a payment to record; "they said yes" to an estimate is accepting it; to cancel an invoice is to void it). "This invoice" or "this estimate" is the one whose page the reader is on; named records go in record_ids; "every one the table shows" means target table. Call it at most once per reply.

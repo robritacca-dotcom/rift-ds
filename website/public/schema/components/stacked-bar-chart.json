@@ -96,6 +96,25 @@
           "default": true
         },
         {
+          "name": "valueFormatter",
+          "type": "((value: number) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale."
+        },
+        {
+          "name": "orientation",
+          "type": "\"horizontal\" | \"vertical\"",
+          "typeKind": "enum",
+          "values": [
+            "horizontal",
+            "vertical"
+          ],
+          "required": false,
+          "description": "Which way the bars run. `horizontal` lays each category on a row of its own with its name in full beside it:\nuse it for long names, which columns on a narrow chart would thin out.",
+          "default": "vertical"
+        },
+        {
           "name": "bare",
           "type": "boolean",
           "typeKind": "primitive",
@@ -208,7 +227,7 @@
     "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer."
   },
   "size": {
-    "gzip": 5694
+    "gzip": 5910
   },
   "alternatives": [
     {

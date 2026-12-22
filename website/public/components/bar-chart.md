@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.58.0. The same dat
 - Import: `import { BarChart } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { BarChart } from 'rift-ds/components/Chart/BarChart';`
 - Rendering: client component (declares 'use client')
-- Size: 5.5 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 5.7 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/bar-chart
 - Schema: https://rift-ds.com/schema/components/bar-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -31,6 +31,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.58.0. The same dat
 | barColor | `string` | no |  | Bar fill colour — CSS value or token reference |
 | height | `number` | no | `350` | Chart area height in pixels |
 | yAxisFormatter | `((value: number) => string)` | no |  | Y-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale. |
+| valueFormatter | `((value: number) => string)` | no |  | Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. |
+| orientation | `"horizontal" \| "vertical"` | no | `'vertical'` | Which way the bars run. `horizontal` lays each category on a row of its own with its name in full beside it: use it for a ranking of long names, which columns on a narrow chart would thin out. |
 | bare | `boolean` | no | `false` | Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface |
 | onActiveChange | `ChartActiveHandler` | no |  | Called when the active point changes: with the row of `data` under the pointer or the keyboard cursor and its index, and with `null, null` once neither is on the plot. For a headline figure that follows the cursor. |
 | loading | `boolean` | no | `false` | Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched. Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about. |

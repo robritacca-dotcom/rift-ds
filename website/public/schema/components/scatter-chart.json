@@ -105,6 +105,34 @@
           "description": "Y-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale."
         },
         {
+          "name": "valueFormatter",
+          "type": "((value: number) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Writes the y value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale."
+        },
+        {
+          "name": "xValueFormatter",
+          "type": "((value: number) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Writes the x value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale."
+        },
+        {
+          "name": "xAxisFormatter",
+          "type": "((value: number) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "X-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale."
+        },
+        {
+          "name": "nameKey",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Key in data naming each point, such as a customer, shown as the tooltip's heading."
+        },
+        {
           "name": "bare",
           "type": "boolean",
           "typeKind": "primitive",
@@ -202,6 +230,6 @@
     "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer."
   },
   "size": {
-    "gzip": 5381
+    "gzip": 5472
   }
 }

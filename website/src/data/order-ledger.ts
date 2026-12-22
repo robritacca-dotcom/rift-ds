@@ -127,6 +127,17 @@ export const LEDGER_COLUMNS = [
   { key: 'tracking', header: 'Tracking', type: 'link', width: '240px', defaultHidden: true },
 ] as const satisfies readonly DataTableColumn[];
 
+/**
+ * The rules a chart of the ledger keeps, the page's own: its money leaves out
+ * cancelled orders, as the figures on the page do, and a funnel of its status
+ * runs through these stages, a delayed order having shipped and a returned one
+ * having been delivered. (lib/demos/engine/chart.ts reads them.)
+ */
+export const LEDGER_CHART = {
+  leaveOut: { measures: ['netRevenue', 'grossRevenue', 'margin', 'marginPct', 'margin_rate', 'cost'], column: 'status', values: ['Cancelled'], note: 'Cancelled orders left out' },
+  stages: { column: 'status', order: ['Placed', 'Picking', 'Shipped', 'Delivered'], reached: { Delayed: 'Shipped', Returned: 'Delivered' } },
+} as const;
+
 export const COLUMN_KEYS = LEDGER_COLUMNS.map((col) => col.key) as string[];
 
 /* mulberry32: small, fast, and the same on the server and in the browser. */

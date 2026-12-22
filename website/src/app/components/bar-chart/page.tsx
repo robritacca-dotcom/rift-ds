@@ -23,6 +23,14 @@ function generatePageViews() {
 
 const pageViewData = generatePageViews();
 
+const topCustomers = [
+  { label: "Northwind Logistics", value: 412800 },
+  { label: "Halcyon Partners", value: 365200 },
+  { label: "Aperture Labs", value: 298400 },
+  { label: "Vandelay Industries", value: 251900 },
+  { label: "Sterling Foods", value: 187300 },
+];
+
 export default function BarChartPage() {
   return (
     <div className={styles.dsContent}>
@@ -52,6 +60,23 @@ export default function BarChartPage() {
             { label: "Desktop", value: 24828 },
             { label: "Mobile", value: 25010 },
           ]}
+        />
+      </section>
+
+      <section className={`${styles.section} animate-in animate-delay-3`}>
+        <SectionTitle title="Horizontal" />
+        <p>
+          Each category takes a row, with its name in full beside its bar: for a ranking, or for names too long to sit under a column.
+        </p>
+        <BarChart
+          data={topCustomers}
+          orientation="horizontal"
+          title="Top customers"
+          subtitle="Net revenue, last 12 months"
+          dataLabel="Net revenue"
+          height={240}
+          yAxisFormatter={(value) => `$${value / 1000}K`}
+          valueFormatter={(value) => `$${value.toLocaleString("en-US")}`}
         />
       </section>
 

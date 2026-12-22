@@ -235,7 +235,7 @@
     "note": "On a focused card, the arrow keys walk the cards, Alt+Left or Alt+Right moves it a column, and on a reorderable board Alt+Up or Alt+Down moves it a place. A card that does not open takes these on its menu button, where a plain Down arrow opens the menu instead. Escape cancels a drag."
   },
   "size": {
-    "gzip": 14595
+    "gzip": 14757
   },
   "alternatives": [
     {

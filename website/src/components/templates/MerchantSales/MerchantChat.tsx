@@ -32,9 +32,13 @@ import { ActionCard } from "rift-ds/components/ActionCard/ActionCard";
 import { ActionReadout as ActionReadoutCard } from "rift-ds/components/ActionReadout/ActionReadout";
 import { Button } from "rift-ds/components/Button/Button";
 import { Icon } from "rift-ds/components/Icon/Icon";
+import { MessageCard } from "rift-ds/components/MessageCard/MessageCard";
+import { Skeleton } from "rift-ds/components/Skeleton/Skeleton";
 import { ToastProvider, useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS, MOTION_TABLE_COMMAND_SKELETON_MS } from "rift-ds/tokens/motion";
-import { nextView, viewChangeFacts, type TableChange } from "@/lib/demos/engine/table-change";
+import { deferComponent } from "rift-ds/behaviors/deferComponent";
+import type { ChartSpec } from "@/lib/demos/engine/chart";
+import { NO_TABLE_CHANGE, nextView, viewChangeFacts, type TableChange } from "@/lib/demos/engine/table-change";
 import type { DataTableHandle, DataTableView as TableView } from "rift-ds/components/DataTable/DataTable";
 import { ChatFocusProvider, SentFocusChip, flashRows, focusForRequest, focusLabel, useFocusStarters, namedOrders, useChatFocus } from "./chatFocus";
 import { useOrderEdits } from "./orderEdits";
@@ -116,6 +120,8 @@ const ChangesContext = React.createContext<{
   showOrders: (ids: string[]) => void;
   /** A toast's Show: these orders on the Orders table, filtered and pulsed, taking the reader there where the app has pages. */
   showChange: (ids: string[]) => void;
+  /** Turns a table to the rows behind a chart, on its page when it is not on screen. */
+  showRows: (rows: ChartSpec["rows"], open?: OpenTarget) => void;
   /** Takes the reader to a page, then runs this on its table; null where the app has one page. */
   openPage: OpenPage | null;
   /** The table's setup before a change applied on another page, once that page has drawn it. */
@@ -564,7 +570,50 @@ export function useChatChanges() {
   return changes ? { stageCard: changes.stageCard, openPage: changes.openPage } : null;
 }
 
+/* The charts load with the first one drawn: a chat that draws none never pays for them. */
+const deferredChart = deferComponent<{ spec: ChartSpec }>(() => import("@/components/demos/ChatChart").then((module) => module.default));
+
+/**
+ * A chart the assistant drew (draw_chart): the chart itself, in the chat's own
+ * card for a picture, and the way to the rows it counts. The spec carries every
+ * figure, so nothing here works one out.
+ */
+function ChartCard({ spec, open, shown }: { spec: ChartSpec; open?: OpenTarget; shown?: boolean }) {
+  const changes = React.useContext(ChangesContext);
+  const { view, setView, setOpen } = useChatWidget();
+  const docked = useDocked();
+  return (
+    <MessageCard
+      media={
+        <React.Suspense fallback={<Skeleton variant="rectangular" height={CHART_WAIT_HEIGHT} />}>
+          <deferredChart.Component spec={spec} />
+        </React.Suspense>
+      }
+      actions={
+        shown && changes ? (
+          <Button
+            variant="secondary"
+            tone="neutral"
+            /* density: compact by design, an action on a chat card */ size="compact"
+            iconLeft="table_view"
+            label={`Show ${spec.rows.noun}`}
+            onClick={() => {
+              changes.showRows(spec.rows, open);
+              /* The table is behind the chat: make room for what was asked to be shown. */
+              if (view === "full") setView("panel");
+              if (!docked) setOpen(false);
+            }}
+          />
+        ) : undefined
+      }
+    />
+  );
+}
+/* The room the chart will take, header and plot, so the reply does not jump when it is drawn. */
+const CHART_WAIT_HEIGHT = "340px";
+
 const RENDERERS: ChatRenderers = {
+  chart: (data: unknown) => <ChartCard {...(data as React.ComponentProps<typeof ChartCard>)} />,
   "table-view": (data: unknown) => {
     const { id, before, open, from, change, summary } = data as { id: string; before: TableView | null; open?: OpenTarget; from?: OpenTarget; change?: TableChange; summary?: string };
     return <TableReceipt id={id} before={before} open={open} from={from} change={change} summary={summary} />;
@@ -780,11 +829,17 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
         if (showChange) showChange(ids);
         else if (bridge.current) showOrdersIn(bridge.current, ids);
       },
+      showRows: ({ table: tableId, filters, search }: ChartSpec["rows"], open?: OpenTarget) => {
+        const show = (drawn: TableBridge) => applyToTable(drawn, nextView(drawn.view, { ...NO_TABLE_CHANGE, filters, search, grouping: [] }));
+        const table = tableFor(tableId);
+        if (table) show(table);
+        else if (open && openPage) openPage(open.path, show, tableId);
+      },
       openPage,
       beforeOf: (id: string) => befores.current.get(id),
       undoControl,
     }),
-    [undone, undo, bridge, openPage, showChange, undoControl],
+    [undone, undo, bridge, tableFor, openPage, showChange, undoControl],
   );
 
   return (

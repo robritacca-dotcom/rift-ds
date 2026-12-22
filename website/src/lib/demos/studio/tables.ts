@@ -14,6 +14,7 @@
 import type { DataTableColumn, DataTableRow } from "rift-ds/components/DataTable/DataTable";
 import { STUDIO_CURRENCY, STUDIO_LOCALE, STUDIO_SERVICES, EXPENSE_CATEGORIES, addDays, mondayOf, daysOverdue, estimateStatus, invoiceStatus, type StudioLedger, PROJECT_STAGES } from "@/data/studio-ledger";
 import { sumDecimal } from "rift-ds/format";
+import type { ChartRules } from "@/lib/demos/engine/chart";
 
 /** One studio table, as the Rift demo's rows are. */
 export interface StudioTable {
@@ -26,6 +27,8 @@ export interface StudioTable {
   columnFeatures?: Partial<Record<string, string>>;
   sort: { key: string; direction: "asc" | "desc" };
   drawn: { caption: string; searchPlaceholder: string; describePlaceholder: string; totals?: boolean };
+  /** The rules its charts keep (engine/chart.ts); none when its money counts every row. */
+  chart?: ChartRules;
 }
 
 const money = { currency: STUDIO_CURRENCY, locale: STUDIO_LOCALE };
@@ -377,6 +380,8 @@ export const STUDIO_TABLES = {
       describePlaceholder: "Overdue invoices over $2,000, oldest first",
       totals: true,
     },
+    /* As the page's own charts count it: a draft is not billed yet, and a voided one was taken back. */
+    chart: { leaveOut: { measures: ["total", "balance"], column: "status", values: ["draft", "void"], note: "Drafts and voided invoices left out" } },
   },
   clients: {
     rowNoun: "clients",

@@ -32,6 +32,9 @@ interface ComboTooltipPayloadEntry {
 interface ComboTooltipProps {
   /** The locale the values are written in. */
   locale: string;
+  valueFormatter?: (value: number) => string;
+  secondaryValueFormatter?: (value: number) => string;
+  lineKey?: string;
   active?: boolean;
   payload?: ComboTooltipPayloadEntry[];
   label?: string | number;
@@ -74,6 +77,10 @@ type ComboChartOwnProps = {
   yAxisFormatter?: (value: number) => string;
   /** Tick formatter for the line series' axis when `secondaryAxis` draws it, such as a percent. Defaults to a short number in the chart's locale. */
   secondaryAxisFormatter?: (value: number) => string;
+  /** Writes the bar series' value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. */
+  valueFormatter?: (value: number) => string;
+  /** Writes the line series' value in the tooltip, such as a currency or a percent. Defaults to `valueFormatter`. */
+  secondaryValueFormatter?: (value: number) => string;
   /** Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface */
   bare?: boolean;
   /**
@@ -121,7 +128,7 @@ function getCSSVar(name: string, fallback: string): string {
 /**
  * Custom tooltip rendered inside the chart on hover showing both series.
  */
-function ComboTooltip({ locale, active, payload, label }: ComboTooltipProps) {
+function ComboTooltip({ locale, valueFormatter, secondaryValueFormatter, lineKey, active, payload, label }: ComboTooltipProps) {
   if (!active || !payload?.length) return null;
 
   return (
@@ -135,7 +142,7 @@ function ComboTooltip({ locale, active, payload, label }: ComboTooltipProps) {
           />
           <span className="ds-chart__tooltip-name">{entry.name}</span>
           <span className="ds-chart__tooltip-value">
-            {(entry.value === undefined ? undefined : formatNumber(entry.value, locale))}
+            {(entry.value === undefined ? undefined : ((entry.dataKey === lineKey ? (secondaryValueFormatter ?? valueFormatter) : valueFormatter)?.(entry.value) ?? formatNumber(entry.value, locale)))}
           </span>
         </div>
       ))}
@@ -176,6 +183,8 @@ export const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(({
   yAxisFormatter,
   secondaryAxisFormatter,
   locale: localeProp,
+  valueFormatter,
+  secondaryValueFormatter,
   ...rest
 }, ref) => {
   const locale = useLocale(localeProp);
@@ -213,10 +222,10 @@ export const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(({
         {onActiveChange && (
           <ActiveReporter {...props} data={data} xKey={xKey} onActiveChange={onActiveChange} />
         )}
-        <ComboTooltip {...props} locale={locale} />
+        <ComboTooltip {...props} locale={locale} valueFormatter={valueFormatter} secondaryValueFormatter={secondaryValueFormatter} lineKey={lineKey} />
       </>
     ),
-    [locale, data, xKey, onActiveChange],
+    [locale, data, xKey, onActiveChange, valueFormatter, secondaryValueFormatter, lineKey],
   );
 
   const state = loading

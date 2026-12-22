@@ -135,6 +135,20 @@
           "description": "Tick formatter for the line series' axis when `secondaryAxis` draws it, such as a percent. Defaults to a short number in the chart's locale."
         },
         {
+          "name": "valueFormatter",
+          "type": "((value: number) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Writes the bar series' value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale."
+        },
+        {
+          "name": "secondaryValueFormatter",
+          "type": "((value: number) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Writes the line series' value in the tooltip, such as a currency or a percent. Defaults to `valueFormatter`."
+        },
+        {
           "name": "bare",
           "type": "boolean",
           "typeKind": "primitive",
@@ -243,6 +257,6 @@
     "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer."
   },
   "size": {
-    "gzip": 5763
+    "gzip": 5815
   }
 }

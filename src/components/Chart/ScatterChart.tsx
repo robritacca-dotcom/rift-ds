@@ -33,10 +33,13 @@ interface ScatterTooltipPayloadEntry {
 interface ScatterTooltipProps {
   /** The locale the values are written in. */
   locale: string;
+  valueFormatter?: (value: number) => string;
+  xValueFormatter?: (value: number) => string;
   active?: boolean;
   payload?: ScatterTooltipPayloadEntry[];
   xLabel: string;
   yLabel: string;
+  nameKey?: string;
 }
 
 export interface ScatterDatasetConfig {
@@ -75,6 +78,14 @@ type ScatterChartOwnProps = {
   height?: number;
   /** Y-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale. */
   yAxisFormatter?: (value: number) => string;
+  /** Writes the y value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. */
+  valueFormatter?: (value: number) => string;
+  /** Writes the x value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. */
+  xValueFormatter?: (value: number) => string;
+  /** X-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale. */
+  xAxisFormatter?: (value: number) => string;
+  /** Key in data naming each point, such as a customer, shown as the tooltip's heading. */
+  nameKey?: string;
   /** Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface */
   bare?: boolean;
   /**
@@ -109,25 +120,28 @@ function getCSSVar(name: string, fallback: string): string {
   return `var(${name}, ${fallback})`;
 }
 
-function ScatterTooltip({ locale, active, payload, xLabel, yLabel }: ScatterTooltipProps) {
+function ScatterTooltip({ locale, valueFormatter, xValueFormatter, active, payload, xLabel, yLabel, nameKey }: ScatterTooltipProps) {
   if (!active || !payload?.length) return null;
 
   const xEntry = payload.find((p) => p.dataKey === payload[0]?.dataKey);
   const yEntry = payload.find((p) => p.name === yLabel) || payload[1];
 
+  const pointName = nameKey ? payload[0]?.payload?.[nameKey] : undefined;
+
   return (
     <div className="ds-chart__tooltip">
+      {pointName !== undefined && <div className="ds-chart__tooltip-label">{String(pointName)}</div>}
       <div className="ds-chart__tooltip-row">
         <span className="ds-chart__tooltip-name">{xLabel}</span>
         <span className="ds-chart__tooltip-value">
-          {(xEntry?.value === undefined ? undefined : formatNumber(xEntry?.value, locale))}
+          {(xEntry?.value === undefined ? undefined : (xValueFormatter?.(xEntry.value) ?? formatNumber(xEntry.value, locale)))}
         </span>
       </div>
       {yEntry && (
         <div className="ds-chart__tooltip-row">
           <span className="ds-chart__tooltip-name">{yLabel}</span>
           <span className="ds-chart__tooltip-value">
-            {(yEntry.value === undefined ? undefined : formatNumber(yEntry.value, locale))}
+            {(yEntry.value === undefined ? undefined : (valueFormatter?.(yEntry.value) ?? formatNumber(yEntry.value, locale)))}
           </span>
         </div>
       )}
@@ -160,6 +174,10 @@ export const ScatterChart = React.forwardRef<HTMLDivElement, ScatterChartProps>(
   className = '',
   yAxisFormatter,
   locale: localeProp,
+  valueFormatter,
+  xValueFormatter,
+  xAxisFormatter,
+  nameKey,
   ...rest
 }, ref) => {
   const locale = useLocale(localeProp);
@@ -189,8 +207,8 @@ export const ScatterChart = React.forwardRef<HTMLDivElement, ScatterChartProps>(
 
   const renderTooltip = useCallback(
     /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-    (props: any) => <ScatterTooltip {...props} locale={locale} xLabel={xLabel} yLabel={yLabel} />,
-    [xLabel, yLabel, locale],
+    (props: any) => <ScatterTooltip {...props} locale={locale} valueFormatter={valueFormatter} xValueFormatter={xValueFormatter} xLabel={xLabel} yLabel={yLabel} nameKey={nameKey} />,
+    [xLabel, yLabel, locale, valueFormatter, xValueFormatter, nameKey],
   );
 
   const state = loading
@@ -234,7 +252,7 @@ export const ScatterChart = React.forwardRef<HTMLDivElement, ScatterChartProps>(
           <RechartsScatterChart title={drawingName} margin={{ top: 8, right: 4, bottom: 0, left: -12 }}>
             <CartesianGrid stroke={gridColor} />
             <XAxis
-              tickFormatter={formatTick}
+              tickFormatter={xAxisFormatter ?? formatTick}
               type="number"
               dataKey={xKey}
               name={xLabel}

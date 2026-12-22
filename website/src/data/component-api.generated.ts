@@ -2341,6 +2341,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "true"
           },
           {
+            "name": "valueFormatter",
+            "type": "((value: number) => string)",
+            "required": false,
+            "description": "Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale."
+          },
+          {
             "name": "bare",
             "type": "boolean",
             "required": false,
@@ -3701,6 +3707,23 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "((value: number) => string)",
             "required": false,
             "description": "Y-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale."
+          },
+          {
+            "name": "valueFormatter",
+            "type": "((value: number) => string)",
+            "required": false,
+            "description": "Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale."
+          },
+          {
+            "name": "orientation",
+            "type": "\"horizontal\" | \"vertical\"",
+            "required": false,
+            "description": "Which way the bars run. `horizontal` lays each category on a row of its own with its name in full beside it:\nuse it for a ranking of long names, which columns on a narrow chart would thin out.",
+            "values": [
+              "horizontal",
+              "vertical"
+            ],
+            "defaultValue": "'vertical'"
           },
           {
             "name": "bare",
@@ -6155,6 +6178,18 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "((value: number) => string)",
             "required": false,
             "description": "Tick formatter for the line series' axis when `secondaryAxis` draws it, such as a percent. Defaults to a short number in the chart's locale."
+          },
+          {
+            "name": "valueFormatter",
+            "type": "((value: number) => string)",
+            "required": false,
+            "description": "Writes the bar series' value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale."
+          },
+          {
+            "name": "secondaryValueFormatter",
+            "type": "((value: number) => string)",
+            "required": false,
+            "description": "Writes the line series' value in the tooltip, such as a currency or a percent. Defaults to `valueFormatter`."
           },
           {
             "name": "bare",
@@ -14295,6 +14330,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "true"
           },
           {
+            "name": "valueFormatter",
+            "type": "((value: number) => string)",
+            "required": false,
+            "description": "Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale."
+          },
+          {
             "name": "bare",
             "type": "boolean",
             "required": false,
@@ -16615,6 +16656,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "true"
           },
           {
+            "name": "valueFormatter",
+            "type": "((value: number) => string)",
+            "required": false,
+            "description": "Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale."
+          },
+          {
             "name": "bare",
             "type": "boolean",
             "required": false,
@@ -17553,6 +17600,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "350"
           },
           {
+            "name": "valueFormatter",
+            "type": "((value: number) => string)",
+            "required": false,
+            "description": "Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale."
+          },
+          {
             "name": "bare",
             "type": "boolean",
             "required": false,
@@ -17713,6 +17766,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "string",
             "required": false,
             "description": "Small caption under the centre headline"
+          },
+          {
+            "name": "valueFormatter",
+            "type": "((value: number) => string)",
+            "required": false,
+            "description": "Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale."
           },
           {
             "name": "bare",
@@ -18510,6 +18569,30 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "((value: number) => string)",
             "required": false,
             "description": "Y-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale."
+          },
+          {
+            "name": "valueFormatter",
+            "type": "((value: number) => string)",
+            "required": false,
+            "description": "Writes the y value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale."
+          },
+          {
+            "name": "xValueFormatter",
+            "type": "((value: number) => string)",
+            "required": false,
+            "description": "Writes the x value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale."
+          },
+          {
+            "name": "xAxisFormatter",
+            "type": "((value: number) => string)",
+            "required": false,
+            "description": "X-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale."
+          },
+          {
+            "name": "nameKey",
+            "type": "string",
+            "required": false,
+            "description": "Key in data naming each point, such as a customer, shown as the tooltip's heading."
           },
           {
             "name": "bare",
@@ -22839,6 +22922,23 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "true"
           },
           {
+            "name": "valueFormatter",
+            "type": "((value: number) => string)",
+            "required": false,
+            "description": "Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale."
+          },
+          {
+            "name": "orientation",
+            "type": "\"horizontal\" | \"vertical\"",
+            "required": false,
+            "description": "Which way the bars run. `horizontal` lays each category on a row of its own with its name in full beside it:\nuse it for long names, which columns on a narrow chart would thin out.",
+            "values": [
+              "horizontal",
+              "vertical"
+            ],
+            "defaultValue": "'vertical'"
+          },
+          {
             "name": "bare",
             "type": "boolean",
             "required": false,
@@ -26384,6 +26484,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Chart area height in pixels",
             "defaultValue": "350"
+          },
+          {
+            "name": "valueFormatter",
+            "type": "((value: number) => string)",
+            "required": false,
+            "description": "Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale."
           },
           {
             "name": "bare",

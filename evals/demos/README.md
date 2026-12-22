@@ -40,6 +40,8 @@ replies are sampled, so read a failure before calling it a regression.
   run as Rift AI on the Orders page, held to the same expectations
   (`../merchant-chat/assert-merchant.mjs`).
 
+- **Charts on the fly:** a trend, a ranking and a studio table each draw a chart of a kind that suits;
+  a kind that cannot show the measure is swapped for one that can; a plain figure is said, never drawn.
 - **Where the reader is:** each case is asked from a page, its screen as that
   page's components report it (the manifest's `shows`). "What am I looking
   at?" names what the page shows; "show orders over $50,000" from a page

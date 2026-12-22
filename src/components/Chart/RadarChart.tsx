@@ -31,6 +31,7 @@ interface RadarTooltipPayloadEntry {
 interface RadarTooltipProps {
   /** The locale the values are written in. */
   locale: string;
+  valueFormatter?: (value: number) => string;
   active?: boolean;
   payload?: RadarTooltipPayloadEntry[];
   label?: string | number;
@@ -68,6 +69,8 @@ type RadarChartOwnProps = {
   summaryItems?: ChartSummaryItem[];
   /** Chart area height in pixels */
   height?: number;
+  /** Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. */
+  valueFormatter?: (value: number) => string;
   /** Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface */
   bare?: boolean;
   /**
@@ -102,7 +105,7 @@ function getCSSVar(name: string, fallback: string): string {
   return `var(${name}, ${fallback})`;
 }
 
-function RadarTooltip({ locale, active, payload, label }: RadarTooltipProps) {
+function RadarTooltip({ locale, valueFormatter, active, payload, label }: RadarTooltipProps) {
   if (!active || !payload?.length) return null;
 
   return (
@@ -113,7 +116,7 @@ function RadarTooltip({ locale, active, payload, label }: RadarTooltipProps) {
           <span className="ds-chart__tooltip-dot" style={{ backgroundColor: entry.color }} />
           <span className="ds-chart__tooltip-name">{entry.name}</span>
           <span className="ds-chart__tooltip-value">
-            {(entry.value === undefined ? undefined : formatNumber(entry.value, locale))}
+            {(entry.value === undefined ? undefined : (valueFormatter?.(entry.value) ?? formatNumber(entry.value, locale)))}
           </span>
         </div>
       ))}
@@ -143,6 +146,7 @@ export const RadarChart = React.forwardRef<HTMLDivElement, RadarChartProps>(({
   drawingLabel,
   className = '',
   locale: localeProp,
+  valueFormatter,
   ...rest
 }, ref) => {
   const locale = useLocale(localeProp);
@@ -215,8 +219,8 @@ export const RadarChart = React.forwardRef<HTMLDivElement, RadarChartProps>(({
 
   const renderTooltip = useCallback(
     /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-    (props: any) => <RadarTooltip {...props} locale={locale} />,
-    [locale],
+    (props: any) => <RadarTooltip {...props} locale={locale} valueFormatter={valueFormatter} />,
+    [locale, valueFormatter],
   );
 
   const state = loading

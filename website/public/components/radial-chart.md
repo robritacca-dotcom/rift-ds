@@ -32,6 +32,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.58.0. The same dat
 | showLegend | `boolean` | no | `true` | Show legend |
 | centerLabel | `string` | no |  | Headline printed in the donut hole, e.g. "46%"; pairs best with showLegend false, since the legend shifts the rings above centre |
 | centerSublabel | `string` | no |  | Small caption under the centre headline |
+| valueFormatter | `((value: number) => string)` | no |  | Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. |
 | bare | `boolean` | no | `false` | Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface |
 | loading | `boolean` | no | `false` | Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched. Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about. |
 | loadingLabel | `string` | no | `'Loading chart'` | Accessible name announced while `loading`. |

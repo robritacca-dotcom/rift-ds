@@ -81,6 +81,13 @@
           "default": 350
         },
         {
+          "name": "valueFormatter",
+          "type": "((value: number) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale."
+        },
+        {
           "name": "bare",
           "type": "boolean",
           "typeKind": "primitive",
@@ -178,6 +185,6 @@
     "note": "The chart takes focus and the arrow keys step through its data points, which is the charting engine’s own keyboard layer."
   },
   "size": {
-    "gzip": 5585
+    "gzip": 5617
   }
 }

@@ -25,6 +25,7 @@ interface TreemapTooltipPayloadEntry {
 interface TreemapTooltipProps {
   /** The locale the values are written in. */
   locale: string;
+  valueFormatter?: (value: number) => string;
   active?: boolean;
   payload?: TreemapTooltipPayloadEntry[];
   sizeLabel: string;
@@ -61,6 +62,8 @@ type TreemapOwnProps = {
   summaryItems?: ChartSummaryItem[];
   /** Chart area height in pixels */
   height?: number;
+  /** Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. */
+  valueFormatter?: (value: number) => string;
   /** Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface */
   bare?: boolean;
   /** The tooltip's name for a tile's value. Defaults to "Size". */
@@ -260,7 +263,7 @@ function TreemapContent(props: any) {
   );
 }
 
-function TreemapTooltip({ locale, active, payload, sizeLabel }: TreemapTooltipProps) {
+function TreemapTooltip({ locale, valueFormatter, active, payload, sizeLabel }: TreemapTooltipProps) {
   if (!active || !payload?.length) return null;
   const entry = payload[0];
 
@@ -270,7 +273,7 @@ function TreemapTooltip({ locale, active, payload, sizeLabel }: TreemapTooltipPr
       <div className="ds-chart__tooltip-row">
         <span className="ds-chart__tooltip-name">{sizeLabel}</span>
         <span className="ds-chart__tooltip-value">
-          {(entry.value === undefined ? undefined : formatNumber(entry.value, locale))}
+          {(entry.value === undefined ? undefined : (valueFormatter?.(entry.value) ?? formatNumber(entry.value, locale)))}
         </span>
       </div>
     </div>
@@ -298,6 +301,7 @@ export const Treemap = React.forwardRef<HTMLDivElement, TreemapProps>(({
   stateLabels,
   className = '',
   locale: localeProp,
+  valueFormatter,
   ...rest
 }, ref) => {
   const locale = useLocale(localeProp);
@@ -312,8 +316,8 @@ export const Treemap = React.forwardRef<HTMLDivElement, TreemapProps>(({
 
   const renderTooltip = useCallback(
     /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-    (props: any) => <TreemapTooltip {...props} locale={locale} sizeLabel={sizeLabel} />,
-    [sizeLabel, locale],
+    (props: any) => <TreemapTooltip {...props} locale={locale} valueFormatter={valueFormatter} sizeLabel={sizeLabel} />,
+    [sizeLabel, locale, valueFormatter],
   );
 
   const state = loading

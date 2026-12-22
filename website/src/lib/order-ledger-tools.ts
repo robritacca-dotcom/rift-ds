@@ -8,7 +8,8 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
-import { LEDGER_COLUMNS, ledgerRows } from "@/data/order-ledger";
+import { LEDGER_CHART, LEDGER_COLUMNS, LEDGER_TODAY, ledgerRows } from "@/data/order-ledger";
+import { CHART_ASK_KEYS, chartAskSchema, planChart, type ChartAsk, type ChartPlan, type ChartRules, type ChartSource } from "./demos/engine/chart";
 import type { TableChange } from "./demos/engine/table-change";
 import { withEdit, type OrderEdits } from "./order-actions";
 import type { DataTableColumnType as ColumnType, DataTableFilter as Filter, DataTableFilterOperator as FilterOperator } from "rift-ds/components/DataTable/DataTable";
@@ -20,7 +21,7 @@ import {
   type DataTableFilterKind as FilterKind,
 } from "rift-ds/components/DataTable/filters";
 
-type LooseColumn = { key: string; header: string; type?: ColumnType; options?: { value: string }[]; groupable?: boolean };
+type LooseColumn = { key: string; header: string; type?: ColumnType; options?: { value: string; label?: string }[]; groupable?: boolean; format?: ChartSource["columns"][number]["format"] };
 
 /* A request's page edits (lib/order-actions.ts): the merchant chat runs its tools inside
    withLedgerEdits, so its answers count what the reader changed; everything else reads
@@ -100,7 +101,26 @@ export type ModelTable = {
   rows: () => DataTableRow[];
   /** What one row is, plural ("orders", "customers"), in the tools' words. */
   rowNoun: string;
+  /** The rules its charts keep, from its row in the tables' registry. */
+  chart?: ChartRules;
+  /** The day its records run to, read when a chart is drawn. */
+  today?: () => string;
 };
+
+/** What a chart may be asked for over some tables, named by `table`. One schema for every table: the plan holds each column to the table's own. */
+export const chartToolSchema = (ids: readonly string[]) => {
+  const filter = { type: "object", additionalProperties: false, required: ["column", "operator", "value"], properties: { column: { type: "string" }, operator: { type: "string", enum: ALL_OPERATORS }, value: { anyOf: [{ type: "string" }, { type: "number" }, { type: "array", items: { type: "string" } }, { type: "null" }] } } };
+  return {
+    type: "object",
+    additionalProperties: false,
+    required: ["table", ...CHART_ASK_KEYS],
+    properties: {
+      table: { type: "string", enum: [...ids], description: "The table to chart" },
+      ...chartAskSchema({ type: "array", items: filter, description: "The rows it covers, by the table's own conditions; an empty list for all" }, CHART_METRICS),
+    },
+  };
+};
+const CHART_METRICS = ["count", "sum", "avg", "min", "max", "p50", "p90", "margin_rate"];
 
 /** The schemas, prompt text and lookups for one table. */
 export function tableTools(table: ModelTable) {
@@ -260,6 +280,24 @@ ${COLUMNS.map((col) =>
     return { matching_orders: rows.length, group_count: results.length, results: results.slice(0, Math.min(input.limit, 100)) };
   }
 
+  /** A chart over this table, as `id` names it: the ask run over the same rows, filters and calculations as every query above (engine/chart.ts owns the rules). */
+  const chart = (id: string, ask: ChartAsk): ChartPlan =>
+    planChart(
+      {
+        table: id,
+        noun,
+        columns: COLUMNS,
+        match: matchingRows,
+        problems: filterProblems,
+        metrics,
+        rules: table.chart,
+        today: table.today?.(),
+        calculate: ({ metric, column }, rows) =>
+          metric === "margin_rate" ? marginRate(rows) : calculate(metric, metric === "count" ? new Array<number>(rows.length).fill(0) : rows.map((row) => row.values[column!]).filter((value): value is number => typeof value === "number")),
+      },
+      ask,
+    );
+
   function columnValues(input: ColumnValuesInput) {
     const counts = new Map<string, number>();
     const needle = input.contains?.toLowerCase();
@@ -275,11 +313,11 @@ ${COLUMNS.map((col) =>
     return { distinct: counts.size, values: [...counts].sort((a, b) => b[1] - a[1]).slice(0, Math.min(input.limit, 100)).map(([value, orders]) => ({ value, orders })) };
   }
 
-  return { KEYS, VIEW_SCHEMA, COLUMNS_TEXT, TOOLS, columnsForAgents, filterProblems, viewProblems, matchingRows, queryData, columnValues };
+  return { KEYS, VIEW_SCHEMA, COLUMNS_TEXT, TOOLS, columnsForAgents, filterProblems, viewProblems, matchingRows, queryData, columnValues, chart };
 }
 
 /* The order ledger, as the merchant chat, Rift AI, the MCP tools and the Orders table's command read it: built once, and lib/model-tables.ts hands out this same one for "orders". */
-export const ledgerTools = tableTools({ columns: LEDGER_COLUMNS as readonly LooseColumn[], rows: currentRows, rowNoun: "orders" });
+export const ledgerTools = tableTools({ columns: LEDGER_COLUMNS as readonly LooseColumn[], rows: currentRows, rowNoun: "orders", chart: LEDGER_CHART, today: () => LEDGER_TODAY });
 
 /** A table change over the ledger as JSON schema: it can only name real columns. */
 export const VIEW_SCHEMA = ledgerTools.VIEW_SCHEMA;

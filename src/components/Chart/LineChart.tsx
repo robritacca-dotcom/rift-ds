@@ -32,6 +32,7 @@ interface LineChartTooltipPayloadEntry {
 interface LineChartTooltipProps {
   /** The locale the values are written in. */
   locale: string;
+  valueFormatter?: (value: number) => string;
   active?: boolean;
   payload?: LineChartTooltipPayloadEntry[];
   label?: string | number;
@@ -79,6 +80,8 @@ type LineChartOwnProps = {
   yAxisFormatter?: (value: number) => string;
   /** Show the legend under a multi-series chart. On by default; a chart with one line never draws it. */
   showLegend?: boolean;
+  /** Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. */
+  valueFormatter?: (value: number) => string;
   /** Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface */
   bare?: boolean;
   /**
@@ -119,7 +122,7 @@ function getCSSVar(name: string, fallback: string): string {
   return `var(${name}, ${fallback})`;
 }
 
-function LineChartTooltip({ locale, active, payload, label }: LineChartTooltipProps) {
+function LineChartTooltip({ locale, valueFormatter, active, payload, label }: LineChartTooltipProps) {
   if (!active || !payload?.length) return null;
 
   return (
@@ -130,7 +133,7 @@ function LineChartTooltip({ locale, active, payload, label }: LineChartTooltipPr
           <span className="ds-chart__tooltip-dot" style={{ backgroundColor: entry.color }} />
           <span className="ds-chart__tooltip-name">{entry.name}</span>
           <span className="ds-chart__tooltip-value">
-            {(entry.value === undefined ? undefined : formatNumber(entry.value, locale))}
+            {(entry.value === undefined ? undefined : (valueFormatter?.(entry.value) ?? formatNumber(entry.value, locale)))}
           </span>
         </div>
       ))}
@@ -163,6 +166,7 @@ export const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(({
   onActiveChange,
   yAxisFormatter,
   locale: localeProp,
+  valueFormatter,
   ...rest
 }, ref) => {
   const locale = useLocale(localeProp);
@@ -201,10 +205,10 @@ export const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(({
         {onActiveChange && (
           <ActiveReporter {...props} data={data} xKey={xKey} onActiveChange={onActiveChange} />
         )}
-        <LineChartTooltip {...props} locale={locale} />
+        <LineChartTooltip {...props} locale={locale} valueFormatter={valueFormatter} />
       </>
     ),
-    [locale, data, xKey, onActiveChange],
+    [locale, data, xKey, onActiveChange, valueFormatter],
   );
 
   const state = loading

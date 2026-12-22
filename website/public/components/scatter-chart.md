@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.58.0. The same dat
 - Import: `import { ScatterChart } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { ScatterChart } from 'rift-ds/components/Chart/ScatterChart';`
 - Rendering: client component (declares 'use client')
-- Size: 5.4 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 5.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/scatter-chart
 - Schema: https://rift-ds.com/schema/components/scatter-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -27,6 +27,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.58.0. The same dat
 | summaryItems | `ChartSummaryItem[]` | no |  | Summary stats displayed in the header |
 | height | `number` | no | `350` | Chart area height in pixels |
 | yAxisFormatter | `((value: number) => string)` | no |  | Y-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale. |
+| valueFormatter | `((value: number) => string)` | no |  | Writes the y value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. |
+| xValueFormatter | `((value: number) => string)` | no |  | Writes the x value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. |
+| xAxisFormatter | `((value: number) => string)` | no |  | X-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale. |
+| nameKey | `string` | no |  | Key in data naming each point, such as a customer, shown as the tooltip's heading. |
 | bare | `boolean` | no | `false` | Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface |
 | loading | `boolean` | no | `false` | Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched. Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about. |
 | loadingLabel | `string` | no | `'Loading chart'` | Accessible name announced while `loading`. |

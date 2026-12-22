@@ -1,6 +1,6 @@
 {
   "$comment": "The icons in the website's cut of the icon font, and the fingerprints of what it was cut from. Written by scripts/generate-site-icons.mjs; never edited by hand.",
-  "from": "2fd5571112204a3ef43415bc756a337e501b568294ea4f9d1f41d02fa01743c7",
+  "from": "35cadfb6bb54dafd127c8ecf6e2c26fd3b2199d5dadad640627c61d2b75fbb79",
   "font": "b39494aa6a2da1e9ae282b78cd7f2c609673aa03097d9a0755ad10a0c426baa6",
   "icons": [
     "ac_unit",
@@ -388,6 +388,7 @@
     "info",
     "ink_pen",
     "input",
+    "insert_chart",
     "insert_drive_file",
     "insert_link",
     "insights",

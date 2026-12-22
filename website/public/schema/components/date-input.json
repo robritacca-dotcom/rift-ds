@@ -153,7 +153,7 @@
     "note": "A native date input: the browser owns its keys and its picker. With calendar, its button opens a DatePicker in a Popover, which bring their own keys."
   },
   "size": {
-    "gzip": 7530
+    "gzip": 7663
   },
   "alternatives": [
     {

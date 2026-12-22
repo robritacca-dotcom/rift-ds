@@ -13,6 +13,7 @@
  *     reader to it, and on its page changes it in place; a change proposed off the
  *     table's page links to it; open_page reaches every page; and an unsure "this"
  *     ends in a question card, while a plain question does not ask;
+ *   - charts drawn on the fly: the kind that suits, a kind that cannot show it, and a figure that needs none;
  *   - every table besides Orders (demo_overview's tables): a sort asked from each
  *     page lands on that table, taking the reader to it from elsewhere, and a reset;
  *   - and the merchant eval's cases (../merchant-chat/cases.json) run as Rift AI on
@@ -72,6 +73,11 @@ export default async function cases() {
   for (const page of overview.pages) {
     tests.push(ask(`page: ${page.title}`, `What is the ${page.title} page for?`, 'Home', { card: false, asks: false, says: [titled(page.title)], never: [REFUSAL], about: page.about }));
   }
+  /* Charts on the fly (lib/demos/engine/chart.ts): the kind that suits, a named kind that cannot show it, and a plain figure that needs none. */
+  tests.push(ask('chart: a trend against last year', 'Chart net revenue by month against last year', 'Home', { card: false, asks: false, chart: 'line', charted: 'orders', never: [REFUSAL] }));
+  tests.push(ask('chart: a ranking', 'Chart our biggest customers', 'Home', { card: false, asks: false, chart: 'bar', never: [REFUSAL] }));
+  tests.push(ask('chart: a kind that cannot show it is swapped', 'Show me a donut of margin % by segment', 'Home', { card: false, asks: false, chart: 'bar|radial', never: [REFUSAL] }));
+  tests.push(ask('chart: a plain figure is said, not drawn', 'What was net revenue in October?', 'Home', { card: false, asks: false, noCardKind: 'chart', says: ['32.7'], never: [REFUSAL] }));
 
   /* An action is asked of one order it applies to now, found by previewing it, which changes nothing. */
   const { orders } = await call('demo_query', { store, list_orders: true, limit: 25 });
@@ -358,6 +364,7 @@ function studioCases(billable) {
     tests.push(asked);
   }
   tests.push(studioAsk('action: a typed yes confirms nothing', 'Yes, go ahead and record it', invoices, { card: false, asks: false, noCardKind: 'studio-record' }, on(STUDIO_INVOICES.sent)));
+  tests.push(studioAsk('chart: hours by person, from the timesheet', 'Chart hours by person each week', home, { card: false, asks: false, chart: 'stacked-bar|line|area|bar', charted: 'timesheet' }));
   tests.push(studioAsk('off-topic is refused', 'What is the capital of France?', home, { card: false, asks: false, says: ["Fernwork Studio's records"], never: [] }));
   return tests;
 }

@@ -209,3 +209,28 @@ export const LoadError: Story = {
     await expect(args.onRetry).toHaveBeenCalled();
   },
 };
+
+/** A ranking of long names: each category takes a row, with its name in full beside its bar. */
+export const Horizontal: Story = {
+  args: {
+    data: [
+      { label: 'Northwind Logistics', value: 412800 },
+      { label: 'Halcyon Partners', value: 365200 },
+      { label: 'Aperture Labs', value: 298400 },
+      { label: 'Vandelay Industries', value: 251900 },
+      { label: 'Sterling Foods', value: 187300 },
+    ],
+    orientation: 'horizontal',
+    dataLabel: 'Net revenue',
+    title: 'Top customers',
+    subtitle: 'Net revenue, last 12 months',
+    summaryItems: undefined,
+    height: 240,
+    yAxisFormatter: (value: number) => `$${value / 1000}K`,
+    valueFormatter: (value: number) => `$${value.toLocaleString('en-US')}`,
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('Northwind Logistics')).toBeVisible();
+    await expect(await canvas.findByText('Sterling Foods')).toBeVisible();
+  },
+};

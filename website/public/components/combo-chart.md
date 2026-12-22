@@ -32,6 +32,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.58.0. The same dat
 | height | `number` | no | `350` | Chart area height in pixels |
 | yAxisFormatter | `((value: number) => string)` | no |  | Tick formatter for the bar series' axis, such as a currency. Defaults to a short number in the chart's locale. |
 | secondaryAxisFormatter | `((value: number) => string)` | no |  | Tick formatter for the line series' axis when `secondaryAxis` draws it, such as a percent. Defaults to a short number in the chart's locale. |
+| valueFormatter | `((value: number) => string)` | no |  | Writes the bar series' value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. |
+| secondaryValueFormatter | `((value: number) => string)` | no |  | Writes the line series' value in the tooltip, such as a currency or a percent. Defaults to `valueFormatter`. |
 | bare | `boolean` | no | `false` | Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface |
 | onActiveChange | `ChartActiveHandler` | no |  | Called when the active point changes: with the row of `data` under the pointer or the keyboard cursor and its index, and with `null, null` once neither is on the plot. For a headline figure that follows the cursor. |
 | loading | `boolean` | no | `false` | Holds the chart's placeholder, the outline of this chart type, in place of the chart while its data is still being fetched. Before its first draw the chart shows the same placeholder by itself, so this is only for a wait the host knows about. |

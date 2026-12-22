@@ -123,3 +123,22 @@ export const LoadError: Story = {
     await expect(args.onRetry).toHaveBeenCalled();
   },
 };
+
+/** Long names: each category takes a row, with its name in full beside its bar. */
+export const Horizontal: Story = {
+  args: {
+    data: [
+      { label: 'North America', desktop: 482, mobile: 390, tablet: 61 },
+      { label: 'Middle East & Africa', desktop: 214, mobile: 341, tablet: 38 },
+      { label: 'Asia Pacific', desktop: 268, mobile: 255, tablet: 44 },
+      { label: 'Latin America', desktop: 121, mobile: 236, tablet: 19 },
+    ],
+    orientation: 'horizontal',
+    title: 'Visitors by region',
+    subtitle: 'By device, last 6 months',
+    height: 240,
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('Middle East & Africa')).toBeVisible();
+  },
+};

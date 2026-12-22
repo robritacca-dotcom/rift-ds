@@ -27,6 +27,7 @@ interface RadialTooltipPayloadEntry {
 interface RadialTooltipProps {
   /** The locale the values are written in. */
   locale: string;
+  valueFormatter?: (value: number) => string;
   active?: boolean;
   payload?: RadialTooltipPayloadEntry[];
 }
@@ -69,6 +70,8 @@ type RadialChartOwnProps = {
   centerLabel?: string;
   /** Small caption under the centre headline */
   centerSublabel?: string;
+  /** Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. */
+  valueFormatter?: (value: number) => string;
   /** Strip the card chrome (border, padding, fill) when the chart sits inside another panel that supplies the surface */
   bare?: boolean;
   /**
@@ -103,7 +106,7 @@ function getCSSVar(name: string, fallback: string): string {
   return `var(${name}, ${fallback})`;
 }
 
-function RadialTooltip({ locale, active, payload }: RadialTooltipProps) {
+function RadialTooltip({ locale, valueFormatter, active, payload }: RadialTooltipProps) {
   if (!active || !payload?.length) return null;
   const entry = payload[0];
 
@@ -116,7 +119,7 @@ function RadialTooltip({ locale, active, payload }: RadialTooltipProps) {
         />
         <span className="ds-chart__tooltip-name">{entry.payload?.name}</span>
         <span className="ds-chart__tooltip-value">
-          {(entry.value === undefined ? undefined : formatNumber(entry.value, locale))}
+          {(entry.value === undefined ? undefined : (valueFormatter?.(entry.value) ?? formatNumber(entry.value, locale)))}
         </span>
       </div>
     </div>
@@ -150,6 +153,7 @@ export const RadialChart = React.forwardRef<HTMLDivElement, RadialChartProps>(({
   drawingLabel,
   className = '',
   locale: localeProp,
+  valueFormatter,
   ...rest
 }, ref) => {
   const locale = useLocale(localeProp);
@@ -176,8 +180,8 @@ export const RadialChart = React.forwardRef<HTMLDivElement, RadialChartProps>(({
 
   const renderTooltip = useCallback(
     /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-    (props: any) => <RadialTooltip {...props} locale={locale} />,
-    [locale],
+    (props: any) => <RadialTooltip {...props} locale={locale} valueFormatter={valueFormatter} />,
+    [locale, valueFormatter],
   );
 
   const state = loading

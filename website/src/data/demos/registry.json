@@ -442,11 +442,11 @@
           "id": "appearance",
           "label": "Appearance",
           "where": "the foot of the side rail, on every page",
-          "does": "Five rows that each show their setting and open its choices: Theme (the look), Mode (System, Light or Dark), Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content (the page's width). A pick applies at once and lasts the visit. Rift AI and a connected agent can read and set each one, with the same notice and Undo.",
+          "does": "Six rows that each show their setting and open its choices: Theme (the look), Background (the scene behind Home, or None, in dark mode only), Mode (System, Light or Dark), Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content (the page's width). A pick applies at once and lasts the visit. Rift AI and a connected agent can read and set each one but Background, with the same notice and Undo.",
           "guide": {
             "group": "The side rail",
             "icon": "palette",
-            "brief": "Theme, mode, shell, density and content width."
+            "brief": "Theme, background, mode, shell, density and content width."
           }
         },
         {
@@ -996,7 +996,7 @@
           "id": "time-actions",
           "label": "Log time",
           "where": "the head of a project's page and of the Timesheet, and the Projects table's row menus",
-          "does": "Logs a shift on an active project: who did it, the hourly service, the day, and its start and end picked from time selectors. On the Timesheet's timeline in Edit mode, dragging across a person's empty time starts the same form with those times filled in. It lands unbilled, with a notice: Show, then Undo.",
+          "does": "Logs a shift on an active project: who did it, the hourly service, the day, and its start and end picked from time selectors. Told only how long it took, Rift AI and an agent put it after their last shift that day. On the Timesheet's timeline in Edit mode, dragging across a person's empty time starts the same form with those times filled in. It lands unbilled, with a notice: Show, then Undo.",
           "actions": [
             "log-time"
           ]

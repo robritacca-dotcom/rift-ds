@@ -576,7 +576,8 @@ export function proposeStudio(today: string, events: readonly RecordEvent[], act
   const byId = new Map(target.list(before).map((record) => [record.id, record as StudioInvoice | StudioEstimate | StudioClient | StudioProject | StudioExpense | StudioTimeEntry]));
   if (row.standalone) return proposeStandalone(today, events, action, rawParams, meta, before);
   /* A client may be named by its name: every caller (the chat, an agent) plans through here. */
-  const given = rawParams && typeof rawParams === "object" && !Array.isArray(rawParams) ? (rawParams as Record<string, unknown>) : {};
+  const sent = rawParams && typeof rawParams === "object" && !Array.isArray(rawParams) ? (rawParams as Record<string, unknown>) : {};
+  const given = row.shorthand ? row.shorthand.read(sent, today, before) : sent;
   const over = (defaults: ParamValues) => ({ ...defaults, ...Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined && value !== null && value !== "")) });
   /* A workflow that finds its own records, when none are named. */
   const found = !rawIds.length && row.find ? row.find(before, over(row.defaults({ today }, today, before))) : null;

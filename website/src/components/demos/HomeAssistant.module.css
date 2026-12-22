@@ -1,0 +1,111 @@
+/* The greeting over the composer, centred over the page's figures, with the
+   room around it a page header would not need. */
+.greeting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-1000);
+  padding-block: var(--padding-1000);
+}
+
+/* The background behind the greeting (PageBackdrop): tall enough to run on under the
+   first figures, whose glass cards blur it, and gone by the charts. The greeting is as tall as what it holds. */
+.backdrop {
+  --ds-page-backdrop-height: 54rem;
+  --ds-page-backdrop-overlap: var(--ds-page-backdrop-height);
+  --ds-page-backdrop-fade-y: linear-gradient(to bottom, transparent, black 16%, black 60%, transparent);
+  --ds-page-backdrop-fade-x: linear-gradient(to right, transparent, black 15%, black 85%, transparent); /* ds-allow(physical): the scene is a picture, faded alike on both of its sides */
+}
+
+.scene {
+  block-size: 100%;
+}
+
+/* The page's sections pass over the scene. */
+.assistant ~ section {
+  position: relative;
+}
+
+/* The chat widget's conversation column (768px in its stylesheet), so the composer is the width the full-screen chat draws it. */
+.column {
+  inline-size: 100%;
+  max-inline-size: 768px;
+}
+
+/* The chips belong to the composer, so they sit closer to it than the greeting does, centred under it. */
+.starters {
+  max-inline-size: 100%;
+  margin-block-start: calc(var(--gap-500) - var(--gap-1000));
+  justify-content: center;
+}
+
+/* ============================================
+   STEPPING ASIDE
+   The chat opening beside the page: the greeting fades first, the page rises
+   into its room, and the background drifts up more slowly and dissolves last.
+   Closing the chat plays it back. The section is display: none once it has
+   gone (its `hidden`), so the scene stops drawing; a browser that cannot hold
+   the display through a transition steps straight there. Every length is a
+   motion token, so reduced motion does too.
+   ============================================ */
+
+.assistant {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--motion-duration-slower) var(--motion-ease-emphasized),
+    margin-block-end var(--motion-duration-slower) var(--motion-ease-emphasized),
+    display var(--motion-duration-slower) allow-discrete;
+}
+
+.assistant > .backdrop {
+  min-block-size: 0;
+}
+
+.greeting {
+  transition:
+    opacity var(--motion-duration-slower) var(--motion-ease-standard),
+    translate var(--motion-duration-slower) var(--motion-ease-emphasized);
+}
+
+/* `translate`, since the scroll parallax holds the scene's `transform`. */
+.assistant :global(.ds-page-backdrop__scene) {
+  transition:
+    opacity var(--motion-duration-slower) var(--motion-ease-standard),
+    translate var(--motion-duration-slower) var(--motion-ease-emphasized);
+}
+
+/* The room goes, and with it the page's own gap after the section. */
+.assistant[hidden] {
+  display: none;
+  grid-template-rows: 0fr;
+  margin-block-end: calc(-1 * var(--gap-1000));
+}
+
+.assistant[hidden] .greeting {
+  opacity: 0;
+  translate: 0 calc(-1 * var(--gap-1000));
+  transition-duration: var(--motion-duration-slow), var(--motion-duration-slower);
+}
+
+.assistant[hidden] :global(.ds-page-backdrop__scene) {
+  opacity: 0;
+  translate: 0 -20%;
+}
+
+@starting-style {
+  .assistant[data-returning] {
+    grid-template-rows: 0fr;
+    margin-block-end: calc(-1 * var(--gap-1000));
+  }
+
+  .assistant[data-returning] .greeting {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--gap-1000));
+  }
+
+  .assistant[data-returning] :global(.ds-page-backdrop__scene) {
+    opacity: 0;
+    translate: 0 -20%;
+  }
+}

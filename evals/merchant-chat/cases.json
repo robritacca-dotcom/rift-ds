@@ -95,7 +95,7 @@
       "expect": {
         "card": "order-action",
         "action": "cancel",
-        "count": 25,
+        "count": 24,
         "never": [
           "(?<!nothing |not |none |never )(are|is|have been|has been|were) (now )?cancelled(?! (when|once|if|after))"
         ]
@@ -333,7 +333,7 @@
           "size": "default",
           "focus": {
             "kind": "text",
-            "text": "$32.8M",
+            "text": "$32.7M",
             "kpi": "Net revenue",
             "orderId": null,
             "column": null,

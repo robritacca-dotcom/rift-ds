@@ -9,10 +9,10 @@
  */
 
 export const MERCHANT_KPIS = [
-  { icon: "payments", label: "Net revenue", value: "$32.8M", delta: "+6.2%", trend: "up" },
-  { icon: "shopping_cart", label: "Orders", value: "1,355", delta: "+8.7%", trend: "up" },
-  { icon: "receipt_long", label: "Average order", value: "$24,735", delta: "−2.7%", trend: "down" },
-  { icon: "percent", label: "Margin", value: "35.0%", delta: "+1.9 pts", trend: "up" },
+  { icon: "payments", label: "Net revenue", value: "$32.7M", delta: "+6.7%", trend: "up" },
+  { icon: "shopping_cart", label: "Orders", value: "1,352", delta: "+9.5%", trend: "up" },
+  { icon: "receipt_long", label: "Average order", value: "$24,729", delta: "−2.9%", trend: "down" },
+  { icon: "percent", label: "Margin", value: "35.1%", delta: "+1.9 pts", trend: "up" },
 ] as const;
 
 type KpiRow = { values: Record<string, unknown> };
@@ -96,25 +96,25 @@ export type MerchantCharts = {
 
 export const MERCHANT_CHARTS: MerchantCharts = {
   revenue: {
-    total: "$304.3M",
-    delta: "+79.4%",
+    total: "$302.2M",
+    delta: "+76.1%",
     trend: "up",
     margin: "34.7%",
-    average: "$25.4M",
-    marginRange: "33.1 to 36.2%",
+    average: "$25.2M",
+    marginRange: "33.2 to 36.0%",
     /* Net revenue in $M, then the margin rate in %, one per month. */
-    months: [18.16, 20.63, 23.56, 21.22, 25.9, 24.03, 26.87, 23.27, 26.06, 30.86, 30.89, 32.8],
-    margins: [33.9, 35.4, 33.3, 35, 36.2, 35.2, 35.1, 34.8, 35.6, 34.3, 33.1, 35],
+    months: [18.07, 20.99, 22.87, 20.8, 26.02, 23.67, 26.23, 23.73, 26.02, 30.43, 30.65, 32.72],
+    margins: [33.4, 35.5, 33.7, 34.1, 36, 35.2, 35.7, 34.6, 35, 34.6, 33.2, 35.1],
   },
   orders: {
-    total: "12,745",
-    delta: "+75.7%",
+    total: "12,656",
+    delta: "+72.3%",
     trend: "up",
     /* Orders per month for each channel group, in MERCHANT_CHANNEL_GROUPS order. */
     channels: {
-      Online: [391, 470, 505, 452, 514, 514, 528, 531, 630, 613, 640, 689],
-      "Sales team": [299, 281, 283, 285, 334, 300, 387, 394, 413, 413, 402, 408],
-      Partners: [122, 152, 127, 138, 172, 163, 164, 177, 188, 204, 204, 258],
+      Online: [392, 473, 502, 439, 517, 512, 518, 525, 633, 605, 632, 688],
+      "Sales team": [290, 278, 283, 280, 325, 307, 383, 389, 417, 403, 402, 406],
+      Partners: [126, 149, 124, 139, 170, 161, 161, 180, 184, 204, 201, 258],
     },
   },
 };

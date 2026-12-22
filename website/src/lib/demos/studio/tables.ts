@@ -170,6 +170,7 @@ export const PROJECT_COLUMNS: DataTableColumn[] = [
   { key: "status", header: "Status", type: "status", sortable: true, groupable: true, options: [...PROJECT_STAGES], ...sized("status", "Status") },
   { key: "hours", header: "Hours logged", type: "number", sortable: true, format: { fractionDigits: 1 }, aggregate: "sum", ...sized("hours", "Hours logged") },
   { key: "unbilled", header: "Unbilled hours", type: "number", sortable: true, format: { fractionDigits: 1 }, aggregate: "sum", ...sized("hours", "Unbilled hours") },
+  { key: "people", header: "Worked on by", type: "text", defaultHidden: true, ...sized("title", "Worked on by") },
   { key: "billed", header: "Billed", type: "currency", sortable: true, format: money, aggregate: "sum", ...sized("money", "Billed") },
   { key: "outstanding", header: "Outstanding", type: "currency", sortable: true, format: money, aggregate: "sum", ...sized("money", "Outstanding"), pin: "end" },
 ];
@@ -181,6 +182,10 @@ export function projectRows(ledger: StudioLedger): DataTableRow[] {
     const invoices = ledger.invoices.filter((invoice) => invoice.project === project.id && invoice.state !== "void" && invoice.state !== "draft");
     const time = ledger.time.filter((entry) => entry.project === project.id);
     const hours = (entries: typeof time) => Math.round((entries.reduce((total, entry) => total + entry.minutes, 0) / 60) * 10) / 10;
+    /* Everyone with time on it and their hours, most first, so who worked on a project is answered over all of its time and not one pay period's. */
+    const people = [...new Set(time.map((entry) => entry.person))]
+      .map((person) => ({ person, logged: hours(time.filter((entry) => entry.person === person)) }))
+      .sort((a, b) => b.logged - a.logged);
     return {
       id: project.id,
       values: {
@@ -189,6 +194,7 @@ export function projectRows(ledger: StudioLedger): DataTableRow[] {
         status: project.status,
         hours: hours(time),
         unbilled: hours(time.filter((entry) => !entry.billed)),
+        people: people.map(({ person, logged }) => `${person} ${logged} h`).join(", "),
         billed: Number(sumDecimal(invoices.map((invoice) => invoice.total))),
         outstanding: Number(sumDecimal(invoices.filter((invoice) => open(invoice.state)).map((invoice) => invoice.balance))),
       },
@@ -385,10 +391,10 @@ export const STUDIO_TABLES = {
   projects: {
     rowNoun: "projects",
     rowKey: "project",
-    about: "Fernwork Studio's projects, one row each, with hours logged in the last twelve weeks, unbilled hours, and what each has billed and is owed, in CAD",
+    about: "Fernwork Studio's projects, one row each, with hours logged in the last twelve weeks, unbilled hours, everyone who worked on it and their hours (people), and what each has billed and is owed, in CAD",
     columns: PROJECT_COLUMNS,
     rows: projectRows,
-    columnFeatures: { client: "clients", hours: "time", unbilled: "time", billed: "invoices", outstanding: "invoices" },
+    columnFeatures: { client: "clients", hours: "time", unbilled: "time", people: "time", billed: "invoices", outstanding: "invoices" },
     sort: { key: "unbilled", direction: "desc" },
     drawn: { caption: "Projects", searchPlaceholder: "Search projects", describePlaceholder: "Active projects with unbilled hours", totals: true },
   },
@@ -425,7 +431,7 @@ export const STUDIO_TABLES = {
   timesheet: {
     rowNoun: "timesheet rows",
     rowKey: "project",
-    about: "the current pay period's time at Fernwork Studio (two weeks: last week and this one), one row per shift, with its date, person, project, kind of work, whether it is billed, and its minutes as total",
+    about: "the current pay period's time at Fernwork Studio (two weeks: last week and this one), one row per shift, with its date, person, project, kind of work, whether it is billed, and its minutes as total; who has worked on a project over all its time is the projects table's people",
     columns: TIMESHEET_COLUMNS,
     rows: timesheetRows,
     columnFeatures: { client: "clients" },

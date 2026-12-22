@@ -5,11 +5,38 @@ import { customerKpis, customerRows, npsSpread, openByStatus, orderKpis, product
 const rows = ledgerRows();
 const sum = (list: { values: Record<string, unknown> }[], key: string) => list.reduce((total, row) => total + Number(row.values[key]), 0);
 
+/* Dates and customers a reader could catch out: nothing has happened after the ledger's today, and a customer is one company. */
+describe("the seeded orders", () => {
+  const today = "2026-10-30";
+  const open = ["Placed", "Picking", "Shipped", "Delayed"];
+
+  it("never ships or delivers after today", () => {
+    expect(rows.filter(({ values }) => String(values.shippedOn) > today || String(values.deliveredOn) > today)).toEqual([]);
+  });
+
+  it("counts an open order late only once its promise has passed, and calls it Delayed", () => {
+    for (const { values } of rows) if (open.includes(String(values.status))) expect(Number(values.daysLate) > 0 ? "Delayed" : "on time", String(values.orderId)).toBe(String(values.promisedOn) < today ? "Delayed" : "on time");
+  });
+
+  it("gives each customer one segment, region and account owner", () => {
+    const seen = new Map<unknown, string>();
+    for (const { values } of rows) {
+      const one = `${values.segment}, ${values.region}, ${values.accountOwner}`;
+      expect(seen.get(values.customer) ?? one).toBe(one);
+      seen.set(values.customer, one);
+    }
+  });
+
+  it("starts on the first day of the year the charts compare against", () => {
+    expect(rows.reduce((min, { values }) => (String(values.placedOn) < min ? String(values.placedOn) : min), today)).toBe("2024-11-01");
+  });
+});
+
 describe("the Customers and Products rollups", () => {
-  it("draws four cards a band, each with a value and a signed move", () => {
+  it("draws four cards a band, each with a value and a signed move, or what it is a share of", () => {
     for (const band of [orderKpis(rows), customerKpis(rows), productKpis(rows)]) {
       expect(band).toHaveLength(4);
-      for (const card of band) expect(card.delta).toMatch(/^[+−]\d/);
+      for (const card of band) expect(card.delta ?? card.note).toMatch(/^[+−]?\d/);
     }
   });
 

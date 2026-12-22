@@ -11,7 +11,7 @@ import { ROW_COUNT } from "@/data/order-ledger";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, type OrderActionId } from "@/lib/order-actions";
 import { ledgerColumnsForAgents } from "@/lib/order-ledger-tools";
 import type { AppAction, AppEntity } from "./engine/manifest";
-import { STUDIO_ACTIONS, STUDIO_ACTION_IDS, isStudioAction } from "./studio/actions";
+import { callerParams, STUDIO_ACTIONS, STUDIO_ACTION_IDS, isStudioAction } from "./studio/actions";
 import { paramsSchema } from "./engine/params";
 import type { DemoCatalogueAction } from "./action-rows";
 import { studioLedger, utcToday } from "@/data/studio-ledger";
@@ -61,7 +61,8 @@ const STUDIO_CATALOGUE: DemoCatalogue = {
   actions: STUDIO_ACTIONS,
   manifestActions: () =>
     STUDIO_ACTION_IDS.map((id) => {
-      const { label, description, destructive, entity, undo, needs, consequence, params } = STUDIO_ACTIONS[id];
+      const { label, description, destructive, entity, undo, needs, consequence } = STUDIO_ACTIONS[id];
+      const params = callerParams(STUDIO_ACTIONS[id]);
       return { id, label, description, destructive, entity, undo, needs, consequence, ...(params ? { params: paramsSchema(params) } : {}) };
     }),
   action: (id) => (isStudioAction(id) ? STUDIO_ACTIONS[id] : undefined),

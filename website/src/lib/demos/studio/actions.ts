@@ -30,7 +30,7 @@
  */
 
 import { defineAppAction, type AppActionRow } from "@/lib/demos/engine/actions";
-import type { ParamValues } from "@/lib/demos/engine/params";
+import type { ParamSpec, ParamValues } from "@/lib/demos/engine/params";
 import { compareDecimal, documentTotals, multiplyDecimal } from "rift-ds/format";
 import { EXPENSE_CATEGORIES, PROJECT_NAMES, PROJECT_STAGES, isActiveProject, stageOf, type StudioProject, STUDIO_PEOPLE, STUDIO_PROSPECTS, STUDIO_SERVICES, STUDIO_CURRENCY, VENDORS, addDays, clockOf, endOf, minutesOfDay, daysOverdue, mondayOf, studioLine, studioTotal, type StudioEstimateStatus, type StudioInvoiceStatus, type StudioInvoice, type StudioLedger, type StudioLine, type StudioTimeEntry } from "@/data/studio-ledger";
 
@@ -153,6 +153,8 @@ export type StudioAction = AppActionRow<Values, Values> & {
   standalone?: boolean;
   /** A check across the record and the params that no one param can make (a project of this client's): the problem, or null. */
   check?: (values: Values, params: ParamValues, ledger: StudioLedger) => string | null;
+  /** What a caller in words may send that the page's form never does (a length in place of an end), and how it reads as the action's own params before they are filled and checked. */
+  shorthand?: { params: ParamSpec; read: (given: ParamValues, today: string, ledger: StudioLedger) => ParamValues };
   /** The params a caller left out, filled from the record, today and the ledger before they are checked, so the log keeps them whole and a replay never reads today again. */
   defaults: (values: Values, today: string, ledger: StudioLedger) => ParamValues;
 };
@@ -241,6 +243,33 @@ export function nextShiftStart(ledger: StudioLedger, person: unknown, date: unkn
   return clockOf(Math.min(Math.max(9 * 60, ...ends), 21 * 60));
 }
 
+/* A shift as people say it, "2.5 hours today": a length stands in for the times, which follow the person's last shift that day. The log keeps the start and end alone. */
+const SHIFT_LENGTH: NonNullable<StudioAction["shorthand"]> = {
+  params: {
+    start: { ...SHIFT_PARAMS.start, description: `${SHIFT_PARAMS.start.description} Leave it out when the person names no time: it follows their last shift that day.`, optional: true },
+    end: { ...SHIFT_PARAMS.end, description: "When the work ended, the same way. Leave it out when a length is given.", optional: true },
+    minutes: { kind: "minutes", label: "Length", description: "How long it took, in whole minutes, in place of an end: 2.5 hours is 150. An hour when nothing says.", min: 15, max: 720, optional: true },
+  },
+  read: ({ minutes, ...given }, today, ledger) => {
+    if (given.start && given.end && !minutes) return given;
+    const length = minutes ? Number(minutes) : 60;
+    const person = given.person || STUDIO_PEOPLE[0];
+    const date = given.date || today;
+    const latest = minutesOfDay(SHIFT_PARAMS.end.max);
+    const start = given.start
+      ? minutesOfDay(String(given.start))
+      : given.end
+        ? minutesOfDay(String(given.end)) - length
+        : Math.max(0, Math.min(minutesOfDay(nextShiftStart(ledger, person, date)), latest - length));
+    /* A length or a time that does not read is left for the check to refuse, in its own words. */
+    if (!Number.isInteger(length) || !Number.isFinite(start) || start < 0 || start + length >= 24 * 60) return { ...given, start: given.start || "09:00", end: given.end || given.start || "09:00" };
+    return { ...given, start: given.start || clockOf(start), end: given.end && !(given.start && minutes) ? given.end : clockOf(start + length) };
+  },
+};
+
+/** An action's params as a caller in words sends them: its own, and any shorthand it reads. */
+export const callerParams = (row: StudioAction): ParamSpec | undefined => (row.shorthand ? { ...row.params, ...row.shorthand.params } : row.params);
+
 export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
   "create-client": {
     ...defineAppAction<Values, Values>({
@@ -312,7 +341,7 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
   "move-project": {
     ...defineAppAction<Values, Values>({
       id: "move-project",
-      description: `Moves projects to a stage of the studio's board: ${PROJECT_STAGES.map((stage) => stage.label).join(", ")}, in that order. Every stage but Complete is active. A complete project can move back. With no stage named it moves to the next one. Skips ones already there. Acts on the project, by its id (PR-01).`,
+      description: `Moves projects to a stage of the studio's board: ${PROJECT_STAGES.map((stage) => stage.label).join(", ")}, in that order. Every stage but Complete is active. A complete project can move back. Saying what it is ready for names the stage (ready for review is In review), so never ask which. With no stage named it moves to the next one. Skips ones already there. Acts on the project, by its id (PR-01).`,
       label: "Move stage",
       done: "moved",
       confirm: (these) => `Yes, move ${these}`,
@@ -340,7 +369,7 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
     ...defineAppAction<Values, Values>({
       id: "log-time",
       description:
-        "Logs a shift on one active project: who did it, the hourly service, the day (today unless told otherwise), and when it started and ended (24-hour clock, quarter hours; for \"90 minutes\" with no start, start after the person's last shift that day). The entry is unbilled until invoiced. Acts on the project, by its id (PR-01). Skips complete projects.",
+        "Logs a shift on one active project: who did it, the hourly service, the day (today unless told otherwise), and when it started and ended, or just how long it took (\"90 minutes\", \"2.5 hours\"): with no time named it follows the person's last shift that day, so never ask for one. The entry is unbilled until invoiced. Acts on the project, by its id (PR-01). Skips complete projects.",
       label: "Log time",
       done: "logged",
       confirm: () => "Yes, log this time",
@@ -363,6 +392,7 @@ export const STUDIO_ACTIONS: Record<StudioActionId, StudioAction> = {
     }),
     id: "log-time",
     single: true,
+    shorthand: SHIFT_LENGTH,
     check: (_values, params) => shiftProblem(params),
     creates: {
       entity: "time",

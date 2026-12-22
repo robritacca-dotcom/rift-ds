@@ -291,6 +291,22 @@ describe("time and expenses", () => {
     expect(studioLedgerAt(TODAY, [...proposal.events, ...undo.events]).time).toHaveLength(seed.time.length);
   });
 
+  it("reads a length with no time named as a shift after the person's last one that day", () => {
+    const log = (params: Record<string, unknown>, events: Parameters<typeof proposeStudio>[1] = []) => {
+      const proposal = applied(proposeStudio(TODAY, events, "log-time", [active.id], params, meta()));
+      return { proposal, entry: studioLedgerAt(TODAY, [...events, ...proposal.events]).time.at(-1)! };
+    };
+    const first = log({ person: "Kofi Mensah", service: "development", minutes: 150 });
+    expect(first.entry).toMatchObject({ person: "Kofi Mensah", minutes: 150, date: TODAY });
+    expect(first.proposal.params).not.toHaveProperty("minutes");
+    const second = log({ person: "Kofi Mensah", minutes: 90 }, first.proposal.events);
+    expect(second.entry).toMatchObject({ start: first.proposal.params.end, minutes: 90 });
+    expect(log({ start: "10:00", minutes: 45 }).proposal.params).toMatchObject({ start: "10:00", end: "10:45" });
+    expect(log({ end: "12:00", minutes: 60 }).proposal.params).toMatchObject({ start: "11:00", end: "12:00" });
+    expect(log({ minutes: 720 }).entry.minutes).toBe(720);
+    for (const minutes of [5, 721, "soon"]) expect(proposeStudio(TODAY, [], "log-time", [active.id], { minutes }, meta()).ok, String(minutes)).toBe(false);
+  });
+
   it("refuses a shift that ends before it starts", () => {
     expect(proposeStudio(TODAY, [], "log-time", [active.id], { start: "15:00", end: "14:00" }, meta())).toEqual({ ok: false, problems: ["End must be at least 15 minutes after the start."] });
   });

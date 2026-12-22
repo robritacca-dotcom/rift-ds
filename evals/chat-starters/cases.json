@@ -5,7 +5,7 @@
       "description": "figure: Net revenue, highlighted value",
       "focus": {
         "kind": "text",
-        "text": "$32.8M",
+        "text": "$32.7M",
         "kpi": "Net revenue",
         "orderId": null,
         "column": null,
@@ -24,7 +24,7 @@
       "description": "figure: Orders, highlighted value",
       "focus": {
         "kind": "text",
-        "text": "1,355",
+        "text": "1,352",
         "kpi": "Orders",
         "orderId": null,
         "column": null,
@@ -43,7 +43,7 @@
       "description": "figure: Average order, part of the value",
       "focus": {
         "kind": "text",
-        "text": "24,735",
+        "text": "24,729",
         "kpi": "Average order",
         "orderId": null,
         "column": null,
@@ -62,7 +62,7 @@
       "description": "figure: Margin, highlighted with its change",
       "focus": {
         "kind": "text",
-        "text": "35.0% Margin +1.9 pts",
+        "text": "35.1% Margin +1.9 pts",
         "kpi": "Margin",
         "orderId": null,
         "column": null,
@@ -278,7 +278,7 @@
       "description": "passage: text across the KPI band, no single source",
       "focus": {
         "kind": "text",
-        "text": "1,355 Orders +8.7% $24,735 Average order",
+        "text": "1,352 Orders +9.5% $24,729 Average order",
         "kpi": null,
         "orderId": null,
         "column": null,

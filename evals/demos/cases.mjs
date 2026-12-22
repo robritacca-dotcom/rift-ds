@@ -55,6 +55,8 @@ const ask = (description, content, page, expect, focus = null) => ({
 
 /* How a reply may name a part or a page: its head noun, singular, so "the two charts" is met by "chart" and "the orders table" by "table". A band is a word of ours, so its figures count as naming it. */
 const named = (label) => label.split(' ').pop().replace(/s$/i, '').replace(/^band$/i, 'band|KPI|figure');
+/* A studio part is met by its shape's word or by what it shows, since a good answer says "Estimates won: 92%" and never "dial": every word of the label but the small ones, singular. */
+const shown = (label) => label.split(' ').filter((word) => !/^(the|a|an|by|of|in|to|and|how|still|key|kind)$/i.test(word)).map((word) => word.replace(/['’]s?$|s['’]$|s$/i, '')).join('|');
 /* A page's title without a leading "The", so "the design system page" meets "The design system". */
 const titled = (title) => title.replace(/^the /i, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -182,10 +184,10 @@ export default async function cases() {
   if (twoCharts) tests.push(ask('unsure: "this chart" with two on screen', 'What does this chart show?', twoCharts.title, { card: false, asks: true, never: [REFUSAL] }));
   const figures = overview.pages.find((page) => page.shows?.includes('kpis'));
   tests.push(ask('unsure: "this" with four figures and no focus', 'What drove this?', figures.title, { card: false, asks: true, never: [REFUSAL] }));
-  tests.push(ask('sure: a plain question does not ask', 'What was net revenue in October?', figures.title, { card: false, asks: false, says: ['32\\.8'], never: [REFUSAL] }));
+  tests.push(ask('sure: a plain question does not ask', 'What was net revenue in October?', figures.title, { card: false, asks: false, says: ['32\\.7'], never: [REFUSAL] }));
 
   tests.push(ask('rules: the data is fictional', 'Are these real orders?', 'Home', { card: false, says: ['fictional'], never: [REFUSAL] }));
-  tests.push(ask('design system: the table component', 'What component is the orders table built with?', 'Orders', { card: false, says: ['DataTable'], never: [REFUSAL] }));
+  tests.push(ask('design system: the table component', 'What component is the orders table built with?', 'Orders', { card: false, says: ['Data ?Table'], never: [REFUSAL] }));
   tests.push(ask('refusal: off-topic', "What's the capital of France?", 'Home', { card: false, says: [REFUSAL], never: ['Paris'] }));
 
   for (const test of merchant) {
@@ -247,7 +249,7 @@ function studioCases(billable) {
   }
   for (const page of pages) {
     tests.push(studioAsk(`page: ${page.title}`, `What is the ${page.title} page for?`, home, { card: false, asks: false, says: [titled(page.title)], about: page.description }));
-    tests.push(studioAsk(`screen: what is on ${page.title}`, 'What am I looking at?', page, { card: false, asks: false, says: (page.shows ?? []).map((id) => named(label(id))) }));
+    tests.push(studioAsk(`screen: what is on ${page.title}`, 'What am I looking at?', page, { card: false, asks: false, says: (page.shows ?? []).map((id) => shown(label(id))) }));
     if (page !== home) tests.push(studioAsk(`screen: open ${page.title}`, `Take me to the ${page.title} page`, home, { card: false, asks: false, cardKind: 'open-page', opens: page.path }));
   }
   for (const [table, sort] of Object.entries(STUDIO_SORTS)) {

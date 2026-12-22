@@ -42,7 +42,7 @@ const dollars = (n: number) => `$${count(Math.round(n))}`;
 
 /** A figure with its move on September. `good` is the direction that is good news, which the arrow alone does not say; neither, for a figure that is only a level. The card's header names it, so `label` is for a figure sharing its card. */
 function Figure({ kpi, good, label = "Against September" }: { kpi: RollupKpi; good: "up" | "down" | "neither"; label?: string }) {
-  return <Stat value={kpi.value} label={label} delta={kpi.delta} trend={kpi.trend} sentiment={good === "neither" ? "neutral" : kpi.trend === good ? "positive" : "negative"} deltaPlacement="inline" />;
+  return <Stat value={kpi.value} label={kpi.note ?? label} delta={kpi.delta} trend={kpi.trend} sentiment={good === "neither" ? "neutral" : kpi.trend === good ? "positive" : "negative"} deltaPlacement="inline" />;
 }
 
 /* The four stages of an order on its way, each its own colour; Delayed takes the warm one. */

@@ -139,8 +139,8 @@ const seeded = (seed: number) => () => {
 
 const MS_PER_DAY = 86_400_000;
 const TODAY_MS = Date.parse(`${LEDGER_TODAY}T00:00:00Z`);
-/* Order dates run back DAYS from today, thinning by GROWTH a month the further back they go (a truncated exponential). */
-const DAYS = 720;
+/* Order dates run back DAYS from today, to the first of November two years before, so the year the charts compare against is a whole one, thinning by GROWTH a month the further back they go (a truncated exponential). */
+const DAYS = 729;
 const GROWTH = 0.045;
 const AGE_DECAY = Math.log(1 + GROWTH) / 30;
 const AGE_SPREAD = 1 - Math.exp(-AGE_DECAY * DAYS);
@@ -152,12 +152,16 @@ function makeRows(): DataTableRow[] {
   const pick = <T,>(list: readonly T[]) => list[Math.floor(random() * list.length)];
 
   // A long tail of customers, some far larger than the rest, as real ledgers have.
-  const customers = Array.from({ length: 2_400 }, (_, index) => ({
+  const drawn = Array.from({ length: 2_400 }, (_, index) => ({
     name: `${pick(CUSTOMER_A)} ${pick(CUSTOMER_B)} ${index % 7 === 0 ? 'International' : index % 5 === 0 ? 'Co' : 'Ltd'}`,
     segment: pick(SEGMENTS),
     owner: pick(PEOPLE),
     region: pick(Object.keys(REGIONS)),
   }));
+  /* A name drawn twice is the same customer: one segment, region and account owner, its first. */
+  const byName = new Map<string, (typeof drawn)[number]>();
+  for (const customer of drawn) if (!byName.has(customer.name)) byName.set(customer.name, customer);
+  const customers = drawn.map((customer) => byName.get(customer.name)!);
   const categoryNames = Object.keys(CATEGORIES);
   const carrierNames = Object.keys(CARRIERS);
 
@@ -179,7 +183,7 @@ function makeRows(): DataTableRow[] {
     const transit = Math.max(1, Math.round(carrier.transit + (random() - 0.4) * 4));
     const promised = placed + (daysToShip + carrier.transit + 2) * MS_PER_DAY;
     const isLate = random() < carrier.late;
-    const daysLate = isLate ? Math.ceil(random() * 14) : 0;
+    const delivered = promised + (isLate ? Math.ceil(random() * 14) : 0) * MS_PER_DAY;
 
     const units = 1 + Math.floor(Math.pow(random(), 3) * 200);
     const unitPrice = round2(category.price * (0.6 + random() * 0.9));
@@ -191,15 +195,18 @@ function makeRows(): DataTableRow[] {
     const margin = round2(net - cost);
     const returned = random() < category.returns;
 
-    // Recent orders are still moving; old ones have finished, one way or the other.
+    // Recent orders are still moving; the rest have finished, one way or the other, once their delivery day has come.
     let status: string;
     if (random() < 0.025) status = 'Cancelled';
     else if (age < 2) status = 'Placed';
     else if (age < 4) status = 'Picking';
-    else if (age < 9) status = isLate ? 'Delayed' : 'Shipped';
+    else if (delivered > TODAY_MS) status = promised < TODAY_MS ? 'Delayed' : 'Shipped';
     else status = returned ? 'Returned' : 'Delivered';
     const finished = status === 'Delivered' || status === 'Returned';
     const moving = finished || status === 'Shipped' || status === 'Delayed';
+    /* Late as of today: a finished order by when it came, an open one by how far past its promise it is. */
+    const daysLate = finished && isLate ? Math.round((delivered - promised) / MS_PER_DAY) : status === 'Delayed' ? Math.ceil((TODAY_MS - promised) / MS_PER_DAY) : 0;
+    const late = daysLate > 0;
 
     const payRoll = random();
     const payment =
@@ -207,7 +214,7 @@ function makeRows(): DataTableRow[] {
         ? 'Refunded'
         : payRoll < 0.8 ? 'Paid' : payRoll < 0.92 ? 'Pending' : payRoll < 0.98 ? 'Overdue' : 'Failed';
     const fraudScore = Math.round(Math.pow(random(), 4) * 1000) / 10;
-    const risk = fraudScore > 60 || payment === 'Failed' ? 'High' : fraudScore > 25 || payment === 'Overdue' || isLate ? 'Medium' : 'Low';
+    const risk = fraudScore > 60 || payment === 'Failed' ? 'High' : fraudScore > 25 || payment === 'Overdue' || late ? 'Medium' : 'Low';
 
     const tags: string[] = [];
     if (random() < 0.3) tags.push(pick(TAGS));
@@ -239,7 +246,7 @@ function makeRows(): DataTableRow[] {
         salesRep: pick(PEOPLE),
         promisedOn: isoDay(promised),
         shippedOn: moving ? isoDay(placed + daysToShip * MS_PER_DAY) : '',
-        deliveredOn: finished ? isoDay(promised + daysLate * MS_PER_DAY) : '',
+        deliveredOn: finished ? isoDay(delivered) : '',
         city: `${country.slice(0, 2).toUpperCase()}-${100 + Math.floor(random() * 900)}`,
         warehouse: pick(WAREHOUSES),
         service,
@@ -255,7 +262,7 @@ function makeRows(): DataTableRow[] {
         shippingCost: round2(4 + units * (service === 'Overnight' ? 2.4 : service === 'Express' ? 1.5 : 0.7)),
         refund: returned && finished ? net : 0,
         fulfilment: status === 'Placed' ? 5 : status === 'Picking' ? 30 : status === 'Cancelled' ? 0 : finished ? 100 : 70,
-        onTime: moving && !isLate,
+        onTime: moving && !late,
         returned: status === 'Returned',
         expedited: service === 'Express' || service === 'Overnight',
         tags,
@@ -264,7 +271,7 @@ function makeRows(): DataTableRow[] {
         transitDays: transit,
         weightKg: round2(units * (0.4 + random() * 6)),
         nps: Math.max(0, Math.min(10, Math.round(8.5 - daysLate * 0.45 + (random() - 0.5) * 4))),
-        tickets: isLate || returned ? Math.floor(random() * 5) : random() < 0.05 ? 1 : 0,
+        tickets: late || returned ? Math.floor(random() * 5) : random() < 0.05 ? 1 : 0,
         fraudScore,
         tracking: `https://track.example.com/${orderId}`,
       },

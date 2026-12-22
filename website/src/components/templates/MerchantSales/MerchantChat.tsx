@@ -819,6 +819,31 @@ export function MerchantChatProvider({ bridge, tables, storeCode, assistant, dem
   );
 }
 
+/** What every composer over this chat shares, the panel's and one a page seats itself (the Rift demo's Home): the welcome's look and words, and the models. */
+export const MERCHANT_WELCOME = {
+  /* The site chat's welcome (SiteChat/welcome.ts): the mark over a centred
+     column, the greeting as the title, one short line. */
+  tagline: (greeting: string) => greeting,
+  description: "What do you want to know about your orders?",
+  placeholder: "Ask anything",
+  models: MERCHANT_CHAT_MODELS,
+  defaultModel: MERCHANT_DEFAULT_MODEL,
+  contextClearLabel: "Back to the whole page",
+};
+
+/** The composer's context note, from the focus: what the next message is about, and the chip it is sent with. Names the page while nothing is focused. */
+export function useMerchantChatContext(pageTitle?: string) {
+  const { focus, setFocus, pageView } = useChatFocus();
+  const { label, note, icon } = focusLabel(focus, pageView, pageTitle);
+  return {
+    label,
+    note,
+    icon,
+    onClear: focus ? () => setFocus(null) : undefined,
+    sent: focus ? () => <SentFocusChip focus={focus} /> : (false as const),
+  };
+}
+
 /**
  * The widget's props, worked out from the focus: its welcome, the starters (written
  * for the focus by a model while the welcome screen shows, the page's pool
@@ -832,36 +857,28 @@ export function MerchantChatProvider({ bridge, tables, storeCode, assistant, dem
  */
 export function useMerchantChatWidgetProps(starters: Starter[], pageTitle?: string, brand?: { title: MerchantAssistantName; logo: React.ReactNode }, poolKey = "merchant-sales", records?: { demo: string; orders: boolean }) {
   const { starterSeed, open, turns } = useChatWidget();
-  const { focus, setFocus, pageView } = useChatFocus();
-  const { label, note, icon } = focusLabel(focus, pageView, pageTitle);
+  const { focus } = useChatFocus();
+  const context = useMerchantChatContext(pageTitle);
   const generated = useFocusStarters(focus, open && turns.length === 0, records);
   const shownStarters = generated.starters ?? pickStarters(starters, starterSeed, poolKey);
   return {
     title: brand?.title ?? "Larkspur AI",
-    /* The site chat's welcome (SiteChat/welcome.ts): the mark over a centred
-       column, the greeting as the title, one short line, the starters as a
-       numbered list. The mark is the AI icon the page's Ask AI actions wear. */
+    /* The mark is the AI icon the page's Ask AI actions wear; the starters are a numbered list. */
     welcomeAlign: "center" as const,
     welcomeLogo: brand?.logo ?? <Icon name="auto_awesome" size="1200" tone="inherit" />,
     showGreeting: false,
-    tagline: (greeting: string) => greeting,
-    welcomeDescription: "What do you want to know about your orders?",
+    tagline: MERCHANT_WELCOME.tagline,
+    welcomeDescription: MERCHANT_WELCOME.description,
     startersLayout: "list" as const,
     startersNumbered: true,
-    placeholder: "Ask anything",
-    models: MERCHANT_CHAT_MODELS,
-    defaultModel: MERCHANT_DEFAULT_MODEL,
+    placeholder: MERCHANT_WELCOME.placeholder,
+    models: MERCHANT_WELCOME.models,
+    defaultModel: MERCHANT_WELCOME.defaultModel,
     starters: shownStarters,
     startersKey: generated.key ? `${poolKey}-${generated.key}` : `${poolKey}-${starterSeed}`,
     startersPending: generated.pending,
-    context: {
-      label,
-      note,
-      icon,
-      onClear: focus ? () => setFocus(null) : undefined,
-      sent: focus ? () => <SentFocusChip focus={focus} /> : (false as const),
-    },
-    contextClearLabel: "Back to the whole page",
+    context,
+    contextClearLabel: MERCHANT_WELCOME.contextClearLabel,
     disclaimer: "Answers may be wrong. Fictional orders only.",
   };
 }

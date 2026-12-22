@@ -731,7 +731,7 @@ export default function ChatInstallPage() {
               <code>defineContext</code> declares what else it may carry (ids from a pattern, words
               from a list, numbers in a range) once, for the page to write and the route to sanitise; on the server,{" "}
               <code>sanitiseSelection</code> checks it and <code>selectionLines</code> writes it
-              for the model, and you look its source up, so &ldquo;$32.8M&rdquo; reaches the model
+              for the model, and you look its source up, so &ldquo;$32.7M&rdquo; reaches the model
               as the figure it belongs to, not as a bare number. Highlighted text is data from the page, and a page
               that carries other people&apos;s words needs that decision made first.
             </p>

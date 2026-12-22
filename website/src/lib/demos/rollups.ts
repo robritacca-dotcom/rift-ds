@@ -28,7 +28,7 @@ const SEPTEMBER = ["2026-09-01", "2026-09-30"] as const;
 /** The tables' span: the twelve months to October, as the Sales charts draw. */
 export const ROLLUP_YEAR = ["2025-11-01", "2026-10-30"] as const;
 
-export type RollupKpi = { icon: string; label: string; value: string; delta: string; trend: "up" | "down" };
+export type RollupKpi = { icon: string; label: string; value: string; /** Its move on September; none for a figure September has nothing like. */ delta?: string; trend?: "up" | "down"; /** What the figure is a share of, said in place of a move. */ note?: string };
 
 const within = (values: Values, [from, to]: readonly [string, string]) => {
   const placed = String(values.placedOn);
@@ -123,8 +123,9 @@ export function customerRows(rows: readonly Row[]): DataTableRow[] {
     if (kept(values)) {
       entry.revenue += num(values.netRevenue);
       entry.margin += num(values.margin);
+      /* A cancelled order is owed nothing, as in the Orders band. */
+      if (values.payment === "Overdue") entry.overdue += num(values.netRevenue);
     }
-    if (values.payment === "Overdue") entry.overdue += num(values.netRevenue);
     if (finished(values)) {
       entry.nps += num(values.nps);
       entry.rated += 1;
@@ -273,12 +274,12 @@ function orderMonth(rows: readonly Row[], period: readonly [string, string]) {
       if (values.onTime === true) onTime += 1;
     }
   }
-  return { stillOpen, overdue, onTime: ratio(onTime, done) * 100, cancelled: ratio(cancelled, placed) * 100 };
+  return { placed, stillOpen, overdue, onTime: ratio(onTime, done) * 100, cancelled: ratio(cancelled, placed) * 100 };
 }
 
 /**
  * The Orders page's band: the month's orders still open, the money overdue on
- * them, the share of finished orders that arrived on time and the share
+ * its orders, the share of finished orders that arrived on time and the share
  * cancelled, against September. Each one moves with the page's actions
  * (fulfilling, cancelling, refunding), as the table above them does.
  */
@@ -286,7 +287,8 @@ export function orderKpis(rows: readonly Row[]): RollupKpi[] {
   const now = orderMonth(rows, OCTOBER);
   const before = orderMonth(rows, SEPTEMBER);
   return [
-    kpi("pending_actions", "Open orders", now.stillOpen.toLocaleString("en-US"), change(now.stillOpen, before.stillOpen), "%"),
+    /* September's orders have had a month longer to arrive, so a move on it would say nothing: the share of October's says how much is still on its way. */
+    { icon: "pending_actions", label: "Open orders", value: now.stillOpen.toLocaleString("en-US"), note: `${Math.round(ratio(now.stillOpen, now.placed) * 100)}% of October's orders` },
     kpi("schedule", "Overdue payments", dollars(now.overdue), change(now.overdue, before.overdue), "%"),
     kpi("local_shipping", "On-time delivery", `${now.onTime.toFixed(1)}%`, now.onTime - before.onTime, " pts"),
     kpi("cancel", "Cancellation rate", `${now.cancelled.toFixed(1)}%`, now.cancelled - before.cancelled, " pts"),

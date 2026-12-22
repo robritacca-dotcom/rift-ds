@@ -107,6 +107,8 @@ export interface TemplateShellProps {
   containedWidth?: number;
   /** The template's content column class: its gap and its own layout. The shell's AppLayout gives it its padding and width. */
   contentClassName?: string;
+  /** Adds the Background row to Appearance, for an app that draws the site's picked background itself. */
+  background?: boolean;
   /** The page's trail: the bar leads with it, and the page header takes it when the bar is too tight. */
   breadcrumb?: BreadcrumbItem[];
   /** The page content, laid out in the content column. */
@@ -125,6 +127,7 @@ export default function TemplateShell({
   width: widthProp,
   containedWidth = 1440,
   contentClassName,
+  background = false,
   breadcrumb,
   children,
 }: TemplateShellProps) {
@@ -157,7 +160,7 @@ export default function TemplateShell({
     entitySwitcher?.onValueChange?.(id, item);
   };
   /* The Appearance rows open their choices as dropdowns from the rail, so the side panel stays the section's pages. */
-  const appearance = useAppearanceRailSection({ menus: true });
+  const appearance = useAppearanceRailSection({ menus: true, background });
   /* The way back to every template: none when the playground stages the screen. */
   const allTemplates = useAllTemplatesButton();
   const drawerTopEntries =

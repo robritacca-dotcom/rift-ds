@@ -68,7 +68,7 @@ const MAX_HIGHLIGHT = 300;
  * rows, or a highlighted passage. A highlight is read for where it came from, the
  * smallest thing that holds all of it: a KPI card (data-chat-source), a cell (the table's
  * data-row and data-col), a row, or else the section around it. The server looks
- * that source up, so "$32.8M" arrives as the Net revenue figure and its
+ * that source up, so "$32.7M" arrives as the Net revenue figure and its
  * definition, not as a bare number; anything else travels with what it sits
  * in (the package's describeSelection). A selection anywhere else, the chat's own
  * panel included, is not the page, so it leaves the focus alone; a click that
@@ -251,7 +251,8 @@ export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, render
  * SalesBoard, and on its own on the Rift demo's dashboards. Drawn from the library
  * alone: Grid, Panel, Stat, LegendTile and the charts. Needs OrderEditsProvider.
  */
-export function SalesFigures() {
+/** `glass` lets a scene behind the figures show softly through their cards (the Rift demo's Home). */
+export function SalesFigures({ glass = false }: { glass?: boolean }) {
   const { edits } = useOrderEdits();
   /* On screen while mounted, so the assistant knows which figures are in front of the reader. */
   useAppContext("kpis");
@@ -274,7 +275,7 @@ export function SalesFigures() {
 
   /* One KPI card: a Panel around a Stat. data-chat-source (CHAT_SOURCE_ATTRIBUTE) names the figure a highlight inside it is about; the period rides the card's top row, opposite the icon. */
   const card = (kpi: (typeof kpis)[number]) => (
-    <Panel key={kpi.label} bordered data-chat-source={kpi.label}>
+    <Panel key={kpi.label} bordered glass={glass} data-chat-source={kpi.label}>
       <Stat icon={kpi.icon} caption={MERCHANT_KPI_PERIOD} captionPlacement="label" value={kpi.value} label={kpi.label} delta={kpi.delta} trend={kpi.trend} deltaPlacement="stacked" />
     </Panel>
   );
@@ -289,7 +290,7 @@ export function SalesFigures() {
 
       {/* The year: the twelve months to October, against the twelve before, the same ledger as the band and the table. */}
       <Grid columns={2} minColumnWidth="26rem">
-        <Panel bordered role="region" aria-label="Net revenue by month">
+        <Panel bordered glass={glass} role="region" aria-label="Net revenue by month">
           <Stat value={charts.revenue.total} label="Net revenue, last 12 months" delta={charts.revenue.delta} trend={charts.revenue.trend} deltaPlacement="inline" />
           <ComboChart data={revenueByMonth} xKey="month" barKey="revenue" barLabel="Net revenue ($M)" lineKey="margin" lineLabel="Margin (%)" height={CHART_HEIGHT} bare />
           {/* The series' own measures, never the header's total again: an average month and the margin's spread. */}
@@ -299,7 +300,7 @@ export function SalesFigures() {
           </Grid>
         </Panel>
 
-        <Panel bordered role="region" aria-label="Orders by channel">
+        <Panel bordered glass={glass} role="region" aria-label="Orders by channel">
           <Stat value={charts.orders.total} label="Orders, last 12 months" delta={charts.orders.delta} trend={charts.orders.trend} deltaPlacement="inline" />
           <AreaChart
             data={ordersByMonth}

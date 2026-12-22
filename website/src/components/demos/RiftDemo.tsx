@@ -67,6 +67,7 @@ import { InPageLinks } from "../../../../src/cli/templates/blocks/components/blo
 import { nextView } from "@/lib/demos/engine/table-change";
 import { AgentAskDialog, useAgentPageReport, useAgentViewRequests, useConnectAction as useSharedConnectAction } from "./agent";
 import { DemoSearch } from "./DemoSearch";
+import { HomeAssistant } from "./HomeAssistant";
 import { ActivityPanel, useActivity } from "./ActivityPanel";
 import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControls";
 import { flashRows } from "@/components/templates/MerchantSales/chatFocus";
@@ -452,6 +453,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     <InPageLinks>
       {/* The site's one app shell, AppLayout underneath, as every template's is. */}
       <TemplateShell
+        background
         sidebar={{
           sections,
           activeKey,
@@ -523,15 +525,23 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** A page's own questions (its registry row's chatStarters) and the key they are drawn by: one source, so the panel's welcome and Home's composer show the same three. */
+const starterPool = (page: DemoPage) => ({ pool: page.chatStarters.map((label) => ({ id: label, label })), poolKey: `rift-${page.id}` });
+
 /** The assistant: the library's ChatLauncher, opened from the bar's Ask AI, docked in the shell's own mode. */
 function DemoChat({ surface }: { surface: "raised" | "inset" | "flush" }) {
   /* Unfocused, the composer's note names the page in front, not the template's one page. */
   const { page } = placeOf(usePathname());
-  /* The welcome's questions are the page's own pool (its registry row's chatStarters), drawn per page. */
-  const pool = useMemo(() => page.chatStarters.map((label) => ({ id: label, label })), [page]);
+  /* The welcome's questions are the page's own pool, drawn per page. */
+  const { pool, poolKey } = useMemo(() => starterPool(page), [page]);
   /* The assistant is Rift AI; its panel is headed Agent, as the bar's button is. */
-  const widget = { ...useMerchantChatWidgetProps(pool, page.title, { title: "Rift AI", logo: <BrandMark /> }, `rift-${page.id}`), title: "Agent" };
+  const widget = { ...useMerchantChatWidgetProps(pool, page.title, { title: "Rift AI", logo: <BrandMark /> }, poolKey), title: "Agent" };
   useToastsClearOfPanel();
+  /* Full screen lasts one opening: Home's composer opens the chat that way, and once it has closed every other way in opens it beside the page again. */
+  const { panelPhase, setView } = useChatWidget();
+  useEffect(() => {
+    if (panelPhase === "closed") setView("panel");
+  }, [panelPhase, setView]);
   return <ChatLauncher fab={false} label="Ask Rift AI" icon={<BrandMark />} widget={widget} surface={surface} />;
 }
 
@@ -674,7 +684,7 @@ export function RiftDemoGroup({ id, children }: { id: string; children: React.Re
   );
 }
 
-/** Home, the demo's dashboard: the sales figures and charts, then every business page's key figures under its name with a way in. */
+/** Home, the demo's dashboard: the assistant's greeting and composer in place of a page header (HomeAssistant), the sales figures and charts, then every business page's key figures under its name with a way in. */
 export function RiftDemoHome() {
   const { bridge } = useDemo();
   usePageFocus(bridge);
@@ -683,8 +693,13 @@ export function RiftDemoHome() {
   const density = useTemplateDensity();
   return (
     <>
-      <DemoPageHeader title={home.title} description={home.description} />
-      <SalesFigures />
+      <HomeAssistant title={home.title} {...starterPool(home)} />
+      <Stack as="section" gap="500" aria-labelledby="home-sales">
+        <Heading level={2} tier="heading-3" id="home-sales">
+          Sales
+        </Heading>
+        <SalesFigures glass />
+      </Stack>
       {DEMO.pages
         .filter((page) => page.id !== home.id && !page.railGroup)
         .map((page) => {

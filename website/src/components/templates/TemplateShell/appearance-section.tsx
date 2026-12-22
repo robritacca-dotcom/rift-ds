@@ -13,6 +13,7 @@ import {
   STAGED_CUSTOM_THEME_ATTR,
   subscribeBrand,
 } from "@/lib/theme/brand";
+import { SITE_BACKGROUNDS, backgroundEntry, setSiteBackground, useBackgroundsShown, useSiteBackground } from "@/lib/shaders/background";
 import type { ChatBackdrop } from "rift-ds/chat";
 import {
   CHAT_BACKDROPS,
@@ -74,8 +75,13 @@ function readContainedWidth() {
  * default), or the chat home's, which keeps its own, has no density or
  * content width (a chat is its own page) and adds the Backdrop a flush
  * chat carries.
+ *
+ * `background` adds the site's own background pick (lib/shaders/background,
+ * the header's switcher), None included, for an app that draws it: the Rift
+ * demo, behind its Home. It shows in dark mode only: in light mode the
+ * row is disabled and says so, and the pick is kept.
  */
-export function useAppearanceRailSection({ scope = "templates", menus = false }: { scope?: TemplateLayoutScope; menus?: boolean } = {}): AppSidebarSection {
+export function useAppearanceRailSection({ scope = "templates", menus = false, background = false }: { scope?: TemplateLayoutScope; menus?: boolean; background?: boolean } = {}): AppSidebarSection {
   const brand = useSyncExternalStore(subscribeBrand, readBrand, () => SERVED_THEME_ID);
   const tiles = themeTiles(useSiteTheme() === "dark" ? "dark" : "light");
   const tile = tiles.find((t) => t.value === brand) ?? tiles[0];
@@ -91,6 +97,8 @@ export function useAppearanceRailSection({ scope = "templates", menus = false }:
   const backdrop = useChatBackdrop();
   const backdropNow = CHAT_BACKDROPS.find((option) => option.value === backdrop) ?? CHAT_BACKDROPS[0];
   const layoutNow = TEMPLATE_LAYOUTS.find((option) => option.value === layout) ?? TEMPLATE_LAYOUTS[0];
+  const scene = backgroundEntry(useSiteBackground()) ?? SITE_BACKGROUNDS[0];
+  const scenesShown = useBackgroundsShown();
   /* Default (contained) is the open template's own width, read off its
      column (TemplateShell marks it), so the panel prints the number the
      page runs at. */
@@ -107,6 +115,11 @@ export function useAppearanceRailSection({ scope = "templates", menus = false }:
     set: (value) => applyBrand(value),
     valueLabel: (value) => (value === "custom" ? "Custom" : label(tiles.map((t) => ({ value: String(t.value), label: String(t.label) })))(value)),
   });
+  useAppControl(
+    background
+      ? { id: "appearance.background", label: "Background", does: "Picks the moving scene behind Home, or None for a plain page. It shows in dark mode only.", values: SITE_BACKGROUNDS.map((entry) => entry.id), value: scene.id, set: scenesShown ? setSiteBackground : undefined, valueLabel: label(SITE_BACKGROUNDS.map((entry) => ({ value: entry.id, label: entry.label }))) }
+      : null,
+  );
   useAppControl({ id: "appearance.mode", label: "Mode", does: "Picks light or dark, or follows the device.", values: themeSegments.map((segment) => segment.value), value: setting, set: setSetting, valueLabel: label(themeSegments) });
   useAppControl({ id: "appearance.shell", label: "Shell", does: "Picks the app shell's layout: Classic edge to edge, Modern with a raised page, or Floating.", values: TEMPLATE_LAYOUTS.map((option) => option.value), value: layout, set: (value) => setTemplateLayout(value as TemplateLayout, scope), valueLabel: label(TEMPLATE_LAYOUTS) });
   useAppControl(
@@ -149,6 +162,26 @@ export function useAppearanceRailSection({ scope = "templates", menus = false }:
             : { key: "theme-playground", label: "Make your own", description: "Opens the playground", icon: "add", href: "/playground", group: "Your own" },
         ],
       },
+      ...(background
+        ? [
+            {
+              key: "appearance-background",
+              label: "Background",
+              icon: scene.icon,
+              value: scenesShown ? scene.label : "Dark only",
+              /* No scene paints in light mode; the pick is kept for dark. */
+              disabled: !scenesShown,
+              children: SITE_BACKGROUNDS.map((entry) => ({
+                key: `background-${entry.id}`,
+                label: entry.label,
+                description: entry.description,
+                icon: entry.icon,
+                selected: entry.id === scene.id,
+                onClick: () => setSiteBackground(entry.id),
+              })),
+            },
+          ]
+        : []),
       {
         key: "appearance-mode",
         label: "Mode",

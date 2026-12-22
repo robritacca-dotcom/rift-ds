@@ -24,19 +24,22 @@ import { useTurnAwaiting } from './awaiting';
 import { DEFAULT_APP_CHANGE_COPY, type AppChangeCardCopy } from './changeCard';
 import { useChatWidget } from './context';
 
-/* A press made while the reply that carried the card still arrives waits for it to end, so no press goes unsaid. */
+/* A press made while the reply that carried the card still arrives waits for it to end, so no press goes unsaid.
+   A press is said once the app has kept it, by when the reply may have ended, so it reads whether one is arriving
+   from the ref and never from the render it was pressed in. */
 function useSay(id: string) {
   const { send, streaming } = useChatWidget();
+  const arriving = useRef(streaming);
   const queued = useRef<string | null>(null);
   useEffect(() => {
+    arriving.current = streaming;
     if (streaming || queued.current === null) return;
     const text = queued.current;
     queued.current = null;
     send(text, { change: id });
   }, [streaming, send, id]);
   return (text: string) => {
-    if (streaming) queued.current = text;
-    else send(text, { change: id });
+    if (arriving.current || !send(text, { change: id })) queued.current = text;
   };
 }
 

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
-import { AppActionButton, AppLive, AppProvider, connectApp, createAppScript, scriptOf, useApp, useAppRecords } from '../app/client';
+import { AppActionButton, AppLive, AppProvider, connectApp, createAppScript, scriptOf, useApp, useAppRecords, type AppConnection } from '../app/client';
 import { createAppServer, createMemoryData, createMemoryStore } from '../app/server';
+import type { ChatTransport } from '../chat/types';
 import { ChatProvider, ChatWidget, useChatWidget } from '../chat';
 import '../chat/ChatWidget.css';
 import { Button } from '../components/Button/Button';
@@ -39,11 +40,40 @@ function Shop() {
   );
 }
 
-function Demo() {
+/**
+ * The timing a slow machine finds by chance: the reply that carries the card is
+ * still arriving when Allow once is pressed, and ends while the answer is being
+ * kept.
+ */
+function endDuringTheAnswer(made: AppConnection): { connection: AppConnection; transport: ChatTransport } {
+  let pressed = () => {};
+  const press = new Promise<void>((resolve) => {
+    pressed = resolve;
+  });
+  const script = createAppScript(made, scriptOf(shop));
+  return {
+    connection: {
+      ...made,
+      answer: async (...args) => {
+        pressed();
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        return made.answer(...args);
+      },
+    },
+    transport: async function* held(messages, signal) {
+      for await (const event of script(messages, signal)) {
+        yield event;
+        if (event.type === 'card') await press;
+      }
+    },
+  };
+}
+
+function Demo({ slowAnswer = false }: { slowAnswer?: boolean }) {
   const [{ connection, transport }] = useState(() => {
     const server = createAppServer({ app: shop, data: createMemoryData(shop), store: createMemoryStore(), person: () => ADA });
     const made = connectApp({ server, person: ADA });
-    return { connection: made, transport: createAppScript(made, scriptOf(shop)) };
+    return slowAnswer ? endDuringTheAnswer(made) : { connection: made, transport: createAppScript(made, scriptOf(shop)) };
   });
   return (
     <AppProvider connection={connection}>
@@ -91,5 +121,17 @@ export const FromTheChat: Story = {
     const chat = within(canvasElement.querySelector<HTMLElement>('.ds-chat-widget')!);
     await userEvent.click(await chat.findByRole('button', { name: 'Undo' }, { timeout: 5000 }));
     await waitFor(() => expect(canvas.getByLabelText('Products')).toHaveTextContent('Mug: 15.00'), { timeout: 5000 });
+  },
+};
+
+/** A press is never lost: the reply ends while the answer is being kept, and the change is still shown next. */
+export const PressedAsTheReplyEnds: Story = {
+  args: { slowAnswer: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Open the chat' }));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Raise the mug to $18' }));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Allow once' }, { timeout: 5000 }));
+    await expect(await canvas.findByRole('button', { name: 'Confirm' }, { timeout: 5000 })).toBeVisible();
   },
 };

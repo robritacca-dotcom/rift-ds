@@ -34,13 +34,16 @@ export function FeedbackDraftCard(draft: FeedbackDraft) {
   const posting = useRef(false);
 
   /* A press made while the reply that carries this card is still arriving
-     waits for it to end: the chat takes one message at a time. */
+     waits for it to end: the chat takes one message at a time. Send is said
+     once the note is stored, by when the reply may have ended, so it reads
+     whether one is arriving from the ref, never from the render it was pressed in. */
+  const arriving = useRef(streaming);
   const queued = useRef<string | null>(null);
   const say = (text: string) => {
-    if (streaming) queued.current = text;
-    else send(text);
+    if (arriving.current || !send(text)) queued.current = text;
   };
   useEffect(() => {
+    arriving.current = streaming;
     if (streaming || queued.current === null) return;
     const text = queued.current;
     queued.current = null;

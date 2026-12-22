@@ -3,7 +3,7 @@
 /**
  * What the Rift demo's Orders, Customers and Products open with, on their own
  * pages and on Home: each its own data in the form that suits it, so no two start
- * alike. Orders is a pipeline beside what went right and wrong, Customers two equal
+ * alike. Orders is a pipeline by the day each was placed, beside which carriers ran late and what went wrong, Customers two equal
  * halves (who spent most, and how happy they were), Products a year of units
  * against the one before, beside how often each category comes back. Every card
  * wears one header (CardHead). Every number comes from lib/demos/rollups.ts, over the
@@ -14,25 +14,26 @@
 import { useMemo } from "react";
 import { AreaChart } from "rift-ds/components/Chart/AreaChart";
 import { BarChart } from "rift-ds/components/Chart/BarChart";
-import { Divider } from "rift-ds/components/Divider/Divider";
-import { Gauge } from "rift-ds/components/Gauge/Gauge";
 import { LegendTile } from "rift-ds/components/LegendTile/LegendTile";
 import { Meter } from "rift-ds/components/Meter/Meter";
 import { Panel } from "rift-ds/components/Panel/Panel";
+import { StackedBarChart } from "rift-ds/components/Chart/StackedBarChart";
 import { Stat } from "rift-ds/components/Stat/Stat";
+import { Text } from "rift-ds/components/Text/Text";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { useAppContext } from "@/lib/demos/engine/context";
 import { riftRecordId, riftRecordPath } from "@/lib/demos/rift-records";
-import { ROLLUP_PERIOD, customerKpis, largestCustomers, npsSpread, openByStatus, orderKpis, productKpis, returnsByCategory, unitsByMonth, type RollupKpi } from "@/lib/demos/rollups";
+import { ROLLUP_PERIOD, customerKpis, largestCustomers, lateByCarrier, npsSpread, openByDay, openByStatus, orderKpis, orderTrouble, productKpis, returnsByCategory, unitsByMonth, type RollupKpi } from "@/lib/demos/rollups";
 import { RecordLink } from "./RecordLink";
 import { useEditedRows } from "./StatBand";
-import { CardHead, SplitBar, VisualRow } from "./visuals";
+import { CardHead, VisualRow } from "./visuals";
 import styles from "./visuals.module.css";
 
 const LOCALE = "en-US";
 const CUSTOMERS_SHOWN = 6;
 const RETURNS_SHOWN = 5;
-const GAUGE_SIZE = 150;
+const PIPELINE_HEIGHT = 210;
+const CARRIERS_HEIGHT = 240;
 const SCORES_HEIGHT = 190;
 const UNITS_HEIGHT = 230;
 
@@ -42,17 +43,17 @@ const dollars = (n: number) => `$${count(Math.round(n))}`;
 
 /** A figure with its move on September. `good` is the direction that is good news, which the arrow alone does not say; neither, for a figure that is only a level. The card's header names it, so `label` is for a figure sharing its card. */
 function Figure({ kpi, good, label = "Against September" }: { kpi: RollupKpi; good: "up" | "down" | "neither"; label?: string }) {
-  return <Stat value={kpi.value} label={kpi.note ?? label} delta={kpi.delta} trend={kpi.trend} sentiment={good === "neither" ? "neutral" : kpi.trend === good ? "positive" : "negative"} deltaPlacement="inline" />;
+  return <Stat value={kpi.value} label={kpi.note ?? label} delta={kpi.delta} trend={kpi.trend} sentiment={good === "neither" ? "neutral" : kpi.trend === good ? "positive" : "negative"} deltaPlacement="auto" />;
 }
 
 /* The four stages of an order on its way, each its own colour; Delayed takes the warm one. */
 const STAGE_SWATCH = { Placed: series(1), Picking: series(3), Shipped: series(2), Delayed: series(4) };
 
-/** Orders: where the open ones stand, how many arrived on time, and what went wrong. */
+/** Orders: the open ones by the day they were placed, the carriers behind the late ones, and what went wrong. */
 export function OrdersVisuals() {
   useAppContext("order-kpis");
   const rows = useEditedRows();
-  const { figures, stages } = useMemo(() => ({ figures: orderKpis(rows), stages: openByStatus(rows) }), [rows]);
+  const { figures, stages, days, late, trouble } = useMemo(() => ({ figures: orderKpis(rows), stages: openByStatus(rows), days: openByDay(rows), late: lateByCarrier(rows), trouble: orderTrouble(rows) }), [rows]);
   const [open, overdue, onTime, cancelled] = figures;
   return (
     <VisualRow
@@ -64,8 +65,24 @@ export function OrdersVisuals() {
           node: (
             <Panel bordered className={styles.card} data-chat-source={open.label}>
               <CardHead title={open.label} note={ROLLUP_PERIOD} />
-              <Figure kpi={open} good="neither" />
-              <SplitBar label="Open orders by status" parts={stages.map(({ status, orders }) => ({ label: status, value: orders, text: count(orders), swatch: STAGE_SWATCH[status] }))} locale={LOCALE} />
+              <div className={styles.figureRow}>
+                <Figure kpi={open} good="neither" />
+                <div className={styles.stages}>
+                  {stages.map(({ status, orders }) => (
+                    <LegendTile key={status} label={status} value={count(orders)} swatch={STAGE_SWATCH[status]} />
+                  ))}
+                </div>
+              </div>
+              <StackedBarChart
+                bare
+                data={days}
+                xKey="day"
+                series={stages.map(({ status }) => ({ dataKey: status, label: status, color: STAGE_SWATCH[status] }))}
+                showLegend={false}
+                drawingLabel="Open orders by the day they were placed, split by status"
+                height={PIPELINE_HEIGHT}
+                locale={LOCALE}
+              />
             </Panel>
           ),
         },
@@ -73,8 +90,27 @@ export function OrdersVisuals() {
           id: "on-time",
           node: (
             <Panel bordered className={styles.card} data-chat-source={onTime.label}>
-              <CardHead title={onTime.label} note={`${onTime.delta} on September`} />
-              <Gauge bare value={Number.parseFloat(onTime.value)} formatValue={() => onTime.value} label="Of finished orders" size={GAUGE_SIZE} tone="positive" />
+              <CardHead title={onTime.label} note={ROLLUP_PERIOD} />
+              <Figure kpi={onTime} good="up" />
+              <div className={styles.captioned}>
+                <Text tier="paragraph-sm" tone="neutral">
+                  Late orders by carrier
+                </Text>
+                <BarChart
+                  bare
+                  orientation="horizontal"
+                  data={late}
+                  xKey="carrier"
+                  yKey="late"
+                  dataLabel="Late"
+                  drawingLabel="Share of finished orders that arrived late, by carrier"
+                  barColor={series(4)}
+                  yAxisFormatter={(value) => `${value}%`}
+                  valueFormatter={(value) => `${value.toFixed(1)}%`}
+                  height={CARRIERS_HEIGHT}
+                  locale={LOCALE}
+                />
+              </div>
             </Panel>
           ),
         },
@@ -83,12 +119,12 @@ export function OrdersVisuals() {
           node: (
             <Panel bordered className={styles.card}>
               <CardHead title="Needs attention" note={ROLLUP_PERIOD} />
-              <div data-chat-source={overdue.label}>
-                <Figure kpi={overdue} good="down" label={overdue.label} />
-              </div>
-              <Divider />
-              <div data-chat-source={cancelled.label}>
-                <Figure kpi={cancelled} good="down" label={cancelled.label} />
+              <div className={styles.stats}>
+                {[overdue, ...trouble, cancelled].map((kpi) => (
+                  <div key={kpi.label} data-chat-source={kpi.label}>
+                    <Figure kpi={kpi} good="down" label={kpi.label} />
+                  </div>
+                ))}
               </div>
             </Panel>
           ),

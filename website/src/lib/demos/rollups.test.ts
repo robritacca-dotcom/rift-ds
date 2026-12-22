@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ledgerRows } from "@/data/order-ledger";
-import { customerKpis, customerRows, npsSpread, openByStatus, orderKpis, productKpis, productRows, returnsByCategory, unitsByMonth } from "./rollups";
+import { customerKpis, customerRows, lateByCarrier, npsSpread, openByDay, openByStatus, orderKpis, orderTrouble, productKpis, productRows, returnsByCategory, unitsByMonth } from "./rollups";
 
 const rows = ledgerRows();
 const sum = (list: { values: Record<string, unknown> }[], key: string) => list.reduce((total, row) => total + Number(row.values[key]), 0);
@@ -65,12 +65,20 @@ describe("the Customers and Products rollups", () => {
     const [openOrders, , , cancellation] = orderKpis(cancelled);
     expect(openOrders.value).toBe("0");
     expect(cancellation.value).toBe("100.0%");
+    expect(orderTrouble(cancelled)[0].value).toBe("$0");
   });
 
   /* Each page's chart and its headline figure read the same orders, so neither can say what the other does not. */
   it("draws charts that add up to the figures beside them", () => {
     const total = (list: { orders: number }[]) => list.reduce((sum, { orders }) => sum + orders, 0);
     expect(total(openByStatus(rows)).toLocaleString("en-US")).toBe(orderKpis(rows)[0].value);
+    const days = openByDay(rows);
+    for (const { status, orders } of openByStatus(rows)) expect(days.reduce((sum, day) => sum + day[status], 0)).toBe(orders);
+    const onTime = orderKpis(rows)[2];
+    const late = lateByCarrier(rows).map((row) => row.late);
+    expect(late).toEqual([...late].sort((a, b) => b - a));
+    expect(late[0]).toBeGreaterThan(100 - Number.parseFloat(onTime.value));
+    expect(late.at(-1)).toBeLessThan(100 - Number.parseFloat(onTime.value));
     const spread = npsSpread(rows);
     expect((spread.reduce((sum, { score, orders }) => sum + Number(score) * orders, 0) / total(spread)).toFixed(1)).toBe(customerKpis(rows)[3].value);
     const units = unitsByMonth(rows);

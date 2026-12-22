@@ -16,7 +16,7 @@
  */
 
 import type { DataTableColumn, DataTableRow } from "rift-ds/components/DataTable/DataTable";
-import { LEDGER_COLUMNS } from "@/data/order-ledger";
+import { LEDGER_COLUMNS, LEDGER_TODAY } from "@/data/order-ledger";
 
 type Values = Record<string, unknown>;
 type Row = { values: Values };
@@ -256,6 +256,30 @@ const open = (values: Values) => (OPEN_STATUSES as readonly unknown[]).includes(
 export const openByStatus = (rows: readonly Row[]) =>
   OPEN_STATUSES.map((status) => ({ status, orders: rows.filter(({ values }) => values.status === status && within(values, OCTOBER)).length }));
 
+/** October's open orders by the day they were placed, up to today, each day split by status: how far back the ones still on their way go. */
+export function openByDay(rows: readonly Row[]) {
+  const days = Array.from({ length: Number(LEDGER_TODAY.slice(8)) }, (_, at) => ({ day: `Oct ${at + 1}`, Placed: 0, Picking: 0, Shipped: 0, Delayed: 0 }));
+  for (const { values } of rows) {
+    if (!open(values) || !within(values, OCTOBER)) continue;
+    const entry = days[Number(String(values.placedOn).slice(8, 10)) - 1];
+    if (entry) entry[values.status as (typeof OPEN_STATUSES)[number]] += 1;
+  }
+  return days;
+}
+
+/** The share of October's finished orders that arrived late, by carrier, latest first: what the on-time figure leaves over. */
+export function lateByCarrier(rows: readonly Row[]) {
+  const byCarrier = new Map<string, { done: number; late: number }>();
+  for (const { values } of rows) {
+    if (!within(values, OCTOBER) || !finished(values)) continue;
+    const entry = byCarrier.get(String(values.carrier)) ?? { done: 0, late: 0 };
+    entry.done += 1;
+    if (values.onTime !== true) entry.late += 1;
+    byCarrier.set(String(values.carrier), entry);
+  }
+  return [...byCarrier].map(([carrier, entry]) => ({ carrier, late: Math.round(ratio(entry.late, entry.done) * 1000) / 10 })).sort((a, b) => b.late - a.late);
+}
+
 function orderMonth(rows: readonly Row[], period: readonly [string, string]) {
   let placed = 0;
   let stillOpen = 0;
@@ -292,6 +316,26 @@ export function orderKpis(rows: readonly Row[]): RollupKpi[] {
     kpi("schedule", "Overdue payments", dollars(now.overdue), change(now.overdue, before.overdue), "%"),
     kpi("local_shipping", "On-time delivery", `${now.onTime.toFixed(1)}%`, now.onTime - before.onTime, " pts"),
     kpi("cancel", "Cancellation rate", `${now.cancelled.toFixed(1)}%`, now.cancelled - before.cancelled, " pts"),
+  ];
+}
+
+/** What went wrong with the month's orders beyond the band's own figures: the money that failed to go through and the money given back, against September. */
+export function orderTrouble(rows: readonly Row[]): RollupKpi[] {
+  const month = (period: readonly [string, string]) => {
+    let failed = 0;
+    let refunded = 0;
+    for (const { values } of rows) {
+      if (!within(values, period)) continue;
+      if (kept(values) && values.payment === "Failed") failed += num(values.netRevenue);
+      refunded += num(values.refund);
+    }
+    return { failed, refunded };
+  };
+  const now = month(OCTOBER);
+  const before = month(SEPTEMBER);
+  return [
+    kpi("credit_card_off", "Failed payments", dollars(now.failed), change(now.failed, before.failed), "%"),
+    kpi("undo", "Refunds", dollars(now.refunded), change(now.refunded, before.refunded), "%"),
   ];
 }
 

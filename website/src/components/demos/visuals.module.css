@@ -28,6 +28,7 @@
 
 .narrow {
   flex: 1 1 15rem;
+  container-type: inline-size;
 }
 
 .wide > *,
@@ -60,6 +61,49 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
   gap: var(--gap-200) var(--gap-400);
+}
+
+/* A chart under a line saying what it measures. */
+.captioned {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-200);
+}
+
+/* Four figures sharing a card: stacked down it, two by two or all in a line as the card widens, never three and one. */
+.stats {
+  display: grid;
+  flex: 1;
+  align-content: space-between;
+  gap: var(--gap-400) var(--gap-500);
+}
+
+@container (min-width: 32rem) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 72rem) {
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* A figure and the key to the chart under it, side by side while the card has the room. */
+.figureRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-400);
+}
+
+.stages {
+  display: grid;
+  flex: 1 1 27rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr));
+  gap: var(--gap-200);
 }
 
 /* A card's header: its title, and a note across from it. */
@@ -130,8 +174,12 @@
   text-align: end;
 }
 
-/* On a phone the bar drops under its name. */
+/* On a phone the stages sit two by two, and a ranked bar drops under its name. */
 @media (max-width: 600px) {
+  .stages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .ranked {
     gap: var(--gap-400);
   }

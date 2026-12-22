@@ -19,9 +19,11 @@ import { MERCHANT_KPIS, chartFacts, computeCharts, computeKpis } from "@/data/me
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, planAction, skippedText, withEdit, type OrderActionId } from "./order-actions";
 import { currentLedgerEdits, currentRows } from "./order-ledger-tools";
 import { DEMOS, allDemoPages, demoById, type Demo } from "@/data/demos";
+import { sectionPeriod, statsDatesOf, storefrontOf, type Controls } from "@/lib/demos/rift-reading";
+import { pageFigure, salesDates, sectionOfFigure, statsPeriod } from "@/lib/demos/rollups";
 import { STUDIO_TABLES, STUDIO_TABLE_IDS } from "@/lib/demos/studio/tables";
 import { STUDIO_ACTION_IDS } from "@/lib/demos/studio/actions";
-import { RIFT_RECORD_KINDS, RIFT_RECORD_PAGES, riftRecordName, riftRecordValues } from "@/lib/demos/rift-records";
+import { RIFT_RECORD_KINDS, RIFT_RECORD_PAGES, riftRecordId, riftRecordName, riftRecordValues } from "@/lib/demos/rift-records";
 import { STUDIO_RECORD_KINDS, studioPageOf } from "@/lib/demos/studio/kinds";
 
 /* Sized for the page's edits, which ride the same string: every other field is cut to length on its own below. */
@@ -83,8 +85,17 @@ function summarise(rows: Record<string, unknown>[]) {
   };
 }
 
+/* Past this many ticked customers or products, their names go without totals: each is added up from the whole ledger. */
+const MAX_FOCUS_TOTALS = 10;
+
+/* A figure's dates: its page's Key stats filter, or on the Dashboard the filter over its section. */
+function figurePeriod(label: string, controls: Controls) {
+  const section = sectionOfFigure(label);
+  return statsDatesOf(controls) === undefined && section ? sectionPeriod(controls)(section) : statsPeriod(statsDatesOf(controls));
+}
+
 /** The reader's focus as the browser sent it, rebuilt from the ledger and known fields. */
-export function sanitiseFocus(value: unknown): Record<string, unknown> | null {
+export function sanitiseFocus(value: unknown, demo?: unknown, controls?: Controls): Record<string, unknown> | null {
   if (typeof value !== "object" || value === null) return null;
   const focus = value as Record<string, unknown>;
   if (focus.kind === "orders") {
@@ -101,20 +112,38 @@ export function sanitiseFocus(value: unknown): Record<string, unknown> | null {
       ...(ids.length <= MAX_FOCUS_ROWS ? { rows } : {}),
     };
   }
+  /* Ticked customers or products, by the names the ledger holds; a few come with their totals, looked up here. */
+  if (focus.kind === "rows" && (focus.table === "customers" || focus.table === "products")) {
+    const table = focus.table;
+    const count = typeof focus.count === "number" ? Math.max(0, Math.min(Math.floor(focus.count), ROW_COUNT)) : 0;
+    if (focus.all === true && count > 0) return { kind: "rows", table, allMatching: true, count };
+    const names = Array.isArray(focus.ids)
+      ? [...new Set(focus.ids.slice(0, MAX_FOCUS_IDS).filter((name): name is string => typeof name === "string" && riftRecordName(table, riftRecordId(table, name)) === name))]
+      : [];
+    if (!names.length) return null;
+    const rows = names.length <= MAX_FOCUS_TOTALS ? currentRows() : null;
+    return { kind: "rows", table, count: Math.max(count, names.length), names, ...(rows ? { totals: names.map((name) => ({ name, ...riftRecordValues(rows, table, riftRecordId(table, name)) })) } : {}) };
+  }
   if (focus.kind === "text" && typeof focus.text === "string" && focus.text.trim()) {
     /* The source is looked up here, never taken from the browser's words: a KPI by its label, a cell by its order and column. */
     /* The figure as the band now shows it, edits included. */
-    const band = Object.keys(currentLedgerEdits()).length ? computeKpis(currentRows()) : MERCHANT_KPIS;
+    const sales = demo === "rift" ? sectionPeriod(controls)("sales") : null;
+    const dates = sales && sales.id !== "this-month" ? salesDates(sales) : null;
+    const band = dates || Object.keys(currentLedgerEdits()).length ? computeKpis(currentRows(), dates?.now, dates?.before) : MERCHANT_KPIS;
     const kpi = band.find((item) => item.label === focus.kpi);
+    /* The Rift demo's pages open with figures of their own, looked up the same way. */
+    const figure = !kpi && demo === "rift" && typeof focus.kpi === "string" ? pageFigure(focus.kpi, currentRows(), figurePeriod(focus.kpi, controls), storefrontOf(controls)) : null;
     const orderId = !kpi && isOrderId(focus.orderId) ? focus.orderId : null;
     const row = orderId ? orderById(orderId)!.values : null;
     const column = row && isKey(focus.column) ? focus.column : null;
     return {
       kind: "text",
       text: focus.text.slice(0, MAX_FOCUS_TEXT),
-      ...(kpi ? { kpi: { label: kpi.label, value: kpi.value, delta: kpi.delta } } : {}),
+      ...(kpi ? { kpi: { label: kpi.label, value: kpi.value, delta: kpi.delta, ...(sales && dates ? { period: sales.dates, against: sales.against } : {}) } } : {}),
+      ...(figure ? { figure } : {}),
       ...(orderId ? { orderId, row } : {}),
       ...(column ? { column, value: row![column] } : {}),
+      ...(!kpi && !orderId ? { ...withRecord(focus.record), ...withRows(focus.rows) } : {}),
       ...(!kpi && !orderId && typeof focus.section === "string" ? { section: focus.section.slice(0, 60) } : {}),
       /* What a highlight the ledger cannot name sits in: checked as the package's selection shape, never as a fact. */
       ...(!kpi && !orderId ? withSelection(focus.selection) : {}),
@@ -123,14 +152,40 @@ export function sanitiseFocus(value: unknown): Record<string, unknown> | null {
   return null;
 }
 
-/* A selection the page read, kept only with what says more than the words alone: a heading, or what it sits in. */
+/* A selection the page read, kept only with what says more than the words alone: a heading, its column, or what it sits in. */
 function withSelection(value: unknown): { selection?: ChatSelection } {
   const selection = sanitiseSelection(value);
-  return selection && (selection.kind === "heading" || selection.around || selection.heading) ? { selection } : {};
+  return selection && (selection.kind === "heading" || selection.around || selection.heading || selection.column) ? { selection } : {};
+}
+
+/* The customer or product whose row a highlight sits in, by the name the ledger holds, with its totals looked up here. */
+function withRecord(value: unknown): { record?: { table: "customers" | "products"; name: string; totals: unknown } } {
+  const { table, name } = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
+  if ((table !== "customers" && table !== "products") || typeof name !== "string" || riftRecordName(table, riftRecordId(table, name)) !== name) return {};
+  return { record: { table, name, totals: riftRecordValues(currentRows(), table, riftRecordId(table, name)) } };
+}
+
+/* The rows a highlight runs across, looked up as the same rows ticked would be. */
+function withRows(value: unknown): { rows?: Record<string, unknown> } {
+  const { table, ids } = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
+  const rows = sanitiseFocus({ kind: table === "orders" ? "orders" : "rows", table, ids });
+  return rows ? { rows } : {};
+}
+
+/** What else the reader still has ticked behind the focus, in one line; null when nothing is. */
+export function alsoLine(also: Record<string, unknown>[] | null | undefined): string | null {
+  const parts = (also ?? []).flatMap((focus) => {
+    if (focus.kind !== "orders" && focus.kind !== "rows") return [];
+    const noun = focus.kind === "rows" ? String(focus.table) : "orders";
+    if (focus.allMatching) return [`all ${focus.count} ${noun} their table shows`];
+    const ids = (focus.ids ?? focus.names) as string[];
+    return [`${focus.count} ${Number(focus.count) === 1 ? noun.slice(0, -1) : noun} (${ids.slice(0, MAX_FOCUS_ROWS).join(", ")}${ids.length > MAX_FOCUS_ROWS ? " and more" : ""})`];
+  });
+  return parts.length ? `The reader also still has these ticked, though they are not what they point at now: ${parts.join("; ")}. "The ticked ones" and "the selected ones" mean them.` : null;
 }
 
 /** The focus in a sentence the model reads before anything else in the request, with its data after it. */
-export function focusLine(focus: Record<string, unknown> | null, where = "the merchant sales page"): string {
+export function focusLine(focus: Record<string, unknown> | null, where = "the merchant sales page", first = false): string {
   if (!focus) return "None: the reader is looking at the page as a whole.";
   if (focus.kind === "orders") {
     if (focus.allMatching) return `The reader ticked every order matching the table's current filters and search (${focus.count}). "These" means those orders.`;
@@ -138,14 +193,33 @@ export function focusLine(focus: Record<string, unknown> | null, where = "the me
     const named = ids.length === 1 ? `order ${ids[0]}` : `${focus.count} orders`;
     return `The reader ticked ${named} in the table. "This", "these" and "it" mean ${ids.length === 1 ? "that order" : "those orders"}.\n${JSON.stringify(focus)}`;
   }
-  if (focus.kpi) {
-    const kpi = focus.kpi as { label: string };
-    return `The reader highlighted part of the ${kpi.label} figure in the KPI band. "This" and "it" mean the ${kpi.label} figure, as the page facts define it.\n${JSON.stringify(focus)}`;
+  if (focus.kind === "rows") {
+    const table = focus.table as "customers" | "products";
+    const one = table === "customers" ? "customer" : "product";
+    if (focus.allMatching) return `The reader ticked every row of the ${table} table (${focus.count}, as it is filtered now). "These" means those ${table}, not orders.`;
+    const names = focus.names as string[];
+    return `The reader ticked ${names.length === 1 ? `the ${one} ${names[0]}` : `${focus.count} ${table}`} in the ${table} table. "This", "these" and "it" mean ${names.length === 1 ? `that ${one}` : `those ${table}`}, not orders. Any totals here cover the table's twelve months (placed 2025-11-01 to 2026-10-30): keep to those months in any lookup unless they name another period. For their orders, filter ${one} isAnyOf these names, in one call.\n${JSON.stringify(focus)}`;
   }
+  if (focus.kpi) {
+    const kpi = focus.kpi as { label: string; period?: string };
+    return `The reader highlighted part of the ${kpi.label} figure in the KPI band. "This" and "it" mean the ${kpi.label} figure, as the page facts define it${kpi.period ? `, but for ${kpi.period}, the dates the band is set to, never October` : ""}.\n${JSON.stringify(focus)}`;
+  }
+  const figure = focus.figure as { label: string; value: string } | undefined;
+  if (figure) return `The reader highlighted part of the ${figure.label} figure (${figure.value}) on ${where}. "This" and "it" mean that figure for the dates it gives as its period: how it moved, its months and how it is worked out are here, and what is behind it is in the orders, through your tools.\n${JSON.stringify({ text: focus.text, figure })}`;
   if (focus.column) return `The reader highlighted the ${focus.column} cell of order ${focus.orderId}. "This" and "this value" mean that cell; "this order" means its order.\n${JSON.stringify(focus)}`;
   if (focus.orderId) return `The reader highlighted text in the row of order ${focus.orderId}. "This" means what it says; "this order" means that order.\n${JSON.stringify(focus)}`;
   const { selection, ...rest } = focus as { selection?: ChatSelection };
-  if (selection) return [...selectionLines(selection, { where }), JSON.stringify(rest)].join("\n");
+  const record = focus.record as { table: "customers" | "products"; name: string } | undefined;
+  if (record) {
+    const one = record.table === "customers" ? "customer" : "product";
+    return `The reader highlighted ${JSON.stringify(focus.text)}${selection?.column ? ` in the ${JSON.stringify(selection.column)} column` : ""} of the ${one} ${record.name}'s row. "This" means that value; "this ${one}" means ${record.name}. The totals here cover the table's twelve months (placed 2025-11-01 to 2026-10-30): keep to those months in any lookup unless they name another period. For its orders, filter ${one} isAnyOf that name.\n${JSON.stringify(rest)}`;
+  }
+  const rows = focus.rows as { kind: string; table?: string; count: number } | undefined;
+  if (rows) {
+    const noun = rows.kind === "orders" ? "orders" : rows.table!;
+    return `The reader highlighted across ${rows.count} ${rows.count === 1 ? noun.slice(0, -1) : noun} in the ${noun} table: "this" and "these" mean those rows, looked up here, even where the highlight cut a word or a cell short. ${rows.kind === "orders" ? "For more about them, filter orderId isAnyOf these ids" : `Any totals here cover the table's twelve months (placed 2025-11-01 to 2026-10-30): keep to those months in any lookup unless they name another period. For their orders, filter ${noun.slice(0, -1)} isAnyOf these names`}, in one call.\n${JSON.stringify(rest)}`;
+  }
+  if (selection) return [...selectionLines(selection, { where, first }), JSON.stringify(rest)].join("\n");
   return `The reader highlighted this text on the page. "This" and "it" mean what it says, where it sits.\n${JSON.stringify(focus)}`;
 }
 
@@ -308,6 +382,8 @@ export function sanitiseTableContext(value: unknown): string | null {
   const demo = demoOf(view, assistant);
   const pageTitles = pageTitlesOf(demo);
   const partIds = partIdsOf(demo);
+  /* With the Sales section on other dates, what its band and charts read is said with the rest of the screen (dashboardText), never as October's. */
+  const ownDates = sectionPeriod(sanitiseControls(view.controls))("sales").id === "this-month";
   return JSON.stringify({
     assistant,
     /* The demo the chat speaks in, by its registry id; null on the template. */
@@ -322,12 +398,14 @@ export function sanitiseTableContext(value: unknown): string | null {
     density: view.size === "compact" ? "compact" : "default",
     /* The setups of the other tables drawn on screen (lib/demos/tables.ts), each held to its own columns. */
     tables: sanitiseOtherTables(view.tables, demo?.id ?? "rift"),
-    focus: sanitiseFocus(view.focus),
+    focus: sanitiseFocus(view.focus, demo?.id, sanitiseControls(view.controls)),
+    /* What else is still ticked behind the focus, where the page says (the Rift demo). */
+    ...(Array.isArray(view.also) ? { also: view.also.slice(0, 3).map((entry) => sanitiseFocus(entry, demo?.id)).filter((entry) => entry !== null) } : {}),
     editedOrders: Object.keys(currentLedgerEdits()).length,
     /* The band as it now reads on the page, once the reader has changed anything: the same function draws it there. */
-    kpis: Object.keys(currentLedgerEdits()).length ? computeKpis(currentRows()).map(({ label, value, delta }) => ({ label, value, delta })) : null,
+    kpis: ownDates && Object.keys(currentLedgerEdits()).length ? computeKpis(currentRows()).map(({ label, value, delta }) => ({ label, value, delta })) : null,
     /* The charts as they now read, in the system prompt's own words. */
-    charts: Object.keys(currentLedgerEdits()).length ? chartFacts(computeCharts(currentRows())) : null,
+    charts: ownDates && Object.keys(currentLedgerEdits()).length ? chartFacts(computeCharts(currentRows())) : null,
     changes: sanitiseChanges(view.changes),
     confirmation: sanitiseConfirmation(view.confirmation, demo?.id),
     undo: sanitiseUndo(view.undo, demo?.id),

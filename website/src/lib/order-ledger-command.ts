@@ -15,16 +15,17 @@ export type OrderLedgerTrace = {
   usage: { input: number; cached: number; cacheWrite: number; output: number };
 };
 
-export async function askOrderLedger(request: TableToolbarCommandRequest) {
-  return askTable("orders", request);
+/** `storefronts`: the table shows which storefront an order was bought on (the Rift demo's does). */
+export async function askOrderLedger(request: TableToolbarCommandRequest, storefronts = false) {
+  return askTable("orders", request, storefronts ? { storefronts } : undefined);
 }
 
 /** The same command over one of the tables the route can drive, by its id (lib/model-tables.ts, which refuses any other): the ledger, the Rift demo's rollups, or one of Fernwork Studio's tables. */
-export async function askTable(table: string, { text, view, signal }: TableToolbarCommandRequest, viewer?: { store: string | null; settings: unknown }) {
+export async function askTable(table: string, { text, view, signal }: TableToolbarCommandRequest, also?: { store: string | null; settings: unknown } | { storefronts: boolean }) {
   const response = await fetch("/api/table-command", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ text, view, table, ...(viewer ?? {}) }),
+    body: JSON.stringify({ text, view, table, ...also }),
     signal,
   });
   // A platform error page is not JSON; an empty message lets the toolbar say its own.

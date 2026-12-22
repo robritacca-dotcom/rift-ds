@@ -8,9 +8,10 @@
  * merchant's columns of the ledger's many. The rest wait in the Columns panel, and
  * Describe reaches all of them through the same model route as the labs bench. The
  * screen's chat drives the table too, through the bridge below, and follows the
- * ticked rows through onSelectionChange and how far the table is narrowed.
+ * ticked rows by itself and how far the table is narrowed.
  */
 
+import { storefrontOfFilters } from "@/lib/demos/storefronts";
 import { memo, useEffect, useMemo, useState, type RefObject } from "react";
 import { Badge } from "rift-ds/components/Badge/Badge";
 import { DataTable, useDataTable, type DataTableColumn, type DataTableRow } from "rift-ds/components/DataTable/DataTable";
@@ -51,6 +52,8 @@ const COLUMNS = (LEDGER_COLUMNS as unknown as DataTableColumn[]).map((col) => ({
   defaultHidden: HIDDEN.includes(col.key),
 }));
 
+const COLUMNS_WITHOUT_STOREFRONTS = COLUMNS.filter(({ key }) => key !== "storefront");
+
 /* The table as it opens: a search or any other filter narrows it from there. */
 const OPENING_FILTERS = JSON.stringify([MERCHANT_OPENING_FILTER].map(({ column, operator, value }) => ({ column, operator, value })));
 const narrowed = (view: TableBridge["view"]) =>
@@ -71,24 +74,26 @@ function TableBridgeSeat({ bridge: bridgeRef, onPageView }: { bridge: RefObject<
   );
   const filtered = table ? narrowed(table.view) : false;
   const count = table?.matchingCount ?? 0;
+  const storefront = storefrontOfFilters(table?.view.filters ?? []);
   useEffect(() => {
-    onPageView({ filtered, count });
-  }, [onPageView, filtered, count]);
+    onPageView({ filtered, count, storefront });
+  }, [onPageView, filtered, count, storefront]);
   return null;
 }
 
 function OrdersTable({
   bridge,
-  onSelectionChange,
   onPageView,
   onAsk,
   edits,
   onAction,
   showTemplateBarActions = true,
   rowHref,
+  frameless = false,
+  outerControl = false,
+  storefronts = false,
 }: {
   bridge: RefObject<TableBridge | null>;
-  onSelectionChange: (ids: string[]) => void;
   onPageView: (view: PageView) => void;
   /** Opens the assistant on the ticked rows, from the selection bar. */
   onAsk: () => void;
@@ -100,6 +105,12 @@ function OrdersTable({
   showTemplateBarActions?: boolean;
   /** An order's own address, which makes its row a link. A stable function, or every row re-renders with the screen. */
   rowHref?: (row: { id: string }) => string;
+  /** Draws the table straight on the page with no frame, as the Rift demo does; the template keeps its frame. */
+  frameless?: boolean;
+  /** With `frameless`, hangs the checkbox at the row's start, shown on hover, on focus, when ticked, or while any row is. */
+  outerControl?: boolean;
+  /** Offers the Storefront column, which the Rift demo's rail filters by; the template has no storefronts. */
+  storefronts?: boolean;
 }) {
   /* On screen while mounted, so the assistant knows the table is in front of the reader. */
   useAppContext("orders-table");
@@ -132,7 +143,7 @@ function OrdersTable({
   );
   return (
     <DataTable
-      columns={COLUMNS}
+      columns={storefronts ? COLUMNS : COLUMNS_WITHOUT_STOREFRONTS}
       rows={shown}
       loading={rows === null}
       caption="Orders"
@@ -142,8 +153,9 @@ function OrdersTable({
       defaultFilters={[MERCHANT_OPENING_FILTER]}
       defaultSort={MERCHANT_OPENING_SORT}
       rowHref={rowHref}
+      frameless={frameless}
+      outerControl={outerControl}
       selectable
-      onSelectionChange={onSelectionChange}
       multiSort
       columnMenu
       resizableColumns
@@ -158,7 +170,7 @@ function OrdersTable({
           /* density: follows its DataTable */
           command={{
             onSubmit: async (request) => {
-              const { view, message } = await askOrderLedger(request);
+              const { view, message } = await askOrderLedger(request, storefronts);
               return { view, message };
             },
           }}

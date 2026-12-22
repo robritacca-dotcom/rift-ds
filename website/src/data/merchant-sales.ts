@@ -51,9 +51,9 @@ const signed = (value: number, digits: number, unit: string) => `${value >= 0 ? 
  * over the ledger with the page's edits laid on it, it gives the band the reader
  * has made, so cancelling orders moves Net revenue.
  */
-export function computeKpis(rows: readonly KpiRow[]) {
-  const now = monthTotals(rows, OCTOBER);
-  const before = monthTotals(rows, SEPTEMBER);
+export function computeKpis(rows: readonly KpiRow[], period: readonly [string, string] = OCTOBER, against: readonly [string, string] = SEPTEMBER) {
+  const now = monthTotals(rows, period);
+  const before = monthTotals(rows, against);
   const figures = [
     { value: `$${(now.revenue / 1e6).toFixed(1)}M`, delta: change(now.revenue, before.revenue), unit: "%", digits: 1 },
     { value: now.orders.toLocaleString("en-US"), delta: change(now.orders, before.orders), unit: "%", digits: 1 },
@@ -122,38 +122,40 @@ export const MERCHANT_CHARTS: MerchantCharts = {
 /**
  * The charts worked out from rows, in MERCHANT_CHARTS's shape: run over the
  * seeded ledger it gives MERCHANT_CHARTS exactly; over the ledger with the
- * page's edits laid on it, the charts the reader has made.
+ * page's edits laid on it, the charts the reader has made. `shown` and `prior` are
+ * the months it draws and those it is measured against, as many of each ("2026-10").
  */
-export function computeCharts(rows: readonly KpiRow[]): MerchantCharts {
-  const index = new Map([...CHART_MONTHS, ...PRIOR_MONTHS].map((month, at) => [month, at]));
-  const revenue = new Array(24).fill(0);
-  const margin = new Array(24).fill(0);
-  const orders = new Array(24).fill(0);
-  const channels = Object.fromEntries(MERCHANT_CHANNELS.map((group) => [group, new Array(12).fill(0)])) as Record<MerchantChannel, number[]>;
+export function computeCharts(rows: readonly KpiRow[], shown: readonly string[] = CHART_MONTHS, prior: readonly string[] = PRIOR_MONTHS): MerchantCharts {
+  const span = shown.length;
+  const index = new Map([...shown, ...prior].map((month, at) => [month, at]));
+  const revenue = new Array(span * 2).fill(0);
+  const margin = new Array(span * 2).fill(0);
+  const orders = new Array(span * 2).fill(0);
+  const channels = Object.fromEntries(MERCHANT_CHANNELS.map((group) => [group, new Array(span).fill(0)])) as Record<MerchantChannel, number[]>;
   for (const { values } of rows) {
     const at = index.get(String(values.placedOn).slice(0, 7));
     if (at === undefined) continue;
     orders[at] += 1;
-    if (at < 12) channels[GROUP_OF.get(String(values.channel))!][at] += 1;
+    if (at < span) channels[GROUP_OF.get(String(values.channel))!][at] += 1;
     if (values.status === "Cancelled") continue;
     revenue[at] += Number(values.netRevenue) || 0;
     margin[at] += Number(values.margin) || 0;
   }
   const sum = (list: number[]) => list.reduce((total, value) => total + value, 0);
-  const revenueNow = sum(revenue.slice(0, 12));
-  const ordersNow = sum(orders.slice(0, 12));
-  const revenueChange = change(revenueNow, sum(revenue.slice(12)));
-  const marginRates = revenue.slice(0, 12).map((value, at) => (value ? Math.round((margin[at] / value) * 1000) / 10 : 0));
-  const ordersChange = change(ordersNow, sum(orders.slice(12)));
+  const revenueNow = sum(revenue.slice(0, span));
+  const ordersNow = sum(orders.slice(0, span));
+  const revenueChange = change(revenueNow, sum(revenue.slice(span)));
+  const marginRates = revenue.slice(0, span).map((value, at) => (value ? Math.round((margin[at] / value) * 1000) / 10 : 0));
+  const ordersChange = change(ordersNow, sum(orders.slice(span)));
   return {
     revenue: {
       total: `$${(revenueNow / 1e6).toFixed(1)}M`,
       delta: signed(revenueChange, 1, "%"),
       trend: revenueChange >= 0 ? "up" : "down",
-      margin: `${(revenueNow ? (sum(margin.slice(0, 12)) / revenueNow) * 100 : 0).toFixed(1)}%`,
-      average: `$${(revenueNow / 12 / 1e6).toFixed(1)}M`,
+      margin: `${(revenueNow ? (sum(margin.slice(0, span)) / revenueNow) * 100 : 0).toFixed(1)}%`,
+      average: `$${(revenueNow / span / 1e6).toFixed(1)}M`,
       marginRange: `${Math.min(...marginRates).toFixed(1)} to ${Math.max(...marginRates).toFixed(1)}%`,
-      months: revenue.slice(0, 12).map((value) => Math.round(value / 1e4) / 100),
+      months: revenue.slice(0, span).map((value) => Math.round(value / 1e4) / 100),
       margins: marginRates,
     },
     orders: {
@@ -166,16 +168,17 @@ export function computeCharts(rows: readonly KpiRow[]): MerchantCharts {
 }
 
 /** What the two charts say, in the words the assistant is given: the totals, never the month-by-month series, which query_data reaches. */
-export function chartFacts(charts: MerchantCharts) {
+export function chartFacts(charts: MerchantCharts, over = "last 12 months", against = "the twelve months before") {
   const channels = MERCHANT_CHANNELS.map((channel) => `${channel} ${charts.orders.channels[channel].reduce((total, count) => total + count, 0).toLocaleString("en-US")}`).join(", ");
   return [
-    `Net revenue, last 12 months: ${charts.revenue.total} (${charts.revenue.delta} on the twelve months before), drawn as a bar per month with the margin rate as a line. Under it: Monthly average ${charts.revenue.average}; Margin range ${charts.revenue.marginRange} across the months. Margin over the twelve months is ${charts.revenue.margin}.`,
-    `Orders, last 12 months: ${charts.orders.total} (${charts.orders.delta} on the twelve months before), drawn per month stacked in three channel groups: ${channels}. ${MERCHANT_CHANNEL_GROUPS.map((group) => `${group.label} is ${group.channels.join(", ")}`).join("; ")}.`,
+    `Net revenue, ${over}: ${charts.revenue.total} (${charts.revenue.delta} on ${against}), drawn as a bar per month with the margin rate as a line. Under it: Monthly average ${charts.revenue.average}; Margin range ${charts.revenue.marginRange} across the months. ${over === "last 12 months" ? "Margin over the twelve months is" : "Margin over those months is"} ${charts.revenue.margin}.`,
+    `Orders, ${over}: ${charts.orders.total} (${charts.orders.delta} on ${against}), drawn per month stacked in three channel groups: ${channels}. ${MERCHANT_CHANNEL_GROUPS.map((group) => `${group.label} is ${group.channels.join(", ")}`).join("; ")}.`,
   ];
 }
 
 /** A month's short name ("Oct") for each of the charts' twelve, in order. */
-export const MERCHANT_CHART_LABELS = CHART_MONTHS.map((month) => SHORT_MONTH[Number(month.slice(5)) - 1]);
+export const chartLabels = (months: readonly string[]) => months.map((month) => SHORT_MONTH[Number(month.slice(5)) - 1]);
+export const MERCHANT_CHART_LABELS = chartLabels(CHART_MONTHS);
 
 /** The columns the table opens with, in order. The rest wait in its Columns panel. */
 export const MERCHANT_SHOWN_COLUMNS = [

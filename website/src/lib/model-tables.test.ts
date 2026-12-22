@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MODEL_TABLE_IDS, modelTable } from "./model-tables";
-import { LEDGER_TOOLS, VIEW_SCHEMA, ledgerTools, withLedgerEdits } from "./order-ledger-tools";
+import { LEDGER_TOOLS, VIEW_SCHEMA, ledgerTools, withLedgerEdits, withoutStorefront } from "./order-ledger-tools";
 import { ledgerRows } from "@/data/order-ledger";
 
 describe("the tables the table command drives", () => {
@@ -44,5 +44,11 @@ describe("the tables the table command drives", () => {
   it("leaves the ledger's own schema and tools as they were", () => {
     expect(modelTable("orders").tools.VIEW_SCHEMA).toEqual(VIEW_SCHEMA);
     expect(modelTable("orders").tools.TOOLS).toEqual(LEDGER_TOOLS);
+  });
+
+  it("leaves the storefront column out of everything a page without it offers", () => {
+    expect(JSON.stringify([VIEW_SCHEMA, LEDGER_TOOLS])).toContain('"storefront"');
+    expect(JSON.stringify(withoutStorefront([VIEW_SCHEMA, LEDGER_TOOLS]))).not.toContain('"storefront"');
+    expect(JSON.stringify(withoutStorefront(VIEW_SCHEMA))).toContain('"netRevenue"');
   });
 });

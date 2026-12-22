@@ -1,0 +1,5 @@
+/* Wide enough for the longest choice on one line, so the filter never moves as it changes. */
+.dates {
+  inline-size: 11rem;
+  flex: none;
+}

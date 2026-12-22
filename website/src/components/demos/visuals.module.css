@@ -37,9 +37,19 @@
   min-inline-size: 0;
 }
 
+/* A cell of an even grid: its card fills the row's height. */
+.cell {
+  display: grid;
+}
+
 /* A card's parts spread down it, so one beside a chart fills the chart's height. */
 .card {
   justify-content: space-between;
+}
+
+/* Two columns fit any phone, so a long name wraps rather than the table scrolling sideways. */
+.fits table {
+  min-width: 0;
 }
 
 /* A card's meters, one under the other. */
@@ -61,40 +71,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
   gap: var(--gap-200) var(--gap-400);
-}
-
-/* A chart under a line saying what it measures. */
-.captioned {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-200);
-}
-
-/* Four figures sharing a card: stacked down it, two by two or all in a line as the card widens, never three and one. */
-.stats {
-  display: grid;
-  flex: 1;
-  align-content: space-between;
-  gap: var(--gap-400) var(--gap-500);
-}
-
-@container (min-width: 32rem) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 72rem) {
-  .stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-/* The key under the pipeline: its four stages in a line. */
-.stages {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--gap-200);
 }
 
 /* A card's header: its title, and a note across from it. */
@@ -165,12 +141,8 @@
   text-align: end;
 }
 
-/* On a phone the stages sit two by two, and a ranked bar drops under its name. */
+/* On a phone a ranked bar drops under its name. */
 @media (max-width: 600px) {
-  .stages {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .ranked {
     gap: var(--gap-400);
   }
@@ -184,4 +156,40 @@
     grid-row: 2;
     grid-column: 1 / -1;
   }
+}
+
+/* Storefronts by their orders: a large logo, the name and count over its bar. */
+.storefronts {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: var(--gap-300);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.storefront {
+  --icon-size: var(--icon-size-800);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--gap-100) var(--gap-300);
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--font-paragraph-sm-line-height);
+  color: var(--color-text-primary);
+}
+
+.storefront > :first-child {
+  grid-row: span 2;
+}
+
+.storefrontValue {
+  font-variant-numeric: tabular-nums;
+}
+
+.storefrontBar {
+  grid-column: 2 / -1;
 }

@@ -96,7 +96,7 @@ export type SiteBackgroundEntry = {
    through a title, with the glow eased and a long bottom fade, so the
    beams give out into the page before the content starts. It drifts
    nearly twice as fast as the scene's own, whose swing is too slow to
-   notice at a glance. The Rift demo's Home paints the page row.
+   notice at a glance. The Rift demo's Dashboard paints the page row.
 
    Meteors, home: the limb is flattened and levelled and set so it only
    just clears the top of the chat frame across its whole width, the sun

@@ -173,10 +173,10 @@ describe("round 2", () => {
     const chat = lookupComponent("ChatWidget");
     const types = ("types" in chat && chat.types) || {};
     expect(types.AiButtonProps).toMatchObject({ kind: "component-props", component: "AiButton", see: 'get_component("AiButton")' });
-    // A ceiling a little over the measure (83.4k once the provider took
-    // changeCopy, the words on an app's change cards): a component's props pointed at rather than inlined keep
+    // A ceiling a little over the measure (86.6k once the widget followed the
+    // reader): a component's props pointed at rather than inlined keep
     // it there, and one inlined again would run far past it.
-    expect(JSON.stringify(chat).length).toBeLessThan(85_000);
+    expect(JSON.stringify(chat).length).toBeLessThan(88_000);
   });
 
   it("keeps each search section to about 300 words, with its URL", () => {

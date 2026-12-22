@@ -12,7 +12,7 @@
  * library's TableToolbar, with the AI command live: Describe sends the sentence to
  * the same model route as the labs bench, over the same seeded orders.
  * On a phone the rows stack as cards. What the reader ticks or highlights on the
- * page becomes the assistant's focus (usePageFocus in SalesBoard.tsx, chatFocus.tsx).
+ * page becomes the assistant's focus (chatFocus.tsx, over the library's ReaderFocusProvider).
  * The Sales page's body is SalesBoard.tsx, which the Rift demo (/demo) shares.
  *
  * The KPI band and the charts are pinned figures (website/src/data/merchant-sales.ts),

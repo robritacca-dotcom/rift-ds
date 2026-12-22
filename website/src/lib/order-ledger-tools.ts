@@ -324,7 +324,12 @@ export const VIEW_SCHEMA = ledgerTools.VIEW_SCHEMA;
 /** The ledger's columns as data, for an agent over MCP (lib/demos/mcp.ts). */
 export const ledgerColumnsForAgents = ledgerTools.columnsForAgents;
 /** The ledger's columns as the system prompts list them. */
-export const LEDGER_COLUMNS_TEXT = ledgerTools.COLUMNS_TEXT;
+export const LEDGER_COLUMNS_TEXT = ledgerTools.COLUMNS_TEXT.split("\n").filter((line) => !line.startsWith("storefront |")).join("\n");
+/** The one column left out of them: storefronts are the Rift demo's alone, so the merchant template's assistant and table command never offer one. */
+export const STOREFRONT_COLUMN_TEXT = ledgerTools.COLUMNS_TEXT.split("\n").find((line) => line.startsWith("storefront |"))!;
+/** A tool or schema over the ledger with that column gone from every list a model picks from, for a page that never shows it. */
+export const withoutStorefront = <T,>(schema: T): T =>
+  JSON.parse(JSON.stringify(schema, (_, value: unknown) => (Array.isArray(value) ? value.filter((entry) => entry !== "storefront") : value))) as T;
 /** The two lookups over the ledger, as the model reads them. */
 export const LEDGER_TOOLS = ledgerTools.TOOLS;
 /** The ledger rows a set of filters and a search leave. */

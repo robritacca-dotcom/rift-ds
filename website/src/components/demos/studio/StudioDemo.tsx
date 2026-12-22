@@ -57,7 +57,6 @@ import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
 import TemplateToolbar from "@/components/templates/TemplateShell/TemplateToolbar";
 import { useTemplateDensity, useTemplateLayout, useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { useChatFocus } from "@/components/templates/MerchantSales/chatFocus";
-import { usePageFocus } from "@/components/templates/MerchantSales/SalesBoard";
 import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
 import { OrderEditsProvider } from "@/components/templates/MerchantSales/orderEdits";
 import { StudioRecordsProvider, useStudioRecords } from "./records";
@@ -256,13 +255,14 @@ function StudioChatHost({ children, ...props }: Omit<React.ComponentProps<typeof
   const { takePasses } = useDemoPermissions()!;
   const { tables, beside } = useStudio();
   const pathname = usePathname();
+  /* The ticked rows go with the tables' own ids below, so they are not the chat's focus too. */
   const context = React.useCallback(() => {
     /* On a record's own page the chat is told the list page it belongs to (a page title it knows) and the record itself. */
     const place = recordOf(pathname);
     return { records: getEvents(), settings, passes: takePasses(), confirmation: takeConfirmation(), undo: takeUndo(), record: place?.record ?? (beside ? { kind: RECORD_KINDS[beside.page], id: beside.id } : null), ticked: tickedIn(tables), ...(place ? { page: pageOf(place.page).title } : {}) };
   }, [getEvents, takeConfirmation, takeUndo, takePasses, settings, pathname, tables, beside]);
   return (
-    <MerchantChatProvider {...props} assistant="Rift AI" demo="studio" context={context} renderers={STUDIO_RENDERERS}>
+    <MerchantChatProvider {...props} tickedRows={false} assistant="Rift AI" demo="studio" context={context} renderers={STUDIO_RENDERERS}>
       {children}
     </MerchantChatProvider>
   );
@@ -436,8 +436,6 @@ function StudioMark() {
 /** The page's registry row, for the chat's welcome: a record's page asks its list's questions. */
 const registryPageOf = (active: string) => pageOf(active);
 
-/** The studio has no orders table for a highlight to tick rows in. */
-const NO_ORDERS_TABLE: React.RefObject<TableBridge | null> = { current: null };
 
 /** The assistant: the library's ChatLauncher, opened from the bar's AI button, docked in the shell's own mode, as the Rift demo's is. */
 const NOT_ORDERS = { demo: "studio", orders: false };
@@ -509,7 +507,6 @@ export function StudioDemoFrame({ children }: { children: React.ReactNode }) {
   const { demo, beside } = useStudio();
   const { events, reset: resetRecords } = useStudioRecords();
   /* Whatever the reader highlights, on the page or in a drawer beside it, is what the chat looks at, until they move page. */
-  usePageFocus(NO_ORDERS_TABLE, { orderRows: false });
   const { setFocus } = useChatFocus();
   useEffect(() => setFocus(null), [path, beside, setFocus]);
   const [confirmingReset, setConfirmingReset] = React.useState(false);

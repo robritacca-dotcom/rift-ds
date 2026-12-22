@@ -646,7 +646,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
   const tableFor = React.useCallback((id: string) => (id === "orders" ? bridge.current : (tables?.get(id) ?? null)), [bridge, tables]);
   /* Which table each change in the thread was made on, for its Undo. */
   const tableOfChange = React.useRef(new Map<string, string>());
-  const { getFocus } = useChatFocus();
+  const { getFocus, getAlso } = useChatFocus();
   /* What is on the reader's screen when a message goes: the parts that report themselves (engine/context.tsx). */
   const readOnScreen = useAppContextReader();
   /* The before of a change applied on another page, kept once that page has drawn the table. */
@@ -694,9 +694,14 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
     const inner = createFetchTransport("/api/merchant-chat", {
       getContext: () => {
         /* The table's setup when the page has one; the rest (the focus, the edits, the changes, who the
-           assistant is and the page) always, so a page without a table (the Rift demo's Home) still has it. */
+           assistant is and the page) always, so a page without a table (the Rift demo's Dashboard) still has it. */
         const view = bridge.current?.view;
-        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(getFocus()), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), agentMessage: agentMessage.get() ?? undefined, ...context?.() });
+        const focus = getFocus();
+        const also = getAlso().map(focusForRequest).filter((entry) => entry !== undefined);
+        const host = context?.();
+        /* A record pointed at from a sent chip, whose panel has since closed, is still the one meant. */
+        const record = host?.record ?? (focus?.kind === "record" ? { kind: { orders: "order", customers: "customer", products: "product" }[focus.page], id: focus.id } : undefined);
+        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(focus), ...(also.length ? { also } : {}), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), agentMessage: agentMessage.get() ?? undefined, ...host, ...(record ? { record } : {}) });
       },
     });
     return async function* merchantTransport(messages, signal) {
@@ -801,7 +806,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
         }
       }
     };
-  }, [bridge, tables, tableFor, getFocus, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, demo, pageTitle, readOnScreen, openPage, controlChange, controlLog, context, agentMessage]);
+  }, [bridge, tables, tableFor, getFocus, getAlso, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, demo, pageTitle, readOnScreen, openPage, controlChange, controlLog, context, agentMessage]);
 
   const changes = React.useMemo(
     () => ({
@@ -862,10 +867,10 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
  * Inside, the parts on screen report themselves (engine/context.tsx), and each
  * request carries their ids, so the route knows what is in front of the reader.
  */
-export function MerchantChatProvider({ bridge, tables, storeCode, assistant, demo, pageTitle, openPage, showChange, context, renderers, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; /** The demo the chat speaks in, by its registry id; the route reads its catalogue, tables and pages from it. */ demo?: string; pageTitle?: () => string; openPage?: OpenPage; showChange?: (ids: string[]) => void; /** More of the page's state for each request, laid over the rest: a demo whose records are not orders sends its own log and its card's marks here. */ context?: () => Record<string, unknown>; /** A demo's own cards, by kind, beside the ones every demo shares. */ renderers?: ChatRenderers; children: React.ReactNode }) {
+export function MerchantChatProvider({ bridge, tables, storeCode, assistant, demo, pageTitle, openPage, showChange, context, renderers, follow, tickedRows, children }: { bridge: BridgeRef; tables?: OtherTables; /** How this host names what the reader points at (chatFocus.tsx); the orders' own by default. */ follow?: React.ComponentProps<typeof ChatFocusProvider>["follow"]; /** Whether ticked rows are the focus. */ tickedRows?: boolean; storeCode?: () => string | null; assistant?: MerchantAssistantName; /** The demo the chat speaks in, by its registry id; the route reads its catalogue, tables and pages from it. */ demo?: string; pageTitle?: () => string; openPage?: OpenPage; showChange?: (ids: string[]) => void; /** More of the page's state for each request, laid over the rest: a demo whose records are not orders sends its own log and its card's marks here. */ context?: () => Record<string, unknown>; /** A demo's own cards, by kind, beside the ones every demo shares. */ renderers?: ChatRenderers; children: React.ReactNode }) {
   return (
     <AppContextProvider>
-      <ChatFocusProvider bridge={bridge}>
+      <ChatFocusProvider bridge={bridge} tables={tables} follow={follow} tickedRows={tickedRows}>
         <ToastProvider position="bottom-right">
           <ChatWithToasts bridge={bridge} tables={tables} storeCode={storeCode} assistant={assistant} demo={demo} pageTitle={pageTitle} openPage={openPage} showChange={showChange} context={context} renderers={renderers}>{children}</ChatWithToasts>
         </ToastProvider>
@@ -874,7 +879,7 @@ export function MerchantChatProvider({ bridge, tables, storeCode, assistant, dem
   );
 }
 
-/** What every composer over this chat shares, the panel's and one a page seats itself (the Rift demo's Home): the welcome's look and words, and the models. */
+/** What every composer over this chat shares, the panel's and one a page seats itself (the Rift demo's Dashboard): the welcome's look and words, and the models. */
 export const MERCHANT_WELCOME = {
   /* The site chat's welcome (SiteChat/welcome.ts): the mark over a centred
      column, the greeting as the title, one short line. */

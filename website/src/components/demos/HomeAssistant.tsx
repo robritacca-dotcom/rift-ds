@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The top of the Rift demo's Home: Rift AI's greeting over a composer and the
+ * The top of the Rift demo's Dashboard: Rift AI's greeting over a composer and the
  * page's starters, centred, in place of a page header. It is a second door to the one conversation, not a
  * second chat: the draft, the model and the starters drawn are
  * the panel's own (ChatProvider and MerchantChat hold them), and sending, or

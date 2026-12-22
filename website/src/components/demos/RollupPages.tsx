@@ -2,9 +2,9 @@
 
 /**
  * The Rift demo's Customers and Products pages: the order ledger
- * added up by customer and by product (lib/demos/rollups.ts), each a KPI band in
- * the Sales band's recipe (SalesFigures) above a table of the twelve months to
- * October. Both follow the page's edits, so cancelling a customer's orders, here
+ * added up by customer and by product (lib/demos/rollups.ts), each its key stats
+ * (PageFigures.tsx, with a date filter of their own) above a table of the twelve
+ * months to October. Both follow the page's edits, so cancelling a customer's orders, here
  * or from an agent, moves its row and the band at once.
  *
  * A row opens its customer or product beside the table (RiftRecords.tsx).
@@ -17,15 +17,20 @@
 
 import { useEffect, useMemo } from "react";
 import { DataTable, useDataTable } from "rift-ds/components/DataTable/DataTable";
-import { TableToolbar } from "rift-ds/components/TableToolbar/TableToolbar";
+import { Heading } from "rift-ds/components/Heading/Heading";
+import { Stack } from "rift-ds/components/Stack/Stack";
+import { TableToolbar, type TableToolbarSelection } from "rift-ds/components/TableToolbar/TableToolbar";
 import { askTable } from "@/lib/order-ledger-command";
 import { useAppContext } from "@/lib/demos/engine/context";
 import { DEMO_TABLES, tablePart, type DrawnTableId } from "@/lib/demos/tables";
 import { useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
-import { DemoPageHeader, ROLLUP_HREFS, useDemo, usePendingRun } from "./RiftDemo";
-import { usePageFocus } from "@/components/templates/MerchantSales/SalesBoard";
+import { nextView } from "@/lib/demos/engine/table-change";
+import { RIFT_RECORD_KINDS } from "@/lib/demos/rift-records";
+import { ROLLUP_YEAR } from "@/lib/demos/rollups";
+import { DemoPageHeader, ROLLUP_HREFS, pageOf, useDemo, usePendingRun } from "./RiftDemo";
 import { useEditedRows } from "./StatBand";
-import { CustomersVisuals, ProductsVisuals } from "./RiftVisuals";
+import { useRoomForOuterControl } from "./useRoomForOuterControl";
+import { CustomersFigures, ProductsFigures } from "./PageFigures";
 
 /* Hands the chat and the agent's show this table while it is drawn, by its id: it renders nothing, and sits in the toolbar slot because that is inside the table's context. */
 function TableSeat({ id }: { id: DrawnTableId }) {
@@ -52,51 +57,83 @@ export function DemoTableView({ id }: { id: DrawnTableId }) {
   const edited = useEditedRows();
   const rows = useMemo(() => spec.rows(edited), [spec, edited]);
   const [size, setSize] = useTemplateTableSize();
+  const roomy = useRoomForOuterControl();
+  const { openPage, tables } = useDemo();
+  /* The ticked customers' or products' own orders, over the months this table adds up. */
+  const showOrders = ({ ids, allMatching, except }: TableToolbarSelection) => {
+    const names = allMatching ? (tables.current.get(id)?.matchingIds ?? []).filter((name) => !except?.includes(name)) : ids;
+    openPage(pageOf("orders").path, (table) =>
+      table.applyView(
+        nextView(table.view, {
+          search: "",
+          filters: [
+            { column: RIFT_RECORD_KINDS[id].column, operator: "isAnyOf", value: names },
+            { column: "placedOn", operator: "between", value: [...ROLLUP_YEAR] },
+          ],
+          sorts: null,
+          visibleColumns: null,
+          pinnedColumns: null,
+          grouping: [],
+          density: null,
+        }),
+      ),
+    );
+  };
   return (
-    <DataTable
-      columns={spec.columns}
-      rows={rows}
-      caption={drawn.caption}
-      /* A row opens its customer or product beside the table (RiftRecords.tsx). */
-      rowHref={ROLLUP_HREFS[id]}
-      defaultSort={spec.sort}
-      defaultPageSize={25}
-      multiSort
-      columnMenu
-      resizableColumns
-      reorderableColumns
-      totalsRow={"totals" in drawn ? drawn.totals : undefined}
-      phoneLayout="stack"
-      size={size}
-      onSizeChange={setSize}
-      /* The standard bar, as on Orders: Describe (a sentence the table command's route turns into this table's filters, sort and grouping), search, filters as chips, Columns, density and the count. */
-      toolbar={
-        <>
-          <TableSeat id={id} />
-          <TableToolbar
-            /* density: follows its DataTable */
-            command={{
-              onSubmit: async (request) => {
-                const { view, message } = await askTable(id, request);
-                return { view, message };
-              },
-            }}
-            labels={{ search: drawn.searchPlaceholder, commandPlaceholder: drawn.describePlaceholder }}
-          />
-        </>
-      }
-    />
+    <Stack as="section" gap="400" aria-labelledby={`${id}-title`}>
+      <Heading level={2} tier="heading-3" id={`${id}-title`}>
+        {drawn.title}
+      </Heading>
+      <DataTable
+        frameless
+        selectable
+        /* The checkbox hangs at the row's start and shows on hover, on focus, when ticked, or while any row is. */
+        outerControl={roomy}
+        columns={spec.columns}
+        rows={rows}
+        caption={drawn.caption}
+        /* A row opens its customer or product beside the table (RiftRecords.tsx). */
+        rowHref={ROLLUP_HREFS[id]}
+        defaultSort={spec.sort}
+        defaultPageSize={25}
+        multiSort
+        columnMenu
+        resizableColumns
+        reorderableColumns
+        totalsRow={"totals" in drawn ? drawn.totals : undefined}
+        /* The header holds under the page's bar as the rows scroll (DataTable's default), and the totals at the screen's foot, as the studio's tables do. */
+        stickyFooter={"totals" in drawn ? drawn.totals : undefined}
+        phoneLayout="stack"
+        size={size}
+        onSizeChange={setSize}
+        /* The standard bar, as on Orders: Describe (a sentence the table command's route turns into this table's filters, sort and grouping), search, filters as chips, Columns, density and the count. */
+        toolbar={
+          <>
+            <TableSeat id={id} />
+            <TableToolbar
+              /* density: follows its DataTable */
+              command={{
+                onSubmit: async (request) => {
+                  const { view, message } = await askTable(id, request);
+                  return { view, message };
+                },
+              }}
+              labels={{ search: drawn.searchPlaceholder, commandPlaceholder: drawn.describePlaceholder }}
+              bulkActions={[{ id: "orders", label: "Show in Orders", icon: "receipt_long", onSelect: showOrders }]}
+            />
+          </>
+        }
+      />
+    </Stack>
   );
 }
 
 /** /demo/customers: every customer who ordered in the last twelve months. */
 export function RiftDemoCustomers() {
-  /* A highlight on the page becomes Rift AI's focus, as on every demo page. */
-  usePageFocus(useDemo().bridge, { orderRows: false });
   return (
     <>
-      <DemoPageHeader title="Customers" description="Every customer who ordered in the last 12 months, added up from their orders." />
-      <CustomersVisuals />
+      <DemoPageHeader title="Customers" />
+      <CustomersFigures />
       <DemoTableView id="customers" />
     </>
   );
@@ -104,11 +141,10 @@ export function RiftDemoCustomers() {
 
 /** /demo/products: every product sold in the last twelve months. */
 export function RiftDemoProducts() {
-  usePageFocus(useDemo().bridge, { orderRows: false });
   return (
     <>
-      <DemoPageHeader title="Products" description="Every product sold in the last 12 months, added up from its orders." />
-      <ProductsVisuals />
+      <DemoPageHeader title="Products" />
+      <ProductsFigures />
       <DemoTableView id="products" />
     </>
   );

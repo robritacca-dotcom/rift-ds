@@ -9,7 +9,7 @@ import { LEDGER_TODAY } from "@/data/order-ledger";
 import { MODEL_TABLE_IDS, modelTable } from "@/lib/model-tables";
 import { chartToolSchema, withLedgerEdits } from "@/lib/order-ledger-tools";
 import { withStudioEvents } from "@/lib/demos/studio/current";
-import { orderKpis } from "./rollups";
+import { orderFigures } from "./rollups";
 import { CHART_ASK_KEYS, CHART_KIND_IDS, CHART_KINDS, CHART_TOOL_DESCRIPTION, chartFacts, type ChartAsk, type ChartKind } from "./engine/chart";
 
 const year = { column: "placedOn", operator: "between", value: ["2025-11-01", "2026-10-31"] } as never;
@@ -210,7 +210,7 @@ describe("a chart drawn on the fly", () => {
 
   it("gives an on-time rate of finished orders only, as the Orders page does", () => {
     const { spec } = drawn({ kind: "gauge", ...EXAMPLES.gauge });
-    const page = orderKpis(modelTable("orders").rows()).find((figure) => figure.label === "On-time delivery")!;
+    const page = orderFigures(modelTable("orders").rows()).find((figure) => figure.label === "On-time delivery")!;
     expect(`${Number(spec.data[0].s0).toFixed(1)}%`).toBe(page.value);
     expect(spec.subtitle).toContain("Finished orders only");
     const finished = modelTable("orders").tools.matchingRows([october, { column: "status", operator: "isAnyOf", value: ["Delivered", "Returned"] } as never]).length;

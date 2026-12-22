@@ -167,7 +167,7 @@ export const demoOverview = (input: { store: string; agent_name?: string }) =>
       /* Each chart with the numbers it draws now, so an agent speaks of what the person sees. */
       parts: app.asAgent(record, agent.settings, () =>
         manifest.parts.map((part) => {
-          const now = app.reading?.(part.id);
+          const now = app.reading?.(part.id, record.page?.controls);
           return now ? { ...part, now } : part;
         }),
       ),

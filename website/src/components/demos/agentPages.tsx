@@ -61,12 +61,12 @@ function DemoConnectButton({ agent, connect }: { agent?: AppAgent; connect: Demo
 type Header = React.ComponentType<{ title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode }>;
 
 /** The Permissions page: every agent, Rift AI first, and what each may do once opened. */
-export function DemoPermissions({ header: Header, connect }: { header: Header; connect: DemoConnect }) {
+export function DemoPermissions({ header: Header, connect, described = true }: { header: Header; connect: DemoConnect; /** Whether the page says what it is under its title. */ described?: boolean }) {
   const size = useTemplateDensity();
   const page = usePermissionsPage({ size, mark: <BrandMark />, connect: (agent) => <DemoConnectButton key={agent?.id ?? "new"} agent={agent} connect={connect} /> });
   return (
     <>
-      <Header title={page.title} description={page.description} actions={page.actions} />
+      <Header title={page.title} description={described ? page.description : undefined} actions={page.actions} />
       {page.content}
     </>
   );
@@ -76,7 +76,7 @@ export function DemoPermissions({ header: Header, connect }: { header: Header; c
 const markOf = (entry: ActionLogEntry) => (entry.source === "assistant" ? <BrandMark /> : entry.source === "agent" ? <AgentMark name={entry.client ?? "Agent"} /> : undefined);
 
 /** The Activity page: every change and undo, whoever made it. */
-export function DemoActivity({ header: Header, description, locale, today }: { header: Header; description: string; locale?: string; today: string }) {
+export function DemoActivity({ header: Header, description, locale, today }: { header: Header; description?: string; locale?: string; today: string }) {
   useAppContext("activity-log");
   return (
     <>

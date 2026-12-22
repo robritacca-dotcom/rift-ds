@@ -34,6 +34,34 @@ const CARRIERS: Record<string, { late: number; transit: number }> = {
 };
 const SERVICES = ['Economy', 'Standard', 'Express', 'Overnight', 'Freight'];
 const CHANNELS = ['Web', 'Mobile app', 'Marketplace', 'Field sales', 'Partner', 'Phone'];
+/** Where an online order was bought: the business's own website, or a shop it keeps on another site. */
+export const STOREFRONTS = ['Website', 'Shopify', 'TikTok Shop', 'Instagram', 'eBay'] as const;
+/*
+ * What sells where, by product category and online channel, as each storefront's share: work gear and
+ * software through the business's own site, clothing and snacks through the social shops, equipment on
+ * eBay. A storefront goes with the channel the order already has, and phone, partner and field orders have none.
+ */
+type Shares = Partial<Record<(typeof STOREFRONTS)[number], number>>;
+const STOREFRONT_MIX: Record<string, { Web: Shares; 'Mobile app': Shares; Marketplace: Shares }> = {
+  Electronics: { Web: { Website: 60, Shopify: 40 }, 'Mobile app': { 'TikTok Shop': 45, Instagram: 25, Website: 30 }, Marketplace: { eBay: 75, 'TikTok Shop': 15, Shopify: 10 } },
+  Furniture: { Web: { Website: 70, Shopify: 30 }, 'Mobile app': { Instagram: 55, 'TikTok Shop': 15, Website: 30 }, Marketplace: { eBay: 70, Shopify: 30 } },
+  Apparel: { Web: { Website: 35, Shopify: 65 }, 'Mobile app': { 'TikTok Shop': 50, Instagram: 45, Website: 5 }, Marketplace: { eBay: 45, 'TikTok Shop': 35, Shopify: 20 } },
+  'Office supplies': { Web: { Website: 50, Shopify: 50 }, 'Mobile app': { 'TikTok Shop': 35, Instagram: 25, Website: 40 }, Marketplace: { eBay: 65, Shopify: 35 } },
+  Software: { Web: { Website: 85, Shopify: 15 }, 'Mobile app': { Website: 100 }, Marketplace: { Shopify: 100 } },
+  Industrial: { Web: { Website: 90, Shopify: 10 }, 'Mobile app': { Website: 100 }, Marketplace: { eBay: 100 } },
+  Grocery: { Web: { Website: 40, Shopify: 60 }, 'Mobile app': { 'TikTok Shop': 60, Instagram: 30, Website: 10 }, Marketplace: { 'TikTok Shop': 60, Shopify: 40 } },
+};
+/* Nobody buys a pallet order in a video feed: past this, the social shops are out. */
+const SOCIAL_LIMIT = 15_000;
+/* Read off the order's own number rather than the seeded draws, so every other value in the ledger stays as it was. */
+function storefrontOf(channel: string, category: string, net: number, index: number): string {
+  const shares = STOREFRONT_MIX[category][channel as 'Web'];
+  if (!shares) return '';
+  const mix = Object.entries(shares).filter(([name]) => net <= SOCIAL_LIMIT || (name !== 'TikTok Shop' && name !== 'Instagram'));
+  if (!mix.length) return 'Website';
+  let at = ((Math.imul(index + 1, 2654435761) >>> 0) / 4294967296) * mix.reduce((all, [, share]) => all + share, 0);
+  return (mix.find(([, share]) => (at -= share) < 0) ?? mix[0])[0];
+}
 const SEGMENTS = ['Enterprise', 'Mid-market', 'Small business', 'Consumer', 'Public sector'];
 /** Each category's margin, return rate, price level and products. */
 const CATEGORIES: Record<string, { margin: number; returns: number; price: number; products: string[] }> = {
@@ -102,6 +130,7 @@ export const LEDGER_COLUMNS = [
   { key: 'warehouse', header: 'Warehouse', sortable: true, groupable: true, width: '130px', options: asOptions(WAREHOUSES), defaultHidden: true },
   { key: 'service', header: 'Service', sortable: true, groupable: true, width: '120px', options: asOptions(SERVICES), defaultHidden: true },
   { key: 'channel', header: 'Channel', sortable: true, groupable: true, width: '130px', options: asOptions(CHANNELS), defaultHidden: true },
+  { key: 'storefront', header: 'Storefront', sortable: true, groupable: true, width: '140px', options: asOptions(STOREFRONTS), defaultHidden: true },
   { key: 'sku', header: 'SKU', type: 'text', sortable: true, width: '130px', defaultHidden: true },
   { key: 'units', header: 'Units', type: 'number', sortable: true, width: '90px', aggregate: 'sum', format: { fractionDigits: 0 }, defaultHidden: true },
   { key: 'unitPrice', header: 'Unit price', type: 'currency', sortable: true, width: '110px', aggregate: 'avg', format: { fractionDigits: 2 }, defaultHidden: true },
@@ -288,6 +317,7 @@ function makeRows(): DataTableRow[] {
         tracking: `https://track.example.com/${orderId}`,
       },
     };
+    rows[index].values.storefront = storefrontOf(String(rows[index].values.channel), categoryName, net, index);
   }
   return rows;
 }

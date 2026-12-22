@@ -1,39 +1,43 @@
 "use client";
 
 /**
- * What the Rift demo's Orders, Customers and Products open with, on their own
- * pages and on Home: each its own data in the form that suits it, so no two start
- * alike. Orders is a pipeline by the day each was placed, beside which carriers ran late and what went wrong, Customers two equal
- * halves (who spent most, and how happy they were), Products a year of units
- * against the one before, beside how often each category comes back. Every card
- * wears one header (CardHead). Every number comes from lib/demos/rollups.ts, over the
+ * What the Dashboard shows of Orders, Customers and Products (each page itself opens with
+ * four small figures, PageFigures.tsx): each its own data in the form that suits
+ * it, so no two rows are alike. Orders is the online ones by storefront, each under its logo, beside the largest orders, Customers
+ * who spent most, beside how happy they were, Products a year of units
+ * against the one before, beside how often each category comes back. Every row
+ * is two equal halves, the columns the Sales charts above them on the Dashboard take, so
+ * the cards line up down the page (CardGrid), and every card wears one header
+ * (CardHead). Every number comes from lib/demos/rollups.ts, over the
  * ledger with the page's edits laid on it, so a change made anywhere (the
  * selection bar, Rift AI's card, an agent over MCP) moves them as it moves the
  * table. Each row reports itself to Rift AI as the registry part it is.
  */
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AreaChart } from "rift-ds/components/Chart/AreaChart";
 import { BarChart } from "rift-ds/components/Chart/BarChart";
+import { Grid } from "rift-ds/components/Grid/Grid";
 import { LegendTile } from "rift-ds/components/LegendTile/LegendTile";
 import { Meter } from "rift-ds/components/Meter/Meter";
 import { Panel } from "rift-ds/components/Panel/Panel";
-import { StackedBarChart } from "rift-ds/components/Chart/StackedBarChart";
 import { Stat } from "rift-ds/components/Stat/Stat";
-import { Text } from "rift-ds/components/Text/Text";
+import { Table } from "rift-ds/components/Table/Table";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { useAppContext } from "@/lib/demos/engine/context";
 import { riftRecordId, riftRecordPath } from "@/lib/demos/rift-records";
-import { ROLLUP_PERIOD, customerKpis, largestCustomers, lateByCarrier, npsSpread, openByDay, openByStatus, orderKpis, orderTrouble, productKpis, returnsByCategory, unitsByMonth, type RollupKpi } from "@/lib/demos/rollups";
+import { LARGEST_CUSTOMERS_SHOWN, TOP_ORDERS_SHOWN, customerKpis, largestCustomers, npsSpread, ordersByStorefront, productKpis, periodName, returnsIn, topOrders, trendOf, unitsByMonth, type RollupKpi, type StatsPeriod } from "@/lib/demos/rollups";
 import { RecordLink } from "./RecordLink";
+import { Under } from "./recordPanel";
 import { useEditedRows } from "./StatBand";
-import { CardHead, VisualRow } from "./visuals";
+import { StatusBadge } from "./StatusBadge";
+import { StorefrontMark } from "./StorefrontMark";
+import { CardHead } from "./visuals";
 import styles from "./visuals.module.css";
 
 const LOCALE = "en-US";
-const CUSTOMERS_SHOWN = 6;
+/** The width, in pixels, under which Top orders folds to two columns. */
+const TOP_ORDERS_FOLD = 500;
 const RETURNS_SHOWN = 5;
-const PIPELINE_HEIGHT = 210;
-const CARRIERS_HEIGHT = 240;
 const SCORES_HEIGHT = 190;
 const UNITS_HEIGHT = 230;
 
@@ -41,89 +45,112 @@ const series = (n: number) => `var(--color-chart-series-${n})`;
 const count = (n: number) => n.toLocaleString(LOCALE);
 const dollars = (n: number) => `$${count(Math.round(n))}`;
 
-/** A figure with its move on September. `good` is the direction that is good news, which the arrow alone does not say; neither, for a figure that is only a level. The card's header names it, so `label` is for a figure sharing its card. */
-function Figure({ kpi, good, label = "Against September" }: { kpi: RollupKpi; good: "up" | "down" | "neither"; label?: string }) {
-  return <Stat value={kpi.value} label={kpi.note ?? label} delta={kpi.delta} trend={kpi.trend} sentiment={good === "neither" ? "neutral" : kpi.trend === good ? "positive" : "negative"} deltaPlacement="auto" />;
+/** What a section of the Dashboard draws, over the dates its filter is set to. */
+export type SummaryProps = { period: StatsPeriod };
+
+/** A figure with its move on the dates before. `good` is the direction that is good news, which the arrow alone does not say; neither, for a figure that is only a level. The card's header names it. */
+function Figure({ kpi, good, against, counts }: { kpi: RollupKpi; good: "up" | "down" | "neither"; against: string; /** What it counts, where the header does not say. */ counts?: string }) {
+  return <Stat value={kpi.value} label={counts ? `${counts}, against ${against}` : `Against ${against}`} delta={kpi.delta} trend={kpi.trend} sentiment={good === "neither" ? "neutral" : kpi.trend === good ? "positive" : "negative"} deltaPlacement="auto" />;
 }
 
-/* The four stages of an order on its way, each its own colour; Delayed takes the warm one. */
-const STAGE_SWATCH = { Placed: series(1), Picking: series(3), Shipped: series(2), Delayed: series(4) };
-
-/** Orders: the open ones by the day they were placed, the carriers behind the late ones, and what went wrong. */
-export function OrdersVisuals() {
-  useAppContext("order-kpis");
-  const rows = useEditedRows();
-  const { figures, stages, days, late, trouble } = useMemo(() => ({ figures: orderKpis(rows), stages: openByStatus(rows), days: openByDay(rows), late: lateByCarrier(rows), trouble: orderTrouble(rows) }), [rows]);
-  const [open, overdue, onTime, cancelled] = figures;
+/** A row of cards on the page's two columns, folding to one as it narrows: the Grid the Sales charts sit in, so every card on the Dashboard shares their lines. */
+function CardGrid({ label, cards }: { /** The row's accessible name. */ label: string; cards: readonly { id: string; node: ReactNode }[] }) {
   return (
-    <VisualRow
-      label={`Orders, ${ROLLUP_PERIOD} against September`}
+    <Grid as="section" columns={2} minColumnWidth="26rem" aria-label={label}>
+      {cards.map((card) => (
+        <div key={card.id} className={styles.cell}>
+          {card.node}
+        </div>
+      ))}
+    </Grid>
+  );
+}
+
+/** The largest orders of the section's dates. In a card too narrow for four columns the customer goes under the order and the status is left to the order's record, so the revenue they are ranked by stays in view. */
+function TopOrders({ orders, dates }: { orders: ReturnType<typeof topOrders>; dates: string }) {
+  const density = useTemplateDensity();
+  const seat = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    if (!seat.current) return;
+    const observer = new ResizeObserver(([entry]) => setNarrow(entry.contentRect.width < TOP_ORDERS_FOLD));
+    observer.observe(seat.current);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={seat} className={styles.fits}>
+      <Table
+        size={density}
+        frameless
+        caption={`The largest orders by net revenue, ${dates}`}
+        captionHidden
+        columns={[
+          { key: "order", header: "Order", rowHeader: true },
+          ...(narrow ? [] : [{ key: "customer", header: "Customer" }, { key: "status", header: "Status" }]),
+          { key: "revenue", header: narrow ? "Revenue" : "Net revenue", align: "end" },
+        ]}
+        rows={orders.map(({ values }) => {
+          const id = String(values.orderId);
+          const name = String(values.customer);
+          const order = <RecordLink href={riftRecordPath("orders", id)}>{id}</RecordLink>;
+          const customer = <RecordLink href={riftRecordPath("customers", riftRecordId("customers", name))}>{name}</RecordLink>;
+          return {
+            id,
+            cells: {
+              order: narrow ? <Under line={customer}>{order}</Under> : order,
+              customer,
+              status: <StatusBadge column="status" value={values.status} />,
+              revenue: dollars(Number(values.netRevenue)),
+            },
+          };
+        })}
+      />
+    </div>
+  );
+}
+
+/** Orders: the online ones by storefront, busiest first, beside the largest, each a way to its record. */
+export function OrdersVisuals({ period }: SummaryProps) {
+  useAppContext("order-kpis");
+  const density = useTemplateDensity();
+  const rows = useEditedRows();
+  const { online, top } = useMemo(() => ({ online: ordersByStorefront(rows, period), top: topOrders(rows, TOP_ORDERS_SHOWN, period) }), [rows, period]);
+  const { total, storefronts } = online;
+  const most = Math.max(1, ...storefronts.map(({ placed }) => placed));
+  return (
+    <CardGrid
+      label={`Orders, ${period.dates} against ${period.against}`}
       cards={[
         {
-          id: "open",
-          wide: true,
-          node: (
-            <Panel bordered className={styles.card} data-chat-source={open.label}>
-              <CardHead title={open.label} note={ROLLUP_PERIOD} />
-              <Figure kpi={open} good="neither" />
-              <StackedBarChart
-                bare
-                data={days}
-                xKey="day"
-                series={stages.map(({ status }) => ({ dataKey: status, label: status, color: STAGE_SWATCH[status] }))}
-                showLegend={false}
-                drawingLabel="Open orders by the day they were placed, split by status"
-                height={PIPELINE_HEIGHT}
-                locale={LOCALE}
-              />
-              <div className={styles.stages}>
-                {stages.map(({ status, orders }) => (
-                  <LegendTile key={status} label={status} value={count(orders)} swatch={STAGE_SWATCH[status]} />
-                ))}
-              </div>
-            </Panel>
-          ),
-        },
-        {
-          id: "on-time",
-          node: (
-            <Panel bordered className={styles.card} data-chat-source={onTime.label}>
-              <CardHead title={onTime.label} note={ROLLUP_PERIOD} />
-              <Figure kpi={onTime} good="up" />
-              <div className={styles.captioned}>
-                <Text tier="paragraph-sm" tone="neutral">
-                  Late orders by carrier
-                </Text>
-                <BarChart
-                  bare
-                  orientation="horizontal"
-                  data={late}
-                  xKey="carrier"
-                  yKey="late"
-                  dataLabel="Late"
-                  drawingLabel="Share of finished orders that arrived late, by carrier"
-                  barColor={series(4)}
-                  yAxisFormatter={(value) => `${value}%`}
-                  valueFormatter={(value) => `${value.toFixed(1)}%`}
-                  height={CARRIERS_HEIGHT}
-                  locale={LOCALE}
-                />
-              </div>
-            </Panel>
-          ),
-        },
-        {
-          id: "trouble",
+          id: "storefronts",
           node: (
             <Panel bordered className={styles.card}>
-              <CardHead title="Needs attention" note={ROLLUP_PERIOD} />
-              <div className={styles.stats}>
-                {[overdue, ...trouble, cancelled].map((kpi) => (
-                  <div key={kpi.label} data-chat-source={kpi.label}>
-                    <Figure kpi={kpi} good="down" label={kpi.label} />
-                  </div>
+              <CardHead title="Orders by storefront" note={periodName(period)} />
+              <Figure kpi={total.orders} good="up" against={period.against} counts="Online orders" />
+              <ol className={styles.storefronts}>
+                {storefronts.map(({ name, placed }) => (
+                  <li key={name} className={styles.storefront}>
+                    <StorefrontMark name={name} />
+                    <span className={styles.storefrontName}>{name}</span>
+                    <span className={styles.storefrontValue}>{count(placed)}</span>
+                    <Meter size={density} className={styles.storefrontBar} aria-label={`${name} orders`} value={placed} max={most} valueText={count(placed)} locale={LOCALE} />
+                  </li>
+                ))}
+              </ol>
+              <div className={styles.splitLegend}>
+                {[total.revenue, total.average, total.margin].map(({ label, value }) => (
+                  <LegendTile key={label} label={label} value={value} />
                 ))}
               </div>
+            </Panel>
+          ),
+        },
+        {
+          id: "top-orders",
+          node: (
+            <Panel bordered className={styles.card}>
+              <CardHead title="Top orders" note={`${periodName(period)}, by net revenue`} />
+              <TopOrders orders={top} dates={period.dates} />
             </Panel>
           ),
         },
@@ -133,23 +160,22 @@ export function OrdersVisuals() {
 }
 
 /** Customers: the month's largest, each a way to its record, beside the scores customers gave. */
-export function CustomersVisuals() {
+export function CustomersVisuals({ period }: SummaryProps) {
   useAppContext("customer-kpis");
   const density = useTemplateDensity();
   const rows = useEditedRows();
-  const { figures, largest, scores } = useMemo(() => ({ figures: customerKpis(rows), largest: largestCustomers(rows, CUSTOMERS_SHOWN), scores: npsSpread(rows) }), [rows]);
+  const { figures, largest, scores } = useMemo(() => ({ figures: customerKpis(rows, period), largest: largestCustomers(rows, LARGEST_CUSTOMERS_SHOWN, period), scores: npsSpread(rows, period) }), [rows, period]);
   const [active, topShare, perCustomer, nps] = figures;
   const most = Math.max(1, ...largest.map((customer) => customer.revenue));
   return (
-    <VisualRow
-      label={`Customers, ${ROLLUP_PERIOD} against September`}
+    <CardGrid
+      label={`Customers, ${period.dates} against ${period.against}`}
       cards={[
         {
           id: "largest",
-          wide: true,
           node: (
             <Panel bordered className={styles.card}>
-              <CardHead title="Largest customers" note={`${ROLLUP_PERIOD}, by net revenue`} />
+              <CardHead title="Largest customers" note={`${periodName(period)}, by net revenue`} />
               <ol className={styles.ranked}>
                 {largest.map((customer) => (
                   <li key={customer.name} className={styles.rankedRow}>
@@ -173,11 +199,10 @@ export function CustomersVisuals() {
         },
         {
           id: "scores",
-          wide: true,
           node: (
             <Panel bordered className={styles.card} data-chat-source={nps.label}>
-              <CardHead title={nps.label} note={ROLLUP_PERIOD} />
-              <Figure kpi={nps} good="up" />
+              <CardHead title={nps.label} note={periodName(period)} />
+              <Figure kpi={nps} good="up" against={period.against} />
               <BarChart bare data={scores} xKey="score" yKey="orders" dataLabel="Orders" drawingLabel="Finished orders by the score their customer gave, 0 to 10" height={SCORES_HEIGHT} locale={LOCALE} />
             </Panel>
           ),
@@ -188,33 +213,33 @@ export function CustomersVisuals() {
 }
 
 /** Products: the year's units against the year before, beside how often each category comes back. */
-export function ProductsVisuals() {
+export function ProductsVisuals({ period }: SummaryProps) {
   useAppContext("product-kpis");
   const density = useTemplateDensity();
   const rows = useEditedRows();
-  const { figures, units, returns } = useMemo(() => ({ figures: productKpis(rows), units: unitsByMonth(rows), returns: returnsByCategory(rows) }), [rows]);
+  const { figures, units, returns } = useMemo(() => ({ figures: productKpis(rows, period), units: unitsByMonth(rows, period), returns: returnsIn(rows, period) }), [rows, period]);
   const [sold, perUnit, returned, discount] = figures;
+  const trend = trendOf(period);
   const most = Math.max(1, ...returns.map((row) => row.rate));
   return (
-    <VisualRow
-      label={`Products, ${ROLLUP_PERIOD} against September`}
+    <CardGrid
+      label={`Products, ${period.dates} against ${period.against}`}
       cards={[
         {
           id: "units",
-          wide: true,
           node: (
             <Panel bordered className={styles.card}>
-              <CardHead title={sold.label} note={ROLLUP_PERIOD} />
+              <CardHead title={sold.label} note={periodName(period)} />
               <div data-chat-source={sold.label}>
-                <Figure kpi={sold} good="up" />
+                <Figure kpi={sold} good="up" against={period.against} />
               </div>
               <AreaChart
                 bare
                 data={units}
                 xKey="month"
                 series={[
-                  { dataKey: "units", label: "Last 12 months", color: series(1) },
-                  { dataKey: "before", label: "The 12 before", color: "var(--color-text-tertiary)" },
+                  { dataKey: "units", label: trend.label, color: series(1) },
+                  { dataKey: "before", label: trend.id === "12-months" ? "The 12 before" : trend.against.charAt(0).toUpperCase() + trend.against.slice(1), color: "var(--color-text-tertiary)" },
                 ]}
                 height={UNITS_HEIGHT}
                 locale={LOCALE}
@@ -226,9 +251,9 @@ export function ProductsVisuals() {
           id: "returns",
           node: (
             <Panel bordered className={styles.card}>
-              <CardHead title={returned.label} note={ROLLUP_PERIOD} />
+              <CardHead title={returned.label} note={periodName(period)} />
               <div data-chat-source={returned.label}>
-                <Figure kpi={returned} good="down" />
+                <Figure kpi={returned} good="down" against={period.against} />
               </div>
               <div className={styles.meters}>
                 {returns.slice(0, RETURNS_SHOWN).map((row) => (

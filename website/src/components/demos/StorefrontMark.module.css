@@ -1,0 +1,28 @@
+/* The rail's accent tile (Icon's `accent`), around a logo instead of a glyph: as
+   wide as the icon seat, the colour at a sixth of its strength behind the mark. */
+.tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--icon-size);
+  block-size: var(--icon-size);
+  border-radius: var(--ds-mark-radius, var(--radius-200));
+  background-color: color-mix(in srgb, var(--storefront) 16%, transparent);
+  color: var(--storefront);
+}
+
+.logo {
+  inline-size: 62%;
+  block-size: 62%;
+  fill: currentColor;
+}
+
+.globe {
+  --ds-icon-tile-size: var(--icon-size);
+}
+
+/* eBay's logo is a wordmark, so it takes the tile's whole width to be read. */
+.wordmark {
+  inline-size: 86%;
+  block-size: 86%;
+}

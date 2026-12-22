@@ -16,9 +16,8 @@ import React, { useMemo } from "react";
 import NextLink from "next/link";
 import { useAppControl } from "rift-ds/behaviors/AppControls";
 import { trailCrumbs } from "rift-ds/behaviors/useTrail";
-import { Badge } from "rift-ds/components/Badge/Badge";
 import { Button } from "rift-ds/components/Button/Button";
-import type { DataTableColumn, DataTableRow } from "rift-ds/components/DataTable/DataTable";
+import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
 import { Drawer } from "rift-ds/components/Drawer/Drawer";
 import { DropdownMenu } from "rift-ds/components/DropdownMenu/DropdownMenu";
 import { IconButton } from "rift-ds/components/IconButton/IconButton";
@@ -27,18 +26,19 @@ import { Table, type TableColumn, type TableRow } from "rift-ds/components/Table
 import { Timeline, type TimelineItem } from "rift-ds/components/Timeline/Timeline";
 import { formatMoney } from "rift-ds/format";
 import { useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
-import { usePageFocus } from "@/components/templates/MerchantSales/SalesBoard";
 import { useOrderAction } from "@/components/templates/MerchantSales/useOrderAction";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
-import { LEDGER_COLUMNS, LEDGER_TODAY } from "@/data/order-ledger";
+import { LEDGER_TODAY } from "@/data/order-ledger";
 import { nextView } from "@/lib/demos/engine/table-change";
 import { RIFT_RECORD_KINDS, findRiftRecord, ordersOf, riftRecordId, riftRecordName, riftRecordPath, riftRecordValues, type RiftRecordPage } from "@/lib/demos/rift-records";
 import { ROLLUP_YEAR, customerRows, inRollupYear, productRows } from "@/lib/demos/rollups";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, type OrderActionId } from "@/lib/order-actions";
+import { useReaderRecord } from "rift-ds/chat";
 import { DemoPageHeader, pageOf, useDemo } from "./RiftDemo";
 import { OpenRecordContext, RecordLink as Link } from "./RecordLink";
 import { RecordColumns, RecordStack, Under, recordFacts, type RecordParts } from "./recordPanel";
 import { editedRows } from "./StatBand";
+import { StatusBadge } from "./StatusBadge";
 
 type Size = "default" | "compact";
 type Values = Record<string, unknown>;
@@ -56,13 +56,6 @@ const money = (value: unknown) => formatMoney(num(value).toFixed(2), { currency:
 const dollars = (value: unknown) => formatMoney(num(value).toFixed(0), { currency: "USD", locale: "en-US", fractionDigits: 0 });
 const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 const dateText = (date: unknown) => dateFormat.format(new Date(`${String(date)}T00:00:00Z`));
-
-/** A ledger value as its column's badge, in the tone the Orders table gives it. */
-function StatusBadge({ column, value }: { column: "status" | "payment" | "risk"; value: unknown }) {
-  const label = String(value);
-  const option = (LEDGER_COLUMNS as readonly DataTableColumn[]).find((col) => col.key === column)?.options?.find((row) => row.value === label);
-  return <Badge label={label} variant={option?.status} />;
-}
 
 /** A link to a customer or a product, by the name an order carries. */
 const nameLink = (page: "customers" | "products", name: unknown) => <Link href={riftRecordPath(page, riftRecordId(page, String(name)))}>{String(name)}</Link>;
@@ -119,6 +112,7 @@ function orderRecord({ rows, density, narrow }: Host, id: string): RecordParts |
           { term: "Risk", details: <StatusBadge column="risk" value={values.risk} /> },
           { term: "Ships to", details: `${String(values.country)}, ${String(values.region)}` },
           { term: "Channel", details: String(values.channel) },
+          ...(values.storefront ? [{ term: "Storefront", details: String(values.storefront) }] : []),
           { term: "Sales rep", details: String(values.salesRep) },
         ]),
       },
@@ -361,7 +355,6 @@ function useRecordParts(record: { page: RiftRecordPage; id: string } | null, nar
 
 /** A record's own page. The route has checked that the ledger holds it. */
 export function RiftRecordPage({ page, id }: { page: RiftRecordPage; id: string }) {
-  usePageFocus(useDemo().bridge, { orderRows: false });
   const density = useTemplateDensity();
   const parts = useRecordParts(useMemo(() => ({ page, id }), [page, id]), false);
   if (!parts) return null;
@@ -391,6 +384,8 @@ export function RiftRecordPanel() {
   const record = beside ?? shown;
   const parts = useRecordParts(record, true);
   const key = record ? `${record.page}/${record.id}` : "none";
+  /* The open record is what the reader points at until they point at something else: the note over the composer names it. */
+  useReaderRecord(beside ? { id: beside.id, label: riftRecordName(beside.page, beside.id) ?? beside.id, kind: RIFT_RECORD_KINDS[beside.page].noun } : null);
   /* Registered, so Rift AI and an agent open any record the reader can, as a link does. */
   useAppControl({
     id: "record.panel",

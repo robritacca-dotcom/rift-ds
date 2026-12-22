@@ -7,7 +7,7 @@
  * actions, the month's numbers as a KPI band, the year as two charts, the wired
  * orders table, and the confirmation a cancellation or refund from the selection
  * bar asks for. What the reader ticks or highlights becomes the assistant's focus
- * (usePageFocus below). It needs OrderEditsProvider and MerchantChatProvider above
+ * by itself (chatFocus.tsx). It needs OrderEditsProvider and MerchantChatProvider above
  * it, and the page's content wrapper to carry `styles.content`, which the focus
  * reads the page from.
  *
@@ -16,8 +16,7 @@
  * worked out from the edited ledger.
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
-import { CHAT_SOURCE_ATTRIBUTE, describeSelection, useSelectionFocus, type SelectedText } from "rift-ds/chat";
+import React, { useCallback, useMemo, type ReactNode } from "react";
 import { Button } from "rift-ds/components/Button/Button";
 import { LegendTile } from "rift-ds/components/LegendTile/LegendTile";
 import { AreaChart, ComboChart } from "rift-ds/charts";
@@ -29,7 +28,7 @@ import { Panel } from "rift-ds/components/Panel/Panel";
 import type { TableToolbarSelection } from "rift-ds/components/TableToolbar/TableToolbar";
 import styles from "./MerchantSales.module.css";
 import type { TableBridge } from "./MerchantChat";
-import { highlightRanges, useChatFocus, type ChatFocus } from "./chatFocus";
+import { useChatFocus } from "./chatFocus";
 import { useOrderEdits } from "./orderEdits";
 import { showOrdersIn } from "./orderToast";
 import { useOrderAction } from "./useOrderAction";
@@ -43,11 +42,12 @@ import {
   MERCHANT_OPENING_FILTER,
   MERCHANT_OPENING_SORT,
   MERCHANT_SHOWN_COLUMNS,
+  chartLabels,
   computeCharts,
   computeKpis,
 } from "@/data/merchant-sales";
 import { nextView } from "@/lib/demos/engine/table-change";
-import { COLUMN_KEYS, ledgerRows } from "@/data/order-ledger";
+import { ledgerRows } from "@/data/order-ledger";
 import OrdersTable from "./OrdersTable";
 import { useAppContext } from "@/lib/demos/engine/context";
 import { useTemplateDensity } from "../TemplateShell/useTemplateLayout";
@@ -57,79 +57,6 @@ const CHART_HEIGHT = 160;
 
 /** The chart palette token for a 1-based series slot. */
 const seriesSwatch = (series: number) => `var(--color-chart-series-${series})`;
-
-/* ---------------------------------------------------------------- focus */
-
-/* Highlighted text past this is a passage, not a phrase; the note and the request carry its start. */
-const MAX_HIGHLIGHT = 300;
-
-/**
- * Hands the chat whatever the reader last put in front of it on the page: ticked
- * rows, or a highlighted passage. A highlight is read for where it came from, the
- * smallest thing that holds all of it: a KPI card (data-chat-source), a cell (the table's
- * data-row and data-col), a row, or else the section around it. The server looks
- * that source up, so "$32.7M" arrives as the Net revenue figure and its
- * definition, not as a bare number; anything else travels with what it sits
- * in (the package's describeSelection). A selection anywhere else, the chat's own
- * panel included, is not the page, so it leaves the focus alone; a click that
- * collapses a highlight on the page lets it go. `orderRows: false` is for a page
- * whose table rows are not orders (the Rift demo's Customers and Products): a
- * highlight there names no order and no ledger column, and travels with its
- * row and section as described text.
- */
-export function usePageFocus(bridge: React.RefObject<TableBridge | null>, { orderRows = true }: { orderRows?: boolean } = {}) {
-  const { getFocus, setFocus } = useChatFocus();
-
-  /* The page, never the chat's panel: TemplateShell draws it, so it is found once mounted. */
-  const page = useRef<Element | null>(null);
-  useEffect(() => {
-    page.current = document.querySelector(`.${CSS.escape(styles.content)}`);
-  }, []);
-
-  /* A drawer docked in the shell beside the page (AppLayout's seat) is the page too: what it shows is highlighted the same way. */
-  const beside = useRef<Element | null>(null);
-  useEffect(() => {
-    beside.current = document.querySelector(".ds-app-layout__seat");
-  }, []);
-
-  const highlight = (selected: SelectedText | null) => {
-    if (!selected) {
-      if (getFocus()?.kind === "text") setFocus(null);
-      return;
-    }
-    const { holder } = selected;
-    const root = beside.current?.contains(holder) ? beside.current : page.current;
-    const row = orderRows ? holder.closest<HTMLElement>("tbody tr[data-row]") : null;
-    const column = holder.closest<HTMLElement>("[data-col]")?.dataset.col;
-    const focus: ChatFocus = {
-      kind: "text",
-      text: selected.text.slice(0, MAX_HIGHLIGHT),
-      kpi: holder.closest(`[${CHAT_SOURCE_ATTRIBUTE}]`)?.getAttribute(CHAT_SOURCE_ATTRIBUTE) ?? null,
-      orderId: row?.dataset.row ?? null,
-      column: row && column && COLUMN_KEYS.includes(column) ? column : null,
-      section: holder.closest("[aria-label]")?.getAttribute("aria-label") ?? null,
-      /* What it sits in, for a highlight the ledger cannot name: a heading's section, a card's other lines, a chart's labels. */
-      selection: root ? describeSelection(selected, root) : undefined,
-    };
-    /* Kept so the chat can repaint the highlight once typing takes the selection away. */
-    highlightRanges.set(focus, selected.range);
-    setFocus(focus);
-  };
-  useSelectionFocus(page, highlight);
-  useSelectionFocus(beside, highlight);
-
-  return useCallback(
-    (ids: string[]) => {
-      if (ids.length) {
-        const matching = bridge.current?.matchingIds ?? [];
-        setFocus({ kind: "orders", ids, all: matching.length > 1 && ids.length === matching.length });
-      } else if (getFocus()?.kind === "orders") {
-        setFocus(null);
-      }
-    },
-    [bridge, getFocus, setFocus],
-  );
-}
 
 /* The table's bridge, read at the moment of an event: a ref, so never during render. */
 const tableOf = (bridge: React.RefObject<TableBridge | null>) => bridge.current;
@@ -170,16 +97,22 @@ export interface SalesBoardProps {
    * passes its own, always shown and confirmed first.
    */
   renderReset?: (reset: () => void, changed: boolean) => ReactNode;
+  /** The table's title. "Orders" under the figures, and none without them unless given: the Rift demo names its own. */
+  tableTitle?: string;
   /** Draws the KPI band and the charts above the table (SalesFigures). On by default; the Rift demo shows them on its Home page instead. */
   figures?: boolean;
   /** Shows the template's Print labels and Export in the selection bar. On by default; the Rift demo leaves them out, since they do nothing there. */
   templateBarActions?: boolean;
   /** An order's own address, which makes its row a link: the Rift demo opens the order beside the page. The template has no page for one. */
   rowHref?: (row: { id: string }) => string;
+  /** Draws the table with no frame, its checkboxes hung at the row's start where `outerControl` says the page has room. The Rift demo's look; the template keeps the frame. */
+  frameless?: boolean;
+  outerControl?: boolean;
+  /** Offers the Storefront column (the Rift demo's rail filters by it); the template has no storefronts. */
+  storefronts?: boolean;
 }
 
-export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, renderReset, figures = true, templateBarActions = true, rowHref }: SalesBoardProps) {
-  const onRowSelection = usePageFocus(bridge);
+export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, renderReset, figures = true, tableTitle = figures ? "Orders" : undefined, templateBarActions = true, rowHref, frameless, outerControl, storefronts }: SalesBoardProps) {
   /* The rail's Density row sizes the head's actions as well as the shell. */
   const density = useTemplateDensity();
   const { setPageView, setFocus } = useChatFocus();
@@ -232,9 +165,8 @@ export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, render
               title wears the third heading tier, a step under the page's. */}
           {/* The step of space apart, like the title, belongs only under the figures; alone on a page the table takes the page's own gap, as every other table page does. */}
           <section className={figures ? `${styles.tableSection} ${styles.tableSectionUnderFigures}` : styles.tableSection} aria-label="Orders">
-            {/* Its own title only under the figures: alone on a page, the page's title already names it. */}
-            {figures && <Heading level={2} tier="heading-3">Orders</Heading>}
-            <OrdersTable bridge={bridge} onSelectionChange={onRowSelection} onPageView={setPageView} onAsk={onAsk} edits={edits} onAction={onAction} showTemplateBarActions={templateBarActions} rowHref={rowHref} />
+            {tableTitle && <Heading level={2} tier="heading-3">{tableTitle}</Heading>}
+            <OrdersTable bridge={bridge} onPageView={setPageView} onAsk={onAsk} edits={edits} onAction={onAction} showTemplateBarActions={templateBarActions} rowHref={rowHref} frameless={frameless} outerControl={outerControl} storefronts={storefronts} />
           </section>
 
           {/* A cancellation or a refund from the bar confirms first, naming what changes and what it leaves alone. */}
@@ -251,39 +183,55 @@ export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, render
  * SalesBoard, and on its own on the Rift demo's dashboards. Drawn from the library
  * alone: Grid, Panel, Stat, LegendTile and the charts. Needs OrderEditsProvider.
  */
-/** `glass` lets a scene behind the figures show softly through their cards (the Rift demo's Home). */
-export function SalesFigures({ glass = false }: { glass?: boolean }) {
+/** The dates the figures cover, where a host lets the reader change them (the Rift demo's Dashboard); October, and the year to it, otherwise. */
+export interface SalesDates {
+  /** The band's dates as each card names them, and what they are measured against. */
+  name: string;
+  against: string;
+  /** The band's orders and those it is measured against: placed from the first day to the last. */
+  now: readonly [string, string];
+  before: readonly [string, string];
+  /** The charts' months, as many before them to measure against, and what to call them. */
+  months: readonly string[];
+  prior: readonly string[];
+  over: string;
+}
+
+/** `glass` lets a scene behind the figures show softly through their cards (the Rift demo's Dashboard). */
+export function SalesFigures({ glass = false, dates }: { glass?: boolean; dates?: SalesDates }) {
   const { edits } = useOrderEdits();
   /* On screen while mounted, so the assistant knows which figures are in front of the reader. */
   useAppContext("kpis");
   useAppContext("charts");
   /* The band and the charts as the reader has made them: worked out from the edited ledger once anything is changed, the pinned figures before (computeKpis and computeCharts give them exactly). */
   const { kpis, charts } = useMemo(() => {
-    if (!Object.keys(edits).length) return { kpis: MERCHANT_KPIS, charts: MERCHANT_CHARTS };
+    if (!dates && !Object.keys(edits).length) return { kpis: MERCHANT_KPIS, charts: MERCHANT_CHARTS };
     const rows = ledgerRows().map((row) => (edits[row.id] ? { ...row, values: withEdit(row.values, edits[row.id]) } : row));
-    return { kpis: computeKpis(rows), charts: computeCharts(rows) };
-  }, [edits]);
+    return { kpis: computeKpis(rows, dates?.now, dates?.before), charts: computeCharts(rows, dates?.months, dates?.prior) };
+  }, [edits, dates]);
+  const labels = useMemo(() => (dates ? chartLabels(dates.months) : MERCHANT_CHART_LABELS), [dates]);
+  const over = dates?.over ?? "last 12 months";
   const revenueByMonth = useMemo(
-    () => MERCHANT_CHART_LABELS.map((month, at) => ({ month, revenue: charts.revenue.months[at], margin: charts.revenue.margins[at] })),
-    [charts],
+    () => labels.map((month, at) => ({ month, revenue: charts.revenue.months[at], margin: charts.revenue.margins[at] })),
+    [charts, labels],
   );
   const ordersByMonth = useMemo(
     /* Keyed by series slot, not label: the chart names each series' gradient after its key, and a space in a key breaks that reference. */
-    () => MERCHANT_CHART_LABELS.map((month, at) => ({ month, ...Object.fromEntries(MERCHANT_CHANNELS.map((channel, slot) => [`series${slot + 1}`, charts.orders.channels[channel][at]])) })),
-    [charts],
+    () => labels.map((month, at) => ({ month, ...Object.fromEntries(MERCHANT_CHANNELS.map((channel, slot) => [`series${slot + 1}`, charts.orders.channels[channel][at]])) })),
+    [charts, labels],
   );
 
   /* One KPI card: a Panel around a Stat. data-chat-source (CHAT_SOURCE_ATTRIBUTE) names the figure a highlight inside it is about; the period rides the card's top row, opposite the icon. */
   const card = (kpi: (typeof kpis)[number]) => (
     <Panel key={kpi.label} bordered glass={glass} data-chat-source={kpi.label}>
-      <Stat icon={kpi.icon} caption={MERCHANT_KPI_PERIOD} captionPlacement="label" value={kpi.value} label={kpi.label} delta={kpi.delta} trend={kpi.trend} deltaPlacement="stacked" />
+      <Stat icon={kpi.icon} caption={dates?.name ?? MERCHANT_KPI_PERIOD} captionPlacement="label" value={kpi.value} label={kpi.label} delta={kpi.delta} trend={kpi.trend} deltaPlacement="stacked" />
     </Panel>
   );
   return (
     /* One group, the band and the year's charts, held at the cards' own gap (Grid's --gap-500), so a page that spaces its blocks further apart keeps these together. */
     <Stack gap="500">
       {/* The month: four cards in two pairs, so the band folds four across, then two by two, then one, never three and one. */}
-      <Grid as="section" columns={2} minColumnWidth="26rem" aria-label="October against September">
+      <Grid as="section" columns={2} minColumnWidth="26rem" aria-label={dates ? `${dates.name} against ${dates.against}` : "October against September"}>
         <Grid columns={2} minColumnWidth="12rem">{kpis.slice(0, 2).map(card)}</Grid>
         <Grid columns={2} minColumnWidth="12rem">{kpis.slice(2, 4).map(card)}</Grid>
       </Grid>
@@ -291,7 +239,7 @@ export function SalesFigures({ glass = false }: { glass?: boolean }) {
       {/* The year: the twelve months to October, against the twelve before, the same ledger as the band and the table. */}
       <Grid columns={2} minColumnWidth="26rem">
         <Panel bordered glass={glass} role="region" aria-label="Net revenue by month">
-          <Stat value={charts.revenue.total} label="Net revenue, last 12 months" delta={charts.revenue.delta} trend={charts.revenue.trend} deltaPlacement="inline" />
+          <Stat value={charts.revenue.total} label={`Net revenue, ${over}`} delta={charts.revenue.delta} trend={charts.revenue.trend} deltaPlacement="inline" />
           <ComboChart data={revenueByMonth} xKey="month" barKey="revenue" barLabel="Net revenue ($M)" lineKey="margin" lineLabel="Margin (%)" height={CHART_HEIGHT} bare />
           {/* The series' own measures, never the header's total again: an average month and the margin's spread. */}
           <Grid columns={3} minColumnWidth="7.5rem" gap="200">
@@ -301,7 +249,7 @@ export function SalesFigures({ glass = false }: { glass?: boolean }) {
         </Panel>
 
         <Panel bordered glass={glass} role="region" aria-label="Orders by channel">
-          <Stat value={charts.orders.total} label="Orders, last 12 months" delta={charts.orders.delta} trend={charts.orders.trend} deltaPlacement="inline" />
+          <Stat value={charts.orders.total} label={`Orders, ${over}`} delta={charts.orders.delta} trend={charts.orders.trend} deltaPlacement="inline" />
           <AreaChart
             data={ordersByMonth}
             xKey="month"

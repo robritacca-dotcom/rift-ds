@@ -39,13 +39,13 @@
         {
           "id": "kpis",
           "label": "the KPI band",
-          "about": "October's net revenue, orders, average order and margin against September.",
+          "about": "Net revenue, orders, average order and margin for the dates the Sales section's filter is set to (October against September at first).",
           "feature": "orders"
         },
         {
           "id": "charts",
           "label": "the two charts",
-          "about": "Net revenue and orders by month over the last twelve months, orders split by channel.",
+          "about": "Net revenue and orders by month over the last twelve months, or over the months the Sales section's filter is set to when it is more than one, orders split by channel.",
           "feature": "orders"
         },
         {
@@ -57,13 +57,13 @@
         {
           "id": "order-kpis",
           "label": "the orders band",
-          "about": "October's open orders by the day they were placed, split by the stage each is at; the share of finished orders delivered on time, against September, over the share each carrier delivered late; and what needs attention, each against September: the money overdue, failed payments, refunds and the share cancelled.",
+          "about": "For the dates the Orders section's filter is set to (October at first): online orders by the storefront they were bought on (Website, Shopify, TikTok Shop, Instagram, eBay), busiest first, over their net revenue, average order and margin, beside the eight largest orders by net revenue: each one's customer, status and amount.",
           "feature": "orders"
         },
         {
           "id": "customer-kpis",
           "label": "the customers band",
-          "about": "October's six largest customers by net revenue, the active customers, the share of revenue from the ten largest and revenue per customer, beside average NPS and how many orders got each score.",
+          "about": "For the dates the Customers section's filter is set to (October at first): the six largest customers by net revenue, the active customers, the share of revenue from the ten largest and revenue per customer, beside average NPS and how many orders got each score.",
           "feature": "customers"
         },
         {
@@ -75,13 +75,31 @@
         {
           "id": "product-kpis",
           "label": "the products band",
-          "about": "October's units sold against September, over a chart of units by month for the last 12 months against the 12 before, beside October's return rate on finished orders, in all and by category, revenue per unit and average discount.",
+          "about": "For the dates the Products section's filter is set to (October at first): units sold and their move, over a chart of units by month (the last 12, or the filter's own when it is more than one), beside the return rate on finished orders, in all and by category, revenue per unit and average discount.",
           "feature": "products"
         },
         {
           "id": "products-table",
           "label": "the products table",
           "about": "One row per product sold in the last 12 months: category, orders, units, net revenue, margin, average discount and return rate. Read-only; changes are made to orders.",
+          "feature": "products"
+        },
+        {
+          "id": "order-page-kpis",
+          "label": "the orders figures",
+          "about": "Key stats, four small cards for the dates their own filter is set to (this month at first), and for one storefront when the table is narrowed to it: the orders still open and how many run late; the share delivered on time and the carrier late most often; the money overdue and on how many orders; and the share cancelled. Each but the open orders shows its move on the dates before and 12 months to the end of them.",
+          "feature": "orders"
+        },
+        {
+          "id": "customer-page-kpis",
+          "label": "the customers figures",
+          "about": "Key stats, four small cards for the dates their own filter is set to (this month at first): the customers who ordered; revenue per customer and the share the ten largest bring; the customers with an overdue payment and what they owe; and average NPS with the share who gave 9 or 10. Each shows its move on the dates before and 12 months to the end of them.",
+          "feature": "customers"
+        },
+        {
+          "id": "product-page-kpis",
+          "label": "the products figures",
+          "about": "Key stats, four small cards for the dates their own filter is set to (this month at first): units sold; the best seller by net revenue, named; the return rate and the category returned most; and the margin and the category that keeps most. Each shows its move on the dates before and 12 months to the end of them.",
           "feature": "products"
         },
         {
@@ -95,7 +113,7 @@
         {
           "id": "home",
           "path": "/demo",
-          "title": "Home",
+          "title": "Dashboard",
           "icon": "home",
           "description": "The month's sales against the last, the year by channel, and the key figures of every page.",
           "feature": null,
@@ -137,7 +155,7 @@
             "Who placed the largest order?"
           ],
           "shows": [
-            "order-kpis",
+            "order-page-kpis",
             "orders-table"
           ]
         },
@@ -158,7 +176,7 @@
             "Where are most customers?"
           ],
           "shows": [
-            "customer-kpis",
+            "customer-page-kpis",
             "customers-table"
           ]
         },
@@ -179,7 +197,7 @@
             "Which product is slowing down?"
           ],
           "shows": [
-            "product-kpis",
+            "product-page-kpis",
             "products-table"
           ]
         },
@@ -330,17 +348,6 @@
           }
         },
         {
-          "id": "help",
-          "label": "How it works",
-          "where": "the question mark in the top bar",
-          "does": "Opens the How it works pages.",
-          "guide": {
-            "group": "The top bar",
-            "icon": "help",
-            "brief": "Opens these pages."
-          }
-        },
-        {
           "id": "connect",
           "label": "MCP",
           "where": "the top bar, just before Agent, on every page",
@@ -355,7 +362,7 @@
           "id": "assistant",
           "label": "Agent",
           "where": "the top bar",
-          "does": "Opens Rift AI, the assistant built into the demo, in a panel beside the page. It answers from the orders, draws charts of them, sets the tables and proposes changes on a card you confirm. Home has a composer of its own, which opens the same conversation full screen.",
+          "does": "Opens Rift AI, the assistant built into the demo, in a panel beside the page. It answers from the orders, draws charts of them, sets the tables and proposes changes on a card you confirm. The dashboard has a composer of its own, which opens the same conversation full screen.",
           "guide": {
             "group": "The top bar",
             "icon": "auto_awesome",
@@ -439,10 +446,21 @@
           }
         },
         {
+          "id": "storefronts",
+          "label": "Storefronts",
+          "where": "the side rail, under Agent",
+          "does": "Five rows, one for each storefront the business sells through: its own website, Shopify, TikTok Shop, Instagram and eBay. Each opens Orders narrowed to what was bought there, its key stats and its table together, and Orders goes back to all of them. Phone, partner and field sales orders come from no storefront. Rift AI and a connected agent can set it too.",
+          "guide": {
+            "group": "The side rail",
+            "icon": "storefront",
+            "brief": "Opens the orders bought on one storefront, such as Shopify."
+          }
+        },
+        {
           "id": "appearance",
           "label": "Appearance",
           "where": "the foot of the side rail, on every page",
-          "does": "Six rows that each show their setting and open its choices: Theme (the look), Background (the light behind Home, On or Off, in dark mode only), Mode (System, Light or Dark), Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content (the page's width). A pick applies at once and is kept in this browser for the next visit. Rift AI and a connected agent can read and set each one, with the same notice and Undo; Background can be set in dark mode only.",
+          "does": "Six rows that each show their setting and open its choices: Theme (the look), Background (the light behind the dashboard, On or Off, in dark mode only), Mode (System, Light or Dark), Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content (the page's width). A pick applies at once and is kept in this browser for the next visit. Rift AI and a connected agent can read and set each one, with the same notice and Undo; Background can be set in dark mode only.",
           "guide": {
             "group": "The side rail",
             "icon": "palette",

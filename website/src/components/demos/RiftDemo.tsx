@@ -42,11 +42,13 @@ import { useTemplateDensity, useTemplateLayout } from "@/components/templates/Te
 import { useTrailInBar } from "@/components/templates/TemplateShell/context";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import { OrderEditsProvider, useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
-import { SalesBoard, SalesFigures, resetOrdersTable, usePageFocus } from "@/components/templates/MerchantSales/SalesBoard";
+import { SalesBoard, SalesFigures, resetOrdersTable } from "@/components/templates/MerchantSales/SalesBoard";
 import { useChatFocus } from "@/components/templates/MerchantSales/chatFocus";
 import { Heading } from "rift-ds/components/Heading/Heading";
 import { INDEX_LABEL, allDemoPages } from "@/data/demos";
-import { OrdersVisuals } from "./RiftVisuals";
+import { OrdersFigures } from "./PageFigures";
+import { riftFocus } from "./riftFocus";
+import { useRoomForOuterControl } from "./useRoomForOuterControl";
 import { PAGE_SUMMARIES } from "./sections";
 import { tablePart } from "@/lib/demos/tables";
 import { RIFT_RECORD_KINDS, riftRecordAt, riftRecordId, riftRecordName, riftRecordPath, type RiftRecordPage } from "@/lib/demos/rift-records";
@@ -55,7 +57,6 @@ import { useRecordPanel, type RecordPanelState } from "./recordPanel";
 import { RiftRecordPanel } from "./RiftRecords";
 import styles from "./RiftDemo.module.css";
 import salesStyles from "@/components/templates/MerchantSales/MerchantSales.module.css";
-import { ROW_COUNT } from "@/data/order-ledger";
 import { demoById, type DemoPage } from "@/data/demos";
 import { useDemoStore, type AgentAsk } from "@/lib/demos/client";
 import { ORDER_ACTIONS, readoutFor, type OrderActionId } from "@/lib/order-actions";
@@ -63,6 +64,12 @@ import type { RecordEvent } from "@/lib/demos/engine/records";
 import { useDemoPermissions } from "./permissionGate";
 import { DemoAppProvider, useHeldRecords, usePermissionsTrail } from "./permissions";
 import { railSections } from "./rail";
+import { EVERY_STOREFRONT, STOREFRONTS_LABEL, STOREFRONT_CONTROL, filtersForStorefront, storefrontNamed } from "@/lib/demos/storefronts";
+import { STOREFRONTS } from "@/data/order-ledger";
+import { StorefrontMark } from "./StorefrontMark";
+import { SECTION_DATES, STATS_PERIODS, salesDates, type DashboardSection } from "@/lib/demos/rollups";
+import { useStatsDates } from "./StatsDates";
+import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
 import { InPageLinks } from "../../../../src/cli/templates/blocks/components/blocks/inPage";
 import { nextView } from "@/lib/demos/engine/table-change";
 import { AgentAskDialog, useAgentPageReport, useAgentViewRequests, useConnectAction as useSharedConnectAction } from "./agent";
@@ -87,14 +94,14 @@ const crumb = {
   href: (step: RiftRecord) => riftRecordPath(step.page, step.id),
 };
 
-/** The page a path shows (Home for any other; a record's own page belongs to its list), its section, and the trail to it: one reading for the bar and the page's header. */
+/** The page a path shows (the Dashboard for any other; a record's own page belongs to its list), its section, and the trail to it: one reading for the bar and the page's header. */
 function placeOf(pathname: string) {
   const record = riftRecordAt(pathname);
   const active = record?.page ?? allDemoPages(DEMO).find((candidate) => candidate.path === pathname)?.id ?? "home";
   const page = pageOf(active);
   const section = sectionOf(active);
   const inSection = Boolean(section?.children?.length);
-  /* The trail starts at the section the page sits in (Home is a place of its own, not a parent), then the page as the side panel names it: a group's index is its row there ("Overview"), since the two are the same page. */
+  /* The trail starts at the section the page sits in (the Dashboard is a place of its own, not a parent), then the page as the side panel names it: a group's index is its row there ("Overview"), since the two are the same page. */
   const trail: BreadcrumbItem[] = inSection
     ? [
         { label: section!.title, href: section!.path },
@@ -120,7 +127,8 @@ function useRiftPlace() {
 }
 
 /**
- * A demo page's header: PageHeader with the page's trail, shown in the page only while
+ * A demo page's header (a working page is its title alone; How it works is where the demo
+ * is explained): PageHeader with the page's trail, shown in the page only while
  * the app bar has given it up (its `leadingOverflow="page"`: too tight to show it whole,
  * and always on a phone), so the trail is always whole in exactly one place.
  */
@@ -146,7 +154,38 @@ const sectionsFor = (pages: DemoPage[]) =>
       : {}),
   }));
 
-/** How often the page reports what it shows, while paired: compared first, sent only when it moved. */
+/** A storefront's row in the rail, by its key. */
+const storefrontKey = (name: string) => `storefront-${name}`;
+
+/** The rail with the storefronts under the demo's working pages and the Agent pages; Orders itself goes back to every one. */
+const withStorefronts = ([pages, agent, ...rest]: AppSidebarSection[], pick: (storefront: string | null) => void): AppSidebarSection[] => [
+  { ...pages, items: pages.items?.map((item) => (item.key === "orders" ? { ...item, onClick: () => pick(null) } : item)) },
+  agent,
+  { category: STOREFRONTS_LABEL, items: STOREFRONTS.map((name) => ({ key: storefrontKey(name), label: name, icon: <StorefrontMark name={name} />, onClick: () => pick(name) })) },
+  ...rest,
+];
+
+/**
+ * The one storefront the Orders table on screen is narrowed to, read from its own
+ * Storefront filter (lib/demos/storefronts.ts), and the way to change it: the
+ * table's filter in place, or the Orders page first from anywhere else.
+ */
+function useStorefront() {
+  const { bridge, openPage } = useDemo();
+  const { pageView } = useChatFocus();
+  const onOrders = usePathname() === pageOf("orders").path;
+  const pick = useCallback(
+    (storefront: string | null) => {
+      const narrow = (table: TableBridge) =>
+        table.applyView(nextView(table.view, { search: "", filters: filtersForStorefront(table.view.filters ?? [], storefront), sorts: null, visibleColumns: null, pinnedColumns: null, grouping: null, density: null }));
+      if (onOrders && bridge.current) narrow(bridge.current);
+      else if (storefront) openPage(pageOf("orders").path, narrow);
+    },
+    [bridge, onOrders, openPage],
+  );
+  return { storefront: onOrders ? (pageView.storefront ?? null) : null, pick };
+}
+
 /** How often a picked order checks whether the Sales table has its rows yet. */
 const SHOW_ORDER_CHECK = 100;
 
@@ -239,7 +278,7 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
       <AppControlsProvider>
       <DemoAppProvider demo={DEMO.id} handle={demo}>
       <OrderEditsProvider store={demo.store ?? undefined}>
-        <RiftChatHost bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage} showChange={showChange}>
+        <RiftChatHost bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage} showChange={showChange} follow={riftFocus}>
           <AgentEffects />
           {children}
         </RiftChatHost>
@@ -374,7 +413,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   const { open, setOpen, returnFocusRef } = useChatWidget();
   const connectAction = useConnectAction();
   /* Reset, from the bar on every page: the orders, the store, the focus, and the Orders table when it is on screen. */
-  const { setFocus } = useChatFocus();
+  const { setFocus, leave } = useChatFocus();
   const [confirmingReset, setConfirmingReset] = React.useState(false);
   const { dismissAll } = useToast();
   const resetAll = () => {
@@ -393,8 +432,8 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     if (focusPath.current === pathname) return;
     focusPath.current = pathname;
-    setFocus(null);
-  }, [pathname, setFocus]);
+    leave();
+  }, [pathname, leave]);
   /* The phone drawer, held here so its Agent row can close it as the chat opens. */
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const paired = demo.connection.status === "paired";
@@ -442,7 +481,17 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
       if (/^\/[a-z0-9-/]*$/.test(path)) router.push(path);
     },
   });
-  const sections = useMemo(() => sectionsFor(DEMO.pages), []);
+  const { storefront, pick: pickStorefront } = useStorefront();
+  useAppControl({
+    id: STOREFRONT_CONTROL,
+    label: STOREFRONTS_LABEL,
+    does: "Opens Orders narrowed to the storefront they were bought on: its key stats and its table together. \"all\" goes back to every order.",
+    values: [EVERY_STOREFRONT, ...STOREFRONTS],
+    value: storefront ?? EVERY_STOREFRONT,
+    valueLabel: (value) => storefrontNamed(value) ?? "All",
+    set: (next) => pickStorefront(storefrontNamed(next)),
+  });
+  const sections = useMemo(() => withStorefronts(sectionsFor(DEMO.pages), pickStorefront), [pickStorefront]);
   /* The chat docks in the shell's own mode. */
   const layout = useTemplateLayout();
   /* Closing hands focus back to whatever opened it. */
@@ -456,7 +505,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
         background
         sidebar={{
           sections,
-          activeKey,
+          activeKey: storefront ? storefrontKey(storefront) : activeKey,
           activeSubKey,
           /* A Rift demo, so Rift's own mark: in the rail, on the Agent button and in the chat. */
           logo: <BrandMark />,
@@ -489,14 +538,12 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
             /* Ordered and shaped so the bar fits a small phone: AppToolbar folds every
                control after the first into its More menu, except one that opens a
                panel or is a link. The bell opens a panel, so it leads and stays; Reset
-               and How it works follow as plain presses and fold together. */
+               follows as a plain press. How it works is in the rail alone. */
             actions={[
               /* The bell is the demo's activity: every change, whoever made it, each with its Undo. */
               { id: "activity", icon: "notifications", label: "Activity", badge: activity.unread > 0 ? activity.unread : undefined, panel: <ActivityPanel seenAt={seenAt} onSeen={() => setSeenAt(Date.now())} seeAllHref={pageOf("activity").path} onShow={showChange} /> },
               /* Reset starts the whole demo over from any page, confirmed first (ResetDemoDialog). */
               { id: "reset", icon: "restart_alt", label: "Reset demo", onSelect: () => setConfirmingReset(true) },
-              /* A press through the router rather than a link, which a menu row cannot be; the rail lists the same page as a link. */
-              { id: "help", icon: "help", label: "How it works", onSelect: () => router.push(pageOf("how-it-works").path) },
             ]}
             secondaryAction={connectAction}
             chatLabel="Agent"
@@ -525,7 +572,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** A page's own questions (its registry row's chatStarters) and the key they are drawn by: one source, so the panel's welcome and Home's composer show the same three. */
+/** A page's own questions (its registry row's chatStarters) and the key they are drawn by: one storefront, so the panel's welcome and the Dashboard's composer show the same three. */
 const starterPool = (page: DemoPage) => ({ pool: page.chatStarters.map((label) => ({ id: label, label })), poolKey: `rift-${page.id}` });
 
 /** The assistant: the library's ChatLauncher, opened from the bar's Ask AI, docked in the shell's own mode. */
@@ -537,7 +584,7 @@ function DemoChat({ surface }: { surface: "raised" | "inset" | "flush" }) {
   /* The assistant is Rift AI; its panel is headed Agent, as the bar's button is. */
   const widget = { ...useMerchantChatWidgetProps(pool, page.title, { title: "Rift AI", logo: <BrandMark /> }, poolKey), title: "Agent" };
   useToastsClearOfPanel();
-  /* Full screen lasts one opening: Home's composer opens the chat that way, and once it has closed every other way in opens it beside the page again. */
+  /* Full screen lasts one opening: the Dashboard's composer opens the chat that way, and once it has closed every other way in opens it beside the page again. */
   const { panelPhase, setView } = useChatWidget();
   useEffect(() => {
     if (panelPhase === "closed") setView("panel");
@@ -615,6 +662,8 @@ export const ROLLUP_HREFS = {
 /** The Orders page: the merchant sales board's table, reset through the store when paired. */
 export function RiftDemoOrders() {
   const { demo, bridge, pendingOrder, setPendingOrder } = useDemo();
+  const roomy = useRoomForOuterControl();
+  const { storefront } = useStorefront();
   const { setOpen } = useChatWidget();
   usePendingRun("orders");
   const ask = useCallback(() => setOpen(true), [setOpen]);
@@ -649,20 +698,20 @@ export function RiftDemoOrders() {
         onAsk={ask}
         onReset={demo.reset}
         figures={false}
+        tableTitle={storefront ? `${storefront} orders` : "All orders"}
         templateBarActions={false}
         /* An order opens beside the table (RiftRecords.tsx). */
         rowHref={orderHref}
+        frameless
+        storefronts
+        outerControl={roomy}
         /* Reset and MCP live in the bar, on every page; the board draws neither. */
         renderReset={() => null}
-        /* A table page opens with its own visuals, then the table (RiftVisuals.tsx). */
+        /* A table page opens with its four figures, then the table under its title (PageFigures.tsx). */
         renderHead={(actions) => (
           <>
-            <DemoPageHeader
-              title="Orders"
-              description={`${ROW_COUNT.toLocaleString("en-US")} fictional orders. Change them here, ask the assistant, or connect an agent.`}
-              actions={actions}
-            />
-            <OrdersVisuals />
+            <DemoPageHeader title="Orders" actions={actions} />
+            <OrdersFigures storefront={storefront} />
           </>
         )}
       />
@@ -672,10 +721,7 @@ export function RiftDemoOrders() {
 
 /** A group's index page (How it works, at /demo/how-it-works): the page head, then the group's overview. The side panel beside it lists its pages, so the page does not list them again. */
 export function RiftDemoGroup({ id, children }: { id: string; children: React.ReactNode }) {
-  const { bridge } = useDemo();
   const group = pageOf(id);
-  /* A highlight on a figure becomes the assistant's focus. */
-  usePageFocus(bridge);
   return (
     <>
       <DemoPageHeader title={group.title} description={group.description} />
@@ -684,39 +730,60 @@ export function RiftDemoGroup({ id, children }: { id: string; children: React.Re
   );
 }
 
-/** Home, the demo's dashboard: the assistant's greeting and composer in place of a page header (HomeAssistant), the sales figures and charts, then every business page's key figures under its name with a way in. */
+/** The Dashboard, the demo's first page: the assistant's greeting and composer in place of a page header (HomeAssistant), the sales figures and charts, then every business page's key figures under its name with a way in. */
 export function RiftDemoHome() {
-  const { bridge } = useDemo();
-  usePageFocus(bridge);
   const home = pageOf("home");
-  /* Each page's way in follows the rail's Density row. */
-  const density = useTemplateDensity();
   return (
     <>
       <HomeAssistant title={home.title} {...starterPool(home)} />
-      <Stack as="section" gap="500" aria-labelledby="home-sales">
-        <Heading level={2} tier="heading-3" id="home-sales">
-          Sales
-        </Heading>
-        <SalesFigures glass />
-      </Stack>
-      {DEMO.pages
-        .filter((page) => page.id !== home.id && !page.railGroup)
-        .map((page) => {
-          const Summary = PAGE_SUMMARIES[page.id];
-          if (!Summary) throw new Error(`The demo page "${page.id}" has no summary for Home in components/demos/sections.tsx.`);
-          return (
-            <Stack as="section" key={page.id} gap="500" aria-labelledby={`home-${page.id}`}>
-              <Stack direction="row" justify="between" align="center" gap="300">
-                <Heading level={2} tier="heading-3" id={`home-${page.id}`}>
-                  {page.title}
-                </Heading>
-                <Button variant="tertiary" size={density} href={page.path} linkComponent={Link} iconRight="arrow_forward" label={`All ${page.title.toLowerCase()}`} />
-              </Stack>
-              <Summary />
-            </Stack>
-          );
-        })}
+      <SalesSection />
+      {DEMO.pages.filter((page) => page.id !== home.id && !page.railGroup).map((page) => <PageSection key={page.id} page={page} />)}
     </>
+  );
+}
+
+/** A section of the Dashboard's heading: its name, the dates its figures cover, and its page's way in where it has one. */
+function SectionHead({ id, title, filter, children }: { id: string; title: string; filter: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <Stack direction="row" justify="between" align="center" gap="300" wrap>
+      <Heading level={2} tier="heading-3" id={id}>
+        {title}
+      </Heading>
+      <Stack direction="row" align="center" gap="200">
+        {filter}
+        {children}
+      </Stack>
+    </Stack>
+  );
+}
+
+const sectionDates = (section: DashboardSection, name: string) => ({ control: SECTION_DATES[section], name, does: `Which dates the Dashboard's ${name} section covers. Every section keeps its own.` });
+
+/** The Dashboard's Sales section: the month's band and the year's charts, or whatever dates its filter is set to. */
+function SalesSection() {
+  const { period, filter } = useStatsDates(sectionDates("sales", "Sales"));
+  const dates = useMemo(() => (period === STATS_PERIODS[0] ? undefined : salesDates(period)), [period]);
+  return (
+    <Stack as="section" gap="500" aria-labelledby="home-sales">
+      <SectionHead id="home-sales" title="Sales" filter={filter} />
+      <SalesFigures glass dates={dates} />
+    </Stack>
+  );
+}
+
+/** A business page's section of the Dashboard: its summary (sections.tsx) under its name, with a way in. */
+function PageSection({ page }: { page: DemoPage }) {
+  const density = useTemplateDensity();
+  const Summary = PAGE_SUMMARIES[page.id];
+  if (!Summary) throw new Error(`The demo page "${page.id}" has no summary for the Dashboard in components/demos/sections.tsx.`);
+  if (!(page.id in SECTION_DATES)) throw new Error(`The demo page "${page.id}" has no dates filter for its Dashboard section in SECTION_DATES, lib/demos/rollups.ts.`);
+  const { period, filter } = useStatsDates(sectionDates(page.id as DashboardSection, page.title));
+  return (
+    <Stack as="section" gap="500" aria-labelledby={`home-${page.id}`}>
+      <SectionHead id={`home-${page.id}`} title={page.title} filter={filter}>
+        <Button variant="tertiary" size={density} href={page.path} linkComponent={Link} iconRight="arrow_forward" label={`All ${page.title.toLowerCase()}`} />
+      </SectionHead>
+      <Summary period={period} />
+    </Stack>
   );
 }

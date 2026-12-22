@@ -14,7 +14,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { guardrails } from '../chat/guardrails';
 import { LEDGER_TODAY } from '@/data/order-ledger';
-import { describeQuery, type ColumnValuesInput, type QueryInput } from '@/lib/order-ledger-tools';
+import { LEDGER_COLUMNS_TEXT, describeQuery, withoutStorefront, type ColumnValuesInput, type QueryInput } from '@/lib/order-ledger-tools';
 import { demoById } from '@/data/demos';
 import { accessOf, sanitiseSettings, type AccessSettings } from '@/lib/demos/access';
 import { assistantSettings } from '@/lib/demos/agents';
@@ -53,11 +53,16 @@ const answerSchema = (view: object) => ({
 
 type Answer = { message: string; view: TableChange };
 
-const system = (table: ReturnType<typeof modelTable>) => `You drive a data table for someone exploring ${table.about}. They type one instruction; you set the table up to show what they asked for.
+/* The ledger's storefront column is offered only for a table that shows it, the Rift demo's. */
+const withheld = (table: ReturnType<typeof modelTable>, storefronts: boolean) => table.tools === modelTable('orders').tools && !storefronts;
+const columnsText = (table: ReturnType<typeof modelTable>, storefronts: boolean) => (withheld(table, storefronts) ? LEDGER_COLUMNS_TEXT : table.tools.COLUMNS_TEXT);
+const offered = <T,>(table: ReturnType<typeof modelTable>, storefronts: boolean, schema: T): T => (withheld(table, storefronts) ? withoutStorefront(schema) : schema);
+
+const system = (table: ReturnType<typeof modelTable>, storefronts: boolean) => `You drive a data table for someone exploring ${table.about}. They type one instruction; you set the table up to show what they asked for.
 
 Today is ${LEDGER_TODAY}. Resolve relative dates against today into YYYY-MM-DD values.
 
-${table.tools.COLUMNS_TEXT}
+${columnsText(table, storefronts)}
 
 Your answer sets the table's new state. For each field of view, null leaves it as it is and a value replaces it whole, so to add a filter send the existing filters plus the new one, and to clear filters send an empty list. visibleColumns is the complete ordered list of columns to show; keep ${table.rowKey} first unless told otherwise, and bring in the columns the instruction is about. Each table groups by one column at a time. Filters always combine with AND. Group rows show each column's built-in aggregate, and groups cannot be ordered by an aggregate.
 
@@ -92,8 +97,9 @@ async function answer(request: Request) {
   let text: unknown;
   let view: TableView;
   let tableId: unknown;
+  let storefronts: unknown;
   try {
-    ({ text, view, table: tableId } = JSON.parse(raw) as { text: unknown; view: TableView; table?: unknown });
+    ({ text, view, table: tableId, storefronts } = JSON.parse(raw) as { text: unknown; view: TableView; table?: unknown; storefronts?: unknown });
   } catch {
     return Response.json({ error: 'That request could not be read.' }, { status: 400 });
   }
@@ -122,9 +128,9 @@ async function answer(request: Request) {
           max_tokens: 16000,
           betas: ['server-side-fallback-2026-07-01'],
           fallbacks: 'default',
-          output_config: { effort: 'low', format: { type: 'json_schema', schema: answerSchema(table.tools.VIEW_SCHEMA) } },
-          system: [{ type: 'text', text: system(table), cache_control: { type: 'ephemeral' } }],
-          tools: table.tools.TOOLS,
+          output_config: { effort: 'low', format: { type: 'json_schema', schema: answerSchema(offered(table, storefronts === true, table.tools.VIEW_SCHEMA)) } },
+          system: [{ type: 'text', text: system(table, storefronts === true), cache_control: { type: 'ephemeral' } }],
+          tools: offered(table, storefronts === true, table.tools.TOOLS),
           tool_choice: { type: turn >= MAX_LOOKUP_TURNS ? 'none' : 'auto' },
           messages,
         } as unknown as Anthropic.Beta.Messages.MessageCreateParamsNonStreaming,

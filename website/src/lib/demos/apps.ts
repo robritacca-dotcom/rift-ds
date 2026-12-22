@@ -25,6 +25,7 @@ import type { ControlRequest } from "./controls";
 import type { AccessSettings } from "./access";
 import type { DemoStoreRecord } from "./store";
 import * as rift from "./rift";
+import { riftReading, type Controls } from "./rift-reading";
 import * as studio from "./studio/store";
 import { currentStudioAccess, currentStudioReading, withStudioEvents } from "./studio/current";
 import { canReadTable } from "./studio/access";
@@ -87,8 +88,8 @@ export interface DemoApp extends DemoCatalogue {
   asAgent: <T>(record: DemoStoreRecord, settings: AccessSettings, read: () => T) => T;
   /** The tables the one now asking may read. */
   readable: () => readonly string[];
-  /** What a part of a page that is no table (a chart, a band) reads now, in words, for the one now asking; undefined when it has none or they may not read it. */
-  reading?: (part: string) => string | undefined;
+  /** What a part of a page that is no table (a chart, a band) reads now, in words, for the one now asking, as the page's controls are set; undefined when it has none or they may not read it. */
+  reading?: (part: string, controls?: Controls) => string | undefined;
 }
 
 /* A table's rows matching filters and a search, sorted and cut to a limit: the one listing every demo's other tables share. */
@@ -154,6 +155,7 @@ const riftApp: DemoApp = {
   /* One person, who sees everything, and so does their agent. */
   asAgent: (record, _settings, read) => withLedgerEdits(rift.storeEdits(record).edits, read),
   readable: () => CHANGEABLE_TABLES,
+  reading: riftReading,
 };
 
 const readableTables = () => STUDIO_TABLE_IDS.filter((id) => canReadTable(id, currentStudioAccess()));

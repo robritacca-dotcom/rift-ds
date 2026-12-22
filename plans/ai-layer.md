@@ -73,7 +73,7 @@ The merchant sales chat's experience is the baseline. It can change, but only on
 - **The action cycle** (design.md's ChatWidget spec). A change is proposed on a card showing what it does and what it leaves alone; only Confirm applies it; the readout follows, from → to; every change, from anyone, has Undo; Undo starts the cycle again.
 - **One exchange shape, always:** the reader's utterance, then a reply of the live status line, a card and/or text, and buttons. A card's button is the reader speaking: it sends an utterance and gets a real reply under its own status line, never an injected assistant line. (Silent widget actions, as in some other chat kits, are not adopted.)
 - **Chips vs question cards.** Suggestion chips follow an answer and are only suggestions. A question card (`ask_user`) appears whenever two or more choices decide the next reply, and such a question is never asked in words alone.
-- **Focus.** Ticked rows, a highlighted figure or cell, shown as the chip above the composer; "this" and "these" mean it.
+- **Focus.** Ticked rows, a highlighted figure or cell, or the open record, shown as the chip above the composer; "this" and "these" mean it. It is where to look first, never a limit, and the last thing pointed at wins (`ReaderFocusProvider`, `rift-ds/chat`).
 - **The answer's shape.** One sentence for one fact; for several, a lead line, bold-label bullets and a closing line.
 - **Starters and follow-ups** per page, held to `SUGGESTION_MAX_CHARS`.
 

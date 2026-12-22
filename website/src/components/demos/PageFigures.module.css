@@ -1,0 +1,21 @@
+/* The four small cards a list page opens with (PageFigures.tsx). */
+
+/* The drawing sits at the card's foot, so a row's lines share one level however its facts wrap. */
+.card {
+  gap: var(--gap-200);
+}
+
+.drawing {
+  display: flex;
+  align-items: end;
+  margin-block-start: auto;
+}
+
+.line {
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.bar {
+  flex: 1;
+}

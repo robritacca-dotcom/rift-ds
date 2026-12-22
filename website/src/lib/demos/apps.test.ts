@@ -56,3 +56,13 @@ describe("the chat's context names its demo from the registry", () => {
     expect(read({ assistant: "Larkspur AI", page: title }).page).toBeNull();
   });
 });
+
+describe("what the Rift demo's figures read now", () => {
+  const reading = demoApp("rift")!.reading!;
+  it("follows the page's own filters, the same for Rift AI and an agent", () => {
+    expect(reading("order-kpis")).toContain("October 2026");
+    expect(reading("order-kpis", [{ id: "orders.dates", value: "last-month" }])).toMatch(/^Orders by storefront for September 2026/);
+    expect(reading("order-page-kpis", [{ id: "orders.storefront", value: "eBay" }])).toContain("eBay orders only");
+    expect(reading("no-such-part")).toBeUndefined();
+  });
+});

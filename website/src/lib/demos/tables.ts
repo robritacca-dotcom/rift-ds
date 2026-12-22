@@ -39,6 +39,8 @@ export interface DemoTable {
   pinnedColumns?: string[];
   /** How DemoTableView draws it; absent for a table its own page draws (Orders, the ledger's own OrdersTable). */
   drawn?: {
+    /** The heading over it on the page. */
+    title: string;
     /** The table's accessible caption. */
     caption: string;
     searchPlaceholder: string;
@@ -70,6 +72,7 @@ export const DEMO_TABLES = {
     rows: customerRows,
     sort: { key: "netRevenue", direction: "desc" },
     drawn: {
+      title: "All customers",
       caption: "Customers, last 12 months",
       searchPlaceholder: "Search customers",
       describePlaceholder: "Enterprise customers with money overdue, most first",
@@ -83,6 +86,7 @@ export const DEMO_TABLES = {
     rows: productRows,
     sort: { key: "netRevenue", direction: "desc" },
     drawn: {
+      title: "All products",
       caption: "Products, last 12 months",
       searchPlaceholder: "Search products",
       describePlaceholder: "Products returned most often, by category",

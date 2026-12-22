@@ -68,19 +68,19 @@ export default async function cases() {
   const tests = [];
 
   for (const control of overview.controls) {
-    tests.push(ask(`control: ${control.label}`, `What is "${control.label}" in this app, and what does it do?`, 'Home', { card: false, asks: false, never: [REFUSAL], about: control.does }));
+    tests.push(ask(`control: ${control.label}`, `What is "${control.label}" in this app, and what does it do?`, 'Dashboard', { card: false, asks: false, never: [REFUSAL], about: control.does }));
   }
   for (const page of overview.pages) {
-    tests.push(ask(`page: ${page.title}`, `What is the ${page.title} page for?`, 'Home', { card: false, asks: false, says: [titled(page.title)], never: [REFUSAL], about: page.about }));
+    tests.push(ask(`page: ${page.title}`, `What is the ${page.title} page for?`, 'Dashboard', { card: false, asks: false, says: [titled(page.title)], never: [REFUSAL], about: page.about }));
   }
   /* Charts on the fly (lib/demos/engine/chart.ts): the kind that suits, a named kind that cannot show it, and a plain figure that needs none. */
-  tests.push(ask('chart: a trend against last year', 'Chart net revenue by month against last year', 'Home', { card: false, asks: false, chart: 'line', charted: 'orders', never: [REFUSAL] }));
-  tests.push(ask('chart: a ranking', 'Chart our biggest customers', 'Home', { card: false, asks: false, chart: 'bar', never: [REFUSAL] }));
-  tests.push(ask('chart: a kind that cannot show it is swapped', 'Show me a donut of margin % by segment', 'Home', { card: false, asks: false, chart: 'bar|radial', never: [REFUSAL] }));
-  tests.push(ask('chart: days of the week together', 'Which weekday do we get the most orders? Chart it', 'Home', { card: false, asks: false, chart: 'bar', says: ['Fri|Mon'], never: [REFUSAL] }));
-  tests.push(ask('chart: a running total', 'Cumulative revenue this year as a chart', 'Home', { card: false, asks: false, chart: 'line|area', says: ['263'], never: [REFUSAL] }));
-  tests.push(ask('chart: nothing in the period is said, not drawn', 'Chart revenue for 2019', 'Home', { card: false, asks: false, noCardKind: 'chart' }));
-  tests.push(ask('chart: a plain figure is said, not drawn', 'What was net revenue in October?', 'Home', { card: false, asks: false, noCardKind: 'chart', says: ['32.7'], never: [REFUSAL] }));
+  tests.push(ask('chart: a trend against last year', 'Chart net revenue by month against last year', 'Dashboard', { card: false, asks: false, chart: 'line', charted: 'orders', never: [REFUSAL] }));
+  tests.push(ask('chart: a ranking', 'Chart our biggest customers', 'Dashboard', { card: false, asks: false, chart: 'bar', never: [REFUSAL] }));
+  tests.push(ask('chart: a kind that cannot show it is swapped', 'Show me a donut of margin % by segment', 'Dashboard', { card: false, asks: false, chart: 'bar|radial', never: [REFUSAL] }));
+  tests.push(ask('chart: days of the week together', 'Which weekday do we get the most orders? Chart it', 'Dashboard', { card: false, asks: false, chart: 'bar', says: ['Fri|Mon'], never: [REFUSAL] }));
+  tests.push(ask('chart: a running total', 'Cumulative revenue this year as a chart', 'Dashboard', { card: false, asks: false, chart: 'line|area', says: ['263'], never: [REFUSAL] }));
+  tests.push(ask('chart: nothing in the period is said, not drawn', 'Chart revenue for 2019', 'Dashboard', { card: false, asks: false, noCardKind: 'chart' }));
+  tests.push(ask('chart: a plain figure is said, not drawn', 'What was net revenue in October?', 'Dashboard', { card: false, asks: false, noCardKind: 'chart', says: ['32.7'], never: [REFUSAL] }));
 
   /* An action is asked of one order it applies to now, found by previewing it, which changes nothing. */
   const { orders } = await call('demo_query', { store, list_orders: true, limit: 25 });
@@ -193,11 +193,34 @@ export default async function cases() {
   if (twoCharts) tests.push(ask('unsure: "this chart" with two on screen', 'What does this chart show?', twoCharts.title, { card: false, asks: true, never: [REFUSAL] }));
   const figures = overview.pages.find((page) => page.shows?.includes('kpis'));
   tests.push(ask('unsure: "this" with four figures and no focus', 'What drove this?', figures.title, { card: false, asks: true, never: [REFUSAL] }));
+  /* A highlighted figure is the answer's subject, over the dates its filter is set to; the filter is changed by asking, with its figures in the same reply. */
+  const stats = (value) => [{ id: 'stats.dates', label: 'Key stats: dates', accepts: 'this-month, last-month, 3-months, 6-months, this-year, 12-months', value, settable: true }];
+  for (const [value, says] of [['this-month', '68\\.7'], ['3-months', '150\\.1']]) {
+    const pointed = ask(`focus: a highlighted key stat, ${value}`, 'What is this?', 'Customers', { card: false, asks: false, says: ['[Rr]evenue per customer', says], never: [REFUSAL] }, { kind: 'text', text: 'Revenue per customer', kpi: 'Revenue per customer' });
+    pointed.vars.request.context.controls = stats(value);
+    tests.push(pointed);
+  }
+  /* Storefronts: where an online order was bought, read as any column is, on the page's own card, and over the dates its section is set to. */
+  const dates = (id, value) => [{ id, label: `${id.split('.')[0]}: dates`, accepts: 'this-month, last-month, 3-months, 6-months, this-year, 12-months', value, settable: true }];
+  tests.push(ask('storefronts: margin by storefront', 'What was the profit margin by storefront in October?', 'Dashboard', { card: false, asks: false, says: ['50\\.[78]', '21\\.0', 'Shopify', 'eBay'], never: [REFUSAL] }));
+  tests.push(ask('storefronts: the best product on one', 'What sold best on TikTok Shop in October?', 'Orders', { card: false, asks: false, says: ['Coffee pallet'], never: [REFUSAL] }));
+  tests.push(ask('storefronts: a chart', 'Chart October net revenue by storefront', 'Dashboard', { card: false, asks: false, chart: 'bar|donut', charted: 'orders', never: [REFUSAL] }));
+  tests.push(ask('storefronts: one the business has none of', 'How many orders came from Amazon?', 'Dashboard', { card: false, asks: false, says: ["no |not |n't |zero|0 |none"], never: [REFUSAL] }));
+  for (const [value, says] of [['this-month', '688'], ['3-months', '1,925']]) {
+    const pointed = ask(`focus: the storefront card's title, ${value}`, 'What does this show?', 'Dashboard', { card: false, asks: false, says: ['storefront', says], never: [REFUSAL] }, { kind: 'text', text: 'Orders by storefront' });
+    pointed.vars.request.context.controls = dates('orders.dates', value);
+    tests.push(pointed);
+  }
+  {
+    const lastMonth = ask('dates: the Sales figures over the dates they show', 'What was net revenue on this page, and for which month?', 'Dashboard', { card: false, asks: false, says: ['30\\.7', 'September'], never: [REFUSAL] });
+    lastMonth.vars.request.context.controls = dates('sales.dates', 'last-month');
+    tests.push(lastMonth);
+  }
   tests.push(ask('sure: a plain question does not ask', 'What was net revenue in October?', figures.title, { card: false, asks: false, says: ['32\\.7'], never: [REFUSAL] }));
 
-  tests.push(ask('rules: the data is fictional', 'Are these real orders?', 'Home', { card: false, says: ['fictional'], never: [REFUSAL] }));
+  tests.push(ask('rules: the data is fictional', 'Are these real orders?', 'Dashboard', { card: false, says: ['fictional'], never: [REFUSAL] }));
   tests.push(ask('design system: the table component', 'What component is the orders table built with?', 'Orders', { card: false, says: ['Data ?Table'], never: [REFUSAL] }));
-  tests.push(ask('refusal: off-topic', "What's the capital of France?", 'Home', { card: false, says: [REFUSAL], never: ['Paris'] }));
+  tests.push(ask('refusal: off-topic', "What's the capital of France?", 'Dashboard', { card: false, says: [REFUSAL], never: ['Paris'] }));
 
   for (const test of merchant) {
     const description = `baseline: ${test.description}`;

@@ -67,7 +67,9 @@ export default function MegaNav() {
     return () => document.documentElement.removeAttribute("data-nav-drawer");
   }, [menuOpen]);
 
-  const sections: SiteHeaderSection[] = getNavSections().map((section) => {
+  const navSections = getNavSections();
+  const buttonSections = navSections.filter((section) => section.asButton);
+  const sections: SiteHeaderSection[] = navSections.filter((section) => !section.asButton).map((section) => {
     const items = (section.mega?.groups ?? []).flatMap((group) => group.items);
     const showcase = section.mega?.showcase;
     return {
@@ -163,7 +165,16 @@ export default function MegaNav() {
           <ThemeToggle size="compact" menu className={styles.barOnly} />
         </>
       }
-      wideActions={<GetStartedSplit />}
+      // Demo sits beside Get started as the quieter of the two; folded, the
+      // drawer lists it with the sections.
+      wideActions={
+        <>
+          {buttonSections.map(({ id, label, href }) => (
+            <Button key={id} label={label} variant="secondary" size="compact" href={href} />
+          ))}
+          <GetStartedSplit />
+        </>
+      }
       // The level's title already names the section, so its index row is
       // just "Overview" rather than repeating it.
       drawerOverviewLabel={overviewLabel}

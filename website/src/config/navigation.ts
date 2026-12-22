@@ -91,7 +91,8 @@ export interface MegaShowcase {
 }
 
 /**
- * One top-level nav section. Every section renders as a header trigger; a
+ * One top-level nav section. Every section renders as a header trigger, or with
+ * `asButton` as a button beside Get started; a
  * section with a `mega` opens its own panel on hover or focus, and a click
  * on the trigger lands on `href`. Everything below (drawer, footer, palette,
  * breadcrumbs, sitemap) derives from this array — add a section here and it
@@ -117,6 +118,8 @@ export interface NavSection {
      */
     drawerItems?: MegaItem[];
   };
+  /** Drawn in the header as a secondary button beside Get started, rather than as a pill among the sections. Everywhere else it is a section like the rest. */
+  asButton?: boolean;
   isActive: (path: string) => boolean;
 }
 
@@ -304,6 +307,7 @@ function buildNavSections(): NavSection[] {
       icon: "play_circle",
       description: "A working app that you, its assistant and your own agent can all change",
       // Deliberately no mega: the trigger opens the app, which brings its own shell.
+      asButton: true,
       isActive: (path) => path === "/demo" || path.startsWith("/demo/"),
     },
     {

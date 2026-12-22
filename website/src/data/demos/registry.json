@@ -344,7 +344,7 @@
           "id": "connect",
           "label": "MCP",
           "where": "the top bar, just before Agent, on every page",
-          "does": "Hands this page to your own agent, such as Claude, over MCP, through a demo store named by a code (RIFT- and six characters) that keeps the changes made so far. Once an agent joins, it wears the agent's logo (or a status dot) and shows what the agent is doing on its ring; its panel gives the prompt to paste into the agent, the code and the MCP address to copy, a setup guide, and Disconnect all. The store keeps the changes as order ids and action names, what the page shows, the agents that joined with what each may do, and an agent's last few messages to Rift AI with its replies. It never keeps what you type, and goes a day after its last use.",
+          "does": "Hands this page to your own agent, such as Claude, over MCP, through a demo store named by a code (RIFT- and six characters). Once an agent joins, it wears the agent's logo and shows what the agent is doing on its ring; its panel gives the prompt to paste, the code, the MCP address, a setup guide and Disconnect all. The store keeps changes as order ids and action names, what the page shows, each agent's permissions and its last messages with Rift AI, never what you type, for a day after its last use.",
           "guide": {
             "group": "The top bar",
             "icon": "link",

@@ -7,7 +7,10 @@
  * 1. Stateless caps: in the routes and lib/demos/rift.ts (body size, ids per change,
  *    rows returned, entries a store holds).
  * 2. Per visitor (a salted hash of the address, as the chat keys it): calls per
- *    minute and per day for each kind of call, and stores opened per hour.
+ *    minute and per day for each kind of call. An agent's calls are counted on the
+ *    store it names instead, with its address a looser ceiling over them, because
+ *    everyone on claude.ai can arrive from the same few addresses; a store an agent
+ *    opens has no code to count on yet, so that has a looser limit of its own.
  * 3. Per store: lib/demos/store.ts (size, version check, a day's expiry).
  * 4. A site-wide daily breaker on writes and stores opened: past most of the open
  *    cap, new stores stop first while open ones keep working; past a cap, the
@@ -29,9 +32,10 @@
 
 import { Ratelimit } from "@upstash/ratelimit";
 import type { Redis } from "@upstash/redis";
-import { storeRedis } from "./store";
+import { normaliseCode, storeRedis } from "./store";
 
-export type DemoCallKind = "poll" | "open" | "write" | "report" | "agent";
+/** `open` is a store the page opens, `start` one an agent does. */
+export type DemoCallKind = "poll" | "open" | "start" | "write" | "report" | "agent";
 
 export interface DemoRefusal {
   status: number;
@@ -51,12 +55,13 @@ const SPIKE_OPENS = env("DEMOS_SPIKE_OPENS", 200);
 const SPIKE_PAUSE_SECONDS = 60 * 60;
 
 export const NOTICES = {
-  off: "The Rift demo's shared stores are switched off right now. The page still works on its own.",
-  paused: "The Rift demo's shared stores are paused for today and come back at midnight UTC. The page still works on its own.",
-  opening: "New demo stores are paused for a while. The page still works on its own; try connecting again later.",
+  off: "Agents are switched off in the demo right now. The page still works on its own.",
+  paused: "Agents are paused in the demo right now. The page still works on its own; try connecting again later.",
+  today: "Agents are paused in the demo until midnight UTC. The page still works on its own.",
+  opening: "The demo is not taking new agents for a while. The page still works on its own; try connecting again later.",
   slow: "That is a lot of requests at once. Give it a minute and try again.",
   daily: "You have reached today's limit for the demo. It resets tomorrow; the page still works on its own.",
-  down: "The demo's store is unreachable right now, so nothing was changed. The page still works on its own.",
+  down: "Agents can't reach the demo right now, so nothing they ask for is changed. The page still works on its own.",
 };
 
 /** Whether the demos are switched on in this deployment. */
@@ -69,16 +74,19 @@ export const PAUSE_KEY = "demos:paused";
 const OPEN_PAUSE_KEY = "demos:paused:open";
 
 /* Per visitor, per kind of call: a poll every two seconds is thirty a minute, and the page reads its agents and permissions every few seconds beside it, so its limit leaves room for two tabs. */
-const LIMITS: Record<DemoCallKind, { minute: number; day: number }> = {
+const LIMITS: Record<DemoCallKind | "agentAddress", { minute: number; day: number }> = {
   poll: { minute: 120, day: 20_000 },
   open: { minute: 3, day: 30 },
+  start: { minute: 20, day: 300 },
   write: { minute: 30, day: 600 },
   report: { minute: 60, day: 5_000 },
+  /* Per store; `agentAddress` is the ceiling over every store one address reaches. */
   agent: { minute: 40, day: 1_000 },
+  agentAddress: { minute: 400, day: 10_000 },
 };
 
 let limiters: Map<string, Ratelimit> | null = null;
-function limiter(redis: Redis, kind: DemoCallKind, window: "minute" | "day") {
+function limiter(redis: Redis, kind: keyof typeof LIMITS, window: "minute" | "day") {
   limiters ??= new Map();
   const key = `${kind}:${window}`;
   let found = limiters.get(key);
@@ -139,12 +147,18 @@ export async function checkDemoCall(request: Request, call: { kind: DemoCallKind
     if (!redis) return null;
 
     const visitor = await visitorOf(request);
-    const [minute, day] = await Promise.all([limiter(redis, call.kind, "minute").limit(visitor), limiter(redis, call.kind, "day").limit(visitor)]);
-    if (!minute.success) return { status: 429, notice: NOTICES.slow, paused: false };
-    if (!day.success) return { status: 429, notice: NOTICES.daily, paused: false };
+    const over = async (kind: keyof typeof LIMITS, key: string): Promise<DemoRefusal | null> => {
+      const [minute, day] = await Promise.all([limiter(redis, kind, "minute").limit(key), limiter(redis, kind, "day").limit(key)]);
+      if (!minute.success) return { status: 429, notice: NOTICES.slow, paused: false };
+      return day.success ? null : { status: 429, notice: NOTICES.daily, paused: false };
+    };
+    /* The address first, so calls past its ceiling never reach a store's own count; a code that cannot be one is held by the address alone. */
+    const store = call.kind === "agent" ? normaliseCode(call.code) : null;
+    const slowed = call.kind === "agent" ? ((await over("agentAddress", visitor)) ?? (store ? await over("agent", store) : null)) : await over(call.kind, visitor);
+    if (slowed) return slowed;
 
     const today = dayKey();
-    if (call.kind === "open") {
+    if (call.kind === "open" || call.kind === "start") {
       if (await redis.get(OPEN_PAUSE_KEY)) return { status: 503, notice: NOTICES.opening, paused: true };
       const opens = await redis.incr(`demos:day:${today}:opens`);
       if (opens === 1) await redis.expire(`demos:day:${today}:opens`, 60 * 60 * 48);
@@ -159,7 +173,7 @@ export async function checkDemoCall(request: Request, call: { kind: DemoCallKind
     if (call.kind === "write" || call.kind === "agent") {
       const writes = await redis.incr(`demos:day:${today}:writes`);
       if (writes === 1) await redis.expire(`demos:day:${today}:writes`, 60 * 60 * 48);
-      if (writes > DAILY_WRITE_CAP) return { status: 503, notice: NOTICES.paused, paused: true };
+      if (writes > DAILY_WRITE_CAP) return { status: 503, notice: NOTICES.today, paused: true };
     }
     return null;
   } catch (error) {

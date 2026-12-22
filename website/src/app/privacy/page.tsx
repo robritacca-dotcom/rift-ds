@@ -132,8 +132,9 @@ export default function PrivacyPage() {
             fictional orders. A store is deleted a day after it was last used.
             To keep the demo up for everyone, each request is counted against a
             limit using the same scrambled stand-in for your network address
-            the chat uses, and those counts are kept for a day at most. What
-            you say to your agent stays with your agent and its provider.
+            the chat uses, and an agent&apos;s requests are also counted against
+            the store&apos;s code. Those counts are deleted within about two
+            days. What you say to your agent stays with your agent and its provider.
           </p>
           <p className={styles.body}>
             Fernwork Studio, a second demo beside it, works the same way over

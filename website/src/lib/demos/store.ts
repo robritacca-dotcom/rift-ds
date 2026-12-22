@@ -344,12 +344,14 @@ export async function readVersion(code: string): Promise<number | null> {
  */
 export async function updateStore<T>(code: string, change: (record: DemoStoreRecord) => { record: DemoStoreRecord; result: T }): Promise<{ record: DemoStoreRecord; result: T }> {
   const store = backend();
-  for (let attempt = 0; attempt < 6; attempt += 1) {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
     const current = await readStore(code);
     const { record, result } = change(structuredClone(current));
     const next: DemoStoreRecord = { ...record, version: current.version + 1, plans: prunePlans(record.plans), ...(record.asks ? { asks: Object.fromEntries(Object.entries(record.asks).filter(([, ask]) => Date.now() - ask.at < PLAN_TTL_MS).slice(-MAX_PLANS)) } : {}) };
     checkSize(next);
     if (await store.swap(current.version, next)) return { record: next, result };
+    /* An agent sends several calls at once: writers that lost the race spread out before they read again. */
+    await new Promise((resolve) => setTimeout(resolve, Math.random() * 30 * (attempt + 1)));
   }
   throw new DemoStoreError("The store is busy. Try again in a moment.", 409);
 }

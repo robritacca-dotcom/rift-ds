@@ -117,7 +117,7 @@ export const demoList = () =>
   }));
 
 export const demoStart = (input: { demo?: string; code?: string; agent_name?: string }) =>
-  guarded(input.code ? "poll" : "open", input.code ? normaliseCode(input.code) ?? undefined : undefined, async () => {
+  guarded(input.code ? "poll" : "start", input.code ? normaliseCode(input.code) ?? undefined : undefined, async () => {
     if (input.code) {
       const { code, app } = storeOf(input.code);
       const record = await readStore(code);

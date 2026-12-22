@@ -56,6 +56,7 @@ import { reconcileView, slotStartingView, type TableView } from './views';
 import { NUMERIC_TOTALS, TOTALS, calculate, type Aggregate, type Result, type Total } from './aggregates';
 import { useLinkComponent, type LinkComponent } from '../../behaviors/LinkProvider';
 import { useAppControl } from '../../behaviors/AppControls';
+import { useTickedRows } from '../../behaviors/tickedRows';
 import { listItems } from '../../behaviors/appControlValues';
 import { headingSlug } from '../../behaviors/headingSlug';
 import { parseDuration } from '../../format/duration';
@@ -2437,6 +2438,13 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
         },
       }),
   });
+  /* The same ticks, told to a chat that follows the reader (tickedRows.ts). Every match is ticked when a manual table holds them as a query, or when each matching row is. */
+  const everyMatch = manual ? allMatching && exceptIds.length === 0 : matchingIds.length > 1 && currentSelection.length === matchingIds.length && matchingIds.every((id) => selectedSet.has(id));
+  useTickedRows(
+    selectable
+      ? { table: controlId, label: tableName, ids: currentSelection, count: allMatching ? Math.max(0, matchCount - exceptIds.length) : currentSelection.length, all: everyMatch }
+      : null,
+  );
   useAppControl(
     selectable
       ? {
@@ -4082,6 +4090,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
               role={gridMode ? 'grid' : stacked ? 'table' : undefined}
               aria-rowcount={virtual ? virtualItems.length + 1 : undefined}
               aria-multiselectable={gridMode && selectable ? true : undefined}
+              // Names the table for a highlight made in it (rift-ds/chat's readerFocus).
+              data-table={controlId}
               // While any row is selected a frameless table's outer controls all show.
               data-selecting={selectable && currentSelection.length > 0 ? '' : undefined}
               style={

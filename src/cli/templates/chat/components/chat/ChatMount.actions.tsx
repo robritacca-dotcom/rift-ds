@@ -10,10 +10,14 @@
  * Each request carries the page's path and, once, the confirmation a card's
  * Confirm marked (proposals/confirmation.ts), which the route rebuilds as untrusted
  * input. The cards are drawn by ACTION_RENDERERS.
+ *
+ * The chat follows the reader: text they highlight is what "this" means, and
+ * with your pages inside, <ChatMount>{children}</ChatMount>, so are the rows
+ * they tick in a DataTable. A tool reads it as `focus` in its second argument.
  */
-import { useCallback } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { ChatLauncher, ChatProvider } from 'rift-ds/chat';
+import { ChatLauncher, ChatProvider, ReaderFocusProvider } from 'rift-ds/chat';
 import 'rift-ds/chat/chat.css';
 import { CHAT_MODELS, DEFAULT_CHAT_MODEL } from './models';
 import { confirmation } from './proposals/confirmation';
@@ -36,7 +40,7 @@ const WIDGET = {
   disclaimer: 'Answers may be wrong. Changes wait for your Confirm.',
 };
 
-export function ChatMount() {
+export function ChatMount({ children }: { children?: ReactNode }) {
   const pathname = usePathname();
   /* The note over the composer says what the chat is looking at. */
   const context = { label: pathname === '/' ? 'Home' : pathname };
@@ -48,8 +52,11 @@ export function ChatMount() {
   );
 
   return (
-    <ChatProvider getContext={getContext} renderers={ACTION_RENDERERS} followups="/api/chat/followups" feedback="/api/chat/feedback">
-      <ChatLauncher label={`Ask ${WIDGET.title}`} widget={{ ...WIDGET, context }} />
-    </ChatProvider>
+    <ReaderFocusProvider page={pathname}>
+      {children}
+      <ChatProvider getContext={getContext} renderers={ACTION_RENDERERS} followups="/api/chat/followups" feedback="/api/chat/feedback">
+        <ChatLauncher label={`Ask ${WIDGET.title}`} widget={{ ...WIDGET, context }} />
+      </ChatProvider>
+    </ReaderFocusProvider>
   );
 }

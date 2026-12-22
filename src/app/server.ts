@@ -24,6 +24,7 @@
  * (over a memory store) in a browser, which is how a preview shows the real thing.
  */
 
+import type { SentReaderFocusState } from '../chat/readerFocusContext';
 import { actionBlockedBy, nextActionStep, permissionOf, type ActionLogEntry, type ActionPermission, type ActionPermissions, type ActionStep } from '../chat/permissions';
 import { nameOf, paramsFor, planChange, planReads, reverseChanges, startingParams, sameValue, type ActionRecord, type AppAction, type AppDefinition, type ChangeFact, type RecordChange } from './define';
 import type { ParamKind, ParamSpec, ParamValues } from './params';
@@ -226,7 +227,7 @@ export interface AppServer {
   chat: {
     tools: readonly AppTool[];
     system: string;
-    lines: (person: AppPerson, at: { path: string | null; preview?: AppPreview | null }) => Promise<string>;
+    lines: (person: AppPerson, at: { path: string | null; preview?: AppPreview | null; /** What the person points at, as the chat checked it: its ids are looked up here. */ focus?: SentReaderFocusState | null }) => Promise<string>;
   };
   locale: string;
   /** Who a request is from, by your own session alone: an agent's key never passes for the person, so an agent can never answer for them. */

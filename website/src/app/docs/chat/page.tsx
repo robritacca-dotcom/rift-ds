@@ -283,63 +283,38 @@ injectTurn({ role: 'assistant', text: 'A turn the model never said.' });`;
 const SHADCN_SNIPPET = `npx shadcn@latest add ${SITE_URL}/r/${chatWidget.slug}.json`;
 
 /* Fernway Trails, the fictional walking club the docs use, and its walks. */
-const FOCUS_SNIPPET = `// app/bookings/page.tsx
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChatProvider, ChatWidget, describeSelection, useHeldHighlight, useSelectionFocus, type ChatSelection } from '${PACKAGE_NAME}/chat';
+const FOCUS_SNIPPET = `// app/layout.tsx: once, around the pages and the chat
+import { ChatLauncher, ChatProvider, ReaderFocusProvider } from '${PACKAGE_NAME}/chat';
 
-function Bookings() {
-  const page = useRef<HTMLElement>(null);
-  const [focus, setFocus] = useState<(ChatSelection & { range: Range }) | null>(null);
-  useSelectionFocus(page, (selected) =>
-    setFocus(selected && page.current ? { ...describeSelection(selected, page.current), range: selected.range } : null)
-  );
-  useHeldHighlight(focus?.range ?? null);
+<ReaderFocusProvider page={pathname}>
+  <main>{children}</main>
+  <ChatProvider>
+    <ChatLauncher label="Ask" widget={{ title: 'Assistant', context: { label: 'Bookings' } }} />
+  </ChatProvider>
+</ReaderFocusProvider>
 
-  /* Read at each send, so the request carries the highlight as it is now. */
-  const latest = useRef(focus);
-  useEffect(() => {
-    latest.current = focus;
-  }, [focus]);
-  const getContext = useCallback(() => {
-    const highlight = latest.current && { ...latest.current, range: undefined };
-    return JSON.stringify({ path: location.pathname, highlight });
-  }, []);
+// Optional, where a page knows more than its markup says:
+<div data-chat-source="Walks booked">143</div>
+useReaderRecord(open ? { id: open.id, label: open.name, kind: 'walk' } : null);
 
-  return (
-    <ChatProvider getContext={getContext}>
-      <main ref={page}>
-        <h2>This week</h2>
-        <div data-chat-source="Walks booked">143</div>
-      </main>
-      <ChatWidget
-        context={
-          focus
-            ? { label: focus.text, icon: 'format_quote', onClear: () => setFocus(null), sent: true }
-            : { label: 'Bookings' }
-        }
-      />
-    </ChatProvider>
-  );
-}
-
-// app/api/chat/route.ts, trimmed: lookUpSource is your app's own
-import { createChatHandler, sanitisePath, sanitiseSelection, selectionLines } from '${PACKAGE_NAME}/chat/server';
+// app/api/chat/route.ts: the handler already checks the focus and tells the
+// model to look there first. A lookup by id lets it go deeper than the screen.
+import { createChatHandler } from '${PACKAGE_NAME}/chat/server';
 
 export const POST = createChatHandler({
   apiKey: process.env.ANTHROPIC_API_KEY,
-  system: 'You answer questions about the bookings page.',
-  sanitiseContext: (value) => {
-    const raw = typeof value === 'string' ? JSON.parse(value) : null;
-    return JSON.stringify({ path: sanitisePath(raw?.path), highlight: sanitiseSelection(raw?.highlight) });
-  },
-  contextBlock: (context) => {
-    const { path, highlight } = JSON.parse(context);
-    return [\`The reader is on \${path}.\`, ...(highlight ? [...selectionLines(highlight), lookUpSource(highlight.source)] : [])].join('\\n');
-  },
-  messageContext: (context) => {
-    const { highlight } = JSON.parse(context);
-    return highlight ? \`[Sent with this highlighted: "\${highlight.text}"]\` : null;
-  },
+  system: 'You answer questions about the bookings pages.',
+  models: CHAT_MODELS,
+  tools: [
+    {
+      definition: {
+        name: 'find_walks',
+        description: 'Reads walks by their ids, or every walk when ids is empty.',
+        input_schema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' } } }, required: ['ids'] },
+      },
+      execute: async ({ ids }) => JSON.stringify(await findWalks(ids)),
+    },
+  ],
 });`;
 
 const STARTERS_SNIPPET = `// app/api/chat/starters/route.ts, trimmed: describeWalkFocus and focusForServer are your app's own
@@ -713,36 +688,45 @@ export default function ChatInstallPage() {
 
             <h3 className={s.propsHeading}>Follow the reader</h3>
             <p className={s.sectionNote}>
-              <code>context</code> is one object: the <code>label</code> the note names, its{" "}
-              <code>note</code> and <code>icon</code>, <code>onClear</code> for the way back to
-              the page, and <code>sent</code> to repeat it on each message as a chip.{" "}
-              <code>useSelectionFocus</code> reports each highlight inside one root, the page and
-              never the chat&apos;s panel, with the element that holds it, where a{" "}
-              <code>data-chat-source</code> says what it came from. A word alone rarely says
-              enough, so <code>describeSelection</code> reads what it sits in from the page&apos;s
-              structure: a heading brings its section, words their paragraph, a piece of code the
-              whole example, a table cell its column and row, and words on a link or a button the
-              control itself, where it leads and what it opens, so the model can find out what it
-              is. Typing moves the browser&apos;s
-              selection into the composer, so <code>useHeldHighlight</code> keeps the passage
-              painted in the note&apos;s own fill; its style comes with the import, so your
-              stylesheet needs no rule for it. <code>ChatProvider</code>&apos;s{" "}
-              <code>getContext</code> sends the focus with every request, and{" "}
-              <code>defineContext</code> declares what else it may carry (ids from a pattern, words
-              from a list, numbers in a range) once, for the page to write and the route to sanitise; on the server,{" "}
-              <code>sanitiseSelection</code> checks it and <code>selectionLines</code> writes it
-              for the model, and you look its source up, so &ldquo;$32.7M&rdquo; reaches the model
-              as the figure it belongs to, not as a bare number. Highlighted text is data from the page, and a page
-              that carries other people&apos;s words needs that decision made first.
+              Put <code>ReaderFocusProvider</code> once around your pages and the chat, and
+              &ldquo;this&rdquo; means whatever the reader points at. Rows ticked in any{" "}
+              <Link href="/components/data-table">Data table</Link> and text highlighted anywhere on
+              the page are picked up with nothing to wire per page, and{" "}
+              <code>useReaderRecord</code> names the record they have open. The composer names it, every request carries it, and{" "}
+              <code>createChatHandler</code> checks it and tells the model to look there first. It
+              is where to start, never a limit: a question that reaches further still gets its
+              answer. The last thing pointed at wins, and when it goes, the chat falls back to
+              what is still ticked or open.
             </p>
             <p className={s.sectionNote}>
-              While <code>context</code> is set, each message keeps the context read at its send,
-              and the handler&apos;s <code>messageContext</code> writes it as a line before that
-              message, so an earlier question keeps its subject; the follow-ups handler&apos;s{" "}
-              <code>focus</code> keeps the chips on a held highlight. Both read it after{" "}
-              <code>sanitiseContext</code>.
+              A messy highlight still works. Half a word grows to the whole word, a figure brings
+              the card it sits on, a table cell brings its column and row, a drag across rows
+              brings each row&apos;s id, and a heading brings its section. A <Link href="/components/stat">Stat</Link>{" "}
+              is named by its own label; mark any other card with <code>data-chat-source</code>, call <code>useReaderRecord</code> where a
+              record is open, and pass the path as <code>page</code> so a highlight is let go when
+              the reader moves on.
+            </p>
+            <p className={s.sectionNote}>
+              Good answers need your data, not only the words on the screen. Give the model a tool
+              that looks a row up by its id; a tool also gets the focus as <code>focus</code> in
+              its second argument. An app built on <code>{PACKAGE_NAME}/app</code> needs neither:
+              the records behind what is ticked or highlighted are read from its store for you.
+              Highlighted text reaches the model as quoted data, so a page that carries other
+              people&apos;s words needs that decision made first.
             </p>
             <CodeBlock code={FOCUS_SNIPPET} language="tsx" showCopy />
+            <p className={s.sectionNote}>
+              To word or send the focus your own way, read it with <code>useReaderFocus</code> and
+              turn <code>followReader</code> off on <code>ChatProvider</code>. The parts are
+              exported too: <code>useSelectionFocus</code>, <code>describeSelection</code> and{" "}
+              <code>useHeldHighlight</code> on the page, <code>sanitiseReaderFocus</code> and{" "}
+              <code>readerFocusLines</code> on the server. The widget&apos;s <code>context</code>{" "}
+              names the page while nothing is pointed at, <code>getContext</code> sends anything
+              else about the screen, and <code>defineContext</code> declares what that may carry.
+              Each message keeps the focus it was sent with, so an earlier &ldquo;explain
+              this&rdquo; keeps its subject; <code>messageContext</code> does the same for your own
+              context.
+            </p>
 
             <h3 className={s.propsHeading}>Starters a model writes</h3>
             <p className={s.sectionNote}>

@@ -11,6 +11,7 @@ import { AppLayout } from 'rift-ds/components/AppLayout/AppLayout';
 import { AppToolbar } from 'rift-ds/components/AppToolbar/AppToolbar';
 import { Breadcrumb } from 'rift-ds/components/Breadcrumb/Breadcrumb';
 import { useApp } from 'rift-ds/app/client';
+import { ReaderFocusProvider } from 'rift-ds/chat';
 import { app } from '../../features';
 import { InPageLink } from '../blocks/inPage';
 import { ChatMount } from '../chat/ChatMount';
@@ -28,10 +29,14 @@ const SECTIONS = [
 ];
 
 export function AppFrame({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  /* The chat follows what a person ticks, highlights or opens anywhere in here, on every page, with nothing to wire per page. */
   return (
-    <CrumbProvider>
-      <Frame>{children}</Frame>
-    </CrumbProvider>
+    <ReaderFocusProvider page={pathname}>
+      <CrumbProvider>
+        <Frame>{children}</Frame>
+      </CrumbProvider>
+    </ReaderFocusProvider>
   );
 }
 

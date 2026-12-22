@@ -52,6 +52,14 @@ describe('declaring a feature is the whole of the work', () => {
     expect(await server.chat.lines(ADA, { path: '/products' })).toContain('on the Products page');
   });
 
+  it('reads the records behind what the person points at from the store, by id', async () => {
+    const { server } = start();
+    const lines = await server.chat.lines(ADA, { path: '/products', focus: { focus: { kind: 'rows', table: 'products', label: 'Products', ids: ['p-2', 'nobody'], count: 2, all: false } } });
+    expect(lines).toContain('the product Poster (id p-2)');
+    expect(lines).not.toContain('nobody');
+    expect(await server.chat.lines(ADA, { path: '/products', focus: { focus: { kind: 'text', selection: { text: 'Mug', kind: 'cell' }, row: 'p-1' } } })).toContain('the product Mug (id p-1)');
+  });
+
   it('takes a second feature the same way, with no tool added', async () => {
     const [before, after] = [start().server, start(biggerShop).server];
     expect(after.chat.tools.map((tool) => tool.name)).toEqual(before.chat.tools.map((tool) => tool.name));

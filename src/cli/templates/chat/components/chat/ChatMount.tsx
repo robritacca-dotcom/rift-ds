@@ -5,6 +5,12 @@
  * layout's body, after the page content, so the panel sits last in the tab
  * order and survives client-side navigation.
  *
+ * The chat follows the reader: text they highlight on any page is what "this"
+ * means, with nothing to wire. Put your pages inside, <ChatMount>{children}</ChatMount>,
+ * and rows they tick in a DataTable, and a record named with useReaderRecord,
+ * count too. To answer from more than the words on the screen, give the route
+ * a tool that looks a row up by its id.
+ *
  * Two modes, switched by NEXT_PUBLIC_CHAT_DEMO in .env.local:
  *   - demo: a scripted conversation plays back in the browser. No model, no
  *     route, no key. Use it to see the widget working and to show it round.
@@ -15,8 +21,9 @@
  * peer for its chart cards. Once you are live for good, delete the demo
  * import and the peer with it.
  */
+import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { ChatLauncher, ChatProvider } from 'rift-ds/chat';
+import { ChatLauncher, ChatProvider, ReaderFocusProvider } from 'rift-ds/chat';
 import { DEMO_RENDERERS, DEMO_STARTERS, createDemoTransport } from 'rift-ds/chat/demo';
 import 'rift-ds/chat/chat.css';
 import { CHAT_MODELS, DEFAULT_CHAT_MODEL } from './models';
@@ -42,24 +49,23 @@ const WIDGET = {
   disclaimer: 'Answers may be wrong.',
 };
 
-export function ChatMount() {
-  /* The note over the composer says what the chat is looking at. Here it is
-     the page; a host whose chat follows more (a highlighted passage, the
-     rows ticked in a table) names that instead, and sends the same through
-     ChatProvider's getContext. useSelectionFocus and useHeldHighlight, from
-     rift-ds/chat, follow a highlight and keep it painted while the reader
-     types. */
+export function ChatMount({ children }: { children?: ReactNode }) {
+  /* The note over the composer says what the chat is looking at: the page,
+     until the reader points at something on it. */
   const pathname = usePathname();
   const context = { label: pathname === '/' ? 'Home' : pathname };
 
   return (
-    <ChatProvider
-      transport={DEMO ? createDemoTransport() : undefined}
-      renderers={DEMO ? DEMO_RENDERERS : undefined}
-      followups={DEMO ? false : '/api/chat/followups'}
-      feedback={DEMO ? false : '/api/chat/feedback'}
-    >
-      <ChatLauncher label={`Ask ${WIDGET.title}`} widget={{ ...WIDGET, context }} />
-    </ChatProvider>
+    <ReaderFocusProvider page={pathname}>
+      {children}
+      <ChatProvider
+        transport={DEMO ? createDemoTransport() : undefined}
+        renderers={DEMO ? DEMO_RENDERERS : undefined}
+        followups={DEMO ? false : '/api/chat/followups'}
+        feedback={DEMO ? false : '/api/chat/feedback'}
+      >
+        <ChatLauncher label={`Ask ${WIDGET.title}`} widget={{ ...WIDGET, context }} />
+      </ChatProvider>
+    </ReaderFocusProvider>
   );
 }

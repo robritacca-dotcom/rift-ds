@@ -44,6 +44,7 @@ import { ChatArtifactPane } from './ChatArtifactPane';
 import { ChatTabs, type ChatTabsProps } from './ChatTabs';
 import { ChatThreads, type ChatThreadsProps } from './ChatThreads';
 import { RailSeatContext } from './rail-seat';
+import { readerFocusLabel, useReaderFocus } from './useReaderFocus';
 import { ArtifactSeatContext, useChatWidget } from './context';
 import { ChatWelcome } from './ChatWelcome';
 import type { GreetingCopy } from './greeting';
@@ -98,7 +99,7 @@ export interface ChatContext {
   note?: string;
   /** The note's icon: a Material Symbol name, or your own element. Defaults to `description`. */
   icon?: string | ReactNode;
-  /** Called by the note's clear button, which appears only when this is set: for a context that follows a selection and can go back to the page as a whole. Its name is `contextClearLabel`. */
+  /** Called by the note's clear button, which appears only when this is set: for a context that can go back to the whole page. Its name is `contextClearLabel`. */
   onClear?: () => void;
   /** Repeat the context above each message sent while it is set, so the thread keeps what each question was about. `true` draws `label` as a compact DocumentChip wearing `icon`; a function draws what it returns, called at the send, for a chip that does more, such as bringing its context back. A message sent with files keeps its files there instead. */
   sent?: boolean | (() => ReactNode);
@@ -251,15 +252,17 @@ export interface ChatWidgetProps {
   agent?: ChatAgentOptions;
   /** Seat the artifact panel: a reply's artifact draws a tile that opens it beside the conversation (a bottom sheet on a narrow host), in the trailing seat the agent pane shares. Off, there is no button, tile or panel. */
   artifacts?: boolean;
-  /** What the chat is looking at, named on the composer's context note: a page, a selection, a passage. Omit for none. A host whose context follows the reader (rows they ticked, text they highlighted) updates it as they go, and can offer a way back and repeat it on each message sent. */
+  /** What the chat is looking at, named on the composer's context note: a page, a selection, a passage. Omit for none. Under a ReaderFocusProvider, what the reader points at stands in its place. */
   context?: ChatContext | null;
   /** The accessible name of the context note's clear button, shown when `context.onClear` is set. Defaults to "Clear context". */
   contextClearLabel?: string;
+  /** Words the note for ticked rows, under a ReaderFocusProvider. Defaults to "3 rows of Orders". */
+  contextRowsLabel?: (count: number, table: string) => string;
   /** The composer's context note, naming what the chat is looking at. @deprecated Use `context` with its `label`. */
   contextLabel?: string | null;
   /** Where the context note sits: `inside` the composer, at the top of the shell, or `above` it as a bar of its own. Defaults to `inside`, the Composer's own default. A note alone never brings the composer's footer: with nothing else to seat there, it sits over the one-row composer. */
   contextPlacement?: 'above' | 'inside';
-  /** The composer's context note, written from `contextLabel`, for a host still on the label prop; `context` takes its `note` as a line. @deprecated Use `context` with its `note`. */
+  /** Writes the context note from `contextLabel`. @deprecated Use `context` with its `note`. */
   contextNote?: (title: string) => string;
   /** The second line of the drop overlay with attachments on, written from the limits: the largest file as text ("50 MB"), the most files per message, and the largest file in bytes for a host that formats sizes itself. Defaults to `Up to <maxSize> each · <maxFiles> files max`, which reads the first two and leaves `maxBytes` to a custom hint. */
   attachHint?: (maxSize: string, maxFiles: number, maxBytes: number) => string;
@@ -447,6 +450,7 @@ export function ChatWidget({
   artifacts = false,
   context: contextProp,
   contextClearLabel = 'Clear context',
+  contextRowsLabel,
   contextLabel,
   contextNote = defaultContextNote,
   contextPlacement = 'inside',
@@ -549,6 +553,7 @@ export function ChatWidget({
     artifact,
     openArtifact,
     closeArtifact,
+    followsReader,
   } = useChatWidget();
 
   /* A set of questions on the newest turn holds the composer until it is
@@ -681,7 +686,10 @@ export function ChatWidget({
   const attachHint = attachHintText(formatBytes(maxAttachmentBytes), maxAttachments, maxAttachmentBytes);
 
   /* The deprecated label props build the same object, so one path draws the note. */
-  const context: ChatContext | null = contextProp ?? (contextLabel ? { label: contextLabel, note: contextNote(contextLabel) } : null);
+  const reader = useReaderFocus();
+  /* What the reader points at stands over the host's own context, and clearing it goes back to that. */
+  const pointed: ChatContext | null = followsReader && reader.focus ? { ...readerFocusLabel(reader.focus, { rows: contextRowsLabel }), onClear: reader.clear, sent: true } : null;
+  const context: ChatContext | null = pointed ?? contextProp ?? (contextLabel ? { label: contextLabel, note: contextNote(contextLabel) } : null);
   const contextIcon = context?.icon ?? 'description';
   /* A context that follows the reader changes without moving focus, so the new
      note is spoken once it settles: a drag across text speaks once. Mounted

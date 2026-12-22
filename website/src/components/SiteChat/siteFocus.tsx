@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { describeSelection, readPageControls, useHeldHighlight, useSelectionFocus, type SelectedText, type ChatSelection } from "rift-ds/chat";
+import { readPageControls, ReaderFocusProvider, useReaderFocus, type ChatSelection, type ReaderFocus } from "rift-ds/chat";
 import { readBrand } from "@/lib/theme/brand";
 
 /**
@@ -11,9 +11,10 @@ import { readBrand } from "@/lib/theme/brand";
  * frame renders around every framed page) is the root, so a selection in the chat's own panel never counts,
  * and moving to another page lets the highlight go.
  *
- * The package's `describeSelection` reads what the highlight sits in (a
- * heading's section, a paragraph, a code example, a table row), and the
- * site adds two things of its own. A live demo is never the page's text:
+ * The package's `ReaderFocusProvider` follows it and reads what it sits in (a
+ * heading's section, a paragraph, a code example, a table row). The site words
+ * and sends it its own way, so ChatProvider's `followReader` is off, and it
+ * adds two things. A live demo is never the page's text:
  * anything inside a library component is ignored, except the section titles
  * the pages are built from. And a props table names its component
  * (`data-chat-source="props:<Component>"` on PropsTable), so a cell reads as
@@ -24,37 +25,28 @@ import { readBrand } from "@/lib/theme/brand";
 /* A library component's own text (a demo, a preview), apart from the section titles every page is built from. */
 const DEMO = ':is([class^="ds-"], [class*=" ds-"]):not(.ds-section-title, .ds-section-title *)';
 
+const PAGE = "#main-content";
+
 export interface SiteFocus extends ChatSelection {
   range: Range;
 }
 
-const FocusContext = createContext<{ focus: SiteFocus | null; clear: () => void }>({ focus: null, clear: () => {} });
+/** The highlight, as the site chat sends it. */
+export const siteFocusOf = (focus: ReaderFocus | null): SiteFocus | null => (focus?.kind === "text" ? { ...focus.selection, range: focus.range } : null);
 
-/* Every page renders its own main column under this id; read at each selection, so a new page's is found. */
-const ROOT = {
-  get current() {
-    return typeof document === "undefined" ? null : document.getElementById("main-content");
-  },
-};
-
-/** Holds the visitor's highlight for the site chat; mounted once, around the live chat's provider, which reads it at each send. */
+/** Follows the visitor's highlight for the site chat; mounted once, around the live chat's provider, which reads it at each send. The tables on these pages are examples, so their ticks count for nothing. */
 export function SiteFocusProvider({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const [held, setHeld] = useState<{ path: string | null; focus: SiteFocus } | null>(null);
-  /* A highlight belongs to the page it was made on. */
-  const focus = held && held.path === pathname ? held.focus : null;
-
-  useSelectionFocus(ROOT, (selected: SelectedText | null) => {
-    const root = ROOT.current;
-    setHeld(selected && root ? { path: pathname, focus: { ...describeSelection(selected, root, { ignore: DEMO }), range: selected.range } } : null);
-  });
-  useHeldHighlight(focus?.range ?? null);
-
-  const value = useMemo(() => ({ focus, clear: () => setHeld(null) }), [focus]);
-  return <FocusContext.Provider value={value}>{children}</FocusContext.Provider>;
+  return (
+    <ReaderFocusProvider page={usePathname()} within={PAGE} ignore={DEMO} tickedRows={false}>
+      {children}
+    </ReaderFocusProvider>
+  );
 }
 
-export const useSiteFocus = () => useContext(FocusContext);
+export function useSiteFocus() {
+  const { focus, clear } = useReaderFocus();
+  return useMemo(() => ({ focus: siteFocusOf(focus), clear }), [focus, clear]);
+}
 
 /*
  * What else is on the visitor's screen, read from <html> at each send: the
@@ -82,7 +74,7 @@ export function siteContextString(path: string | null, focus: SiteFocus | null, 
   const screen = screenState();
   const receipt = feedback ? { feedback } : {};
   /* The links and buttons in the page's main column, so a thing named on the screen is known without a highlight. */
-  const root = ROOT.current;
+  const root = document.querySelector(PAGE);
   const controls = root ? readPageControls(root) : undefined;
   if (!focus) return JSON.stringify({ path, screen, controls, ...receipt });
   const { text, kind, source, heading, around, column, row, control } = focus;

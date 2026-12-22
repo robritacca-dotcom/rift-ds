@@ -1,8 +1,9 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { Suspense, useCallback, type ComponentProps, type ReactNode } from "react";
 import {
   ChatProvider,
+  useReaderFocus,
   type ChatArtifactRenderers,
   type ChatCardRenderers,
   type ChatPlacement,
@@ -14,7 +15,7 @@ import type { FeedbackDraft } from "@/lib/feedback-draft";
 import { FEEDBACK_DRAFT_CARD } from "@/lib/feedback-draft-kind";
 import { deferComponent } from "rift-ds/behaviors/deferComponent";
 import { takeFeedbackReceipt } from "./feedbackReceipt";
-import { SiteFocusProvider, siteContextString, useSiteFocus } from "./siteFocus";
+import { SiteFocusProvider, siteContextString, siteFocusOf } from "./siteFocus";
 
 /**
  * The site's configuration of the package's ChatProvider: the three routes
@@ -96,14 +97,10 @@ const LIVE_RENDERERS: ChatCardRenderers = {
    context, and, on the one message a feedback card's Send makes, the receipt
    that proves the note was stored. */
 function FocusedChatProvider(props: ComponentProps<typeof ChatProvider>) {
-  const { focus } = useSiteFocus();
-  const latest = useRef(focus);
-  useEffect(() => {
-    latest.current = focus;
-  }, [focus]);
+  const { read } = useReaderFocus();
   const getContext = useCallback(
-    () => siteContextString(window.location.pathname, latest.current, takeFeedbackReceipt()),
-    [],
+    () => siteContextString(window.location.pathname, siteFocusOf(read().focus), takeFeedbackReceipt()),
+    [read],
   );
-  return <ChatProvider {...props} getContext={getContext} />;
+  return <ChatProvider {...props} getContext={getContext} followReader={false} />;
 }

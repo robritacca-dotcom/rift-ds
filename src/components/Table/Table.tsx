@@ -220,6 +220,8 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
           {!loading && rows.map((row) => (
             <tr
               key={row.id}
+              // Names the row for a highlight made in it (rift-ds/chat's readerFocus).
+              data-row-id={row.id}
               className={[
                 `${baseClass}__row`,
                 row.selected ? `${baseClass}__row--selected` : '',

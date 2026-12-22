@@ -10,7 +10,7 @@
  * `data-chat-source` on a card or a figure, a table's `tr[data-row]` and
  * `[data-col]`. A selection outside the root leaves the last one standing, so
  * clicking into the composer keeps it; a click that collapses a highlight
- * inside the root reports null.
+ * inside the root, or lets it go on the page's empty space, reports null.
  *
  * `describeSelection` reads what a highlight is about from the page's own
  * structure (its section, paragraph, code example or table row; the shape
@@ -41,6 +41,9 @@ export interface SelectedText {
 /** The attribute a host puts on an element to name what a highlight inside it is about. */
 export const CHAT_SOURCE_ATTRIBUTE = 'data-chat-source';
 
+/* What stands for a figure: an element the host named, or the library's own Stat, which its label names. */
+const FIGURE = `[${CHAT_SOURCE_ATTRIBUTE}], .ds-stat`;
+
 /** The highlight name `useHeldHighlight` paints, styled in selection.css. */
 export const HELD_HIGHLIGHT_NAME = 'ds-chat-focus';
 
@@ -55,19 +58,50 @@ const UNSEEN_SELECTOR = '[class*="material-symbols"], .ds-visually-hidden';
 
 const elementOf = (node: Node | null) => (node instanceof Element ? node : node?.parentElement ?? null);
 
-/** Reads the current selection as a highlight inside `root`, or null when it is empty or elsewhere. */
+/* The range pulled in to the words it holds: a triple click ends at the start of the next block, which would make that block, or the whole row, part of what the highlight sits in. */
+function trimmed(range: Range): Range {
+  const ends = range.cloneRange();
+  const top = range.commonAncestorContainer;
+  if (top.nodeType === Node.TEXT_NODE) return ends;
+  const walker = document.createTreeWalker(top, NodeFilter.SHOW_TEXT, (node) => (range.intersectsNode(node) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP));
+  let first: Text | null = null;
+  let last: Text | null = null;
+  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+    const from = node === range.startContainer ? range.startOffset : 0;
+    const to = node === range.endContainer ? range.endOffset : node.length;
+    if (!node.data.slice(from, to).trim()) continue;
+    first ??= node;
+    last = node;
+  }
+  if (!first || !last) return ends;
+  if (first !== range.startContainer) ends.setStart(first, 0);
+  if (last !== range.endContainer) ends.setEnd(last, last.length);
+  return ends;
+}
+
+/* Whether a selection with no place at all was let go on the page: a press on empty space takes the focus with it, where one into a field or onto a button leaves the focus there. */
+const letGoOn = (root: Element) => {
+  const active = document.activeElement;
+  return !active || active === document.body || active.contains(root);
+};
+
+/** Reads the current selection as a highlight inside `root`, null when it is empty, or undefined when it is elsewhere. */
 export function readSelection(root: Element): SelectedText | null | undefined {
   const selection = document.getSelection();
   const anchor = elementOf(selection?.anchorNode ?? null);
-  if (!selection || !anchor || !root.contains(anchor)) return undefined;
+  if (!selection) return undefined;
+  if (!anchor) return letGoOn(root) ? null : undefined;
+  if (!root.contains(anchor)) return undefined;
   if (selection.isCollapsed || !selection.rangeCount) return null;
-  const range = selection.getRangeAt(0);
+  const range = trimmed(selection.getRangeAt(0));
   const hidden = [...root.querySelectorAll(UNSEEN_SELECTOR)].filter((node) => range.intersectsNode(node));
   const words = hidden.reduce((rest, node) => rest.replace(node.textContent ?? '', ' '), selection.toString());
   const text = words.replace(/\s+/g, ' ').trim();
   const holder = elementOf(range.commonAncestorContainer);
   if (!text || !holder) return null;
-  return { text, range: range.cloneRange(), holder };
+  /* A drag that ran off the page, into the chat say, is no one thing on it. */
+  if (!root.contains(holder)) return undefined;
+  return { text, range, holder };
 }
 
 /**
@@ -116,14 +150,25 @@ const HEADINGS = 'h1, h2, h3, h4, h5, h6';
 const PROSE = 'p, li, dd, blockquote, figcaption';
 const clean = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
 /* An element's words, with what the reader never saw as words left out, as readSelection leaves it out of the highlight. */
-const wordsOf = (node: Element) => {
+const wordsOf = (node: Element, within?: Element) => {
   const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
   let words = '';
   for (let text = walker.nextNode(); text; text = walker.nextNode()) {
-    if (!text.parentElement?.closest(UNSEEN_SELECTOR)) words += ` ${text.textContent ?? ''}`;
+    const unseen = text.parentElement?.closest(UNSEEN_SELECTOR);
+    /* Asked from a hidden element, only what is hidden within it counts. */
+    if (!unseen || (within && (unseen === within || !within.contains(unseen)))) words += ` ${text.textContent ?? ''}`;
   }
   return clean(words);
 };
+/* A stacked table hides its header row and writes each column's name in the cell: the name is the header's to say, and the hidden header still says it. */
+const STACK_LABEL = '.ds-data-table__stack-label';
+const cellWords = (cell: Element) => {
+  const label = cell.querySelector(STACK_LABEL);
+  const words = wordsOf(cell);
+  const name = label ? clean(label.textContent) : '';
+  return name && words.startsWith(name) ? words.slice(name.length).trim() : words;
+};
+const headerWords = (header: Element) => wordsOf(header) || (header.closest('.ds-visually-hidden') ? wordsOf(header, header) : '');
 const levelOf = (heading: Element) => Number(heading.tagName.slice(1));
 const ignored = (node: Element, root: Element, ignore?: string) => Boolean(ignore && node.closest(ignore) && root.contains(node.closest(ignore)));
 
@@ -138,17 +183,20 @@ function headingAbove(node: Element, root: Element, ignore?: string): Element | 
   return found;
 }
 
-/* A heading's section: its prose up to the next heading at its level or above, in page order. */
+/* A heading's section: its prose, and the figures and cards the host marked, up to the next heading at its level or above, in page order. */
 function sectionText(heading: Element, root: Element, ignore: string | undefined, max: number): string {
   const level = levelOf(heading);
   const parts: string[] = [];
   let started = false;
-  for (const node of root.querySelectorAll(`${HEADINGS}, ${PROSE}`)) {
+  for (const node of root.querySelectorAll(`${HEADINGS}, ${PROSE}, ${FIGURE}`)) {
     if (node === heading) {
       started = true;
       continue;
     }
     if (!started || ignored(node, root, ignore) || node.parentElement?.closest(PROSE)) continue;
+    /* A marked card is read whole, its own heading with it. */
+    const card = node.parentElement?.closest(FIGURE);
+    if (card && !card.contains(heading)) continue;
     if (node.matches(HEADINGS) && levelOf(node) <= level) break;
     parts.push(wordsOf(node));
     if (parts.join('\n').length >= max) break;
@@ -225,11 +273,35 @@ function readControl(holder: Element, root: Element, max: number): SelectionCont
   return read;
 }
 
+/* A cell's header: by the column key DataTable gives both, else by its place in the row. */
+function headerOf(cell: Element, row: Element): Element | undefined {
+  const table = row.closest('table');
+  const key = cell.getAttribute('data-col');
+  const keyed = key ? table?.querySelector(`thead [data-col="${CSS.escape(key)}"]`) : null;
+  return keyed ?? table?.querySelector('thead tr')?.children[[...row.children].indexOf(cell)] ?? undefined;
+}
+
+/* A whole row in words, each cell after its header. */
+function rowText(row: Element): string {
+  return [...row.children]
+    .map((node) => {
+      const words = cellWords(node);
+      const header = headerOf(node, row);
+      const name = words && header && header !== node ? headerWords(header) : '';
+      return name ? `${name}: ${words}` : words;
+    })
+    .filter(Boolean)
+    .join('; ');
+}
+
 /* What the highlight sits in, read from the page's structure, before any cap. */
 function readStructure(selected: SelectedText, root: Element, ignore: string | undefined, maxAround: number): ChatSelection {
   const { text, holder } = selected;
-  const marked = holder.closest(`[${CHAT_SOURCE_ATTRIBUTE}]`);
-  const source = marked?.getAttribute(CHAT_SOURCE_ATTRIBUTE) ?? undefined;
+  /* The host's own name wins; a Stat outside one is named by its label. */
+  const stat = holder.closest('.ds-stat');
+  const marked = holder.closest(`[${CHAT_SOURCE_ATTRIBUTE}]`) ?? (stat && !ignored(stat, root, ignore) ? stat : null);
+  const label = marked?.querySelector('.ds-stat__label-text') ?? marked?.querySelector('.ds-stat__label');
+  const source = marked?.getAttribute(CHAT_SOURCE_ATTRIBUTE) ?? (marked && label ? wordsOf(label) : undefined);
   const base = { text, ...(source ? { source } : {}) };
   const heading = holder.closest(HEADINGS);
   if (heading) {
@@ -241,21 +313,28 @@ function readStructure(selected: SelectedText, root: Element, ignore: string | u
   const example = holder.closest('pre');
   if (example) return { ...base, ...section, kind: 'code', around: wordsOf(example).slice(0, maxAround) || undefined };
   const cell = holder.closest('td, th');
-  const row = cell?.closest('tr');
-  if (cell && row) {
-    const table = row.closest('table');
-    const index = [...row.children].indexOf(cell);
-    const header = table?.querySelector('thead tr')?.children[index];
+  const row = holder.closest('tr');
+  /* Across several rows, each of them, as far as they fit. */
+  if (!row && holder.closest('table')) {
+    const rows = [...holder.querySelectorAll('tbody tr')].filter((node) => selected.range.intersectsNode(node));
+    const lines: string[] = [];
+    for (const node of rows) {
+      if (lines.join('\n').length >= maxAround) break;
+      lines.push(rowText(node));
+    }
+    return { ...base, ...section, kind: 'cell', around: lines.join('\n').slice(0, maxAround) || undefined };
+  }
+  if (row) {
+    const header = cell ? headerOf(cell, row) : undefined;
     /* The row's name: its first cell with words and no control, so a selection checkbox never names it. */
     const first = [...row.children].find((node) => wordsOf(node) && !node.querySelector('input, button, [role="checkbox"]'));
-    const headers = [...(table?.querySelector('thead tr')?.children ?? [])].map((node) => wordsOf(node));
-    const whole = [...row.children].map((node, at) => (headers[at] ? `${headers[at]}: ${wordsOf(node)}` : wordsOf(node))).join('; ');
+    const whole = rowText(row);
     return {
       ...base,
       ...section,
       kind: 'cell',
-      column: header && header !== cell ? wordsOf(header) || undefined : undefined,
-      row: first && first !== cell ? wordsOf(first) || undefined : undefined,
+      column: header && header !== cell ? headerWords(header) || undefined : undefined,
+      row: first && first !== cell ? cellWords(first) || undefined : undefined,
       around: whole.slice(0, maxAround) || undefined,
     };
   }

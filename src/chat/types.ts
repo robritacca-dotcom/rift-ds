@@ -1,3 +1,4 @@
+import type { SentReaderFocusState } from './readerFocusContext';
 import type { ReactNode } from 'react';
 import type { AttachmentItem } from '../components/Attachment/fileTypes';
 import type { QuestionCardAnswer, QuestionCardQuestion } from '../components/QuestionCard/QuestionCard';
@@ -189,6 +190,8 @@ export interface ChatTransportMessage {
   keepContext?: boolean;
   /** The context a `keepContext` message was sent with, as `getContext` read it then; sent with it on every later request and sanitised like `path`. */
   context?: string | null;
+  /** What the reader pointed at when a `keepContext` message was sent (ReaderFocusProvider), kept the same way. */
+  focus?: SentReaderFocusState | null;
 }
 
 /**

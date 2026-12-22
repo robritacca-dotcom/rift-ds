@@ -86,6 +86,8 @@ export interface ChatWidgetContextValue extends ChatState {
   artifactRenderers: ChatArtifactRenderers;
   renderLink: ChatLinkRenderer;
   isInternalHref: (href: string) => boolean;
+  /** Whether the chat sends what the reader points at (a ReaderFocusProvider is above and `followReader` is on), so the composer's note names it. */
+  followsReader: boolean;
   /** Record and send a thumbs verdict; null when feedback is off. */
   submitFeedback: ((turnId: string, exchangeId: string, verdict: ChatFeedbackVerdict) => void) | null;
 }

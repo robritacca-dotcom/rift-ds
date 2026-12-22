@@ -23,6 +23,7 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import type { AppPerson, AppPreview, AppServer } from '../app/server';
+import { keptFocus, readerFocusLines, readerFocusNote, sanitiseReaderFocus, type SentReaderFocusState } from './readerFocusContext';
 import { APP_CHANGE_CARD_KIND, OPEN_PAGE_ACTION } from './changeCard';
 import { ASK_USER_INPUT_SCHEMA, sanitizeQuestionSet } from './questions';
 import { SUGGESTION_MAX_CHARS, fitsChip } from './suggestions';
@@ -61,6 +62,7 @@ export {
   type ContextSchema,
 } from './actions';
 export { createWebSearch, siteSource, npmSource, filesSource, githubSource, htmlToText, DEFAULT_WEB_SEARCH_LABELS, type WebSearchLabels, type WebSearch, type WebSearchOptions, type WebSource, type WebDocument, type SiteSourceOptions, type NpmSourceOptions, type FilesSourceOptions } from './webSearch';
+export { sanitiseReaderFocus, readerFocusLines, READER_FOCUS_RULE, type SentReaderFocus, type SentReaderFocusState } from './readerFocusContext';
 export { sanitiseSelection, selectionLines, sanitisePageControls, pageControlLines, DEFAULT_PAGE_CONTROL_LIMIT, DEFAULT_SELECTION_LIMITS, type ChatSelection, type SelectionControl, type SelectionPopup, type PageControl, type SelectionKind, type SelectionLimits, type SelectionLinesOptions } from './selectionContext';
 export interface ChatToolResult {
   /** The tool result the model reads. */
@@ -79,6 +81,8 @@ export interface ChatToolResult {
 export interface ChatToolContext {
   /** The request's context, as `sanitiseContext` returned it: null for none. Never the browser's raw value. */
   context: string | null;
+  /** What the reader points at (ReaderFocusProvider), checked for shape alone: ids and words from the browser, so look a row up before relying on it. Null or absent for the page as a whole. */
+  focus?: SentReaderFocusState | null;
   /** A scratch object for this one request, shared by every tool call in it: for a tool whose effect a later call in the same reply must see, such as a filter set before an action on the filtered rows. */
   request: Record<string, unknown>;
 }
@@ -378,7 +382,7 @@ export function sanitisePath(value: unknown): string | null {
 const MAX_MESSAGE_CONTEXT_CHARS = 8000;
 
 type ParsedBody =
-  | { ok: true; messages: ChatTransportMessage[]; path: string | null; model: ChatModelOption | null; change: string | null }
+  | { ok: true; messages: ChatTransportMessage[]; path: string | null; focus: SentReaderFocusState | null; model: ChatModelOption | null; change: string | null }
   | { ok: false; status: number; reason: string };
 
 function parseBody(
@@ -400,7 +404,7 @@ function parseBody(
     if (typeof entry !== 'object' || entry === null) {
       return { ok: false, status: 400, reason: 'each message must be an object' };
     }
-    const { role, content, context } = entry as { role?: unknown; content?: unknown; context?: unknown };
+    const { role, content, context, focus: pointed } = entry as { role?: unknown; content?: unknown; context?: unknown; focus?: unknown };
     if (role !== 'user' && role !== 'assistant') {
       return { ok: false, status: 400, reason: "role must be 'user' or 'assistant'" };
     }
@@ -414,7 +418,8 @@ function parseBody(
     if (!content.trim()) continue;
     /* What a message was sent with, when it kept its context, checked like the request's own; one over the cap is dropped, never trusted. */
     const sent = role === 'user' && typeof context === 'string' && context.length <= MAX_MESSAGE_CONTEXT_CHARS ? sanitise(context) : null;
-    parsed.push(sent ? { role, content, context: sent } : { role, content });
+    const keptAt = role === 'user' && pointed ? keptFocus(sanitiseReaderFocus(pointed) ?? undefined) : null;
+    parsed.push({ role, content, ...(sent ? { context: sent } : {}), ...(keptAt ? { focus: keptAt } : {}) });
   }
   if (parsed.length === 0) return { ok: false, status: 400, reason: 'no messages with content' };
   const path = sanitise(rawPath);
@@ -436,8 +441,8 @@ function parseBody(
   // value or nothing. An unrecognised one falls back to the tier default.
   const requested =
     typeof model === 'string' ? (models.find((option) => option.value === model) ?? null) : null;
-  const { change } = payload as { change?: unknown };
-  return { ok: true, messages: trimmed, path, model: requested, change: typeof change === 'string' && /^[0-9a-f-]{36}$/i.test(change) ? change : null };
+  const { change, focus } = payload as { change?: unknown; focus?: unknown };
+  return { ok: true, messages: trimmed, path, focus: sanitiseReaderFocus(focus), model: requested, change: typeof change === 'string' && /^[0-9a-f-]{36}$/i.test(change) ? change : null };
 }
 
 /* Summarised thinking arrives as prose. Each finished sentence becomes one
@@ -670,15 +675,17 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
       typeof options.system === 'function' ? options.system({ path: parsed.path }) : options.system
     );
     /* One per request: every tool call in the reply shares its scratch object. */
-    const toolContext: ChatToolContext = { context: parsed.path, request: {} };
+    const toolContext: ChatToolContext = { context: parsed.path, focus: parsed.focus, request: {} };
     const trailing = parsed.path ? contextBlock(parsed.path, { messages: parsed.messages }) : null;
-    const appLines = app && person ? await app.chat.lines(person, { path: parsed.path, preview: pressed }).catch(() => null) : null;
+    const appLines = app && person ? await app.chat.lines(person, { path: parsed.path, preview: pressed, focus: parsed.focus }).catch(() => null) : null;
     const system: SystemBlocks = [
       ...(person ? appBlocks : []),
       ...systemBase,
       /* The app's own line says where the person is, and in more detail. */
       ...(trailing && (!appLines || options.contextBlock) ? [{ type: 'text' as const, text: trailing }] : []),
       ...(appLines ? [{ type: 'text' as const, text: appLines }] : []),
+      /* What the reader points at, as data: after everything that says where they are. */
+      ...(parsed.focus ? [{ type: 'text' as const, text: readerFocusLines(parsed.focus).join('\n') }] : []),
     ];
 
     const body = new ReadableStream<Uint8Array>({
@@ -717,8 +724,8 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
           // the requested tools and stream again with the results appended.
           // Bounded, and the last allowed pass has the tools withheld, so it
           // must answer in text.
-          const working: Anthropic.Messages.MessageParam[] = parsed.messages.map(({ role, content, context }) => {
-            const note = role === 'user' && context && options.messageContext ? options.messageContext(context) : null;
+          const working: Anthropic.Messages.MessageParam[] = parsed.messages.map(({ role, content, context, focus }) => {
+            const note = [role === 'user' && context && options.messageContext ? options.messageContext(context) : null, focus ? readerFocusNote(focus) : null].filter(Boolean).join('\n');
             return note
               ? { role, content: [{ type: 'text' as const, text: note }, { type: 'text' as const, text: content }] }
               : { role, content };

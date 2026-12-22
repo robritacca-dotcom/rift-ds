@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { readerFocusForRequest } from './readerFocusContext';
+import { ReaderFocusContext } from './useReaderFocus';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { MOTION_EXIT_SYNC_MS } from '../tokens/motion';
 import {
   ChatWidgetContext,
@@ -104,6 +106,13 @@ export interface ChatProviderProps {
    * the value read at its send, for the handler's `messageContext`.
    */
   getContext?: () => string | null;
+  /**
+   * Under a ReaderFocusProvider, send what the reader points at (ticked rows, a
+   * highlight, the open record) with each request and name it on the composer.
+   * On by default; turn it off for a host that words and sends the focus
+   * itself. A `transport` of the host's own carries none.
+   */
+  followReader?: boolean;
   /** The seat the panel opens in. */
   defaultPlacement?: ChatPlacement;
   /** The seats the panel may take, which the position menu offers in the roster's order; a panel in a seat left out moves to the first seat in this list. Empty or left out, all three. */
@@ -158,6 +167,7 @@ export function ChatProvider({
   pageActions,
   endpoint = '/api/chat',
   getContext,
+  followReader = true,
   defaultPlacement = 'right',
   placements: placementsProp,
   followups = '/api/chat/followups',
@@ -181,9 +191,11 @@ export function ChatProvider({
      started on. */
   const [chosenModel, setChosenModel] = useState<string | null>(null);
 
+  const readerFocus = useContext(ReaderFocusContext);
+  const follows = followReader && !transport ? readerFocus : null;
   const fallbackTransport = useMemo(
-    () => createFetchTransport(endpoint, { getModel: () => chosenModel, getContext }),
-    [endpoint, chosenModel, getContext]
+    () => createFetchTransport(endpoint, { getModel: () => chosenModel, getContext, getFocus: follows ? () => readerFocusForRequest(follows.read()) : undefined }),
+    [endpoint, chosenModel, getContext, follows]
   );
   const placeholderCopy = useMemo(
     () => ({ ...DEFAULT_PLACEHOLDER_COPY, ...placeholders }),
@@ -456,6 +468,7 @@ export function ChatProvider({
       renderLink,
       isInternalHref,
       submitFeedback,
+      followsReader: follows !== null,
     }),
     [
       chat,
@@ -486,6 +499,7 @@ export function ChatProvider({
       renderLink,
       isInternalHref,
       submitFeedback,
+      follows,
     ]
   );
 

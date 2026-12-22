@@ -17,6 +17,11 @@ export { ChatProvider, type ChatProviderProps } from './ChatProvider';
 export { APP_CHANGE_CARD_KIND, DEFAULT_APP_CHANGE_COPY, type AppChangeCardCopy } from './changeCard';
 export { ChatWidget, type ChatWidgetProps, type ChatAgentOptions, type ChatBackdrop, type ChatContext, type ChatLayout, type RailSlot } from './ChatWidget';
 export { useSelectionFocus, useHeldHighlight, readSelection, describeSelection, readPageControls, CHAT_SOURCE_ATTRIBUTE, HELD_HIGHLIGHT_NAME, type SelectedText, type DescribeSelectionOptions } from './selection';
+export { ReaderFocusProvider, type ReaderFocusProviderProps } from './readerFocus';
+export { useReaderFocus, useReaderRecord, readerFocusLabel, type ReaderFocusValue } from './useReaderFocus';
+export { type ReaderFocus, type ReaderFocusState, type ReaderPlace, type ReaderRecord } from './readerFocusState';
+export { readerFocusForRequest, type SentReaderFocus, type SentReaderFocusState } from './readerFocusContext';
+export { useTickedRows, type TickedRows } from '../behaviors/tickedRows';
 export { sanitiseSelection, selectionLines, sanitisePageControls, pageControlLines, DEFAULT_PAGE_CONTROL_LIMIT, DEFAULT_SELECTION_LIMITS, type ChatSelection, type SelectionControl, type SelectionPopup, type PageControl, type SelectionKind, type SelectionLimits, type SelectionLinesOptions } from './selectionContext';
 export { useGeneratedStarters, type GeneratedStarters, type GeneratedStartersOptions } from './generatedStarters';
 export {

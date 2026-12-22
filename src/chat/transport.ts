@@ -1,3 +1,4 @@
+import { keptFocus, type SentReaderFocusState } from './readerFocusContext';
 import type { ChatEvent, ChatTransport, ChatTransportMessage } from './types';
 
 /* ============================================
@@ -69,6 +70,8 @@ export interface FetchTransportOptions {
    * treats it as untrusted input and sanitises it. Return null to send none.
    */
   getContext?: () => string | null;
+  /** What the reader points at on the page (`readerFocusForRequest`), read at send time and sent beside the context, where the handler checks it for itself. */
+  getFocus?: () => SentReaderFocusState | undefined;
   /** Replacement copy for the failure messages. */
   copy?: Partial<FetchTransportCopy>;
 }
@@ -100,6 +103,8 @@ export function createFetchTransport(
        question was about. With the selector off a message records nothing. */
     const latest = messages[messages.length - 1];
     if (latest?.role === 'user' && latest.keepContext && latest.context === undefined) latest.context = path ?? null;
+    const focus = options.getFocus?.();
+    if (latest?.role === 'user' && latest.keepContext && latest.focus === undefined) latest.focus = keptFocus(focus);
     const model = options.getModel?.() ?? undefined;
     // One controller for both stop conditions: the caller aborting, and the
     // watchdog firing. The fetch only ever sees this composed signal.
@@ -132,10 +137,13 @@ export function createFetchTransport(
                chat, and nothing about a file is ever sent to the server. */
             messages: messages
               .slice(-MAX_TRANSPORT_TURNS)
-              .map(({ role, content, context }) =>
-                role === 'user' && context ? { role, content, context } : { role, content }
-              ),
+              .map((message) => {
+                const { role, content, context, focus: kept } = message;
+                /* The latest message's focus goes whole, as the request's own. */
+                return role === 'user' ? { role, content, ...(context ? { context } : {}), ...(kept && message !== latest ? { focus: kept } : {}) } : { role, content };
+              }),
             path,
+            focus,
             model,
             /* What a card's press was about: an id the server looks up, never a claim it believes. */
             change: latest?.role === 'user' ? latest.change : undefined,

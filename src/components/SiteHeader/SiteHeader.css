@@ -213,6 +213,18 @@
   color: inherit;
 }
 
+/* The arrow of a section that opens in a new tab: a mark after the label,
+   quieter than the caret, since it promises no menu. */
+.ds-site-header__external {
+  --icon-size: var(--icon-size-500);
+  line-height: 1;
+  color: var(--color-text-secondary);
+}
+
+.ds-site-header__pill--current .ds-site-header__external {
+  color: inherit;
+}
+
 .ds-site-header__pill--open .ds-site-header__caret {
   rotate: 180deg;
 }
@@ -498,7 +510,8 @@
 /* Icon side padding, Button's rule: a section with a mega menu trails a
    caret, whose box carries its own side bearing, so that pill's end takes
    the step below the label side (16 → 12). */
-.ds-site-header__pill:has(.ds-site-header__caret) {
+.ds-site-header__pill:has(.ds-site-header__caret),
+.ds-site-header__pill:has(.ds-site-header__external) {
   padding-inline-end: var(--padding-300);
 }
 

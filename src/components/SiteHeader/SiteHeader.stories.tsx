@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { IconButton } from '../IconButton/IconButton';
 import { CommandPaletteTrigger } from '../CommandPaletteTrigger/CommandPaletteTrigger';
 import { SegmentedControl } from '../SegmentedControl/SegmentedControl';
@@ -225,4 +225,13 @@ export const Contained: Story = {
 export const FoldBelowTablet: Story = {
   args: { width: 'full', foldBelow: 'tablet' },
   parameters: { layout: 'fullscreen' },
+};
+
+/** A section marked `external` opens in a new tab: its pill wears the arrow and says so in its name. */
+export const NewTabSection: Story = {
+  args: { sections: [...SECTIONS, { id: 'studio', label: 'Studio', href: '/studio', external: true }] },
+  play: async ({ canvasElement }) => {
+    const link = await within(canvasElement).findByRole('link', { name: 'Studio (opens in a new tab)' });
+    await expect(link).toHaveAttribute('target', '_blank');
+  },
 };

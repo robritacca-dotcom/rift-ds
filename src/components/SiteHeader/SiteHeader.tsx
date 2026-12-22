@@ -9,6 +9,7 @@ import { MOTION_HOVER_HIDE_DELAY_MS } from '../../tokens/motion';
 import { IconButton } from '../IconButton/IconButton';
 import { Drawer } from '../Drawer/Drawer';
 import { MegaMenu, type MegaMenuItem, type MegaMenuShowcase } from '../MegaMenu/MegaMenu';
+import { VisuallyHidden } from '../../behaviors/VisuallyHidden';
 import { DrillMenu, type DrillMenuEntry, type DrillMenuItem } from '../DrillMenu/DrillMenu';
 import { drillMenuPathTo } from '../DrillMenu/path';
 import { ProgressiveBlur } from '../ProgressiveBlur/ProgressiveBlur';
@@ -63,6 +64,12 @@ export interface SiteHeaderSection {
    * any page its menu lists.
    */
   current?: boolean;
+  /**
+   * Opens the section's page in a new tab, for a page a reader keeps beside
+   * the site, such as a playground. The pill and the drawer's row wear the
+   * external arrow, and the pill carries `newTabLabel` in its name.
+   */
+  external?: boolean;
 }
 
 /** Props owned by SiteHeader itself — everything else falls through to the `<header>`. */
@@ -152,6 +159,8 @@ type SiteHeaderOwnProps = {
   linkComponent?: LinkComponent;
   /** The accessible name of the section links' `<nav>` landmark. */
   navLabel?: string;
+  /** Read after an `external` section's label, since its arrow is drawn, not spoken. Defaults to "(opens in a new tab)". */
+  newTabLabel?: string;
   /** The accessible name of the menu button that opens the drawer. */
   drawerOpenLabel?: string;
   /**
@@ -228,6 +237,7 @@ export function SiteHeader({
   tintAfter = 0,
   linkComponent,
   navLabel = 'Primary',
+  newTabLabel = '(opens in a new tab)',
   drawerOpenLabel = 'Open menu',
   drawerTitle = 'Menu',
   drawerCloseLabel = 'Close menu',
@@ -510,6 +520,7 @@ export function SiteHeader({
           id: section.id,
           label: section.label,
           href: section.href,
+          ...(section.external ? { external: true } : {}),
           current: sectionIsCurrent(section, currentHref) || undefined,
           ...(pages.length > 0 ? { items: pages.map(toDrawerRow) } : {}),
         };
@@ -573,10 +584,17 @@ export function SiteHeader({
                   data-section={section.id}
                   className={pillClass}
                   aria-current={current ? 'page' : undefined}
+                  {...(section.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   onMouseEnter={scheduleClose}
                   onClick={closePanel}
                 >
                   {section.label}
+                  {section.external && (
+                    <span className={`material-symbols-rounded ${baseClass}__external`} aria-hidden="true">
+                      open_in_new
+                    </span>
+                  )}
+                  {section.external && <VisuallyHidden>{newTabLabel}</VisuallyHidden>}
                 </Link>
               );
             }
@@ -593,6 +611,7 @@ export function SiteHeader({
                   data-section={section.id}
                   className={pillClass}
                   aria-current={current ? 'page' : undefined}
+                  {...(section.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   aria-expanded={open}
                   aria-controls={panelId}
                   onFocus={() => {

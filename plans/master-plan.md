@@ -27,7 +27,7 @@ This section sets the order. Where the phases below disagree, it wins; they keep
    - [x] every action of both demos through the MCP tools (2026-12-19; `round-trip.test.ts` in each demo), and Studio's twelve over the real endpoint with the page open
    - [ ] the same for every table, and one hand pass of the Rift demo's actions in the browser
    - [ ] a test that the strict tools stay under the API's limits
-   - [ ] an agent's limits keyed on the store code; two stores kept apart; the kill switch leaving the page working
+   - [x] an agent's limits keyed on the store code; two stores kept apart; the kill switch leaving the page working (tested 2026-12-22)
    - [x] safe retries (2026-12-19): a repeated `demo_apply` returns the first result, and `demo_undo` can name the change it takes back, so a retry never undoes a second one
    - [x] Fixed 2026-12-19 (a render's own measure now updates only on a change; release note due): `ChatThread`'s scroll handler sets state often enough for React to warn "Maximum update depth exceeded" (seen 2026-12-19 in Studio's chat; the chat kept working)
 2. **Studio's three workflows.** [x] Done 2026-12-19 (`studio-demo.md`, Phase 3): several changes across records on one card, with one Confirm and one Undo, from the page, Rift AI and an agent.
@@ -65,7 +65,7 @@ The goal for 2026-12-23 is a social post with a highly complete demo behind it. 
 
 1. [x] Send everything built so far, and release it: 1.59.0, then 1.60.0 with the Dashboard, key stats, dates, storefronts and a chat that follows the reader (both 2026-12-22).
 2. [ ] The owner tests on the live site: Rift AI, charts, changes with Confirm and Undo, and an agent over MCP. Fix what that finds, and nothing else.
-3. [ ] Regroup on the rest of this plan and pick what the demo needs before the post. Round 6's open items (an agent's limits per store, two visitors kept apart, the pause leaving the page working) come first, since a post brings visitors at once.
+3. [ ] Regroup on the rest of this plan and pick what the demo needs before the post. Round 6's visitor items (an agent's limits per store, two visitors kept apart, the pause leaving the page working) were tested and fixed on 2026-12-22, and go live before the post.
 4. [ ] The post itself, on the film Phase 5 describes.
 
 ### The fork, and its definition of done (dropped 2026-12-20)

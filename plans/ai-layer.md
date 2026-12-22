@@ -176,13 +176,13 @@ It builds on `defineAction` from `rift-ds/chat/actions`. Sequences (several acti
 
 Modelled on the site chat's, under their own Redis prefix so they never spend the chat's budget. Outermost last:
 1. **Stateless caps** on every demo tool: argument sizes, ids per action, filters per query, rows returned.
-2. **Per visitor** (a salted, hashed address): calls per minute and per day, stores created per hour. **Open:** key an agent's calls on the store code, with the address as a looser second limit, because every claude.ai user arrives from one address.
+2. **Per visitor** (a salted, hashed address): calls per minute and per day, stores opened. An agent's calls count on the store code, with the address a looser ceiling over them, because every claude.ai user arrives from one address; a store an agent opens has a looser limit than one the page opens, for the same reason.
 3. **Per store:** writes per minute, the size cap, the version check, expiry.
 4. **A site-wide daily breaker:** past a lower mark store creation stops; past the cap the demos pause until midnight UTC.
 5. **A spike pause:** an abnormal burst of stores or writes pauses creation for an hour.
 6. **The provider's own budget cap**, the one layer that stands if this code has a bug.
 
-**The kill switch:** `DEMOS_ENABLED`; a runtime pause through `npm run demos` (whole group or one demo); dropping one store. **Paused, it degrades, never breaks:** the tools say so plainly, the page drops to browser-only mode with the person's changes kept, and Rift AI keeps working. **It fails closed:** if Redis is unreachable, no store is created or written.
+**The kill switch:** `DEMOS_ENABLED`; a runtime pause through `npm run demos` (whole group or one demo); dropping one store. **Paused, it degrades, never breaks:** the tools say so plainly, the page says so once and drops to browser-only mode with the person's changes and their Undo kept, an agent's open question goes, and Rift AI keeps working. **It fails closed:** if Redis is unreachable, no store is created or written.
 
 ## MCP
 

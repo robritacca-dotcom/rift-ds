@@ -272,7 +272,7 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(({
             title={drawingName}
             data={data}
             layout={horizontal ? 'vertical' : 'horizontal'}
-            margin={horizontal ? { top: 0, right: 8, bottom: 0, left: 0 } : { top: 8, right: 4, bottom: 0, left: -12 }}
+            margin={horizontal ? { top: 0, right: 24, bottom: 0, left: 0 } : { top: 8, right: 4, bottom: 0, left: -12 }}
           >
             <CartesianGrid
               vertical={horizontal}
@@ -285,6 +285,7 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(({
                 type="number"
                 allowDecimals={!allIntegers(data, [yKey])}
                 minTickGap={CHART_MIN_TICK_GAP}
+                interval="equidistantPreserveStart"
                 tickFormatter={yAxisFormatter ?? formatTick}
                 tick={tick}
                 tickLine={false}

@@ -749,7 +749,7 @@ function SectionHead({ id, title, filter, children }: { id: string; title: strin
       <Heading level={2} tier="heading-3" id={id}>
         {title}
       </Heading>
-      <Stack direction="row" align="center" gap="200">
+      <Stack direction="row" align="center" gap="200" wrap>
         {filter}
         {children}
       </Stack>

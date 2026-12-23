@@ -36,8 +36,10 @@
   animation-delay: 0.3s; /* ds-allow(motion): entrance stagger step */
 }
 
-/* A page whose figures are already at hand has nothing to wait for: it rises as one. */
-.page[data-loaded] > * {
+/* A page whose figures are already at hand has nothing to wait for: it rises as one.
+   A still block (arrivalStill) holds its place, and what it holds rises with the page. */
+.page[data-loaded] > :where(:not([data-arrival-block='still'])),
+.page[data-loaded] .parts {
   animation: arrive var(--motion-duration-slow) var(--motion-ease-entrance) backwards;
 }
 
@@ -70,6 +72,7 @@
 @media (prefers-reduced-motion: reduce) {
   .page > *,
   .page[data-loaded] > *,
+  .page[data-loaded] .parts,
   .parts > *,
   .head,
   .part[data-arrival='rising'] > section > *,

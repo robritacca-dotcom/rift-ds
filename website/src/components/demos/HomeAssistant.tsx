@@ -32,7 +32,7 @@ import { MERCHANT_WELCOME, useMerchantChatContext } from "@/components/templates
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { backgroundEntry, DEMO_BACKGROUND, NO_BACKGROUND, useBackgroundsShown, useSiteBackground } from "@/lib/shaders/background";
 import { useShaderSceneModule } from "@/lib/shaders/lazy-scene";
-import { arrivalBlock, arrivalParts, useArrived } from "./arrival";
+import { arrivalParts, arrivalStill, useArrived } from "./arrival";
 import styles from "./HomeAssistant.module.css";
 
 /** The longest a message waits for the panel, in ms: one whose code is still loading gets it sent regardless. */
@@ -112,7 +112,7 @@ export function HomeAssistant({ title, pool, poolKey }: { title: string; /** The
       <VisuallyHidden as="div">
         <h1>{title}</h1>
       </VisuallyHidden>
-      <section className={styles.assistant} aria-label="Ask Rift AI" hidden={away} inert={away} data-returning={hasLeft || undefined} {...arrivalBlock}>
+      <section className={styles.assistant} aria-label="Ask Rift AI" hidden={away} inert={away} data-returning={hasLeft || undefined} {...arrivalStill}>
         <PageBackdrop className={styles.backdrop} parallax scene={backgroundsShown && sceneOn && <HomeScene />}>
           <div className={hasLeft ? styles.greeting : `${styles.greeting} ${arrivalParts}`}>
             <ChatWelcome align="center" logo={<BrandMark />} showGreeting={false} tagline={MERCHANT_WELCOME.tagline} description={MERCHANT_WELCOME.description} />

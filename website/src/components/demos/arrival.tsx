@@ -19,7 +19,7 @@
  * The motion is arrival.module.css.
  */
 
-import { createContext, startTransition, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode, type RefObject } from "react";
+import { createContext, startTransition, useContext, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { MOTION_CHART_ENTRANCE_MS, MOTION_HOVER_QUICK_SHOW_DELAY_MS } from "rift-ds/tokens/motion";
 import { builtLedgerRows, ledgerRows } from "@/data/order-ledger";
 import styles from "./arrival.module.css";
@@ -33,9 +33,18 @@ const RISE_MS = MOTION_CHART_ENTRANCE_MS * 3;
 
 const Arrival = createContext<{ ready: boolean } | null>(null);
 
+const never = () => () => {};
+/**
+ * True while the browser takes over the server's page. The server always draws a page waiting, so until this is false a part draws
+ * itself waiting too, even with the rows at hand: a page that reads the ledger as it renders (a record's) can have built it
+ * before React has finished matching the page to what was served.
+ */
+const useHydrating = () => useSyncExternalStore(never, () => false, () => true);
+
 /** One page's arrival. Keyed by the page, so each opens afresh; `page` is the element that holds it (`arrivalPage`). */
 export function PageArrival({ page, children }: { page: RefObject<HTMLElement | null>; children: ReactNode }) {
-  const [loaded] = useState(() => builtLedgerRows() !== null);
+  const hydrating = useHydrating();
+  const [loaded] = useState(() => !hydrating && builtLedgerRows() !== null);
   const [ready, setReady] = useState(loaded);
   /* Before the page paints: whether it rises as one, or part by part as it loads. */
   useLayoutEffect(() => {
@@ -59,13 +68,17 @@ export function PageArrival({ page, children }: { page: RefObject<HTMLElement | 
 }
 
 /** Whether the page's rows can be read yet: false only while a page is arriving. */
-export const useArrived = () => useContext(Arrival)?.ready ?? true;
+export function useArrived() {
+  const page = useContext(Arrival);
+  const hydrating = useHydrating();
+  return !page || (page.ready && !hydrating);
+}
 
 /** One part of a page. `order` is its place in the cascade; `children` draws it, loading or not. */
 export function Arrives({ order = 0, className, children }: { order?: number; className?: string; children: (loading: boolean) => ReactNode }) {
-  const page = useContext(Arrival);
-  const [phase, setPhase] = useState<"waiting" | "rising" | "in">(page && !page.ready ? "waiting" : "in");
-  const go = page?.ready && phase === "waiting";
+  const arrived = useArrived();
+  const [phase, setPhase] = useState<"waiting" | "rising" | "in">(arrived ? "in" : "waiting");
+  const go = arrived && phase === "waiting";
   useEffect(() => {
     if (!go) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -86,6 +99,10 @@ export function Arrives({ order = 0, className, children }: { order?: number; cl
 
 /** Marks a page block whose parts arrive on their own: the block holds still and only its heading rises (`arrivalHead`). */
 export const arrivalBlock = { "data-arrival-block": "" };
+/** A block that never moves, whichever way the page arrives, for one with a PageBackdrop: the scene is placed against the page's
+    column, and a block being moved becomes what it is placed against, so the scene would jump in width as the rise ends. Its
+    `arrivalParts` rise instead. */
+export const arrivalStill = { "data-arrival-block": "still" };
 export const arrivalHead = styles.head;
 /** On an element whose children rise one after another: the greeting, its composer, its starters. */
 export const arrivalParts = styles.parts;

@@ -1310,8 +1310,8 @@ const EXCLUDED_ROUTES = new Map([
     'a noindex test page for feature banners that open into an overlay — a surface experiment whose prose restates facts the covered pages already carry'],
   ['/labs/raceway-chat',
     'the raceway chat lab: a chat-first construction platform over a generated MEP model drawn with xeokit, a noindex surface experiment whose prose is fictional demo data'],
-  /* Every page of every demo, from the demo registry, so a page a demo adds is kept out with no line here. */
-  ...demoPagePaths(repoRoot).map((path) => [path, DEMO_EXCLUDED]),
+  /* Every page of every demo, from the demo registry, so a page a demo adds is kept out with no line here. One a dynamic route draws (a report) has no page of its own on disk, and that route is kept out below. */
+  ...demoPagePaths(repoRoot).filter((path) => siteRoutes().includes(path)).map((path) => [path, DEMO_EXCLUDED]),
   /* And every other route under /demo (a record's page, a new invoice's editor), since every route there is a demo's. */
   ...siteRoutes().filter((route) => route.startsWith('/demo/') && !demoPagePaths(repoRoot).includes(route)).map((route) => [route, DEMO_EXCLUDED]),
   ['/components/app-layout/stage',

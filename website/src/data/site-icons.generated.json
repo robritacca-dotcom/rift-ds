@@ -1,7 +1,7 @@
 {
   "$comment": "The icons in the website's cut of the icon font, and the fingerprints of what it was cut from. Written by scripts/generate-site-icons.mjs; never edited by hand.",
-  "from": "a14c8b53ffaf0a8c718e0ff42d55718a08fe34aacdaf82dfd97d12b5bb1cde67",
-  "font": "3ad9613edeb491802b36dd3e391b9292f20f1ea5ecd85e20e21b822e1dd101f0",
+  "from": "ca5a714d6d41049e9510da98b7d344ec02b11df033747599780a731fb47f4b35",
+  "font": "e126bac89de2a9ad79446ccb10b15dfe2e1615bb1d996b67458040bb3fcce17b",
   "icons": [
     "ac_unit",
     "access_time",
@@ -220,6 +220,7 @@
     "directions_subway",
     "directions_walk",
     "disabled_by_default",
+    "distance",
     "diversity_3",
     "dns",
     "do_not_disturb",

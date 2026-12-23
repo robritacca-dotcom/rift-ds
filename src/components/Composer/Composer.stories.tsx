@@ -507,6 +507,43 @@ export const FullChatFooter: Story = {
   render: () => <FullChatFooterDemo />,
 };
 
+const PlaceholderPreviewDemo = () => {
+  const [preview, setPreview] = useState<string | null>(null);
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <Composer placeholder="Ask anything" placeholderPreview={preview} />
+      <PromptSuggestions
+        suggestions={[
+          { id: 'summarise', label: 'Summarise this thread' },
+          { id: 'draft', label: 'Draft a reply' },
+        ]}
+        onPreviewChange={(suggestion) => setPreview(suggestion?.label ?? null)}
+        onValueChange={() => {}}
+      />
+    </div>
+  );
+};
+
+/** The starter under the pointer or the keyboard rolls into the empty field, and the placeholder rolls back once it leaves. */
+export const PlaceholderPreview: Story = {
+  render: () => <PlaceholderPreviewDemo />,
+  play: async ({ canvas, canvasElement }) => {
+    const words = () => canvasElement.querySelector('.ds-composer__placeholder .ds-text-swap__text:not([aria-hidden])')?.textContent;
+    await expect(words()).toBe('Ask anything');
+    await userEvent.hover(canvas.getByRole('button', { name: 'Draft a reply' }));
+    await waitFor(() => expect(words()).toBe('Draft a reply'));
+    /* What a screen reader is told stays the field's own. */
+    await expect(canvas.getByRole('textbox')).toHaveAttribute('placeholder', 'Ask anything');
+    await userEvent.unhover(canvas.getByRole('button', { name: 'Draft a reply' }));
+    await waitFor(() => expect(words()).toBe('Ask anything'));
+    /* The keyboard previews too, and typing puts the words away. */
+    canvas.getByRole('button', { name: 'Summarise this thread' }).focus();
+    await waitFor(() => expect(words()).toBe('Summarise this thread'));
+    await userEvent.type(canvas.getByRole('textbox'), 'Hi');
+    await expect(words()).toBeUndefined();
+  },
+};
+
 /** The composer from the keyboard: Shift and Enter adds a line, and Enter alone sends. */
 export const Keyboard: Story = {
   args: { onSubmit: fn() },

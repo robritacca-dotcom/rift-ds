@@ -29,7 +29,7 @@
  * module.
  */
 
-import { useEffect, useRef, useState, type AnimationEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type AnimationEvent } from 'react';
 import './text-swap.css';
 
 export interface TextSwapProps {
@@ -50,7 +50,8 @@ export function TextSwap({ text, sweep = false, className, textClassName, onSwap
   const [sweeping, setSweeping] = useState(false);
   const shown = useRef(text);
 
-  useEffect(() => {
+  /* Before the browser paints, or the new words show at rest for a frame before they roll in. */
+  useLayoutEffect(() => {
     if (shown.current === text) return;
     setOutgoing(shown.current);
     setSweeping(false);

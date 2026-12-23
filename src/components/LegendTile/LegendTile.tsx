@@ -1,5 +1,6 @@
 import React from 'react';
 import { DEFAULT_LOCALE, formatNumber } from '../../behaviors/locale';
+import { Skeleton } from '../Skeleton/Skeleton';
 import './LegendTile.css';
 
 /** Props owned by LegendTile itself — everything else falls through to the root div. */
@@ -22,6 +23,10 @@ type LegendTileOwnProps = {
    * LegendTile can render from a Server Component, so it takes the prop alone and reads no LocaleProvider.
    */
   locale?: string;
+  /** Holds a placeholder where the value goes while the reading is being fetched. The label and its dot stay. */
+  loading?: boolean;
+  /** Accessible name announced while `loading`. */
+  loadingLabel?: string;
   /** Additional CSS classes */
   className?: string;
 };
@@ -39,7 +44,7 @@ export interface LegendTileProps
  */
 // No 'use client': purely presentational — no hooks, handlers, or browser APIs.
 export const LegendTile = React.forwardRef<HTMLDivElement, LegendTileProps>(
-  ({ label, value, swatch, locale = DEFAULT_LOCALE, className = '', style, ...rest }, ref) => {
+  ({ label, value, swatch, locale = DEFAULT_LOCALE, loading = false, loadingLabel = 'Loading', className = '', style, ...rest }, ref) => {
     const baseClass = 'ds-legend-tile';
 
     const classes = [baseClass, className].filter(Boolean).join(' ');
@@ -51,13 +56,13 @@ export const LegendTile = React.forwardRef<HTMLDivElement, LegendTileProps>(
       : style;
 
     return (
-      <div {...rest} ref={ref} className={classes} style={mergedStyle}>
+      <div {...rest} ref={ref} className={classes} style={mergedStyle} aria-busy={loading || undefined}>
         <span className={`${baseClass}__label`}>
           {swatch && <span className={`${baseClass}__dot`} aria-hidden="true" />}
           <span className={`${baseClass}__label-text`}>{label}</span>
         </span>
         <span className={`${baseClass}__value`}>
-          {typeof value === 'number' ? formatNumber(value, locale) : value}
+          {loading ? <Skeleton variant="rectangular" loadingLabel={loadingLabel} /> : typeof value === 'number' ? formatNumber(value, locale) : value}
         </span>
       </div>
     );

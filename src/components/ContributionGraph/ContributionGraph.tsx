@@ -178,7 +178,7 @@ export const ContributionGraph = React.forwardRef<HTMLDivElement, ContributionGr
   const builtWeeks = buildWeeks(days, weekStartsOn ?? weekStartOf(locale));
   // With nothing to lay out yet, the placeholder is half a year of empty weeks.
   const weeks = loading && builtWeeks.length === 0 ? LOADING_WEEKS : builtWeeks;
-  const monthLabels = loading ? [] : buildMonthLabels(weeks, monthsOr(monthLabelsProp, locale));
+  const monthLabels = loading && builtWeeks.length === 0 ? [] : buildMonthLabels(weeks, monthsOr(monthLabelsProp, locale));
   const cellLabel = cellLabelProp ?? cellLabelFor(locale);
   const state = loading
     ? null

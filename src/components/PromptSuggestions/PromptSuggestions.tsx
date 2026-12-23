@@ -97,6 +97,13 @@ type PromptSuggestionsOwnProps = {
    */
   entrance?: boolean;
   /**
+   * Told which suggestion is under the pointer or holds the keyboard's
+   * focus, and `null` once none does, so a host can show it before it is
+   * picked: Composer's `placeholderPreview` rolls its words into the empty
+   * field. A touch never previews.
+   */
+  onPreviewChange?: (suggestion: PromptSuggestion | null) => void;
+  /**
    * Row scale. `default` sits at the body-paragraph scale, so a suggestion
    * reads at the same weight as the messages it will become; `compact` is
    * the quieter row for placements alongside a live conversation.
@@ -147,6 +154,7 @@ export const PromptSuggestions = React.forwardRef<HTMLDivElement, PromptSuggesti
       pending = false,
       pendingCount = 3,
       entrance = true,
+      onPreviewChange,
       size = 'default',
       value,
       chosenLabel = '(chosen)',
@@ -167,6 +175,19 @@ export const PromptSuggestions = React.forwardRef<HTMLDivElement, PromptSuggesti
        double-tap firing twice. The chosen state clears when the pulse
        finishes, so a row that persists (follow-ups under an old answer)
        returns to normal and stays tappable. */
+    const previewed = React.useRef<string | null>(null);
+    const preview = (suggestion: PromptSuggestion | null) => {
+      if (previewed.current === (suggestion?.id ?? null)) return;
+      previewed.current = suggestion?.id ?? null;
+      onPreviewChange?.(suggestion);
+    };
+    /* A row that leaves while one is previewed takes the preview with it. */
+    const endPreview = React.useRef(preview);
+    React.useEffect(() => {
+      endPreview.current = preview;
+    });
+    React.useEffect(() => () => endPreview.current(null), []);
+
     const [chosenId, setChosenId] = React.useState<string | null>(null);
     const chooseTimer = React.useRef<number | null>(null);
     React.useEffect(
@@ -256,6 +277,14 @@ export const PromptSuggestions = React.forwardRef<HTMLDivElement, PromptSuggesti
            rule that an otherwise empty role="list" would fail. */
         aria-busy={pending || undefined}
         data-pending={pending || undefined}
+        onPointerLeave={(event) => {
+          if (!titled) rest.onPointerLeave?.(event);
+          preview(null);
+        }}
+        onBlur={(event) => {
+          if (!titled) rest.onBlur?.(event);
+          preview(null);
+        }}
       >
         {pending
           ? Array.from({ length: pendingCount }, (_, index) => (
@@ -279,6 +308,8 @@ export const PromptSuggestions = React.forwardRef<HTMLDivElement, PromptSuggesti
               <div
                 key={suggestion.id}
                 role="listitem"
+                onPointerEnter={(event) => event.pointerType === 'mouse' && !kept && preview(suggestion)}
+                onFocus={() => !kept && preview(suggestion)}
                 className={`${baseClass}__item${
                   chosenId === suggestion.id ? ` ${baseClass}__item--chosen` : ''
                 }${value === suggestion.id ? ` ${baseClass}__item--kept` : ''}`}

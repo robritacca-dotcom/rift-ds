@@ -42,7 +42,9 @@
   position: absolute;
   inset-inline-start: 0;
   top: 0;
-  max-width: 100%;
+  /* As wide as its own words, not the new ones the root is sized to, or a
+     longer line is cut to an ellipsis as it leaves. The host clips it. */
+  width: max-content;
   animation: ds-text-swap-out var(--motion-duration-slow) var(--motion-ease-standard) both;
 }
 

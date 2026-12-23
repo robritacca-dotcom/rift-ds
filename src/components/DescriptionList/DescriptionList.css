@@ -191,6 +191,7 @@
   .ds-description-list--inline.ds-description-list--term-wide .ds-description-list__item {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     gap: var(--gap-050);
   }
 

@@ -201,18 +201,20 @@ export interface ChatWidgetProps {
   welcomeDescription?: ReactNode;
   /** The welcome heading's alignment over the composer, ChatWelcome's `align`. */
   welcomeAlign?: 'start' | 'center';
-  /** The conversation starters: a few pre-written questions. Each must fit the chip budget (SUGGESTION_MAX_CHARS); one that does not is dropped rather than clipped. */
+  /** The conversation starters: a few pre-written questions. One over the chip budget (SUGGESTION_MAX_CHARS) is dropped, never clipped. */
   starters?: Starter[];
   /** The starters' PromptSuggestions layout: `stack` (the default) or `list`. Both stage the same reveal. */
   startersLayout?: 'stack' | 'list';
   /** Number a `list` of starters, as PromptSuggestions' `numbered`. Off by default. */
   startersNumbered?: boolean;
-  /** A title over a `list` of starters, as PromptSuggestions' `title`; it names the list in place of `startersLabel`. */
+  /** A title over a `list` of starters; it names the list in place of `startersLabel`. */
   startersTitle?: string;
-  /** Keys the starters' staged reveal: a new key replays the generation beat, the same key shows the set standing. A host whose starters follow the page passes the pathname. */
+  /** Keys the starters' staged reveal: a new key replays it, the same key shows the set standing. Pass the pathname when starters follow the page. */
   startersKey?: string;
-  /** Holds the starters' shimmer while the host is still writing them, for starters a model generates: the set reveals the moment this turns false, without the staged beat. Off by default. */
+  /** Holds the starters' shimmer while a model writes them: the set reveals the moment this turns false, without the staged beat. Off by default. */
   startersPending?: boolean;
+  /** Rolls the hovered or focused starter into the empty composer's placeholder, and back. Off by default. */
+  startersPreview?: boolean;
   /** Replaces the composer's leading actions (the model picker). */
   composerActions?: ReactNode;
   /** The composer's gradient ring, Composer's `aiGlow`: `'streaming'` (the default) lights it only while a reply is in flight, `true` also on focus, `false` never. */
@@ -431,6 +433,7 @@ export function ChatWidget({
   starters: startersInput,
   startersKey = '',
   startersPending = false,
+  startersPreview = false,
   startersLayout = 'stack',
   startersNumbered = false,
   startersTitle,
@@ -748,6 +751,7 @@ export function ChatWidget({
   const [stagedKey, setStagedKey] = useState<string | null>(null);
   /* A set the host held pending has had its beat already: it reveals at once. */
   const heldKey = useRef<string | null>(null);
+  const [starterPreview, setStarterPreview] = useState<string | null>(null);
   const startersThinking = open && isEmpty && (startersPending || starterRevealKey !== startersKey);
   const startersEntrance = startersThinking || stagedKey === startersKey;
   useEffect(() => {
@@ -1075,6 +1079,7 @@ export function ChatWidget({
         pendingCount={starters.length}
         entrance={startersEntrance}
         suggestions={starters}
+        onPreviewChange={startersPreview ? (starter) => setStarterPreview(starter?.label ?? null) : undefined}
         onValueChange={(id) => {
           const starter = starters.find((s) => s.id === id);
           if (starter && send(starter.label, { content: sentContext(), keepContext })) focusComposer();
@@ -1475,6 +1480,8 @@ export function ChatWidget({
             {...composerLabels}
             ref={composerRef}
             placeholder={questionsOpen ? questionsPlaceholder : placeholder}
+            /* The starter under the pointer, rolled in where it would be typed. */
+            placeholderPreview={startersPreview ? starterPreview : undefined}
             disabled={questionsOpen}
             sendLabel={sendLabel}
             /* Nothing to seat in the footer, no footer: the one-row composer. */

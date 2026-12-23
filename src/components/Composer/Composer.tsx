@@ -56,6 +56,14 @@ type ComposerOwnProps = {
   onStop?: () => void;
   /** The mini composer's density (`inline` as `true`), matching a table's or a bar's: `compact` takes the smaller text, height and button. Every other composer has the one size, so it ignores this. */
   size?: 'default' | 'compact';
+  /**
+   * Words rolled into the empty field in place of its placeholder, such as
+   * the starter under the pointer (PromptSuggestions' `onPreviewChange`), so
+   * a person sees what a press would ask. Pass `null` at rest: the
+   * placeholder rolls back in the same way. What is typed is never touched,
+   * and a screen reader keeps hearing the real placeholder.
+   */
+  placeholderPreview?: string | null;
   /** One row with the send button on the text's line. `true` makes the shell exactly `size`'s control height, so it lines up with an Input or a table's toolbar: the mini composer, for AI input inside other content such as a table, never for a chat. `chat` gives the button a full-size control and room around it: for a chat with nothing to seat in a footer, where a `context` note inside takes a line of its own over the row. Above one row (`maxRows`), typing grows the shell with the send button held in the bottom corner. A placeholder stays on one line and ends in an ellipsis. */
   inline?: boolean | 'chat';
   /** Growth cap in text rows before the textarea scrolls internally. Defaults to 12 in a chat composer, or 3 in the mini composer. */
@@ -307,6 +315,7 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
       onStop,
       size = 'default',
       inline = false,
+      placeholderPreview,
       maxRows = inline === true ? 3 : 12,
       aiGlow = 'streaming',
       glass = false,
@@ -837,6 +846,9 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
       textareaRef.current?.focus();
     };
 
+    /* Drawn from the start, not from the first preview, so the first roll has words to roll out. */
+    const rollsPlaceholder = placeholderPreview !== undefined && Boolean(rest.placeholder);
+
     const classes = [
       baseClass,
       aiGlow ? `${baseClass}--ai-glow` : '',
@@ -849,6 +861,7 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
       disabled ? `${baseClass}--disabled` : '',
       dragging ? `${baseClass}--dragging` : '',
       mentionsArmed ? `${baseClass}--mentions` : '',
+      rollsPlaceholder ? `${baseClass}--rolling-placeholder` : '',
       // The above placement moves the text onto the chip's rail; the shell
       // needs to know, since the chip is no longer inside it.
       context && contextPlacement === 'above' ? `${baseClass}--context-above` : '',
@@ -969,9 +982,9 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
             onBlur={handleBlur}
             onScroll={handleScroll}
           />
-          {inline && rest.placeholder && currentValue === '' && (
+          {(inline || rollsPlaceholder) && rest.placeholder && currentValue === '' && (
             <span className={`${baseClass}__placeholder`} aria-hidden="true">
-              {rest.placeholder}
+              {rollsPlaceholder ? <TextSwap text={placeholderPreview ?? rest.placeholder} /> : rest.placeholder}
             </span>
           )}
           {mentionsArmed && (

@@ -96,6 +96,28 @@ export default function LegendTilePage() {
         </div>
       </section>
 
+      <section className={`${styles.section} animate-in animate-delay-5`}>
+        <SectionTitle title="Loading" />
+        <p className={styles.sectionBody}>
+          While the reading is being fetched, loading holds its place. The
+          label and its dot stay, so the row under the chart does not move.
+        </p>
+        <div className={styles.tileRow}>
+          <LegendTile
+            label="Direct"
+            value=""
+            swatch="var(--color-chart-series-1)"
+            loading
+          />
+          <LegendTile
+            label="Organic search"
+            value=""
+            swatch="var(--color-chart-series-2)"
+            loading
+          />
+        </div>
+      </section>
+
       <ComponentInstallStrip slug="legend-tile" />
     </div>
   );

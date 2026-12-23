@@ -8,7 +8,6 @@
 
 import { Banner } from 'rift-ds/components/Banner/Banner';
 import { PageHeader } from 'rift-ds/components/PageHeader/PageHeader';
-import { Skeleton } from 'rift-ds/components/Skeleton/Skeleton';
 import { Stack } from 'rift-ds/components/Stack/Stack';
 import { useApp } from 'rift-ds/app/client';
 import { ActivityLog, type ActivityLogProps } from './ActivityLog';
@@ -18,7 +17,7 @@ import { AgentMark } from './AgentMark';
 export function AppActivityPanel(props: Partial<ActivityLogProps>) {
   const { state, error } = useApp();
   if (error) return <Banner variant="error" title={error} />;
-  if (!state) return <Skeleton variant="rectangular" height="280px" />;
+  if (!state) return <ActivityLog entries={[]} today={new Date().toISOString().slice(0, 10)} loading {...props} />;
   const { log, features, assistant } = state;
   return (
     <ActivityLog

@@ -1639,12 +1639,13 @@
   }
 }
 
-/* A skeleton line sits in a box one text line tall, so a loading row is
-   as tall as a row of text and the rows that replace it do not jump. */
+/* A skeleton line sits in a box one text line tall, or as tall as the host
+   holds every row (--ds-data-table-content-height), so a loading row is as
+   tall as the one that replaces it and nothing jumps, at either size. */
 .ds-data-table__skeleton {
   display: flex;
   align-items: center;
-  min-height: 1lh;
+  min-height: max(1lh, var(--ds-data-table-content-height, 0px));
 }
 
 .ds-data-table__skeleton > .ds-skeleton {

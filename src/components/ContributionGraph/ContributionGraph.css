@@ -42,6 +42,8 @@
   display: grid;
   column-gap: var(--ds-contribution-gap);
   width: 100%;
+  /* Its line is held while the days, and so the months, are still loading. */
+  min-height: var(--font-paragraph-sm-line-height);
 }
 
 .ds-contribution-graph__month-label {

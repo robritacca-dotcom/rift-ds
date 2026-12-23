@@ -341,6 +341,21 @@ export const FailedReplyStaysOutOfHistory: Story = {
   },
 };
 
+/** `startersPreview` rolls the starter under the pointer into the empty composer, and the placeholder back once it leaves. */
+export const StartersPreview: Story = {
+  args: { startersPreview: true, placeholder: 'Ask anything' },
+  play: async ({ canvasElement }) => {
+    const words = () => canvasElement.querySelector('.ds-composer__placeholder .ds-text-swap__text:not([aria-hidden])')?.textContent;
+    await waitFor(() => expect(canvasElement.querySelector('.ds-prompt-suggestions button')).toBeTruthy(), { timeout: 5000 });
+    const starter = canvasElement.querySelector('.ds-prompt-suggestions button') as HTMLElement;
+    await expect(words()).toBe('Ask anything');
+    await userEvent.hover(starter);
+    await waitFor(() => expect(starter.textContent).toContain(words()));
+    await userEvent.unhover(starter);
+    await waitFor(() => expect(words()).toBe('Ask anything'));
+  },
+};
+
 /** Starters a host is still writing hold the shimmer, for as long as `startersPending` is on. */
 export const StartersPending: Story = {
   args: { startersPending: true, startersKey: 'held' },

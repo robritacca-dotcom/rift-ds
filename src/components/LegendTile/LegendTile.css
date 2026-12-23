@@ -70,4 +70,12 @@
   color: var(--color-text-primary);
 }
 
+/* The value's placeholder: a short reading, in the value's own line. */
+.ds-legend-tile__value > .ds-skeleton {
+  width: 6ch;
+  max-width: 100%;
+  height: calc(1lh - var(--padding-200));
+  margin-block: var(--padding-100);
+}
+
 } /* @layer rift.components */

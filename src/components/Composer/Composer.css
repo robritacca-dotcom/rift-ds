@@ -529,6 +529,16 @@
   color: var(--color-input-text-placeholder);
 }
 
+/* A placeholder that rolls (`placeholderPreview`) is drawn over the field, on
+   the text's own rail, and the browser's is left in place unpainted. */
+.ds-composer--rolling-placeholder .ds-composer__content {
+  position: relative;
+}
+
+.ds-composer--rolling-placeholder .ds-composer__textarea::placeholder {
+  color: transparent;
+}
+
 /* Overflow scrollbar — thin, trackless, and quiet instead of the bulky
    platform default. scrollbar-* covers Firefox and modern Chromium;
    the -webkit rules cover Safari. */
@@ -815,16 +825,16 @@
 /* ============================================
    INLINE: one row at the control height, growing up to `maxRows`, the send
    button on the text's line.
-   The shell is an input here, so it does not float, and the button sits
-   inside the height, concentric on a thinner ring.
+   The shell is an input here, so it does not float and takes the corner
+   every control does, and the button sits inside the height, its corner
+   the shell's less the thinner ring between them.
    ============================================ */
 .ds-composer--inline {
   --ds-composer-control: var(--control-height-default);
   --ds-composer-line: var(--font-paragraph-line-height);
   --ds-composer-send-size: calc(var(--ds-composer-control) - var(--padding-050) * 2 - var(--border-025) * 2);
-  --ds-composer-radius: calc(
-    min(var(--radius-pill), var(--ds-composer-send-size) / 2) + var(--padding-050) + var(--border-025)
-  );
+  --ds-composer-radius: min(var(--radius-pill), var(--ds-composer-control) / 2);
+  --ds-composer-send-radius: max(var(--radius-100), calc(var(--ds-composer-radius) - var(--padding-050) - var(--border-025)));
   flex-direction: row;
   /* Level at one row; a maxRows above 1 grows the shell and the send button stays in the bottom corner. */
   align-items: flex-end;
@@ -850,7 +860,7 @@
 
 .ds-composer__placeholder {
   position: absolute;
-  inset-block-start: var(--ds-composer-text-block);
+  inset-block-start: var(--ds-composer-text-block, var(--padding-400));
   inset-inline: var(--ds-composer-text-inset) var(--padding-100);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -858,7 +868,7 @@
   font-family: var(--font-paragraph-family);
   font-size: var(--font-paragraph-size);
   font-weight: var(--font-paragraph-weight);
-  line-height: var(--ds-composer-line);
+  line-height: var(--ds-composer-line, var(--font-paragraph-line-height));
   letter-spacing: var(--font-paragraph-letter-spacing);
   color: var(--color-input-text-placeholder);
   pointer-events: none;
@@ -894,6 +904,7 @@
 .ds-composer--inline .ds-composer__footer .ds-icon-button {
   width: var(--ds-composer-send-size);
   height: var(--ds-composer-send-size);
+  border-radius: var(--ds-composer-send-radius);
 }
 
 /* INLINE IN A CHAT: the same one row, built out from a full-size send button
@@ -902,6 +913,7 @@
 .ds-composer--inline-chat {
   --ds-composer-ring: var(--padding-150);
   --ds-composer-send-size: var(--control-height-default);
+  --ds-composer-send-radius: var(--radius-pill);
   --ds-composer-control: calc(var(--ds-composer-send-size) + var(--ds-composer-ring) * 2 + var(--border-025) * 2);
   --ds-composer-radius: calc(
     min(var(--radius-pill), var(--ds-composer-send-size) / 2) + var(--ds-composer-ring) + var(--border-025)

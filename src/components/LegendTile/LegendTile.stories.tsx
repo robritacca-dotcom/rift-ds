@@ -63,6 +63,28 @@ export const NumericValue: Story = {
   },
 };
 
+// While the reading is fetched the tile keeps its label, its dot and its size.
+export const Loading: Story = {
+  args: {
+    label: 'Direct',
+    value: '1,204',
+    swatch: 'var(--color-chart-series-1)',
+    loading: true,
+  },
+  render: (args) => (
+    <div style={{ display: 'flex', gap: '8px' }}>
+      <LegendTile {...args} />
+      <LegendTile {...args} loading={false} />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole('status', { name: 'Loading' })).toBeVisible();
+    const [held, landed] = canvasElement.querySelectorAll<HTMLElement>('.ds-legend-tile');
+    await expect(held).toHaveAttribute('aria-busy', 'true');
+    await expect(held.offsetHeight).toBe(landed.offsetHeight);
+  },
+};
+
 // A tile narrower than its caption, as in a phone-width chart footer: the
 // caption ends in an ellipsis rather than being cut mid-letter.
 export const LongLabel: Story = {

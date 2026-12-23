@@ -62,9 +62,11 @@ export interface ActivityLogProps {
   locale?: string;
   /** A narrow space, such as a chat's side panel: the timeline alone. */
   narrow?: boolean;
+  /** Holds the graph's and the days' places while the log is being fetched. The filters stay. */
+  loading?: boolean;
 }
 
-export function ActivityLog({ entries, today, people = [], categories = [], markOf, assistantName = 'Assistant', size = 'compact', locale = 'en-US', narrow = false }: ActivityLogProps) {
+export function ActivityLog({ entries, today, people = [], categories = [], markOf, assistantName = 'Assistant', size = 'compact', locale = 'en-US', narrow = false, loading = false }: ActivityLogProps) {
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [days, setDays] = useState(DAYS_AT_FIRST);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -118,16 +120,19 @@ export function ActivityLog({ entries, today, people = [], categories = [], mark
           <FilterBar size={size} aria-label="Filter the activity" values={filters} onValuesChange={setFilters} filters={filterRows} />
           <ContributionGraph
             bare
+            loading={loading}
             days={graph}
             locale={locale}
             showMonthLabels
             showLegend
-            caption={`${countText(inYear.length)} in the last year`}
+            caption={loading ? 'Changes in the last year' : `${countText(inYear.length)} in the last year`}
             cellLabel={(count, day) => `${countText(count)}, ${date(day.toISOString().slice(0, 10), { month: 'short', day: 'numeric' })}`}
           />
         </>
       )}
-      {byDay.size ? (
+      {loading ? (
+        <Timeline variant="company" aria-label="Changes by day" loading items={[]} />
+      ) : byDay.size ? (
         <>
           <Timeline
             variant="company"

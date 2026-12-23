@@ -1121,6 +1121,7 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
       <AiButton
         ref={commandButton}
         className="ds-table-toolbar__command"
+        icon="table"
         iconOnly={narrow}
         size={size}
         label={labels.command}

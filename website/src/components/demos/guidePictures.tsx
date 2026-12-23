@@ -62,10 +62,10 @@ const LOG = [
   { id: "c", what: "3 orders cancelled", who: "You, on the page" },
 ];
 
-/** Three ways in, one set of orders. */
+/** Three ways in, one set of records. */
 export function WaysInPicture() {
   return (
-    <div className={styles.ways} role="img" aria-label="Three ways in, you on the page, Rift AI in its panel and your agent over MCP, all change one set of orders, where every change is listed with who made it and an Undo.">
+    <div className={styles.ways} role="img" aria-label="Three ways in, you on the page, Rift AI in its panel and your agent over MCP, all change one set of records, where every change is listed with who made it and an Undo.">
       <div className={styles.waysIn} inert>
         {WAYS.map((way) => (
           <div key={way.id} className={styles.way}>
@@ -84,7 +84,7 @@ export function WaysInPicture() {
       </div>
       <div inert>
         <Panel bordered>
-          <Text weight="emphasis">The same orders, changed once</Text>
+          <Text weight="emphasis">The same records, changed once</Text>
           <div className={styles.log}>
             {LOG.map((entry) => (
               <div key={entry.id} className={styles.logRow}>

@@ -606,7 +606,7 @@
           "guide": {
             "group": "The top bar",
             "icon": "restart_alt",
-            "brief": "Puts the orders and tables back and starts a new conversation. Asks first."
+            "brief": "Puts every record and table back and starts a new conversation. Asks first."
           }
         },
         {
@@ -818,7 +818,7 @@
       ],
       "instructions": [
         "The orders, customers, products, storefronts and bank accounts are all fictional. No bank is connected.",
-        "You are the assistant built into this app and answer about its orders, customers, products, storefronts and accounts here. An agent is the reader's own assistant, outside the app, reaching the same records over MCP once connected. Either can change them; both show up in Activity."
+        "You are the assistant built into this app and answer about its orders, customers, products, storefronts, accounts and reports here. An agent is the reader's own assistant, outside the app, reaching the same records over MCP once connected. Either can change them; both show up in Activity."
       ],
       "starters": [
         "Which orders have been Picking the longest? Mark the oldest five fulfilled.",

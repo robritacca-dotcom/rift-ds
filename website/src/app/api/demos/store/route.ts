@@ -13,7 +13,7 @@
  * - `invite`: the person pressed Connect an agent, so one they removed may join again
  * - `reset`: start the store over
  *
- * Calls no model and stores no visitor's words: ids, action names and numbers, and the assistant's reply to an agent's message. The
+ * Calls no model and stores no visitor's words: ids, action names and picked or checked values, and the assistant's reply to an agent's message. The
  * guardrails (lib/demos/guardrails.ts) run before every call, and a paused or
  * switched-off demo answers 503 with a notice, so the page carries on by itself.
  */

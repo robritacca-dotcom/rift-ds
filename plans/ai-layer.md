@@ -136,7 +136,7 @@ The owner's direction: a new action, button, control, table or flow (adding a pr
 - **Changing data stays the catalogue's.** A flow that creates something (add a product) is an action row with an input schema; its form is drawn from that schema, so the form, Rift AI's card and an agent's preview share one definition. New: actions that take input, not only ids.
 - **The check:** a page whose interactive element has no registration, and no exception the owner agreed to (principle 9), fails a test.
 - Built: `rift-ds/behaviors/AppControls` and `appControlValues` (published); DataTable, AppToolbar, the chat and AppSidebar register themselves; the demo registers the Appearance rows, the bell's count, mark all seen, the agent's connection and code, search and the page to open. Rift AI's one strict `use_control` reads the controls from its context; an agent sets them through `demo_show` `controls` and reads them in `demo_overview` `page.controls`; both land through `controlChange.tsx` with the same toast and Undo. Round 2's `set_appearance` one-off is gone. The owner's rule on change: nothing lists a control, so adding columns, choices or controls updates both assistants on the next render (the Foundations, App controls story holds it).
-- Still open: the check that fails on an unregistered control (a served-page walk, which needs a decision on where it runs, given CI stays lean); actions that take input (adding a product), so a create flow's form and its AI card share one schema.
+- Still open: the check that fails on an unregistered control (a served-page walk, which needs a decision on where it runs, given CI stays lean). Actions that take input are built: a row's `params` draw its form (`website/src/components/demos/ParamForm.tsx`), and check Rift AI's card and an agent's preview.
 
 ## The engine
 
@@ -169,7 +169,7 @@ It builds on `defineAction` from `rift-ds/chat/actions`. Sequences (several acti
 - **Structured values only:** ids, action ids, numbers, enum values, never free text, so a store can't carry prompt injection to the next reader. The one exception (owner, 2026-12-17): an agent's message to the page's assistant and that assistant's reply, the last few, length-capped, kept so the agent that sent it can read the answer, and handed back as data, never instructions. Size-capped, expiring a day after its last change.
 - **Reads go through edits:** the seed with the store's edits applied.
 - **Plans:** a preview stores its plan under a short-lived id, and an apply runs the stored plan, never fresh arguments, so what was confirmed is what runs. A stale or spent plan is refused.
-- **Versions:** every write bumps the store's version. A plan whose targets changed since its preview is refused and previewed again; unrelated changes don't block it. Undo reverses the latest change, whoever made it, and says whose it was.
+- **Versions:** every write bumps the store's version. A plan whose targets changed since its preview is refused and previewed again; unrelated changes don't block it. Undo reverses the change it names, or the latest, whoever made it, and says whose it was. A record changed again since is put back field by field where its fields stand alone (`takenBack` in `website/src/lib/demos/engine/records.ts`), and otherwise left to the later change.
 - **The change feed** records each change's source (page, chat, agent) and the agent's name where given. The page polls the version while visible and fetches only when it moved.
 
 ### Guardrails, pauses and the kill switch
@@ -197,7 +197,7 @@ Modelled on the site chat's, under their own Redis prefix so they never spend th
 | `demo_show` | Moves the person's page and sets its view | changes the view only |
 | `demo_preview` | Plan, skips, "will" readout, plan id | read-only |
 | `demo_apply` | Applies the stored plan, returns the "did" readout | write; destructive from the action's risk |
-| `demo_undo` | Reverses the latest change | write |
+| `demo_undo` | Reverses the change named by `change_id`, or the latest | write |
 
 Two ways to pair: **agent first** ("show me the Rift demo" → list → start → a link the person opens) or **page first** (the connect panel shows the code, a prompt to copy and the MCP URL).
 

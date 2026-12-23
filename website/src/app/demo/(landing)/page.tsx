@@ -27,7 +27,7 @@ export default function DemoLandingPage() {
         <p className={styles.subDisplay}>One working app, with the AI already in it</p>
         <p className={styles.introBody}>
           The Rift demo is a store’s back office built from the library. You can change it by hand,
-          ask Rift AI to change it, or connect your own agent and watch it work on the same orders.
+          ask Rift AI to change it, or connect your own agent and watch it work on the same records.
           The store and its customers are made up, so change anything you like.
         </p>
         <div className={styles.introActions}>

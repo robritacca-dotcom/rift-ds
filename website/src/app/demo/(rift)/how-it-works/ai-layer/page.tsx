@@ -24,14 +24,14 @@ export default function AiLayerPage() {
           {
             id: "assistant",
             title: "It sees what you point at",
-            text: "Tick orders or highlight a figure, and “these” or “this” means that. Rift AI queries the same orders the table shows, so every figure is counted rather than guessed. Ask for a chart and it draws one in the reply, worked out from those same orders.",
+            text: "Tick rows or highlight a figure, and “these” or “this” means that. Rift AI queries the same records the tables show, so every figure is counted rather than guessed. Ask for a chart and it draws one in the reply, worked out from those same records.",
             links: [{ href: "/docs/chat", label: "The chat widget" }],
             aside: <PointPicture />,
           },
           {
             id: "actions",
             title: "Each action is written once",
-            text: "Which orders it applies to, which it leaves alone and why, and what it writes. The page's button, Rift AI's card and an agent's tool all read that one definition.",
+            text: "Which records it applies to, which it leaves alone and why, and what it writes. The page's button, Rift AI's card and an agent's tool all read that one definition.",
             links: [{ href: "/components/action-card", label: "Action card" }],
             aside: <OneActionPicture />,
           },
@@ -52,7 +52,7 @@ export default function AiLayerPage() {
           {
             id: "agents",
             title: "Agents get the same reach",
-            text: "The same orders, actions and undo, over MCP. Each agent has permissions of its own, and Disconnect ends its access at once.",
+            text: "The same records, actions and undo, over MCP. Each agent has permissions of its own, and Disconnect ends its access at once.",
             links: [
               { href: "/demo/permissions", label: "Permissions" },
               { href: "/docs/ai-actions", label: "How to build this" },

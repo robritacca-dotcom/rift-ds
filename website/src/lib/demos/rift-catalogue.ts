@@ -13,7 +13,7 @@
  * keeps ids and picked values, never typed words (/privacy).
  *
  * An id is the record's name as an address writes it, and no two records share
- * one (rift-catalogue.test.ts), so a log names a record by its id alone. Pure,
+ * one (record-round-trip.test.ts), so a log names a record by its id alone. Pure,
  * and client-safe.
  */
 

@@ -26,7 +26,7 @@ export default function HowItWorksPage() {
   return (
     <RiftDemoGroup id="how-it-works">
       <Prose>
-        <p>A small business&apos;s back office over fictional orders. Change them yourself, ask Rift AI, or connect an agent such as Claude: every change shows everywhere at once, and any of it can be undone.</p>
+        <p>A small business&apos;s back office over fictional records. Change them yourself, ask Rift AI, or connect an agent such as Claude: every change shows everywhere at once, and any of it can be undone.</p>
       </Prose>
       <WaysInPicture />
       <GuideSection id="every-control" title="Every control">

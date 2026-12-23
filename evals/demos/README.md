@@ -1,10 +1,11 @@
 # Rift demo assistant eval
 
 The eval for Rift AI, the assistant of the Rift demo and of Fernwork Studio, through the real route
-(`/api/merchant-chat`). Its cases are not written by hand: `cases.mjs` builds
+(`/api/merchant-chat`). Most of its cases are generated: `cases.mjs` builds
 them from the demo's app manifest, read the way an agent reads it
-(`demo_overview` on the site's MCP endpoint). A page, control or action added
-to the demo is tested from its first row, with nothing to write here.
+(`demo_overview` on the site's MCP endpoint). A page, control or action on
+orders added to the demo is tested from its first row; an action on any other
+record gets its cases by hand in `record-cases.mjs`.
 
 ## How to run it
 
@@ -27,7 +28,7 @@ replies are sampled, so read a failure before calling it a regression.
   words for it (`assert-demos.mjs`).
 - **Every page:** asked what it is for, the answer names it and says what it
   shows, from the manifest's line for it.
-- **Every action:** asked of one ticked order it applies to (found by
+- **Every action on orders:** asked of one ticked order it applies to (found by
   previewing, which changes nothing), a proposal card for that action and that
   order.
 - **A sequence:** two actions asked in order on one ticked order both change

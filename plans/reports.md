@@ -11,7 +11,7 @@ A **Reports** page under Accounts in the rail's Money section, with its own sect
 ## The page
 
 - **Sub nav:** the library's `SubNavPanel`, in groups: Saved (only once there is one), Financial, Sales, Operations. "New report" sits at its head. On a phone it is the first screen, and a report opens over it, as the site's menus do.
-- **Report head:** the name, one line saying what it answers, a dates filter (This month, Last month, This quarter, Last 12 months), a comparison (the period before, the year before, none), a storefront filter, and Customise, Export CSV and Save.
+- **Report head:** the name, one line saying what it answers, a dates filter (the demo's own periods, `STATS_PERIODS`), a comparison (the period before, the year before, none), a storefront filter, and Customise, Export CSV and Save.
 - **Report body:** up to four key figures, one chart where a chart helps, then the table with totals. A line's number opens the orders behind it.
 - **Address:** `/demo/reports/<report>`, so each is a link. `/demo/reports` opens Profit and loss.
 
@@ -41,7 +41,7 @@ Two rules the figures keep: cancelled orders count for nothing, as everywhere in
 - **Save** keeps the report as it is set (dates, filters, columns, grouping) under Saved. A seeded report can never be overwritten, so saving a changed one makes a copy.
 - Actions, each with Undo and a line in Activity: `add-report`, `edit-report`, `delete-report`. Pinning a report to the Dashboard comes later.
 - They live where the demo's other changes live: for the visit, or for a day once an agent is connected.
-- **Its name:** written from the definition ("Net sales by region, last 12 months") and picked from two or three suggestions. A typed name needs the decision below.
+- **Its name:** written from the definition ("Net sales by region, last 12 months") and picked from two forms, short or with its dates. A typed name needs the decision below.
 
 ## Building one with AI
 

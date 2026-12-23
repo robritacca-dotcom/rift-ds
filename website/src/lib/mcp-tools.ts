@@ -77,19 +77,19 @@ export const MCP_TOOLS: McpTool[] = [
   {
     name: "demo_query",
     group: "demo",
-    blurb: "figures, the orders themselves or a planned chart of them from a demo store, with every change made so far",
+    blurb: "figures, the records themselves, a planned chart or a whole report from a demo store, with every change made so far",
     prompt: "How much is overdue in the demo, and who owes the most?",
   },
   {
     name: "demo_show",
     group: "demo",
-    blurb: "changes a table's filters, search, sort or grouping on the open page (orders, customers or products), without changing data",
+    blurb: "changes a table's filters, search, sort or grouping on the open page (orders, customers, products, storefronts or accounts), without changing data",
     prompt: "Show me only the delayed orders on the page",
   },
   {
     name: "demo_preview",
     group: "demo",
-    blurb: "what an action would do to some orders, with a readout, changing nothing until applied",
+    blurb: "what an action would do to some records, with a readout, changing nothing until applied",
     prompt: "What would marking the ticked orders fulfilled do?",
   },
   {
@@ -101,7 +101,7 @@ export const MCP_TOOLS: McpTool[] = [
   {
     name: "demo_undo",
     group: "demo",
-    blurb: "reverses the latest change in a demo store, whoever made it",
+    blurb: "reverses a change in a demo store, the latest or one you name, whoever made it",
     prompt: "Undo that last change",
   },
 ];

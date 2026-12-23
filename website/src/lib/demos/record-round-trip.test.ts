@@ -4,7 +4,7 @@ import { readReport } from "./report-settings";
 import { ledgerRows } from "@/data/order-ledger";
 import { pageChange, pageUndo, storeEdits } from "./rift";
 import { ordersByStorefront, storefrontSummary } from "./rollups";
-import { DIRECT_SALES_ID, UNLISTED, catalogueRecord, layEdits, listedRecords, salesSources } from "./rift-catalogue";
+import { DIRECT_SALES_ID, CATALOGUE_KINDS, UNLISTED, catalogueIds, catalogueRecord, layEdits, listedRecords, salesSources } from "./rift-catalogue";
 import { moneyBehind } from "./rift-money";
 import { RECORD_ACTIONS, RECORD_ACTION_IDS, addActionOf, type RecordActionId } from "./rift-record-actions";
 import { readStore } from "./store";
@@ -43,6 +43,11 @@ const open = async () => {
   await allowEverything(store, "Test agent");
   return store;
 };
+
+it("no two records share an id, so a log names one by its id alone", () => {
+  const ids = CATALOGUE_KINDS.flatMap((kind) => catalogueIds(kind));
+  expect(ids.filter((id, at) => ids.indexOf(id) !== at)).toEqual([]);
+});
 
 describe("a change to a record, over MCP", () => {
   /* A saved report is changed and deleted where one was saved first, in its own block below. */

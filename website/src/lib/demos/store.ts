@@ -6,10 +6,10 @@
  * which is the only key to it: the data is fictional, so the code stands in for a
  * sign-in. Until then the page keeps its changes to itself (OrderEditsProvider).
  *
- * A store holds the change log, never values: each entry is an action and the
- * order ids it changed, or the undo of one, and the edits are rebuilt from the
+ * A store holds the change log, never values: each entry is an action, the
+ * ids of the records it changed and its validated params, or the undo of one, and the edits are rebuilt from the
  * seeded ledger by `replayChanges` (lib/order-actions.ts), the same way on the
- * page and here. So it stores ids, action names and numbers only, never words a
+ * page and here. So it stores ids, action names and picked or checked values only, never words a
  * visitor typed, and nothing in it can carry an instruction to the next reader.
  * The app framework keeps the agents that have joined, and what the person lets
  * each one and the assistant do, in the same record (lib/demos/agents.ts).
@@ -151,7 +151,7 @@ export interface DemoStoreRecord {
   code: string;
   version: number;
   createdAt: number;
-  /** The change log, in the demo engine's shape (lib/demos/engine/records.ts): the Rift demo's orders are its one entity, Fernwork Studio's invoices and payments two. */
+  /** The change log, in the demo engine's shape (lib/demos/engine/records.ts): the Rift demo's orders and its other records, Fernwork Studio's invoices and payments two. */
   events: RecordEvent[];
   page: PageState | null;
   show: ShowRequest | null;

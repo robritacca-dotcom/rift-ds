@@ -275,7 +275,7 @@ const handler = createMcpHandler(
        The demo tools
 
        A separate group under its own rule (lib/demos/mcp.ts owns it): they act
-       on a demo store, a short-lived, fictional copy of the Rift demo's orders
+       on a demo store, a short-lived, fictional copy of a demo's records
        that a person watches on the page, and run behind the demo guardrails.
        Every other tool above reads published data only.
        ============================================ */
@@ -329,7 +329,7 @@ const handler = createMcpHandler(
         outputSchema: MCP_OUTPUT.demo_overview,
         title: "Describe a demo store",
         description:
-          "What a demo store holds and what the person's page shows now: its pages, the orders' columns, the actions you " +
+          "What a demo store holds and what the person's page shows now: its pages, its tables and their columns, the actions you " +
           "can take with what each does, the orders the person has ticked and how their table is filtered, and the latest changes and who made them.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
@@ -344,9 +344,9 @@ const handler = createMcpHandler(
       "demo_query",
       {
         outputSchema: MCP_OUTPUT.demo_query,
-        title: "Query a demo's orders",
+        title: "Query a demo's records",
         description:
-          "Reads the store's orders, with every change made so far: a count, sum, average, min or max or margin_rate of a column, " +
+          "Reads the store's records (its orders, unless table names another), with every change made so far: a count, sum, average, min or max or margin_rate of a column, " +
           "optionally grouped by a column; or, with list_orders, the matching orders themselves (at most 25); or, with chart, a planned chart of them with every point worked out; or, with report, a whole report such as a profit and loss statement.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
@@ -637,7 +637,7 @@ function landingPage(): string {
 <main>
   <div class="kicker">${SITE_HOST}</div>
   <h1>This URL is an MCP endpoint</h1>
-  <p>You have reached the Model Context Protocol server for <b>${pkg.name}</b>, the component library behind this site. It is built for agents rather than browsers: an MCP client connects with nothing but this URL and reads the library's real documentation. No key, no account, and no model behind it; every documentation tool is a deterministic read over published data, and the demo tools act only on a demo store of fictional orders.</p>
+  <p>You have reached the Model Context Protocol server for <b>${pkg.name}</b>, the component library behind this site. It is built for agents rather than browsers: an MCP client connects with nothing but this URL and reads the library's real documentation. No key, no account, and no model behind it; every documentation tool is a deterministic read over published data, and the demo tools act only on a demo store of fictional records.</p>
   <div class="snippet"><span class="dim">$</span> ${claudeConnect.snippet}</div>
   <h2>What a connected agent can do</h2>
   <ul>

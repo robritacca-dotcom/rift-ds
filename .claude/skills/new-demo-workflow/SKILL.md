@@ -13,11 +13,11 @@ metadata:
 
 **Read the plan first, every time.** Before any demo work, read `plans/master-plan.md` (the order of work, what is frozen, the open decisions) and `plans/ai-layer.md` (the design every demo change keeps). Fernwork Studio's work also reads `plans/studio-demo.md`, which owns that demo's order of work and status. Check the change against the owner's three goals: first-party AI and MCP AI read and write consistently; the act of building guarantees it; the recipe stays consumable. If the master plan's current phase freezes this kind of change, stop and say so before writing anything. When the work changes what the plan says, update the plan in the same change.
 
-A workflow is a sequence of actions the catalogue already has, run in order, each on the orders as the step before leaves them (the library's `planSequence`). It is a row, never a tool: if it needs a change the catalogue cannot make, add that action first with `new-demo-action`.
+A workflow is a sequence of actions the catalogue already has, run in order, each on the records as the step before leaves them (the library's `planSequence`). It is a row, never a tool: if it needs a change the catalogue cannot make, add that action first with `new-demo-action`.
 
 ## Steps
 
-1. **The row.** In `website/src/data/demos/registry.json`, add to the demo's `workflows`: `id`, `label`, `description` (what it does and when to use it, for a model and a person, at most 512 characters) and `steps`, two to four action ids in order. The manifest refuses a step that is not an action.
+1. **The row.** In `website/src/data/demos/registry.json`, add to the demo's `workflows`: `id`, `label`, `description` (what it does and when to use it, for a model and a person, at most 512 characters) and `steps`, two to four action ids in order. The manifest refuses a step that is not an action. A step is an id alone, so a workflow suits actions on orders that take nothing. One over other records, or over an action with params, needs `steps` to carry them and a case of its own in `evals/demos/cases.mjs` first: that is a gap in the engine to fill, not a row to add.
 2. **A starter, if it is worth offering.** A line in the demo's `starters` that asks for it in a person's words.
 
 ## In Fernwork Studio

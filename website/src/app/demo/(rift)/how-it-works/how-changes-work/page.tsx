@@ -27,18 +27,18 @@ export default function Page() {
     <>
       <DemoPageHeader title="How changes work" description={allDemoPages(demo).find((page) => page.id === "how-changes-work")!.description} />
       <Prose>
-        <p>Until you connect an agent, the page keeps your changes to itself. Connecting opens a store on the server, and from then on the page, Rift AI and your agent all read and change the same orders through it.</p>
+        <p>Until you connect an agent, the page keeps your changes to itself. Connecting opens a store on the server, and from then on the page, Rift AI and your agent all read and change the same records through it.</p>
       </Prose>
       <GuideRows
         numbered
         label="From request to change"
         rows={[
-          { id: "preview", title: "Preview", text: "Your agent asks what a change would do. The server works it out over the orders as they are now, and changes nothing.", aside: <PreviewPicture /> },
+          { id: "preview", title: "Preview", text: "Your agent asks what a change would do. The server works it out over the records as they are now, and changes nothing.", aside: <PreviewPicture /> },
           { id: "permission", title: "Permission", text: "The first time an agent would use a kind of change, your page asks whether it may. One you blocked is refused at once.", aside: <PermissionPicture /> },
-          { id: "apply", title: "Agree and apply", text: "You agree, and that plan is applied, only if its orders have not moved since the preview.", aside: <ApplyPicture /> },
-          { id: "log", title: "Log", text: "The change is logged as order ids and an action name, never as words you typed.", aside: <LogPicture /> },
-          { id: "show", title: "Show", text: "The page sees the store move, rebuilds the orders from the log, and tells you who changed what.", aside: <NoticePicture /> },
-          { id: "undo", title: "Undo", text: "An undo, from anywhere, reverses the latest change and is logged the same way.", aside: <UndonePicture /> },
+          { id: "apply", title: "Agree and apply", text: "You agree, and that plan is applied, only if its records have not moved since the preview.", aside: <ApplyPicture /> },
+          { id: "log", title: "Log", text: "The change is logged as the ids of its records, an action name and any value you set or picked, never as words you typed.", aside: <LogPicture /> },
+          { id: "show", title: "Show", text: "The page sees the store move, rebuilds the records from the log, and tells you who changed what.", aside: <NoticePicture /> },
+          { id: "undo", title: "Undo", text: "An undo, from anywhere, takes back the change it names, or the latest one, and is logged the same way. Anything changed again since is left as it is.", aside: <UndonePicture /> },
         ]}
       />
       <GuideSection id="can-change" title="What an agent can change">
@@ -61,7 +61,7 @@ export default function Page() {
           rows={demoTools.map((tool) => ({ id: tool.name, cells: { tool: tool.name, does: sentence(tool.blurb) } }))}
         />
       </GuideSection>
-      <GuideSection id="limits" title="What is kept, and for how long" lead="The orders are fictional, and a store disappears a day after it was last used. Limits on how fast and how much anyone can change keep the demo up for everyone. If it is ever paused, the page goes on working on its own." />
+      <GuideSection id="limits" title="What is kept, and for how long" lead="The records are fictional, and a store disappears a day after it was last used. Limits on how fast and how much anyone can change keep the demo up for everyone. If it is ever paused, the page goes on working on its own." />
     </>
   );
 }

@@ -61,7 +61,7 @@ export default function PrivacyPage() {
             budget share the chat&apos;s, and the commands themselves are not
             stored. The assistant on the Rift demo is the same: your
             messages in that conversation, the table&apos;s setup, the changes
-            you make to its demo orders, and the text you highlight or the
+            you make to its demo records, and the text you highlight or the
             rows you tick on that page go to Anthropic, and none of it is
             stored unless you connect an agent, which the Rift demo&apos;s own
             section below covers. While the assistant is open, a highlight or
@@ -130,7 +130,7 @@ export default function PrivacyPage() {
             the assistant&apos;s replies to them, so your agent can read the
             answer, and deletes them with the store. The code is the only key
             to it, so anyone you give it to can see and change that store&apos;s
-            fictional orders. A store is deleted a day after it was last used.
+            fictional records. A store is deleted a day after it was last used.
             To keep the demo up for everyone, each request is counted against a
             limit using the same scrambled stand-in for your network address
             the chat uses, and an agent&apos;s requests are also counted against

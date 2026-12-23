@@ -1,7 +1,7 @@
 /**
  * What each of the Rift demo's business pages brings to the Dashboard, keyed by the page's id
  * in data/demos/registry.json. A page's summary is two cards on the Dashboard
- * (RiftVisuals.tsx); the page itself opens with four small figures (PageFigures.tsx),
+ * (RiftVisuals.tsx); the page itself opens with figures of its own (PageFigures.tsx, or the cards in RollupPages.tsx),
  * worked out from the same rows by the same rules, so the two never disagree. Every
  * business page has a section there, in the order the rail lists them: a new page adds its
  * summary here, its dates to SECTION_DATES (lib/demos/rollups.ts) and its part to the registry.

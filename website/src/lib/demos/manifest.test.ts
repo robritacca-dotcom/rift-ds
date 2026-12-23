@@ -7,6 +7,7 @@ import { demoCatalogue } from "./catalogues";
 import { MODEL_TABLE_IDS } from "@/lib/model-tables";
 import { defineAppAction, undoable } from "./engine/actions";
 import { ORDER_ACTIONS } from "@/lib/order-actions";
+import { SECTION_DATES } from "./rollups";
 
 const base: AppManifestInput = {
   name: "Shop",
@@ -96,6 +97,12 @@ describe("every demo's manifest", () => {
       expect(control.guide, control.id).toBeDefined();
       expect(control.guide!.brief.length, control.id).toBeLessThanOrEqual(90);
     }
+  });
+
+  /* The Dashboard draws the pages with a section of their own, so one left out would be missing with no error. */
+  it("gives every business page of the Rift demo its section of the Dashboard", () => {
+    const business = demoById("rift")!.pages.filter((page) => page.id !== "home" && page.railGroup !== "Agent" && page.railGroup !== "About").map(({ id }) => id);
+    expect(Object.keys(SECTION_DATES).filter((id) => id !== "sales").sort()).toEqual(business.sort());
   });
 
   /* A page opens the chat with its own questions, drawn a few at a time from a pool larger than the draw, so the mix changes; one pool never stands for another page's. */

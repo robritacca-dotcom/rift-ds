@@ -986,15 +986,21 @@ export const ArtifactExpandedInset: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expandAndBack(canvasElement, async () => {
-      const rail = canvasElement.querySelector('.ds-chat-widget__history')!.getBoundingClientRect();
-      const seat = canvasElement.querySelector('.ds-chat-widget__artifact-rail--open')!.getBoundingClientRect();
-      await waitFor(() => expect(Math.abs(seat.left - rail.right)).toBeLessThan(1), { timeout: 2000 });
-      // The card's own expand sits the controls' gap from the floating panel toggle.
-      const expand = canvas.getByRole('button', { name: 'Collapse the artifact' }).getBoundingClientRect();
-      const toggle = canvas.getByRole('button', { name: 'Hide the artifact panel' }).getBoundingClientRect();
-      const controls = canvasElement.querySelector('.ds-artifact-panel__controls')!;
-      const gap = parseFloat(getComputedStyle(controls).columnGap) || 0;
-      await expect(Math.abs(toggle.left - expand.right - gap)).toBeLessThan(1);
+      // Measured afresh on every try: the panel may still be sliding when the first one runs.
+      await waitFor(
+        () => {
+          const rail = canvasElement.querySelector('.ds-chat-widget__history')!.getBoundingClientRect();
+          const seat = canvasElement.querySelector('.ds-chat-widget__artifact-rail--open')!.getBoundingClientRect();
+          expect(Math.abs(seat.left - rail.right)).toBeLessThan(1);
+          // The card's own expand sits the controls' gap from the floating panel toggle.
+          const expand = canvas.getByRole('button', { name: 'Collapse the artifact' }).getBoundingClientRect();
+          const toggle = canvas.getByRole('button', { name: 'Hide the artifact panel' }).getBoundingClientRect();
+          const controls = canvasElement.querySelector('.ds-artifact-panel__controls')!;
+          const gap = parseFloat(getComputedStyle(controls).columnGap) || 0;
+          expect(Math.abs(toggle.left - expand.right - gap)).toBeLessThan(1);
+        },
+        { timeout: 2000 },
+      );
     });
   },
 };

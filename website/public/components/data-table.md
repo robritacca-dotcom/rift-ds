@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { DataTable } from 'rift-ds';`
 - Deep import: `import { DataTable } from 'rift-ds/components/DataTable/DataTable';`
 - Rendering: client component (declares 'use client')
-- Size: 82.7 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 82.8 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/data-table
 - Schema: https://rift-ds.com/schema/components/data-table.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -568,7 +568,7 @@ interface DataTableOption {
   label: string;
   /** For a `status` column, the status role its Badge takes. Defaults to `neutral`. */
   status?: StatusRole;
-  /** A mark beside the label: before it in the cell, its group's row and a select editor, after it in the filter's list, whose rows start with a checkbox. a Material Symbol by name, or a node such as a company's logo, an Icon at size `500`. Decorative: the label names it. */
+  /** A mark beside the label: before it in the cell, its group's row and a select editor, after it in the filter's list, whose rows start with a checkbox. A Material Symbol by name, or a node such as a company's logo or an `Icon` at size `500`. Decorative: the label names it. */
   icon?: string | React.ReactNode;
 }
 ```

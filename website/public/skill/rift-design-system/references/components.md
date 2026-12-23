@@ -844,7 +844,7 @@ Headline metrics with labels, trend deltas, an optional icon tile and caption, a
 
 ### Table
 
-Data table with flexible cell content, striped rows, a frameless look, compact sizing, code columns, and support for icons, inputs and controls.
+Data table with flexible cell content, striped rows, a frameless look, compact sizing, code columns, a held first column, and rows that follow their link.
 
 - Import: `import { Table } from 'rift-ds';`
 - Rendering: server-renderable (no 'use client')
@@ -1503,7 +1503,7 @@ Mobile tab bar for three to five destinations, in the Rift style or as iOS Liqui
 
 ### Breadcrumb
 
-Hierarchical navigation trail showing the user's location within the site.
+Hierarchical navigation trail showing the user's location within the site, folding its middle levels behind a button when the row is narrow.
 
 - Import: `import { Breadcrumb } from 'rift-ds';`
 - Rendering: server-renderable (no 'use client')
@@ -1703,7 +1703,7 @@ A heading whose outline level and type tier are chosen apart, with an optional l
 
 ### Icon
 
-One Material Symbol on the icon scale, decorative or named, plain, on a round tile, on a tile in an ambient accent, or as a small inline tile beside a name.
+One Material Symbol or logo on the icon scale, decorative or named: plain, on a round tile, on an accent tile, or as a small inline tile beside a name.
 
 - Import: `import { Icon } from 'rift-ds';`
 - Rendering: server-renderable (no 'use client')

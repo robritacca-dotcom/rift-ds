@@ -1331,7 +1331,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "DataTableOption": {
         "kind": "interface",
-        "definition": "interface DataTableOption {\n  /** The value stored in the row. */\n  value: string;\n  /** What the cell and the list show. */\n  label: string;\n  /** For a `status` column, the status role its Badge takes. Defaults to `neutral`. */\n  status?: StatusRole;\n  /** A mark beside the label: before it in the cell, its group's row and a select editor, after it in the filter's list, whose rows start with a checkbox. a Material Symbol by name, or a node such as a company's logo, an Icon at size `500`. Decorative: the label names it. */\n  icon?: string | React.ReactNode;\n}",
+        "definition": "interface DataTableOption {\n  /** The value stored in the row. */\n  value: string;\n  /** What the cell and the list show. */\n  label: string;\n  /** For a `status` column, the status role its Badge takes. Defaults to `neutral`. */\n  status?: StatusRole;\n  /** A mark beside the label: before it in the cell, its group's row and a select editor, after it in the filter's list, whose rows start with a checkbox. A Material Symbol by name, or a node such as a company's logo or an `Icon` at size `500`. Decorative: the label names it. */\n  icon?: string | React.ReactNode;\n}",
         "description": "One choice of a `select`, `multiselect` or `combobox` editor.",
         "refs": [
           "StatusRole"

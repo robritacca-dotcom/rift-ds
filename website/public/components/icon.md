@@ -1,6 +1,6 @@
 # Icon
 
-One Material Symbol on the icon scale, decorative or named, plain, on a round tile, on a tile in an ambient accent, or as a small inline tile beside a name.
+One Material Symbol or logo on the icon scale, decorative or named: plain, on a round tile, on an accent tile, or as a small inline tile beside a name.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { Icon } from 'rift-ds';`
 - Deep import: `import { Icon } from 'rift-ds/components/Icon/Icon';`
 - Rendering: server-renderable (no 'use client')
-- Size: 0.8 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 0.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/icon
 - Schema: https://rift-ds.com/schema/components/icon.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

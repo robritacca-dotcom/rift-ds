@@ -1,6 +1,6 @@
 # Breadcrumb
 
-Hierarchical navigation trail showing the user's location within the site.
+Hierarchical navigation trail showing the user's location within the site, folding its middle levels behind a button when the row is narrow.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { Breadcrumb } from 'rift-ds';`
 - Deep import: `import { Breadcrumb } from 'rift-ds/components/Breadcrumb/Breadcrumb';`
 - Rendering: server-renderable (no 'use client')
-- Size: 5.5 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 5.8 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/breadcrumb
 - Schema: https://rift-ds.com/schema/components/breadcrumb.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -33,6 +33,13 @@ Follows the WAI-ARIA link pattern (https://www.w3.org/WAI/ARIA/apg/patterns/link
 | Key | What it does |
 | --- | --- |
 | Enter | Follows the link. |
+
+The button that lists the folded levels follows the WAI-ARIA disclosure pattern (https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/).
+
+| Key | What it does |
+| --- | --- |
+| Enter | Opens what it controls, and closes it when it is open. |
+| Space | Does the same as Enter. |
 
 ## Types
 

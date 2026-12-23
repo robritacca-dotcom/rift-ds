@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { Drawer } from 'rift-ds';`
 - Deep import: `import { Drawer } from 'rift-ds/components/Drawer/Drawer';`
 - Rendering: client component (declares 'use client')
-- Size: 8.8 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 8.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/drawer
 - Schema: https://rift-ds.com/schema/components/drawer.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

@@ -6,7 +6,7 @@
   "label": "Breadcrumb",
   "slug": "breadcrumb",
   "category": "navigation",
-  "description": "Hierarchical navigation trail showing the user's location within the site.",
+  "description": "Hierarchical navigation trail showing the user's location within the site, folding its middle levels behind a button when the row is narrow.",
   "client": false,
   "importPath": "rift-ds/components/Breadcrumb/Breadcrumb",
   "barrel": "main",
@@ -119,9 +119,29 @@
           "text": "Follows the link."
         }
       ]
+    },
+    {
+      "pattern": "disclosure",
+      "part": "button that lists the folded levels",
+      "label": "Disclosure",
+      "apg": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/",
+      "rows": [
+        {
+          "keys": [
+            "Enter"
+          ],
+          "text": "Opens what it controls, and closes it when it is open."
+        },
+        {
+          "keys": [
+            "Space"
+          ],
+          "text": "Does the same as Enter."
+        }
+      ]
     }
   ],
   "size": {
-    "gzip": 5464
+    "gzip": 5796
   }
 }

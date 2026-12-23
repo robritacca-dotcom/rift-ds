@@ -205,7 +205,7 @@
       "name": "breadcrumb",
       "type": "registry:ui",
       "title": "Breadcrumb",
-      "description": "Hierarchical navigation trail showing the user's location within the site."
+      "description": "Hierarchical navigation trail showing the user's location within the site, folding its middle levels behind a button when the row is narrow."
     },
     {
       "name": "button",
@@ -559,7 +559,7 @@
       "name": "icon",
       "type": "registry:ui",
       "title": "Icon",
-      "description": "One Material Symbol on the icon scale, decorative or named, plain, on a round tile, on a tile in an ambient accent, or as a small inline tile beside a name."
+      "description": "One Material Symbol or logo on the icon scale, decorative or named: plain, on a round tile, on an accent tile, or as a small inline tile beside a name."
     },
     {
       "name": "icon-button",
@@ -1105,7 +1105,7 @@
       "name": "table",
       "type": "registry:ui",
       "title": "Table",
-      "description": "Data table with flexible cell content, striped rows, a frameless look, compact sizing, code columns, and support for icons, inputs and controls."
+      "description": "Data table with flexible cell content, striped rows, a frameless look, compact sizing, code columns, a held first column, and rows that follow their link."
     },
     {
       "name": "table-toolbar",

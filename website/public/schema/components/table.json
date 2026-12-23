@@ -6,7 +6,7 @@
   "label": "Table",
   "slug": "table",
   "category": "data-display",
-  "description": "Data table with flexible cell content, striped rows, a frameless look, compact sizing, code columns, and support for icons, inputs and controls.",
+  "description": "Data table with flexible cell content, striped rows, a frameless look, compact sizing, code columns, a held first column, and rows that follow their link.",
   "client": false,
   "importPath": "rift-ds/components/Table/Table",
   "barrel": "main",
@@ -180,7 +180,7 @@
     "by": "none"
   },
   "size": {
-    "gzip": 2329
+    "gzip": 2411
   },
   "alternatives": [
     {

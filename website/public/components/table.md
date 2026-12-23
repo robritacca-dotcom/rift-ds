@@ -1,6 +1,6 @@
 # Table
 
-Data table with flexible cell content, striped rows, a frameless look, compact sizing, code columns, and support for icons, inputs and controls.
+Data table with flexible cell content, striped rows, a frameless look, compact sizing, code columns, a held first column, and rows that follow their link.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { Table } from 'rift-ds';`
 - Deep import: `import { Table } from 'rift-ds/components/Table/Table';`
 - Rendering: server-renderable (no 'use client')
-- Size: 2.3 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 2.4 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/table
 - Schema: https://rift-ds.com/schema/components/table.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

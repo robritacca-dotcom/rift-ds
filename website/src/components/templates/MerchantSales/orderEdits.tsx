@@ -20,17 +20,16 @@
  */
 
 import React from "react";
+import type { ParamValues } from "@/lib/demos/engine/params";
 import { createConfirmationMark, type ActionConfirmation } from "rift-ds/chat/actions";
-import { ledgerRows } from "@/data/order-ledger";
-import { applyChange, planAction, replayChanges, revertChange, withEdit, type ActionPlan, type ActionReadout, type AppliedChange, type ChangeEvent, type ChangeLogEntry, type OrderActionId, type OrderEdits } from "@/lib/order-actions";
+import { seededValues } from "@/lib/demos/rift-catalogue";
+import { applyChange, planAction, replayChanges, revertChange, withEdit, type ActionPlan, type ActionReadout, type AppliedChange, type ChangeEvent, type ChangeLogEntry, type OrderEdits, type RiftActionId } from "@/lib/order-actions";
 
-let byId: Map<string, Record<string, unknown>> | null = null;
-const baseValues = (id: string) => (byId ??= new Map(ledgerRows().map((row) => [row.id, row.values]))).get(id);
 
-export type Confirmation = ActionConfirmation<OrderActionId>;
+export type Confirmation = ActionConfirmation<RiftActionId>;
 
 /** A card's way out, pressed: Undo reversed a change, Dismiss turned a proposal down. The action and how many orders, for the message that says so. */
-export type UndoMark = { action: OrderActionId; count: number; dismissed?: boolean };
+export type UndoMark = { action: RiftActionId; count: number; dismissed?: boolean };
 
 export type CardState = { status: "confirmed"; undo: () => void; readout: ActionReadout } | { status: "cancelled" } | { status: "undone" };
 
@@ -38,11 +37,11 @@ type EditsValue = {
   edits: OrderEdits;
   getEdits: () => OrderEdits;
   /** What an action would do to these orders now, edits included. */
-  plan: (action: OrderActionId, ids: string[]) => ActionPlan;
+  plan: (action: RiftActionId, ids: string[], params?: ParamValues) => ActionPlan;
   /** An order's values now, edits included. */
   valuesOf: (id: string) => Record<string, unknown> | undefined;
   /** Makes the change and returns its undo. `approved`: how the person let Rift AI use it, for a change made on its card in a demo. */
-  run: (plan: ActionPlan, source: ChangeLogEntry["source"], approved?: "once" | "always") => () => void;
+  run: (plan: ActionPlan, source: ChangeLogEntry["source"], approved?: "once" | "always", group?: string) => () => void;
   getLog: () => ChangeLogEntry[];
   /** The changes and undos made on this page, in order: what a store opened now starts from. */
   getEvents: () => ChangeEvent[];
@@ -76,14 +75,14 @@ type EditsValue = {
  */
 export interface OrderEditsStore {
   /** Sends a change the page made, under the id the page gave it. */
-  change: (entry: { id: string; action: OrderActionId; ids: string[]; source: ChangeLogEntry["source"]; /** The person let Rift AI use it this once. */ once?: boolean }) => void;
+  change: (entry: { id: string; action: RiftActionId; ids: string[]; /** What the action was given beyond its records. */ params?: ParamValues; source: ChangeLogEntry["source"]; /** The person let Rift AI use it this once. */ once?: boolean; /** The sequence it is a step of. */ group?: string }) => void;
   /** Sends an undo of the change with this id. */
   undo: (id: string, source: ChangeLogEntry["source"]) => void;
   /** Calls back with the store's state now and every time it moves (its edits, the chat's log, and the changes themselves, in order); returns the unsubscribe. */
   subscribe: (listener: (state: { edits: OrderEdits; log: ChangeLogEntry[]; events: ChangeEvent[] }) => void) => () => void;
 }
 
-const newChangeId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
+export const newChangeId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 
 const EditsContext = React.createContext<EditsValue | null>(null);
 
@@ -126,7 +125,7 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
     return [...new Set(fresh.flatMap((event) => (event.kind === "change" ? event.ids : (idsOf.get(event.change) ?? []))))];
   }, [visitStart]);
   /* The package's one-shot mark: set by a card's Confirm, taken by the request it sends, so a typed "yes" never counts. */
-  const [{ mark: markConfirmation, take: takeConfirmation }] = React.useState(createConfirmationMark<OrderActionId>);
+  const [{ mark: markConfirmation, take: takeConfirmation }] = React.useState(createConfirmationMark<RiftActionId>);
   const undoRef = React.useRef<UndoMark | null>(null);
   const markUndo = React.useCallback((undo: UndoMark) => {
     undoRef.current = undo;
@@ -137,18 +136,19 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
     return undo;
   }, []);
   const valuesOf = React.useCallback((id: string) => {
-    const values = baseValues(id);
+    const values = seededValues(id);
     return values && withEdit(values, editsRef.current[id]);
   }, []);
 
   const plan = React.useCallback(
-    (action: OrderActionId, ids: string[]) =>
+    (action: RiftActionId, ids: string[], params?: ParamValues) =>
       planAction(
         action,
         ids.flatMap((id) => {
-          const values = baseValues(id);
+          const values = seededValues(id);
           return values ? [{ id, values: withEdit(values, editsRef.current[id]) }] : [];
         }),
+        params,
       ),
     [],
   );
@@ -167,14 +167,14 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
   }, [store, setEdits, setEvents]);
 
   const run = React.useCallback(
-    (next: ActionPlan, source: ChangeLogEntry["source"], approved?: "once" | "always") => {
+    (next: ActionPlan, source: ChangeLogEntry["source"], approved?: "once" | "always", group?: string) => {
       const id = newChangeId();
-      const applied: AppliedChange = applyChange(next, baseValues, editsRef.current);
+      const applied: AppliedChange = applyChange(next, seededValues, editsRef.current);
       logRef.current = [...logRef.current, { id, action: next.action, count: next.ids.length, source }];
-      setEvents([...eventsRef.current, { kind: "change", id, action: next.action, ids: next.ids, source, at: Date.now(), ...(approved ? { approved } : {}) }]);
+      setEvents([...eventsRef.current, { kind: "change", id, action: next.action, ids: next.ids, ...(next.params ? { params: next.params } : {}), source, at: Date.now(), ...(approved ? { approved } : {}), ...(group ? { group } : {}) }]);
       /* Drawn at once, and sent: the store's next state confirms it, or replaces it with what it holds. */
       setEdits(applied.edits);
-      store?.change({ id, action: next.action, ids: next.ids, source, ...(approved === "once" ? { once: true } : {}) });
+      store?.change({ id, action: next.action, ids: next.ids, ...(next.params ? { params: next.params } : {}), source, ...(approved === "once" ? { once: true } : {}), ...(group ? { group } : {}) });
       /* Undo puts back the orders this change touched that still hold what it wrote (revertChange). */
       return () => {
         /* Drawn at once and sent, like the change itself, so it holds when the store cannot be reached. */
@@ -191,12 +191,14 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
   const undoChange = React.useCallback(
     (id: string, source: ChangeLogEntry["source"]) => {
       storeRef.current?.undo(id, source);
-      const change = replayChanges(eventsRef.current, baseValues).applied.get(id);
-      const made = eventsRef.current.find((event) => event.kind === "change" && event.id === id);
-      if (!change || !made || made.kind !== "change") return;
-      setEdits(revertChange(editsRef.current, change).edits);
-      logRef.current = [...logRef.current, { id, action: made.action, count: made.ids.length, source, undone: true }];
-      setEvents([...eventsRef.current, { kind: "undo", id: newChangeId(), change: id, source, at: Date.now() }]);
+      const { applied } = replayChanges(eventsRef.current, seededValues);
+      /* A sequence is named by its group and goes back whole, its latest step first. */
+      const steps = eventsRef.current.filter((event): event is Extract<ChangeEvent, { kind: "change" }> => event.kind === "change" && (event.id === id || event.group === id) && applied.has(event.id)).reverse();
+      for (const step of steps) {
+        setEdits(revertChange(editsRef.current, applied.get(step.id)!).edits);
+        logRef.current = [...logRef.current, { id: step.id, action: step.action, count: step.ids.length, source, undone: true }];
+        setEvents([...eventsRef.current, { kind: "undo", id: newChangeId(), change: step.id, source, at: Date.now() }]);
+      }
     },
     [setEdits, setEvents],
   );

@@ -25,6 +25,8 @@ import { Tabs } from "rift-ds/components/Tabs/Tabs";
 import { Arrives, arrivalBlock } from "./arrival";
 import styles from "./records.module.css";
 
+export { Under } from "./Under";
+
 type Size = "default" | "compact";
 
 /** A record's drawn parts. In the panel they follow one another in this order; on the page those marked `aside` stand in a column beside the rest. */
@@ -217,16 +219,6 @@ export function RecordColumns({ parts, held, size, empty }: { /** The same secti
 
 /** The two-column grid of a record's page, for a page that fills the columns itself (an editor). */
 export const recordColumnsClass = styles.columns;
-
-/** A value with a quieter line under it: what the page's table gives a column of its own, kept in the panel's narrower one. */
-export function Under({ children, line, end = false }: { children: React.ReactNode; line?: React.ReactNode; /** In a column that aligns to the end. */ end?: boolean }) {
-  return (
-    <span className={styles.stacked} data-end={end || undefined}>
-      {children}
-      {line ? <span className={styles.under}>{line}</span> : null}
-    </span>
-  );
-}
 
 /**
  * A record's facts as the chat's cards list theirs: a quiet label, its value beside it, left-aligned, no rules between.

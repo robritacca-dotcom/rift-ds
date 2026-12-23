@@ -13,27 +13,15 @@
 
 import type { TableChange } from "@/lib/demos/engine/table-change";
 import { modelTable, type ModelTableId } from "@/lib/model-tables";
-import { DEMO_TABLES, DEMO_TABLE_IDS, tablePart, type DemoTableId } from "./tables";
+import { DEMO_TABLES, DEMO_TABLE_IDS, resetViewOf, tablePart, type DemoTableId } from "./tables";
+
+export { resetViewOf };
 
 /** Every table a change may name, the orders table first. */
 export const CHANGEABLE_TABLES = DEMO_TABLE_IDS;
 
 /** What stops a change to this table being applied: that table's one check (order-ledger-tools.ts), the same for Rift AI and for an agent. */
 export const tableViewProblems = (table: ModelTableId, view: TableChange): string[] => modelTable(table).tools.viewProblems(view);
-
-/** A table's opening setup with nothing filtered, named in full so nothing the visitor changed survives a reset. */
-export function resetViewOf(id: DemoTableId): TableChange {
-  const table = DEMO_TABLES[id];
-  return {
-    search: "",
-    filters: [],
-    sorts: [table.sort],
-    visibleColumns: "shownColumns" in table ? [...table.shownColumns] : table.columns.map((col) => col.key),
-    pinnedColumns: "pinnedColumns" in table ? [...table.pinnedColumns] : null,
-    grouping: [],
-    density: "default",
-  };
-}
 
 /** One table's capability. */
 export interface TableCapability {

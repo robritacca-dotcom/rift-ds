@@ -6,8 +6,10 @@
  * routes). It searches what the demo holds:
  * - orders, by id, customer or product, read through the page's edits; picking one
  *   shows it alone in the Orders table and pulses its row;
+ * - customers, products, storefronts and accounts, by name, each opening beside the
+ *   page as a link to it does, and the reports, saved ones first;
  * - the demo's pages, from the registry;
- * - the demo's own actions (connect an agent, reset);
+ * - the demo's own actions (connect an agent, ask Rift AI);
  * and a last row hands the query to Rift AI as a question.
  */
 
@@ -17,12 +19,20 @@ import { useChatWidget } from "rift-ds/chat";
 import { CommandPalette, type CommandPaletteCommand, type CommandPaletteGroup } from "rift-ds/components/CommandPalette/CommandPalette";
 import { ledgerRows } from "@/data/order-ledger";
 import type { DemoPage } from "@/data/demos";
+import { listedRecords } from "@/lib/demos/rift-catalogue";
+import { KIND_WORDS } from "@/lib/demos/rift-record-actions";
+import { riftRecordPath } from "@/lib/demos/rift-records";
+import { REPORT_DEFAULTS, REPORT_IDS, reportName, reportPath } from "@/lib/demos/report-settings";
 import { withEdit, type OrderEdits } from "@/lib/order-actions";
+import { markOf } from "./BusinessMark";
 
 /** Orders shown for a query: enough to pick from, few enough to read. */
 const MAX_ORDERS = 6;
 /** A query shorter than this lists no orders: one letter matches thousands. */
 const MIN_ORDER_QUERY = 2;
+/** The records with a panel of their own, and how many of each a query lists. */
+const RECORD_KINDS = ["customers", "products", "storefronts", "accounts"] as const;
+const MAX_RECORDS = 4;
 
 const money = (value: unknown) => (typeof value === "number" ? value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }) : "");
 
@@ -34,11 +44,13 @@ export interface DemoSearchProps {
   edits: OrderEdits;
   /** Shows one order in the Sales table. */
   onShowOrder: (id: string) => void;
+  /** Opens an address: a record beside the page, a report on its own. */
+  onOpen: (path: string) => void;
   /** The demo's own actions, as palette commands. */
   actions: CommandPaletteCommand[];
 }
 
-export function DemoSearch({ open, onOpenChange, pages, edits, onShowOrder, actions }: DemoSearchProps) {
+export function DemoSearch({ open, onOpenChange, pages, edits, onShowOrder, onOpen, actions }: DemoSearchProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { setOpen: setChatOpen, send } = useChatWidget();
@@ -63,6 +75,35 @@ export function DemoSearch({ open, onOpenChange, pages, edits, onShowOrder, acti
     }
     return found;
   }, [needle, edits, onShowOrder]);
+
+  const records = React.useMemo<CommandPaletteCommand[]>(() => {
+    if (needle.length < MIN_ORDER_QUERY) return [];
+    return RECORD_KINDS.flatMap((kind) =>
+      listedRecords(kind, edits)
+        .filter(({ values }) => String(values.name).toLowerCase().includes(needle))
+        .slice(0, MAX_RECORDS)
+        .map(({ id, values }) => ({
+          id: `${kind}-${id}`,
+          label: String(values.name),
+          description: KIND_WORDS[kind].one.replace(/^./, (letter) => letter.toUpperCase()),
+          icon: markOf(String(values.name), "row") ?? pages.find((page) => page.id === kind)?.icon,
+          onSelect: () => onOpen(riftRecordPath(kind, id)),
+        })),
+    );
+  }, [needle, edits, onOpen, pages]);
+
+  const reports = React.useMemo<CommandPaletteCommand[]>(
+    () =>
+      needle.length < MIN_ORDER_QUERY
+        ? []
+        : [
+            ...listedRecords("reports", edits).map(({ id, values }) => ({ id, name: String(values.name), about: "Saved report" })),
+            ...REPORT_IDS.map((id) => ({ id, name: reportName(REPORT_DEFAULTS[id]), about: "Report" })),
+          ]
+            .filter(({ name }) => name.toLowerCase().includes(needle))
+            .map(({ id, name, about }) => ({ id: `report-${id}`, label: name, description: about, icon: "description", onSelect: () => onOpen(reportPath(id)) })),
+    [needle, edits, onOpen],
+  );
 
   const matches = (command: CommandPaletteCommand) => !needle || `${command.label} ${command.description ?? ""} ${(command.keywords ?? []).join(" ")}`.toLowerCase().includes(needle);
 
@@ -89,6 +130,8 @@ export function DemoSearch({ open, onOpenChange, pages, edits, onShowOrder, acti
         ]
       : [];
     return [
+      { label: "Records", commands: records },
+      { label: "Reports", commands: reports },
       { label: "Orders", commands: orders },
       { label: "Pages", commands: pageCommands.filter(matches) },
       { label: "Actions", commands: actions.filter(matches) },
@@ -96,7 +139,7 @@ export function DemoSearch({ open, onOpenChange, pages, edits, onShowOrder, acti
     ].filter((group) => group.commands.length > 0);
     // matches reads needle, which is listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orders, pages, pathname, actions, needle, query, router, setChatOpen, send]);
+  }, [orders, records, reports, pages, pathname, actions, needle, query, router, setChatOpen, send]);
 
   return (
     <CommandPalette
@@ -106,8 +149,8 @@ export function DemoSearch({ open, onOpenChange, pages, edits, onShowOrder, acti
         if (!next) setQuery("");
       }}
       groups={groups}
-      placeholder="Search orders, pages, or ask"
-      emptyMessage="No matches. Try an order number or a customer."
+      placeholder="Search records, orders, pages, or ask"
+      emptyMessage="No matches. Try an order number, a customer or a product."
       hotkey
       manualFiltering
       onSearchChange={setQuery}

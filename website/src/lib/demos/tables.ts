@@ -16,8 +16,9 @@
 import type { DataTableColumn, DataTableRow } from "rift-ds/components/DataTable/DataTable";
 import { LEDGER_CHART, LEDGER_COLUMNS, ROW_COUNT } from "@/data/order-ledger";
 import type { ChartRules } from "./engine/chart";
+import type { TableChange } from "./engine/table-change";
 import { MERCHANT_OPENING_SORT, MERCHANT_SHOWN_COLUMNS } from "@/data/merchant-sales";
-import { CUSTOMER_COLUMNS, PRODUCT_COLUMNS, customerRows, productRows } from "./rollups";
+import { ACCOUNT_COLUMNS, CUSTOMER_COLUMNS, PRODUCT_COLUMNS, STOREFRONT_COLUMNS, accountRows, customerRows, productRows, storefrontRows } from "./rollups";
 
 type Row = DataTableRow;
 
@@ -67,7 +68,7 @@ export const DEMO_TABLES = {
   customers: {
     rowNoun: "customers",
     rowKey: "customer",
-    about: "a table of every customer who ordered in the last twelve months, one row each, added up from their orders",
+    about: "a table of every customer who ordered in the last twelve months, one row each: who they are, their terms and credit limit, and what their orders add up to",
     columns: CUSTOMER_COLUMNS,
     rows: customerRows,
     sort: { key: "netRevenue", direction: "desc" },
@@ -81,7 +82,7 @@ export const DEMO_TABLES = {
   products: {
     rowNoun: "products",
     rowKey: "product",
-    about: "a table of every product sold in the last twelve months, one row each, added up from its orders",
+    about: "a table of every product the business sells, one row each: its price, cost and the storefronts it sells on, and what it sold in the last twelve months",
     columns: PRODUCT_COLUMNS,
     rows: productRows,
     sort: { key: "netRevenue", direction: "desc" },
@@ -91,6 +92,35 @@ export const DEMO_TABLES = {
       searchPlaceholder: "Search products",
       describePlaceholder: "Products returned most often, by category",
       totals: true,
+    },
+  },
+  storefronts: {
+    rowNoun: "storefronts",
+    rowKey: "storefront",
+    about: "a table of every storefront the business sells through, one row each: its status, fee, how often it pays out and into which account, and what was bought on it in the last twelve months",
+    columns: STOREFRONT_COLUMNS,
+    rows: storefrontRows,
+    sort: { key: "netRevenue", direction: "desc" },
+    drawn: {
+      title: "All storefronts",
+      caption: "Storefronts, last 12 months",
+      searchPlaceholder: "Search storefronts",
+      describePlaceholder: "Marketplaces that charge over 5%, most fees first",
+      totals: true,
+    },
+  },
+  accounts: {
+    rowNoun: "accounts",
+    rowKey: "account",
+    about: "a table of the business's bank accounts and credit cards, one row each: what each holds (or owes, for a credit card), what is on its way into it from the storefronts, and what left it this month against its limit. Shown as linked through Plaid, but sample data: no bank is connected",
+    columns: ACCOUNT_COLUMNS,
+    rows: accountRows,
+    sort: { key: "balance", direction: "desc" },
+    drawn: {
+      title: "All accounts",
+      caption: "Accounts, today",
+      searchPlaceholder: "Search accounts",
+      describePlaceholder: "Accounts over half their limit, most used first",
     },
   },
 } satisfies Record<string, DemoTable>;
@@ -108,3 +138,17 @@ export const isDemoTable = (value: unknown): value is DemoTableId => typeof valu
 
 /** The registry part a table's page reports while it is drawn. */
 export const tablePart = (id: string) => `${id}-table`;
+
+/** A table's opening setup with nothing filtered, named in full so nothing the visitor changed survives a reset. */
+export function resetViewOf(id: DemoTableId): TableChange {
+  const table = DEMO_TABLES[id];
+  return {
+    search: "",
+    filters: [],
+    sorts: [table.sort],
+    visibleColumns: "shownColumns" in table ? [...table.shownColumns] : table.columns.map((col) => col.key),
+    pinnedColumns: "pinnedColumns" in table ? [...table.pinnedColumns] : null,
+    grouping: [],
+    density: "default",
+  };
+}

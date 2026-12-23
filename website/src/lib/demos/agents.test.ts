@@ -6,6 +6,7 @@
  * agents themselves, are in studio/permissions.test.ts. All of it fictional.
  */
 
+import { RIFT_ACTION_IDS } from "@/lib/order-actions";
 import { describe, expect, it } from "vitest";
 import { ledgerRows } from "@/data/order-ledger";
 import { agentOn, carryPermissions, demoServerFor, personOf } from "./agents";
@@ -22,7 +23,8 @@ const agent_name = "Claude";
 const openStore = async () => read(await demoStart({ demo: "rift", agent_name })).store as string;
 const placed = ledgerRows().filter((row) => row.values.status === "Placed" && row.values.payment === "Paid").slice(0, 4).map((row) => row.id);
 const asking = async (store: string) => Object.values((await readStore(store)).asks ?? {}).filter((ask) => !ask.answer);
-const linesOf = async (store: string) => demoServerFor(store).log(personOf(store));
+/* The visit's own lines, above the seeded year (rift-history.ts). */
+const linesOf = async (store: string) => (await demoServerFor(store).log(personOf(store))).filter((line) => !line.id.startsWith("history-"));
 
 describe("the Rift demo asks before an agent uses a function", () => {
   it("holds a change until the person answers, and keeps an always for that agent alone", async () => {
@@ -52,7 +54,7 @@ describe("the Rift demo asks before an agent uses a function", () => {
     const lines = await linesOf(store);
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ source: "agent", client: agent_name, permission: "once", undoable: true });
-    expect(lines[0].title).toBe("2 orders refunded, then 2 orders marked fulfilled");
+    expect(lines[0].title).toMatch(/^Refunded \$[\d,]+ across 2 .*orders, then shipped 2 .*orders, worth \$[\d,]+$/);
   });
 
   it("a block holds for a sequence, a plan already previewed and an undo", async () => {
@@ -91,6 +93,9 @@ describe("the Rift demo asks before an agent uses a function", () => {
     const store = await openStore();
     await carryPermissions(store, { always: ["fulfil", "everything"], blocked: ["refund", 4] });
     const { permissions } = await demoServerFor(store).state(personOf(store));
-    expect(permissions.assistant.map((row) => [row.id, row.permission])).toEqual([["fulfil", "always"], ["cancel", "ask"], ["refund", "blocked"]]);
+    const set = permissions.assistant.map((row) => [row.id, row.permission]);
+    expect(set.slice(0, 3)).toEqual([["fulfil", "always"], ["cancel", "ask"], ["refund", "blocked"]]);
+    expect(set).toHaveLength(RIFT_ACTION_IDS.length);
+    expect(set.slice(3).every(([, permission]) => permission === "ask")).toBe(true);
   });
 });

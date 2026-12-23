@@ -83,13 +83,6 @@
   gap: var(--gap-300);
 }
 
-/* Side by side while each tile holds its figure, one under the other when the card is narrow. */
-.splitLegend {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
-  gap: var(--gap-200) var(--gap-400);
-}
-
 /* A card's header: its title, and a note across from it. */
 .cardHead {
   display: flex;
@@ -136,6 +129,18 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 5rem;
   align-items: center;
   gap: var(--gap-400);
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  line-height: var(--font-paragraph-sm-line-height);
+  color: var(--color-text-primary);
+}
+
+/* An account in the Dashboard's list: its mark, its name, and what it holds. */
+.account {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--gap-300);
   font-family: var(--font-paragraph-sm-family);
   font-size: var(--font-paragraph-sm-size);
   line-height: var(--font-paragraph-sm-line-height);
@@ -209,4 +214,32 @@
 
 .storefrontBar {
   grid-column: 2 / -1;
+}
+
+/* A card's line that opens what it names: the whole line is the target, over a
+   tile that reaches a step past the card's text, so the text keeps its edge.
+   The lines carry the space between them as padding. */
+.pressList {
+  gap: 0;
+}
+
+.meters.pressList {
+  gap: var(--gap-200);
+}
+
+.pressRow {
+  margin-inline: calc(-1 * var(--padding-200));
+  padding: var(--padding-100) var(--padding-200);
+  border-radius: var(--radius-200);
+}
+
+a.pressRow {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+a.pressRow:hover {
+  background-color: var(--color-table-row-hover-bg);
 }

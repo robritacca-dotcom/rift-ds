@@ -20,7 +20,7 @@ import { createAppServer, type AppLogEntry, type AppPermissionRow, type AppPerso
 import type { ActionPermissions } from "rift-ds/chat/actions";
 import { demoById } from "@/data/demos";
 import { actionRows } from "./action-rows";
-import { demoLog } from "./log";
+import { demoHistory, demoLog } from "./log";
 import { approvalKey, type ActorSettings } from "./engine/permissions";
 import type { RecordEvent } from "./engine/records";
 
@@ -92,7 +92,7 @@ export function createDemoServer(id: string, { store, person, events, undo }: De
     store,
     person: () => person,
   });
-  const log = async (_person: AppPerson, count = 200) => demoLog(id, await events()).slice(0, count);
+  const log = async (_person: AppPerson, count = 200) => [...demoLog(id, await events()), ...demoHistory(id)].slice(0, count);
   return {
     ...base,
     log,

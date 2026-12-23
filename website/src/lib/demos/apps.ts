@@ -14,7 +14,7 @@
 
 import { LEDGER_TODAY } from "@/data/order-ledger";
 import { MERCHANT_SHOWN_COLUMNS } from "@/data/merchant-sales";
-import type { OrderActionId } from "@/lib/order-actions";
+import type { RiftActionId } from "@/lib/order-actions";
 import { matchingRows, queryData, withLedgerEdits, type QueryInput } from "@/lib/order-ledger-tools";
 import { AGENT_CHARTS, type ChartAsk, type ChartPlan } from "./engine/chart";
 import { demoCatalogue, type DemoCatalogue } from "./catalogues";
@@ -26,6 +26,8 @@ import type { AccessSettings } from "./access";
 import type { DemoStoreRecord } from "./store";
 import * as rift from "./rift";
 import { riftReading, type Controls } from "./rift-reading";
+import { writeReport } from "./report-settings";
+import { REPORT_GUIDE, readReportNow } from "./report-tools";
 import * as studio from "./studio/store";
 import { currentStudioAccess, currentStudioReading, withStudioEvents } from "./studio/current";
 import { canReadTable } from "./studio/access";
@@ -42,6 +44,8 @@ export interface DemoAppReads {
   query(edits: unknown, input: QueryInput, table?: string): unknown;
   /** The chart an ask makes of a table: the plan Rift AI's draw_chart runs (engine/chart.ts), over the store's own rows. */
   chart(edits: unknown, ask: ChartAsk, table?: string): ChartPlan;
+  /** A report by its settings, in words with every figure, and the control value that opens it on the page; absent on a demo with no reports. */
+  report?(edits: unknown, given: Record<string, unknown>): { report: string; open_with: { control: string; value: string } } | { problem: string };
 }
 
 /** What a demo's store does when a page, its chat or an agent changes it (lib/demos/rift.ts is the Rift demo's). */
@@ -118,7 +122,7 @@ const riftApp: DemoApp = {
   },
   agentGuide:
     AGENT_CHARTS +
-    "Read with demo_query. Change orders in two steps: demo_preview (changes nothing; show the person what it will do), then demo_apply once they agree. For several changes in order, give demo_preview steps instead of action: they apply together and demo_undo takes them all back. demo_undo reverses the latest change. demo_show changes a table's view on the person's page: the orders table, or another table named in tables (its columns are there); off that table's page, the person is taken to it. Every control on the person's screen is listed under page.controls with its value now and what it accepts (the side rail's Appearance rows, the bell's count, the table's page and selection, the chat, the panels and the rest); demo_show's controls sets any settable one by its id, with the same notice and Undo the person's own pick gets. Setting chat.message opens Rift AI, the page's own assistant, and sends it that message as yours: Rift AI knows an agent wrote it, and demo_show waits for its answer and returns it as reply: write that reply out word for word to the person, labelled as Rift AI's, and your own messages too, so they can follow the conversation.",
+    "Read with demo_query, naming a table (orders when none; products, customers, storefronts or accounts), by that table's own columns as tables lists them. For a report, give demo_query report instead: " + REPORT_GUIDE + ", or saved with a saved report's name; it answers with every figure, and with open_with, the control and value demo_show opens it on their page with. Save one with the add-report action and record_ids [\"New report\"], its settings in params; a report's name is written from its settings. Change something in two steps: demo_preview (changes nothing; show the person what it will do), then demo_apply once they agree. An action on orders names them by order_ids; every other action names its records in record_ids, by their exact names as demo_query lists them (Work boots, eBay, Brex Card), or by filters and a search on their own table, with the action's params as actions lists them. An add action adds one of the records its description names, and takes any param left out from that record. The accounts are sample data: no bank is connected. For several changes in order, give demo_preview steps instead of action: they apply together and demo_undo takes them all back. demo_undo reverses the latest change. demo_show changes a table's view on the person's page: the orders table, or another table named in tables (its columns are there); off that table's page, the person is taken to it. Every control on the person's screen is listed under page.controls with its value now and what it accepts (the side rail's Appearance rows, the bell's count, the table's page and selection, the chat, the panels and the rest); demo_show's controls sets any settable one by its id, with the same notice and Undo the person's own pick gets. Setting chat.message opens Rift AI, the page's own assistant, and sends it that message as yours: Rift AI knows an agent wrote it, and demo_show waits for its answer and returns it as reply: write that reply out word for word to the person, labelled as Rift AI's, and your own messages too, so they can follow the conversation.",
   reads: {
     list: (edits, input, table) =>
       table && table !== "orders" ? withLedgerEdits(edits as rift.StoreEdits, () => listTable(table as ModelTableId, input)) : withLedgerEdits(edits as rift.StoreEdits, () => {
@@ -136,11 +140,16 @@ const riftApp: DemoApp = {
       }),
     query: (edits, input, table) => withLedgerEdits(edits as rift.StoreEdits, () => (table && table !== "orders" ? modelTable(table as ModelTableId).tools.queryData(input) : queryData(input))),
     chart: (edits, ask, table = "orders") => withLedgerEdits(edits as rift.StoreEdits, () => modelTable(table as ModelTableId).tools.chart(table, ask)),
+    report: (edits, given) =>
+      withLedgerEdits(edits as rift.StoreEdits, () => {
+        const read = readReportNow(given);
+        return "problem" in read ? read : { report: read.text, open_with: { control: "report.open", value: writeReport(read.settings) } };
+      }),
   },
   store: {
     describe: rift.describeStore,
     edits: (record) => rift.storeEdits(record).edits,
-    preview: (code, action, targets, client) => rift.previewAction(code, action as OrderActionId, targets as rift.Targets, client),
+    preview: (code, action, targets, client) => rift.previewAction(code, action as RiftActionId, targets as rift.Targets, client),
     previewSequence: (code, steps, client) => rift.previewSequence(code, steps as rift.SequenceTargets[], client),
     planSummary: rift.planSummary,
     apply: rift.applyPlan,

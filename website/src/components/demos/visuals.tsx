@@ -7,6 +7,7 @@
  * start alike.
  */
 import type { ReactNode } from "react";
+import { Grid } from "rift-ds/components/Grid/Grid";
 import { Heading } from "rift-ds/components/Heading/Heading";
 import { LegendTile } from "rift-ds/components/LegendTile/LegendTile";
 import { Meter } from "rift-ds/components/Meter/Meter";
@@ -63,11 +64,11 @@ export function SplitBar({ label, parts, locale }: { label: string; parts: reado
   return (
     <div className={styles.split}>
       <Meter size={density} aria-label={label} parts={parts.map((part) => ({ label: part.label, value: part.value, valueText: part.text, color: part.swatch }))} locale={locale} />
-      <div className={styles.splitLegend}>
+      <Grid columns={3} minColumnWidth="8.5rem" gap="200">
         {parts.map((part) => (
           <LegendTile key={part.label} label={part.label} value={part.text} swatch={part.swatch} />
         ))}
-      </div>
+      </Grid>
     </div>
   );
 }

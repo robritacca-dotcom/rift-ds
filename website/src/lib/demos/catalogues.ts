@@ -8,7 +8,9 @@
  */
 
 import { ROW_COUNT } from "@/data/order-ledger";
-import { ORDER_ACTIONS, ORDER_ACTION_IDS, type OrderActionId } from "@/lib/order-actions";
+import { TABLED_KINDS, listedRecords } from "./rift-catalogue";
+import { FEATURE_OF } from "./rift-record-actions";
+import { ORDER_ACTIONS, ORDER_ACTION_IDS, RIFT_ACTIONS, RIFT_ACTION_IDS, countOf, isRiftAction, recordWord, type OrderActionId } from "@/lib/order-actions";
 import { ledgerColumnsForAgents } from "@/lib/order-ledger-tools";
 import type { AppAction, AppEntity } from "./engine/manifest";
 import { callerParams, STUDIO_ACTIONS, STUDIO_ACTION_IDS, isStudioAction } from "./studio/actions";
@@ -34,7 +36,7 @@ export interface DemoCatalogue {
   noun: (count: number, action?: string) => string;
 }
 
-/** The orders' catalogue, the Rift demo's (its actions are lib/order-actions.ts). */
+/** The orders' catalogue alone, the merchant template's (its actions are lib/order-actions.ts). */
 export const ORDERS_CATALOGUE: DemoCatalogue = {
   actionIds: ORDER_ACTION_IDS,
   actions: ORDER_ACTIONS,
@@ -47,6 +49,24 @@ export const ORDERS_CATALOGUE: DemoCatalogue = {
   entities: () => [{ name: "orders", feature: "orders", count: ROW_COUNT, columns: ledgerColumnsForAgents() }],
   recordWord: (count) => (count === 1 ? "order" : "orders"),
   noun: (count) => `${count.toLocaleString("en-US")} ${count === 1 ? "order" : "orders"}`,
+};
+
+/** The Rift demo's catalogue: the orders' actions and those on its products, customers, storefronts, accounts and cards (lib/demos/rift-record-actions.ts), each with the params it takes. */
+const RIFT_CATALOGUE: DemoCatalogue = {
+  actionIds: RIFT_ACTION_IDS,
+  actions: RIFT_ACTIONS,
+  manifestActions: () =>
+    RIFT_ACTION_IDS.map((id) => {
+      const { label, description, destructive, entity, undo, needs, consequence, params } = RIFT_ACTIONS[id];
+      return { id, label, description, destructive, entity, undo, needs, consequence, ...(params ? { params: paramsSchema(params) } : {}) };
+    }),
+  action: (id) => (isRiftAction(id) ? RIFT_ACTIONS[id] : undefined),
+  entities: () => [
+    ...ORDERS_CATALOGUE.entities(),
+    ...TABLED_KINDS.map((kind) => ({ name: kind, feature: FEATURE_OF[kind], count: listedRecords(kind).length, columns: modelTable(kind).tools.columnsForAgents() })),
+  ],
+  recordWord: (count, action) => recordWord(action, count),
+  noun: (count, action) => countOf(action, count),
 };
 
 /* The studio's records by the kind its action acts on: an estimate accepted is never "1 invoice". */
@@ -81,7 +101,7 @@ const STUDIO_CATALOGUE: DemoCatalogue = {
 };
 
 const CATALOGUES = new Map<string, DemoCatalogue>([
-  ["rift", ORDERS_CATALOGUE],
+  ["rift", RIFT_CATALOGUE],
   ["studio", STUDIO_CATALOGUE],
 ]);
 

@@ -13,11 +13,14 @@
 
 import { planAction as planChatAction, planSequence, skippedText, type ActionPlan as ChatActionPlan } from "rift-ds/chat/actions";
 import { defineAppAction, type AppActionRow } from "@/lib/demos/engine/actions";
+import type { ParamValues } from "@/lib/demos/engine/params";
 import { LEDGER_TODAY } from "@/data/order-ledger";
-import { replayRecords } from "@/lib/demos/engine/records";
+import { replayRecords, takenBack } from "@/lib/demos/engine/records";
+import { cleanEdit, kindOfId, slugOf, type RiftEntity } from "@/lib/demos/rift-catalogue";
+import { RECORD_ACTIONS, KIND_WORDS, changeNamed, fieldFacts, isRecordAction, recordFacts, recordSummary, recordsNamed, type RecordActionId } from "@/lib/demos/rift-record-actions";
 
-/** The fields an action may write, and only these. */
-export type OrderEdit = { status?: string; payment?: string; shippedOn?: string; refund?: number };
+/** The fields an order action may write, and only these. The index is a product's, a customer's or a storefront's own fields (lib/demos/rift-catalogue.ts), which the Rift demo keeps in the same map, by an id no order has. */
+export type OrderEdit = { status?: string; payment?: string; shippedOn?: string; refund?: number; [field: string]: unknown };
 export type OrderEdits = Record<string, OrderEdit>;
 
 type Values = Record<string, unknown>;
@@ -87,32 +90,87 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
 
 export const ORDER_ACTION_IDS = Object.keys(ORDER_ACTIONS) as OrderActionId[];
 
+/** Every change the Rift demo can make: an order's, and those on its products, customers and storefronts (lib/demos/rift-record-actions.ts). The merchant template offers the orders' alone. */
+export type RiftActionId = OrderActionId | RecordActionId;
+export type RiftAction = AppActionRow<Values, OrderEdit> & { id: RiftActionId };
+export const RIFT_ACTIONS: Record<RiftActionId, RiftAction> = { ...ORDER_ACTIONS, ...(RECORD_ACTIONS as unknown as Record<RecordActionId, RiftAction>) };
+export const RIFT_ACTION_IDS = Object.keys(RIFT_ACTIONS) as RiftActionId[];
+export const isRiftAction = (id: unknown): id is RiftActionId => typeof id === "string" && Object.hasOwn(RIFT_ACTIONS, id);
+export const isOrderAction = (id: unknown): id is OrderActionId => typeof id === "string" && Object.hasOwn(ORDER_ACTIONS, id);
+
+/** The kind of record an action is on. */
+export const entityOf = (action: RiftActionId) => RIFT_ACTIONS[action].entity as RiftEntity;
+
+/** The word for the records an action is on: "order", "products". */
+export function recordWord(action: string | undefined, count: number): string {
+  const kind = isRecordAction(action) ? RECORD_ACTIONS[action].entity : null;
+  const words = kind ? KIND_WORDS[kind] : { one: "order", many: "orders" };
+  return count === 1 ? words.one : words.many;
+}
+/** The same with its count: "1 order", "12 products". */
+export const countOf = (action: string | undefined, count: number) => `${count.toLocaleString("en-US")} ${recordWord(action, count)}`;
+
+/* An action with its params given: what it writes, and nothing to do to a record already as they say. */
+const withParams = (id: RiftActionId, params?: ParamValues) => {
+  const action = RIFT_ACTIONS[id];
+  if (!action.params || !params) return action;
+  const apply = (values: Values) => action.apply(values, params);
+  return {
+    ...action,
+    apply,
+    skip: (values: Values) => action.skip(values) ?? (Object.entries(apply(values)).every(([field, value]) => JSON.stringify(values[field]) === JSON.stringify(value)) ? "already so" : null),
+  };
+};
+
 /** An order's values with its edit laid over them. */
 export const withEdit = <V extends Values>(values: V, edit: OrderEdit | undefined): V => (edit ? ({ ...values, ...edit } as V) : values);
 
 /** The library's dry run (rift-ds/chat/actions), keyed by an order action's id. */
-export type ActionPlan = Omit<ChatActionPlan, "action"> & { action: OrderActionId };
+export type ActionPlan = Omit<ChatActionPlan, "action"> & { action: RiftActionId; /** What the action was given beyond its records, validated. */ params?: ParamValues };
 
 /** What an action would do to some orders: the ones it changes, and how many it skips for each reason. Changes nothing. */
-export const planAction = (action: OrderActionId, orders: { id: string; values: Values }[]): ActionPlan =>
-  planChatAction(ORDER_ACTIONS[action], orders) as ActionPlan;
+export const planAction = (action: RiftActionId, orders: { id: string; values: Values }[], params?: ParamValues): ActionPlan => ({
+  ...(planChatAction(withParams(action, params), orders) as ActionPlan),
+  ...(params && Object.keys(params).length ? { params } : {}),
+});
 
 /** One step of a sequence of order changes: an action and the orders it is meant for. */
-export type OrderSequenceStep = { action: OrderActionId; ids: string[] };
+export type OrderSequenceStep = { action: RiftActionId; ids: string[]; params?: ParamValues };
 
 /**
  * What a sequence of changes would do, step by step, each planned over the orders
  * as the steps before it would leave them (the library's planSequence). Changes nothing.
  */
 export const planOrderSequence = (steps: OrderSequenceStep[], orders: { id: string; values: Values }[]): ActionPlan[] =>
-  planSequence(steps.map((step) => ({ action: ORDER_ACTIONS[step.action], ids: step.ids })), orders).steps as ActionPlan[];
+  planSequence(steps.map((step) => ({ action: withParams(step.action, step.params), ids: step.ids })), orders).steps.map((plan, index) => ({ ...plan, ...(steps[index].params ? { params: steps[index].params } : {}) })) as ActionPlan[];
+
+/** What each step of a sequence does to its own records, as the steps before it leave them. */
+export function sequenceReadouts(plans: readonly ActionPlan[], valuesOf: (id: string) => Values | undefined, tense: "will" | "did" = "did"): ActionReadout[] {
+  let edits: OrderEdits = {};
+  return plans.map((plan) => {
+    const readout = readoutFor(plan, plan.ids.map((id) => withEdit(valuesOf(id) ?? {}, edits[id])), tense);
+    edits = applyChange(plan, valuesOf, edits).edits;
+    return readout;
+  });
+}
+
+/* The most facts one step of a card gives, so a card of several steps stays one to read at a glance. */
+const STEP_FACTS = 3;
+/** A step in a line, for a sequence's card: what it is on, and for a record each thing it changes, old to new. */
+export function stepText(plan: ActionPlan, readout: ActionReadout, before: readonly Values[]): string {
+  const left = skippedText(plan.skipped);
+  if (!plan.ids.length) return `Changes nothing${left ? `, leaves ${left}` : ""}`;
+  const names = isRecordAction(plan.action) ? changeNamed(plan.action, before, plan.params) : countOf(plan.action, plan.ids.length);
+  const changed = isRecordAction(plan.action) && !RIFT_ACTIONS[plan.action].destructive ? readout.facts.filter(([label, value]) => label !== "Left alone" && value.includes("→")) : [];
+  return `${names}${changed.length ? `: ${changed.slice(0, STEP_FACTS).map(([label, value]) => `${label} ${value}`).join("; ")}${changed.length > STEP_FACTS ? `; and ${changed.length - STEP_FACTS} more` : ""}` : ""}${left ? `, leaves ${left}` : ""}`;
+}
 
 /** The edits a plan makes, over the edits already made. */
 export function editsFor(plan: ActionPlan, valuesOf: (id: string) => Values | undefined, current: OrderEdits): OrderEdits {
   const next: OrderEdits = {};
   for (const id of plan.ids) {
     const values = valuesOf(id);
-    if (values) next[id] = { ...current[id], ...ORDER_ACTIONS[plan.action].apply(values) };
+    if (values) next[id] = { ...current[id], ...RIFT_ACTIONS[plan.action].apply(values, plan.params) };
   }
   return next;
 }
@@ -137,6 +195,12 @@ export function applyChange(plan: ActionPlan, valuesOf: (id: string) => Values |
   return { edits: { ...current, ...written }, written, before };
 }
 
+/* An order's fields move together (a refund is a payment and a sum), and a saved report's name is written from the rest, so only its place in the list stands alone. Any other record's fields each do. */
+const ownField = (id: string, field: string) => {
+  const kind = id.startsWith("ORD-") ? undefined : kindOfId(id);
+  return kind === "reports" ? field === "listed" : Boolean(kind);
+};
+
 /**
  * Undoes a change: puts back the orders it touched that still hold what it wrote.
  * One a later change has changed again belongs to that change now, so undoing this
@@ -147,9 +211,9 @@ export function revertChange(current: OrderEdits, change: Pick<AppliedChange, "w
   const edits = { ...current };
   const restored: string[] = [];
   for (const [id, wrote] of Object.entries(change.written)) {
-    if (JSON.stringify(edits[id]) !== JSON.stringify(wrote)) continue;
-    const was = change.before[id];
-    if (was) edits[id] = was;
+    const was = takenBack(edits[id], wrote, change.before[id] ?? null, (field) => ownField(id, field));
+    if (was === undefined) continue;
+    if (was) edits[id] = was as OrderEdit;
     else delete edits[id];
     restored.push(id);
   }
@@ -158,7 +222,7 @@ export function revertChange(current: OrderEdits, change: Pick<AppliedChange, "w
 
 /** One entry in a held change log: a change (an action over orders) or the undo of one, in the order they were made. */
 export type ChangeEvent =
-  | { kind: "change"; id: string; action: OrderActionId; ids: string[]; source: ChangeLogEntry["source"]; client?: string; at: number; /** How an assistant's or an agent's change was let through. */ approved?: "once" | "always"; /** The sequence it was a step of: its steps are undone together. */ group?: string }
+  | { kind: "change"; id: string; action: RiftActionId; ids: string[]; /** What the action was given, as validated. */ params?: ParamValues; source: ChangeLogEntry["source"]; client?: string; at: number; /** How an assistant's or an agent's change was let through. */ approved?: "once" | "always"; /** The sequence it was a step of: its steps are undone together. */ group?: string }
   | { kind: "undo"; id: string; change: string; source: ChangeLogEntry["source"]; client?: string; at: number };
 
 /**
@@ -173,17 +237,18 @@ export type ChangeEvent =
 export function replayChanges(events: ChangeEvent[], valuesOf: (id: string) => Values | undefined): { edits: OrderEdits; log: ChangeLogEntry[]; applied: Map<string, AppliedChange> } {
   const { state, log, applied } = replayRecords(events, {
     entities: ["orders"],
+    ownField,
     valuesOf: (_entity, id) => valuesOf(id),
-    apply: (action, values) => ORDER_ACTIONS[action as OrderActionId].apply(values),
+    apply: (action, values, params) => RIFT_ACTIONS[action as RiftActionId].apply(values, params),
   });
   const edits = (state.edits.orders ?? {}) as OrderEdits;
   const changes = new Map<string, AppliedChange>();
   for (const [id, change] of applied) if (change.kind === "change") changes.set(id, { edits, written: change.written as OrderEdits, before: change.before as Record<string, OrderEdit | null> });
-  return { edits, log: log.map(({ id, action, count, source, client, undone }) => ({ id, action: action as OrderActionId, count, source, ...(client ? { client } : {}), ...(undone ? { undone } : {}) })), applied: changes };
+  return { edits, log: log.map(({ id, action, count, source, client, undone }) => ({ id, action: action as RiftActionId, count, source, ...(client ? { client } : {}), ...(undone ? { undone } : {}) })), applied: changes };
 }
 
-/** "this order" or "these 23 orders", for a confirmation in the reader's words. */
-export const theseOrders = (count: number) => (count === 1 ? "this order" : `these ${count.toLocaleString("en-US")} orders`);
+/** "this order" or "these 23 products", for a confirmation in the reader's words: the records of the action given, orders when none is. */
+export const theseOrders = (count: number, action?: string) => (count === 1 ? `this ${recordWord(action, 1)}` : `these ${countOf(action, count)}`);
 
 /* The skipped orders in words: the library's, so the bar, the card and the route all say it one way. */
 export { skippedText };
@@ -198,7 +263,14 @@ export function sanitiseEdits(value: unknown, isOrder: (id: string) => boolean):
   if (typeof value !== "object" || value === null) return {};
   const clean: OrderEdits = {};
   for (const [id, edit] of Object.entries(value as Record<string, unknown>).slice(0, MAX_EDITS)) {
-    if (!isOrder(id) || typeof edit !== "object" || edit === null) continue;
+    if (typeof edit !== "object" || edit === null) continue;
+    const record = isOrder(id) ? undefined : kindOfId(id);
+    if (record) {
+      const kept = cleanEdit(record, edit as Values);
+      if (Object.keys(kept).length) clean[id] = kept;
+      continue;
+    }
+    if (!isOrder(id)) continue;
     const { status, payment, shippedOn, refund } = edit as Record<string, unknown>;
     const kept: OrderEdit = {
       ...(typeof status === "string" && STATUSES.has(status) ? { status } : {}),
@@ -214,6 +286,8 @@ export function sanitiseEdits(value: unknown, isOrder: (id: string) => boolean):
 /** What a change will do or did, read from the orders as they are before it: a proposal's facts (`will`) and its confirmed record's (`did`). */
 export interface ActionReadout {
   title: string;
+  /** The same change as a sentence that says what, how much and to whom: "Refunded $4,510 across 2 apparel orders". A log's line. */
+  summary: string;
   facts: [label: string, value: string][];
 }
 
@@ -228,11 +302,51 @@ function tally(values: Values[], key: string, limit = 3) {
   return sorted.length > limit ? `${shown.join(" · ")} · ${sorted.length - limit} more` : shown.join(" · ");
 }
 
+const listed = (names: string[]) => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+/* Which orders: one by what it was for and whose it was, several by what they hold ("6 apparel and grocery orders"). */
+function whichOrders(orders: readonly Values[]) {
+  if (orders.length === 1) return `${String(orders[0].customer)}'s order of ${String(orders[0].product)}`;
+  const categories = [...new Set(orders.map((values) => String(values.category).toLowerCase()))];
+  return `${orders.length.toLocaleString("en-US")} ${categories.length <= 2 ? `${listed(categories)} ` : ""}orders${categories.length > 2 ? ` across ${categories.length} categories` : ""}`;
+}
+
+/** An order change as a sentence, with what it was worth. */
+function orderSummary(action: OrderActionId, before: readonly Values[], refunded: number): string {
+  const worth = money(before.reduce((total, values) => total + (Number(values.netRevenue) || 0), 0));
+  const which = whichOrders(before);
+  if (action === "refund") return before.length === 1 ? `Refunded ${money(refunded)} to ${String(before[0].customer)} for ${String(before[0].product)}` : `Refunded ${money(refunded)} across ${which}`;
+  if (action === "cancel") return `Cancelled ${which}, worth ${worth}${refunded > 0 ? `, and refunded ${refunded === Number(before[0].netRevenue) && before.length === 1 ? "it" : money(refunded)}` : ""}`;
+  return `Shipped ${which}, worth ${worth}`;
+}
+
+/** The change on a card's title: "Refund: 3 orders", or the record itself when there is one: "Edit product: Work boots". */
+export function planTitle(plan: Pick<ActionPlan, "action" | "ids" | "params">, before: readonly Values[]): string {
+  const which = isRecordAction(plan.action) && before.length ? changeNamed(plan.action, before, plan.params) : countOf(plan.action, plan.ids.length);
+  return `${RIFT_ACTIONS[plan.action].label}: ${which}`;
+}
+
+/** Past this many, a log's detail counts the rest of the orders. */
+const ORDERS_NAMED = 10;
+/** Each order a change touched, for the detail behind a log's line: whose, what for and how much. */
+export const orderFacts = (orders: readonly Values[]): [string, string][] => [
+  ...orders.slice(0, ORDERS_NAMED).map((values): [string, string] => [String(values.orderId), `${String(values.customer)}, ${String(values.product)}, ${money(Number(values.netRevenue) || 0)}`]),
+  ...(orders.length > ORDERS_NAMED ? ([["And", `${(orders.length - ORDERS_NAMED).toLocaleString("en-US")} more orders`]] as [string, string][]) : []),
+];
+
 /** `will` words the facts for a proposal not yet confirmed, `did` for the record of one that was. */
 export function readoutFor(plan: ActionPlan, before: Values[], tense: "will" | "did" = "did"): ActionReadout {
-  const action = ORDER_ACTIONS[plan.action];
-  const after = before.map((values) => withEdit(values, action.apply(values)));
+  const action = RIFT_ACTIONS[plan.action];
+  const after = before.map((values) => withEdit(values, action.apply(values, plan.params)));
   const count = plan.ids.length;
+  if (isRecordAction(plan.action)) {
+    const left = skippedText(plan.skipped);
+    return {
+      title: `${changeNamed(plan.action, before, plan.params)} ${action.done}`,
+      summary: recordSummary(plan.action, before, after, plan.params),
+      facts: [...recordFacts(plan.action, before, after), ...(left ? ([["Left alone", left]] as [string, string][]) : [])],
+    };
+  }
   const refunded = after.reduce((total, values, index) => total + (Number(values.refund) || 0) - (Number(before[index].refund) || 0), 0);
   const refundedOrders = after.filter((values, index) => values.payment === "Refunded" && before[index].payment !== "Refunded").length;
   const statusChanged = after.some((values, index) => values.status !== before[index].status);
@@ -241,6 +355,7 @@ export function readoutFor(plan: ActionPlan, before: Values[], tense: "will" | "
   const skipped = skippedText(plan.skipped);
   return {
     title: `${count.toLocaleString("en-US")} ${count === 1 ? "order" : "orders"} ${action.done}`,
+    summary: orderSummary(plan.action, before, refunded),
     facts: [
       ...(statusChanged ? ([["Status", `${tally(before, "status")} → ${tally(after, "status")}`]] as [string, string][]) : []),
       ...(paymentChanged ? ([["Payment", `${tally(before, "payment")} → ${tally(after, "payment")}`]] as [string, string][]) : []),
@@ -253,14 +368,31 @@ export function readoutFor(plan: ActionPlan, before: Values[], tense: "will" | "
   };
 }
 
+/* A saved report carries its id, since its name is written from its settings; anything else's id is its name. */
+const kindOfRecord = (values: Values) => kindOfId(String(values.id ?? slugOf(String(values.name)))) ?? "products";
+
 /** The record of an undo: the same orders, from what the change left them as (`before`) back to what they are now (`after`). */
 export function undoReadoutFor(before: Values[], after: Values[]): ActionReadout {
+  /* A record of the catalogue has a name and an order an id: a sequence may have touched both, so each part is read its own way. */
+  const isRecord = (values: Values) => !("orderId" in values) && "name" in values;
+  if (before.some(isRecord)) {
+    const at = before.flatMap((values, index) => (isRecord(values) ? [index] : []));
+    const kind = kindOfRecord(before[at[0]]);
+    const ofKind = at.filter((index) => kindOfRecord(before[index]) === kind);
+    const [was, now] = [ofKind.map((index) => before[index]), ofKind.map((index) => after[index])];
+    const others = before.flatMap((_values, index) => (ofKind.includes(index) ? [] : [index]));
+    const listing = was.some((values, index) => Boolean(values.listed) !== Boolean(now[index].listed));
+    const title = listing ? `${recordsNamed(kind, was)} ${now[0].listed ? "restored" : "taken out again"}` : `${recordsNamed(kind, was)} put back`;
+    const rest = others.length ? undoReadoutFor(others.map((index) => before[index]), others.map((index) => after[index])) : null;
+    return { title: rest ? `${title}, ${rest.title}` : title, summary: rest ? `${title}, ${rest.title}` : title, facts: [...(listing && kind === "reports" ? [] : fieldFacts(kind, was, now)), ...(rest?.facts ?? [])] };
+  }
   const count = before.length;
   const reversed = before.reduce((total, values, index) => total + (Number(values.refund) || 0) - (Number(after[index].refund) || 0), 0);
   const reversedOrders = before.filter((values, index) => values.payment === "Refunded" && after[index].payment !== "Refunded").length;
   const statusChanged = after.some((values, index) => values.status !== before[index].status);
   return {
     title: `${count.toLocaleString("en-US")} ${count === 1 ? "order" : "orders"} restored`,
+    summary: `${count.toLocaleString("en-US")} ${count === 1 ? "order" : "orders"} restored`,
     facts: [
       ...(statusChanged ? ([["Status", `${tally(before, "status")} → ${tally(after, "status")}`]] as [string, string][]) : []),
       ...(reversedOrders ? ([["Refund reversed", `${money(reversed)} across ${reversedOrders.toLocaleString("en-US")} ${reversedOrders === 1 ? "order" : "orders"}`]] as [string, string][]) : []),
@@ -275,7 +407,7 @@ export function undoReadoutFor(before: Values[], after: Values[]): ActionReadout
 export interface ChangeLogEntry {
   /** The change's id, where it has one: the page gives each change one, and its undo names it. */
   id?: string;
-  action: OrderActionId;
+  action: RiftActionId;
   count: number;
   /** Where it was made: the selection bar, a card the chat proposed, or an agent over MCP. */
   source: "bar" | "chat" | "mcp";

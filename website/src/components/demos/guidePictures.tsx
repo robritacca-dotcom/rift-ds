@@ -24,7 +24,7 @@ import { useTemplateDensity, useTemplateLayout } from "@/components/templates/Te
 import { applyBrand, readBrand, SERVED_THEME_ID, subscribeBrand } from "@/lib/theme/brand";
 import { themeTiles } from "@/lib/theme/theme-tiles.generated";
 import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
-import { ORDER_ACTIONS, ORDER_ACTION_IDS } from "@/lib/order-actions";
+import { ORDER_ACTIONS, RIFT_ACTION_IDS } from "@/lib/order-actions";
 import { TEMPLATE_LAYOUTS, setTemplateLayout } from "@/lib/templateLayout";
 import { agentMark, type AgentMarkState } from "./AgentLogo";
 import styles from "./guide.module.css";
@@ -251,7 +251,7 @@ export function OneActionPicture() {
             { term: "An agent", details: <Text as="span" tier="code">demo_preview fulfil</Text> },
           ]}
         />
-        <Text tier="paragraph-sm" tone="neutral">{`${ORDER_ACTION_IDS.length} actions, each written once`}</Text>
+        <Text tier="paragraph-sm" tone="neutral">{`${RIFT_ACTION_IDS.length} actions, each written once`}</Text>
       </Panel>
     </Picture>
   );

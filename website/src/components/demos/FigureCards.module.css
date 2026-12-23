@@ -1,0 +1,4 @@
+/* A card that ends on a drawing keeps its figure close to it (FigureCards.tsx). */
+.drawn {
+  gap: var(--gap-200);
+}

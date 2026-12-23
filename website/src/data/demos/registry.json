@@ -4,7 +4,7 @@
       "id": "rift",
       "label": "Rift demo",
       "codePrefix": "RIFT",
-      "pitch": "A small business's sales dashboard over a ledger of fictional orders, which you can change from the page, its own chat, or an agent such as Claude over MCP.",
+      "pitch": "A small business's sales, products, customers, storefronts and bank accounts, all fictional, which you can change from the page, its own chat, or an agent such as Claude over MCP.",
       "features": [
         {
           "id": "orders",
@@ -14,12 +14,27 @@
         {
           "id": "customers",
           "label": "Customers",
-          "about": "What each customer has bought."
+          "about": "Who each customer is, their terms and credit limit, what they have bought, and every change to a customer."
         },
         {
           "id": "products",
           "label": "Products",
-          "about": "What each product has sold."
+          "about": "Each product, its price, cost and where it sells, what it has sold, and every change to a product."
+        },
+        {
+          "id": "storefronts",
+          "label": "Storefronts",
+          "about": "Where the business sells online, what each storefront charges and pays out, and every change to one."
+        },
+        {
+          "id": "accounts",
+          "label": "Accounts",
+          "about": "The business's bank accounts, credit cards and spending limits, and every change to one. They are shown as linked through Plaid, but it is sample data: no bank is connected."
+        },
+        {
+          "id": "reports",
+          "label": "Reports",
+          "about": "Profit and loss, receivables, sales, returns and delivery, worked out from the orders and accounts, and the reports saved beside them."
         }
       ],
       "roles": [
@@ -31,7 +46,10 @@
           "access": {
             "orders": "write",
             "customers": "write",
-            "products": "write"
+            "products": "write",
+            "storefronts": "write",
+            "accounts": "write",
+            "reports": "write"
           }
         }
       ],
@@ -69,7 +87,7 @@
         {
           "id": "customers-table",
           "label": "the customers table",
-          "about": "One row per customer who ordered in the last 12 months: segment, region, account owner, orders, net revenue, margin, overdue amount, NPS and last order. Read-only; changes are made to orders.",
+          "about": "One row per customer: segment, region, account owner, payment terms, credit limit, and from the last 12 months orders, net revenue, margin, overdue amount, NPS and last order. Add a customer from its toolbar; edit or delete one from its row, or several once ticked.",
           "feature": "customers"
         },
         {
@@ -81,7 +99,7 @@
         {
           "id": "products-table",
           "label": "the products table",
-          "about": "One row per product sold in the last 12 months: category, orders, units, net revenue, margin, average discount and return rate. Read-only; changes are made to orders.",
+          "about": "One row per product: category, price, cost, the storefronts it sells on, and from the last 12 months orders, units, net revenue, margin, average discount and return rate. Add a product from its toolbar; edit, reprice, move between storefronts or delete one from its row, or several once ticked.",
           "feature": "products"
         },
         {
@@ -103,10 +121,64 @@
           "feature": "products"
         },
         {
+          "id": "storefront-summary",
+          "label": "the storefronts band",
+          "about": "For the dates the Storefronts section's filter is set to (October at first): online revenue over a chart of it by month, stacked by storefront (the last 12 months, or the filter's own when it is more than one), beside a table of each storefront's net revenue, its fee and what is left.",
+          "feature": "storefronts"
+        },
+        {
+          "id": "account-summary",
+          "label": "the accounts band",
+          "about": "What each bank account holds and each credit card owes as of today, whatever the dates, beside the money that left them all over the dates the Accounts section's filter is set to (October at first), by what it went on.",
+          "feature": "accounts"
+        },
+        {
+          "id": "storefront-kpis",
+          "label": "the storefronts figures",
+          "about": "Three cards for the last 12 months: online revenue, the storefront that brought in the most, and what they all charged in fees.",
+          "feature": "storefronts"
+        },
+        {
+          "id": "storefronts-table",
+          "label": "the storefronts table",
+          "about": "One row per storefront: status, kind, how many products it sells, and from the last 12 months orders, net revenue, average order and fees. Connect a storefront from its toolbar; edit or delete one from its row.",
+          "feature": "storefronts"
+        },
+        {
+          "id": "account-kpis",
+          "label": "the accounts figures",
+          "about": "Three cards as of today: what the bank accounts hold, what the credit cards owe, and what left every account this month against its limits.",
+          "feature": "accounts"
+        },
+        {
+          "id": "accounts-table",
+          "label": "the accounts table",
+          "about": "One row per bank account or credit card: its bank, type, use, balance, what is on its way in from the storefronts, spending this month, monthly limit and who looks after it. An account's own page lists its activity, each payout with its orders. Sample data. Connect an account from its toolbar; edit or disconnect one from its row.",
+          "feature": "accounts"
+        },
+        {
+          "id": "sales-into",
+          "label": "where sales go",
+          "about": "Which bank account each kind of sale is paid into, one row for direct sales (phone, partner and field) and one for each storefront, each with Change. A change starts with the next payout; money already paid stays where it is.",
+          "feature": "storefronts"
+        },
+        {
           "id": "activity-log",
           "label": "the activity log",
-          "about": "Every change to the orders, newest first: when, what, by whom, through the page, Rift AI or an agent, and whether it still stands.",
+          "about": "Everything the agents did, newest first: Rift AI and each connected agent, the person it worked for, what changed and what it came to, and whether it still stands. What the person changed by hand is in the bell instead.",
           "feature": null
+        },
+        {
+          "id": "report",
+          "label": "the report",
+          "about": "The report on screen: its figures, a chart, and a table with totals, worked out from the orders and accounts now. Its dates, comparison and filters are set over it, and its name in the list beside the rail is the way to another. Save keeps it as a report of its own; Export downloads its table.",
+          "feature": "reports"
+        },
+        {
+          "id": "report-summary",
+          "label": "the reports band",
+          "about": "Net sales and net profit by month, over the dates its own filter is set to, and what customers owe today by how late it is. Each links to its report.",
+          "feature": "reports"
         }
       ],
       "pages": [
@@ -135,7 +207,10 @@
             "charts",
             "order-kpis",
             "customer-kpis",
-            "product-kpis"
+            "product-kpis",
+            "storefront-summary",
+            "account-summary",
+            "report-summary"
           ]
         },
         {
@@ -166,7 +241,7 @@
           "path": "/demo/customers",
           "title": "Customers",
           "icon": "group",
-          "description": "Every customer who ordered in the last 12 months, added up from their orders.",
+          "description": "Every customer, with their terms and what they bought in the last 12 months. Add, edit or delete one.",
           "feature": "customers",
           "chatStarters": [
             "Who are the top customers?",
@@ -187,7 +262,7 @@
           "path": "/demo/products",
           "title": "Products",
           "icon": "inventory_2",
-          "description": "Every product sold in the last 12 months, added up from its orders.",
+          "description": "Every product, with its price and what it sold in the last 12 months. Add, edit, reprice or delete one.",
           "feature": "products",
           "chatStarters": [
             "What sold best in Oct?",
@@ -204,14 +279,188 @@
           ]
         },
         {
+          "id": "storefronts",
+          "path": "/demo/storefronts",
+          "title": "Storefronts",
+          "icon": "storefront",
+          "description": "Every place the business sells online, with what each brings in and charges. Connect, edit or delete one.",
+          "feature": "storefronts",
+          "chatStarters": [
+            "Which storefront sells most?",
+            "Where are fees highest?",
+            "What did we pay in fees?",
+            "Which storefronts are paused?",
+            "Which sells the most products?",
+            "Can you connect Etsy?"
+          ],
+          "shows": [
+            "storefront-kpis",
+            "storefronts-table"
+          ]
+        },
+        {
+          "id": "accounts",
+          "path": "/demo/accounts",
+          "railGroup": "Money",
+          "title": "Accounts",
+          "icon": "account_balance",
+          "description": "The business's bank accounts and credit cards, with what comes in from the storefronts, what goes out, and their limits. Sample data; no bank is connected.",
+          "feature": "accounts",
+          "chatStarters": [
+            "How much is in the bank?",
+            "What do our cards owe?",
+            "Is any account near its limit?",
+            "Where does eBay pay into?",
+            "What did we spend the most on?",
+            "Can you raise a limit?"
+          ],
+          "shows": [
+            "account-kpis",
+            "accounts-table",
+            "sales-into"
+          ]
+        },
+        {
+          "id": "reports",
+          "path": "/demo/reports",
+          "railGroup": "Money",
+          "title": "Reports",
+          "icon": "description",
+          "description": "Reports worked out from the orders and accounts, such as profit and loss, and any you build and save.",
+          "opensOn": "profit-and-loss",
+          "tryThis": "Ask Rift AI for net sales by region and month, then save it.",
+          "feature": "reports",
+          "chatStarters": [
+            "Build me a report",
+            "Are we making money?",
+            "Who owes us the most?",
+            "Net sales by region",
+            "Which reports are saved?"
+          ],
+          "shows": [
+            "report"
+          ],
+          "children": [
+            {
+              "id": "profit-and-loss",
+              "path": "/demo/reports/profit-and-loss",
+              "railGroup": "Financial",
+              "title": "Profit and loss",
+              "icon": "account_balance_wallet",
+              "description": "What the business sold, what that cost, and what was left, line by line.",
+              "feature": "reports",
+              "shows": [
+                "report"
+              ],
+              "chatStarters": [
+                "Are we making money?",
+                "What cost us the most?",
+                "How did Oct compare?",
+                "Show this for one quarter",
+                "Which month was best?"
+              ]
+            },
+            {
+              "id": "receivables-aging",
+              "path": "/demo/reports/receivables-aging",
+              "railGroup": "Financial",
+              "title": "Receivables aging",
+              "icon": "hourglass_empty",
+              "description": "Who owes money, how much, and how long past its due date it is.",
+              "feature": "reports",
+              "shows": [
+                "report"
+              ],
+              "chatStarters": [
+                "Who owes us the most?",
+                "What is over 90 days late?",
+                "How much is not due yet?",
+                "Show only Enterprise"
+              ]
+            },
+            {
+              "id": "sales-by-product",
+              "path": "/demo/reports/sales-by-product",
+              "railGroup": "Sales",
+              "title": "Sales by product",
+              "icon": "inventory_2",
+              "description": "What each product and category brought in, kept and had sent back.",
+              "feature": "reports",
+              "shows": [
+                "report"
+              ],
+              "chatStarters": [
+                "What sells best?",
+                "Which margins are thin?",
+                "Show only Furniture",
+                "Which products fell?"
+              ]
+            },
+            {
+              "id": "sales-by-storefront",
+              "path": "/demo/reports/sales-by-storefront",
+              "railGroup": "Sales",
+              "title": "Sales by storefront",
+              "icon": "storefront",
+              "description": "What each storefront sold, what it charged, and what was left after its fee.",
+              "feature": "reports",
+              "shows": [
+                "report"
+              ],
+              "chatStarters": [
+                "Which storefront keeps most?",
+                "What did fees cost us?",
+                "Is eBay worth its fee?",
+                "Compare with last year"
+              ]
+            },
+            {
+              "id": "returns",
+              "path": "/demo/reports/returns",
+              "railGroup": "Operations",
+              "title": "Returns",
+              "icon": "assignment_return",
+              "description": "What comes back, how often, and what it had sold for.",
+              "feature": "reports",
+              "shows": [
+                "report"
+              ],
+              "chatStarters": [
+                "What comes back most?",
+                "What did returns cost us?",
+                "Are returns going up?",
+                "Break this down by region"
+              ]
+            },
+            {
+              "id": "delivery-performance",
+              "path": "/demo/reports/delivery-performance",
+              "railGroup": "Operations",
+              "title": "Delivery",
+              "icon": "local_shipping",
+              "description": "How often each carrier arrives on time, and how fast orders leave the warehouse.",
+              "feature": "reports",
+              "shows": [
+                "report"
+              ],
+              "chatStarters": [
+                "Which carrier is slowest?",
+                "Are we getting faster?",
+                "Which warehouse lags?",
+                "Show only Europe"
+              ]
+            }
+          ]
+        },
+        {
           "id": "activity",
           "path": "/demo/activity",
           "railGroup": "Agent",
           "title": "Activity",
           "icon": "history",
-          "description": "Every change to the orders, newest first: what it was, who made it and through what.",
+          "description": "Everything your agents did, newest first: what changed, which agent did it, and for whom.",
           "sample": true,
-          "tryThis": "Change an order first. It appears here with who made the change, and an Undo.",
+          "tryThis": "Ask Rift AI to change something. It appears here with what it did. Undo is on the notice and under the bell.",
           "feature": null,
           "shows": [
             "activity-log"
@@ -331,7 +580,7 @@
           "id": "search",
           "label": "Search",
           "where": "the top bar, or Cmd+K",
-          "does": "Finds orders by id, customer or product, the demo's pages and its actions. Picking an order shows it alone in the Orders table. Its last row asks Rift AI the query.",
+          "does": "Finds orders by id, customer or product, the customers, products, storefronts and accounts by name, the reports, the demo's pages and its actions. Picking an order shows it alone in the Orders table; picking any other record opens it beside the page. Its last row asks Rift AI the query.",
           "guide": {
             "group": "The top bar",
             "icon": "search",
@@ -342,7 +591,7 @@
           "id": "activity",
           "label": "Activity",
           "where": "the bell in the top bar",
-          "does": "Lists every change to the orders, newest first, with who made it (you on the page, you on Rift AI's card, or an agent over MCP) and an Undo on each. A count shows the changes you haven't seen, which Rift AI and a connected agent can read too.",
+          "does": "Lists what changed, newest first, with who made it (you on the page, you on Rift AI's card, or an agent over MCP) and an Undo on each. A count shows the changes you haven't seen, which Rift AI and a connected agent can read too. Its menu marks them all seen, or clears the list; the Activity page keeps what the agents did.",
           "guide": {
             "group": "The top bar",
             "icon": "notifications",
@@ -353,7 +602,7 @@
           "id": "reset",
           "label": "Reset demo",
           "where": "the top bar, beside the bell, on every page",
-          "does": "Asks to confirm first. Undoes every change to the orders, an agent's included, puts the table back how it opened, clears the selection, and starts Rift AI on a new conversation. A connected agent stays connected and sees the reset on its next read.",
+          "does": "Asks to confirm first. Undoes every change, an agent's included, puts the table back how it opened, clears the selection, and starts Rift AI on a new conversation. A connected agent stays connected and sees the reset on its next read.",
           "guide": {
             "group": "The top bar",
             "icon": "restart_alt",
@@ -364,7 +613,7 @@
           "id": "connect",
           "label": "MCP",
           "where": "the top bar, just before Agent, on every page",
-          "does": "Hands this page to your own agent, such as Claude, over MCP, through a demo store named by a code (RIFT- and six characters). Once an agent joins, it wears the agent's logo and shows what the agent is doing on its ring; its panel gives the prompt to paste, the code, the MCP address, a setup guide and Disconnect all. The store keeps changes as order ids and action names, what the page shows, each agent's permissions and its last messages with Rift AI, never what you type, for a day after its last use.",
+          "does": "Hands this page to your own agent, such as Claude, over MCP, through a demo store named by a code (RIFT- and six characters). Once an agent joins, it wears the agent's logo and its ring shows what the agent is doing; its panel gives the prompt to paste, the code, the MCP address, a guide and Disconnect all. The store keeps record ids, action names and the values picked, what the page shows, each agent's permissions and its last messages with Rift AI, never what you type, for a day after its last use.",
           "guide": {
             "group": "The top bar",
             "icon": "link",
@@ -410,6 +659,51 @@
           ]
         },
         {
+          "id": "record-actions",
+          "label": "Add, edit and delete",
+          "where": "the Customers, Products, Storefronts and Accounts tables, and each record's own page and panel",
+          "does": "The table's own button adds a record. Each row's menu, the bar once rows are ticked, and the record's page edit any of its fields, or delete it. Products can also be repriced by a percentage and moved between storefronts. A form shows what will change first, and the change lands with the same notice an agent's gets: Show, then Undo.",
+          "guide": {
+            "group": "The tables",
+            "icon": "edit",
+            "brief": "Adds a record, edits any of its fields, or deletes it."
+          },
+          "actions": [
+            "add-product",
+            "edit-product",
+            "adjust-price",
+            "sell-on",
+            "stop-selling-on",
+            "delete-product",
+            "add-customer",
+            "edit-customer",
+            "delete-customer",
+            "add-storefront",
+            "edit-storefront",
+            "delete-storefront",
+            "route-sales",
+            "add-account",
+            "edit-account",
+            "delete-account"
+          ]
+        },
+        {
+          "id": "report-actions",
+          "label": "A report's own actions",
+          "where": "the head of a report, and New report at the top of the list beside the rail",
+          "does": "Customise sets everything a report is: its dates, comparison, filters and, on one built from scratch, its measures and groups. Save keeps it as a report of its own, under Saved in the list, named from its settings; the ones that come with the demo are never overwritten. A saved one offers Save changes, and Delete under More. Each lands with a notice: Show and Undo. Export CSV downloads the table, and a line's name opens the orders it counts.",
+          "guide": {
+            "group": "The tables",
+            "icon": "lab_profile",
+            "brief": "Sets, saves, changes and deletes a report, or downloads its table."
+          },
+          "actions": [
+            "add-report",
+            "edit-report",
+            "delete-report"
+          ]
+        },
+        {
           "id": "rift-ai-card",
           "label": "Rift AI's proposal card",
           "where": "in Rift AI's replies",
@@ -422,14 +716,33 @@
           "actions": [
             "fulfil",
             "cancel",
-            "refund"
+            "refund",
+            "add-product",
+            "edit-product",
+            "adjust-price",
+            "sell-on",
+            "stop-selling-on",
+            "delete-product",
+            "add-customer",
+            "edit-customer",
+            "delete-customer",
+            "add-storefront",
+            "edit-storefront",
+            "delete-storefront",
+            "route-sales",
+            "add-account",
+            "edit-account",
+            "delete-account",
+            "add-report",
+            "edit-report",
+            "delete-report"
           ]
         },
         {
           "id": "agent-change",
           "label": "An agent's change",
           "where": "a notice at the bottom of the page",
-          "does": "Appears when a connected agent changes orders, naming the agent and what changed, with Show to see the orders it changed and an Undo; a table view an agent sets gets the same notice.",
+          "does": "Appears when a connected agent changes something, naming the agent and what changed, with Show to see what it changed and an Undo; a table view an agent sets gets the same notice.",
           "guide": {
             "group": "Changes and who may make them",
             "icon": "campaign",
@@ -461,8 +774,8 @@
         {
           "id": "storefronts",
           "label": "Storefronts",
-          "where": "the side rail, under Agent",
-          "does": "Five rows, one for each storefront the business sells through: its own website, Shopify, TikTok Shop, Instagram and eBay. Each opens Orders narrowed to what was bought there, its key stats and its table together, and Orders goes back to all of them. Phone, partner and field sales orders come from no storefront. Rift AI and a connected agent can set it too.",
+          "where": "the side rail, under Money",
+          "does": "A row for each storefront the business sells through now: its own website, Shopify, TikTok Shop, Instagram and eBay at first. Each opens Orders narrowed to what was bought there, its key stats and its table together, and Orders goes back to all of them. One added since has no orders yet, so its row opens its record. Phone, partner and field sales orders come from no storefront. Rift AI and a connected agent can set it too.",
           "guide": {
             "group": "The side rail",
             "icon": "storefront",
@@ -473,7 +786,7 @@
           "id": "appearance",
           "label": "Appearance",
           "where": "the foot of the side rail, on every page",
-          "does": "Six rows that each show their setting and open its choices: Theme (the look), Background (the light behind the dashboard, On or Off, in dark mode only), Mode (System, Light or Dark), Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content (the page's width). A pick applies at once and is kept in this browser for the next visit. Rift AI and a connected agent can read and set each one, with the same notice and Undo; Background can be set in dark mode only.",
+          "does": "Rows that each show their setting and open its choices: Theme (the look), Background (the light behind the dashboard, On or Off, in dark mode only), Mode (System, Light or Dark), Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content (the page's width). A pick applies at once and is kept in this browser for the next visit. Rift AI and a connected agent can read and set each one, with the same notice and Undo; Background can be set in dark mode only.",
           "guide": {
             "group": "The side rail",
             "icon": "palette",
@@ -504,13 +817,14 @@
         }
       ],
       "instructions": [
-        "The orders are fictional.",
-        "You are the assistant built into this app and answer about its orders here. An agent is the reader's own assistant, outside the app, reaching the same orders over MCP once connected. Either can change the orders; both show up in Activity."
+        "The orders, customers, products, storefronts and bank accounts are all fictional. No bank is connected.",
+        "You are the assistant built into this app and answer about its orders, customers, products, storefronts and accounts here. An agent is the reader's own assistant, outside the app, reaching the same records over MCP once connected. Either can change them; both show up in Activity."
       ],
       "starters": [
         "Which orders have been Picking the longest? Mark the oldest five fulfilled.",
         "How much is overdue this month, and who owes the most?",
-        "Show only Meridian's late orders, then refund the paid ones."
+        "Show only Meridian's late orders, then refund the paid ones.",
+        "Raise the price of everything we sell on eBay by 5%."
       ],
       "listed": true
     },

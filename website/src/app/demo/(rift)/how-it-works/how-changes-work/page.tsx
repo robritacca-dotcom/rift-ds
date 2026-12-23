@@ -1,6 +1,6 @@
 /**
  * /demo/how-it-works/how-changes-work: what happens between an agent's request and
- * the change on the page, a picture for each step. The actions are ORDER_ACTIONS
+ * the change on the page, a picture for each step. The actions are RIFT_ACTIONS
  * (lib/order-actions.ts) and the tools the demo group of MCP_TOOLS
  * (lib/mcp-tools.ts); the prose is the owner's.
  */
@@ -13,7 +13,7 @@ import { ApplyPicture, LogPicture, NoticePicture, PermissionPicture, PreviewPict
 import { DemoPageHeader } from "@/components/demos/RiftDemo";
 import { allDemoPages, demoById } from "@/data/demos";
 import { MCP_TOOLS } from "@/lib/mcp-tools";
-import { ORDER_ACTIONS, ORDER_ACTION_IDS } from "@/lib/order-actions";
+import { RIFT_ACTIONS, RIFT_ACTION_IDS } from "@/lib/order-actions";
 
 export const metadata: Metadata = { title: "How changes work" };
 
@@ -48,7 +48,7 @@ export default function Page() {
             { key: "action", header: "Action", rowHeader: true },
             { key: "does", header: "What it does" },
           ]}
-          rows={ORDER_ACTION_IDS.map((id) => ({ id, cells: { action: ORDER_ACTIONS[id].label, does: ORDER_ACTIONS[id].description } }))}
+          rows={RIFT_ACTION_IDS.map((id) => ({ id, cells: { action: RIFT_ACTIONS[id].label, does: RIFT_ACTIONS[id].description } }))}
         />
       </GuideSection>
       <GuideSection id="tools" title="The demo tools" lead="What an agent calls, over MCP.">

@@ -75,13 +75,15 @@ export function DemoPermissions({ header: Header, connect, described = true }: {
 /* Rift AI's own mark, and an agent's app icon; a person's line opens with their initials. */
 const markOf = (entry: ActionLogEntry) => (entry.source === "assistant" ? <BrandMark /> : entry.source === "agent" ? <AgentMark name={entry.client ?? "Agent"} /> : undefined);
 
+const byAgent = (entry: ActionLogEntry) => entry.source !== "page";
+
 /** The Activity page: every change and undo, whoever made it. */
-export function DemoActivity({ header: Header, description, locale, today }: { header: Header; description?: string; locale?: string; today: string }) {
+export function DemoActivity({ header: Header, description, locale, today, agentsOnly = false }: { header: Header; description?: string; locale?: string; today: string; /** Lists what agents did, Rift AI among them, and leaves out what the person did by hand. */ agentsOnly?: boolean }) {
   useAppContext("activity-log");
   return (
     <>
       <Header title="Activity" description={description} />
-      <AppActivityPanel size={useTemplateDensity()} today={today} markOf={markOf} {...(locale ? { locale } : {})} />
+      <AppActivityPanel size={useTemplateDensity()} today={today} markOf={markOf} include={agentsOnly ? byAgent : undefined} {...(locale ? { locale } : {})} />
     </>
   );
 }

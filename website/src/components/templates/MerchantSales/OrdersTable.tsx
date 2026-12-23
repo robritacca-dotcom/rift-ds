@@ -11,6 +11,7 @@
  * ticked rows by itself and how far the table is narrowed.
  */
 
+import { withMarks } from "@/components/demos/BusinessMark";
 import { storefrontOfFilters } from "@/lib/demos/storefronts";
 import { memo, useEffect, useMemo, useState, type RefObject } from "react";
 import { Badge } from "rift-ds/components/Badge/Badge";
@@ -22,7 +23,8 @@ import { askOrderLedger } from "@/lib/order-ledger-command";
 import type { TableBridge } from "./MerchantChat";
 import { flashRows, type PageView } from "./chatFocus";
 import { useOrderEdits } from "./orderEdits";
-import { ORDER_ACTIONS, ORDER_ACTION_IDS, withEdit, type OrderActionId, type OrderEdits } from "@/lib/order-actions";
+import { layEdits } from "@/lib/demos/rift-catalogue";
+import { ORDER_ACTIONS, ORDER_ACTION_IDS, type OrderActionId, type OrderEdits } from "@/lib/order-actions";
 import type { TableToolbarSelection } from "rift-ds/components/TableToolbar/TableToolbar";
 import styles from "./MerchantSales.module.css";
 import { useAppContext } from "@/lib/demos/engine/context";
@@ -55,6 +57,7 @@ const COLUMNS = (LEDGER_COLUMNS as unknown as DataTableColumn[]).map((col) => ({
   defaultHidden: HIDDEN.includes(col.key),
 }));
 
+const COLUMNS_WITH_STOREFRONTS = withMarks(COLUMNS, ["storefront"]);
 const COLUMNS_WITHOUT_STOREFRONTS = COLUMNS.filter(({ key }) => key !== "storefront");
 
 const NO_ROWS: DataTableRow[] = [];
@@ -149,12 +152,12 @@ function OrdersTable({
   };
   /* Only the edited orders are copied; the rest keep their identity, so the table re-renders what changed. */
   const shown = useMemo(
-    () => rows?.map((row) => (edits[row.id] ? { ...row, values: withEdit(row.values, edits[row.id]) } : row)) ?? [],
+    () => (rows ? layEdits(rows, edits) : []),
     [rows, edits],
   );
   return (
     <DataTable
-      columns={storefronts ? COLUMNS : COLUMNS_WITHOUT_STOREFRONTS}
+      columns={storefronts ? COLUMNS_WITH_STOREFRONTS : COLUMNS_WITHOUT_STOREFRONTS}
       rows={loading ? NO_ROWS : shown}
       loading={loading || rows === null}
       caption="Orders"

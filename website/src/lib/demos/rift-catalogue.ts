@@ -1,0 +1,442 @@
+/**
+ * The Rift demo's own records beside its orders: the products it sells, the
+ * customers it sells to, the storefronts it sells through, and the bank
+ * accounts it pays with and is paid into (rift-accounts.ts). The ledger says
+ * what each has sold (rollups.ts); this says what each is: a price, a
+ * description, payment terms, a fee. Seeded, so the same on every visit, and
+ * changed only by the actions in rift-record-actions.ts.
+ *
+ * Every record the demo can hold is here from the start, and `listed` says
+ * whether the business has it: a supplier's product, a prospect or another shop
+ * waits unlisted until it is added, and a deleted record is unlisted again. So
+ * adding and deleting are edits like any other, undone the same way, and a store
+ * keeps ids and picked values, never typed words (/privacy).
+ *
+ * An id is the record's name as an address writes it, and no two records share
+ * one (rift-catalogue.test.ts), so a log names a record by its id alone. Pure,
+ * and client-safe.
+ */
+
+import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
+import { CATEGORIES, PEOPLE, REGIONS, SEGMENTS, STOREFRONTS, ledgerRows } from "@/data/order-ledger";
+import { ACCOUNT_ALERTS, ACCOUNT_SEEDS, ACCOUNT_USES, LINKED_THROUGH } from "./rift-accounts";
+import { validateParams, type ParamSpec, type ParamValues } from "./engine/params";
+import { REPORT_DEFAULTS, REPORT_FIELDS, REPORT_IDS, SAVED_IDS, UNSAVED_NAME, reportName, reportSettings, reportWords, settingLabel, type ReportField } from "./report-settings";
+
+type Values = Record<string, unknown>;
+
+/** The kinds of record this holds, as the actions and the pages name them. */
+export const CATALOGUE_KINDS = ["products", "customers", "storefronts", "accounts", "reports"] as const;
+export type CatalogueKind = (typeof CATALOGUE_KINDS)[number];
+/** The kinds a table lists: all but the saved reports, which are pages of their own. */
+export type TabledKind = Exclude<CatalogueKind, "reports">;
+export const TABLED_KINDS = CATALOGUE_KINDS.filter((kind): kind is TabledKind => kind !== "reports");
+/** Every kind of record a change in the demo can be about. */
+export type RiftEntity = "orders" | CatalogueKind;
+
+/** A name as an address writes it: "Acme Foods Co" is `acme-foods-co`. */
+export const slugOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+const asOptions = (values: readonly string[]) => values.map((value) => ({ value, label: value }));
+
+/* ------------------------------------------------------------ storefronts */
+
+export const STOREFRONT_KINDS = ["Own site", "Online store", "Social shop", "Marketplace"] as const;
+export const STOREFRONT_STATUSES = ["Open", "Paused"] as const;
+export const PAYOUTS = ["Daily", "Weekly", "Every two weeks", "Monthly"] as const;
+
+/* The five the orders were bought on come first and are listed; the rest can be added. */
+const STOREFRONT_SEEDS: readonly { name: string; kind: (typeof STOREFRONT_KINDS)[number]; fee: number; payout: (typeof PAYOUTS)[number]; /** The account it pays into; the main one unless given. */ into?: string }[] = [
+  { name: "Website", kind: "Own site", fee: 2.9, payout: "Daily", into: "Stripe Balance" },
+  { name: "Shopify", kind: "Online store", fee: 2.6, payout: "Daily" },
+  { name: "TikTok Shop", kind: "Social shop", fee: 6, payout: "Weekly" },
+  { name: "Instagram", kind: "Social shop", fee: 5, payout: "Weekly" },
+  { name: "eBay", kind: "Marketplace", fee: 12.9, payout: "Daily" },
+  { name: "Etsy", kind: "Marketplace", fee: 6.5, payout: "Weekly" },
+  { name: "Pinterest", kind: "Social shop", fee: 5, payout: "Weekly" },
+  { name: "Facebook", kind: "Social shop", fee: 5, payout: "Weekly" },
+  { name: "WooCommerce", kind: "Online store", fee: 2.9, payout: "Daily" },
+  { name: "BigCommerce", kind: "Online store", fee: 2.6, payout: "Every two weeks" },
+];
+
+/** The account the orders' money comes into and the bills are paid from. */
+export const MAIN_ACCOUNT = "Chase Business Checking";
+/** The accounts money can be paid into: all but the credit cards. */
+const PAID_INTO = ACCOUNT_SEEDS.filter(({ type }) => type !== "Credit card").map(({ name }) => name);
+
+/** Everything sold without a storefront, whose money goes where its own setting says. */
+export const DIRECT_SALES = "Direct sales";
+export const DIRECT_SALES_ID = "direct-sales";
+
+/** Every storefront there is to sell on, by id and name, listed or not. */
+export const STOREFRONT_OPTIONS = STOREFRONT_SEEDS.map(({ name }) => ({ value: slugOf(name), label: name }));
+const storefrontName = new Map(STOREFRONT_OPTIONS.map(({ value, label }) => [value, label]));
+
+/* ------------------------------------------------------------ products */
+
+export const DESCRIPTION_STYLES = [
+  { value: "short", label: "Short" },
+  { value: "detailed", label: "Detailed" },
+  { value: "promotional", label: "Promotional" },
+] as const;
+
+/* What each product is, in a phrase its descriptions are built from, and its price against its category's. */
+const PRODUCT_SEEDS: Readonly<Record<string, { about: string; at: number }>> = {
+  "Noise-cancelling headset": { about: "An over-ear headset that quiets a busy room on calls", at: 0.72 },
+  "4K monitor": { about: "A 27 inch 4K display with a stand that tilts and turns", at: 1.31 },
+  "Docking station": { about: "One cable to two screens, power and every port", at: 0.62 },
+  "Portable SSD": { about: "A pocket-sized 2 TB drive that shrugs off a drop", at: 0.66 },
+  Webcam: { about: "A sharp 1080p webcam with a privacy shutter", at: 0.61 },
+  "Standing desk": { about: "An electric desk that remembers four heights", at: 1.32 },
+  "Task chair": { about: "A mesh-backed chair with arms and lumbar that adjust", at: 0.86 },
+  "Filing cabinet": { about: "Three locking steel drawers on hidden casters", at: 0.63 },
+  "Conference table": { about: "A table for ten with power in the middle", at: 1.46 },
+  "Monitor arm": { about: "A gas-spring arm that frees the desk under a screen", at: 0.61 },
+  "Softshell jacket": { about: "A windproof work jacket with a fleece lining", at: 1.38 },
+  "Work boots": { about: "Waterproof boots with a composite toe", at: 1.46 },
+  "Merino base layer": { about: "A light wool layer that stays warm when damp", at: 0.92 },
+  "Hi-vis vest": { about: "A breathable vest with reflective tape front and back", at: 0.61 },
+  "Copy paper case": { about: "Ten reams of bright white 20 lb paper", at: 1.41 },
+  "Label printer tape": { about: "Five rolls of black-on-white laminated tape", at: 0.82 },
+  "Whiteboard kit": { about: "Markers, magnets, an eraser and cleaning spray", at: 0.97 },
+  "Archive boxes": { about: "Twelve lidded boxes that stack six high", at: 1.09 },
+  "Analytics seat": { about: "A year of reports and dashboards for one person", at: 1.05 },
+  "Backup licence": { about: "Nightly cloud backup for one server, for a year", at: 0.65 },
+  "Security suite": { about: "Endpoint protection for 25 devices, for a year", at: 1.35 },
+  "Design licence": { about: "A year of the full design toolset for one person", at: 0.83 },
+  "Pallet racking": { about: "A three-level bay rated for six pallets", at: 0.88 },
+  "Air compressor": { about: "A quiet 80 gallon compressor for shop tools", at: 1.36 },
+  "Forklift battery": { about: "A 36 volt battery that runs a full shift", at: 1.48 },
+  "Safety cabinet": { about: "A vented steel cabinet for flammable liquids", at: 0.74 },
+  "Coffee pallet": { about: "Forty cases of medium roast ground coffee", at: 1.47 },
+  "Snack assortment": { about: "Sixty single-serve snacks, sweet and salted", at: 0.94 },
+  "Bottled water case": { about: "Forty half-litre bottles of spring water", at: 0.63 },
+  "Tea selection": { about: "Eight black, green and herbal teas, 160 bags", at: 0.81 },
+};
+
+/* What the business's supplier carries that it does not sell yet. */
+const SUPPLIER_SEEDS: readonly { name: string; category: string; about: string; at: number }[] = [
+  { name: "Conference speaker", category: "Electronics", about: "A room speaker with six microphones", at: 0.76 },
+  { name: "Laptop stand", category: "Electronics", about: "A folding aluminium stand that lifts a screen to eye level", at: 0.14 },
+  { name: "Acoustic panel", category: "Furniture", about: "A felt panel that takes the echo out of a room", at: 0.31 },
+  { name: "Lounge chair", category: "Furniture", about: "A low upholstered chair for a waiting area", at: 1.15 },
+  { name: "Insulated gloves", category: "Apparel", about: "Grippy gloves lined for cold storage", at: 0.52 },
+  { name: "Shipping labels", category: "Office supplies", about: "A thousand thermal labels on a roll", at: 0.88 },
+  { name: "Scheduling seat", category: "Software", about: "A year of shift planning for one manager", at: 0.27 },
+  { name: "Hand truck", category: "Industrial", about: "A folding truck rated for 300 kilograms", at: 0.19 },
+  { name: "Dock leveller", category: "Industrial", about: "A hydraulic plate that bridges dock and trailer", at: 2.4 },
+  { name: "Sparkling water case", category: "Grocery", about: "Twenty-four cans in four flavours", at: 0.58 },
+];
+
+const CATEGORY_LINES: Readonly<Record<string, { detail: string; hook: string }>> = {
+  Electronics: { detail: "Comes with a two-year warranty and works with Windows and macOS.", hook: "Upgrade the desk you work at every day." },
+  Furniture: { detail: "Ships flat, with tools and a five-year warranty.", hook: "Make the room somewhere people want to work." },
+  Apparel: { detail: "Sizes XS to 3XL, machine washable.", hook: "Built for the weather you actually get." },
+  "Office supplies": { detail: "Sold by the case, with free returns on unopened boxes.", hook: "Stock up once and stop running out." },
+  Software: { detail: "Billed yearly, with onboarding and email support.", hook: "Get set up this afternoon." },
+  Industrial: { detail: "Delivered by freight, with installation on request.", hook: "Made for a floor that never stops." },
+  Grocery: { detail: "At least six months of shelf life on arrival.", hook: "Keep the break room full." },
+};
+
+/** A product's description in one of its written styles. */
+export function describeProduct(values: Values): string {
+  const { detail, hook } = CATEGORY_LINES[String(values.category)] ?? CATEGORY_LINES.Electronics;
+  const about = `${String(values.about)}.`;
+  return values.description === "detailed" ? `${about} ${detail}` : values.description === "promotional" ? `${hook} ${about}` : about;
+}
+
+const cents = (value: number) => Math.round(value * 100) / 100;
+
+function productSeed(name: string, category: string, about: string, at: number, listed: boolean, storefronts: string[], style: string): Values {
+  const { price, margin } = CATEGORIES[category];
+  /* Priced as a shop would: to the dollar, a cent short of it under a hundred. */
+  const listPrice = price * at < 100 ? Math.round(price * at) - 0.01 : Math.round((price * at) / 5) * 5 - 1;
+  return { name, listed, about, description: style, category, price: cents(listPrice), cost: cents(listPrice * (1 - margin)), storefronts };
+}
+
+/* ------------------------------------------------------------ customers */
+
+export const PAYMENT_TERMS = ["Due on receipt", "Net 15", "Net 30", "Net 45", "Net 60"] as const;
+/** What a customer's credit limit was, as a share of what it is, before the year's one raise. */
+export const CREDIT_STEPS = 0.5;
+const CREDIT: Readonly<Record<string, number>> = { Enterprise: 250_000, "Mid-market": 80_000, "Small business": 20_000, Consumer: 2_000, "Public sector": 150_000 };
+
+const PROSPECT_SEEDS: readonly { name: string; segment: string; region: string }[] = [
+  { name: "Alder Street Clinic", segment: "Small business", region: "North America" },
+  { name: "Brightwater Hotels", segment: "Enterprise", region: "Europe" },
+  { name: "Copperline Coffee", segment: "Mid-market", region: "North America" },
+  { name: "Driftwood Studios", segment: "Small business", region: "Asia Pacific" },
+  { name: "Eastgate School District", segment: "Public sector", region: "North America" },
+  { name: "Fairmile Couriers", segment: "Mid-market", region: "Europe" },
+  { name: "Granite Peak Outfitters", segment: "Small business", region: "North America" },
+  { name: "Harbour and Finch", segment: "Consumer", region: "Europe" },
+  { name: "Ironbark Builders", segment: "Mid-market", region: "Asia Pacific" },
+  { name: "Juniper Pharmacies", segment: "Enterprise", region: "Latin America" },
+];
+
+/* A steady number from a name, for the values the ledger has none of. */
+const hashOf = (text: string) => {
+  let hash = 2166136261;
+  for (let at = 0; at < text.length; at += 1) hash = Math.imul(hash ^ text.charCodeAt(at), 16777619);
+  return hash >>> 0;
+};
+
+function customerSeed(name: string, segment: string, region: string, accountOwner: string, listed: boolean): Values {
+  const hash = hashOf(name);
+  const terms = segment === "Consumer" ? "Due on receipt" : PAYMENT_TERMS[1 + (hash % 4)];
+  return { name, listed, segment, region, accountOwner, terms, creditLimit: CREDIT[segment] * (1 + (hash % 3) / 2) };
+}
+
+/* ------------------------------------------------------------ all of them */
+
+let seeds: Record<CatalogueKind, Map<string, Values>> | null = null;
+
+function build(): Record<CatalogueKind, Map<string, Values>> {
+  const products = new Map<string, Values>();
+  const customers = new Map<string, Values>();
+  /* Where each product has sold, and who each customer is, read off the orders so the two never disagree. */
+  const soldOn = new Map<string, Set<string>>();
+  for (const { values } of ledgerRows()) {
+    const product = String(values.product);
+    let places = soldOn.get(product);
+    if (!places) soldOn.set(product, (places = new Set()));
+    if (values.storefront) places.add(slugOf(String(values.storefront)));
+    const customer = String(values.customer);
+    const id = slugOf(customer);
+    if (!customers.has(id)) customers.set(id, customerSeed(customer, String(values.segment), String(values.region), String(values.accountOwner), true));
+  }
+  const inOrder = (places: Iterable<string>) => STOREFRONT_OPTIONS.map(({ value }) => value).filter((id) => [...places].includes(id));
+  for (const [category, { products: names }] of Object.entries(CATEGORIES))
+    for (const name of names) products.set(slugOf(name), productSeed(name, category, PRODUCT_SEEDS[name].about, PRODUCT_SEEDS[name].at, true, inOrder(soldOn.get(name) ?? []), DESCRIPTION_STYLES[hashOf(name) % 2].value));
+  for (const { name, category, about, at } of SUPPLIER_SEEDS) products.set(slugOf(name), productSeed(name, category, about, at, false, ["website"], "short"));
+  for (const { name, segment, region } of PROSPECT_SEEDS) customers.set(slugOf(name), customerSeed(name, segment, region, PEOPLE[hashOf(name) % PEOPLE.length], false));
+  const storefronts = new Map(STOREFRONT_SEEDS.map(({ name, kind, fee, payout, into = MAIN_ACCOUNT }) => [slugOf(name), { name, listed: (STOREFRONTS as readonly string[]).includes(name), kind, fee, payout, into, status: "Open" } as Values]));
+  /* What is sold by phone, through a partner or in the field: no storefront, so never listed as one, but its money goes into an account like any other's. */
+  storefronts.set(DIRECT_SALES_ID, { name: DIRECT_SALES, direct: true, listed: false, kind: "Phone, partner and field sales", fee: 0, payout: "As paid", into: MAIN_ACCOUNT, status: "Open" });
+  const accounts = new Map(ACCOUNT_SEEDS.map((seed) => [slugOf(seed.name), /* What it holds is worked out from what moved through it (rift-money.ts), so the record never carries a second figure. */ { ...seed, balance: undefined, connection: LINKED_THROUGH } as Values]));
+  /* The places a report can be saved in. What it holds, and so its name, is written when one is (report-settings.ts). */
+  const reports = new Map(SAVED_IDS.map((id) => [id, { id, name: UNSAVED_NAME, listed: false, ...REPORT_DEFAULTS.custom } as Values]));
+  return { products, customers, storefronts, accounts, reports };
+}
+
+const all = () => (seeds ??= build());
+
+/** The kind of record an id names, or undefined for one the demo has not. */
+export function kindOfId(id: string): CatalogueKind | undefined {
+  return CATALOGUE_KINDS.find((kind) => all()[kind].has(id));
+}
+
+/** A record as it was seeded, before any change. */
+export function seededRecord(id: string): Values | undefined {
+  const kind = kindOfId(id);
+  return kind && all()[kind].get(id);
+}
+
+let orders: Map<string, Values> | null = null;
+
+/** Any record's seeded values by its id: an order's, or a product's, a customer's or a storefront's. The page, its store and its log all start from these. */
+export const seededValues = (id: string): Values | undefined => (id.startsWith("ORD-") ? (orders ??= new Map(ledgerRows().map((row) => [row.id, row.values]))).get(id) : seededRecord(id));
+
+/** Every id of a kind, listed or not, in its seeded order. */
+export const catalogueIds = (kind: CatalogueKind): string[] => [...all()[kind].keys()];
+
+/** The records of a kind that wait to be added, by id and name. No ledger is built to answer it, so a form's choices and a tool's description can be written anywhere. */
+export const UNLISTED: Readonly<Record<CatalogueKind, readonly { value: string; label: string }[]>> = {
+  products: SUPPLIER_SEEDS.map(({ name }) => ({ value: slugOf(name), label: name })),
+  customers: PROSPECT_SEEDS.map(({ name }) => ({ value: slugOf(name), label: name })),
+  storefronts: STOREFRONT_OPTIONS.filter(({ label }) => !(STOREFRONTS as readonly string[]).includes(label)),
+  accounts: ACCOUNT_SEEDS.filter(({ listed }) => !listed).map(({ name }) => ({ value: slugOf(name), label: name })),
+  reports: SAVED_IDS.map((id) => ({ value: id, label: UNSAVED_NAME })),
+};
+
+/* ------------------------------------------------------------ the fields a change may write */
+
+const field = {
+  description: { kind: "choice", label: "Description", description: "Which of the product's written descriptions its page shows: short says what it is, detailed adds the specifics, promotional opens with a line that sells.", options: DESCRIPTION_STYLES, optional: true },
+  category: { kind: "choice", label: "Category", description: "The category it is filed under. Its past orders move with it.", options: asOptions(Object.keys(CATEGORIES)), optional: true },
+  price: { kind: "amount", label: "Price", description: "The list price in US dollars, for orders from now on. Past orders keep what was paid.", min: "0.01", max: "100000", optional: true },
+  cost: { kind: "amount", label: "Cost", description: "What one costs the business, in US dollars.", min: "0", max: "100000", optional: true },
+  segment: { kind: "choice", label: "Segment", description: "The kind of customer. Its past orders move with it.", options: asOptions(SEGMENTS), optional: true },
+  region: { kind: "choice", label: "Region", description: "Where the customer is based. An order keeps the region it shipped to.", options: asOptions(Object.keys(REGIONS)), optional: true },
+  accountOwner: { kind: "choice", label: "Account owner", description: "The person who looks after the account.", options: asOptions(PEOPLE), optional: true },
+  terms: { kind: "choice", label: "Payment terms", description: "How long the customer has to pay.", options: asOptions(PAYMENT_TERMS), optional: true },
+  creditLimit: { kind: "amount", label: "Credit limit", description: "The most the customer may owe at once, in US dollars.", min: "0", max: "10000000", optional: true },
+  kind: { kind: "choice", label: "Kind", description: "What sort of storefront it is.", options: asOptions(STOREFRONT_KINDS), optional: true },
+  fee: { kind: "number", label: "Fee %", description: "The share of each sale the storefront keeps, as a percentage, from its next payout on.", min: 0, max: 50, optional: true },
+  payout: { kind: "choice", label: "Payouts", description: "How often the storefront pays out.", options: asOptions(PAYOUTS), optional: true },
+  into: { kind: "choice", label: "Paid into", description: "The bank account its payouts go to, from the next one on.", options: asOptions(PAID_INTO), optional: true },
+  status: { kind: "choice", label: "Status", description: "Open sells; Paused keeps the storefront and stops new orders.", options: asOptions(STOREFRONT_STATUSES), optional: true },
+  use: { kind: "choice", label: "Used for", description: "What the account is for.", options: asOptions(ACCOUNT_USES), optional: true },
+  owner: { kind: "choice", label: "Looked after by", description: "The person responsible for the account.", options: asOptions(PEOPLE), optional: true },
+  spendLimit: { kind: "amount", label: "Monthly spending limit", description: "The most that may leave the account in a month, in US dollars. Moving money between the business's own accounts does not count.", min: "0", max: "100000000", optional: true },
+  alerts: { kind: "choice", label: "Alerts", description: "Which payments its person is told about.", options: asOptions(ACCOUNT_ALERTS), optional: true },
+} as const satisfies ParamSpec;
+
+/** What can be set on each kind of record: the one list the form, Rift AI's tool, an agent's preview, the readout and the record's own page are drawn from. */
+export const CATALOGUE_FIELDS = {
+  products: { price: field.price, cost: field.cost, category: field.category, description: field.description },
+  customers: { segment: field.segment, region: field.region, accountOwner: field.accountOwner, terms: field.terms, creditLimit: field.creditLimit },
+  storefronts: { status: field.status, kind: field.kind, fee: field.fee, payout: field.payout, into: field.into },
+  accounts: { use: field.use, owner: field.owner, spendLimit: field.spendLimit, alerts: field.alerts },
+  reports: REPORT_FIELDS,
+} as const satisfies Record<CatalogueKind, ParamSpec>;
+
+const money = (value: unknown) => {
+  const amount = Number(value) || 0;
+  return amount.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 });
+};
+
+/** A field's value as a person reads it: money, a percentage, or the choice's own words. */
+export function fieldText(kind: CatalogueKind, name: string, value: unknown): string {
+  const spec = (CATALOGUE_FIELDS[kind] as ParamSpec)[name];
+  if (kind === "reports") return settingLabel(name as ReportField, value);
+  if (name === "storefronts") return storefrontNames(value).join(", ") || "None";
+  if (spec?.kind === "amount") return money(value);
+  if (name === "fee") return `${Number(value)}%`;
+  if (spec?.kind === "choice") return spec.options.find((option) => option.value === value)?.label ?? String(value);
+  return String(value);
+}
+
+/** The names of storefronts, from their ids. */
+export const storefrontNames = (ids: unknown): string[] => (Array.isArray(ids) ? ids.flatMap((id) => storefrontName.get(String(id)) ?? []) : []);
+
+/** Validated params as the record keeps them: an amount as a number, everything else as it is. */
+export const fieldsFrom = (kind: CatalogueKind, params: Values = {}): Values =>
+  Object.fromEntries(Object.entries(params).flatMap(([name, value]) => {
+    const spec = (CATALOGUE_FIELDS[kind] as ParamSpec)[name];
+    return spec && value != null ? [[name, spec.kind === "amount" ? cents(Number(value)) : value]] : [];
+  }));
+
+/** An edit to one of these records as a browser sent it, kept only where a change could have written it. */
+export function cleanEdit(kind: CatalogueKind, edit: Values): Values {
+  const clean: Values = {};
+  if (typeof edit.listed === "boolean") clean.listed = edit.listed;
+  /* A report's name is written from its settings here too, never taken from what was sent. */
+  if (kind === "reports") return Object.keys(REPORT_FIELDS).some((name) => name in edit) ? { ...clean, ...reportFields(edit) } : clean;
+  if (kind === "products" && Array.isArray(edit.storefronts)) clean.storefronts = STOREFRONT_OPTIONS.map(({ value }) => value).filter((id) => (edit.storefronts as unknown[]).includes(id));
+  for (const [name, spec] of Object.entries(CATALOGUE_FIELDS[kind] as ParamSpec)) {
+    if (!(name in edit)) continue;
+    const checked = validateParams({ [name]: spec }, { [name]: edit[name] });
+    if (checked.ok) Object.assign(clean, fieldsFrom(kind, checked.params));
+  }
+  return clean;
+}
+
+/** What a saved report keeps: every setting, and the name they give it. */
+export function reportFields(given: Values): Values {
+  const settings = reportSettings(given);
+  return { ...settings, name: reportName(settings) };
+}
+
+/** What saving a report is given: it is named with its dates when its short name is one already there. */
+export function savingParams(action: string, params: ParamValues | undefined, edits: FlatEdits = {}, ids: readonly string[] = []): ParamValues | undefined {
+  if ((action !== "add-report" && action !== "edit-report") || params?.naming === "dated") return params;
+  const own = action === "edit-report" ? ids[0] : undefined;
+  const name = reportName(reportSettings({ ...(own ? catalogueRecord(own, edits) : {}), ...params }));
+  const taken = [...REPORT_IDS.map((id) => reportWords(id).title), ...listedRecords("reports", edits).filter(({ id }) => id !== own).map(({ values }) => String(values.name))];
+  return taken.includes(name) ? { ...params, naming: "dated" } : params;
+}
+
+/** Why a change can't be made as things stand, for one that names a place the business does not have: an account not connected, or a storefront not added. Null when it can. */
+export function placeProblem(action: string, params: ParamValues | undefined, edits: FlatEdits = {}): string | null {
+  if (params?.into && !listedRecords("accounts", edits).some(({ values }) => values.name === params.into)) return `${String(params.into)} is not connected, so no sales can be paid into it. Connect it first (add-account).`;
+  if (action === "sell-on" && params?.storefront && !catalogueRecord(String(params.storefront), edits)?.listed) return `${storefrontName.get(String(params.storefront)) ?? String(params.storefront)} is not one of the storefronts the business has. Add it first (add-storefront).`;
+  return null;
+}
+
+/* ------------------------------------------------------------ the ledger, as edited */
+
+export type FlatEdits = Readonly<Record<string, Values>>;
+
+const editsBehind = new WeakMap<readonly unknown[], FlatEdits>();
+
+/**
+ * The ledger's rows with a visit's edits laid on them, on the page and on the
+ * server alike: an order's own, and what a changed product or customer says of
+ * its orders (a category, a segment, an owner). A price changes no order that was
+ * already placed, and an order keeps the region it shipped to. The rows remember
+ * the edits, so a table worked out from them reads the records through the same ones.
+ */
+export function layEdits<R extends { id: string; values: Values }>(rows: R[], edits: FlatEdits): R[] {
+  const ids = Object.keys(edits);
+  if (!ids.length) return rows;
+  const over = { product: new Map<unknown, Values>(), customer: new Map<unknown, Values>() };
+  for (const id of ids) {
+    const kind = id.startsWith("ORD-") ? undefined : kindOfId(id);
+    const edit = edits[id];
+    if (kind === "products" && edit.category) over.product.set(seededRecord(id)!.name, { category: edit.category });
+    if (kind === "customers" && (edit.segment || edit.accountOwner)) over.customer.set(seededRecord(id)!.name, { ...(edit.segment ? { segment: edit.segment } : {}), ...(edit.accountOwner ? { accountOwner: edit.accountOwner } : {}) });
+  }
+  const laid = rows.map((row) => {
+    const product = over.product.get(row.values.product);
+    const customer = over.customer.get(row.values.customer);
+    const edit = edits[row.id];
+    return product || customer || edit ? { ...row, values: { ...row.values, ...product, ...customer, ...edit } } : row;
+  });
+  editsBehind.set(laid, edits);
+  return laid;
+}
+
+/** The edits some rows were laid with; none for the seeded ledger. */
+export const editsOf = (rows: readonly unknown[]): FlatEdits => editsBehind.get(rows) ?? {};
+/** Some of the rows, still knowing the edits all of them were laid with. */
+export function someOf<R>(rows: readonly R[], keep: (row: R) => boolean): R[] {
+  const some = rows.filter(keep);
+  const edits = editsBehind.get(rows);
+  if (edits) editsBehind.set(some, edits);
+  return some;
+}
+
+/** A record as these edits leave it. */
+export function catalogueRecord(id: string, edits: FlatEdits = {}): Values | undefined {
+  const seed = seededRecord(id);
+  return seed && (edits[id] ? { ...seed, ...edits[id] } : seed);
+}
+
+/** The records of a kind the business has now, by id. */
+export const listedRecords = (kind: CatalogueKind, edits: FlatEdits = {}): { id: string; values: Values }[] =>
+  catalogueIds(kind).flatMap((id) => {
+    const values = catalogueRecord(id, edits)!;
+    return values.listed ? [{ id, values }] : [];
+  });
+
+/** Everything whose sales go into an account: direct sales, then each storefront the business has. */
+export const salesSources = (edits: FlatEdits = {}): { id: string; values: Values }[] => [{ id: DIRECT_SALES_ID, values: catalogueRecord(DIRECT_SALES_ID, edits)! }, ...listedRecords("storefronts", edits)];
+/** The connected account some sales go into: the one chosen, or where they go while that one is disconnected. */
+export function receivingAccount(into: unknown, edits: FlatEdits = {}): string {
+  const banks = listedRecords("accounts", edits).filter(({ values }) => values.type !== "Credit card").map(({ values }) => String(values.name));
+  return banks.includes(String(into)) ? String(into) : banks.includes(MAIN_ACCOUNT) ? MAIN_ACCOUNT : (banks[0] ?? MAIN_ACCOUNT);
+}
+
+/** The storefronts a product sells on now, by name: those it is put on that the business still has. */
+export const sellsOn = (values: Values, edits: FlatEdits = {}): string[] => storefrontNames((values.storefronts as string[]).filter((id) => catalogueRecord(id, edits)?.listed));
+
+/* ------------------------------------------------------------ the tables */
+
+/** A table's rows for a kind: what the orders add up to for each record the business has, with the record's own fields; a record with no order yet has its fields and no sales. */
+export function catalogueRows(kind: CatalogueKind, ledger: readonly unknown[], summed: readonly DataTableRow[], blank: Values): DataTableRow[] {
+  const edits = editsOf(ledger);
+  const sums = new Map(summed.map((row) => [row.id, row.values]));
+  return listedRecords(kind, edits).flatMap(({ id, values }) => {
+    const name = String(values.name);
+    const sales = sums.get(name);
+    /* A seeded record with no order in the table's span stays out of it, as it always has; one the reader added is there from the start. */
+    if (kind === "customers" && !sales && edits[id]?.listed === undefined) return [];
+    return [{ id: name, values: { ...blank, ...sales, ...values, [NAME_COLUMN[kind]]: name, ...(kind === "products" ? { storefronts: sellsOn(values, edits), description: describeProduct(values) } : {}) } }];
+  });
+}
+
+/** The column that carries a record's name, in its table and on an order. */
+export const NAME_COLUMN: Readonly<Record<CatalogueKind, string>> = { products: "product", customers: "customer", storefronts: "storefront", accounts: "account", reports: "report" };
+
+/**
+ * The id of the record a person or a model names. Anything seeded is its name as
+ * a slug; a saved report is found by the name its settings give it, or by its
+ * id, and "New report" is the first place that is free. Undefined when there is none.
+ */
+export function recordIdNamed(kind: CatalogueKind, name: string, edits: FlatEdits = {}): string | undefined {
+  const slug = slugOf(name);
+  if (kind !== "reports") return kindOfId(slug) === kind ? slug : undefined;
+  if (slug === slugOf(UNSAVED_NAME)) return SAVED_IDS.find((id) => !catalogueRecord(id, edits)!.listed);
+  return SAVED_IDS.includes(slug) ? slug : listedRecords("reports", edits).find(({ values }) => slugOf(String(values.name)) === slug)?.id;
+}

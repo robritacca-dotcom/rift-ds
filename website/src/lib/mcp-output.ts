@@ -87,6 +87,7 @@ export const MCP_OUTPUT = {
     rules: z.array(z.string()).optional(),
     page: z.unknown().optional().describe("Where the person is and what they have ticked, as their page last reported"),
     recent_changes: list.optional(),
+    earlier_changes: record.optional().describe("Changes from the year before this visit: how many each made, and the latest. They cannot be undone"),
     conversation: list.optional().describe("Your latest messages to the page's assistant through chat.message, each with its reply once it has one"),
   }),
   demo_query: shape({
@@ -97,6 +98,8 @@ export const MCP_OUTPUT = {
     results: list.optional(),
     value: z.unknown().optional(),
     chart: z.unknown().optional().describe("With chart: the kind, title, subtitle, series, and every point, to draw or describe"),
+    report: z.string().optional().describe("With report: the report in words, every line and figure"),
+    open_with: z.unknown().optional().describe("With report: the control and value demo_show takes to open it on the person's page"),
     needs_approval: z.boolean().optional().describe("True when the person is being asked on their page; call again once they answer"),
     declined: z.boolean().optional(),
   }),

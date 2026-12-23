@@ -29,10 +29,10 @@ export function useControlChange() {
   const controls = useAppControls();
   const { show, withdraw } = useOrderChangeToast();
   const apply = useCallback(
-    (id: string, value: string, options: { who?: string; key?: string; holdWhileAway?: boolean } = {}): AppControlResult => {
+    (id: string, value: string, options: { who?: string; key?: string; holdWhileAway?: boolean; /** No toast: the card it lands on already says it. */ quiet?: boolean } = {}): AppControlResult => {
       if (!controls) return { ok: false, problem: "This page has no controls to set." };
       const result = controls.set(id, value);
-      if (!result.ok || result.confirm) return result;
+      if (!result.ok || result.confirm || options.quiet) return result;
       const fact = controlFact(result);
       /* A press has nothing to go back to; a setting does. */
       const reversible = isSetting(result.control.values) && result.before !== value;

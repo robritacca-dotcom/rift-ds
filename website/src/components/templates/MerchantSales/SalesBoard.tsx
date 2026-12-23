@@ -32,7 +32,8 @@ import { useChatFocus } from "./chatFocus";
 import { useOrderEdits } from "./orderEdits";
 import { showOrdersIn } from "./orderToast";
 import { useOrderAction } from "./useOrderAction";
-import { withEdit, type OrderActionId } from "@/lib/order-actions";
+import { layEdits } from "@/lib/demos/rift-catalogue";
+import type { OrderActionId } from "@/lib/order-actions";
 import {
   MERCHANT_CHANNELS,
   MERCHANT_CHART_LABELS,
@@ -208,7 +209,7 @@ export function SalesFigures({ glass = false, dates }: { glass?: boolean; dates?
   /* The band and the charts as the reader has made them: worked out from the edited ledger once anything is changed, the pinned figures before (computeKpis and computeCharts give them exactly). */
   const { kpis, charts } = useMemo(() => {
     if (!dates && !Object.keys(edits).length) return { kpis: MERCHANT_KPIS, charts: MERCHANT_CHARTS };
-    const rows = ledgerRows().map((row) => (edits[row.id] ? { ...row, values: withEdit(row.values, edits[row.id]) } : row));
+    const rows = layEdits(ledgerRows(), edits);
     return { kpis: computeKpis(rows, dates?.now, dates?.before), charts: computeCharts(rows, dates?.months, dates?.prior) };
   }, [edits, dates]);
   const labels = useMemo(() => (dates ? chartLabels(dates.months) : MERCHANT_CHART_LABELS), [dates]);

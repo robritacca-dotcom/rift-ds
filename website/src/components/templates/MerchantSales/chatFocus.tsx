@@ -33,8 +33,8 @@ export type ChatFocus =
   /** The record open beside the page (the Rift demo's), by its id and its name. */
   | { kind: "record"; page: "orders" | RowsTable; id: string; name: string };
 
-export type RowsTable = "customers" | "products";
-const ROW_NOUNS = { customers: "customer", products: "product" } as const;
+export type RowsTable = "customers" | "products" | "storefronts" | "accounts";
+const ROW_NOUNS = { customers: "customer", products: "product", storefronts: "storefront", accounts: "account" } as const;
 
 /** The page when nothing is focused: whether the table is narrowed from its opening setup, and to how many orders. */
 export type PageView = { filtered: boolean; count: number; /** The one storefront the table is narrowed to, where it is one (the Rift demo). */ storefront?: string | null };
@@ -206,7 +206,7 @@ export const namedOrders = (text: string) => [...new Set(text.match(/ORD-\d{7}/g
 
 /* -------------------------------------------------------------- words */
 
-const RECORD_ICONS = { orders: "receipt_long", customers: "group", products: "inventory_2" } as const;
+const RECORD_ICONS = { orders: "receipt_long", customers: "group", products: "inventory_2", storefronts: "storefront", accounts: "account_balance" } as const;
 
 /** Where a highlight came from, in the reader's words: the figure, or the order and column. */
 function sourceOf(focus: Extract<ChatFocus, { kind: "text" }>): string | null {

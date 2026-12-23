@@ -27,21 +27,3 @@
   gap: var(--gap-300);
   min-inline-size: 0;
 }
-
-/* A value with a quieter line under it, in the panel's narrower tables; it takes its column's alignment. */
-.stacked {
-  display: flex;
-  flex-direction: column;
-}
-
-.stacked[data-end] {
-  align-items: flex-end;
-}
-
-.under {
-  font-family: var(--font-paragraph-sm-family);
-  font-size: var(--font-paragraph-sm-size);
-  font-weight: var(--font-paragraph-sm-weight);
-  line-height: var(--font-paragraph-sm-line-height);
-  color: var(--color-text-tertiary);
-}

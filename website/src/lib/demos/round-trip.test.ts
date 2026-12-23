@@ -53,7 +53,7 @@ describe("demo_apply's native confirm", () => {
     expect(storeEdits(await readStore(store)).edits).toEqual({});
 
     const sequence = read(await demoPreview({ store, steps: [{ action: "fulfil", order_ids: ids }, { action: "cancel", order_ids: ids }] } as never));
-    expect(read(await demoConfirmQuestion({ store, plan_id: sequence.body.plan_id })).body.question).toMatch(/^Mark fulfilled: 3 orders, then Cancel orders: 0 orders/);
+    expect(read(await demoConfirmQuestion({ store, plan_id: sequence.body.plan_id })).body.question).toMatch(/^Mark fulfilled: 3 orders, then Cancel orders: Changes nothing/);
 
     await demoApply({ store, plan_id: single.body.plan_id });
     expect(read(await demoConfirmQuestion({ store, plan_id: single.body.plan_id })).error).toBe(true);

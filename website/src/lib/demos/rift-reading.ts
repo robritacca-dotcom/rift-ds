@@ -8,8 +8,19 @@
 
 import { currentRows } from "@/lib/order-ledger-tools";
 import type { ControlReading } from "./controls";
-import { PAGE_FIGURES, SECTION_DATES, STATS_PERIOD_CONTROL, dashboardText, pageFiguresText, statsPeriod, type DashboardSection, type PageFiguresPart } from "./rollups";
+import { PAGE_FIGURES, SECTION_DATES, STATS_PERIOD_CONTROL, accountFigures, dashboardText, pageFiguresText, statsPeriod, storefrontFigures, type DashboardSection, type PageFiguresPart } from "./rollups";
 import { STOREFRONT_CONTROL, storefrontNamed } from "./storefronts";
+import { readReport } from "./report-settings";
+import { runNow } from "./report-tools";
+import { reportSummaryText, reportText } from "./rift-reports";
+
+/** The most lines of a report a page reads out with every message; build_report hands over the rest. */
+const REPORT_LINES = 25;
+/* The report on screen, rebuilt from the page's word for how it is set. */
+const reportReading = (controls: Controls) => {
+  const read = readReport(valueIn(controls, "report.open") ?? "");
+  return "settings" in read ? reportText(runNow(read.settings), REPORT_LINES) : undefined;
+};
 
 export type Controls = readonly Pick<ControlReading, "id" | "value">[] | null | undefined;
 const valueIn = (controls: Controls, control: string) => controls?.find(({ id }) => id === control)?.value;
@@ -22,6 +33,12 @@ export const sectionPeriod = (controls: Controls) => (section: DashboardSection)
 export const storefrontOf = (controls: Controls) => storefrontNamed(valueIn(controls, STOREFRONT_CONTROL));
 
 export const riftReading = (part: string, controls?: Controls): string | undefined =>
-  Object.hasOwn(PAGE_FIGURES, part)
+  part === "report"
+    ? reportReading(controls)
+    : part === "report-summary"
+    ? reportSummaryText(currentRows(), sectionPeriod(controls)("reports"))
+    :   Object.hasOwn(PAGE_FIGURES, part)
     ? pageFiguresText(part as PageFiguresPart, currentRows(), statsPeriod(statsDatesOf(controls)), storefrontOf(controls))
-    : (dashboardText(part, currentRows(), sectionPeriod(controls)) ?? undefined);
+    : part === "account-kpis" || part === "storefront-kpis"
+      ? (part === "account-kpis" ? accountFigures : storefrontFigures)(currentRows()).map(({ label, value, caption }) => `${label} ${value}, ${caption}`).join("; ")
+      : (dashboardText(part, currentRows(), sectionPeriod(controls)) ?? undefined);

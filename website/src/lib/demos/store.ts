@@ -88,7 +88,7 @@ export interface StoredPlan {
   /** The action's params as the validator left them, for an action that takes any (lib/demos/engine/params.ts). */
   params?: Record<string, unknown>;
   /** A sequence's steps, in order, each with the orders it changes; the top-level action and ids are its first step's and every order it touches. */
-  steps?: { action: string; ids: string[] }[];
+  steps?: { action: string; ids: string[]; params?: Record<string, unknown> }[];
   /** The functions the person has let this one change use, as they answered for each. */
   allowed?: string[];
 }

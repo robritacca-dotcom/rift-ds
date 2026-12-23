@@ -16,14 +16,16 @@ import { DEMO_TABLES, DRAWN_TABLE_IDS } from "@/lib/demos/tables";
 import { sanitiseControls } from "@/lib/demos/controls";
 import { COLUMN_KEYS, ROW_COUNT, ledgerRows } from "@/data/order-ledger";
 import { MERCHANT_KPIS, chartFacts, computeCharts, computeKpis } from "@/data/merchant-sales";
-import { ORDER_ACTIONS, ORDER_ACTION_IDS, planAction, skippedText, withEdit, type OrderActionId } from "./order-actions";
+import { ORDER_ACTIONS, ORDER_ACTION_IDS, RIFT_ACTION_IDS, isRiftAction, planAction, skippedText, withEdit, type RiftActionId } from "./order-actions";
+import { kindOfId } from "./demos/rift-catalogue";
 import { currentLedgerEdits, currentRows } from "./order-ledger-tools";
 import { DEMOS, allDemoPages, demoById, type Demo } from "@/data/demos";
 import { sectionPeriod, statsDatesOf, storefrontOf, type Controls } from "@/lib/demos/rift-reading";
 import { pageFigure, salesDates, sectionOfFigure, statsPeriod } from "@/lib/demos/rollups";
+import { inMoneyYear, moneyBehind, spendingByCategory, spendingByMonth, type Movement } from "@/lib/demos/rift-money";
 import { STUDIO_TABLES, STUDIO_TABLE_IDS } from "@/lib/demos/studio/tables";
 import { STUDIO_ACTION_IDS } from "@/lib/demos/studio/actions";
-import { RIFT_RECORD_KINDS, RIFT_RECORD_PAGES, riftRecordId, riftRecordName, riftRecordValues } from "@/lib/demos/rift-records";
+import { RIFT_RECORD_KINDS, RIFT_RECORD_PAGES, riftRecordId, riftRecordName, riftRecordValues, type RiftRecordPage } from "@/lib/demos/rift-records";
 import { STUDIO_RECORD_KINDS, studioPageOf } from "@/lib/demos/studio/kinds";
 
 /* Sized for the page's edits, which ride the same string: every other field is cut to length on its own below. */
@@ -32,6 +34,10 @@ const MAX_CONTEXT_CHARS = 2_000_000;
 const MAX_FOCUS_ROWS = 10;
 const MAX_FOCUS_IDS = 500;
 const MAX_FOCUS_TEXT = 300;
+
+/** The tables whose ticked rows are named by what they are: each a record of the catalogue. */
+type RowsTable = Exclude<RiftRecordPage, "orders">;
+const isRowsTable = (value: unknown): value is RowsTable => value !== "orders" && (RIFT_RECORD_PAGES as readonly unknown[]).includes(value);
 
 const isKey = (value: unknown): value is string => typeof value === "string" && COLUMN_KEYS.includes(value);
 const shortText = (value: unknown) => (typeof value === "string" ? value.slice(0, 200) : undefined);
@@ -49,6 +55,23 @@ const orderById = (id: string) => {
 /** An order as the current request sees it, edits included. */
 export const currentOrder = (id: string) => orderById(id);
 
+/* How many of an account's or a storefront's movements the model reads. */
+const MOVEMENTS_READ = 12;
+const movementText = ({ date, name, category, amount, status, account, orders, fees, refunds }: Movement) =>
+  `${date}${status === "On the way" ? " (on the way, due then)" : ""} ${category} ${name} ${amount} in ${account}${orders ? `, ${orders.length} orders` : ""}${fees ? `, after ${fees} in fees and ${refunds} in refunds` : ""}`;
+/** Where an order's money went, or what last moved through an account or out of a storefront. */
+export function moneyLine(page: RiftRecordPage, id: string): string {
+  const money = moneyBehind(currentRows());
+  if (page === "orders") {
+    const trail = money.order(id);
+    if (!trail?.received) return "None of its money has reached an account: a storefront collects a paid order when it ships.";
+    return `Its money: ${movementText(trail.received)}; its own storefront fee ${trail.fee}.${trail.refunded ? ` Given back: ${movementText(trail.refunded)}.` : ""}`;
+  }
+  const name = riftRecordName(page, id);
+  const list = page === "accounts" ? money.of(name!) : page === "storefronts" ? money.movements.filter(({ storefront }) => storefront === name) : [];
+  return list.length ? `Its latest activity, newest first: ${list.filter(inMoneyYear).slice(0, MOVEMENTS_READ).map(movementText).join("; ")}.` : "";
+}
+
 /** The Rift demo's open record as the model reads it, as the request's edits leave it: what "this order" means, and its values. */
 export function riftRecordLine(record: { kind: string; id: string }, focused: boolean): string | null {
   const page = RIFT_RECORD_PAGES.find((row) => RIFT_RECORD_KINDS[row].noun === record.kind);
@@ -56,7 +79,9 @@ export function riftRecordLine(record: { kind: string; id: string }, focused: bo
   const values = riftRecordValues(currentRows(), page, record.id);
   return [
     `The reader has the ${record.kind} ${riftRecordName(page, record.id)} open: "this ${record.kind}" means it${focused ? ", unless the focus above names another" : ', and so do "this" and "it"'}.`,
-    values ? `Its values${page === "orders" ? "" : ", for the last 12 months"}:\n${JSON.stringify(values)}` : "It had no orders in the last 12 months.",
+    page === "accounts" ? `Its spending by month: ${JSON.stringify(spendingByMonth(currentRows(), riftRecordName(page, record.id)!).map(({ label, amount }) => [label, amount]))}. Over the year by what it went on: ${JSON.stringify(spendingByCategory(currentRows(), riftRecordName(page, record.id)!).map(({ category, amount }) => [category, amount]))}.` : "",
+    moneyLine(page, record.id),
+    values ? `Its values${page === "orders" ? "" : ", for the last 12 months"}:\n${JSON.stringify(values)}` : page === "customers" ? "It had no orders in the last 12 months." : `The business does not have this ${record.kind} now: it was removed, or not added yet.`,
   ].join(" ");
 }
 
@@ -113,7 +138,7 @@ export function sanitiseFocus(value: unknown, demo?: unknown, controls?: Control
     };
   }
   /* Ticked customers or products, by the names the ledger holds; a few come with their totals, looked up here. */
-  if (focus.kind === "rows" && (focus.table === "customers" || focus.table === "products")) {
+  if (focus.kind === "rows" && isRowsTable(focus.table)) {
     const table = focus.table;
     const count = typeof focus.count === "number" ? Math.max(0, Math.min(Math.floor(focus.count), ROW_COUNT)) : 0;
     if (focus.all === true && count > 0) return { kind: "rows", table, allMatching: true, count };
@@ -159,9 +184,9 @@ function withSelection(value: unknown): { selection?: ChatSelection } {
 }
 
 /* The customer or product whose row a highlight sits in, by the name the ledger holds, with its totals looked up here. */
-function withRecord(value: unknown): { record?: { table: "customers" | "products"; name: string; totals: unknown } } {
+function withRecord(value: unknown): { record?: { table: RowsTable; name: string; totals: unknown } } {
   const { table, name } = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
-  if ((table !== "customers" && table !== "products") || typeof name !== "string" || riftRecordName(table, riftRecordId(table, name)) !== name) return {};
+  if (!isRowsTable(table) || typeof name !== "string" || riftRecordName(table, riftRecordId(table, name)) !== name) return {};
   return { record: { table, name, totals: riftRecordValues(currentRows(), table, riftRecordId(table, name)) } };
 }
 
@@ -194,8 +219,8 @@ export function focusLine(focus: Record<string, unknown> | null, where = "the me
     return `The reader ticked ${named} in the table. "This", "these" and "it" mean ${ids.length === 1 ? "that order" : "those orders"}.\n${JSON.stringify(focus)}`;
   }
   if (focus.kind === "rows") {
-    const table = focus.table as "customers" | "products";
-    const one = table === "customers" ? "customer" : "product";
+    const table = focus.table as RowsTable;
+    const one = RIFT_RECORD_KINDS[table].noun;
     if (focus.allMatching) return `The reader ticked every row of the ${table} table (${focus.count}, as it is filtered now). "These" means those ${table}, not orders.`;
     const names = focus.names as string[];
     return `The reader ticked ${names.length === 1 ? `the ${one} ${names[0]}` : `${focus.count} ${table}`} in the ${table} table. "This", "these" and "it" mean ${names.length === 1 ? `that ${one}` : `those ${table}`}, not orders. Any totals here cover the table's twelve months (placed 2025-11-01 to 2026-10-30): keep to those months in any lookup unless they name another period. For their orders, filter ${one} isAnyOf these names, in one call.\n${JSON.stringify(focus)}`;
@@ -209,9 +234,9 @@ export function focusLine(focus: Record<string, unknown> | null, where = "the me
   if (focus.column) return `The reader highlighted the ${focus.column} cell of order ${focus.orderId}. "This" and "this value" mean that cell; "this order" means its order.\n${JSON.stringify(focus)}`;
   if (focus.orderId) return `The reader highlighted text in the row of order ${focus.orderId}. "This" means what it says; "this order" means that order.\n${JSON.stringify(focus)}`;
   const { selection, ...rest } = focus as { selection?: ChatSelection };
-  const record = focus.record as { table: "customers" | "products"; name: string } | undefined;
+  const record = focus.record as { table: RowsTable; name: string } | undefined;
   if (record) {
-    const one = record.table === "customers" ? "customer" : "product";
+    const one = RIFT_RECORD_KINDS[record.table].noun;
     return `The reader highlighted ${JSON.stringify(focus.text)}${selection?.column ? ` in the ${JSON.stringify(selection.column)} column` : ""} of the ${one} ${record.name}'s row. "This" means that value; "this ${one}" means ${record.name}. The totals here cover the table's twelve months (placed 2025-11-01 to 2026-10-30): keep to those months in any lookup unless they name another period. For its orders, filter ${one} isAnyOf that name.\n${JSON.stringify(rest)}`;
   }
   const rows = focus.rows as { kind: string; table?: string; count: number } | undefined;
@@ -228,7 +253,7 @@ function sanitiseChanges(value: unknown) {
   if (!Array.isArray(value)) return [];
   return value.slice(-10).flatMap((entry) => {
     const { action, count, source, undone } = (entry ?? {}) as Record<string, unknown>;
-    if (!ORDER_ACTION_IDS.includes(action as OrderActionId) || typeof count !== "number" || count < 0 || count > ROW_COUNT) return [];
+    if (!isRiftAction(action) || typeof count !== "number" || count < 0 || count > ROW_COUNT) return [];
     const client = source === "mcp" && typeof (entry as Record<string, unknown>).client === "string" ? String((entry as Record<string, unknown>).client).replace(/[^\w .-]/g, "").slice(0, 40) : undefined;
     return [{ action, count: Math.floor(count), source: source === "chat" || source === "mcp" ? source : "bar", ...(client ? { client } : {}), undone: undone === true }];
   });
@@ -241,7 +266,9 @@ const MAX_STUDIO_COUNT = 1_000;
 
 /* Each demo's actions and record ids, for the marks a card's Confirm, Undo or Dismiss sets: the orders' everywhere but the studio. */
 const marksOf = (demo: string | undefined) =>
-  demo === "studio"
+  demo === "rift"
+    ? { actions: RIFT_ACTION_IDS as readonly string[], isId: (value: unknown): value is string => isOrderId(value) || (typeof value === "string" && kindOfId(value) !== undefined), maxCount: ROW_COUNT }
+    : demo === "studio"
     ? { actions: STUDIO_ACTION_IDS as readonly string[], isId: isStudioRecordId, maxCount: MAX_STUDIO_COUNT }
     : { actions: ORDER_ACTION_IDS as readonly string[], isId: isOrderId, maxCount: ROW_COUNT };
 
@@ -255,7 +282,7 @@ function sanitiseUndo(value: unknown, demo?: string) {
   const { actions, maxCount } = marksOf(demo);
   const { action, count, dismissed } = (value ?? {}) as Record<string, unknown>;
   if (typeof action !== "string" || !actions.includes(action) || typeof count !== "number" || count < 1 || count > maxCount) return null;
-  return { action: action as OrderActionId, count: Math.floor(count), dismissed: dismissed === true };
+  return { action: action as RiftActionId, count: Math.floor(count), dismissed: dismissed === true };
 }
 
 /* The rows the reader ticked on a studio table: the table from the studio's own, the ids of the records it holds. */

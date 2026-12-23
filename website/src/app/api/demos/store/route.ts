@@ -53,6 +53,12 @@ function appOf(code: string) {
   return app;
 }
 
+/** What a held plan would do with one of its actions: a sequence's own step, not the whole of it. */
+function actOf(plan: DemoStoreRecord["plans"][string], action: string) {
+  const step = plan.steps?.find((one) => one.action === action) ?? plan;
+  return { ids: step.ids, params: step.params ?? {} };
+}
+
 /**
  * What the page is sent of its store: the changes, the log, what it last
  * reported, a view an agent asked for, and how many of an agent's previews are
@@ -66,7 +72,7 @@ function pageSnapshot(record: DemoStoreRecord) {
   const log = appOf(record.code).store.log(record);
   const live = Object.values(record.plans ?? {}).filter((plan) => Date.now() - plan.at <= PLAN_TTL_MS).sort((a, b) => b.at - a.at);
   /* What an agent is waiting for the person to allow, as ids and closed values: the page words the change from its own records. */
-  const asks = Object.values(record.asks ?? {}).filter((ask) => !ask.answer).map(({ id, kind, action, feature, client, plan }) => ({ id, kind, client: client ?? null, ...(feature ? { feature } : {}), ...(action && plan && record.plans[plan] ? { action, ids: record.plans[plan].ids, params: record.plans[plan].params ?? {} } : {}) }));
+  const asks = Object.values(record.asks ?? {}).filter((ask) => !ask.answer).map(({ id, kind, action, feature, client, plan }) => ({ id, kind, client: client ?? null, ...(feature ? { feature } : {}), ...(action && plan && record.plans[plan] ? { action, ...actOf(record.plans[plan], action) } : {}) }));
   return { asks, version: record.version, events: record.events, log, page: record.page, show: record.show, waiting: live.length, waitingClient: live.find((plan) => plan.client)?.client ?? null, agent: record.agent ? { client: record.agent.client ?? null, ago: Date.now() - record.agent.at, failed: Boolean(record.agent.failed) } : null };
 }
 
@@ -110,7 +116,7 @@ export async function POST(request: Request): Promise<Response> {
     const gate = await checkDemoCall(request, { kind: op === "page" || op === "shown" || op === "reply" ? "report" : "write", code });
     if (gate) return json(gate.status, { error: gate.notice, paused: gate.paused });
 
-    if (op === "change") await appOf(code).store.pageChange(code, { id: body.id, action: body.action, ids: body.ids, params: body.params, source: body.source, once: body.once });
+    if (op === "change") await appOf(code).store.pageChange(code, { id: body.id, action: body.action, ids: body.ids, params: body.params, source: body.source, once: body.once, group: body.group });
     else if (op === "undo") await appOf(code).store.pageUndo(code, { id: body.id, source: body.source });
     else if (op === "page") await pageReport(code, (body.page ?? {}) as Record<string, unknown>);
     else if (op === "shown") await pageShown(code, body.id);

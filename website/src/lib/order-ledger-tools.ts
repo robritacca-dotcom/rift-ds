@@ -11,7 +11,8 @@ import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
 import { LEDGER_CHART, LEDGER_COLUMNS, LEDGER_TODAY, ledgerRows } from "@/data/order-ledger";
 import { CHART_ASK_KEYS, chartAskSchema, planChart, type ChartAsk, type ChartPlan, type ChartRules, type ChartSource } from "./demos/engine/chart";
 import type { TableChange } from "./demos/engine/table-change";
-import { withEdit, type OrderEdits } from "./order-actions";
+import { layEdits } from "./demos/rift-catalogue";
+import type { OrderEdits } from "./order-actions";
 import type { DataTableColumnType as ColumnType, DataTableFilter as Filter, DataTableFilterOperator as FilterOperator } from "rift-ds/components/DataTable/DataTable";
 import {
   dataTableFilterKind,
@@ -36,8 +37,7 @@ export const currentLedgerEdits = (): OrderEdits => ledgerEdits.getStore() ?? {}
 
 /** The ledger as the current request sees it. */
 export function currentRows(): DataTableRow[] {
-  const edits = currentLedgerEdits();
-  return Object.keys(edits).length ? ledgerRows().map((row) => (edits[row.id] ? { ...row, values: withEdit(row.values, edits[row.id]) } : row)) : ledgerRows();
+  return layEdits(ledgerRows(), currentLedgerEdits());
 }
 
 const kindOf = (col: LooseColumn): FilterKind => (col.type ? dataTableFilterKind(col.type) : col.options ? "enum" : "text");

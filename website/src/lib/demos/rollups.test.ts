@@ -134,7 +134,7 @@ describe("the Customers and Products rollups", () => {
     for (const period of STATS_PERIODS) {
       const { now, before, months, prior } = salesDates(period);
       expect(prior).toHaveLength(months.length);
-      const text = ["kpis", "charts", "order-kpis", "customer-kpis", "product-kpis"].map((part) => dashboardText(part, rows, () => period)).join(" ");
+      const text = ["kpis", "charts", "order-kpis", "customer-kpis", "product-kpis", "storefront-summary", "account-summary"].map((part) => dashboardText(part, rows, () => period)).join(" ");
       expect(text).not.toMatch(/NaN|Infinity|undefined|null/);
       expect(text).toContain(period.dates);
       /* The band's orders are the chart's, where the chart draws the same dates. */

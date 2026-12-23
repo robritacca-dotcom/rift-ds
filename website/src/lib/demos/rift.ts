@@ -20,13 +20,22 @@ import { settleAsk } from "./approvals";
 import { blockedBy, standingApproval, type ActorSettings, type Approved } from "./engine/permissions";
 import { CHAT_MESSAGE_CONTROL, sanitiseControls, type ControlRequest } from "./controls";
 import { randomUUID } from "node:crypto";
-import { ROW_COUNT, ledgerRows } from "@/data/order-ledger";
+import { ROW_COUNT } from "@/data/order-ledger";
+import { kindOfId, placeProblem, recordIdNamed, savingParams, seededValues, slugOf, type TabledKind } from "./rift-catalogue";
+import { modelTable } from "@/lib/model-tables";
+import { validateParams, type ParamValues } from "./engine/params";
 import {
-  ORDER_ACTIONS,
-  ORDER_ACTION_IDS,
+  RIFT_ACTIONS,
+  RIFT_ACTION_IDS,
+  applyChange,
+  countOf,
+  entityOf,
+  isRiftAction,
   planAction,
   planOrderSequence,
   readoutFor,
+  sequenceReadouts,
+  stepText,
   replayChanges,
   skippedText,
   undoReadoutFor,
@@ -35,7 +44,7 @@ import {
   type ActionReadout,
   type ChangeEvent,
   type ChangeLogEntry,
-  type OrderActionId,
+  type RiftActionId,
   type OrderEdits,
 } from "@/lib/order-actions";
 import { filterProblems, ledgerColumnsForAgents, matchingRows, withLedgerEdits } from "@/lib/order-ledger-tools";
@@ -43,22 +52,36 @@ import { DemoStoreError, MAX_EXCHANGES, MAX_REPLY_CHARS, PLAN_TTL_MS, codePrefix
 import type { DataTableFilter as Filter } from "rift-ds/components/DataTable/DataTable";
 import type { TableChange } from "@/lib/demos/engine/table-change";
 
-type Values = Record<string, unknown>;
-
 /** The store's edits, as replayChanges rebuilds them. */
 export type StoreEdits = OrderEdits;
 
 /** The id of the one demo today; its prefix is the registry's. */
 export const RIFT_DEMO_ID = "rift";
 
-let byId: Map<string, Values> | null = null;
-/** An order's seeded values, before any change. */
-export const baseValues = (id: string): Values | undefined => (byId ??= new Map(ledgerRows().map((row) => [row.id, row.values]))).get(id);
+/** Any record's seeded values, before any change. */
+export const baseValues = seededValues;
 
 const ORDER_ID = /^ORD-\d{7}$/;
 export const isOrder = (value: unknown): value is string => typeof value === "string" && ORDER_ID.test(value) && Boolean(baseValues(value));
 
-/** The store's log as the Rift demo keeps it: order changes and their undos, the records engine's events over one entity. */
+/** Whether an id is a record an action is on: an order for an order's, a product for a product's. */
+const isOn = (action: RiftActionId) => (value: unknown): value is string => (entityOf(action) === "orders" ? isOrder(value) : typeof value === "string" && kindOfId(value) === entityOf(action));
+
+/** What an action was given, checked by its own params; refused in words. */
+function paramsFor(action: RiftActionId, params: unknown): ParamValues | undefined {
+  const checked = validateParams(RIFT_ACTIONS[action].params, params);
+  if (!checked.ok) throw new DemoStoreError(checked.problems.join(" "));
+  if (action.startsWith("edit-") && !Object.keys(checked.params).length) throw new DemoStoreError(`Say what changes: ${Object.keys(RIFT_ACTIONS[action].params ?? {}).join(", ")}.`);
+  return Object.keys(checked.params).length ? checked.params : undefined;
+}
+
+/** Refuses, in words, a change that names an account or a storefront the business does not have as things stand. */
+function inPlace(action: RiftActionId, params: ParamValues | undefined, edits: OrderEdits) {
+  const problem = placeProblem(action, params, edits);
+  if (problem) throw new DemoStoreError(problem);
+}
+
+/** The store's log as the Rift demo keeps it: changes to its orders, products, customers and storefronts, and their undos, the records engine's events over one map of ids. */
 const changesOf = (record: DemoStoreRecord) => record.events as ChangeEvent[];
 
 /** The store's edits and the log the chat reads, rebuilt from its changes. */
@@ -73,12 +96,12 @@ const valuesIn = (edits: OrderEdits) => (id: string) => {
 };
 
 /** What an action would do to these orders over these edits. */
-function planOver(edits: OrderEdits, action: OrderActionId, ids: string[]): ActionPlan {
+function planOver(edits: OrderEdits, action: RiftActionId, ids: string[], params?: ParamValues): ActionPlan {
   const valuesOf = valuesIn(edits);
   return planAction(action, ids.flatMap((id) => {
     const values = valuesOf(id);
     return values ? [{ id, values }] : [];
-  }));
+  }), params);
 }
 
 const readout = (edits: OrderEdits, plan: ActionPlan, tense: "will" | "did") =>
@@ -97,23 +120,23 @@ const MAX_EVENTS_IN = 200;
  * How an action is let through for whoever acts for the person, or a refusal in
  * words: blocked, or not allowed yet and not let through just now (`once`).
  */
-function permitted(settings: ActorSettings, action: OrderActionId, who: string, once = false): Approved {
-  const standing = standingApproval(settings, ORDER_ACTIONS[action]);
-  if (!once && blockedBy(settings, ORDER_ACTIONS[action])) throw new DemoStoreError(`${ORDER_ACTIONS[action].label} is blocked for ${who} on the Permissions page. Only the person can allow it there.`, 403);
-  if (!standing && !once) throw new DemoStoreError(`${who} needs the person's permission to use ${ORDER_ACTIONS[action].label} first.`, 403);
+function permitted(settings: ActorSettings, action: RiftActionId, who: string, once = false): Approved {
+  const standing = standingApproval(settings, RIFT_ACTIONS[action]);
+  if (!once && blockedBy(settings, RIFT_ACTIONS[action])) throw new DemoStoreError(`${RIFT_ACTIONS[action].label} is blocked for ${who} on the Permissions page. Only the person can allow it there.`, 403);
+  if (!standing && !once) throw new DemoStoreError(`${who} needs the person's permission to use ${RIFT_ACTIONS[action].label} first.`, 403);
   return standing ?? "once";
 }
 
 /** Refuses an agent an action the person blocked it from. */
-function notBlocked(agent: DemoAgent, action: OrderActionId) {
-  if (blockedBy(agent.settings.agent, ORDER_ACTIONS[action])) throw new DemoStoreError(`${ORDER_ACTIONS[action].label} is blocked for you on the Permissions page. Only the person can allow it there.`, 403);
+function notBlocked(agent: DemoAgent, action: RiftActionId) {
+  if (blockedBy(agent.settings.agent, RIFT_ACTIONS[action])) throw new DemoStoreError(`${RIFT_ACTIONS[action].label} is blocked for you on the Permissions page. Only the person can allow it there.`, 403);
 }
 
 /** The first of these actions the agent has to ask for, null when it may use them all. */
-const firstToAsk = (agent: DemoAgent, actions: readonly OrderActionId[]) => [...new Set(actions)].find((action) => !standingApproval(agent.settings.agent, ORDER_ACTIONS[action])) ?? null;
-const askNext = (agent: DemoAgent, actions: readonly OrderActionId[]) => {
+const firstToAsk = (agent: DemoAgent, actions: readonly RiftActionId[]) => [...new Set(actions)].find((action) => !standingApproval(agent.settings.agent, RIFT_ACTIONS[action])) ?? null;
+const askNext = (agent: DemoAgent, actions: readonly RiftActionId[]) => {
   const first = firstToAsk(agent, actions);
-  return first ? ` They have not yet let you use ${ORDER_ACTIONS[first].label}, so their page asks them when you call demo_apply, and the call waits for their answer.` : "";
+  return first ? ` They have not yet let you use ${RIFT_ACTIONS[first].label}, so their page asks them when you call demo_apply, and the call waits for their answer.` : "";
 };
 
 /** Changes the page made before it opened a store, as it sent them: kept only where every part is real. */
@@ -124,11 +147,12 @@ export function sanitiseEvents(value: unknown): ChangeEvent[] {
     const event = (entry ?? {}) as Record<string, unknown>;
     if (typeof event.id !== "string" || !CHANGE_ID.test(event.id)) return [];
     const source = SOURCES.has(event.source as string) ? (event.source as "bar" | "chat") : "bar";
-    if (event.kind === "change" && ORDER_ACTION_IDS.includes(event.action as OrderActionId) && Array.isArray(event.ids)) {
-      const ids = [...new Set(event.ids.slice(0, ROW_COUNT).filter(isOrder))];
-      if (!ids.length) return [];
+    if (event.kind === "change" && isRiftAction(event.action) && Array.isArray(event.ids)) {
+      const ids = [...new Set(event.ids.slice(0, ROW_COUNT).filter(isOn(event.action)))];
+      const checked = validateParams(RIFT_ACTIONS[event.action].params, event.params);
+      if (!ids.length || !checked.ok) return [];
       known.add(event.id);
-      return [{ kind: "change", id: event.id, action: event.action as OrderActionId, ids, source, at: Date.now() }];
+      return [{ kind: "change", id: event.id, action: event.action, ids, ...(Object.keys(checked.params).length ? { params: checked.params } : {}), ...(typeof event.group === "string" && CHANGE_ID.test(event.group) ? { group: event.group } : {}), source, at: Date.now() }];
     }
     if (event.kind === "undo" && typeof event.change === "string" && known.has(event.change)) {
       return [{ kind: "undo", id: event.id, change: event.change, source, at: Date.now() }];
@@ -138,19 +162,22 @@ export function sanitiseEvents(value: unknown): ChangeEvent[] {
 }
 
 /** A change made on the page: planned again here, so only orders it applies to are written. */
-export async function pageChange(code: string, input: { id: unknown; action: unknown; ids: unknown; source: unknown; once?: unknown }) {
+export async function pageChange(code: string, input: { id: unknown; action: unknown; ids: unknown; params?: unknown; source: unknown; once?: unknown; /** The sequence it is a step of, so they are taken back together. */ group?: unknown }) {
   if (typeof input.id !== "string" || !CHANGE_ID.test(input.id)) throw new DemoStoreError("That change has no valid id.");
-  if (!ORDER_ACTION_IDS.includes(input.action as OrderActionId)) throw new DemoStoreError("That action does not exist.");
-  const action = input.action as OrderActionId;
-  const ids = Array.isArray(input.ids) ? [...new Set(input.ids.slice(0, ROW_COUNT).filter(isOrder))] : [];
+  if (!isRiftAction(input.action)) throw new DemoStoreError("That action does not exist.");
+  const action = input.action;
+  const params = paramsFor(action, input.params);
+  const ids = Array.isArray(input.ids) ? [...new Set(input.ids.slice(0, ROW_COUNT).filter(isOn(action)))] : [];
   const source = input.source === "chat" ? "chat" : "bar";
   /* The person's own press needs no permission; one made through Rift AI goes by what they let it do. */
   const approved = source === "chat" ? permitted(actorSettings(await assistantSettings(code), "assistant"), action, "Rift AI", input.once === true) : undefined;
   return updateStore(code, (record) => {
     if (record.events.some((event) => event.id === input.id)) return { record, result: null };
-    const plan = planOver(storeEdits(record).edits, action, ids);
+    const { edits } = storeEdits(record);
+    inPlace(action, params, edits);
+    const plan = planOver(edits, action, ids, params);
     if (!plan.ids.length) return { record, result: null };
-    record.events.push({ kind: "change", id: input.id as string, action, ids: plan.ids, source, at: Date.now(), ...(approved ? { approved } : {}) });
+    record.events.push({ kind: "change", id: input.id as string, action, ids: plan.ids, ...(params ? { params } : {}), source, at: Date.now(), ...(approved ? { approved } : {}), ...(typeof input.group === "string" && CHANGE_ID.test(input.group) ? { group: input.group } : {}) });
     return { record, result: null };
   });
 }
@@ -229,17 +256,39 @@ export async function resetStore(code: string) {
 
 /* ------------------------------------------------------------ an agent */
 
-export type Targets = { order_ids?: string[]; filters?: Omit<Filter, "id">[]; search?: string; selected?: boolean };
+export type Targets = { order_ids?: string[]; /** Products, customers or storefronts, by id or by name. */ record_ids?: string[]; /** What the action takes beyond its records. */ params?: ParamValues; filters?: Omit<Filter, "id">[]; search?: string; selected?: boolean };
 
-/** The orders an agent means: ids it named, every order matching filters and a search, or the ones ticked on the page. */
-function resolveTargets(record: DemoStoreRecord, edits: OrderEdits, targets: Targets): string[] {
-  if (targets.selected) return record.page?.selected ?? [];
-  if (targets.order_ids?.length) return [...new Set(targets.order_ids.filter(isOrder))];
+/** The records an agent means: ids or names it gave, every one matching filters and a search on that kind's table, or, for orders, the ones ticked on the page. */
+function resolveTargets(record: DemoStoreRecord, edits: OrderEdits, targets: Targets, action: RiftActionId): string[] {
+  const entity = entityOf(action);
   const filters = targets.filters ?? [];
-  const problems = filterProblems(filters);
+  if (entity === "orders") {
+    if (targets.selected) return record.page?.selected ?? [];
+    const named = targets.order_ids?.length ? targets.order_ids : targets.record_ids;
+    if (named?.length) return [...new Set(named.filter(isOrder))];
+    const problems = filterProblems(filters);
+    if (problems.length) throw new DemoStoreError(problems.join(" "));
+    if (!filters.length && !targets.search) throw new DemoStoreError("Name the orders: order_ids, filters or a search, or selected for the ones ticked on the page.");
+    return withLedgerEdits(edits, () => matchingRows(filters, targets.search ?? "").map((row) => row.id));
+  }
+  if (targets.record_ids?.length) {
+    const found = targets.record_ids.map((name) => ({ name, id: recordIdNamed(entity, name, edits) }));
+    const unknown = found.flatMap(({ name, id }) => (id ? [] : [name]));
+    if (unknown.length && action === "add-report") throw new DemoStoreError("There is no room for another saved report. Delete one first (delete-report).", 409);
+    if (unknown.length) throw new DemoStoreError(`No ${entity} by ${unknown.join(", ")}. Name them as demo_query lists them.`);
+    return [...new Set(found.map(({ id }) => id!))];
+  }
+  if (entity === "reports") throw new DemoStoreError('Name the reports in record_ids: a saved one by its name, or "New report" to save one.');
+  if (!filters.length && !targets.search) throw new DemoStoreError(`Name the ${entity} in record_ids, by filters or by a search.`);
+  return withLedgerEdits(edits, () => rowsMatching(entity, filters, targets.search ?? ""));
+}
+
+/** The ids of a kind's records its table shows under these filters and this search, read through the edits in force. */
+export function rowsMatching(kind: TabledKind, filters: Omit<Filter, "id">[], search: string): string[] {
+  const { tools } = modelTable(kind);
+  const problems = tools.filterProblems(filters);
   if (problems.length) throw new DemoStoreError(problems.join(" "));
-  if (!filters.length && !targets.search) throw new DemoStoreError("Name the orders: order_ids, filters or a search, or selected for the ones ticked on the page.");
-  return withLedgerEdits(edits, () => matchingRows(filters, targets.search ?? "").map((row) => row.id));
+  return tools.matchingRows(filters, search).map((row) => slugOf(row.id));
 }
 
 /** Records an agent's call on the store, keeping the last name it gave when this call gave none. */
@@ -251,31 +300,34 @@ export async function noteAgentCall(code: string, client: string | undefined, fa
 }
 
 /** Plans an agent's change and holds it for apply. Changes nothing. */
-export async function previewAction(code: string, action: OrderActionId, targets: Targets, client?: string) {
-  if (!ORDER_ACTION_IDS.includes(action)) throw new DemoStoreError(`No action ${action}. The actions are ${ORDER_ACTION_IDS.join(", ")}.`);
+export async function previewAction(code: string, action: RiftActionId, targets: Targets, client?: string) {
+  if (!isRiftAction(action)) throw new DemoStoreError(`No action ${action}. The actions are ${RIFT_ACTION_IDS.join(", ")}.`);
   const agent = await agentOn(code, client);
   notBlocked(agent, action);
+  const given = paramsFor(action, targets.params);
   const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
     const { edits } = storeEdits(record);
-    const ids = resolveTargets(record, edits, targets);
-    const plan = planOver(edits, action, ids);
+    const ids = resolveTargets(record, edits, targets, action);
+    const params = savingParams(action, given, edits, ids);
+    inPlace(action, params, edits);
+    const plan = planOver(edits, action, ids, params);
     const skipped = skippedText(plan.skipped);
     if (!plan.ids.length) {
-      return { record, result: { plan_id: null, applies_to: 0, left_alone: skipped || "none", next: ids.length ? `None of these orders can be ${ORDER_ACTIONS[action].done}.` : "No orders matched." } };
+      return { record, result: { plan_id: null, applies_to: 0, left_alone: skipped || "none", next: ids.length ? `None of these can be ${RIFT_ACTIONS[action].done}.` : `No ${entityOf(action)} matched.` } };
     }
     const planId = randomUUID();
-    record.plans[planId] = { action, ids: plan.ids, skipped: plan.skipped, at: Date.now(), seen: record.events.length, client: agent.name };
+    record.plans[planId] = { action, ids: plan.ids, ...(params ? { params } : {}), skipped: plan.skipped, at: Date.now(), seen: record.events.length, client: agent.name };
     return {
       record,
       result: {
         plan_id: planId,
-        action: ORDER_ACTIONS[action].label,
+        action: RIFT_ACTIONS[action].label,
         applies_to: plan.ids.length,
         left_alone: skipped || "none",
-        effect: ORDER_ACTIONS[action].effect?.(plan.ids.length) ?? null,
-        destructive: Boolean(ORDER_ACTIONS[action].destructive),
+        effect: RIFT_ACTIONS[action].effect?.(plan.ids.length) ?? null,
+        destructive: Boolean(RIFT_ACTIONS[action].destructive),
         will: readoutText(readout(edits, plan, "will")),
-        order_ids: plan.ids.slice(0, 50),
+        ...(entityOf(action) === "orders" ? { order_ids: plan.ids.slice(0, 50) } : { record_ids: plan.ids.slice(0, 50) }),
         next: `Nothing has changed. Show the person what will change; demo_apply with this plan_id makes it once they agree.${askNext(agent, [action])}`,
       },
     };
@@ -284,7 +336,7 @@ export async function previewAction(code: string, action: OrderActionId, targets
 }
 
 /** One step of an agent's sequence: an action and the orders it means. */
-export type SequenceTargets = Targets & { action: OrderActionId };
+export type SequenceTargets = Targets & { action: RiftActionId };
 
 /** The most steps an agent's sequence may have, as the page's chat allows. */
 export const MAX_SEQUENCE_STEPS = 4;
@@ -292,23 +344,34 @@ export const MAX_SEQUENCE_STEPS = 4;
 /** Plans an agent's sequence over the store's orders, each step over the orders as the ones before leave them, and holds it for apply. Changes nothing. */
 export async function previewSequence(code: string, steps: SequenceTargets[], client?: string) {
   if (steps.length < 2 || steps.length > MAX_SEQUENCE_STEPS) throw new DemoStoreError(`A sequence has 2 to ${MAX_SEQUENCE_STEPS} steps. For one change, give action instead of steps.`);
-  for (const step of steps) if (!ORDER_ACTION_IDS.includes(step.action)) throw new DemoStoreError(`No action ${step.action}. The actions are ${ORDER_ACTION_IDS.join(", ")}.`);
+  for (const step of steps) if (!isRiftAction(step.action)) throw new DemoStoreError(`No action ${step.action}. The actions are ${RIFT_ACTION_IDS.join(", ")}.`);
   const agent = await agentOn(code, client);
   for (const step of steps) notBlocked(agent, step.action);
+  const given = steps.map((step) => paramsFor(step.action, step.params));
   const { result } = await updateStore<Record<string, unknown>>(code, (record) => {
     const { edits } = storeEdits(record);
-    const plans = sequenceOver(edits, steps.map((step) => ({ action: step.action, ids: resolveTargets(record, edits, step) })));
-    const described = plans.map((plan) => ({ action: ORDER_ACTIONS[plan.action].label, applies_to: plan.ids.length, left_alone: skippedText(plan.skipped) || "none" }));
-    if (!plans.some((plan) => plan.ids.length)) return { record, result: { plan_id: null, steps: described, next: "None of the steps would change any order." } };
+    /* Each step names, checks and changes its records as the steps before it leave them. */
+    let after = edits;
+    const plans = steps.map((step, index) => {
+      const ids = resolveTargets(record, after, step, step.action);
+      const params = savingParams(step.action, given[index], after, ids);
+      inPlace(step.action, params, after);
+      const plan = planOver(after, step.action, ids, params);
+      after = applyChange(plan, baseValues, after).edits;
+      return plan;
+    });
+    const readouts = sequenceReadouts(plans, valuesIn(edits), "will");
+    const described = plans.map((plan, at) => ({ action: RIFT_ACTIONS[plan.action].label, applies_to: plan.ids.length, left_alone: skippedText(plan.skipped) || "none", ...(plan.ids.length ? { will: readoutText(readouts[at]) } : {}) }));
+    if (!plans.some((plan) => plan.ids.length)) return { record, result: { plan_id: null, steps: described, next: "None of the steps would change anything." } };
     const planId = randomUUID();
     const all = [...new Set(plans.flatMap((plan) => plan.ids))];
-    record.plans[planId] = { action: plans[0].action, ids: all, skipped: {}, at: Date.now(), seen: record.events.length, client: agent.name, steps: plans.map(({ action, ids }) => ({ action, ids })) };
+    record.plans[planId] = { action: plans[0].action, ids: all, skipped: {}, at: Date.now(), seen: record.events.length, client: agent.name, steps: plans.map(({ action, ids, params }) => ({ action, ids, ...(params ? { params } : {}) })) };
     return {
       record,
       result: {
         plan_id: planId,
         steps: described,
-        destructive: plans.some((plan) => ORDER_ACTIONS[plan.action].destructive),
+        destructive: plans.some((plan) => RIFT_ACTIONS[plan.action].destructive),
         next: `Nothing has changed. Show the person each step, in order; demo_apply with this plan_id makes them all once they agree, and demo_undo takes them all back.${askNext(agent, steps.map((step) => step.action))}`,
       },
     };
@@ -317,7 +380,7 @@ export async function previewSequence(code: string, steps: SequenceTargets[], cl
 }
 
 /* A sequence planned over the store's edits: the library's planSequence through the catalogue. */
-function sequenceOver(edits: OrderEdits, steps: { action: OrderActionId; ids: string[] }[]): ActionPlan[] {
+function sequenceOver(edits: OrderEdits, steps: { action: RiftActionId; ids: string[]; params?: ParamValues }[]): ActionPlan[] {
   const valuesOf = valuesIn(edits);
   const orders = [...new Set(steps.flatMap((step) => step.ids))].flatMap((id) => {
     const values = valuesOf(id);
@@ -336,14 +399,14 @@ export async function planSummary(code: string, planId: string): Promise<string 
   const held = record.plans[planId];
   if (!held || Date.now() - held.at > PLAN_TTL_MS) return null;
   const { edits } = storeEdits(record);
-  const count = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "order" : "orders"}`;
   if (held.steps) {
-    const plans = sequenceOver(edits, held.steps.map((step) => ({ action: step.action as OrderActionId, ids: step.ids })));
-    return `${plans.map((plan) => `${ORDER_ACTIONS[plan.action].label}: ${count(plan.ids.length)}`).join(", then ")}. Make these changes in the Rift demo?`;
+    const plans = sequenceOver(edits, held.steps.map((step) => ({ action: step.action as RiftActionId, ids: step.ids, ...(step.params ? { params: step.params } : {}) })));
+    const readouts = sequenceReadouts(plans, valuesIn(edits), "will");
+    return `${plans.map((plan, at) => `${RIFT_ACTIONS[plan.action].label}: ${stepText(plan, readouts[at], plan.ids.map((id) => valuesIn(edits)(id) ?? {}))}`).join(", then ")}. Make these changes in the Rift demo?`;
   }
-  const plan = planOver(edits, held.action as OrderActionId, held.ids);
+  const plan = planOver(edits, held.action as RiftActionId, held.ids, held.params);
   const { facts } = readout(edits, plan, "will");
-  return `${ORDER_ACTIONS[plan.action].label}: ${count(plan.ids.length)}${facts.length ? ` (${facts.map(([label, value]) => `${label}: ${value}`).join("; ")})` : ""}. Make this change in the Rift demo?`;
+  return `${RIFT_ACTIONS[plan.action].label}: ${countOf(plan.action, plan.ids.length)}${facts.length ? ` (${facts.map(([label, value]) => `${label}: ${value}`).join("; ")})` : ""}. Make this change in the Rift demo?`;
 }
 
 /** Whether any order a held plan changes reads differently now than at its preview: an action that would still fit it is not the change the person agreed to. */
@@ -363,12 +426,12 @@ export async function applyPlan(code: string, planId: string, client: string | u
     const held = record.plans[planId];
     if (!held || Date.now() - held.at > PLAN_TTL_MS) throw new DemoStoreError("That preview has expired or was already applied. Preview the change again.", 410);
     const { edits } = storeEdits(record);
-    const actions = [...new Set((held.steps?.map((step) => step.action) ?? [held.action]) as OrderActionId[])];
+    const actions = [...new Set((held.steps?.map((step) => step.action) ?? [held.action]) as RiftActionId[])];
     for (const action of actions) notBlocked(agent, action);
     /* Each function not always allowed is asked for on the person's page, one at a time, unless they agreed in the agent's own app just now. */
     const settle = () => {
       if (confirmed) return null;
-      for (const action of actions.filter((id) => !standingApproval(agent.settings.agent, ORDER_ACTIONS[id]) && !held.allowed?.includes(id))) {
+      for (const action of actions.filter((id) => !standingApproval(agent.settings.agent, RIFT_ACTIONS[id]) && !held.allowed?.includes(id))) {
         const settled = settleAsk(record, { kind: "act", action, plan: planId, client: agent.name, agent: agent.id });
         if ("waiting" in settled)
           return { applied: false, needs_approval: true, ask_id: settled.waiting, next: "Nothing has changed. The person is being asked on their page whether you may. Tell them, then call demo_apply again with the same plan_id." };
@@ -380,35 +443,35 @@ export async function applyPlan(code: string, planId: string, client: string | u
       }
       return null;
     };
-    const approvedFor = (action: OrderActionId): Approved => standingApproval(agent.settings.agent, ORDER_ACTIONS[action]) ?? "once";
+    const approvedFor = (action: RiftActionId): Approved => standingApproval(agent.settings.agent, RIFT_ACTIONS[action]) ?? "once";
     if (held.steps) {
       /* A sequence applies whole or not at all: every step must still change the orders it did at the preview. */
-      const plans = sequenceOver(edits, held.steps.map((step) => ({ action: step.action as OrderActionId, ids: step.ids })));
+      const plans = sequenceOver(edits, held.steps.map((step) => ({ action: step.action as RiftActionId, ids: step.ids, ...(step.params ? { params: step.params } : {}) })));
       if (movedSince(record, held) || plans.some((plan, index) => plan.ids.length !== held.steps![index].ids.length)) {
         delete record.plans[planId];
-        throw new DemoStoreError("These orders changed since the preview, so nothing was applied. Preview the sequence again.", 409);
+        throw new DemoStoreError("These records changed since the preview, so nothing was applied. Preview the sequence again.", 409);
       }
       const stopped = settle();
       if (stopped) return { record, result: stopped };
       const group = randomUUID();
       const did = plans.filter((plan) => plan.ids.length).map((plan) => {
-        record.events.push({ kind: "change", id: randomUUID(), approved: approvedFor(plan.action), action: plan.action, ids: plan.ids, source: "mcp", client: agent.name, at: Date.now(), group });
-        return `${plan.ids.length} ${plan.ids.length === 1 ? "order" : "orders"} ${ORDER_ACTIONS[plan.action].done}`;
+        record.events.push({ kind: "change", id: randomUUID(), approved: approvedFor(plan.action), action: plan.action, ids: plan.ids, ...(plan.params ? { params: plan.params } : {}), source: "mcp", client: agent.name, at: Date.now(), group });
+        return `${countOf(plan.action, plan.ids.length)} ${RIFT_ACTIONS[plan.action].done}`;
       });
       delete record.plans[planId];
       const result = { applied: true, change_id: group, did, next: "It shows on the page now, where the person can undo it. demo_undo with this change_id reverses every step." };
       keepResult(record, planId, result);
       return { record, result };
     }
-    const plan = planOver(edits, held.action as OrderActionId, held.ids);
+    const plan = planOver(edits, held.action as RiftActionId, held.ids, held.params);
     if (movedSince(record, held) || plan.ids.length !== held.ids.length) {
       delete record.plans[planId];
-      throw new DemoStoreError("These orders changed since the preview, so nothing was applied. Preview the change again.", 409);
+      throw new DemoStoreError("These records changed since the preview, so nothing was applied. Preview the change again.", 409);
     }
     const stopped = settle();
     if (stopped) return { record, result: stopped };
     const id = randomUUID();
-    record.events.push({ kind: "change", id, approved: approvedFor(plan.action), action: plan.action, ids: plan.ids, source: "mcp", client: agent.name, at: Date.now() });
+    record.events.push({ kind: "change", id, approved: approvedFor(plan.action), action: plan.action, ids: plan.ids, ...(plan.params ? { params: plan.params } : {}), source: "mcp", client: agent.name, at: Date.now() });
     delete record.plans[planId];
     const result = { applied: true, change_id: id, did: readoutText(readout(edits, plan, "did")), next: "It shows on the page now, where the person can undo it. demo_undo with this change_id reverses it." };
     keepResult(record, planId, result);
@@ -433,10 +496,15 @@ export async function undoLatest(code: string, client: string | undefined, chang
     for (const event of undone) notBlocked(agent, event.action);
     const ids = [...new Set(undone.flatMap((event) => Object.keys(applied.get(event.id)!.written)))];
     const before = ids.map((id) => valuesIn(edits)(id) ?? {});
+    const kept = record.events.length;
     for (const event of undone) record.events.push({ kind: "undo", id: randomUUID(), change: event.id, source: "mcp", client: agent.name, at: Date.now() });
     const after = replayChanges(changesOf(record), baseValues).edits;
+    if (ids.every((id) => sameValues(valuesIn(edits)(id) ?? {}, valuesIn(after)(id) ?? {}))) {
+      record.events.length = kept;
+      throw new DemoStoreError("Everything it changed has been changed again since, so undoing it would put nothing back. Undo the later change first.", 409);
+    }
     const madeBy = latest.source === "mcp" ? (latest.client ?? "an agent") : latest.source === "chat" ? "the page's chat" : "the person, on the page";
-    const change = undone.map((event) => `${event.ids.length} ${event.ids.length === 1 ? "order" : "orders"} ${ORDER_ACTIONS[event.action].done}`).reverse().join(", then ");
+    const change = undone.map((event) => `${countOf(event.action, event.ids.length)} ${RIFT_ACTIONS[event.action].done}`).reverse().join(", then ");
     const result = { undone: true, change, made_by: madeBy, now: readoutText(undoReadoutFor(before, ids.map((id) => valuesIn(after)(id) ?? {}))) };
     keepResult(record, `undo:${latest.group ?? latest.id}`, result);
     return { record, result };

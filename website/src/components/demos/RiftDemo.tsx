@@ -50,7 +50,7 @@ import { OrdersFigures } from "./PageFigures";
 import { riftFocus } from "./riftFocus";
 import { useRoomForOuterControl } from "./useRoomForOuterControl";
 import { PAGE_SUMMARIES } from "./sections";
-import { tablePart } from "@/lib/demos/tables";
+import { resetViewOf, tablePart, type DemoTableId, type DrawnTableId } from "@/lib/demos/tables";
 import { RIFT_RECORD_KINDS, riftRecordAt, riftRecordId, riftRecordName, riftRecordPath, type RiftRecordPage } from "@/lib/demos/rift-records";
 import { OpenRecordContext, RecordLink } from "./RecordLink";
 import { useRecordPanel, type RecordPanelState } from "./recordPanel";
@@ -59,16 +59,20 @@ import styles from "./RiftDemo.module.css";
 import salesStyles from "@/components/templates/MerchantSales/MerchantSales.module.css";
 import { demoById, type DemoPage } from "@/data/demos";
 import { useDemoStore, type AgentAsk } from "@/lib/demos/client";
-import { ORDER_ACTIONS, readoutFor, type OrderActionId } from "@/lib/order-actions";
+import { RIFT_ACTIONS, countOf, readoutFor, type RiftActionId } from "@/lib/order-actions";
 import type { RecordEvent } from "@/lib/demos/engine/records";
 import { useDemoPermissions } from "./permissionGate";
 import { DemoAppProvider, useHeldRecords, usePermissionsTrail } from "./permissions";
 import { railSections } from "./rail";
 import { EVERY_STOREFRONT, STOREFRONTS_LABEL, STOREFRONT_CONTROL, filtersForStorefront, storefrontNamed } from "@/lib/demos/storefronts";
 import { STOREFRONTS } from "@/data/order-ledger";
+import { DIRECT_SALES_ID, NAME_COLUMN, kindOfId, listedRecords, seededRecord, slugOf } from "@/lib/demos/rift-catalogue";
 import { StorefrontMark } from "./StorefrontMark";
 import { SECTION_DATES, STATS_PERIODS, salesDates, type DashboardSection } from "@/lib/demos/rollups";
 import { useStatsDates } from "./StatsDates";
+import { CUSTOM, DRAFT, REPORTS_PATH, UNSAVED_NAME, readReport, reportAt, reportName as reportNameOf, reportPath, writeReport, type ReportSettings } from "@/lib/demos/report-settings";
+import { sameReport, useReport, useSavedReports, type ReportViews } from "./useReports";
+import { RIFT_CARDS } from "./ReportCard";
 import type { AppSidebarItem, AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
 import { InPageLinks } from "../../../../src/cli/templates/blocks/components/blocks/inPage";
 import { nextView } from "@/lib/demos/engine/table-change";
@@ -97,34 +101,43 @@ const crumb = {
 
 /** The page a path shows (the Dashboard for any other; a record's own page belongs to its list), its section, and the trail to it: one reading for the bar and the page's header. */
 function placeOf(pathname: string) {
+  const report = pathname === REPORTS_PATH ? pageOf("reports").opensOn! : reportAt(pathname);
+  if (report) {
+    /* A report that comes with the demo is a page of its own; one saved or being built is Reports, under its own name (useRiftPlace). */
+    const section = pageOf("reports");
+    const page = section.children!.find((child) => child.id === report) ?? section;
+    const trail: BreadcrumbItem[] = [{ label: section.title, href: section.path, icon: section.icon }, { label: page === section ? UNSAVED_NAME : page.title }];
+    return { active: page.id, page, section, inSection: true, report, trail };
+  }
   const record = riftRecordAt(pathname);
   const active = record?.page ?? allDemoPages(DEMO).find((candidate) => candidate.path === pathname)?.id ?? "home";
   const page = pageOf(active);
   const section = sectionOf(active);
   const inSection = Boolean(section?.children?.length);
-  /* The trail starts at the section the page sits in (the Dashboard is a place of its own, not a parent), then the page as the side panel names it: a group's index is its row there ("Overview"), since the two are the same page. */
+  /* The trail starts, under its icon from the rail, at the section the page sits in (the Dashboard is a place of its own, not a parent), then the page as the side panel names it: a group's index is its row there ("Overview"), since the two are the same page. */
   const trail: BreadcrumbItem[] = inSection
     ? [
-        { label: section!.title, href: section!.path },
+        { label: section!.title, href: section!.path, icon: section!.icon },
         { label: active === section!.id ? INDEX_LABEL : page.title },
       ]
     : record
-      ? [{ label: page.title, href: page.path }, { label: crumb.label(record) }]
-      : [{ label: page.title }];
-  return { active, page, section, inSection, trail };
+      ? [{ label: page.title, href: page.path, icon: page.icon }, { label: crumb.label(record) }]
+      : [{ label: page.title, icon: page.icon }];
+  return { active, page, section, inSection, report: null, trail };
 }
 
 /** The place on screen. A record's page reached through the panel keeps the way the reader clicked: the page they set out from, each record after it, then this one, and the rail marks where they set out. */
-function useRiftPlace() {
+export function useRiftPlace() {
   const pathname = usePathname();
-  const { way } = useDemo();
+  const { way, reportViews } = useDemo();
+  const { name: reportName } = useReport(placeOf(pathname).report ?? DRAFT, reportViews);
   return useMemo(() => {
     const place = placeOf(pathname);
-    if (!way) return place;
+    if (!way) return place.report ? { ...place, trail: [place.trail[0], { label: reportName }] } : place;
     const root = pageOf(way.root);
     const section = sectionOf(way.root);
-    return { ...place, active: way.root, section, inSection: Boolean(section?.children?.length), trail: [{ label: root.title, href: root.path }, ...trailCrumbs(way.steps, crumb)] };
-  }, [pathname, way]);
+    return { ...place, active: way.root, section, inSection: Boolean(section?.children?.length), trail: [{ label: root.title, href: root.path, icon: root.icon }, ...trailCrumbs(way.steps, crumb)] };
+  }, [pathname, way, reportName]);
 }
 
 /**
@@ -149,10 +162,22 @@ const sectionsFor = (pages: DemoPage[]) =>
     key: page.id,
     label: page.title,
     icon: page.icon,
-    href: page.path,
+    /* A group with no index of its own opens on one of its pages. */
+    href: page.children?.find((child) => child.id === page.opensOn)?.path ?? page.path,
     ...(page.children?.length
-      ? { children: [{ key: `${page.id}-index`, label: INDEX_LABEL, href: page.path }, ...page.children.map((child) => ({ key: child.id, label: child.title, href: child.path }))] }
+      ? { children: [...(page.opensOn ? [] : [{ key: `${page.id}-index`, label: INDEX_LABEL, href: page.path }]), ...page.children.map((child) => ({ key: child.id, label: child.title, href: child.path, ...(child.railGroup ? { group: child.railGroup, icon: child.icon } : {}) }))] }
       : {}),
+  }));
+
+/** The rail with what a person makes in Reports: the way to a new one at the head of its list, then the ones saved. */
+const withReports = (sections: AppSidebarSection[], saved: ReturnType<typeof useSavedReports>, onNew: () => void): AppSidebarSection[] =>
+  sections.map((section) => ({
+    ...section,
+    items: section.items.map((item) =>
+      item.key === "reports"
+        ? { ...item, children: [{ key: DRAFT, label: UNSAVED_NAME, icon: "add", href: reportPath(DRAFT), onClick: onNew }, ...saved.map(({ id, name }) => ({ key: id, label: name, group: "Saved", icon: "bookmark", href: reportPath(id) })), ...(item.children ?? [])] }
+        : item,
+    ),
   }));
 
 /** A storefront's row in the rail, by its key. */
@@ -161,11 +186,11 @@ const storefrontKey = (name: string) => `storefront-${name}`;
 /** The way on to building with Rift: a link out to the site's get started guide. Not a page of the demo, so it has no page row in the registry. */
 const GET_STARTED: AppSidebarItem = { key: "get-started", label: "Get started", icon: "rocket_launch", href: "/docs/get-started" };
 
-/** The rail with Get started under How it works, and the storefronts under the demo's working pages and the Agent pages; Orders itself goes back to every one. */
-const withStorefronts = ([pages, agent, ...rest]: AppSidebarSection[], pick: (storefront: string | null) => void): AppSidebarSection[] => [
+/** The rail with Get started under How it works, and the storefronts the business has now under its working pages and Money, before the Agent pages. A row narrows Orders to what was bought there; one just added has sold nothing yet, so it opens its own record. Orders itself goes back to every one. */
+const withStorefronts = ([pages, money, ...rest]: AppSidebarSection[], names: readonly string[], pick: (storefront: string | null) => void): AppSidebarSection[] => [
   { ...pages, items: pages.items?.map((item) => (item.key === "orders" ? { ...item, onClick: () => pick(null) } : item)) },
-  agent,
-  { category: STOREFRONTS_LABEL, items: STOREFRONTS.map((name) => ({ key: storefrontKey(name), label: name, icon: <StorefrontMark name={name} />, onClick: () => pick(name) })) },
+  money,
+  ...(names.length ? [{ category: STOREFRONTS_LABEL, items: names.map((name) => ({ key: storefrontKey(name), label: name, icon: <StorefrontMark name={name} />, ...(storefrontNamed(name) ? { onClick: () => pick(name) } : { href: riftRecordPath("storefronts", slugOf(name)) }) })) }] : []),
   ...rest.map((section) => (section.items.some((item) => item.key === "how-it-works") ? { ...section, items: [...section.items, GET_STARTED] } : section)),
 ];
 
@@ -213,11 +238,22 @@ type DemoValue = RecordPanelState<RiftRecord> & {
   setPendingRun: (run: PendingRun | null) => void;
   /** Takes the reader to a page, then runs this on the named table (the orders table unless named) once drawn. */
   openPage: OpenPage;
-  /** Takes the reader to these orders: the Orders page, filtered to them, the rows pulsing. */
+  /** Takes the reader to what a change touched: the Orders page filtered to those orders, the rows pulsing; one product, customer, storefront or account opened beside the page; several in their own table. */
   showChange: (ids: string[]) => void;
   /** When the reader last marked the activity seen: the bell counts what came after, and Rift AI and an agent read that count. */
   seenAt: number;
   setSeenAt: (at: number) => void;
+  /** When the reader last cleared the bell's list: it shows what came after. 0 until they do. */
+  clearedAt: number;
+  setClearedAt: (at: number) => void;
+  /** The reports as they are set but not saved, by the id in their address; null puts one back as it opens. */
+  reportViews: ReportViews;
+  setReportView: (id: string, settings: ReportSettings | null) => void;
+  /** Puts every report back as it opens. */
+  clearReportViews: () => void;
+  /** Whether the form for a new report is asked for. */
+  building: boolean;
+  setBuilding: (building: boolean) => void;
 };
 
 type PendingRun = { table: string; run: (table: TableBridge) => void };
@@ -263,17 +299,34 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
     [pathname, router, setPendingRun, openRecord],
   );
   const showChange = useCallback(
-    (ids: string[]) =>
-      openPage(pageOf("orders").path, (table) => {
-        table.applyView(nextView(table.view, { search: "", filters: [{ column: "orderId", operator: "isAnyOf", value: ids }], sorts: null, visibleColumns: null, pinnedColumns: null, grouping: [], density: null }));
-        requestAnimationFrame(() => requestAnimationFrame(() => flashRows(ids, { scroll: true })));
-      }),
+    (ids: string[]) => {
+      const kind = kindOfId(ids[0] ?? "");
+      /* A report is a page of its own: the first of several, since they have no table. */
+      if (kind === "reports") return openPage(reportPath(ids[0]));
+      const only = (column: string, value: string[]) => (table: TableBridge) => {
+        table.applyView(nextView(table.view, { search: "", filters: [{ column, operator: "isAnyOf", value }], sorts: null, visibleColumns: null, pinnedColumns: null, grouping: [], density: null }));
+        requestAnimationFrame(() => requestAnimationFrame(() => flashRows(value, { scroll: true })));
+      };
+      if (!kind) return openPage(pageOf("orders").path, only("orderId", ids));
+      const names = ids.map((id) => String(seededRecord(id)?.name));
+      /* Direct sales have no page of their own: where they go is set on Accounts. */
+      if (ids.includes(DIRECT_SALES_ID)) return openPage(pageOf("accounts").path);
+      /* One record opens beside the page, as a link to it does; several are their own table's. */
+      if (ids.length === 1) return openPage(riftRecordPath(kind, ids[0]));
+      const page = tablePageOf(kind);
+      return openPage(page.path, only(NAME_COLUMN[kind], names), kind);
+    },
     [openPage],
   );
   const [seenAt, setSeenAt] = React.useState(0);
+  const [clearedAt, setClearedAt] = React.useState(0);
+  const [reportViews, setReportViews] = React.useState<ReportViews>({});
+  const setReportView = useCallback((id: string, settings: ReportSettings | null) => setReportViews((views) => Object.fromEntries([...Object.entries(views).filter(([one]) => one !== id), ...(settings ? [[id, settings] as const] : [])])), []);
+  const clearReportViews = useCallback(() => setReportViews({}), []);
+  const [building, setBuilding] = React.useState(false);
   const value = useMemo(
-    () => ({ ...panel, demo, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange, seenAt, setSeenAt }),
-    [panel, demo, tableFor, pendingOrder, pendingRun, openPage, showChange, seenAt],
+    () => ({ ...panel, reportViews, setReportView, clearReportViews, building, setBuilding, demo, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange, seenAt, setSeenAt, clearedAt, setClearedAt }),
+    [panel, reportViews, setReportView, clearReportViews, building, demo, tableFor, pendingOrder, pendingRun, openPage, showChange, seenAt, clearedAt],
   );
   return (
     <DemoContext.Provider value={value}>
@@ -282,7 +335,7 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
       <AppControlsProvider>
       <DemoAppProvider demo={DEMO.id} handle={demo}>
       <OrderEditsProvider store={demo.store ?? undefined}>
-        <RiftChatHost bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage} showChange={showChange} follow={riftFocus}>
+        <RiftChatHost bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage} showChange={showChange} follow={riftFocus} renderers={RIFT_CARDS}>
           <AgentEffects />
           {children}
         </RiftChatHost>
@@ -323,7 +376,9 @@ function useRiftAskReadout() {
   const { plan, valuesOf } = useOrderEdits();
   return (ask: AgentAsk) => {
     if (!ask.action || !ask.ids?.length) return null;
-    const planned = plan(ask.action as OrderActionId, ask.ids);
+    const planned = plan(ask.action as RiftActionId, ask.ids, ask.params);
+    /* A later step of a sequence may be on something an earlier one adds, which this page has yet to see. */
+    if (!planned.ids.length) return { title: `${RIFT_ACTIONS[planned.action].label}: ${countOf(planned.action, ask.ids.length)}`, facts: [] };
     const readout = readoutFor(planned, planned.ids.map((id) => valuesOf(id) ?? {}), "will");
     return { title: readout.title, facts: readout.facts.map(([label, value]) => ({ label, value })) };
   };
@@ -348,7 +403,7 @@ function AgentEffects() {
     () =>
       onRemote((batch) => {
         const who = batch[0].client ?? "Your agent";
-        const say = (entry: (typeof batch)[number]) => `${entry.count.toLocaleString("en-US")} ${entry.count === 1 ? "order" : "orders"} ${ORDER_ACTIONS[entry.action].done}`;
+        const say = (entry: (typeof batch)[number]) => `${countOf(entry.action, entry.count)} ${RIFT_ACTIONS[entry.action].done}`;
         const made = batch.filter((entry) => !entry.undone);
         const undid = batch.filter((entry) => entry.undone);
         const ids = [...new Set(batch.flatMap((entry) => entry.ids))];
@@ -409,21 +464,21 @@ function useConnectAction(): AppToolbarSecondaryAction {
 export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   /* Mounted once, in the demo's layout, so the rail, its panel and the assistant hold still between pages; the page in front is read from the path. */
   const pathname = usePathname();
-  const { active, section, inSection, trail: placed } = useRiftPlace();
+  const { active, section, inSection, report, trail: placed } = useRiftPlace();
   const trail = usePermissionsTrail(active, placed);
   const { onOpen: connectAgent } = useRiftConnect();
   const agentReadout = useRiftAskReadout();
   const permissions = useDemoPermissions()!;
   /* In a section, the rail marks the section and the page in its panel (the overview is the group's own page). */
   const activeKey = section?.id ?? active;
-  const activeSubKey = inSection ? (active === section!.id ? `${active}-index` : active) : undefined;
-  const { demo, bridge, setPendingOrder, showChange, seenAt, setSeenAt } = useDemo();
+  const activeSubKey = report ?? (inSection ? (active === section!.id ? `${active}-index` : active) : undefined);
+  const { demo, bridge, tables, openPage, setPendingOrder, showChange, seenAt, setSeenAt, clearedAt, setClearedAt, reportViews, setReportView, clearReportViews, setBuilding } = useDemo();
   const { edits, reset: resetEdits } = useOrderEdits();
   const router = useRouter();
   const [searching, setSearching] = React.useState(false);
   const { open, setOpen, returnFocusRef } = useChatWidget();
   const connectAction = useConnectAction();
-  /* Reset, from the bar on every page: the orders, the store, the focus, and the Orders table when it is on screen. */
+  /* Reset, from the bar on every page: the orders, the store, the focus, and the table on screen. */
   const { setFocus, leave } = useChatFocus();
   const [confirmingReset, setConfirmingReset] = React.useState(false);
   const { dismissAll } = useToast();
@@ -431,10 +486,17 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     resetEdits();
     permissions.reset();
     demo.reset();
+    setSeenAt(0);
+    setClearedAt(0);
+    clearReportViews();
     /* A toast still up offers to undo a change that is gone. */
     dismissAll();
     setFocus(null);
     if (bridge.current) resetOrdersTable(bridge.current);
+    for (const [table, drawn] of tables.current) {
+      drawn.setSelectedIds([]);
+      drawn.applyView(nextView(drawn.view, resetViewOf(table as DemoTableId)));
+    }
   };
   /* A focus belongs to the page it was picked on: a move to another page drops
      it, so the composer's context names the page on screen, not a highlight or
@@ -469,10 +531,11 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   );
   const agentState = useChatAgentState();
   /* The bell counts what came after the reader last marked the activity seen, kept by the providers so Rift AI and an agent read the same count. */
-  const activity = useActivity(seenAt);
+  const activity = useActivity(seenAt, clearedAt);
   /* The demo's own controls, registered as the library's register theirs (rift-ds/behaviors/AppControls), so Rift AI and an agent read and set them too. */
-  useAppControl({ id: "activity.unseen", label: "Activity: changes not seen", does: "How many changes to the orders the reader has not yet seen in the Activity panel: the bell's count.", values: { kind: "number", min: 0, max: 100000 }, value: String(activity.unread) });
+  useAppControl({ id: "activity.unseen", label: "Activity: changes not seen", does: "How many changes the reader has not yet seen in the Activity panel: the bell's count.", values: { kind: "number", min: 0, max: 100000 }, value: String(activity.unread) });
   useAppControl({ id: "activity.seen", label: "Activity: mark all seen", does: "Marks every change in the Activity panel seen, which clears the bell's count.", values: ["mark-all-seen"], value: "", set: () => setSeenAt(Date.now()) });
+  useAppControl({ id: "activity.clear", label: "Activity: clear all", does: "Empties the Activity panel's list. The changes stand, and the Activity page keeps the agents' own.", values: ["clear-all"], value: "", set: () => setClearedAt(Date.now()) });
   useAppControl({
     id: "agent.connection",
     label: "Outside agent",
@@ -493,6 +556,35 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
       if (/^\/[a-z0-9-/]*$/.test(path)) router.push(path);
     },
   });
+  const shown = useReport(report ?? DRAFT, reportViews);
+  const saved = useSavedReports();
+  const beforeReport = useRef<string | null>(null);
+  /* Any report from anywhere, by its settings: what Rift AI's build_report and an agent's demo_show open one with. */
+  useAppControl({
+    id: "report.open",
+    label: "Report",
+    does: "Opens a report by its settings, in one line of name=value pairs, such as report=profit-and-loss; dates=6-months, or report=custom; measure=net-sales; group=region.",
+    values: { kind: "text", maxLength: 500 },
+    value: report && !shown.missing ? writeReport(shown.settings) : "",
+    valueLabel: (text) => {
+      const read = text ? readReport(text) : null;
+      return read && "settings" in read ? reportNameOf(read.settings) : "None";
+    },
+    set: (text) => {
+      setBuilding(false);
+      /* None is where the reader was before a report was opened for them, which is what undoing it asks for. */
+      if (!text) return router.push(beforeReport.current ?? DEMO.pages[0].path);
+      const read = readReport(text);
+      if ("problems" in read) return read.problems.join(" ");
+      if (!report) beforeReport.current = pathname;
+      /* One saved with these settings is that report. */
+      const kept = saved.find(({ settings }) => sameReport(settings, read.settings))?.id;
+      const to = kept ?? (read.settings.report === CUSTOM ? DRAFT : read.settings.report);
+      setReportView(to, kept ? null : read.settings);
+      if (pathname !== reportPath(to)) router.push(reportPath(to));
+    },
+  });
+  useAppControl({ id: "report.name", label: "Report: name", does: "The report on screen, by the name it goes by.", values: { kind: "text", maxLength: 300 }, value: report && !shown.missing ? shown.name : "" });
   const { storefront, pick: pickStorefront } = useStorefront();
   useAppControl({
     id: STOREFRONT_CONTROL,
@@ -503,7 +595,16 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     valueLabel: (value) => storefrontNamed(value) ?? "All",
     set: (next) => pickStorefront(storefrontNamed(next)),
   });
-  const sections = useMemo(() => withStorefronts(sectionsFor(DEMO.pages), pickStorefront), [pickStorefront]);
+  /* The storefronts as the page's edits leave them: one added or deleted anywhere is in or out of the rail at once. */
+  const storefronts = useMemo(() => {
+    const changed = Object.keys(edits).some((id) => kindOfId(id) === "storefronts");
+    return changed ? listedRecords("storefronts", edits).map(({ values }) => String(values.name)) : STOREFRONTS;
+  }, [edits]);
+  const newReport = useCallback(() => {
+    setReportView(DRAFT, null);
+    setBuilding(true);
+  }, [setReportView, setBuilding]);
+  const sections = useMemo(() => withReports(withStorefronts(sectionsFor(DEMO.pages), storefronts, pickStorefront), saved, newReport), [storefronts, pickStorefront, saved, newReport]);
   /* The chat docks in the shell's own mode. */
   const layout = useTemplateLayout();
   /* Closing hands focus back to whatever opened it. */
@@ -553,7 +654,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
                follows as a plain press. How it works is in the rail alone. */
             actions={[
               /* The bell is the demo's activity: every change, whoever made it, each with its Undo. */
-              { id: "activity", icon: "notifications", label: "Activity", badge: activity.unread > 0 ? activity.unread : undefined, panel: <ActivityPanel seenAt={seenAt} onSeen={() => setSeenAt(Date.now())} seeAllHref={pageOf("activity").path} onShow={showChange} /> },
+              { id: "activity", icon: "notifications", label: "Activity", badge: activity.unread > 0 ? activity.unread : undefined, panel: <ActivityPanel seenAt={seenAt} clearedAt={clearedAt} onSeen={() => setSeenAt(Date.now())} onClear={() => setClearedAt(Date.now())} seeAllHref={pageOf("activity").path} onShow={showChange} /> },
               /* Reset starts the whole demo over from any page, confirmed first (ResetDemoDialog). */
               { id: "reset", icon: "restart_alt", label: "Reset demo", onSelect: () => setConfirmingReset(true) },
             ]}
@@ -577,7 +678,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
           </LinkProvider>
         </div>
       </TemplateShell>
-      <DemoSearch open={searching} onOpenChange={setSearching} pages={allDemoPages(DEMO)} edits={edits} onShowOrder={showOrder} actions={searchActions} />
+      <DemoSearch open={searching} onOpenChange={setSearching} pages={allDemoPages(DEMO)} edits={edits} onShowOrder={showOrder} onOpen={openPage} actions={searchActions} />
       <ResetDemoDialog open={confirmingReset} onOpenChange={setConfirmingReset} reset={resetAll} changed={Object.keys(edits).length > 0} />
       <AgentAskDialog demo={DEMO.id} handle={demo} readout={agentReadout} />
     </InPageLinks>
@@ -623,7 +724,7 @@ function ResetDemoDialog({ open, onOpenChange, reset, changed }: { open: boolean
         onOpenChange={onOpenChange}
         title="Reset the demo?"
         description={[
-          changed ? "Every change to the orders is undone." : "Nothing has changed yet, so the orders stay as they are.",
+          changed ? "Every change is undone." : "Nothing has changed yet, so the records stay as they are.",
           "The table goes back to how it opened, and the assistant starts a new conversation.",
           paired ? "Your connected agent stays connected and sees the reset too." : "",
         ]
@@ -665,10 +766,12 @@ export function usePendingRun(id: string) {
 /* One function for every render, since the Orders table is memoised. */
 const orderHref = (row: { id: string }) => riftRecordPath("orders", row.id);
 
-/** A row of the Customers or Products table is named by its customer or product, so its address is that record's. */
-export const ROLLUP_HREFS = {
-  customers: (row: { id: string }) => riftRecordPath("customers", riftRecordId("customers", row.id)),
-  products: (row: { id: string }) => riftRecordPath("products", riftRecordId("products", row.id)),
+/** A row of a table besides Orders is named by its record, so its address is that record's; a card's is its account's. */
+export const ROLLUP_HREFS: Record<DrawnTableId, (row: { id: string; values?: Record<string, unknown> }) => string> = {
+  customers: (row) => riftRecordPath("customers", riftRecordId("customers", row.id)),
+  products: (row) => riftRecordPath("products", riftRecordId("products", row.id)),
+  storefronts: (row) => riftRecordPath("storefronts", riftRecordId("storefronts", row.id)),
+  accounts: (row) => riftRecordPath("accounts", riftRecordId("accounts", row.id)),
 };
 
 /** The Orders page: the merchant sales board's table, reset through the store when paired. */
@@ -749,7 +852,7 @@ export function RiftDemoHome() {
     <>
       <HomeAssistant title={home.title} {...starterPool(home)} />
       <SalesSection />
-      {DEMO.pages.filter((page) => page.id !== home.id && !page.railGroup).map((page) => <PageSection key={page.id} page={page} />)}
+      {DEMO.pages.filter((page) => page.id in PAGE_SUMMARIES).map((page) => <PageSection key={page.id} page={page} />)}
     </>
   );
 }
@@ -786,6 +889,7 @@ function SalesSection() {
 /** A business page's section of the Dashboard: its summary (sections.tsx) under its name, with a way in. */
 function PageSection({ page }: { page: DemoPage }) {
   const density = useTemplateDensity();
+  const { openPage } = useDemo();
   const Summary = PAGE_SUMMARIES[page.id];
   if (!Summary) throw new Error(`The demo page "${page.id}" has no summary for the Dashboard in components/demos/sections.tsx.`);
   if (!(page.id in SECTION_DATES)) throw new Error(`The demo page "${page.id}" has no dates filter for its Dashboard section in SECTION_DATES, lib/demos/rollups.ts.`);
@@ -795,7 +899,7 @@ function PageSection({ page }: { page: DemoPage }) {
       <SectionHead id={`home-${page.id}`} title={page.title} filter={filter}>
         <Button variant="tertiary" size={density} href={page.path} linkComponent={Link} iconRight="arrow_forward" label={`All ${page.title.toLowerCase()}`} />
       </SectionHead>
-      <Summary period={period} />
+      <Summary period={period} openPage={openPage} />
     </Stack>
   );
 }

@@ -7,7 +7,7 @@
  * choice is a Dropdown, whatever its length, so a list can grow (more people,
  * more services) without the form changing shape; a record a Combobox of the ones the host lists for it, searchable by name
  * (`records`, read from the ledger as it stands); a time of day a TimePicker in
- * quarter hours; an amount a CurrencyInput, a date a DateInput, minutes
+ * quarter hours; an amount a CurrencyInput, a number a NumberInput, a date a DateInput, minutes
  * an Input read as a duration ("1:30", "1.5h" or "90m", a bare number in
  * hours, as DataTable's duration editor reads it, through rift-ds/format). The form is controlled: the host keeps the values and the
  * problems the validator found, so its confirm and its readout see the same
@@ -18,8 +18,9 @@
 import React from "react";
 import { CurrencyInput } from "rift-ds/components/CurrencyInput/CurrencyInput";
 import { DateInput } from "rift-ds/components/DateInput/DateInput";
+import { NumberInput } from "rift-ds/components/NumberInput/NumberInput";
 import { Combobox } from "rift-ds/components/Combobox/Combobox";
-import { Dropdown } from "rift-ds/components/Dropdown/Dropdown";
+import { Dropdown, type DropdownOption } from "rift-ds/components/Dropdown/Dropdown";
 import { TimePicker } from "rift-ds/components/TimePicker/TimePicker";
 import { Input } from "rift-ds/components/Input/Input";
 import { Grid } from "rift-ds/components/Grid/Grid";
@@ -35,12 +36,16 @@ export interface ParamFormProps {
   problems?: string[];
   /** The records a `record` param may name, by its entity, as they stand now: what its Dropdown offers. */
   records?: (entity: string) => { value: string; label: string }[];
+  /** A choice as its Dropdown shows it, such as with a company's logo: the option it is given, or one with an `icon`. */
+  decorate?: (option: DropdownOption) => DropdownOption;
   currency?: string;
   locale?: string;
   size?: "default" | "compact";
+  /** Sets the fields two across where the form has room, for one with many short choices. */
+  columns?: 1 | 2;
 }
 
-export function ParamForm({ spec, values, onValuesChange, problems = [], records, currency, locale, size = "default" }: ParamFormProps) {
+export function ParamForm({ spec, values, onValuesChange, problems = [], records, decorate = (option) => option, currency, locale, size = "default", columns = 1 }: ParamFormProps) {
   const set = (name: string, value: unknown) => onValuesChange({ ...values, [name]: value });
   /* A duration as typed, kept while it is being typed; the value is its whole minutes once it reads as one. */
   const [typed, setTyped] = React.useState<Record<string, string>>({});
@@ -59,7 +64,7 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
                 size={size}
                 {...common}
                 name={name}
-                options={kind.options.map((option) => ({ value: option.value, label: option.label }))}
+                options={kind.options.map((option) => decorate({ value: option.value, label: option.label }))}
                 value={typeof values[name] === "string" ? (values[name] as string) : undefined}
                 onValueChange={(value) => set(name, value)}
               />
@@ -93,6 +98,8 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
                 onValueChange={(value) => set(name, value ?? "")}
               />
             );
+          case "number":
+            return <NumberInput key={name} /* density: the host's size, from useTemplateDensity */ size={size} {...common} name={name} min={typeof kind.min === "number" ? kind.min : undefined} max={typeof kind.max === "number" ? kind.max : undefined} value={typeof values[name] === "number" ? (values[name] as number) : ""} onValueChange={(value) => set(name, value ?? "")} />;
           case "date":
             return <DateInput key={name} calendar locale={locale} /* density: the host's size, which the studio's dialog takes from useTemplateDensity */ size={size} {...common} name={name} value={typeof values[name] === "string" ? (values[name] as string) : ""} onValueChange={(value) => set(name, value)} />;
           case "minutes":
@@ -124,9 +131,7 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
     if (when && last && (last[0][1].kind === "date" || last[0][1].kind === "time")) last.push(entry);
     else runs.push([entry]);
   }
-  return (
-    <Stack gap="300">
-      {runs.map((run) =>
+  const fields = runs.map((run) =>
         run.length > 1 ? (
           <Grid key={run[0][0]} columns={Math.min(run.length, 4) as 2 | 3 | 4} minColumnWidth="8rem" gap="300">
             {run.map(field)}
@@ -134,7 +139,6 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
         ) : (
           field(run[0])
         ),
-      )}
-    </Stack>
-  );
+      );
+  return columns === 2 ? <Grid columns={2} minColumnWidth="12rem" gap="300">{fields}</Grid> : <Stack gap="300">{fields}</Stack>;
 }

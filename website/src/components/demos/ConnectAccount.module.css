@@ -1,0 +1,38 @@
+/* The two marks over a bank link's opening screen.
+   Everything else on it is the library's own. */
+
+.marks {
+  display: flex;
+  justify-content: center;
+}
+
+.app,
+.plaid {
+  --icon-size: var(--icon-size-800);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 56px; /* the two apps' icons, larger than any mark in a row */
+  block-size: 56px;
+  border-radius: var(--radius-400);
+}
+
+/* In front, over the other's edge, with a rim that parts the two. */
+.app {
+  position: relative;
+  z-index: 1;
+  margin-inline-end: calc(-1 * var(--gap-100));
+  border: var(--border-050) solid var(--color-bg-page-primary);
+  background-color: var(--color-icon-bg);
+}
+
+.plaid {
+  background-color: var(--color-text-primary);
+  color: var(--color-bg-page-primary);
+}
+
+.plaid svg {
+  inline-size: var(--icon-size-800);
+  block-size: var(--icon-size-800);
+  fill: currentColor;
+}

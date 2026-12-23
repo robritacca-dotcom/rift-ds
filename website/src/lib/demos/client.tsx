@@ -24,7 +24,7 @@
  */
 
 import React from "react";
-import { ledgerRows } from "@/data/order-ledger";
+import { seededValues } from "@/lib/demos/rift-catalogue";
 import { replayChanges, withEdit, type ChangeEvent, type ChangeLogEntry, type OrderEdits } from "@/lib/order-actions";
 import type { OrderEditsStore } from "@/components/templates/MerchantSales/orderEdits";
 import type { StudioRecordsStore } from "@/components/demos/studio/records";
@@ -40,8 +40,6 @@ const POLL_INTERVAL = 2000;
 /** How long the page waits for its view to settle before reporting it. */
 const REPORT_SETTLE = 500;
 
-let byId: Map<string, Record<string, unknown>> | null = null;
-const baseValues = (id: string) => (byId ??= new Map(ledgerRows().map((row) => [row.id, row.values]))).get(id);
 
 /** A change made elsewhere (an agent's), as the page announces it: its log entry and the orders it touched. */
 export type RemoteChange = ChangeLogEntry & { ids: string[] };
@@ -242,6 +240,9 @@ export function useDemoStore(demo: string) {
     return () => clearTimeout(task);
   }, [join, ours, demo]);
 
+  const sending = React.useRef<Promise<unknown>>(Promise.resolve());
+  const waitingToSend = React.useRef(0);
+
   /* The poll: the version alone each time, the log when it moved. */
   React.useEffect(() => {
     if (!code) return;
@@ -250,7 +251,7 @@ export function useDemoStore(demo: string) {
       if (stopped || document.visibilityState !== "visible") return;
       try {
         const snapshot = await fetchSnapshot(code, latest.current?.version ?? -1);
-        if (!stopped && "events" in snapshot) adopt(snapshot);
+        if (!stopped && !waitingToSend.current && "events" in snapshot) adopt(snapshot);
       } catch (error) {
         if (!stopped) refuse(error);
       }
@@ -265,7 +266,20 @@ export function useDemoStore(demo: string) {
   const send = React.useCallback(
     (body: Record<string, unknown>) => {
       if (!code) return;
-      call({ ...body, code }).then(adopt, (error: unknown) => refuse(error));
+      /* One at a time, in the order they were made: a step of a sequence may need the one before it. Only the last answer is drawn, so the page never steps back to a half-made change. */
+      waitingToSend.current += 1;
+      sending.current = sending.current
+        .then(() => call({ ...body, code }))
+        .then(
+          (snapshot) => {
+            waitingToSend.current -= 1;
+            if (!waitingToSend.current) adopt(snapshot);
+          },
+          (error: unknown) => {
+            waitingToSend.current -= 1;
+            refuse(error);
+          },
+        );
     },
     [code, adopt, refuse],
   );
@@ -288,7 +302,7 @@ export function useDemoStore(demo: string) {
       subscribe: (listener) =>
         follow((snapshot) => {
           const events = snapshot.events as ChangeEvent[];
-          const { edits, log } = replayChanges(events, baseValues);
+          const { edits, log } = replayChanges(events, seededValues);
           listener({ edits, log, events });
         }),
     };
@@ -358,6 +372,6 @@ async function fetchSnapshot(code: string, since: number): Promise<Snapshot> {
 
 /** An order's values over some edits, for a readout of a change made elsewhere. */
 export const valuesOver = (edits: OrderEdits) => (id: string) => {
-  const values = baseValues(id);
+  const values = seededValues(id);
   return values && withEdit(values, edits[id]);
 };

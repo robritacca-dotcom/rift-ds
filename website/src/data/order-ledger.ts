@@ -15,7 +15,7 @@ export const ROW_COUNT = 20_000;
 /** The ledger's "today": dates are generated back from here, and the model is told it. */
 export const LEDGER_TODAY = '2026-10-30';
 
-const REGIONS: Record<string, string[]> = {
+export const REGIONS: Record<string, string[]> = {
   'North America': ['United States', 'Canada', 'Mexico'],
   Europe: ['Germany', 'France', 'United Kingdom', 'Spain', 'Italy', 'Netherlands', 'Sweden', 'Poland'],
   'Asia Pacific': ['Japan', 'Australia', 'Singapore', 'India', 'South Korea', 'Indonesia'],
@@ -62,9 +62,9 @@ function storefrontOf(channel: string, category: string, net: number, index: num
   let at = ((Math.imul(index + 1, 2654435761) >>> 0) / 4294967296) * mix.reduce((all, [, share]) => all + share, 0);
   return (mix.find(([, share]) => (at -= share) < 0) ?? mix[0])[0];
 }
-const SEGMENTS = ['Enterprise', 'Mid-market', 'Small business', 'Consumer', 'Public sector'];
+export const SEGMENTS = ['Enterprise', 'Mid-market', 'Small business', 'Consumer', 'Public sector'];
 /** Each category's margin, return rate, price level and products. */
-const CATEGORIES: Record<string, { margin: number; returns: number; price: number; products: string[] }> = {
+export const CATEGORIES: Record<string, { margin: number; returns: number; price: number; products: string[] }> = {
   Electronics: { margin: 0.18, returns: 0.14, price: 420, products: ['Noise-cancelling headset', '4K monitor', 'Docking station', 'Portable SSD', 'Webcam'] },
   Furniture: { margin: 0.31, returns: 0.08, price: 610, products: ['Standing desk', 'Task chair', 'Filing cabinet', 'Conference table', 'Monitor arm'] },
   Apparel: { margin: 0.46, returns: 0.22, price: 75, products: ['Softshell jacket', 'Work boots', 'Merino base layer', 'Hi-vis vest'] },
@@ -73,7 +73,7 @@ const CATEGORIES: Record<string, { margin: number; returns: number; price: numbe
   Industrial: { margin: 0.24, returns: 0.05, price: 1250, products: ['Pallet racking', 'Air compressor', 'Forklift battery', 'Safety cabinet'] },
   Grocery: { margin: 0.12, returns: 0.02, price: 48, products: ['Coffee pallet', 'Snack assortment', 'Bottled water case', 'Tea selection'] },
 };
-const PEOPLE = ['Ada Okafor', 'Ben Larsen', 'Chloe Tan', 'Diego Ramos', 'Elif Kaya', 'Farah Aziz', 'Grace Lin', 'Hugo Martin', 'Ines Costa', 'Jonas Weber', 'Kira Sato', 'Liam Byrne', 'Maya Patel', 'Noor Haddad', 'Owen Reid', 'Priya Nair', 'Quinn Ellis', 'Rosa Vidal', 'Sam Choi', 'Tara Novak'];
+export const PEOPLE = ['Ada Okafor', 'Ben Larsen', 'Chloe Tan', 'Diego Ramos', 'Elif Kaya', 'Farah Aziz', 'Grace Lin', 'Hugo Martin', 'Ines Costa', 'Jonas Weber', 'Kira Sato', 'Liam Byrne', 'Maya Patel', 'Noor Haddad', 'Owen Reid', 'Priya Nair', 'Quinn Ellis', 'Rosa Vidal', 'Sam Choi', 'Tara Novak'];
 const CUSTOMER_A = ['Acme', 'Northwind', 'Globex', 'Initech', 'Umbrella', 'Stark', 'Wayne', 'Hooli', 'Vandelay', 'Soylent', 'Tyrell', 'Cyberdyne', 'Massive', 'Pied Piper', 'Wonka', 'Oscorp', 'Sterling', 'Dunder', 'Aperture', 'Gringotts', 'Monarch', 'Zenith', 'Bluth', 'Paper Street', 'Halcyon'];
 const CUSTOMER_B = ['Industries', 'Logistics', 'Retail', 'Holdings', 'Group', 'Labs', 'Supply', 'Partners', 'Systems', 'Foods', 'Energy', 'Health'];
 const PROMOS = ['SPRING10', 'BULK15', 'LOYAL5', 'WELCOME20', 'CLEARANCE30', 'PARTNER12'];
@@ -185,6 +185,9 @@ const DAYS = 729;
 const GROWTH = 0.045;
 const AGE_DECAY = Math.log(1 + GROWTH) / 30;
 const AGE_SPREAD = 1 - Math.exp(-AGE_DECAY * DAYS);
+/* How old an unpaid order is, in days, before some are settled, and how fast the rest are after that. */
+const UNPAID_FROM = 30;
+const UNPAID_DECAY = 35;
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
@@ -250,10 +253,12 @@ function makeRows(): DataTableRow[] {
     const late = daysLate > 0;
 
     const payRoll = random();
+    /* Most of what is unpaid is recent: an older order has had time to be settled, so few are still owed. */
+    const settled = age > UNPAID_FROM && ((index * 2_654_435_761) % 1_000) / 1_000 >= Math.exp((UNPAID_FROM - age) / UNPAID_DECAY);
     const payment =
       status === 'Returned' || status === 'Cancelled'
         ? 'Refunded'
-        : payRoll < 0.8 ? 'Paid' : payRoll < 0.92 ? 'Pending' : payRoll < 0.98 ? 'Overdue' : 'Failed';
+        : settled ? 'Paid' : payRoll < 0.8 ? 'Paid' : payRoll < 0.92 ? 'Pending' : payRoll < 0.98 ? 'Overdue' : 'Failed';
     const fraudScore = Math.round(Math.pow(random(), 4) * 1000) / 10;
     const risk = fraudScore > 60 || payment === 'Failed' ? 'High' : fraudScore > 25 || payment === 'Overdue' || late ? 'Medium' : 'Low';
 

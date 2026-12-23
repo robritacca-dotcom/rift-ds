@@ -28,6 +28,7 @@ import { settleAsk, waitForAnswer } from "./approvals";
 import { structured } from "@/lib/mcp-output";
 import type { SequenceTargets, Targets } from "./rift";
 import { demoApp, type DemoApp } from "./apps";
+import { historySummary } from "./rift-history";
 import { DemoStoreError, codePrefix, createStore, normaliseCode, readStore, updateStore, type DemoStoreRecord } from "./store";
 import { CHAT_MESSAGE_CONTROL, controlRequestsOf } from "./controls";
 
@@ -194,6 +195,8 @@ export const demoOverview = (input: { store: string; agent_name?: string }) =>
       /* The orders' edits count the orders changed; a demo of several kinds of record counts its changes that stand. */
       ...(app.tables.ids.includes("orders") ? { orders_changed: Object.keys(edits as object).length } : { changes_standing: log.filter((entry) => !entry.undone).length }),
       recent_changes: log.slice(-10).map((entry) => ({ change: "text" in entry ? String(entry.text) : `${app.noun(entry.count, entry.action)} ${app.action(entry.action)?.done ?? entry.action}`, by: entry.source === "mcp" ? (entry.client ?? "an agent") : entry.source === "chat" ? "the page's chat" : "the person", undone: Boolean(entry.undone) })),
+      /* The seeded year of changes from before the visit, which Activity lists under these. */
+      ...(app.tables.ids.includes("orders") ? { earlier_changes: { ...historySummary(10), note: "Made before this visit and settled: demo_undo does not reach them." } } : {}),
       /* What the agent said to the page's assistant and what it answered, as data. */
       ...(record.conversation?.length ? { conversation: record.conversation.slice(-3).map((entry) => ({ you_said: entry.message, ...(entry.reply ? { reply: entry.reply, reply_from: PAGE_ASSISTANT } : { reply: null }) })) } : {}),
       how: app.agentGuide,
@@ -201,7 +204,7 @@ export const demoOverview = (input: { store: string; agent_name?: string }) =>
     };
   }, agentName(input.agent_name));
 
-type QueryArgs = { store: string; agent_name?: string; table?: string; filters?: QueryInput["filters"]; search?: string; group_by?: string; metric?: string; metric_column?: string; order?: "asc" | "desc"; limit?: number; list_orders?: boolean; sort_by?: string; chart?: Partial<Omit<ChartAsk, "filters" | "search">> };
+type QueryArgs = { store: string; agent_name?: string; table?: string; filters?: QueryInput["filters"]; search?: string; group_by?: string; metric?: string; metric_column?: string; order?: "asc" | "desc"; limit?: number; list_orders?: boolean; sort_by?: string; report?: Record<string, unknown>; chart?: Partial<Omit<ChartAsk, "filters" | "search">> };
 
 export const demoQuery = (input: QueryArgs) =>
   guarded("agent", input.store, async () => {
@@ -236,6 +239,12 @@ async function askToRead(code: string, record: DemoStoreRecord, table: string | 
 }
 
 function queryAs(app: DemoApp, edits: unknown, table: string | undefined, input: QueryArgs) {
+    if (input.report) {
+      if (!app.reads.report) throw new DemoStoreError("This demo has no reports.");
+      const read = app.reads.report(edits, input.report);
+      if ("problem" in read) throw new DemoStoreError(read.problem);
+      return read;
+    }
     if (input.list_orders) {
       const { matching, rows } = app.reads.list(edits, { filters: input.filters ?? [], search: input.search ?? "", sortBy: input.sort_by, order: input.order ?? "desc", limit: Math.min(input.limit ?? 10, MAX_ROWS) }, table);
       /* The orders keep their own keys; any other table's rows are rows. */

@@ -14,7 +14,7 @@ import { COLUMN_KEYS } from "@/data/order-ledger";
 import { RIFT_RECORD_KINDS, RIFT_RECORD_PAGES, findRiftRecord, riftRecordName } from "@/lib/demos/rift-records";
 
 /* A table is known by its caption's slug: "customers-last-12-months" is Customers. */
-const rowsTableOf = (table: string): RowsTable | null => (["customers", "products"] as const).find((id) => table === id || table.startsWith(`${id}-`)) ?? null;
+const rowsTableOf = (table: string): RowsTable | null => RIFT_RECORD_PAGES.filter((id) => id !== "orders").find((id) => table === id || table.startsWith(`${id}-`)) ?? null;
 
 export function riftFocus(focus: ReaderFocus): ChatFocus | null {
   if (focus.kind === "rows") {

@@ -9,20 +9,19 @@
  * page's edits laid on it, which every figure in the Rift demo is worked out from.
  */
 import { useMemo } from "react";
-import { Grid } from "rift-ds/components/Grid/Grid";
+import { FigureRow } from "./FigureCards";
 import { Panel } from "rift-ds/components/Panel/Panel";
 import { Stat } from "rift-ds/components/Stat/Stat";
 import { ledgerRows } from "@/data/order-ledger";
-import { withEdit, type OrderEdits } from "@/lib/order-actions";
+import { layEdits } from "@/lib/demos/rift-catalogue";
+import type { OrderEdits } from "@/lib/order-actions";
 import { useAppContext } from "@/lib/demos/engine/context";
 import { useArrived } from "./arrival";
 import { useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
 
 /** The ledger with these edits laid on it: the seeded rows themselves until anything changes. */
 export function editedRows(edits: OrderEdits) {
-  const rows = ledgerRows();
-  if (!Object.keys(edits).length) return rows;
-  return rows.map((row) => (edits[row.id] ? { ...row, values: withEdit(row.values, edits[row.id]) } : row));
+  return layEdits(ledgerRows(), edits);
 }
 
 const NO_ROWS: ReturnType<typeof ledgerRows> = [];
@@ -57,9 +56,6 @@ export function StatBandView({ part, label, figures, caption }: {
     </Panel>
   );
   return (
-    <Grid as="section" columns={2} minColumnWidth="32rem" aria-label={label}>
-      <Grid columns={2} minColumnWidth="15rem">{figures.slice(0, 2).map(card)}</Grid>
-      <Grid columns={2} minColumnWidth="15rem">{figures.slice(2, 4).map(card)}</Grid>
-    </Grid>
+    <FigureRow label={label} minPairWidth="32rem" minCardWidth="15rem">{figures.slice(0, 4).map(card)}</FigureRow>
   );
 }

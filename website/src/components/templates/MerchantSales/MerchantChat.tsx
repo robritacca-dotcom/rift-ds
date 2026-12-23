@@ -41,10 +41,12 @@ import type { ChartSpec } from "@/lib/demos/engine/chart";
 import { NO_TABLE_CHANGE, nextView, viewChangeFacts, type TableChange } from "@/lib/demos/engine/table-change";
 import type { DataTableHandle, DataTableView as TableView } from "rift-ds/components/DataTable/DataTable";
 import { ChatFocusProvider, SentFocusChip, flashRows, focusForRequest, focusLabel, useFocusStarters, namedOrders, useChatFocus } from "./chatFocus";
-import { useOrderEdits } from "./orderEdits";
+import { newChangeId, useOrderEdits } from "./orderEdits";
 import type { MerchantAssistantName } from "@/lib/merchant-chat-context";
-import { ORDER_ACTIONS, planOrderSequence, readoutFor, skippedText, theseOrders, undoReadoutFor, type ActionPlan, type ActionReadout, type OrderActionId } from "@/lib/order-actions";
+import type { ParamValues } from "@/lib/demos/engine/params";
+import { RIFT_ACTIONS, countOf, isOrderAction, planOrderSequence, planTitle, readoutFor, recordWord, sequenceReadouts, stepText, theseOrders, undoReadoutFor, type ActionPlan, type ActionReadout, type RiftActionId } from "@/lib/order-actions";
 import { confirmSequence } from "rift-ds/chat/actions";
+import { kindOfId } from "@/lib/demos/rift-catalogue";
 import { PermissionGate, useDemoPermissions } from "@/components/demos/permissionGate";
 import { standingApproval } from "@/lib/demos/engine/permissions";
 import { ChatReceipt } from "./ChatReceipt";
@@ -299,7 +301,7 @@ function useSay() {
 /** How a change on Rift AI's card was let through, where the page keeps permissions; nothing on the template, which has none. */
 function useApproval() {
   const gate = useDemoPermissions();
-  return (action: OrderActionId) => (gate ? (standingApproval(gate.assistant, ORDER_ACTIONS[action]) ?? "once") : undefined);
+  return (action: RiftActionId) => (gate ? (standingApproval(gate.assistant, RIFT_ACTIONS[action]) ?? "once") : undefined);
 }
 
 /** An order change Rift AI proposes, behind what the reader lets it use; on the template, the card alone. */
@@ -344,6 +346,47 @@ function OrderSequenceCard(props: SequenceCardData) {
 }
 
 /**
+ * Makes a change the reader confirmed on a card, the one way every card does: it
+ * runs through the same action the selection bar uses, the press is sent as the
+ * reader's message, the record of it is staged for the reply, and it lands with
+ * the same toast.
+ */
+export function useConfirmChange() {
+  const approvedFor = useApproval();
+  const { plan, run, valuesOf, setCard, markConfirmation, markUndo } = useOrderEdits();
+  const say = useSay();
+  const changes = React.useContext(ChangesContext);
+  const { show: showOrderToast } = useOrderChangeToast();
+  return ({ id, action, ids, params, skipped }: OrderCardData) => {
+    const now = plan(action, ids, params);
+    /* Read before the change lands: the readout says what the orders were and what they became. */
+    const readout = readoutFor(now, now.ids.map((orderId) => valuesOf(orderId) ?? {}));
+    const undo = run(now, "chat", approvedFor(action));
+    setCard(id, { status: "confirmed", undo, readout });
+    changes?.showOrders(now.ids);
+    /* The confirmation is the reader's own message, so the reply answers it, opening with the record. */
+    changes?.stageRecord({ id, action, ids, ...(params ? { params } : {}), skipped });
+    /* The request says this message was confirmed on its card; a typed "yes" never is. */
+    markConfirmation({ action, count: now.ids.length, ids: now.ids.slice(0, MAX_CONFIRMED_IDS) });
+    say(RIFT_ACTIONS[action].confirm(theseOrders(now.ids.length, action)));
+    /* The same toast the bar's and an agent's order changes land with (ai-layer principle 8): Show, then Undo, which takes the card's own Undo path. */
+    showOrderToast({
+      key: id,
+      description: `${readout.summary}.`,
+      onShow: () => changes?.showChange(now.ids),
+      onUndo: () => {
+        const before = now.ids.map((orderId) => valuesOf(orderId) ?? {});
+        undo();
+        setCard(id, { status: "undone" });
+        changes?.stageReadout(undoReadoutFor(before, now.ids.map((orderId) => valuesOf(orderId) ?? {})));
+        markUndo({ action, count: now.ids.length });
+        say("Undo that change");
+      },
+    });
+  };
+}
+
+/**
  * A change the assistant proposed, as the library's ActionCard, carrying the
  * readout of what it will do over Confirm, planned against the page as it is
  * now, so a change made in between is counted. Confirming runs it through the
@@ -356,21 +399,20 @@ function OrderSequenceCard(props: SequenceCardData) {
  * reversed on the page, the press is sent as the reader's message, marked so the route knows it is
  * made, and the reply says so under its own status line.
  */
-function OrderChangeCard({ id, action, ids, skipped, record = false, open }: OrderCardData & { record?: boolean; open?: OpenTarget }) {
-  const approvedFor = useApproval();
-  const { plan, run, valuesOf, cards, setCard, markConfirmation, markUndo } = useOrderEdits();
+function OrderChangeCard({ id, action, ids, params, skipped, record = false, open }: OrderCardData & { record?: boolean; open?: OpenTarget }) {
+  const { plan, valuesOf, cards, setCard, markUndo } = useOrderEdits();
   const { streaming } = useChatWidget();
   const say = useSay();
+  const make = useConfirmChange();
   const changes = React.useContext(ChangesContext);
-  const { show: showOrderToast, withdraw: withdrawOrderToast } = useOrderChangeToast();
+  const { withdraw: withdrawOrderToast } = useOrderChangeToast();
   const state = cards[id] as (typeof cards)[string] | undefined;
-  const definition = ORDER_ACTIONS[action];
-  const count = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "order" : "orders"}`;
-  const title = `${definition.label}: ${count(ids.length)}`;
+  const definition = RIFT_ACTIONS[action];
+  const title = planTitle({ action, ids, params }, ids.map((one) => valuesOf(one) ?? {}));
   const status = state?.status === "cancelled" ? "dismissed" : (state?.status ?? "proposed");
   /* A change still to confirm holds its reply's status line on "Waiting for approval". */
   useTurnAwaiting(status === "proposed", id);
-  const proposed = status === "proposed" ? plan(action, ids) : null;
+  const proposed = status === "proposed" ? plan(action, ids, params) : null;
   const preview = proposed ? readoutFor(proposed, proposed.ids.map((orderId) => valuesOf(orderId) ?? {}), "will") : null;
   const confirmed = state?.status === "confirmed" ? state : null;
   /* What the change will do, then what it did: a confirmed card keeps its readout, so no card in the thread is left with a title alone. */
@@ -383,7 +425,7 @@ function OrderChangeCard({ id, action, ids, skipped, record = false, open }: Ord
         variant="primary"
         /* density: compact by design, an action on a chat card */ size="compact"
         label={`Go to ${open.title}`}
-        onClick={() => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(ids))))}
+        onClick={() => (isOrderAction(action) ? changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(ids)))) : changes.showChange(ids))}
       />
     ) : undefined;
 
@@ -399,39 +441,13 @@ function OrderChangeCard({ id, action, ids, skipped, record = false, open }: Ord
       tone={definition.destructive ? "destructive" : "default"}
       status={status}
       /* The record's words: what it did when the readout is kept, the title otherwise; the foot says Confirmed. */
-      receipt={record && confirmed ? confirmed.readout.title : title}
-      onConfirm={() => {
-        const now = plan(action, ids);
-        /* Read before the change lands: the readout says what the orders were and what they became. */
-        const readout = readoutFor(now, now.ids.map((orderId) => valuesOf(orderId) ?? {}));
-        const undo = run(now, "chat", approvedFor(action));
-        setCard(id, { status: "confirmed", undo, readout });
-        changes?.showOrders(now.ids);
-        /* The confirmation is the reader's own message, so the reply answers it, opening with the record. */
-        changes?.stageRecord({ id, action, ids, skipped });
-        /* The request says this message was confirmed on its card; a typed "yes" never is. */
-        markConfirmation({ action, count: now.ids.length, ids: now.ids.slice(0, MAX_CONFIRMED_IDS) });
-        say(definition.confirm(theseOrders(now.ids.length)));
-        /* The same toast the bar's and an agent's order changes land with (ai-layer principle 8): Show, then Undo, which takes the card's own Undo path. */
-        showOrderToast({
-          key: id,
-          description: `${readout.title}.`,
-          onShow: () => changes?.showChange(now.ids),
-          onUndo: () => {
-            const before = now.ids.map((orderId) => valuesOf(orderId) ?? {});
-            undo();
-            setCard(id, { status: "undone" });
-            changes?.stageReadout(undoReadoutFor(before, now.ids.map((orderId) => valuesOf(orderId) ?? {})));
-            markUndo({ action, count: now.ids.length });
-            say("Undo that change");
-          },
-        });
-      }}
+      receipt={record && confirmed ? confirmed.readout.summary : title}
+      onConfirm={() => make({ id, action, ids, params, skipped })}
       onDismiss={() => {
         setCard(id, { status: "cancelled" });
         /* The way out is an action too, so it is the reader's message and gets its reply, marked so the model knows the card is already put away. */
         markUndo({ action, count: ids.length, dismissed: true });
-        say(`No, leave ${theseOrders(ids.length)} as ${ids.length === 1 ? "it is" : "they are"}`);
+        say(`No, leave ${theseOrders(ids.length, action)} as ${ids.length === 1 ? "it is" : "they are"}`);
       }}
       onUndo={
         record && confirmed && !streaming
@@ -455,7 +471,7 @@ function OrderChangeCard({ id, action, ids, skipped, record = false, open }: Ord
   );
 }
 
-type SequenceCardData = { id: string; allowed?: string[]; steps: { action: OrderActionId; ids: string[]; skipped: ActionPlan["skipped"] }[]; open?: OpenTarget };
+type SequenceCardData = { id: string; allowed?: string[]; steps: { action: RiftActionId; ids: string[]; params?: ParamValues; skipped: ActionPlan["skipped"] }[]; open?: OpenTarget };
 
 /**
  * Several changes in order, proposed on one card and confirmed once: the action
@@ -465,6 +481,11 @@ type SequenceCardData = { id: string; allowed?: string[]; steps: { action: Order
  * confirmation (confirmSequence) and one Undo, which takes the steps back in
  * reverse.
  */
+const stepFacts = (plans: readonly ActionPlan[], valuesOf: (id: string) => Record<string, unknown> | undefined, tense: "will" | "did"): [string, string][] => {
+  const readouts = sequenceReadouts(plans, valuesOf, tense);
+  return plans.map((plan, at) => [`${at + 1}. ${RIFT_ACTIONS[plan.action].label}`, stepText(plan, readouts[at], plan.ids.map((one) => valuesOf(one) ?? {}))]);
+};
+
 function OrderStepsCard({ id, steps, open }: SequenceCardData) {
   const approvedFor = useApproval();
   const { valuesOf, run, cards, setCard, markConfirmation, markUndo } = useOrderEdits();
@@ -476,27 +497,25 @@ function OrderStepsCard({ id, steps, open }: SequenceCardData) {
   const status = state?.status === "cancelled" ? "dismissed" : (state?.status ?? "proposed");
   useTurnAwaiting(status === "proposed", id);
   const confirmed = state?.status === "confirmed" ? state : null;
-  const count = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "order" : "orders"}`;
   const ordersOf = () =>
     [...new Set(steps.flatMap((step) => step.ids))].flatMap((orderId) => {
       const values = valuesOf(orderId);
       return values ? [{ id: orderId, values }] : [];
     });
   /* Planned as the page stands now, so a change made in between is counted; the proposal's own plan once it is settled. */
-  const plans = status === "proposed" ? planOrderSequence(steps, ordersOf()) : steps.map((step) => ({ action: step.action, ids: step.ids, skipped: step.skipped }) as ActionPlan);
-  const title = plans.map((plan) => `${ORDER_ACTIONS[plan.action].label}: ${count(plan.ids.length)}`).join(", then ");
-  const facts = plans.map((plan, index) => ({
-    label: `${index + 1}. ${ORDER_ACTIONS[plan.action].label}`,
-    value: `${count(plan.ids.length)}${skippedText(plan.skipped) ? `, leaves ${skippedText(plan.skipped)}` : ""}`,
-  }));
-  const destructive = plans.some((plan) => ORDER_ACTIONS[plan.action].destructive);
+  const plans = status === "proposed" ? planOrderSequence(steps, ordersOf()) : steps.map((step) => ({ action: step.action, ids: step.ids, skipped: step.skipped, ...(step.params ? { params: step.params } : {}) }) as ActionPlan);
+  const title = plans.map((plan) => `${RIFT_ACTIONS[plan.action].label}: ${countOf(plan.action, plan.ids.length)}`).join(", then ");
+  const facts = status === "proposed" ? stepFacts(plans, valuesOf, "will").map(([label, value]) => ({ label, value })) : [];
+  /* Steps on more than one kind of record have no one word for them all. */
+  const mixed = new Set(steps.map((step) => recordWord(step.action, 1))).size > 1;
+  const destructive = plans.some((plan) => RIFT_ACTIONS[plan.action].destructive);
   const all = [...new Set(steps.flatMap((step) => step.ids))];
 
   return (
     <>
       <ActionCard
         title={title}
-        detail={`${plans.length} changes, made in this order, each on the orders as the one before leaves them.`}
+        detail={`${plans.length} changes, made in this order, each after the one before it.`}
         facts={status === "proposed" ? facts : confirmed ? factsOf(confirmed.readout) : undefined}
         actions={
           open && confirmed && changes?.openPage ? (
@@ -509,25 +528,28 @@ function OrderStepsCard({ id, steps, open }: SequenceCardData) {
         onConfirm={() => {
           const now = planOrderSequence(steps, ordersOf()).filter((plan) => plan.ids.length);
           if (!now.length) return;
-          const undos = now.map((plan) => run(plan, "chat", approvedFor(plan.action)));
+          /* Read before the changes land: each step says what its records were and what they became. */
           const readout: ActionReadout = {
-            title: `${now.length} changes made`,
-            facts: now.map((plan) => [ORDER_ACTIONS[plan.action].label, `${count(plan.ids.length)} ${ORDER_ACTIONS[plan.action].done}`]),
+            title: `${now.length} ${now.length === 1 ? "change" : "changes"} made`,
+            summary: `${now.length} ${now.length === 1 ? "change" : "changes"} made`,
+            facts: stepFacts(now, valuesOf, "did"),
           };
+          const group = newChangeId();
+          const undos = now.map((plan) => run(plan, "chat", approvedFor(plan.action), group));
           setCard(id, { status: "confirmed", undo: () => [...undos].reverse().forEach((undo) => undo()), readout });
           changes?.showOrders([...new Set(now.flatMap((plan) => plan.ids))]);
           changes?.stageReadout(readout);
-          const mark = confirmSequence<OrderActionId>({ steps: now });
+          const mark = confirmSequence<RiftActionId>({ steps: now });
           if (mark) markConfirmation(mark);
           say(now.map((plan, index) => {
-            const words = ORDER_ACTIONS[plan.action].confirm(theseOrders(plan.ids.length));
+            const words = RIFT_ACTIONS[plan.action].confirm(theseOrders(plan.ids.length, plan.action));
             return index === 0 ? words : words.replace(/^Yes, /, "");
           }).join(", then "));
           /* The same toast as every order change: Show, then Undo, by the card's own Undo path. */
           const touched = [...new Set(now.flatMap((plan) => plan.ids))];
           showOrderToast({
             key: id,
-            description: `${now.map((plan) => `${count(plan.ids.length)} ${ORDER_ACTIONS[plan.action].done}`).join(", then ")}.`,
+            description: `${now.map((plan) => `${countOf(plan.action, plan.ids.length)} ${RIFT_ACTIONS[plan.action].done}`).join(", then ")}.`,
             onShow: () => changes?.showChange(touched),
             onUndo: () => {
               [...undos].reverse().forEach((undo) => undo());
@@ -540,7 +562,7 @@ function OrderStepsCard({ id, steps, open }: SequenceCardData) {
         onDismiss={() => {
           setCard(id, { status: "cancelled" });
           markUndo({ action: steps[0].action, count: all.length, dismissed: true });
-          say(`No, leave ${theseOrders(all.length)} as ${all.length === 1 ? "it is" : "they are"}`);
+          say(mixed ? "No, leave everything as it is" : `No, leave ${theseOrders(all.length, steps[0].action)} as ${all.length === 1 ? "it is" : "they are"}`);
         }}
         onUndo={
           confirmed && !streaming
@@ -700,7 +722,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
         const also = getAlso().map(focusForRequest).filter((entry) => entry !== undefined);
         const host = context?.();
         /* A record pointed at from a sent chip, whose panel has since closed, is still the one meant. */
-        const record = host?.record ?? (focus?.kind === "record" ? { kind: { orders: "order", customers: "customer", products: "product" }[focus.page], id: focus.id } : undefined);
+        const record = host?.record ?? (focus?.kind === "record" ? { kind: { orders: "order", customers: "customer", products: "product", storefronts: "storefront", accounts: "account" }[focus.page], id: focus.id } : undefined);
         return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(focus), ...(also.length ? { also } : {}), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), agentMessage: agentMessage.get() ?? undefined, ...host, ...(record ? { record } : {}) });
       },
     });
@@ -761,6 +783,13 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
                   : { id, control, label: "", problem: result.problem },
               },
             };
+          } else if (event.type === "card" && (event.card.data as { sets?: unknown } | null)?.sets) {
+            /* A demo's own card that also sets a control, such as a report it opens: set as any other, then drawn as its kind, which is the receipt. */
+            const { control, value } = (event.card.data as { sets: { control: string; value: string } }).sets;
+            const key = `control-${Date.now()}-${Math.random()}`;
+            const result = controlChange.apply(control, value, { key, quiet: true });
+            if (result.ok) controlLog.push({ key, label: result.control.label, change: controlFact(result).value });
+            yield event;
           } else if (event.type === "card" && event.card.kind === "open-page" && openPage) {
             const to = event.card.data as OpenTarget;
             /* The page the reader was on, read before the move, so the receipt can say where from and offer the way back. */
@@ -826,8 +855,9 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
       },
       showOrders: (ids: string[]) => {
         /* Off the table's page this changes nothing: a data change never moves the reader, and its card links instead. */
-        if (!bridge.current) return;
-        applyToTable(bridge.current, nextView(bridge.current.view, onlyOrders(ids)));
+        const orders = ids.filter((id) => !kindOfId(id));
+        if (!bridge.current || !orders.length) return;
+        applyToTable(bridge.current, nextView(bridge.current.view, onlyOrders(orders)));
       },
       /* The app's own way to the orders (the demo opens the Orders page first); on one page, the table here. */
       showChange: (ids: string[]) => {

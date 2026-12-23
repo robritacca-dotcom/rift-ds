@@ -1,10 +1,6 @@
 /* The four small cards a list page opens with (PageFigures.tsx). */
 
-/* The drawing sits at the card's foot, so a row's lines share one level however its facts wrap. */
-.card {
-  gap: var(--gap-200);
-}
-
+/* At the card's foot, so a row's lines share one level however its facts wrap. */
 .drawing {
   display: flex;
   align-items: end;

@@ -1,0 +1,212 @@
+import { describe, expect, it } from "vitest";
+import { demoApply, demoPreview, demoQuery, demoStart, demoUndo } from "./mcp";
+import { readReport } from "./report-settings";
+import { ledgerRows } from "@/data/order-ledger";
+import { pageChange, pageUndo, storeEdits } from "./rift";
+import { ordersByStorefront, storefrontSummary } from "./rollups";
+import { DIRECT_SALES_ID, UNLISTED, catalogueRecord, layEdits, listedRecords, salesSources } from "./rift-catalogue";
+import { moneyBehind } from "./rift-money";
+import { RECORD_ACTIONS, RECORD_ACTION_IDS, addActionOf, type RecordActionId } from "./rift-record-actions";
+import { readStore } from "./store";
+import { allowEverything } from "./studio/testing";
+
+/*
+ * Every action on a product, customer, storefront or account through the MCP
+ * tools' own functions: preview changes nothing, apply makes it once, undo puts
+ * it back. An action added to the catalogue fails here until it has a row.
+ */
+
+type Result = { content: { text: string }[]; isError?: boolean };
+const read = (result: Result) => ({ error: Boolean(result.isError), body: JSON.parse(result.content[0].text) });
+
+/* A product that is not yet on one of the storefronts the business has. */
+const PLACES = listedRecords("storefronts").map(({ id }) => id);
+const NOT_YET = listedRecords("products").find(({ values }) => PLACES.some((id) => !(values.storefronts as string[]).includes(id)))!;
+
+const GIVEN: Partial<Record<RecordActionId, { records: string[]; params?: Record<string, string> }>> = {
+  "edit-product": { records: ["Task chair"], params: { price: "219.00", category: "Office supplies" } },
+  "adjust-price": { records: ["Task chair", "Standing desk"], params: { percent: "10" } },
+  "sell-on": { records: [String(NOT_YET.values.name)], params: { storefront: PLACES.find((id) => !(NOT_YET.values.storefronts as string[]).includes(id))! } },
+  "stop-selling-on": { records: ["Task chair"], params: { storefront: "website" } },
+  "delete-product": { records: ["Task chair"] },
+  "edit-customer": { records: ["Wayne Industries Ltd"], params: { terms: "Net 60" } },
+  "delete-customer": { records: ["Wayne Industries Ltd"] },
+  "edit-storefront": { records: ["eBay"], params: { fee: "9" } },
+  "delete-storefront": { records: ["eBay"] },
+  "route-sales": { records: ["Direct sales", "eBay"], params: { into: "Bank of America Savings" } },
+  "edit-account": { records: ["Brex Card"], params: { spendLimit: "60000.00" } },
+  "delete-account": { records: ["Brex Card"] },
+};
+
+const open = async () => {
+  const store = read(await demoStart({ demo: "rift", agent_name: "Test agent" })).body.store as string;
+  await allowEverything(store, "Test agent");
+  return store;
+};
+
+describe("a change to a record, over MCP", () => {
+  /* A saved report is changed and deleted where one was saved first, in its own block below. */
+  for (const action of RECORD_ACTION_IDS.filter((id) => id !== "edit-report" && id !== "delete-report")) {
+    it(`${action}: previews, applies once and undoes`, async () => {
+      const kind = RECORD_ACTIONS[action].entity;
+      const given = GIVEN[action] ?? (action === addActionOf(kind) ? { records: [UNLISTED[kind][0].label] } : undefined);
+      expect(given, "give the new action a row in GIVEN").toBeDefined();
+      const store = await open();
+      const preview = read(await demoPreview({ store, action, record_ids: given!.records, params: given!.params } as never));
+      expect(preview.body, JSON.stringify(preview.body)).toMatchObject({ applies_to: given!.records.length });
+      expect(storeEdits(await readStore(store)).edits).toEqual({});
+      const applied = read(await demoApply({ store, plan_id: preview.body.plan_id, agent_name: "Test agent" }));
+      expect(applied.error).toBe(false);
+      const after = storeEdits(await readStore(store)).edits;
+      expect(Object.keys(after)).toHaveLength(given!.records.length);
+      expect(read(await demoApply({ store, plan_id: preview.body.plan_id })).body).toEqual(applied.body);
+      expect(read(await demoUndo({ store, change_id: applied.body.change_id })).error).toBe(false);
+      expect(storeEdits(await readStore(store)).edits).toEqual({});
+    });
+  }
+});
+
+describe("a report, over MCP", () => {
+  const change = async (store: string, action: string, record_ids: string[], params?: Record<string, string>) => {
+    const preview = read(await demoPreview({ store, action, record_ids, params } as never));
+    expect(preview.error, JSON.stringify(preview.body)).toBe(false);
+    if (!preview.body.plan_id) return preview.body;
+    return read(await demoApply({ store, plan_id: preview.body.plan_id, agent_name: "Test agent" })).body;
+  };
+  const names = async (store: string) => listedRecords("reports", storeEdits(await readStore(store)).edits).map(({ values }) => values.name);
+
+  it("is read with every figure, saved, changed, deleted and undone", async () => {
+    const store = await open();
+    const asked = read(await demoQuery({ store, report: { measures: ["net-sales", "margin"], group: "region", dates: "3-months" } })).body;
+    expect(asked.report).toContain("Net sales by region");
+    expect(readReport((asked.open_with as { value: string }).value)).toMatchObject({ settings: { group: "region", measure2: "margin", measure3: "none" } });
+    await change(store, "add-report", ["New report"], { measure: "net-sales", group: "region" });
+    expect(await names(store)).toEqual(["Net sales by region"]);
+    expect(read(await demoQuery({ store, report: { saved: "net sales by region", dates: "this-year" } })).body.report).toContain("January 2026 to October 2026");
+    /* A second of the same name is told apart by its dates. */
+    await change(store, "add-report", ["New report"], { measure: "net-sales", group: "region" });
+    expect(await names(store)).toEqual(["Net sales by region", "Net sales by region, last 3 months"]);
+    await change(store, "edit-report", ["saved-report-1"], { group: "carrier" });
+    expect((await names(store))[0]).toBe("Net sales by carrier");
+    const gone = await change(store, "delete-report", ["saved-report-2"]);
+    expect(await names(store)).toEqual(["Net sales by carrier"]);
+    await demoUndo({ store, change_id: gone.change_id as string });
+    expect(await names(store)).toHaveLength(2);
+  });
+
+  it("answers what is wrong in words", async () => {
+    const store = await open();
+    for (const [given, says] of [
+      [{ report: "balance-sheet" }, "report cannot be"],
+      [{ report: "profit-and-loss", group: "region" }, "lines of its own"],
+      [{ report: "receivables-aging", dates: "this-year" }, "as of today"],
+      [{ measures: ["vibes"], group: "region" }, "measure cannot be"],
+      [{ saved: "My secret report" }, "None is saved yet"],
+    ] as const) {
+      const answer = read(await demoQuery({ store, report: given as never }));
+      expect(answer.error).toBe(true);
+      expect(JSON.stringify(answer.body)).toContain(says);
+    }
+  });
+});
+
+describe("a sequence of changes, over MCP", () => {
+  it("takes any records in any mix, a later step seeing an earlier one, and undoes together", async () => {
+    const store = await open();
+    const steps = [
+      { action: "add-storefront", record_ids: ["Etsy"] },
+      { action: "edit-storefront", record_ids: ["Etsy"], params: { fee: "9" } },
+      { action: "adjust-price", record_ids: ["Task chair"], params: { percent: "10" } },
+      { action: "adjust-price", record_ids: ["Task chair"], params: { percent: "10" } },
+    ];
+    const at = async (id: string) => catalogueRecord(id, storeEdits(await readStore(store)).edits)!;
+    const before = Number((await at("task-chair")).price);
+    const preview = read(await demoPreview({ store, steps } as never));
+    expect(preview.error, JSON.stringify(preview.body)).toBe(false);
+    const done = read(await demoApply({ store, plan_id: preview.body.plan_id as string, agent_name: "Test agent" }));
+    expect(done.error, JSON.stringify(done.body)).toBe(false);
+    expect(await at("etsy")).toMatchObject({ listed: true, fee: 9 });
+    expect(Number((await at("task-chair")).price)).toBeCloseTo(before * 1.21, 1);
+    await demoUndo({ store, change_id: done.body.change_id as string });
+    expect((await at("etsy")).listed).toBe(false);
+    expect(Number((await at("task-chair")).price)).toBe(before);
+  });
+});
+
+describe("changes that meet each other", () => {
+  const at = async (store: string, id: string) => catalogueRecord(id, storeEdits(await readStore(store)).edits)!;
+  const preview = async (store: string, asked: Record<string, unknown>) => read(await demoPreview({ store, ...asked } as never));
+  const apply = async (store: string, asked: Record<string, unknown>) => read(await demoApply({ store, plan_id: (await preview(store, asked)).body.plan_id as string, agent_name: "Test agent" })).body;
+
+  it("puts back a field after a later change to another", async () => {
+    const store = await open();
+    const { price, category } = await at(store, "task-chair");
+    const first = await apply(store, { action: "edit-product", record_ids: ["Task chair"], params: { price: "100.00" } });
+    await apply(store, { action: "edit-product", record_ids: ["Task chair"], params: { category: category === "Grocery" ? "Apparel" : "Grocery" } });
+    expect(read(await demoUndo({ store, change_id: first.change_id as string })).error).toBe(false);
+    expect((await at(store, "task-chair")).price).toBe(price);
+    expect((await at(store, "task-chair")).category).not.toBe(category);
+  });
+
+  it("says so when a later change owns it all, and undoes nothing", async () => {
+    const store = await open();
+    const first = await apply(store, { action: "edit-product", record_ids: ["Task chair"], params: { price: "100.00" } });
+    await apply(store, { action: "edit-product", record_ids: ["Task chair"], params: { price: "90.00" } });
+    expect(read(await demoUndo({ store, change_id: first.change_id as string })).error).toBe(true);
+    expect((await readStore(store)).events).toHaveLength(2);
+  });
+
+  it("refuses an account not connected and a storefront not added, unless a step before adds it", async () => {
+    const store = await open();
+    const [account] = UNLISTED.accounts.map(({ label }) => label).filter((label) => label === "PayPal Business");
+    const route = { action: "route-sales", record_ids: ["eBay"], params: { into: account } };
+    const sell = { action: "sell-on", record_ids: ["Task chair"], params: { storefront: "etsy" } };
+    expect(JSON.stringify((await preview(store, route)).body)).toContain("not connected");
+    expect(JSON.stringify((await preview(store, sell)).body)).toContain("Add it first");
+    const both = await preview(store, { steps: [{ action: "add-account", record_ids: [account] }, route, { action: "add-storefront", record_ids: ["Etsy"] }, sell] });
+    expect(both.body.plan_id, JSON.stringify(both.body)).toBeTruthy();
+  });
+
+  it("saves two different reports in one sequence, and never two of a name", async () => {
+    const store = await open();
+    const add = (group: string) => ({ action: "add-report", record_ids: ["New report"], params: { report: "custom", group } });
+    const named = async () => listedRecords("reports", storeEdits(await readStore(store)).edits).map(({ values }) => String(values.name));
+    await apply(store, { steps: [add("category"), add("region")] });
+    expect(await named()).toHaveLength(2);
+    await apply(store, { action: "edit-report", record_ids: [(await named())[1]], params: { group: "category" } });
+    expect(new Set(await named()).size).toBe(2);
+  });
+
+  it("takes a sequence made on the page back whole", async () => {
+    const store = await open();
+    const { price } = await at(store, "task-chair");
+    const step = (id: string, action: string, params: Record<string, string>) => pageChange(store, { id, action, ids: ["task-chair"], params, source: "bar", group: "sequence-one" });
+    await step("change-one", "edit-product", { price: "100.00" });
+    await step("change-two", "adjust-price", { percent: "10" });
+    await pageUndo(store, { id: "sequence-one", source: "bar" });
+    expect((await at(store, "task-chair")).price).toBe(price);
+  });
+
+  it("keeps what a deleted storefront sold in every total", () => {
+    const rows = ledgerRows();
+    const without = layEdits(rows, { ebay: { listed: false } });
+    expect(storefrontSummary(without).figures.map(({ value }) => value)).toEqual(storefrontSummary(rows).figures.map(({ value }) => value));
+    expect(ordersByStorefront(without).total).toEqual(ordersByStorefront(rows).total);
+  });
+});
+
+describe("where sales go", () => {
+  it("lists direct sales first, and never as a storefront to add or edit", () => {
+    expect(salesSources()[0].id).toBe(DIRECT_SALES_ID);
+    expect(UNLISTED.storefronts.map(({ value }) => value)).not.toContain(DIRECT_SALES_ID);
+    const { values } = salesSources()[0];
+    for (const action of ["add-storefront", "edit-storefront", "delete-storefront"] as const) expect(RECORD_ACTIONS[action].skip(values)).not.toBeNull();
+  });
+
+  it("moves no money already paid", () => {
+    const rows = ledgerRows();
+    const into = "Bank of America Savings";
+    const after = moneyBehind(layEdits(rows, { [DIRECT_SALES_ID]: { into }, website: { into } }));
+    expect(after.balance(into)).toBe(moneyBehind(rows).balance(into));
+  });
+});

@@ -19,9 +19,15 @@ import { ordersFrom } from "./storefronts";
 import type { DataTableColumn, DataTableRow } from "rift-ds/components/DataTable/DataTable";
 import { chartFacts, computeCharts, computeKpis } from "@/data/merchant-sales";
 import { LEDGER_COLUMNS, STOREFRONTS } from "@/data/order-ledger";
+import type { ParamSpec } from "./engine/params";
+import { LEDGER_MONTHS, LEDGER_SPAN, LEDGER_START, STATS_PERIODS, beforeOf, isOneMonth, monthAt, monthsFrom, nowOf, periodName, type StatsPeriod } from "./periods";
+export { STATS_PERIODS, STATS_PERIOD_CONTROL, periodDays, periodName, statsPeriod, type StatsPeriod, type StatsPeriodId } from "./periods";
+import { ACCOUNT_TYPES } from "./rift-accounts";
+import { isSpending, moneyBehind, onTheWay, spentThisMonth } from "./rift-money";
+import { CATALOGUE_FIELDS, STOREFRONT_OPTIONS, catalogueRows, editsOf, listedRecords, seededRecord, sellsOn, slugOf, type CatalogueKind } from "./rift-catalogue";
 
 type Values = Record<string, unknown>;
-type Row = { values: Values };
+type Row = { id?: string; values: Values };
 
 /** The tables' span: the twelve months to October, as the Sales charts draw. */
 export const ROLLUP_YEAR = ["2025-11-01", "2026-10-30"] as const;
@@ -48,46 +54,8 @@ function kpi(icon: string, label: string, value: string, delta: number, unit: "%
   return { icon, label, value, delta: signed(delta, digits, unit), trend: delta >= 0 ? "up" : "down" };
 }
 
-/* ---------------------------------------------------------------- dates */
+/* ---------------------------------------------------------------- dates (periods.ts) */
 
-/* The ledger's first month, which every span below counts from; the last of them is October 2026. */
-const LEDGER_START = [2024, 11] as const;
-const LEDGER_MONTHS = 24;
-const LEDGER_SPAN = ["2024-11-01", "2026-10-30"] as const;
-
-/**
- * The dates a page's key stats, or a section of the Dashboard, can cover, October first as it opens. Each
- * is whole months of the ledger, `from` up to but not including `to`, beside as
- * many months it is measured against: the ones just before, or the same ones a
- * year earlier where the dates are a year's.
- */
-export const STATS_PERIODS = [
-  { id: "this-month", label: "This month", dates: "October 2026", against: "September", from: 23, to: 24, before: 22 },
-  { id: "last-month", label: "Last month", dates: "September 2026", against: "August", from: 22, to: 23, before: 21 },
-  { id: "3-months", label: "Last 3 months", dates: "August to October 2026", against: "May to July", from: 21, to: 24, before: 18 },
-  { id: "6-months", label: "Last 6 months", dates: "May to October 2026", against: "November to April", from: 18, to: 24, before: 12 },
-  { id: "this-year", label: "This year", dates: "January to October 2026", against: "the same months of 2025", from: 14, to: 24, before: 2 },
-  { id: "12-months", label: "Last 12 months", dates: "November 2025 to October 2026", against: "the 12 months before", from: 12, to: 24, before: 0 },
-] as const;
-export type StatsPeriod = (typeof STATS_PERIODS)[number];
-export type StatsPeriodId = StatsPeriod["id"];
-/** The control the filter registers, which an assistant and an agent set and the server reads the dates from. */
-export const STATS_PERIOD_CONTROL = "stats.dates";
-/** The dates by their id; October for anything else. */
-export const statsPeriod = (id: unknown): StatsPeriod => STATS_PERIODS.find((period) => period.id === id) ?? STATS_PERIODS[0];
-
-const monthAt = (index: number) => {
-  const months = LEDGER_START[0] * 12 + LEDGER_START[1] - 1 + index;
-  return `${Math.floor(months / 12)}-${String((months % 12) + 1).padStart(2, "0")}`;
-};
-const monthsFrom = (from: number, to: number) => Array.from({ length: to - from }, (_, at) => monthAt(from + at));
-const daysOf = (from: number, to: number) => [`${monthAt(from)}-01`, `${monthAt(to - 1)}-31`] as const;
-/** The days a period covers, and those it is measured against, inclusive. */
-const nowOf = ({ from, to }: StatsPeriod) => daysOf(from, to);
-const beforeOf = ({ from, to, before }: StatsPeriod) => daysOf(before, before + to - from);
-const isOneMonth = ({ from, to }: StatsPeriod) => to - from === 1;
-/** What a card calls its dates: the month, or the filter's own words for more than one. */
-export const periodName = (period: StatsPeriod) => (isOneMonth(period) ? period.dates.split(" ")[0] : period.label);
 const lowerFirst = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
 
 /** The months a chart by month draws: the period's own, or the twelve to October for a single month, which would be one bar. */
@@ -108,7 +76,7 @@ export function salesDates(period: StatsPeriod) {
 }
 
 /** The dates filter over each of the Dashboard's sections, by the control it registers. */
-export const SECTION_DATES = { sales: "sales.dates", orders: "orders.dates", customers: "customers.dates", products: "products.dates" } as const;
+export const SECTION_DATES = { sales: "sales.dates", orders: "orders.dates", customers: "customers.dates", products: "products.dates", storefronts: "storefronts.dates", accounts: "accounts.dates", reports: "reports.dates" } as const;
 export type DashboardSection = keyof typeof SECTION_DATES;
 
 /* ---------------------------------------------------------------- customers */
@@ -169,8 +137,8 @@ export function npsSpread(rows: readonly Row[], period: StatsPeriod = STATS_PERI
   return spread;
 }
 
-/** One row per customer who ordered in the last twelve months, for the Customers table. */
-export function customerRows(rows: readonly Row[]): DataTableRow[] {
+/** What each customer who ordered in the last twelve months adds up to. */
+function customerTotals(rows: readonly Row[]): DataTableRow[] {
   const byName = new Map<string, { values: Values; orders: number; revenue: number; margin: number; overdue: number; nps: number; rated: number; last: string }>();
   for (const { values } of rows) {
     if (!within(values, ROLLUP_YEAR)) continue;
@@ -271,8 +239,8 @@ export function unitsByMonth(rows: readonly Row[], period: StatsPeriod = STATS_P
   }));
 }
 
-/** One row per product sold in the last twelve months, for the Products table. */
-export function productRows(rows: readonly Row[]): DataTableRow[] {
+/** What each product sold in the last twelve months adds up to. */
+function productTotals(rows: readonly Row[]): DataTableRow[] {
   const byName = new Map<string, { category: unknown; orders: number; sold: number; units: number; revenue: number; margin: number; discount: number; done: number; back: number }>();
   for (const { values } of rows) {
     if (!within(values, ROLLUP_YEAR)) continue;
@@ -307,6 +275,49 @@ export function productRows(rows: readonly Row[]): DataTableRow[] {
       returnPct: Math.round(ratio(entry.back, entry.done) * 1000) / 10,
     },
   }));
+}
+
+/* ---------------------------------------------------------------- the records' tables */
+
+/** One row per customer, for the Customers table and a customer's own page: who it is, and what its orders of the last twelve months add up to. */
+export const customerRows = (rows: readonly Row[]): DataTableRow[] =>
+  catalogueRows("customers", rows, customerTotals(rows), { orders: 0, netRevenue: 0, marginPct: null, overdue: 0, nps: null, lastOrder: null });
+
+/** One row per product the business sells: what it is, and what it sold in the last twelve months. */
+export const productRows = (rows: readonly Row[]): DataTableRow[] =>
+  catalogueRows("products", rows, productTotals(rows), { orders: 0, units: 0, netRevenue: 0, marginPct: null, discountPct: null, returnPct: null });
+
+/** The share of a sale a storefront has taken so far, as a percentage. */
+const feeCharged = (name: string) => num(seededRecord(slugOf(name))?.fee);
+
+/** One row per storefront: its terms, and what was bought on it in the last twelve months, with the fees that came to at its fee now. */
+export function storefrontRows(rows: readonly Row[]): DataTableRow[] {
+  const sums = new Map<string, { orders: number; revenue: number; sold: number }>();
+  for (const { values } of rows) {
+    const name = String(values.storefront ?? "");
+    if (!name || !within(values, ROLLUP_YEAR)) continue;
+    const entry = sums.get(name) ?? { orders: 0, revenue: 0, sold: 0 };
+    sums.set(name, entry);
+    entry.orders += 1;
+    if (!kept(values)) continue;
+    entry.sold += 1;
+    entry.revenue += num(values.netRevenue);
+  }
+  const edits = editsOf(rows);
+  const products = listedRecords("products", edits);
+  const summed = [...sums].map(([name, { orders, revenue, sold }]) => ({ id: name, values: { orders, netRevenue: Math.round(revenue), averageOrder: Math.round(ratio(revenue, sold)) } }));
+  return catalogueRows("storefronts", rows, summed, { orders: 0, netRevenue: 0, averageOrder: 0 }).map((row) => ({
+    ...row,
+    values: { ...row.values, /* At the fee those sales were charged: a new one starts with the next payout. */ fees: Math.round((num(row.values.netRevenue) * feeCharged(row.id)) / 100), products: products.filter(({ values }) => sellsOn(values, edits).includes(row.id)).length },
+  }));
+}
+
+/** One row per bank account or credit card, from every order's money (rift-money.ts), so give it all of them: what it holds or owes, and what left it this month against its limit. */
+export function accountRows(rows: readonly Row[]): DataTableRow[] {
+  return catalogueRows("accounts", rows, [], {}).map((row) => {
+    const spent = spentThisMonth(rows, row.id);
+    return { ...row, values: { ...row.values, balance: moneyBehind(rows).balance(row.id), onTheWay: onTheWay(rows, row.id), spent, used: num(row.values.spendLimit) ? Math.min(100, Math.round(ratio(spent, num(row.values.spendLimit)) * 100)) : 0 } };
+  });
 }
 
 /* ---------------------------------------------------------------- orders */
@@ -400,6 +411,8 @@ function highestRate(rows: readonly Row[], column: string, part: (values: Values
 
 /** A sum of money short enough for a small card: $1.9M, $68.7K. */
 const shortDollars = (value: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }).format(value);
+/** A sum on a chart's axis, short enough for its gutter: $10M. */
+export const axisDollars = shortDollars;
 const counted = (n: number, one: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : `${one}s`}`;
 const total = (rows: readonly Row[], column: string) => rows.reduce((sum, { values }) => sum + (kept(values) ? num(values[column]) : 0), 0);
 const owing = (rows: readonly Row[]) => rows.filter(({ values }) => kept(values) && values.payment === "Overdue");
@@ -502,6 +515,67 @@ export function pageFigure(label: string, every: readonly Row[], period: StatsPe
     : null;
 }
 
+/** The storefronts on the Dashboard: what they brought in over a period, month by month, and what each leaves once its fee is taken, the largest first. Cancelled orders are out. */
+export function storefrontSummary(rows: readonly Row[], period: StatsPeriod = STATS_PERIODS[0]) {
+  const listed = listedRecords("storefronts", editsOf(rows)).map(({ values }) => String(values.name));
+  /* One the business has deleted keeps its past orders, so it is still in what they brought in. */
+  const sold = [...listed, ...STOREFRONTS.filter((name) => !listed.includes(name))].map((name) => ({ name, fee: feeCharged(name), removed: !listed.includes(name) }));
+  const byMonth = new Map<string, number>();
+  for (const { values } of rows) {
+    if (!values.storefront || !kept(values)) continue;
+    const key = `${values.storefront} ${String(values.placedOn).slice(0, 7)}`;
+    byMonth.set(key, (byMonth.get(key) ?? 0) + num(values.netRevenue));
+  }
+  const over = (name: string, from: number, to: number) => monthsFrom(from, to).reduce((sum, month) => sum + (byMonth.get(`${name} ${month}`) ?? 0), 0);
+  const span = period.to - period.from;
+  const sums = (from: number, to: number) =>
+    sold.map(({ name, fee, removed }) => {
+      const revenue = over(name, from, to);
+      const fees = (revenue * fee) / 100;
+      return { name, fee, removed, revenue, fees, left: revenue - fees };
+    });
+  const add = (list: ReturnType<typeof sums>, key: "revenue" | "fees" | "left") => list.reduce((sum, entry) => sum + entry[key], 0);
+  const each = sums(period.from, period.to).filter(({ removed, revenue }) => !removed || revenue > 0).sort((a, b) => b.revenue - a.revenue);
+  const before = sums(period.before, period.before + span);
+  const figure = (label: string, key: "revenue" | "fees" | "left") => kpi("", label, dollars(add(each, key)), change(add(each, key), add(before, key)), "%");
+  const trend = trendOf(period);
+  return {
+    figures: [figure("Online revenue", "revenue"), figure("Storefront fees", "fees"), figure("Left after fees", "left")],
+    each,
+    months: monthsFrom(trend.from, trend.to).map((month, at) => ({
+      month: monthName(month),
+      ...Object.fromEntries(each.map(({ name }) => [name, Math.round(over(name, trend.from + at, trend.from + at + 1))])),
+    })),
+  };
+}
+const monthName = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
+
+/** How many of the things money went on the Dashboard names; the rest are one slice. */
+const SPENDING_SHOWN = 5;
+
+/** The accounts on the Dashboard: what each holds or owes today, which no dates change, and what left them all over a period, by what it went on. */
+export function accountSummary(rows: readonly Row[], period: StatsPeriod = STATS_PERIODS[0]) {
+  const accounts = accountRows(rows).map(({ values }) => ({ name: String(values.account), institution: String(values.institution), type: String(values.type), balance: num(values.balance), owed: values.type === "Credit card" }));
+  const payments = accounts.flatMap(({ name }) => moneyBehind(rows).of(name)).filter(isSpending);
+  const during = ([from, to]: readonly [string, string]) => payments.filter(({ date }) => date >= from && date <= to);
+  const sum = (list: readonly { amount: number }[]) => list.reduce((all, { amount }) => all - amount, 0);
+  const now = during(nowOf(period));
+  const [spent, was] = [sum(now), sum(during(beforeOf(period)))];
+  const by = new Map<string, number>();
+  for (const { category, amount } of now) by.set(category, (by.get(category) ?? 0) - amount);
+  const ranked = [...by].map(([name, value]) => ({ name, value: Math.round(value) })).sort((a, b) => b.value - a.value);
+  const rest = ranked.slice(SPENDING_SHOWN).reduce((all, { value }) => all + value, 0);
+  const [balance, owed] = accountFigures(rows);
+  return {
+    balance,
+    owed,
+    /* What is held first, largest first, then what is owed. */
+    accounts: accounts.sort((a, b) => Number(a.owed) - Number(b.owed) || b.balance - a.balance),
+    spent: kpi("", "Money out", dollars(spent), change(spent, was), "%"),
+    categories: [...ranked.slice(0, SPENDING_SHOWN), ...(rest ? [{ name: "Everything else", value: rest }] : [])],
+  };
+}
+
 /** What a part of the Dashboard reads now, for an assistant: its figures over the dates its section's filter is set to, and what its cards list; null for a part that is no part of it. */
 export function dashboardText(part: string, rows: readonly Row[], periodOf: (section: DashboardSection) => StatsPeriod): string | null {
   const said = (figures: readonly { label: string; value: string; delta?: string }[], { against }: StatsPeriod) => figures.map(({ label, value, delta }) => `${label} ${value}${delta ? ` (${delta} against ${against})` : ""}`).join("; ");
@@ -530,6 +604,16 @@ export function dashboardText(part: string, rows: readonly Row[], periodOf: (sec
     const period = periodOf("products");
     return `Products for ${period.dates}: ${said(productKpis(rows, period), period)}. Return rate by category: ${returnsByCategory(rows, nowOf(period)).map(({ category, rate }) => `${category} ${percent(rate)}`).join(", ")}. ${others(period, (over) => productKpis(rows, over))}`;
   }
+  if (part === "storefront-summary") {
+    const period = periodOf("storefronts");
+    const { figures, each } = storefrontSummary(rows, period);
+    return `Storefronts for ${period.dates}: ${said(figures, period)}. Each, largest first: ${each.map(({ name, revenue, fee, fees, left }) => `${name} ${dollars(revenue)} net revenue, ${fee}% fee, ${dollars(fees)} in fees, ${dollars(left)} left`).join("; ")}. ${others(period, (over) => storefrontSummary(rows, over).figures)}`;
+  }
+  if (part === "account-summary") {
+    const period = periodOf("accounts");
+    const { balance, owed, accounts, spent, categories } = accountSummary(rows, period);
+    return `Accounts today: ${[balance, owed].map(({ label, value, caption }) => `${label} ${value}, ${caption}`).join("; ")}. Each: ${accounts.map((account) => `${account.name} ${dollars(account.balance)}${account.owed ? " owed" : ""}`).join("; ")}. For ${period.dates}: ${said([spent], period)}, on ${categories.map(({ name, value }) => `${name} ${dollars(value)}`).join(", ")}. ${others(period, (over) => [accountSummary(rows, over).spent])}`;
+  }
   return null;
 }
 /** How many rows the Dashboard's two lists show. */
@@ -556,12 +640,20 @@ export function pageFiguresText(part: PageFiguresPart, every: readonly Row[], pe
 /** A ledger column's choices, so a filter here offers what the Orders table does. */
 const optionsOf = (key: string) => (LEDGER_COLUMNS as readonly DataTableColumn[]).find((column) => column.key === key)?.options;
 
+/** The choices a record's field offers, so its column filters by the same ones a form sets. */
+const asChoices = (kind: CatalogueKind, name: string) => {
+  const spec = (CATALOGUE_FIELDS[kind] as ParamSpec)[name];
+  return spec.kind === "choice" ? spec.options.map(({ value, label }) => ({ value, label })) : undefined;
+};
+
 export const CUSTOMER_COLUMNS: DataTableColumn[] = [
   /* Pinned and wide enough for the longest name on one line, so the row's name stays in view as the figures scroll. */
   { key: "customer", header: "Customer", rowHeader: true, sortable: true, width: "280px", pin: "start", locked: true },
   { key: "segment", header: "Segment", sortable: true, groupable: true, width: "150px", options: optionsOf("segment") },
   { key: "region", header: "Region", sortable: true, groupable: true, width: "180px", options: optionsOf("region") },
   { key: "accountOwner", header: "Account owner", type: "person", sortable: true, groupable: true, width: "204px", options: optionsOf("accountOwner") },
+  { key: "terms", header: "Payment terms", sortable: true, groupable: true, width: "160px", options: asChoices("customers", "terms") },
+  { key: "creditLimit", header: "Credit limit", type: "currency", sortable: true, width: "150px", aggregate: "sum", format: { fractionDigits: 0 } },
   { key: "orders", header: "Orders", type: "number", sortable: true, width: "100px", aggregate: "sum", format: { fractionDigits: 0 } },
   { key: "netRevenue", header: "Net revenue", type: "currency", sortable: true, width: "180px", aggregate: "sum", format: { fractionDigits: 0 } },
   { key: "marginPct", header: "Margin %", type: "number", sortable: true, width: "110px", aggregate: "avg", format: { fractionDigits: 1 } },
@@ -573,6 +665,9 @@ export const CUSTOMER_COLUMNS: DataTableColumn[] = [
 export const PRODUCT_COLUMNS: DataTableColumn[] = [
   { key: "product", header: "Product", rowHeader: true, sortable: true, width: "220px", pin: "start", locked: true },
   { key: "category", header: "Category", sortable: true, groupable: true, width: "160px", options: optionsOf("category") },
+  { key: "price", header: "Price", type: "currency", sortable: true, width: "120px", aggregate: "avg", format: { fractionDigits: 2 } },
+  { key: "cost", header: "Cost", type: "currency", sortable: true, width: "120px", aggregate: "avg", format: { fractionDigits: 2 } },
+  { key: "storefronts", header: "Sells on", type: "tags", width: "280px", options: STOREFRONT_OPTIONS.map(({ label }) => ({ value: label, label })) },
   { key: "orders", header: "Orders", type: "number", sortable: true, width: "100px", aggregate: "sum", format: { fractionDigits: 0 } },
   { key: "units", header: "Units", type: "number", sortable: true, width: "110px", aggregate: "sum", format: { fractionDigits: 0 } },
   { key: "netRevenue", header: "Net revenue", type: "currency", sortable: true, width: "180px", aggregate: "sum", format: { fractionDigits: 0 } },
@@ -581,3 +676,58 @@ export const PRODUCT_COLUMNS: DataTableColumn[] = [
   { key: "returnPct", header: "Return %", type: "number", sortable: true, width: "110px", aggregate: "avg", format: { fractionDigits: 1 } },
 ];
 
+export const STOREFRONT_COLUMNS: DataTableColumn[] = [
+  { key: "storefront", header: "Storefront", rowHeader: true, sortable: true, width: "200px", pin: "start", locked: true },
+  { key: "status", header: "Status", type: "status", sortable: true, groupable: true, width: "120px", options: [{ value: "Open", label: "Open", status: "positive" }, { value: "Paused", label: "Paused", status: "neutral" }] },
+  { key: "kind", header: "Kind", sortable: true, groupable: true, width: "150px", options: asChoices("storefronts", "kind") },
+  { key: "products", header: "Products", type: "number", sortable: true, width: "120px", format: { fractionDigits: 0 } },
+  { key: "orders", header: "Orders", type: "number", sortable: true, width: "110px", aggregate: "sum", format: { fractionDigits: 0 } },
+  { key: "netRevenue", header: "Net revenue", type: "currency", sortable: true, width: "160px", aggregate: "sum", format: { fractionDigits: 0 } },
+  { key: "averageOrder", header: "Average order", type: "currency", sortable: true, width: "150px", aggregate: "avg", format: { fractionDigits: 0 } },
+  { key: "fee", header: "Fee %", type: "number", sortable: true, width: "100px", aggregate: "avg", format: { fractionDigits: 1 } },
+  { key: "fees", header: "Fees", type: "currency", sortable: true, width: "130px", aggregate: "sum", format: { fractionDigits: 0 } },
+  { key: "payout", header: "Payouts", sortable: true, groupable: true, width: "160px", options: asChoices("storefronts", "payout") },
+  { key: "into", header: "Paid into", sortable: true, groupable: true, width: "230px", options: asChoices("storefronts", "into") },
+];
+
+export const ACCOUNT_COLUMNS: DataTableColumn[] = [
+  { key: "account", header: "Account", rowHeader: true, sortable: true, width: "260px", pin: "start", locked: true },
+  { key: "type", header: "Type", sortable: true, groupable: true, width: "140px", options: ACCOUNT_TYPES.map((value) => ({ value, label: value })) },
+  { key: "last4", header: "Ends in", type: "text", width: "100px" },
+  { key: "use", header: "Used for", sortable: true, groupable: true, width: "130px", options: asChoices("accounts", "use") },
+  { key: "balance", header: "Balance", type: "currency", sortable: true, width: "150px", format: { fractionDigits: 2 } },
+  { key: "onTheWay", header: "On the way", type: "currency", sortable: true, width: "150px", aggregate: "sum", format: { fractionDigits: 0 } },
+  { key: "spent", header: "Spent this month", type: "currency", sortable: true, width: "180px", aggregate: "sum", format: { fractionDigits: 0 } },
+  { key: "spendLimit", header: "Monthly limit", type: "currency", sortable: true, width: "150px", aggregate: "sum", format: { fractionDigits: 0 } },
+  { key: "used", header: "Limit used", type: "progress", sortable: true, width: "150px" },
+  { key: "owner", header: "Looked after by", type: "person", sortable: true, groupable: true, width: "200px", options: asChoices("accounts", "owner") },
+  { key: "alerts", header: "Alerts", sortable: true, groupable: true, width: "150px", options: asChoices("accounts", "alerts") },
+  { key: "connection", header: "Linked by", groupable: true, width: "170px" },
+];
+
+/** The accounts in three figures, as they stand today: what they hold, what the credit cards owe, and what left all of them this month. */
+export function accountFigures(rows: readonly Row[]) {
+  const accounts = accountRows(rows).map(({ values }) => values);
+  const cards = accounts.filter((values) => values.type === "Credit card");
+  const banks = accounts.filter((values) => values.type !== "Credit card");
+  const add = (list: readonly Values[], key: string) => list.reduce((sum, values) => sum + num(values[key]), 0);
+  const [spent, limit] = [add(accounts, "spent"), add(accounts, "spendLimit")];
+  return [
+    { icon: "account_balance_wallet", label: "Total balance", value: dollars(add(banks, "balance")), caption: add(accounts, "onTheWay") ? `${dollars(add(accounts, "onTheWay"))} more on the way` : `Across ${counted(banks.length, "account")}` },
+    { icon: "credit_card", label: "Owed on credit cards", value: dollars(add(cards, "balance")), caption: `Of ${dollars(add(cards, "credit"))} in credit` },
+    { icon: "payments", label: "Spent this month", value: dollars(spent), caption: `${Math.round(ratio(spent, limit) * 100)}% of the ${dollars(limit)} limit` },
+  ];
+}
+
+/** The storefronts in three figures, over the table's twelve months. */
+export function storefrontFigures(rows: readonly Row[]) {
+  const all = storefrontRows(rows);
+  const add = (key: string) => all.reduce((sum, { values }) => sum + num(values[key]), 0);
+  const best = [...all].sort((a, b) => num(b.values.netRevenue) - num(a.values.netRevenue))[0];
+  const [revenue, fees] = [add("netRevenue"), add("fees")];
+  return [
+    { icon: "payments", label: "Online revenue", value: dollars(revenue), caption: `Across ${counted(all.length, "storefront")}` },
+    { icon: "trophy", label: "Best storefront", value: best && num(best.values.netRevenue) ? best.id : "None", caption: best ? `${dollars(num(best.values.netRevenue))}, ${Math.round(ratio(num(best.values.netRevenue), revenue) * 100)}% of it` : "No storefronts" },
+    { icon: "percent", label: "Storefront fees", value: dollars(fees), caption: `${(ratio(fees, revenue) * 100).toFixed(1)}% of online revenue` },
+  ];
+}

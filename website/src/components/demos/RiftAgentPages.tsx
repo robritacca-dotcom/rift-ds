@@ -5,9 +5,9 @@
 import { DemoActivity, DemoPermissions } from "./agentPages";
 import { DemoPageHeader, useRiftConnect } from "./RiftDemo";
 
-/** Activity: every change to the orders, whoever made it. */
+/** Activity: everything the agents did, Rift AI and the outside ones alike, each with the person it worked for. */
 export function RiftDemoActivity() {
-  return <DemoActivity header={DemoPageHeader} today={new Date().toISOString().slice(0, 10)} />;
+  return <DemoActivity agentsOnly header={DemoPageHeader} today={new Date().toISOString().slice(0, 10)} />;
 }
 
 /** Permissions: every agent, Rift AI first, and what each may do. */

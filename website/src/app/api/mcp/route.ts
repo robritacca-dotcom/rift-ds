@@ -51,7 +51,7 @@ import { MCP_TOOLS } from "@/lib/mcp-tools";
 import { CHECK_CODE_MAX_CHARS, checkCode } from "@/lib/check-code";
 import { listComponents, lookupComponent, lookupTokens, searchSite } from "@/lib/site-tools";
 import { ROW_COUNT } from "@/data/order-ledger";
-import { ORDER_ACTIONS, ORDER_ACTION_IDS } from "@/lib/order-actions";
+import { RIFT_ACTIONS, RIFT_ACTION_IDS } from "@/lib/order-actions";
 import { MCP_OUTPUT, structured } from "@/lib/mcp-output";
 import { acceptedContent, inputRequired, inputResponse } from "@modelcontextprotocol/server";
 import { alreadyApplied, confirmsNatively, demoConfirmQuestion, demoDeclined, demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
@@ -82,7 +82,7 @@ const DOCS_HINTS = { readOnlyHint: true, idempotentHint: true, openWorldHint: fa
 const CONFIRM_SCHEMA = z.object({ confirm: z.boolean().describe("Make the change") });
 
 /* demo_apply is as destructive as the most destructive action it can apply, from the catalogue's own risk. */
-const APPLY_DESTRUCTIVE = ORDER_ACTION_IDS.some((id) => ORDER_ACTIONS[id].risk === "destructive");
+const APPLY_DESTRUCTIVE = RIFT_ACTION_IDS.some((id) => RIFT_ACTIONS[id].risk === "destructive");
 
 // The tool implementations live in @/lib/site-tools, shared with the site
 // chat's Anthropic tools (/api/chat) so the two surfaces cannot drift. The
@@ -347,7 +347,7 @@ const handler = createMcpHandler(
         title: "Query a demo's orders",
         description:
           "Reads the store's orders, with every change made so far: a count, sum, average, min or max or margin_rate of a column, " +
-          "optionally grouped by a column; or, with list_orders, the matching orders themselves (at most 25); or, with chart, a planned chart of them with every point worked out.",
+          "optionally grouped by a column; or, with list_orders, the matching orders themselves (at most 25); or, with chart, a planned chart of them with every point worked out; or, with report, a whole report such as a profit and loss statement.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
           table: z.string().max(30).optional().describe("The table to read, as demo_overview lists them under tables; omit for the demo's main one (the orders in the Rift demo)"),
@@ -372,6 +372,15 @@ const handler = createMcpHandler(
             })
             .optional()
             .describe("Return a planned chart instead of a figure, over the same filters and search"),
+          report: z
+            .object({
+              report: z.string().max(40).optional().describe("One that comes with the demo, such as profit-and-loss, or custom"),
+              saved: z.string().max(200).optional().describe("A saved report by its name, in place of report"),
+              measures: z.array(z.string().max(30)).min(1).max(4).optional().describe("A custom report's measures, the first charted and sorted by"),
+              ...Object.fromEntries(["group", "then", "dates", "compare", "storefront", "category", "region", "segment"].map((name) => [name, z.string().max(40).optional()])),
+            })
+            .optional()
+            .describe("Return a report instead of a figure, by its settings, as demo_overview's guide lists them; every figure is worked out from the records as they are now"),
           list_orders: z.boolean().optional().describe("Return the matching orders themselves instead of a figure"),
           sort_by: z.string().max(40).optional().describe("With list_orders, the column to sort by; placedOn by default"),
           agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the person's page as the agent connected to it"),
@@ -415,16 +424,18 @@ const handler = createMcpHandler(
         title: "Preview a change",
         description:
           "Works out what an action would do, and changes nothing: which records it applies to, which it leaves alone and why, " +
-          "and a readout of the change. In the Rift demo, name the orders by order_ids, by filters and a search, or selected for the ones the person ticked; in a demo of other records (Fernwork Studio's invoices), name them by record_ids, or by filters and a search on their table, and give the action's params as demo_overview lists them. " +
-          "For several changes in order (refund the paid ones, then cancel the rest), give steps instead of action: each step acts on the orders as the steps before it leave them, and they apply and undo together. " +
+          "and a readout of the change. In the Rift demo, name the orders by order_ids, by filters and a search, or selected for the ones the person ticked; for any other record (its products, customers, storefronts and accounts, or Fernwork Studio's invoices), name them by record_ids, or by filters and a search on their table, and give the action's params as demo_overview lists them. " +
+          "For several changes in order (refund the paid ones, then cancel the rest), give steps instead of action: each step acts on the records as the steps before it leave them, orders and other records in any mix, and they apply and undo together. " +
           "Show the person the result, then call demo_apply with its plan_id only once they agree.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
-          action: z.string().max(20).optional().describe(`The action's id, for one change, from demo_overview's actions: ${ORDER_ACTION_IDS.join(", ")} in the Rift demo; another demo lists its own`),
+          action: z.string().max(20).optional().describe(`The action's id, for one change, from demo_overview's actions: ${RIFT_ACTION_IDS.join(", ")} in the Rift demo; another demo lists its own`),
           steps: z
             .array(
               z.object({
-                action: z.string().max(20).describe(`The step's action: ${ORDER_ACTION_IDS.join(", ")}`),
+                action: z.string().max(20).describe(`The step's action: ${RIFT_ACTION_IDS.join(", ")}`),
+                record_ids: recordIdsInput.optional().describe("The step's records, for an action on anything but orders, by their exact names"),
+                params: paramsInput.optional().describe("What the step's action takes, by name"),
                 order_ids: z.array(z.string().max(20)).max(ROW_COUNT).optional().describe("The step's order ids"),
                 filters: filterSchema.optional().describe("The step's orders, by conditions"),
                 search: z.string().max(200).optional().describe("The step's orders, by text, with its filters"),
@@ -436,7 +447,7 @@ const handler = createMcpHandler(
             .optional()
             .describe("Several changes in order, in place of action: 2 to 4 steps"),
           order_ids: z.array(z.string().max(20)).max(ROW_COUNT).optional().describe("Order ids, e.g. ORD-0001234"),
-          record_ids: recordIdsInput.optional().describe("In a demo of other records, their ids, e.g. INV-0142 or EST-0028 in Fernwork Studio"),
+          record_ids: recordIdsInput.optional().describe("For any record but an order, their ids or exact names, e.g. Work boots or eBay in the Rift demo, INV-0142 in Fernwork Studio"),
           params: paramsInput.optional().describe("What the action takes beyond its records, by name, as demo_overview lists them under actions (an amount as \"250.00\", a date as YYYY-MM-DD, a choice by its value, line items as a list of objects such as {\"service\": \"design\", \"quantity\": \"3\"}); leave one out for its default"),
           filters: filterSchema.optional().describe("Every order meeting these conditions"),
           search: z.string().max(200).optional().describe("Every order matching this text, with the filters"),

@@ -1,26 +1,35 @@
 "use client";
 
 /**
- * The Rift demo's records: an order, a customer or a product, opened beside the
- * page from any link to one and drawn again on its own page, from one
- * definition (recordPanel.tsx owns the panel's trail and the two layouts). The
- * ledger holds orders only, so a customer or a product is its orders of the
- * last twelve months, the span its table covers, added up by the same functions
- * (lib/demos/rift-records.ts); every figure follows the page's edits.
+ * The Rift demo's records: an order, a customer, a product, a storefront or a
+ * bank account, opened beside the page from any link to one and drawn again on
+ * its own page, from one definition (recordPanel.tsx owns the panel's trail and
+ * the two layouts). A record is its row of the catalogue
+ * (lib/demos/rift-catalogue.ts), with its orders of the last twelve months, the
+ * span its table covers, added up by the same functions; every figure follows
+ * the page's edits.
  *
- * Only an order can be changed here, by the three order actions, since those
- * are the demo's: a customer's and a product's figures move with their orders.
+ * An order offers the order actions, everything else its kind's own
+ * (RecordActions.tsx). One that was deleted, or not added yet, keeps its page,
+ * which says so and offers to add it.
  */
 
 import React, { useMemo } from "react";
 import NextLink from "next/link";
+import { usePathname } from "next/navigation";
 import { useAppControl } from "rift-ds/behaviors/AppControls";
 import { trailCrumbs } from "rift-ds/behaviors/useTrail";
+import { Dialog } from "rift-ds/components/Dialog/Dialog";
+import { Badge } from "rift-ds/components/Badge/Badge";
+import { BarChart } from "rift-ds/components/Chart/BarChart";
+import { Meter } from "rift-ds/components/Meter/Meter";
+import { Text } from "rift-ds/components/Text/Text";
 import { Button } from "rift-ds/components/Button/Button";
 import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
 import { Drawer } from "rift-ds/components/Drawer/Drawer";
 import { DropdownMenu } from "rift-ds/components/DropdownMenu/DropdownMenu";
 import { IconButton } from "rift-ds/components/IconButton/IconButton";
+import { SelectionCard } from "rift-ds/components/SelectionCard/SelectionCard";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { Table, type TableColumn, type TableRow } from "rift-ds/components/Table/Table";
 import { Timeline, type TimelineItem } from "rift-ds/components/Timeline/Timeline";
@@ -31,13 +40,19 @@ import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemp
 import { LEDGER_TODAY } from "@/data/order-ledger";
 import { nextView } from "@/lib/demos/engine/table-change";
 import { RIFT_RECORD_KINDS, findRiftRecord, ordersOf, riftRecordId, riftRecordName, riftRecordPath, riftRecordValues, type RiftRecordPage } from "@/lib/demos/rift-records";
-import { ROLLUP_YEAR, customerRows, inRollupYear, productRows } from "@/lib/demos/rollups";
+import { ROLLUP_YEAR, axisDollars, customerRows, inRollupYear, productRows, storefrontRows } from "@/lib/demos/rollups";
+import { DIRECT_SALES_ID, catalogueRecord, describeProduct, editsOf, fieldText, listedRecords, receivingAccount, salesSources, sellsOn, slugOf, someOf, type FlatEdits } from "@/lib/demos/rift-catalogue";
+import { KIND_WORDS } from "@/lib/demos/rift-record-actions";
+import { LAST_SYNCED, LINKED_THROUGH } from "@/lib/demos/rift-accounts";
+import { moneyBehind, onTheWay, spendingByCategory, spendingByMonth, spentThisMonth, type Movement, type OrderMoney } from "@/lib/demos/rift-money";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, type OrderActionId } from "@/lib/order-actions";
 import { useReaderRecord } from "rift-ds/chat";
-import { DemoPageHeader, pageOf, useDemo } from "./RiftDemo";
+import { DemoPageHeader, pageOf, useDemo, useRiftPlace } from "./RiftDemo";
 import { OpenRecordContext, RecordLink as Link } from "./RecordLink";
 import { RecordColumns, RecordTabs, Under, recordFacts, type RecordParts } from "./recordPanel";
 import { editedRows } from "./StatBand";
+import { Marked, markOf } from "./BusinessMark";
+import { RecordActionButtons } from "./RecordActions";
 import { StatusBadge } from "./StatusBadge";
 
 type Size = "default" | "compact";
@@ -48,6 +63,9 @@ type Host = { rows: readonly DataTableRow[]; density: Size; narrow: boolean; /**
 /** How many of a customer's or a product's orders, and of the names they are split by, a record lists. */
 const LATEST_ORDERS = 8;
 const TOP_NAMES = 5;
+/** How many of an account's payments a record lists, and how tall its spending chart stands. */
+const MOVEMENTS_SHOWN = 12;
+const SPENDING_HEIGHT = 220;
 
 const num = (value: unknown) => Number(value) || 0;
 const count = (value: unknown) => num(value).toLocaleString("en-US");
@@ -57,14 +75,18 @@ const dollars = (value: unknown) => formatMoney(num(value).toFixed(0), { currenc
 const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 const dateText = (date: unknown) => dateFormat.format(new Date(`${String(date)}T00:00:00Z`));
 
-/** A link to a customer or a product, by the name an order carries. */
-const nameLink = (page: "customers" | "products", name: unknown) => <Link href={riftRecordPath(page, riftRecordId(page, String(name)))}>{String(name)}</Link>;
+/** The kinds that are orders added up. */
+type Summed = Exclude<RiftRecordPage, "orders" | "accounts">;
 
-/** An id or a date in a table: read whole, never broken at its hyphen or space. */
-const OneLine = ({ children }: { children: React.ReactNode }) => <span style={{ whiteSpace: "nowrap" }}>{children}</span>;
+/** A link to a customer, a product, a storefront or an account, by its name. */
+const nameLink = (page: Summed | "accounts", name: unknown) => (
+  <Marked name={String(name)}>
+    <Link href={riftRecordPath(page, riftRecordId(page, String(name)))}>{String(name)}</Link>
+  </Marked>
+);
 
 function RecordTable({ caption, columns, rows, density, loading }: { loading?: boolean; caption: string; columns: TableColumn[]; rows: TableRow[]; density: Size }) {
-  return <Table loading={loading} size={density} frameless caption={caption} captionHidden columns={columns} rows={rows} />;
+  return <Table loading={loading} size={density} frameless rowLinks caption={caption} captionHidden columns={columns} rows={rows} />;
 }
 
 /* ---------------------------------------------------------------- an order */
@@ -87,22 +109,33 @@ function courierStep(values: Values): TimelineItem {
 }
 
 /** What has happened to an order, and what is due next. */
-function orderHistory(values: Values): TimelineItem[] {
+function orderHistory(values: Values, trail?: OrderMoney): TimelineItem[] {
   const { status } = values;
   const delivered = status === "Delivered" || status === "Returned";
   /* A date after the ledger's today is a forecast, so it is not given as the day something happened. */
   const on = (date: unknown) => (date && String(date) <= LEDGER_TODAY ? dateText(date) : undefined);
+  const { received, refunded } = trail ?? {};
+  const banked: TimelineItem[] = received
+    ? [{ title: received.status === "On the way" ? "Payout on the way" : received.storefront ? "Paid out" : "Payment received", meta: received.status === "On the way" ? `Due ${dateText(received.date)}` : dateText(received.date), description: `${received.storefront ? `From ${received.storefront} into` : "Into"} ${received.account}`, icon: "account_balance" }]
+    : [];
+  /* A weekly payout can come after the delivery. */
+  const late = Boolean(received && delivered && received.date > String(values.deliveredOn));
   return [
     { title: "Placed", meta: on(values.placedOn), icon: "shopping_cart" },
+    ...(received && !received.storefront ? banked : []),
     ...(values.shippedOn ? [{ title: "Shipped", meta: on(values.shippedOn), description: `${String(values.carrier)}, ${String(values.service)}, from ${String(values.warehouse)}`, icon: "local_shipping" }] : []),
+    ...(received?.storefront && !late ? banked : []),
     ...(delivered ? [{ title: "Delivered", meta: on(values.deliveredOn), description: num(values.daysLate) > 0 ? `${count(values.daysLate)} ${num(values.daysLate) === 1 ? "day" : "days"} late` : undefined, icon: "task_alt" }] : []),
+    ...(received?.storefront && late ? banked : []),
     ...(status === "Returned" ? [{ title: "Returned", icon: "assignment_return" }] : []),
     ...(status === "Cancelled" ? [{ title: "Cancelled", icon: "cancel" }] : []),
+    ...(refunded ? [{ title: "Refunded", meta: on(refunded.date), description: `Out of ${refunded.account}`, icon: "undo" }] : []),
     ...(delivered || status === "Cancelled" ? [] : [courierStep(values)]),
   ];
 }
 
-function orderRecord({ rows, density, narrow, loading }: Host, id: string): RecordParts | null {
+function orderRecord(host: Host, id: string): RecordParts | null {
+  const { rows, density, narrow, loading } = host;
   const values = riftRecordValues(rows, "orders", id);
   if (!values) return null;
   const units = `${count(values.units)} × ${money(values.unitPrice)}`;
@@ -125,7 +158,7 @@ function orderRecord({ rows, density, narrow, loading }: Host, id: string): Reco
           { term: "Risk", details: <StatusBadge column="risk" value={values.risk} /> },
           { term: "Ships to", details: `${String(values.country)}, ${String(values.region)}` },
           { term: "Channel", details: String(values.channel) },
-          ...(values.storefront ? [{ term: "Storefront", details: String(values.storefront) }] : []),
+          ...(values.storefront ? [{ term: "Storefront", details: nameLink("storefronts", values.storefront) }] : []),
           { term: "Sales rep", details: String(values.salesRep) },
         ], loading, narrow ? "facts" : undefined),
       },
@@ -161,7 +194,8 @@ function orderRecord({ rows, density, narrow, loading }: Host, id: string): Reco
           ...(num(values.refund) > 0 ? [{ term: "Refunded", details: money(values.refund) }] : []),
         ], loading, narrow ? "amounts" : undefined),
       },
-      { id: "history", title: "History", tab: "History", aside: true, boxed: true, body: <Timeline loading={loading} size={narrow ? "compact" : density} items={orderHistory(values)} /> },
+      orderMoney(host, id, values),
+      { id: "history", title: "History", tab: "History", aside: true, boxed: true, body: <Timeline loading={loading} size={narrow ? "compact" : density} items={orderHistory(values, moneyBehind(rows).order(id))} /> },
     ],
   };
 }
@@ -169,7 +203,8 @@ function orderRecord({ rows, density, narrow, loading }: Host, id: string): Reco
 /** The changes that would do something to an order as it stands. */
 function OrderActions({ id, shown }: { id: string; /** How many stand as buttons, the rest in a More menu. */ shown: number }) {
   const density = useTemplateDensity();
-  const { act, dialog } = useOrderAction();
+  const { showChange } = useDemo();
+  const { act, dialog } = useOrderAction(showChange);
   const offered = offeredFor(useOrderEdits().valuesOf(id));
   /* One order, so a catalogue label that says "orders" says "order". */
   const labelOf = (action: OrderActionId) => ORDER_ACTIONS[action].label.replace(/\borders$/, "order");
@@ -194,10 +229,14 @@ function OrderActions({ id, shown }: { id: string; /** How many stand as buttons
 }
 const offeredFor = (values: Values | undefined) => (values ? ORDER_ACTION_IDS.filter((action) => ORDER_ACTIONS[action].skip(values) === null) : []);
 
-/* ---------------------------------------------------------------- a customer or a product */
+/* ---------------------------------------------------------------- everything else */
+
+/** Says a record is not in the business now, whether it was deleted or never added. */
+const goneBanner = (page: Exclude<RiftRecordPage, "orders">, id: string, values: Values, edits: ReturnType<typeof editsOf>): RecordParts["banner"] =>
+  values.listed ? null : { variant: "neutral", title: edits[id]?.listed === false ? (page === "accounts" ? "Disconnected." : "Deleted.") : "Not added yet.", description: `It is not in your ${KIND_WORDS[page].many} now.` };
 
 /** Takes the reader to the Orders page, narrowed to a customer's or a product's orders of the last twelve months. */
-function AllOrders({ page, name, total }: { page: "customers" | "products"; name: string; total: number }) {
+function AllOrders({ page, name, total }: { page: Summed; name: string; total: number }) {
   const { openPage } = useDemo();
   const density = useTemplateDensity();
   const show = () =>
@@ -221,8 +260,8 @@ function AllOrders({ page, name, total }: { page: "customers" | "products"; name
 }
 
 /** The latest of a customer's or a product's orders, each a link, with the way to all of them. */
-function latestOrders({ density, narrow, loading }: Host, orders: readonly DataTableRow[], page: "customers" | "products", name: string): RecordParts["sections"][number] {
-  const other = page === "customers" ? "products" : "customers";
+function latestOrders({ density, narrow, loading }: Host, orders: readonly DataTableRow[], page: Summed, name: string): RecordParts["sections"][number] {
+  const other = page === "products" ? "customers" : "products";
   const latest = [...orders].sort((a, b) => String(b.values.placedOn).localeCompare(String(a.values.placedOn)) || b.id.localeCompare(a.id)).slice(0, LATEST_ORDERS);
   return {
     id: "orders",
@@ -236,7 +275,7 @@ function latestOrders({ density, narrow, loading }: Host, orders: readonly DataT
           caption={`Latest orders, ${name}`}
           columns={[
             { key: "order", header: "Order", rowHeader: true },
-            ...(narrow ? [] : [{ key: "placed", header: "Placed" }, { key: "for", header: page === "customers" ? "Product" : "Customer" }]),
+            ...(narrow ? [] : [{ key: "placed", header: "Placed", noWrap: true }, { key: "for", header: page === "products" ? "Customer" : "Product" }]),
             { key: "status", header: "Status" },
             { key: "total", header: "Net revenue", align: "end" },
           ]}
@@ -245,8 +284,8 @@ function latestOrders({ density, narrow, loading }: Host, orders: readonly DataT
             return {
               id,
               cells: {
-                order: narrow ? <Under line={dateText(values.placedOn)}>{link}</Under> : <OneLine>{link}</OneLine>,
-                placed: <OneLine>{dateText(values.placedOn)}</OneLine>,
+                order: narrow ? <Under line={dateText(values.placedOn)}>{link}</Under> : link,
+                placed: dateText(values.placedOn),
                 for: nameLink(other, values[RIFT_RECORD_KINDS[other].column]),
                 status: <StatusBadge column="status" value={values.status} />,
                 total: money(values.netRevenue),
@@ -264,7 +303,7 @@ function latestOrders({ density, narrow, loading }: Host, orders: readonly DataT
 
 /** What a customer bought most of, or who bought most of a product, by net revenue. */
 function topNames({ density, narrow, loading }: Host, orders: readonly DataTableRow[], page: "customers" | "products"): RecordParts["sections"][number] {
-  const top = (page === "customers" ? customerRows : productRows)(orders).sort((a, b) => num(b.values.netRevenue) - num(a.values.netRevenue)).slice(0, TOP_NAMES);
+  const top = (page === "customers" ? customerRows : productRows)(orders).filter(({ values }) => num(values.orders) > 0).sort((a, b) => num(b.values.netRevenue) - num(a.values.netRevenue)).slice(0, TOP_NAMES);
   const title = page === "customers" ? "Top customers" : "Top products";
   return {
     id: "top",
@@ -292,77 +331,391 @@ function topNames({ density, narrow, loading }: Host, orders: readonly DataTable
 const YEAR_TITLE = "Last 12 months";
 
 function customerRecord(host: Host, id: string): RecordParts | null {
+  const edits = editsOf(host.rows);
+  const who = catalogueRecord(id, edits);
   const name = riftRecordName("customers", id);
-  if (!name) return null;
-  const all = ordersOf(host.rows, "customers", id);
-  const orders = all.filter((row) => inRollupYear(row.values));
-  /* A customer with no order in the twelve months keeps who it is, from an older one. */
-  const totals = customerRows(orders)[0]?.values;
-  const who = totals ?? all[0].values;
+  if (!who || !name) return null;
+  const orders = someOf(ordersOf(host.rows, "customers", id), (row) => inRollupYear(row.values));
+  const totals = customerRows(orders).find((row) => row.id === name)?.values;
+  const field = (key: string) => fieldText("customers", key, who[key]);
   return {
     title: name,
     description: `${String(who.segment)}, ${String(who.region)}`,
+    banner: goneBanner("customers", id, who, edits),
     sections: [
       {
-        id: "year",
-        title: YEAR_TITLE,
+        id: "details",
+        title: "Details",
         tab: "Overview",
         aside: true,
         boxed: true,
         body: recordFacts(host.density, [
-          { term: "Account owner", details: String(who.accountOwner) },
-          { term: "Orders", details: count(totals?.orders) },
-          ...(totals
-            ? [
+          { term: "Segment", details: field("segment") },
+          { term: "Region", details: field("region") },
+          { term: "Account owner", details: field("accountOwner") },
+          { term: "Payment terms", details: field("terms") },
+          { term: "Credit limit", details: field("creditLimit") },
+        ], host.loading, host.narrow ? "facts" : undefined),
+      },
+      ...(orders.length && totals
+        ? [
+            {
+              id: "year",
+              title: YEAR_TITLE,
+              tab: "Overview",
+              aside: true,
+              boxed: true,
+              body: recordFacts(host.density, [
+                { term: "Orders", details: count(totals.orders) },
                 { term: "Net revenue", details: dollars(totals.netRevenue) },
                 { term: "Margin", details: `${num(totals.marginPct).toFixed(1)}%` },
                 { term: "Overdue", details: dollars(totals.overdue) },
                 { term: "NPS", details: totals.nps === null ? "Not rated yet" : num(totals.nps).toFixed(1) },
                 { term: "Last order", details: dateText(totals.lastOrder) },
-              ]
-            : []),
-        ], host.loading, host.narrow ? "facts" : undefined),
-      },
-      ...(orders.length ? [latestOrders(host, orders, "customers", name), topNames(host, orders, "products")] : []),
+              ], host.loading, host.narrow ? "facts" : undefined),
+            },
+            latestOrders(host, orders, "customers", name),
+            topNames(host, orders, "products"),
+          ]
+        : []),
     ],
   };
 }
 
 function productRecord(host: Host, id: string): RecordParts | null {
+  const edits = editsOf(host.rows);
+  const what = catalogueRecord(id, edits);
   const name = riftRecordName("products", id);
-  if (!name) return null;
-  const all = ordersOf(host.rows, "products", id);
-  const orders = all.filter((row) => inRollupYear(row.values));
-  const totals = productRows(orders)[0]?.values;
+  if (!what || !name) return null;
+  const orders = someOf(ordersOf(host.rows, "products", id), (row) => inRollupYear(row.values));
+  const totals = productRows(orders).find((row) => row.id === name)?.values;
+  const places = sellsOn(what, edits);
+  const [price, cost] = [num(what.price), num(what.cost)];
   return {
     title: name,
-    description: String(all[0].values.category),
+    description: String(what.category),
+    banner: goneBanner("products", id, what, edits),
     sections: [
       {
-        id: "year",
-        title: YEAR_TITLE,
+        id: "details",
+        title: "Details",
         tab: "Overview",
         aside: true,
         boxed: true,
-        body: recordFacts(host.density, [
-          { term: "Orders", details: count(totals?.orders) },
-          ...(totals
-            ? [
+        body: (
+          <Stack gap="400">
+            <Text tier="paragraph-sm">{describeProduct(what)}</Text>
+            {recordFacts(host.density, [
+              { term: "Price", details: money(price) },
+              { term: "Cost", details: money(cost) },
+              { term: "Made on each", details: `${money(price - cost)}, ${price ? Math.round(((price - cost) / price) * 100) : 0}%` },
+              { term: "Category", details: String(what.category) },
+              { term: "Sells on", details: places.length ? <Stack as="span" direction="row" wrap gap="300">{places.map((place) => <React.Fragment key={place}>{nameLink("storefronts", place)}</React.Fragment>)}</Stack> : "No storefront" },
+            ], host.loading, host.narrow ? "facts" : undefined)}
+          </Stack>
+        ),
+      },
+      ...(orders.length && totals
+        ? [
+            {
+              id: "year",
+              title: YEAR_TITLE,
+              tab: "Overview",
+              aside: true,
+              boxed: true,
+              body: recordFacts(host.density, [
+                { term: "Orders", details: count(totals.orders) },
                 { term: "Units", details: count(totals.units) },
                 { term: "Net revenue", details: dollars(totals.netRevenue) },
                 { term: "Margin", details: `${num(totals.marginPct).toFixed(1)}%` },
                 { term: host.narrow ? "Avg discount" : "Average discount", details: `${num(totals.discountPct).toFixed(1)}%` },
                 { term: "Return rate", details: `${num(totals.returnPct).toFixed(1)}%` },
-              ]
-            : []),
-        ], host.loading, host.narrow ? "facts" : undefined),
-      },
-      ...(orders.length ? [topNames(host, orders, "customers"), latestOrders(host, orders, "products", name)] : []),
+              ], host.loading, host.narrow ? "facts" : undefined),
+            },
+            topNames(host, orders, "customers"),
+            latestOrders(host, orders, "products", name),
+          ]
+        : []),
     ],
   };
 }
 
-const RECORDS: Record<RiftRecordPage, (host: Host, id: string) => RecordParts | null> = { orders: orderRecord, customers: customerRecord, products: productRecord };
+function storefrontRecord(host: Host, id: string): RecordParts | null {
+  const edits = editsOf(host.rows);
+  const place = catalogueRecord(id, edits);
+  const name = riftRecordName("storefronts", id);
+  if (!place || !name) return null;
+  const orders = someOf(ordersOf(host.rows, "storefronts", id), (row) => inRollupYear(row.values));
+  const totals = storefrontRows(orders).find((row) => row.id === name)?.values;
+  const payouts = moneyBehind(host.rows).movements.filter((one) => one.storefront === name);
+  const field = (key: string) => fieldText("storefronts", key, place[key]);
+  return {
+    title: name,
+    description: String(place.kind),
+    banner: goneBanner("storefronts", id, place, edits) ?? (place.status === "Paused" ? { variant: "warning", title: "Paused.", description: "It takes no new orders until it is open again." } : null),
+    sections: [
+      {
+        id: "details",
+        title: "Details",
+        tab: "Overview",
+        aside: true,
+        boxed: true,
+        body: recordFacts(host.density, [
+          { term: "Status", details: field("status") },
+          { term: "Kind", details: field("kind") },
+          { term: "Fee", details: field("fee") },
+          { term: "Payouts", details: field("payout") },
+          { term: "Paid into", details: nameLink("accounts", place.into) },
+          { term: "Products", details: count(listedRecords("products", edits).filter(({ values }) => sellsOn(values, edits).includes(name)).length) },
+        ], host.loading, host.narrow ? "facts" : undefined),
+      },
+      ...(orders.length && totals
+        ? [
+            {
+              id: "year",
+              title: YEAR_TITLE,
+              tab: "Overview",
+              aside: true,
+              boxed: true,
+              body: recordFacts(host.density, [
+                { term: "Orders", details: count(totals.orders) },
+                { term: "Net revenue", details: dollars(totals.netRevenue) },
+                { term: "Average order", details: dollars(totals.averageOrder) },
+                { term: "Fees", details: dollars(totals.fees) },
+              ], host.loading, host.narrow ? "facts" : undefined),
+            },
+            { id: "payouts", title: "Payouts", tab: "Payouts", body: <Movements key={name} payouts caption={`What ${name} paid out`} movements={payouts} density={host.density} narrow={host.narrow} loading={host.loading} /> },
+            topNames(host, orders, "products"),
+            latestOrders(host, orders, "storefronts", name),
+          ]
+        : []),
+    ],
+  };
+}
+
+/** A link that takes the reader to the Orders page with only these orders in it. */
+function TheseOrders({ ids, label }: { ids: readonly string[]; label: string }) {
+  const { openPage } = useDemo();
+  const { path } = pageOf("orders");
+  return (
+    <NextLink
+      href={path}
+      onClick={(event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        openPage(path, (table) => table.applyView(nextView(table.view, { search: "", filters: [{ column: "orderId", operator: "isAnyOf", value: [...ids] }], sorts: null, visibleColumns: null, pinnedColumns: null, grouping: [], density: null })));
+      }}
+    >
+      {label}
+    </NextLink>
+  );
+}
+const ordersIn = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "order" : "orders"}`;
+
+/** Who a movement was with, linked where the demo has a record of them: a payout to its storefront, a customer's payment or refund to its order, a transfer to the other account. */
+function movementLink({ name, storefront, between, category, orders }: Movement) {
+  if (storefront) return nameLink("storefronts", storefront);
+  if (between) return nameLink("accounts", between);
+  if (orders?.length === 1 && (category === "Payment" || category === "Refund")) return <Link href={riftRecordPath("orders", orders[0])}>{name}</Link>;
+  return name;
+}
+
+/** What moved through an account, or what a storefront paid out, newest first with what is on its way above it, a few at a time. */
+function Movements({ caption, movements, density, narrow, loading, payouts = false }: Pick<Host, "density" | "narrow" | "loading"> & { caption: string; movements: readonly Movement[]; /** A storefront's own payouts: each names its date, not the storefront. */ payouts?: boolean }) {
+  const [shown, setShown] = React.useState(MOVEMENTS_SHOWN);
+  const signed = (amount: number) => `${amount > 0 ? "+" : ""}${money(amount)}`;
+  const due = (one: Movement) => (one.status === "On the way" ? <Badge variant="info" label={`Due ${dateText(one.date)}`} /> : dateText(one.date));
+  /* What an order's own row links to is that order, so only a movement for several offers them. */
+  const orders = (one: Movement) => (one.orders && (payouts || one.orders.length > 1) ? <TheseOrders ids={one.orders} label={ordersIn(one.orders.length)} /> : null);
+  return (
+    <Stack gap="400">
+      <RecordTable
+        loading={loading}
+        density={density}
+        caption={caption}
+        columns={[
+          { key: "name", header: payouts ? "Payout" : "From or to", rowHeader: true, noWrap: payouts },
+          ...(narrow ? [] : payouts ? [{ key: "sales", header: "Sales", align: "end" as const }, { key: "taken", header: "Fees and refunds", align: "end" as const }] : [{ key: "date", header: "Date", noWrap: true }, { key: "category", header: "Category", noWrap: true }]),
+          { key: "orders", header: "Orders", noWrap: true },
+          { key: "amount", header: payouts ? "Paid out" : "Amount", align: "end" },
+        ]}
+        rows={movements.slice(0, shown).map((one) => ({
+          id: one.id,
+          cells: {
+            name: payouts ? due(one) : narrow ? <Under line={one.status === "On the way" ? `${one.category}, due ${dateText(one.date)}` : `${one.category}, ${dateText(one.date)}`}>{movementLink(one)}</Under> : movementLink(one),
+            date: due(one),
+            category: one.category,
+            sales: money(one.sales),
+            taken: money(-(num(one.fees) + num(one.refunds))),
+            orders: orders(one),
+            amount: signed(one.amount),
+          },
+        }))}
+      />
+      {movements.length > shown ? (
+        <div>
+          <Button size={density} variant="secondary" tone="neutral" label="Show more" onClick={() => setShown((count) => count + MOVEMENTS_SHOWN)} />
+        </div>
+      ) : null}
+    </Stack>
+  );
+}
+
+/** Where an order's money is, a line a step: taken by its storefront, its fee, the account it reached and when, and anything given back. */
+function orderMoney({ rows, density, narrow, loading }: Host, id: string, values: Values): RecordParts["sections"][number] {
+  const trail = moneyBehind(rows).order(id);
+  const net = num(values.netRevenue);
+  const place = values.storefront ? String(values.storefront) : null;
+  const when = ({ status, date }: Movement) => (status === "On the way" ? `On the way, due ${dateText(date)}` : dateText(date));
+  const goesInto = receivingAccount(catalogueRecord(place ? slugOf(place) : DIRECT_SALES_ID, editsOf(rows))?.into, editsOf(rows));
+  const waiting =
+    values.payment === "Paid"
+      ? `Paid by the customer. ${place} collects it when the order ships, then pays it into ${goesInto}.`
+      : values.payment === "Refunded"
+        ? "Cancelled before it shipped, so the customer was never charged and nothing was paid out."
+        : `Nothing has come in yet: the payment is ${String(values.payment).toLowerCase()}. Once paid, it goes into ${goesInto}.`;
+  return {
+    id: "money",
+    title: "Money",
+    tab: "Money",
+    aside: true,
+    boxed: true,
+    body: trail?.received
+      ? recordFacts(density, [
+          { term: place ? "Sold on" : "Paid by", details: place ? nameLink("storefronts", place) : nameLink("customers", values.customer) },
+          { term: "Paid", details: money(net) },
+          ...(place ? [{ term: "Storefront fee", details: money(-trail.fee) }, { term: "Left after the fee", details: money(net - trail.fee) }] : []),
+          { term: "Paid into", details: nameLink("accounts", trail.received.account) },
+          { term: place ? "Payout" : "Received", details: when(trail.received) },
+          ...(trail.refunded ? [{ term: "Refunded", details: `${money(-net)}, ${place ? `from the ${dateText(trail.refunded.date)} payout` : dateText(trail.refunded.date)}` }] : []),
+        ], loading, narrow ? "facts" : undefined)
+      : <Text tier="paragraph-sm" tone="neutral">{waiting}</Text>,
+  };
+}
+
+/** Which sales go into an account, and the way to send more of them here. */
+function SalesPaidIn({ account, edits, density }: { account: string; edits: FlatEdits; density: Host["density"] }) {
+  const { showChange } = useDemo();
+  const { act, dialog } = useOrderAction(showChange);
+  const [picked, setPicked] = React.useState<string[] | null>(null);
+  const sources = salesSources(edits);
+  const isHere = ({ values }: (typeof sources)[number]) => receivingAccount(values.into, edits) === account;
+  const here = sources.filter(isHere);
+  const others = sources.filter((source) => !isHere(source));
+  const nameOf = ({ values }: (typeof sources)[number]) => String(values.name);
+  return (
+    <Stack gap="300" align="start">
+      {here.length ? (
+        <Text as="div" tier="paragraph-sm">
+          <Stack direction="row" wrap gap="300">
+            {here.map((source) => (
+              <React.Fragment key={source.id}>{source.id === DIRECT_SALES_ID ? <Marked name={nameOf(source)} /> : nameLink("storefronts", nameOf(source))}</React.Fragment>
+            ))}
+          </Stack>
+        </Text>
+      ) : (
+        <Text tier="paragraph-sm" tone="neutral">No sales go into this account.</Text>
+      )}
+      {others.length ? <Button size={density} variant="secondary" tone="neutral" label="Send sales here" onClick={() => setPicked([])} /> : null}
+      <Dialog
+        open={picked !== null}
+        onOpenChange={(open) => !open && setPicked(null)}
+        title={`Send sales to ${account}`}
+        description="It starts with the next payout. Money already paid stays where it is."
+        footer={
+          <>
+            <Button size={density} variant="secondary" tone="neutral" label="Cancel" onClick={() => setPicked(null)} />
+            <Button
+              size={density}
+              variant="primary"
+              label="Send here"
+              disabled={!picked?.length}
+              onClick={() => {
+                act("route-sales", picked!, { into: account });
+                setPicked(null);
+              }}
+            />
+          </>
+        }
+      >
+        <SelectionCard
+          /* density: a card's rows take its own spacing, as in the connect dialog */
+          mode="checkbox"
+          aria-label={`Sales to send to ${account}`}
+          value={picked ?? []}
+          onValueChange={(next) => setPicked([...next])}
+          options={others.map((source) => ({ value: source.id, label: nameOf(source), description: `Now into ${receivingAccount(source.values.into, edits)}`, icon: markOf(nameOf(source), "row") }))}
+        />
+      </Dialog>
+      {dialog}
+    </Stack>
+  );
+}
+
+function accountRecord(host: Host, id: string): RecordParts | null {
+  const edits = editsOf(host.rows);
+  const account = catalogueRecord(id, edits);
+  const name = riftRecordName("accounts", id);
+  if (!account || !name) return null;
+  const { density, narrow, loading } = host;
+  const credit = account.type === "Credit card";
+  const spent = spentThisMonth(host.rows, name);
+  const balance = moneyBehind(host.rows).balance(name);
+  const coming = onTheWay(host.rows, name);
+  const limit = num(account.spendLimit);
+  const used = limit ? spent / limit : 0;
+  const field = (key: string) => fieldText("accounts", key, account[key]);
+  const months = spendingByMonth(host.rows, name);
+  const gone = goneBanner("accounts", id, account, edits);
+  return {
+    title: name,
+    description: `${String(account.institution)}, ends in ${String(account.last4)}`,
+    banner: gone ?? (used >= 1 ? { variant: "error", title: "Over its limit.", description: `${dollars(spent)} has left it this month, against ${dollars(limit)}.` } : used >= 0.8 ? { variant: "warning", title: "Close to its limit.", description: `${dollars(limit - spent)} is left to spend this month.` } : null),
+    sections: [
+      {
+        id: "summary",
+        title: "Summary",
+        tab: "Overview",
+        aside: true,
+        boxed: true,
+        body: recordFacts(density, [
+          { term: credit ? "Owed" : "Balance", details: money(balance) },
+          ...(coming ? [{ term: "On the way", details: money(coming) }] : []),
+          ...(credit ? [{ term: "Credit left", details: money(num(account.credit) - balance) }] : []),
+          { term: "Type", details: String(account.type) },
+          { term: "Used for", details: field("use") },
+          { term: "Looked after by", details: field("owner") },
+          { term: "Alerts", details: field("alerts") },
+          { term: "Linked by", details: LINKED_THROUGH },
+          { term: "Last synced", details: `${dateText(LEDGER_TODAY)}, ${LAST_SYNCED}` },
+        ], loading, narrow ? "facts" : undefined),
+      },
+      {
+        id: "limit",
+        title: "Spending limit",
+        tab: "Overview",
+        aside: true,
+        boxed: true,
+        body: (
+          <Stack gap="200">
+            <Meter size={density} variant={used >= 1 ? "error" : used >= 0.8 ? "warning" : "info"} aria-label={`Spent of ${name}'s monthly limit`} value={Math.min(spent, limit)} max={Math.max(limit, 1)} locale="en-US" />
+            <Text tier="paragraph-sm" tone="neutral">{`${dollars(spent)} of ${dollars(limit)} this month`}</Text>
+          </Stack>
+        ),
+      },
+      ...(gone || credit ? [] : [{ id: "sales", title: "Sales paid in", tab: "Overview", aside: true, boxed: true, body: <SalesPaidIn account={name} edits={edits} density={density} /> }]),
+      ...(gone
+        ? []
+        : [
+            ...(months.length ? [{ id: "months", title: "Spending by month", tab: "Spending", body: <BarChart loading={loading} bare data={months} xKey="label" yKey="amount" dataLabel="Spent" drawingLabel={`What left ${name} in each of the last 12 months`} height={SPENDING_HEIGHT} yAxisFormatter={axisDollars} valueFormatter={dollars} locale="en-US" /> },
+            { id: "categories", title: "What it went on", tab: "Spending", aside: true, boxed: true, body: recordFacts(density, spendingByCategory(host.rows, name).map(({ category, amount }) => ({ term: category, details: dollars(amount) })), loading, narrow ? "amounts" : undefined) }] : []),
+            { id: "activity", title: "Activity", tab: "Activity", body: <Movements key={name} caption={`What moved through ${name}`} movements={moneyBehind(host.rows).of(name)} density={density} narrow={narrow} loading={loading} /> },
+          ]),
+    ],
+  };
+}
+
+const RECORDS: Record<RiftRecordPage, (host: Host, id: string) => RecordParts | null> = { orders: orderRecord, customers: customerRecord, products: productRecord, storefronts: storefrontRecord, accounts: accountRecord };
 
 /** A record's parts as the page's edits leave it; null with none to draw, so a closed panel never builds the ledger. */
 function useRecordParts(record: { page: RiftRecordPage; id: string } | null, narrow: boolean, loading = false): RecordParts | null {
@@ -384,8 +737,8 @@ export function RiftRecordPage({ page, id }: { page: RiftRecordPage; id: string 
   if (!parts) return null;
   return (
     <>
-      <DemoPageHeader title={parts.title} description={parts.description} actions={page === "orders" ? <OrderActions key={id} id={id} shown={3} /> : undefined} />
-      <RecordColumns parts={parts} held={held} size={density} empty={`No orders for this ${RIFT_RECORD_KINDS[page].noun} in the last 12 months.`} />
+      <DemoPageHeader title={<Marked name={parts.title} size="row" />} description={parts.description} actions={page === "orders" ? <OrderActions key={id} id={id} shown={3} /> : <RecordActionButtons key={id} kind={page} id={id} />} />
+      <RecordColumns parts={parts} held={held} size={density} empty={page === "accounts" ? "Nothing has moved through this account." : `No orders for this ${RIFT_RECORD_KINDS[page].noun} in the last 12 months.`} />
     </>
   );
 }
@@ -401,8 +754,14 @@ export function RiftRecordPanel() {
   const { valuesOf } = useOrderEdits();
   const density = useTemplateDensity();
   /* A link pressed inside the panel adds to its trail, where one on the page starts it afresh. */
-  const openWithin = React.useCallback((href: string) => openRecord(href, "into"), [openRecord]);
-  const trail = useMemo(() => trailCrumbs(besideTrail, { label: (step) => riftRecordName(step.page, step.id) ?? step.id, href: (step) => riftRecordPath(step.page, step.id) }), [besideTrail]);
+  const pathname = usePathname();
+  const openWithin = React.useCallback((href: string) => (href === pathname ? (setBeside(null), true) : openRecord(href, "into")), [openRecord, pathname, setBeside]);
+  /* The trail opens on the page behind the panel, as the app bar's does, so its first level is always there: pressing it closes the panel. On a record's own page that page is the first level. */
+  const place = useRiftPlace();
+  const trail = useMemo(() => {
+    const steps = trailCrumbs(besideTrail, { label: (step) => riftRecordName(step.page, step.id) ?? step.id, href: (step) => riftRecordPath(step.page, step.id) });
+    return [{ label: place.trail.at(-1)!.label, href: pathname, icon: place.page.icon }, ...steps];
+  }, [besideTrail, place, pathname]);
   const [shown, setShown] = React.useState(beside);
   const [tab, setTab] = React.useState<string | null>(null);
   if (beside && beside !== shown) setShown(beside);
@@ -415,18 +774,18 @@ export function RiftRecordPanel() {
   useAppControl({
     id: "record.panel",
     label: "Record panel",
-    does: "Opens one record beside the page the reader is on, with its details: an order by its id (ORD-1000042), with its actions, or a customer or a product by its exact name (Task chair), with its totals and latest orders. Use it when asked to open or show one order, customer or product. none closes it.",
+    does: "Opens one record beside the page the reader is on, with its details: an order by its id (ORD-1000042), with its actions, or a customer, a product, a storefront or a bank account by its exact name (Task chair, eBay, Brex Card), with its details, totals and latest orders or payments. Use it when asked to open or show one. none closes it.",
     values: { kind: "text", maxLength: 60 },
     value: beside ? (riftRecordName(beside.page, beside.id) ?? beside.id) : "none",
     set: (next) => {
       if (next.trim().toLowerCase() === "none") return setBeside(null);
       const found = findRiftRecord(next);
-      if (!found) return `there is no order, customer or product called ${next}.`;
+      if (!found) return `there is no order, customer, product, storefront or account called ${next}.`;
       setBeside(found);
     },
     valueLabel: (name) => (name === "none" ? "Closed" : name),
   });
-  const actions = record?.page === "orders" && offeredFor(valuesOf(record.id)).length > 0;
+  const actions = record?.page !== "orders" || offeredFor(valuesOf(record.id)).length > 0;
   return (
     <OpenRecordContext.Provider value={openWithin}>
       <Drawer
@@ -437,6 +796,8 @@ export function RiftRecordPanel() {
         breadcrumbLabel="Records opened in this panel"
         linkComponent={Link}
         title={parts?.title ?? ""}
+        /* A storefront and an account wear their logo here as their page's title does. */
+        heading={parts && markOf(parts.title) ? <Marked name={parts.title} size="row" /> : undefined}
         description={parts?.description}
         closeLabel="Close panel"
         actions={
@@ -444,7 +805,7 @@ export function RiftRecordPanel() {
             <IconButton /* density: compact by design, beside the panel's compact close */ size="compact" variant="tertiary" tone="neutral" icon="open_in_full" label={`Open ${RIFT_RECORD_KINDS[record.page].noun} page`} href={riftRecordPath(record.page, record.id)} linkComponent={NextLink} onClick={(event: React.MouseEvent) => (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ? undefined : carryWay())} />
           ) : undefined
         }
-        footer={actions ? <OrderActions key={key} id={record.id} shown={2} /> : undefined}
+        footer={record && actions ? (record.page === "orders" ? <OrderActions key={key} id={record.id} shown={2} /> : <RecordActionButtons key={key} kind={record.page} id={record.id} />) : undefined}
       >
         {parts ? <RecordTabs key={key} parts={parts} size={density} tab={tab} onTabChange={setTab} /> : null}
       </Drawer>

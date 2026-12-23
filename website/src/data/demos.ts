@@ -21,6 +21,8 @@ export interface DemoPage {
    * The rail lists the index first, then the pages.
    */
   children?: DemoPage[];
+  /** For a group with no index of its own: the page inside it that its path, its rail row and its crumb open. */
+  opensOn?: string;
   /**
    * The heading this page sits under in the rail, for a top-level page that is
    * not part of the business itself (Agent: the activity log and the

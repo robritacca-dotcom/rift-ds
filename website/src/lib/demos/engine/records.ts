@@ -88,6 +88,27 @@ export interface RecordModel {
   apply: (action: string, values: RecordValues, params?: Record<string, unknown>, state?: RecordState) => RecordEdit;
   /** Each entity's link fields: the field, and the entity whose id it holds ("invoice" on a payment names an invoice). */
   links?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** Whether a field of this record stands on its own, so an undo puts it back even after a later change to another field. Left out, a record changed again since is left as it is. */
+  ownField?: (id: string, field: string) => boolean;
+}
+
+/**
+ * One record's edit with a change taken back: whole when it still holds what the
+ * change wrote, else each field that stands on its own and still holds it.
+ * Undefined when a later change owns all of it.
+ */
+export function takenBack(now: RecordEdit | undefined, wrote: RecordEdit, was: RecordEdit | null, ownField?: (field: string) => boolean): RecordEdit | null | undefined {
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  if (same(now, wrote)) return was;
+  if (!now || !ownField) return undefined;
+  const fields = Object.keys(wrote).filter((field) => ownField(field) && !same(wrote[field], was?.[field]) && same(now[field], wrote[field]));
+  if (!fields.length) return undefined;
+  const next: Record<string, unknown> = { ...now };
+  for (const field of fields) {
+    if (was && field in was) next[field] = was[field];
+    else delete next[field];
+  }
+  return Object.keys(next).length ? (next as RecordEdit) : null;
 }
 
 /** What a change or a create did, which is all its undo needs. */
@@ -222,8 +243,8 @@ export function revertRecordChange(model: RecordModel, state: RecordState, chang
   const edits = (state.edits[change.entity] ??= {});
   const restored: string[] = [];
   for (const [id, wrote] of Object.entries(change.written)) {
-    if (JSON.stringify(edits[id]) !== JSON.stringify(wrote)) continue;
-    const was = change.before[id];
+    const was = takenBack(edits[id], wrote, change.before[id] ?? null, model.ownField && ((field) => model.ownField!(id, field)));
+    if (was === undefined) continue;
     if (was) edits[id] = was;
     else delete edits[id];
     restored.push(id);

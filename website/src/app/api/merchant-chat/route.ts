@@ -5,7 +5,7 @@
  * shows, and nothing else: no site corpus, no web. It changes the table
  * (set_table, reset_table), handing the browser the change as a card the page
  * applies, draws charts over the same rows (draw_chart, planned in
- * lib/demos/engine/chart.ts and drawn in the reply as a card), and proposes order changes (propose_order_action), handing it a card
+ * lib/demos/engine/chart.ts and drawn in the reply as a card), and proposes order changes (propose_order_action) and, on the Rift demo, changes to every other record (propose_record_change), handing it a card
  * the reader must confirm. When a request has more than one reading on this
  * page it asks which through the package's ask_user tool, so the reply ends in
  * a question card whose answers the reader picks, never a question left in
@@ -34,16 +34,17 @@ import { confirmationLine, createChatHandler, READER_FOCUS_RULE, type ChatTool, 
 import { BRAND_NAME } from "@/config/brand.generated";
 import { COLUMN_KEYS, LEDGER_TODAY, ROW_COUNT, ledgerRows } from "@/data/order-ledger";
 import { MERCHANT_CHARTS, MERCHANT_KPIS, MERCHANT_SHOWN_COLUMNS, chartFacts } from "@/data/merchant-sales";
-import { LEDGER_COLUMNS_TEXT, LEDGER_TOOLS, STOREFRONT_COLUMN_TEXT, VIEW_SCHEMA, chartToolSchema, columnValues, describeQuery, matchingRows, queryData, viewProblems, withLedgerEdits, withoutStorefront, type ColumnValuesInput, type QueryInput } from "@/lib/order-ledger-tools";
+import { LEDGER_COLUMNS_TEXT, LEDGER_TOOLS, STOREFRONT_COLUMN_TEXT, VIEW_SCHEMA, chartToolSchema, columnValues, describeQuery, matchingRows, queryData, viewProblems, currentLedgerEdits, withLedgerEdits, withoutStorefront, type ColumnValuesInput, type QueryInput } from "@/lib/order-ledger-tools";
 import { CHARTS_PROMPT, CHART_TOOL_DESCRIPTION, chartFacts as drawnFacts, type ChartAsk } from "@/lib/demos/engine/chart";
 import type { TableChange } from "@/lib/demos/engine/table-change";
 import { randomUUID } from "node:crypto";
 import { alsoLine, currentOrder, focusLine, isRealOrder, nextStepsLine, riftRecordLine, sanitiseTableContext } from "@/lib/merchant-chat-context";
-import { ORDER_ACTIONS, ORDER_ACTION_IDS, planAction, planOrderSequence, sanitiseEdits, skippedText, type OrderActionId } from "@/lib/order-actions";
+import { ORDER_ACTIONS, ORDER_ACTION_IDS, RIFT_ACTIONS, RIFT_ACTION_IDS, applyChange, planAction, planOrderSequence, readoutFor, sanitiseEdits, sequenceReadouts, skippedText, withEdit, type OrderActionId, type OrderEdits, type OrderSequenceStep, type RiftActionId } from "@/lib/order-actions";
 import { guardrails } from "../chat/guardrails";
 import { normaliseCode, readStore } from "@/lib/demos/store";
 import { allDemoPages, demoById } from "@/data/demos";
 import { storeEdits } from "@/lib/demos/rift";
+import { historySummary } from "@/lib/demos/rift-history";
 import { demoManifest } from "@/lib/demos/manifest";
 import { ORDERS_CATALOGUE, demoCatalogue } from "@/lib/demos/catalogues";
 import { demoApp } from "@/lib/demos/apps";
@@ -64,7 +65,11 @@ import { allows, approvalKey, canSee, DEFAULT_ACTOR, asksToRead, blockedBy, leve
 import { manifestFor } from "@/lib/demos/engine/manifest";
 import { proposeStudio, sanitiseStudioEvents, studioChangeLog, studioRecordText } from "@/lib/demos/studio/records";
 import { currentStudioEvents, currentStudioLedger, withStudioEvents } from "@/lib/demos/studio/current";
-import type { ParamKind } from "@/lib/demos/engine/params";
+import { validateParams, type ParamKind, type ParamSpec, type ParamValues } from "@/lib/demos/engine/params";
+import { kindOfId, seededRecord, slugOf, type CatalogueKind, type TabledKind, recordIdNamed, placeProblem, savingParams } from "@/lib/demos/rift-catalogue";
+import { CUSTOM, DRAFT, NO_ROOM, UNSAVED_NAME, readReport, reportName, reportPath, reportProblems, spreadMeasures, writeReport } from "@/lib/demos/report-settings";
+import { REPORT_PROPERTIES, readReportNow, savedReportsText } from "@/lib/demos/report-tools";
+import { RECORD_ACTIONS, RECORD_ACTION_IDS, addActionOf, isRecordAction, type RecordActionId } from "@/lib/demos/rift-record-actions";
 import type { RecordEvent } from "@/lib/demos/engine/records";
 import { utcToday } from "@/data/studio-ledger";
 
@@ -82,6 +87,17 @@ const REFUSAL = `This is a demo of ${BRAND_NAME}, so I only know the orders and 
 /* What a demo's assistant is told about the app it sits in: the demo's manifest, framed for the model. Built once per demo, since a manifest only changes with a build. */
 /** How many variants of a prompt or a handler are kept, one per set of permissions, before starting over. */
 const MAX_VARIANTS = 40;
+/* What the Rift demo's assistant has beyond the template's orders: every other record, read and changed. */
+/* What the Rift demo's assistant answers to anything outside the business: the template knows its orders alone, and this one keeps the rest of the back office too. */
+const DEMO_REFUSAL = `This is a demo of ${BRAND_NAME}, so I only know this business: its orders, products, customers, storefronts, accounts and reports. I can answer questions about them, build a report or a chart, and propose changes for you to confirm. To see how it's built, visit the [AI chat](/components/ai-chat) or the [data table](/components/data-table), or start from the [${BRAND_NAME} overview](/overview).`;
+
+const RECORDS_PROMPT = [
+  "This app keeps more than orders: its products, customers, storefronts and bank accounts are in scope too. Read them with list_records, by each table's own columns: a price, a limit, a balance or who looks after one is never in the orders. What a product costs is its list price, unless they ask what it costs the business.",
+  "To add, edit, reprice or delete one of them, to put products on a storefront or take them off, or to choose the account a storefront's sales are paid into (route-sales; \"Direct sales\" are the phone, partner and field orders), call propose_record_change, at most once a reply, by the same rules as a change to orders: it raises a card, nothing changes until the reader confirms, and typed words never do. The same change to several records of one kind is one propose_record_change naming them all. Different changes asked for together, whatever records they are on, go in one propose_order_sequence call, a step each, never one now and a promise of the rest. A change and a report asked for together: propose the change and build the report in the same reply. Any field an action lists can be changed, a product's price included. A word that could mean a field an action lists or one it does not means the listed one: a card's limit is its monthly spending limit, so propose that and say which it is, never ask. A change to a whole group (every product sold on eBay) names each by its exact name, read with list_records first. An order's own price or address still cannot be changed.",
+  "It keeps reports too: six that come with it (profit and loss, receivables aging, sales by product, sales by storefront, returns, delivery performance), any built from measures and groups, and the ones the reader saved. For a report, a statement or a breakdown of several measures, call build_report: it opens it on their page and answers with every figure, so quote those and never work one out yourself. A question a report answers can be read with open false. A report keeps its settings and never its figures. To save one, save changes to one, or delete one, call propose_record_change with add-report, edit-report or delete-report; its name is written from its settings, so a name the reader makes up cannot be kept: say so.",
+  "An add picks from the records its action names; if the reader asks for one that is not there, say the demo keeps no typed names and offer some that are. The accounts are sample data: no bank is connected, and money cannot be moved, so asked to transfer or pay, say that in a sentence and what you can change instead (a card's limit, where a storefront's sales are paid). That is about this business, so never answer it with the out of scope text.",
+].join("\n");
+
 const appPrompts = new Map<string, string>();
 /* A demo's manifest as whoever this request reads for may see it; the Rift demo's one person sees everything. */
 const visibleManifest = (demo: string) => (demo === STUDIO_DEMO ? manifestFor(demoManifest(demo), currentStudioAccess()) : demoManifest(demo));
@@ -93,7 +109,7 @@ const appPrompt = (demo: string) => {
       "The app you sit in, which you may explain when asked about it, its pages or its controls. Answer from this alone, in a sentence or two (or the list shape when it has several parts), and link a page by its markdown link when it says more.",
       manifestText(visibleManifest(demo)),
       /* The Rift demo's tables prompt describes the orders; Fernwork Studio's prompt lists its own tables. */
-      ...(demo === STUDIO_DEMO ? [] : [TABLES_PROMPT, `Orders have one more column, the storefront an online order was bought on (empty on a phone, partner or field sales order):\n${STOREFRONT_COLUMN_TEXT}`]),
+      ...(demo === STUDIO_DEMO ? [] : [RECORDS_PROMPT, TABLES_PROMPT, `Orders have one more column, the storefront an online order was bought on (empty on a phone, partner or field sales order):\n${STOREFRONT_COLUMN_TEXT}`]),
     ].join("\n\n"));
   return appPrompts.get(key)!;
 };
@@ -108,6 +124,16 @@ function readingsLine(demo: string, onScreen: string[], controls: ControlReading
       return now ? [`- ${part.label}: ${now}`] : [];
     });
   return lines.length ? `What the charts and figures on their screen read now:\n${lines.join("\n")}` : "";
+}
+
+/* How many of the demo's seeded changes Rift AI is told of: more on the page that lists them. */
+const EARLIER_ON_ACTIVITY = 40;
+const EARLIER_ELSEWHERE = 8;
+
+/** The changes from before the visit, which Activity lists under the visit's own (lib/demos/rift-history.ts). */
+function earlierLine(latest: number): string {
+  const { made, latest: lines } = historySummary(latest);
+  return `Changes made in the year before this visit, which Activity lists under the ones above. The orders already show them, and none can be undone now. By whom: ${Object.entries(made).map(([who, count]) => `${who} ${count}`).join("; ")}. The latest ${lines.length}, newest first:\n${lines.map((line) => `${line.days_ago} ${line.days_ago === 1 ? "day" : "days"} ago: ${line.change} (${line.by})${line.undone ? ", since undone" : ""}`).join("\n")}`;
 }
 
 /* Where the reader is, as fact: the page, the parts on their screen as its components report them, and the page each other part is on. */
@@ -150,7 +176,11 @@ function highlightedRecordLine(focus: unknown): string {
 /* A demo's pages by title, each with the line the registry gives it, so the context can say what the reader's page shows. */
 const pageLineOf = (demo: string, title: string) => allDemoPages(demoById(demo)!).find((page) => page.title === title)?.description;
 
-const SYSTEM = `You are the assistant in a fictional merchant's back office; the context below names you and the page the reader is on, so use that name and that page, never another. You answer questions about its orders and figures, draw charts of them, and change its orders table. They are everything you know.
+/* The template keeps orders alone; a demo has the rest of the business (RECORDS_PROMPT). */
+const ORDERS_ALONE = "They are everything you know.";
+const WHOLE_BUSINESS = "Those, its products, customers, storefronts, accounts and reports are everything you know.";
+
+const SYSTEM = `You are the assistant in a fictional merchant's back office; the context below names you and the page the reader is on, so use that name and that page, never another. You answer questions about its orders and figures, draw charts of them, and change its orders table. ${ORDERS_ALONE}
 
 Scope:
 - Everything you state must come from the page facts below or from a tool result in this conversation. Never use outside knowledge, even for something easy or well known.
@@ -245,7 +275,7 @@ const focusOrderIds = (focus: Record<string, unknown> | null) =>
   focus?.kind === "orders" && Array.isArray(focus.ids) ? (focus.ids as string[]) : [];
 
 type Filters = Parameters<typeof matchingRows>[0];
-type RequestTable = { filters?: Filters; search?: string; /** Fernwork Studio's tables as this reply has left them, by id. */ tables?: Record<string, { filters: Filters; search: string }>; /** The model has been told what "every row the table shows" covers. */ scopeTold?: boolean };
+type RequestTable = { filters?: Filters; search?: string; /** A demo's tables as this reply has left them, by id. */ tables?: Record<string, { filters: Filters; search: string }>; /** The model has been told what "every row the table shows" covers. */ scopeTold?: boolean };
 
 /* The request's context, as sanitiseTableContext rebuilt it. */
 const contextOf = (tool: ChatToolContext) =>
@@ -388,19 +418,19 @@ const FIND_ORDERS: ChatTool = {
   tracePoint: () => "Looked up the orders",
 };
 
-/* The orders' functions the reader allowed with this very message, on a demo. */
-const passedOrderActions = () => ORDER_ACTION_IDS.filter((id) => currentDemoViewer()?.passes.includes(approvalKey.act(id)));
+/* The functions the reader allowed with this very message, on a demo. */
+const passedOrderActions = (): RiftActionId[] => RIFT_ACTION_IDS.filter((id) => currentDemoViewer()?.passes.includes(approvalKey.act(id)));
 const ALREADY_OPEN = JSON.stringify({ proposed: 0, next: "The card for this change already opens your reply and waits for the reader. Say so in one short sentence." });
 
 /** What a proposal's card asks first, where the reader's permissions ask for anything: the functions not allowed yet, in words for the model; null when the card shows the change. */
-function permissionNext(actions: readonly OrderActionId[], tool: ChatToolContext): string | null {
+function permissionNext(actions: readonly RiftActionId[], tool: ChatToolContext): string | null {
   const viewer = currentDemoViewer();
   if (!viewer) return null;
   const from = (contextOf(tool) as { agentMessage?: unknown }).agentMessage ? ("agent" as const) : ("person" as const);
-  const action = [...new Set(actions)].find((id) => stepFor(viewer.assistant, ORDER_ACTIONS[id], { from }).step !== "confirm");
+  const action = [...new Set(actions)].find((id) => stepFor(viewer.assistant, RIFT_ACTIONS[id], { from }).step !== "confirm");
   if (!action) return null;
-  const { label } = ORDER_ACTIONS[action];
-  const blocked = blockedBy(viewer.assistant, ORDER_ACTIONS[action]) !== null;
+  const { label } = RIFT_ACTIONS[action];
+  const blocked = blockedBy(viewer.assistant, RIFT_ACTIONS[action]) !== null;
   return blocked
     ? `Nothing has changed yet. The reader blocked ${label} for you, and a card now asks whether to allow it. Say in one short sentence that it is blocked and they can allow it on the card, then check the change before it is made, and nothing else about the change.`
     : `Nothing has changed yet. The reader has not let you use ${label} before, so a card asks them for that alone. Say in one short sentence that you need their permission for that first, and nothing about the change itself: once they allow it, a card shows it for them to confirm.`;
@@ -459,12 +489,13 @@ const PROPOSE_ORDER_ACTION: ChatTool = {
    lookups the public MCP serves (lib/site-tools.ts), over the consumer-only search
    index and the generated prop API, so they read published data alone. */
 /* A demo's pages, for its assistant to take the reader to: generated from the demo's manifest, so a new page is reachable the day it lands. */
+const REPORTS_PATH = "/demo/reports";
 const openPageTool = (demo: string, access?: AppAccess): ChatTool => {
   const pages = (access ? manifestFor(demoManifest(demo), access) : demoManifest(demo)).pages;
   return {
     definition: {
       name: "open_page",
-      description: `Takes the reader to a page of the app: ${pages.map((page) => `${page.id} (${page.title})`).join(", ")}. It changes nothing but where they are. Use it when they ask to go somewhere, or the answer is on another page.`,
+      description: `Takes the reader to a page of the app: ${pages.map((page) => `${page.id} (${page.title}, ${page.path})`).join(", ")}. It changes nothing but where they are. Use it when they ask to go somewhere, or the answer is on another page. Call it once, for the page they named: a page that sits under another opens by its own id, on its own.${pages.some((page) => page.path === REPORTS_PATH) ? " A report is opened with build_report, which reads its figures too." : ""}`,
       input_schema: { type: "object", additionalProperties: false, properties: { page: { type: "string", enum: pages.map((page) => page.id) } }, required: ["page"] } as never,
     },
     execute: (args) => {
@@ -551,7 +582,7 @@ const PROPOSE_ORDER_SEQUENCE: ChatTool = {
     const open = offScreen(tool, "orders-table");
     return {
       text: JSON.stringify({
-        steps: plans.map((plan) => ({ action: ORDER_ACTIONS[plan.action].label, changes: plan.ids.length, skipped: skippedText(plan.skipped) || "none" })),
+        steps: plans.map((plan) => ({ action: RIFT_ACTIONS[plan.action].label, changes: plan.ids.length, skipped: skippedText(plan.skipped) || "none" })),
         next: permissionNext(plans.map((plan) => plan.action), tool) ?? `Nothing has changed yet. Say in a sentence or two what each step will change, in order, and that it waits for the reader to confirm the sequence once on the card.${open ? ` The orders table is on the ${open.title} page, not this one: once confirmed, the card links there.` : ""}`,
       }),
       card: { kind: "order-sequence", data: { id: randomUUID(), steps: plans.map(({ action, ids, skipped }) => ({ action, ids, skipped })), ...(open ? { open } : {}) } },
@@ -611,6 +642,12 @@ const TOOLS: ChatTool[] = [
   PROPOSE_ORDER_ACTION,
 ];
 
+/* A table as a call in this reply set it, for the calls after it. */
+const keepTable = (tool: ChatToolContext, id: string, view: { filters: Filters; search: string }) => {
+  const request = tool.request as RequestTable;
+  request.tables = { ...request.tables, [id]: view };
+};
+
 /* The Rift demo's assistant also answers about the design system it is drawn with; the template's keeps exactly the tools it had. */
 /*
  * Rift AI's one set_table and one reset_table, each naming its table, from the
@@ -637,8 +674,11 @@ const ANY_SET_TABLE: ChatTool = {
     const problems = tableViewProblems(cap.id, view);
     if (problems.length) return `That can't be applied: ${problems.join(" ")} Try again.`;
     const setup = (contextOf(tool) as { tables?: Record<string, { filters?: Filters; search?: string }> }).tables?.[cap.id];
-    const filters = view.filters ?? setup?.filters ?? [];
-    const search = view.search ?? setup?.search ?? "";
+    const kept = (tool.request as RequestTable).tables?.[cap.id] ?? setup;
+    const filters = view.filters ?? kept?.filters ?? [];
+    const search = view.search ?? kept?.search ?? "";
+    /* A change proposed later in this reply is on what the table shows by then. */
+    if (view.filters || view.search !== null) keepTable(tool, cap.id, { filters, search });
     const matching = view.filters || view.search !== null ? { [`matching_${cap.rowNoun}`]: modelTable(cap.id).tools.matchingRows(filters, search).length } : {};
     const open = offScreen(tool, cap.part);
     return {
@@ -666,6 +706,7 @@ const ANY_RESET_TABLE: ChatTool = {
     if (table === "orders") return RESET_TABLE.execute({}, tool);
     const cap = TABLE_CAPABILITIES.find((entry) => entry.id === table);
     if (!cap) return `There is no ${table} table. The tables are ${TABLE_CAPABILITIES.map((entry) => entry.id).join(", ")}.`;
+    keepTable(tool, cap.id, { filters: [], search: "" });
     const open = offScreen(tool, cap.part);
     return {
       text: JSON.stringify({ applied: true, next: open ? `Say in a sentence that the reader is being taken to ${open.title}, where the ${cap.id} table is reset.` : `Say in a sentence that the ${cap.id} table is reset, showing every one of its ${cap.rowNoun}.` }),
@@ -721,8 +762,323 @@ const USE_CONTROL: ChatTool = {
 /* Every table of the Rift demo, the orders with them. */
 const RIFT_DRAW_CHART = drawChartTool({ ids: TABLE_CAPABILITIES.map((entry) => entry.id), part: (id) => TABLE_CAPABILITIES.find((entry) => entry.id === id)?.part ?? null });
 
-/* A demo's assistant's tools: the template's, with its own pages to open and the demo-wide ones. The proposal tools still plan over the orders ledger until records are generic (plans/studio-demo.md, round A2). */
-const demoTools = (demo: string): ChatTool[] => [...TOOLS.filter((tool) => !["set_table", "reset_table", "draw_chart"].includes(tool.definition.name)), ANY_SET_TABLE, ANY_RESET_TABLE, RIFT_DRAW_CHART, USE_CONTROL, PROPOSE_ORDER_SEQUENCE, openPageTool(demo), SEARCH_DOCS, GET_COMPONENT];
+/* The kinds of record a table besides the orders lists: what list_records may read. */
+const RECORD_TABLES = TABLE_CAPABILITIES.map((entry) => entry.id).filter((id): id is TabledKind => id !== "orders");
+const MAX_RECORDS = 40;
+
+const LIST_RECORDS: ChatTool = {
+  definition: {
+    name: "list_records",
+    description: "Lists the products, customers, storefronts or bank accounts that match some conditions, with every column of each (a product's price and where it sells, a customer's terms, an account's balance and limit), sorted. Says how many match, and lists up to the limit.",
+    /* Not strict, like the proposals: execute checks every field. */
+    strict: false,
+    input_schema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["table"],
+      properties: {
+        table: { type: "string", enum: RECORD_TABLES },
+        filters: { type: "array", description: "Conditions by that table's own columns, all of which must hold.", items: { type: "object", required: ["column", "operator"], properties: { column: { type: "string" }, operator: { type: "string" }, value: {} } } },
+        search: { type: "string", description: "Text any column holds." },
+        sort_by: { type: "string", description: "One of the table's columns." },
+        direction: { type: "string", enum: ["asc", "desc"] },
+        limit: { type: "number", description: `Up to ${MAX_RECORDS}.` },
+      },
+    } as never,
+  },
+  execute: (args) => {
+    const { table, filters = [], search = "", sort_by, direction = "desc", limit = MAX_RECORDS } = args as { table: TabledKind; filters?: Filters; search?: string; sort_by?: string; direction?: string; limit?: number };
+    if (!RECORD_TABLES.includes(table)) return `There is no ${String(table)} table. The tables are ${RECORD_TABLES.join(", ")}.`;
+    const { tools } = modelTable(table);
+    const problems = tools.viewProblems({ search, filters, sorts: sort_by ? [{ key: sort_by, direction: direction === "asc" ? "asc" : "desc" }] : null, visibleColumns: null, pinnedColumns: null, grouping: null, density: null } as TableChange);
+    if (problems.length) return `That can't be read: ${problems.join(" ")} Try again.`;
+    const sign = direction === "asc" ? 1 : -1;
+    const rows = [...tools.matchingRows(filters, search)];
+    if (sort_by) rows.sort((a, b) => {
+      const [x, y] = [a.values[sort_by], b.values[sort_by]];
+      return (typeof x === "number" && typeof y === "number" ? x - y : String(x ?? "").localeCompare(String(y ?? ""))) * sign;
+    });
+    return JSON.stringify({ matching: rows.length, rows: rows.slice(0, Math.min(Math.max(1, Number(limit) || MAX_RECORDS), MAX_RECORDS)).map((row) => row.values) });
+  },
+  tracePoint: (args) => `Looked up the ${(args as { table?: string }).table ?? "records"}`,
+};
+
+/* The records of a kind the reader points at: the ticked rows of its table, or the one whose page or panel is open. */
+function focusRecordIds(tool: ChatToolContext, kind: CatalogueKind): string[] {
+  const sent = contextOf(tool) as { focus?: { kind?: string; table?: string; ids?: string[]; record?: { table: string; name: string } } | null; record?: { kind: string; id: string } | null };
+  if (sent.focus?.kind === "rows" && sent.focus.table === kind) return (sent.focus.ids ?? []).map(slugOf);
+  if (sent.focus?.record?.table === kind) return [slugOf(sent.focus.record.name)];
+  return sent.record && `${sent.record.kind}s` === kind ? [sent.record.id] : [];
+}
+
+const recordActionsText = () =>
+  RECORD_ACTION_IDS.map((id) => {
+    const { description, params, entity } = RECORD_ACTIONS[id];
+    /* An add takes what its edit does, so the fields are written once. */
+    const takes = id === addActionOf(entity) ? `the same as edit-${entity.slice(0, -1)}` : Object.entries((params ?? {}) as ParamSpec).map(([name, kind]) => paramText(name, kind)).join("; ") || "none";
+    return `- ${id} (${entity}): ${description} Params: ${takes}.`;
+  }).join("\n");
+
+/* Records of a kind as this request reads them, by id; one that is not there is left out. */
+const recordsIn = (kind: CatalogueKind, ids: readonly string[], edits: OrderEdits = currentLedgerEdits()) => {
+  return ids.flatMap((id) => {
+    const seed = kindOfId(id) === kind ? seededRecord(id) : undefined;
+    return seed ? [{ id, values: withEdit(seed, edits[id]) }] : [];
+  });
+};
+
+/* A checked change to records, planned and put on its card; nothing changes until the card's Confirm. */
+function proposal(action: RecordActionId, found: { id: string; values: Record<string, unknown> }[], given: ParamValues, tool: ChatToolContext, open: { title: string; path: string } | null) {
+  const { label, done } = RECORD_ACTIONS[action];
+  const plan = planAction(action, found, given);
+  const skipped = skippedText(plan.skipped);
+  if (!plan.ids.length) return JSON.stringify({ proposed: 0, skipped, next: `None of these can be ${done}. Say why in a sentence.` });
+  const first = permissionNext([action], tool);
+  const readout = readoutFor(plan, plan.ids.map((id) => found.find((record) => record.id === id)!.values), "will");
+  return {
+    text: JSON.stringify({
+      proposed: plan.ids.length,
+      action: label,
+      /* Asked for the function alone first, the change's figures wait for the card that shows them. */
+      ...(first ? {} : { will: Object.fromEntries(readout.facts) }),
+      skipped: skipped || "none",
+      next: first ?? "Nothing has changed yet. Say in a sentence what will change and that it waits for the reader to confirm on the card.",
+    }),
+    card: { kind: "order-action", data: { id: randomUUID(), ...plan, ...(open ? { open } : {}) } },
+  };
+}
+
+/* What the page says of the report on it, from its own controls: how it is set, and the name it goes by. */
+const reportOnScreen = (tool: ChatToolContext) => {
+  const controls = (contextOf(tool) as { controls?: ControlReading[] | null }).controls ?? [];
+  const valueOf = (id: string) => controls.find((control) => control.id === id)?.value ?? "";
+  const built = (tool.request as { report?: string }).report;
+  const read = readReport(built ?? valueOf("report.open"));
+  return { settings: "settings" in read ? read.settings : null, name: built ? "" : valueOf("report.name") };
+};
+
+/** A change to records, checked: the records it is on as they now read and what it is given, or the answer when it can't be made. */
+type CheckedChange = { found: { id: string; values: Record<string, unknown> }[]; given: ParamValues } | { answer: string };
+type RecordChange = { action: RecordActionId; target?: "records" | "focus" | "table"; records?: string[]; params?: Record<string, unknown> };
+
+/* A report saved, changed or deleted. One is named by its settings, so a save needs none, and with no settings given it is the report on the reader's screen. */
+function checkReportChange({ action, records = [], params = {} }: RecordChange, tool: ChatToolContext, edits: OrderEdits): CheckedChange {
+  const adding = action === addActionOf("reports");
+  const shown = reportOnScreen(tool);
+  const names = adding ? [UNSAVED_NAME] : records.length ? records : shown.name ? [shown.name] : [];
+  const ids = names.map((name) => recordIdNamed("reports", name, edits));
+  if (adding && !ids[0]) return { answer: JSON.stringify({ proposed: 0, next: NO_ROOM }) };
+  const saved = savedReportsText(edits);
+  const found = recordsIn("reports", ids.filter((id): id is string => Boolean(id)), edits);
+  if (!names.length || found.length < names.length || (!adding && found.some(({ values }) => !values.listed)))
+    return { answer: JSON.stringify({ proposed: 0, next: `${names.length ? "That is not a saved report" : "No saved report was named"}, and the six that come with the demo cannot be changed or deleted. ${saved} Tell the reader, and offer to save what they are looking at if that is what they meant.` }) };
+  if (action === "delete-report") return { found, given: {} };
+  const asked = spreadMeasures(params);
+  delete asked.naming;
+  const given = Object.keys(asked).length ? asked : shown.settings ? { ...shown.settings } : {};
+  if (!Object.keys(given).length) return { answer: JSON.stringify({ proposed: 0, next: "No report is on the reader's screen, so say what it is of: build it with build_report first, or give its settings in params." }) };
+  const problems = reportProblems(adding ? given : { report: found[0].values.report, ...given });
+  if (problems.length) return { answer: JSON.stringify({ proposed: 0, refused: problems.join(" "), next: "Nothing was proposed. Say why in a sentence, and what would work." }) };
+  return { found, given: savingParams(action, given as ParamValues, edits, found.map(({ id }) => id))! };
+}
+
+/* The records a change names and what it is given, each checked over the edits it would be made on. */
+function checkRecordChange(change: RecordChange, tool: ChatToolContext, edits: OrderEdits = currentLedgerEdits()): CheckedChange {
+  const { action, target = "records", records = [], params } = change;
+  const { entity, params: spec } = RECORD_ACTIONS[action];
+  if (entity === "reports") return checkReportChange(change, tool, edits);
+  const set = (tool.request as RequestTable).tables?.[entity];
+  const shown = set ?? (contextOf(tool) as { tables?: Record<string, { filters?: Filters; search?: string }> | null }).tables?.[entity];
+  const named = records.filter((name) => typeof name === "string");
+  const ids = [...new Set(target === "focus" ? focusRecordIds(tool, entity) : target === "table" ? modelTable(entity).tools.matchingRows(shown?.filters ?? [], shown?.search ?? "").map((row) => slugOf(row.id)) : named.map(slugOf))];
+  const scope = target === "table" ? tellScope(tool, { count: ids.length, noun: entity, filters: shown?.filters ?? [], search: shown?.search ?? "", set: Boolean(set) }) : null;
+  if (scope) return { answer: scope };
+  const found = recordsIn(entity, ids, edits);
+  const unknown = target === "records" ? named.filter((name) => !found.some(({ id }) => id === slugOf(name))) : [];
+  if (unknown.length) return { answer: JSON.stringify({ proposed: 0, next: `There is no ${entity.slice(0, -1)} called ${unknown.slice(0, 5).join(", ")}. Read the names with list_records, or tell the reader what there is.` }) };
+  if (!found.length) return { answer: JSON.stringify({ proposed: 0, next: `Nothing was named. Ask which ${entity} the reader means.` }) };
+  const checked = validateParams((spec ?? {}) as ParamSpec, params ?? {});
+  if (!checked.ok) return { answer: JSON.stringify({ proposed: 0, refused: checked.problems.join(" "), next: "Nothing was proposed. Say why in a sentence, and what would work." }) };
+  const problem = placeProblem(action, checked.params, edits);
+  if (problem) return { answer: JSON.stringify({ proposed: 0, refused: problem, next: "Nothing was proposed. Say why in a sentence, and offer both as one change of two steps (propose_order_sequence)." }) };
+  return { found, given: checked.params };
+}
+
+/** Works out a report from its settings, answers with every figure, and opens it on the reader's page unless it is only being read. */
+const BUILD_REPORT: ChatTool = {
+  definition: {
+    name: "build_report",
+    description:
+      "Builds a report over the orders and accounts as they are now and returns every figure in it: one that comes with the demo (report), a saved one (saved), or a custom one from measures by a group. It opens the report on the reader's page with a card to save it; with open false it only reads it. It changes no record.",
+    /* Not strict, like the proposals: execute checks every setting. */
+    strict: false,
+    input_schema: {
+      type: "object",
+      additionalProperties: false,
+      required: [],
+      properties: { ...REPORT_PROPERTIES, open: { type: "boolean", description: "false to answer a question from the report without opening it; true, the default, when the reader asks to see, open, build or make one." } },
+    } as never,
+  },
+  execute: (args, tool) => {
+    const { open = true, ...given } = args as Record<string, unknown>;
+    const read = readReportNow(given);
+    if ("problem" in read) return `That report can't be built: ${read.problem} Say so plainly, or try again with settings that work.`;
+    if (open === false) return read.text;
+    const { settings, saved } = read;
+    const value = writeReport(settings);
+    /* What a save later in this reply is of. */
+    (tool.request as { report?: string }).report = value;
+    const path = reportPath(saved ?? (settings.report === CUSTOM ? DRAFT : settings.report));
+    return {
+      text: `${read.text}\n\nThe report is now open on the reader's page, and its card links to it (${path}). Say what it shows in two or three sentences, leading with what matters, and never repeat the table.`,
+      card: { kind: "report", data: { id: randomUUID(), settings, covers: read.result.covers, sets: { control: "report.open", value } } },
+    };
+  },
+  tracePoint: (args) => {
+    const { open: _open, ...given } = args as Record<string, unknown>;
+    const read = readReportNow(given);
+    return "problem" in read ? "Checked the report's settings" : `Built the report ${reportName(read.settings)}`;
+  },
+};
+
+/** Proposes a change to the Rift demo's products, customers, storefronts or accounts on a card: the catalogue's own dry run over the records as this request reads them. Changes nothing; only the card's Confirm does. */
+const proposeRecordChange = (): ChatTool => ({
+  definition: {
+    name: "propose_record_change",
+    description: `Proposes a change to products, customers, storefronts, bank accounts or saved reports, a new one included, as a card the reader confirms or dismisses. It changes nothing: it works out which records the change applies to and which it leaves alone and why. The actions:\n${recordActionsText()}`,
+    strict: false,
+    input_schema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["action", "target", "records"],
+      properties: {
+        action: { type: "string", enum: RECORD_ACTION_IDS },
+        target: { type: "string", enum: ["records", "focus", "table"], description: "records: those named in records. focus: the ones the reader ticked, or the one they have open. table: every one the action's own table shows now." },
+        records: { type: "array", items: { type: "string" }, description: "Their exact names (Work boots, eBay, Brex Card, a saved report's name), for target records; an empty list otherwise, and for add-report." },
+        params: { type: "object", description: "The action's params by name. Leave out any the reader did not give. add-report and edit-report with none take the report on the reader's screen as it is set now." },
+      },
+    } as never,
+  },
+  execute: (args, tool) => {
+    const change = args as RecordChange;
+    if (!isRecordAction(change.action)) return `That action does not exist. Use ${RECORD_ACTION_IDS.join(", ")}.`;
+    if (passedOrderActions().includes(change.action)) return ALREADY_OPEN;
+    const checked = checkRecordChange(change, tool);
+    if ("answer" in checked) return checked.answer;
+    const { entity } = RECORD_ACTIONS[change.action];
+    return proposal(change.action, checked.found, checked.given, tool, entity === "reports" ? null : offScreen(tool, `${entity}-table`));
+  },
+  tracePoint: (args) => `Checked what ${RECORD_ACTIONS[(args as { action: RecordActionId }).action]?.label.toLowerCase() ?? "the change"} would do`,
+});
+
+/**
+ * Several of the demo's changes in order, on one card confirmed once: orders and
+ * any other record together, each step checked and planned over what the steps
+ * before it leave (planOrderSequence), so a storefront added in one step can be
+ * edited in the next. It takes the place of the orders' own sequence tool.
+ */
+const DEMO_SEQUENCE: ChatTool = {
+  definition: {
+    name: PROPOSE_ORDER_SEQUENCE.definition.name,
+    description:
+      "Proposes two or more changes in order, to orders or to any other record (products, customers, storefronts, accounts, reports) in any mix, as one card the reader confirms once. Each step acts on the records as the steps before it leave them. It changes nothing: it works out what each step would change and what it leaves alone.",
+    strict: false,
+    input_schema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["steps"],
+      properties: {
+        steps: {
+          type: "array",
+          minItems: 2,
+          maxItems: MAX_SEQUENCE_STEPS,
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["action", "target"],
+            properties: {
+              action: { type: "string", enum: RIFT_ACTION_IDS },
+              target: { type: "string", enum: ["focus", "table", "records"], description: "focus: the ticked records, or the one open. table: every one the action's own table shows. records: those in records." },
+              records: { type: "array", items: { type: "string" }, description: "Order ids, or the exact names of other records, for target records." },
+              params: { type: "object", description: "What the step's action takes, as propose_record_change lists it; none for an action on orders." },
+            },
+          },
+        },
+      },
+    } as never,
+  },
+  execute: (args, tool) => {
+    const raw = (args as { steps?: { action: RiftActionId; target?: "focus" | "table" | "records"; records?: string[]; order_ids?: string[]; params?: Record<string, unknown> }[] }).steps ?? [];
+    if (raw.length < 2 || raw.length > MAX_SEQUENCE_STEPS) return `A sequence has 2 to ${MAX_SEQUENCE_STEPS} steps. For one change, use propose_order_action or propose_record_change; for more than ${MAX_SEQUENCE_STEPS}, propose the first ${MAX_SEQUENCE_STEPS} and say the rest come after.`;
+    if (raw.some((step) => !RIFT_ACTION_IDS.includes(step.action))) return `A step names an action that does not exist. Use ${RIFT_ACTION_IDS.join(", ")}.`;
+    if (passedOrderActions().length) return ALREADY_OPEN;
+    const table = tableOf(tool);
+    const scope = raw.some((step) => step.target === "table" && !isRecordAction(step.action)) ? tellScope(tool, { count: matchingRows(table.filters, table.search).length, noun: "orders", ...table, set: ordersTableSet(tool) }) : null;
+    if (scope) return scope;
+    const steps: OrderSequenceStep[] = [];
+    const records = new Map<string, { id: string; values: Record<string, unknown> }>();
+    let edits: OrderEdits = currentLedgerEdits();
+    for (const [at, step] of raw.entries()) {
+      if (isRecordAction(step.action)) {
+        const checked = checkRecordChange({ ...step, action: step.action }, tool, edits);
+        if ("answer" in checked) return `Step ${at + 1} can't be planned, so nothing was proposed: ${checked.answer}`;
+        for (const record of recordsIn(RECORD_ACTIONS[step.action].entity, checked.found.map(({ id }) => id))) if (!records.has(record.id)) records.set(record.id, record);
+        steps.push({ action: step.action, ids: checked.found.map(({ id }) => id), params: checked.given });
+      } else {
+        const ids = step.target === "focus" ? focusIdsOf(tool) : step.target === "table" ? matchingRows(table.filters, table.search).map((row) => row.id) : (step.records ?? step.order_ids ?? []).filter(isRealOrder);
+        for (const id of ids) if (!records.has(id)) records.set(id, { id, values: currentOrder(id)!.values });
+        steps.push({ action: step.action, ids });
+      }
+      /* The next step is checked over what this one leaves. */
+      const [plan] = planOrderSequence(steps, [...records.values()]).slice(-1);
+      edits = applyChange(plan, (id) => records.get(id)?.values, edits).edits;
+    }
+    const plans = planOrderSequence(steps, [...records.values()]);
+    if (!plans.some((plan) => plan.ids.length)) return JSON.stringify({ proposed: 0, next: "None of the steps would change anything. Say why in a sentence." });
+    const orders = plans.some((plan) => !isRecordAction(plan.action));
+    const open = orders ? offScreen(tool, "orders-table") : null;
+    const first = permissionNext(plans.map((plan) => plan.action), tool);
+    const readouts = sequenceReadouts(plans, (id) => records.get(id)?.values, "will");
+    return {
+      text: JSON.stringify({
+        steps: plans.map((plan, at) => ({ action: RIFT_ACTIONS[plan.action].label, changes: plan.ids.length, ...(first ? {} : { will: Object.fromEntries(readouts[at].facts) }), skipped: skippedText(plan.skipped) || "none" })),
+        next: first ?? `Nothing has changed yet. Say in a sentence or two what each step will change, in order, and that it waits for the reader to confirm them all once on the card.${open ? ` The orders table is on the ${open.title} page, not this one: once confirmed, the card links there.` : ""}`,
+      }),
+      card: { kind: "order-sequence", data: { id: randomUUID(), steps: plans.map(({ ids, skipped }, at) => ({ action: steps[at].action, ids, skipped, ...(steps[at].params ? { params: steps[at].params } : {}) })), ...(open ? { open } : {}) } },
+    };
+  },
+  tracePoint: () => "Planned the changes in order",
+};
+
+/*
+ * Not strict on the demo, whose tools name more tables than the template's: five
+ * strict schemas compile to more than the API takes, and then every message
+ * fails. Of them this is the one with nothing to lose, as list_records reads any
+ * other table the same way: what is left out takes its default, and a filter or
+ * a sort the orders do not have is answered with what is wrong.
+ */
+const DEMO_FIND_ORDERS: ChatTool = {
+  ...FIND_ORDERS,
+  definition: { ...FIND_ORDERS.definition, strict: false } as ChatTool["definition"],
+  execute: (args, tool) => {
+    const { filters, search, sort_by, direction, limit, columns } = args as Partial<{ filters: unknown[]; search: string | null; sort_by: string; direction: string; limit: number; columns: string[] }>;
+    if (sort_by && !COLUMN_KEYS.includes(sort_by)) return `The orders have no column ${sort_by}. The columns are ${COLUMN_KEYS.join(", ")}.`;
+    return FIND_ORDERS.execute(
+      {
+        filters: Array.isArray(filters) ? filters : [],
+        search: search ?? null,
+        sort_by: sort_by ?? "placedOn",
+        direction: direction === "asc" ? "asc" : "desc",
+        limit: Math.max(1, Math.floor(Number(limit)) || MAX_ROWS),
+        columns: Array.isArray(columns) ? columns.filter((key) => COLUMN_KEYS.includes(key)) : [],
+      } as never,
+      tool,
+    );
+  },
+};
+
+/* A demo's assistant's tools: the template's, with its own pages to open and the demo-wide ones. */
+const demoTools = (demo: string): ChatTool[] => [...TOOLS.filter((tool) => !["set_table", "reset_table", "draw_chart", "find_orders"].includes(tool.definition.name)), DEMO_FIND_ORDERS, ANY_SET_TABLE, ANY_RESET_TABLE, RIFT_DRAW_CHART, USE_CONTROL, DEMO_SEQUENCE, LIST_RECORDS, BUILD_REPORT, proposeRecordChange(), openPageTool(demo), SEARCH_DOCS, GET_COMPONENT];
 
 /* ------------------------------------------------------------ Fernwork Studio */
 
@@ -813,10 +1169,7 @@ const TABLE_VALUES: ChatTool = {
 const studioTableNow = (tool: ChatToolContext, id: string) => {
   const sent = (contextOf(tool) as { tables?: Record<string, { filters?: Filters; search?: string }> | null }).tables?.[id];
   return (tool.request as RequestTable).tables?.[id] ?? { filters: sent?.filters ?? [], search: sent?.search ?? "" };
-};
-const keepStudioTable = (tool: ChatToolContext, id: string, view: { filters: Filters; search: string }) => {
-  const request = tool.request as RequestTable;
-  request.tables = { ...request.tables, [id]: view };
+
 };
 
 const STUDIO_SET_TABLE: ChatTool = {
@@ -837,7 +1190,7 @@ const STUDIO_SET_TABLE: ChatTool = {
     const setup = studioTableNow(tool, id);
     const filters = view.filters ?? setup.filters;
     const search = view.search ?? setup.search;
-    if (view.filters || view.search !== null) keepStudioTable(tool, id, { filters, search });
+    if (view.filters || view.search !== null) keepTable(tool, id, { filters, search });
     /* How many rows match is a reading too: left out until it may be read. */
     const matching = !askToRead(id) && (view.filters || view.search !== null) ? { [`matching_${STUDIO_TABLES[id].rowNoun.replace(/ /g, "_")}`]: modelTable(id).tools.matchingRows(filters, search).length } : {};
     const open = offScreen(tool, `${id}-table`);
@@ -866,7 +1219,7 @@ const STUDIO_RESET_TABLE: ChatTool = {
     const id = studioTableOf(table);
     if (!id) return noStudioTable(table);
     const spec = STUDIO_TABLES[id];
-    keepStudioTable(tool, id, { filters: [], search: "" });
+    keepTable(tool, id, { filters: [], search: "" });
     const open = offScreen(tool, `${id}-table`);
     const reset: TableChange = { search: "", filters: [], sorts: [spec.sort], visibleColumns: spec.columns.filter((col) => !col.defaultHidden).map((col) => col.key), pinnedColumns: spec.columns.filter((col) => col.pin === "start").map((col) => col.key), grouping: [], density: null };
     return {
@@ -879,7 +1232,7 @@ const STUDIO_RESET_TABLE: ChatTool = {
 
 /* One param in words, for the proposal tool's description: its name, what it takes and when to fill it. */
 const paramText = (name: string, kind: ParamKind) =>
-  `${name} (${kind.kind === "choice" ? kind.options.map((option) => option.value).join(" | ") : kind.kind === "amount" ? 'decimal string, as "250.00"' : kind.kind === "date" ? "YYYY-MM-DD" : kind.kind === "record" ? `one of the ${kind.entity}, by id` : kind.kind}${kind.optional ? ", optional" : ""}): ${kind.description}`;
+  `${name} (${kind.kind === "choice" ? kind.options.map((option) => option.value).join(" | ") : kind.kind === "amount" ? 'decimal string, as "250.00"' : kind.kind === "number" ? "number" : kind.kind === "date" ? "YYYY-MM-DD" : kind.kind === "record" ? `one of the ${kind.entity}, by id` : kind.kind}${kind.optional ? ", optional" : ""}): ${kind.description}`;
 /* What Rift AI may propose for this reader: all their access allows. What they blocked is among it: asked for by them, its card asks whether to allow it. */
 const allowedActions = () => STUDIO_ACTION_IDS.filter((id) => allows(currentStudioAccess(), STUDIO_ACTIONS[id].needs));
 const blockedActions = () => {
@@ -1096,9 +1449,9 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
       focus: Record<string, unknown> | null;
       also?: Record<string, unknown>[];
       editedOrders: number;
-      confirmation: { action: OrderActionId; count: number; ids: string[] } | null;
-      undo: { action: OrderActionId; count: number; dismissed: boolean } | null;
-      changes: { action: OrderActionId; count: number; source: "bar" | "chat" | "mcp"; client?: string; undone: boolean }[];
+      confirmation: { action: RiftActionId; count: number; ids: string[] } | null;
+      undo: { action: RiftActionId; count: number; dismissed: boolean } | null;
+      changes: { action: RiftActionId; count: number; source: "bar" | "chat" | "mcp"; client?: string; undone: boolean }[];
     };
     /* Whether this demo has the orders (the template and the Rift demo do; Fernwork Studio has records of its own). */
     const hasOrders = !demo || (demoApp(demo)?.tables.ids ?? []).includes("orders");
@@ -1108,9 +1461,9 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
     /* A page the browser named none of the demo's for reads as its first. */
     const pageTitle = page ?? app?.pages[0].title;
     /* A demo of several kinds of record (Fernwork Studio) logs its own changes, read through the request's records (lib/demos/studio/current.ts); the orders' come from the page. */
-    const logged = hasOrders ? changes : studioChangeLog(utcToday(), currentStudioEvents()).filter((entry) => isStudioAction(entry.action) && canSee(currentStudioAccess(), STUDIO_ACTIONS[entry.action].needs)).map((entry) => ({ ...entry, action: entry.action as OrderActionId, undone: Boolean(entry.undone) }));
+    const logged = hasOrders ? changes : studioChangeLog(utcToday(), currentStudioEvents()).filter((entry) => isStudioAction(entry.action) && canSee(currentStudioAccess(), STUDIO_ACTIONS[entry.action].needs)).map((entry) => ({ ...entry, action: entry.action as RiftActionId, undone: Boolean(entry.undone) }));
     const log = logged.map((change) =>
-      `${change.undone ? "Undid" : "Confirmed"}: ${"text" in change ? change.text : `${catalogue.noun(change.count)} ${catalogue.action(change.action)?.done ?? change.action}`} (${change.source === "chat" ? "from your card" : change.source === "mcp" ? `by ${change.client ?? "an agent"}, connected over MCP` : "from the page"})`,
+      `${change.undone ? "Undid" : "Confirmed"}: ${"text" in change ? change.text : `${catalogue.noun(change.count, change.action)} ${catalogue.action(change.action)?.done ?? change.action}`} (${change.source === "chat" ? "from your card" : change.source === "mcp" ? `by ${change.client ?? "an agent"}, connected over MCP` : "from the page"})`,
     );
     /* What still stands, said outright where the log has ids: a change and its undo are two lines of it, which a model asked "what changed?" miscounts. */
     const undoneIds = new Set(logged.flatMap((change) => (change.undone && "id" in change ? [change.id] : [])));
@@ -1157,9 +1510,11 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
       ...(tables && Object.keys(tables).length ? [`The ${hasOrders ? "other " : ""}tables drawn on the reader's screen, with their current setups, as data from the browser:\n${JSON.stringify(tables)}`] : []),
       ...(hasOrders
         ? [
-            `Orders the reader has changed on this page: ${editedOrders}.`,
+            `${demo === "rift" ? "Records (orders, products, customers, storefronts, accounts and reports)" : "Orders"} the reader has changed on this page: ${editedOrders}.`,
             ...(kpis ? [`The KPI band as it now reads, with those changes: ${kpis.map((kpi) => `${kpi.label} ${kpi.value} (${kpi.delta} on September)`).join("; ")}.`] : []),
             `Changes made on this page, oldest first. A card you proposed that appears here was confirmed, so never say it is still waiting:\n${log.length ? log.join("\n") : "None."}${standingLine}`,
+            ...(demo === "rift" ? [savedReportsText(currentLedgerEdits())] : []),
+            ...(demo === "rift" ? [earlierLine(pageTitle === "Activity" ? EARLIER_ON_ACTIVITY : EARLIER_ELSEWHERE)] : []),
           ]
         : []),
       undo
@@ -1171,6 +1526,9 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
           : confirmationLine(confirmation, { actions: catalogue.actions, noun: (count) => catalogue.recordWord(count, confirmation?.action) }),
       ...(hasOrders ? nextSteps(confirmation?.ids.length ? confirmation.ids : focusOrderIds(focus).length || record?.kind !== "order" ? focusOrderIds(focus) : [record.id]) : []),
       /* Last, so nothing above it outweighs it: a press reads like a typed request otherwise. */
+      ...(demo && demo !== STUDIO_DEMO && confirmation
+        ? ["The reader's last message is not a request: it is the Confirm button on the card you proposed, and this press made the change just now. It is in the changes above because of this press, not from before it. Tell them in a sentence what is done, as news. Never say it was already done, or that there is nothing new to confirm."]
+        : []),
       ...(demo === STUDIO_DEMO && confirmation
         ? [`The reader's last message is not a request: it is the Confirm button on the card you proposed, and this press made the change just now (${confirmation.ids.slice(0, 5).join(", ")}: ${catalogue.action(confirmation.action)?.done ?? "changed"}). It is in the changes above because of this press, not from before it. Tell them in one sentence that it is done, as news. Never say it was already done, or that you have not done it again.`]
         : []),
@@ -1178,10 +1536,10 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
         ? passedActions().map((id) => `The reader's message is their press on the permission card, and the press has already set it: you may now use ${STUDIO_ACTIONS[id].label} for this. Never say you cannot set it or tell them where to. Nothing else has changed yet: your reply already opens with the card that shows the change they asked for, and it waits for their Confirm. Say in one short sentence that it is ready for them to check and confirm, and call no tool.`)
         : []),
       /* On the Rift demo a change of several steps may still have another function to ask for, so the card that opens the reply is only said to be theirs. */
-      ...passedOrderActions().map((id) => `The reader's message is their press on the permission card, and the press has already set it: you may now use ${ORDER_ACTIONS[id].label} for this. Never say you cannot set it or tell them where to. No order has changed yet: your reply already opens with the next card, which waits for them. Say in one short sentence that it is ready for them to check, and call no tool.`),
+      ...passedOrderActions().map((id) => `The reader's message is their press on the permission card, and the press has already set it: you may now use ${RIFT_ACTIONS[id].label} for this. Never say you cannot set it or tell them where to. Nothing has changed yet: your reply already opens with the next card, which waits for them. Say in one short sentence that it is ready for them to check, and call no tool.`),
       ...(() => {
-        const held = demo && demo !== STUDIO_DEMO ? ORDER_ACTION_IDS.filter((id) => blockedBy(currentDemoViewer()?.assistant ?? DEFAULT_ACTOR, ORDER_ACTIONS[id])) : [];
-        return held.length ? [`The reader has blocked you from these on the Permissions page: ${held.map((id) => ORDER_ACTIONS[id].label).join(", ")}. Asked for one, still propose it: nothing happens, and its card says it is blocked and asks whether to allow it. Never refuse it yourself.`] : [];
+        const held = demo && demo !== STUDIO_DEMO ? RIFT_ACTION_IDS.filter((id) => blockedBy(currentDemoViewer()?.assistant ?? DEFAULT_ACTOR, RIFT_ACTIONS[id])) : [];
+        return held.length ? [`The reader has blocked you from these on the Permissions page: ${held.map((id) => RIFT_ACTIONS[id].label).join(", ")}. Asked for one, still propose it: nothing happens, and its card says it is blocked and asks whether to allow it. Never refuse it yourself.`] : [];
       })(),
       ...(demo && agentMessage ? [agentMessageLine(assistant, agentMessage.from)] : []),
     ]
@@ -1207,7 +1565,7 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
   guardrails: { ...guardrails, onExchange: undefined },
   copy: {
     disabled: "This assistant is switched off at the moment. Describe, above the table, may still work.",
-    refusal: REFUSAL,
+    refusal: system.includes(DEMO_REFUSAL) ? DEMO_REFUSAL : REFUSAL,
     reading: "Reading the orders",
     unauthorised: "This assistant is not configured correctly at the moment.",
   },
@@ -1218,7 +1576,7 @@ const larkspurHandler = handlerWith(TOOLS.map((tool) => ({ ...tool, definition: 
 /* One handler per demo, made the first time its page asks. */
 const demoHandlers = new Map<string, ReturnType<typeof handlerWith>>();
 const demoHandler = (demo: string) => {
-  if (!demoHandlers.has(demo)) demoHandlers.set(demo, handlerWith(demoTools(demo)));
+  if (!demoHandlers.has(demo)) demoHandlers.set(demo, handlerWith(demoTools(demo), SYSTEM.replaceAll(REFUSAL, DEMO_REFUSAL).replace(ORDERS_ALONE, WHOLE_BUSINESS)));
   return demoHandlers.get(demo)!;
 };
 /* One of the studio's per access and set of usable actions, since its tools and prompt name only what the reader may see and Rift AI may do. */
@@ -1270,7 +1628,7 @@ export async function POST(request: Request): Promise<Response> {
      changes count too; the page's own copy of them is not trusted. Anywhere else, the edits the page sent. */
   const code = normaliseCode(context.store);
   /* What the reader lets Rift AI do on the demo: the store's word for it once there is one, otherwise the page's, rebuilt from the catalogue. */
-  const sent = { assistant: sanitiseActor((context.settings as { assistant?: unknown } | undefined)?.assistant, [], ORDER_ACTION_IDS), passes: Array.isArray(context.passes) ? ORDER_ACTION_IDS.map(approvalKey.act).filter((key) => (context.passes as unknown[]).includes(key)) : [] };
+  const sent = { assistant: sanitiseActor((context.settings as { assistant?: unknown } | undefined)?.assistant, [], RIFT_ACTION_IDS), passes: Array.isArray(context.passes) ? RIFT_ACTION_IDS.map(approvalKey.act).filter((key) => (context.passes as unknown[]).includes(key)) : [] };
   const viewing = <T,>(assistant: ActorSettings, run: () => T) => (demo ? withDemoViewer({ ...sent, assistant }, run) : run());
   if (code) {
     try {

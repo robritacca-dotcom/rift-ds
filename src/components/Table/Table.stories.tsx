@@ -732,6 +732,37 @@ export const StickyHeader: Story = {
   },
 };
 
+/** Held against the page: the header under the page's top, the total at the screen's foot, and the names at the start. */
+export const StickyToPage: Story = {
+  args: {
+    frameless: true,
+    pinFirstColumn: true,
+    stickyToPage: true,
+    caption: 'Trail costs by month',
+    captionHidden: true,
+    columns: [
+      { key: 'line', header: 'Line', rowHeader: true, width: '180px' },
+      ...['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'].map((month) => ({ key: month, header: month, align: 'end' as const, noWrap: true, width: '140px' })),
+    ],
+    rows: Array.from({ length: 40 }, (_, at) => ({
+      id: String(at),
+      variant: at === 39 ? ('total' as const) : ('default' as const),
+      cells: { line: at === 39 ? 'Total' : `Trail ${at + 1}`, ...Object.fromEntries(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'].map((month, index) => [month, `$${(at + 1) * (index + 2) * 12}`])) },
+    })),
+  },
+  decorators: [(Story) => <div style={{ width: 560, paddingBlock: 40 }}><Story /></div>],
+  play: async ({ canvasElement }) => {
+    const table = canvasElement.querySelector('table')!;
+    await expect(table.tFoot!.textContent).toContain('Total');
+    await waitFor(() => expect(table.hasAttribute('data-sticky-native') || table.hasAttribute('data-sticky-timeline') || table.style.getPropertyValue('--ds-dt-foot-shift') !== '').toBe(true));
+    const height = window.innerHeight;
+    window.scrollTo(0, 500);
+    await waitFor(() => expect(Math.abs(table.tHead!.getBoundingClientRect().top)).toBeLessThanOrEqual(2));
+    await waitFor(() => expect(Math.abs(table.tFoot!.getBoundingClientRect().bottom - height)).toBeLessThanOrEqual(2));
+    window.scrollTo(0, 0);
+  },
+};
+
 const PINNED_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'];
 
 /** The first column holds while the others scroll under it: a statement with a column a month never loses the line's name. */

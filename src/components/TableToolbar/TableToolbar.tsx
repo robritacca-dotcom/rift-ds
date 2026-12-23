@@ -6,7 +6,7 @@ import { AiButton } from '../AiButton/AiButton';
 import { Button } from '../Button/Button';
 import { Chip } from '../Chip/Chip';
 import { Composer } from '../Composer/Composer';
-import { Dropdown } from '../Dropdown/Dropdown';
+import { Dropdown, type DropdownOption } from '../Dropdown/Dropdown';
 import { IconButton } from '../IconButton/IconButton';
 import { DropdownMenu } from '../DropdownMenu/DropdownMenu';
 import { Input } from '../Input/Input';
@@ -96,8 +96,26 @@ export interface TableToolbarAction {
   onSelect: () => void;
   /** Whether the action is unavailable. */
   disabled?: boolean;
+  /** Marks a dangerous or irreversible action among the `moreActions`: drawn in the destructive colour. */
+  destructive?: boolean;
   /** On the primary action, the further actions its split button's menu offers (Import, a template); folded, they move into the More panel. */
   menu?: TableToolbarAction[];
+}
+
+/** One choice the bar always holds a value for: a report's dates, what it is compared with. Never empty and never removed, unlike a filter. */
+export interface TableToolbarPicker {
+  /** Stable id for the picker. */
+  id: string;
+  /** What is picked, as its accessible name in the bar and its heading in the Filter panel. */
+  label: string;
+  /** The choices, as Dropdown takes them. */
+  options: DropdownOption[];
+  /** The choice in force. */
+  value: string;
+  /** Fires with the value picked. */
+  onValueChange: (value: string) => void;
+  /** Whether it is set away from where it started, which the Filter icon's count adds up while the picker is folded behind it. */
+  changed?: boolean;
 }
 
 /** One action the bulk bar offers for the selected rows. */
@@ -155,6 +173,8 @@ export interface TableToolbarLabels {
   filterSheet: string;
   /** The folded bar's filter panel button that adds a filter. */
   addFilter: string;
+  /** The button that puts the pickers back where they started. */
+  resetPickers: string;
   /** The chip the filters that do not fit fold into, given how many. */
   moreFilters: (count: number) => string;
   /** The More button, shown when the bar is folded, whose panel holds the secondary actions and the density switch. */
@@ -251,6 +271,7 @@ const DEFAULT_LABELS: TableToolbarLabels = {
   filters: (count) => (count > 0 ? `Filters, ${count} on` : 'Filter'),
   filterSheet: 'Filters',
   addFilter: 'Add filter',
+  resetPickers: 'Reset',
   moreFilters: (count) => `+${count}`,
   more: 'More',
   actionsSection: 'Actions',
@@ -385,6 +406,12 @@ type TableToolbarOwnProps = {
   primaryAction?: TableToolbarAction;
   /** Actions beside the primary one (Export, Import), drawn as icon buttons before it, each named and tooltipped by its label; folded, they move into the More panel. */
   secondaryActions?: TableToolbarAction[];
+  /** Actions kept in the More panel at every width (Rename, Delete), for ones too rare or too heavy for an icon in the bar. */
+  moreActions?: TableToolbarAction[];
+  /** Choices that always hold a value, drawn as dropdowns at the bar's start, for a bar over a report or a chart. What does not fit folds behind the Filter icon, one at a time from the last. */
+  pickers?: TableToolbarPicker[];
+  /** Puts the pickers back where they started. Its presence shows the reset button after them, so leave it out while nothing is changed. */
+  onPickersReset?: () => void;
   /** Any other controls at the bar's end, after the actions. Give them the bar's size, so they stand as tall as its own controls: the default size, or `compact` on a compact bar. For actions, `primaryAction` and `secondaryActions` draw bar-sized controls on their own. */
   actions?: React.ReactNode;
   /**
@@ -468,13 +495,19 @@ function ToolbarPanel({
   size: 'default' | 'compact';
   ariaLabel: string;
   position?: 'top' | 'bottom' | 'left' | 'right' | 'start' | 'end';
-  content: React.ReactNode;
+  /** What it holds; a function is given what closes it, for a panel of actions. */
+  content: React.ReactNode | ((close: () => void) => React.ReactNode);
   /** What the sheet pins at its foot, out of the scrolling body. */
   footer?: React.ReactNode;
   onOpenChange?: (open: boolean) => void;
   children: React.ReactElement<{ onClick?: () => void; 'aria-haspopup'?: string; 'aria-expanded'?: boolean }>;
 }) {
   const [open, setOpen] = useState(false);
+  const change = (next: boolean) => {
+    setOpen(next);
+    onOpenChange?.(next);
+  };
+  const body = typeof content === 'function' ? content(() => change(false)) : content;
   if (!sheet)
     return (
       <Popover
@@ -482,16 +515,13 @@ function ToolbarPanel({
         surface="menu"
         aria-label={ariaLabel}
         position={position}
-        onOpenChange={onOpenChange}
-        content={content}
+        open={open}
+        onOpenChange={change}
+        content={body}
       >
         {children}
       </Popover>
     );
-  const change = (next: boolean) => {
-    setOpen(next);
-    onOpenChange?.(next);
-  };
   return (
     <>
       {React.cloneElement(children, { onClick: () => change(true), 'aria-haspopup': 'dialog', 'aria-expanded': open })}
@@ -505,7 +535,7 @@ function ToolbarPanel({
         className="ds-table-toolbar__sheet"
         initialFocus={SHEET_SEARCH_FIRST}
       >
-        {content}
+        {body}
       </Drawer>
     </>
   );
@@ -747,6 +777,9 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
       bulkActions = [],
       primaryAction,
       secondaryActions = [],
+      moreActions = [],
+      pickers = [],
+      onPickersReset,
       actions,
       command,
       labels: labelsProp,
@@ -958,7 +991,7 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
 
     const filterableColumns = columns.filter((col) => col.filterable);
     const visibleCount = columns.filter((col) => !hidden.includes(col.key)).length;
-    const activeFilters = filters.filter(isComplete).length;
+    const showFilters = filterable && filterableColumns.length > 0;
 
     /* Narrower than a phone, the bar folds to icons: search and
        the filters each become one icon, the filters' chips moving into the
@@ -990,6 +1023,10 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
        measured; search is counted at its floor, since it yields first. */
     const startRef = useRef<HTMLDivElement | null>(null);
     const [fit, setFit] = useState(Number.MAX_SAFE_INTEGER);
+    /* The pickers that fit, measured the same way; the rest are behind the Filter icon. */
+    const [pickerFit, setPickerFit] = useState(Number.MAX_SAFE_INTEGER);
+    const pickerCount = pickers.length;
+    const resettable = Boolean(onPickersReset);
     const filterIds = filters.map((filter) => filter.id + filter.operator + JSON.stringify(filter.value)).join('|');
     useLayoutEffect(() => {
       const start = startRef.current;
@@ -1001,12 +1038,27 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
         const more = start.querySelector<HTMLElement>(':scope > [data-more]');
         let used = 0;
         for (const el of [...start.children] as HTMLElement[]) {
-          if (el.hasAttribute('data-chip') || el.hasAttribute('data-more')) continue;
+          if (el.hasAttribute('data-chip') || el.hasAttribute('data-more') || el.hasAttribute('data-picker') || el.hasAttribute('data-picker-more')) continue;
           const width = el.classList.contains('ds-table-toolbar__search')
             ? parseFloat(getComputedStyle(el).minWidth) || el.getBoundingClientRect().width
             : el.getBoundingClientRect().width;
           used += width + gap;
         }
+        /* Pickers next, each at its floor. When they do not all fit, the Filter
+           icon that holds the rest takes a square at the bar's height; beside
+           filters of its own the bar folds instead, since it has one Filter. */
+        const pickerEls = [...start.querySelectorAll<HTMLElement>(':scope > [data-picker]')];
+        let pickersShown = pickerEls.length;
+        if (pickerEls.length) {
+          const floors = pickerEls.map((el) => (parseFloat(getComputedStyle(el).minWidth) || el.getBoundingClientRect().width) + gap);
+          const all = floors.reduce((sum, width) => sum + width, 0);
+          if (used + all - gap > start.clientWidth + 1 && !more) {
+            used += start.getBoundingClientRect().height + gap;
+            pickersShown = 0;
+            while (used + floors[pickersShown] - gap <= start.clientWidth) used += floors[pickersShown++];
+          } else used += all;
+        }
+        setPickerFit((previous) => (previous === pickersShown ? previous : pickersShown));
         const moreWidth = (more?.getBoundingClientRect().width ?? 0) + gap;
         // The cluster's own controls do not fit even with every chip folded
         // away: fold the bar, or they draw over the end cluster.
@@ -1030,7 +1082,7 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
       observer.observe(start);
       return () => observer.disconnect();
       // Measures again when the filters change what their chips say.
-    }, [narrow, filterIds, size]);
+    }, [narrow, filterIds, size, pickerCount, resettable]);
     /* How many bulk actions fit beside the bulk bar's count: each measured
        at full width, the More button's room kept while any is left out. */
     const bulkRef = useRef<HTMLDivElement | null>(null);
@@ -1286,6 +1338,14 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
       />
     );
 
+    /* Folded, every picker is in the Filter panel; short of that, the ones past the fit. */
+    const foldedPickers = narrow ? pickers : pickers.slice(pickerFit);
+    const activeFilters = filters.filter(isComplete).length + foldedPickers.filter((picker) => picker.changed).length;
+    const hasFilterActions = showFilters || filters.length > 0 || (narrow && foldedPickers.length > 0 && resettable);
+    const pickerField = (picker: TableToolbarPicker) => (
+      <Dropdown aria-label={picker.label} size={size} options={picker.options} value={picker.value} onValueChange={picker.onValueChange} />
+    );
+
     const addFilterMenu = (trigger: React.ReactElement) => (
       <DropdownMenu
         size={size}
@@ -1331,8 +1391,8 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
        row per control, a separator between sections, and their actions as
        full-width menu items (an icon and a label, the passive hover), never
        as buttons floating in a panel. */
-    const menuItem = (label: string, icon?: React.ReactNode, onClick?: () => void, disabled?: boolean) => (
-      <button type="button" className="ds-table-toolbar__menu-item" onClick={onClick} disabled={disabled}>
+    const menuItem = (label: string, icon?: React.ReactNode, onClick?: () => void, disabled?: boolean, destructive?: boolean) => (
+      <button type="button" className={`ds-table-toolbar__menu-item${destructive ? ' ds-table-toolbar__menu-item--destructive' : ''}`} onClick={onClick} disabled={disabled}>
         {typeof icon === 'string' ? (
           <span className={`ds-table-toolbar__menu-icon material-symbols-rounded ${mirrorClass(icon)}`} aria-hidden="true">
             {icon}
@@ -1348,12 +1408,21 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
     /* Add filter and Clear filters: the panel's last items, or on a phone the sheet's pinned foot. */
     const filterActions = (
       <div className="ds-table-toolbar__menu-actions">
-        {addFilterMenu(menuItem(labels.addFilter, 'add'))}
+        {showFilters && addFilterMenu(menuItem(labels.addFilter, 'add'))}
+        {narrow && foldedPickers.length > 0 && onPickersReset && menuItem(labels.resetPickers, 'undo', onPickersReset)}
         {filters.length > 0 && menuItem(filterLabels.clearAll, 'filter_list_off', () => setFilters([]))}
       </div>
     );
     const panelContent = (
       <div className="ds-table-toolbar__menu ds-table-toolbar__filter-panel">
+        {foldedPickers.map((picker) => (
+          <div key={picker.id} className="ds-table-toolbar__filter-item">
+            <div className="ds-table-toolbar__menu-heading" aria-hidden="true">
+              {picker.label}
+            </div>
+            <div className="ds-table-toolbar__menu-row">{pickerField(picker)}</div>
+          </div>
+        ))}
         {filters.map((filter) => {
           const column = columnOf(filter.column);
           if (!column) return null;
@@ -1382,8 +1451,8 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
             </div>
           );
         })}
-        {!phoneScreen && filters.length > 0 && menuSeparator}
-        {!phoneScreen && filterActions}
+        {!phoneScreen && hasFilterActions && (filters.length > 0 || foldedPickers.length > 0) && menuSeparator}
+        {!phoneScreen && hasFilterActions && filterActions}
       </div>
     );
     const dropIncomplete = (open: boolean) => {
@@ -1402,7 +1471,7 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
           ariaLabel={labels.filters(activeFilters)}
           onOpenChange={dropIncomplete}
           content={panelContent}
-          footer={filterActions}
+          footer={hasFilterActions ? filterActions : undefined}
         >
           {filterIcon}
         </ToolbarPanel>
@@ -1889,11 +1958,11 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
       </ToolbarPanel>
     );
 
-    /* More appears only when the bar is folded: the secondary actions move
+    /* More appears when the bar is folded, or holds `moreActions`: folded, the secondary actions move
        into it, then the density switch, since a phone's width holds the
        bar's icon controls and its primary action, not every action as an
        icon besides. */
-    const foldedActions = narrow ? [...secondaryActions, ...(primaryAction?.menu ?? [])] : [];
+    const foldedActions = [...(narrow ? [...secondaryActions, ...(primaryAction?.menu ?? [])] : []), ...moreActions];
     const foldedDensity = narrow ? density : false;
     /* Too tight for every icon at its size, Group and Columns move into More too. */
     const foldedGroup = crowded && groupOffered;
@@ -1905,16 +1974,21 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
         size={size}
         ariaLabel={labels.more}
         position="bottom"
-        content={
+        content={(close) => (
           <div className="ds-table-toolbar__menu ds-table-toolbar__view">
             {foldedActions.length > 0 && (
               <>
-                <div className="ds-table-toolbar__menu-heading" aria-hidden="true">
-                  {labels.actionsSection}
-                </div>
+                {(narrow || foldedGroup || foldedColumns) && (
+                  <div className="ds-table-toolbar__menu-heading" aria-hidden="true">
+                    {labels.actionsSection}
+                  </div>
+                )}
                 <div className="ds-table-toolbar__menu-actions">
                   {foldedActions.map((action) => (
-                    <span key={action.id}>{menuItem(action.label, action.icon, action.onSelect, action.disabled)}</span>
+                    <span key={action.id}>{menuItem(action.label, action.icon, () => {
+                      close();
+                      action.onSelect();
+                    }, action.disabled, action.destructive)}</span>
                   ))}
                 </div>
               </>
@@ -1942,7 +2016,7 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
               </>
             )}
           </div>
-        }
+        )}
       >
         <IconButton
           icon="more_horiz"
@@ -1964,8 +2038,6 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
         )}
       </span>
     );
-
-    const showFilters = filterable && filterableColumns.length > 0;
 
     return (
       <div
@@ -2022,6 +2094,22 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
             <div className="ds-table-toolbar__start" ref={startRef}>
               {command && table && commandTrigger}
               {searchable && !narrow && searchField}
+              {!narrow &&
+                pickers.map((picker, index) => (
+                  <span
+                    key={picker.id}
+                    data-picker=""
+                    className={index < pickerFit ? 'ds-table-toolbar__picker' : 'ds-table-toolbar__picker ds-table-toolbar__chip--overflow'}
+                    aria-hidden={index < pickerFit ? undefined : true}
+                    inert={index < pickerFit ? undefined : true}
+                  >
+                    {pickerField(picker)}
+                  </span>
+                ))}
+              {!narrow && foldedPickers.length > 0 && <span data-picker-more="">{filterPanel}</span>}
+              {!narrow && onPickersReset && (
+                <IconButton icon="undo" variant="tertiary" tone="neutral" size={size} label={labels.resetPickers} tooltip={labels.resetPickers} onClick={onPickersReset} />
+              )}
               {/* Filter sits with what it makes: after search, before the chips it adds. */}
               {showFilters && !narrow && (
                 <span className="ds-table-toolbar__filter-button">{addFilterMenu(filterIcon)}</span>
@@ -2081,7 +2169,7 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
                 </ToolbarPanel>
               )}
               {/* The icon controls sit together: Sort, Group, Columns, density, then More. */}
-              {showFilters && narrow && filterPanel}
+              {(showFilters || pickers.length > 0) && narrow && filterPanel}
               {sortControl}
               {!crowded && groupControl}
               {!crowded && columnsControl}

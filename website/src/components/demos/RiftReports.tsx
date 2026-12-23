@@ -22,29 +22,30 @@ import { LineChart } from "rift-ds/components/Chart/LineChart";
 import { StackedBarChart } from "rift-ds/components/Chart/StackedBarChart";
 import { Button } from "rift-ds/components/Button/Button";
 import { Dialog } from "rift-ds/components/Dialog/Dialog";
-import { Dropdown } from "rift-ds/components/Dropdown/Dropdown";
-import { DropdownMenu } from "rift-ds/components/DropdownMenu/DropdownMenu";
-import { IconButton } from "rift-ds/components/IconButton/IconButton";
 import { EmptyState } from "rift-ds/components/EmptyState/EmptyState";
 import { Panel } from "rift-ds/components/Panel/Panel";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { Table, type TableRow } from "rift-ds/components/Table/Table";
+import { TableToolbar } from "rift-ds/components/TableToolbar/TableToolbar";
 import { Text } from "rift-ds/components/Text/Text";
 import { useToast } from "rift-ds/components/Toast/Toast";
 import { useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
 import { useOrderAction } from "@/components/templates/MerchantSales/useOrderAction";
 import { RIFT_ACTIONS } from "@/lib/order-actions";
-import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
+import { useTemplateDensity, useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { useAppContext } from "@/lib/demos/engine/context";
 import { recordIdNamed, reportNameProblem, savingAs, slugOf, suggestedReportName } from "@/lib/demos/rift-catalogue";
-import { CUSTOM, REPORTS_PATH, REPORT_FIELDS, REPORT_FIELD_IDS, REPORT_SHAPE, DRAFT, NO_ROOM, UNSAVED_NAME, isAsOfToday, isSavedId, reportAbout, reportName, reportPath, reportSettings, settingLabel, type ReportField, type ReportSettings } from "@/lib/demos/report-settings";
-import { cellText, figureMove, reportCsv, runReport, type ReportChart, type ReportFigure, type ReportResult } from "@/lib/demos/rift-reports";
+import { CUSTOM, REPORTS_PATH, REPORT_FIELDS, REPORT_FIELD_IDS, REPORT_SHAPE, DRAFT, NO_ROOM, REPORT_DEFAULTS, UNSAVED_NAME, isAsOfToday, isSavedId, reportAbout, reportName, reportPath, reportSettings, settingLabel, type ReportField, type ReportSettings } from "@/lib/demos/report-settings";
+import { cellText, figureMove, figureText, reportCsv, runReport, type ReportChart, type ReportFigure, type ReportResult } from "@/lib/demos/rift-reports";
 import { axisDollars } from "@/lib/demos/rollups";
 import type { ParamSpec } from "@/lib/demos/engine/params";
 import { Arrives, arrivalBlock } from "./arrival";
 import { FigureCard, FigureRow } from "./FigureCards";
 import { Marked, withMark } from "./BusinessMark";
 import { ParamForm } from "./ParamForm";
+import { reportIndexFigures } from "@/lib/demos/report-index";
+import { DemoTableView, ThreeFigures } from "./RollupPages";
+import { useChatWidget } from "rift-ds/chat";
 import { ReportNameForm } from "./ReportNameForm";
 import { DemoPageHeader, useDemo } from "./RiftDemo";
 import { NarrowedLink } from "./RiftVisuals";
@@ -63,17 +64,16 @@ const HELD_LINES = 8;
 /** The settings that have a filter of their own over the report; the rest are in its form. */
 const FILTERS_SHOWN = ["dates", "compare", "storefront"] as const satisfies readonly ReportField[];
 
-/** One of a report's settings as a filter over it, registered as a control so Rift AI and an agent set it as a person does. */
-function ReportFilter({ field, value, onChange }: { field: (typeof FILTERS_SHOWN)[number]; value: string; onChange: (value: string) => void }) {
-  const density = useTemplateDensity();
+/** One of the settings in the report's bar, registered as a control so Rift AI and an agent set it as a person does, folded away or not. It draws nothing: the bar draws the dropdown. */
+function ReportControl({ field, value, onChange }: { field: (typeof FILTERS_SHOWN)[number]; value: string; onChange: (value: string) => void }) {
   const { label, options, description } = REPORT_FIELDS[field];
   useAppControl({ id: `report.${field}`, label: `Report: ${label.toLowerCase()}`, does: description, values: options.map((option) => option.value), value, valueLabel: (next) => settingLabel(field, next), set: onChange });
-  return <Dropdown aria-label={label} className={styles.filter} size={density} options={options.map((option) => withMark({ ...option }))} value={value} onValueChange={onChange} />;
+  return null;
 }
 
-function ReportStat({ figure, against, loading }: { figure?: ReportFigure; against: string; loading: boolean }) {
+function ReportStat({ figure, against, captioned, loading }: { figure?: ReportFigure; against: string; /** Whether the report's cards carry a line under their figure, known before the figures are. */ captioned: boolean; loading: boolean }) {
   const move = figure ? figureMove(figure) : null;
-  return <FigureCard label={figure?.label} value={figure ? cellText(figure.value, figure.format) : ""} caption={figure?.caption ?? (move ? `Against ${against}` : undefined)} loading={loading} delta={move?.text} trend={move ? (move.up ? "up" : "down") : undefined} better={!move || figure!.good === "neither" ? null : (move.up ? "up" : "down") === figure!.good} />;
+  return <FigureCard label={figure?.label} value={figure ? figureText(figure) : ""} caption={captioned ? (figure?.caption ?? (move ? `Against ${against}` : undefined)) : null} loading={loading} delta={move?.text} trend={move ? (move.up ? "up" : "down") : undefined} better={!move || figure!.good === "neither" ? null : (move.up ? "up" : "down") === figure!.good} />;
 }
 
 function ReportDrawing({ chart, loading }: { chart: ReportChart | null; loading: boolean }) {
@@ -89,15 +89,14 @@ function ReportDrawing({ chart, loading }: { chart: ReportChart | null; loading:
   );
 }
 
-function ReportTable({ result, loading }: { result: ReportResult; loading: boolean }) {
-  const density = useTemplateDensity();
+function ReportTable({ result, loading, size }: { result: ReportResult; loading: boolean; size: "default" | "compact" }) {
   const { openPage } = useDemo();
   const rows = result.rows.map((row): TableRow => ({
     id: row.id,
     variant: row.kind === "heading" || row.kind === "subtotal" ? "heading" : row.kind === "total" ? "total" : "default",
     cells: {
       name: (
-        <span className={row.under ? styles.under : undefined}>
+        <span className={row.under ? `${styles.name} ${styles.under}` : styles.name}>
           {row.filters ? (
             <Marked name={row.label}>
               <NarrowedLink page="orders" change={{ filters: row.filters }} openPage={openPage}>
@@ -114,10 +113,12 @@ function ReportTable({ result, loading }: { result: ReportResult; loading: boole
   }));
   return (
     <Table
-      size={density}
-      bordered
+      size={size}
+      frameless
       rowLinks
       pinFirstColumn
+      /* The months over it and the total under it stay on screen, as the demo's other tables hold theirs. */
+      stickyToPage
       loading={loading}
       caption={result.title}
       captionHidden
@@ -174,14 +175,85 @@ function download(name: string, text: string) {
   URL.revokeObjectURL(url);
 }
 
+/** What Create with AI says for the reader. */
+const ASK_FOR_REPORT = "Build me a report";
+
+/** /demo/reports: every report in one table, under how many there are, and the way to a new one. */
+export function RiftDemoReports() {
+  const router = useRouter();
+  const { setReportView, showChange } = useDemo();
+  const [building, setBuilding] = useState(false);
+  const { setOpen, send, streaming } = useChatWidget();
+  /* The reader's own words, sent as if typed: Rift AI answers with its questions about what the report should show. */
+  const askForOne = () => {
+    setOpen(true);
+    void send(ASK_FOR_REPORT);
+  };
+  const { act, dialog } = useOrderAction(showChange);
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
+  const close = () => setBuilding(false);
+  return (
+    <>
+      <DemoPageHeader title="Reports" />
+      <ThreeFigures part="report-kpis" label="Reports" read={reportIndexFigures} />
+      <DemoTableView
+        id="reports"
+        own={{
+          primary: { id: "new-report", label: UNSAVED_NAME, icon: "add", onSelect: () => setBuilding(true), menu: [{ id: "new-report-ai", label: "Create with AI", icon: "auto_awesome", disabled: streaming, onSelect: askForOne }] },
+          row: ({ id: name, values }) => {
+            const id = String(values.id);
+            const remove = RIFT_ACTIONS["delete-report"];
+            const open = { id: "open", label: "Open report", icon: "open_in_new", onSelect: () => router.push(reportPath(id)) };
+            return isSavedId(id)
+              ? [
+                  open,
+                  { id: "rename", label: "Rename", icon: "edit", onSelect: () => setRenaming({ id, name }) },
+                  { id: remove.id, label: remove.label, icon: remove.icon, destructive: true, onSelect: () => act("delete-report", [id]) },
+                ]
+              : [open];
+          },
+        }}
+      />
+      {building ? (
+        <ReportForm
+          start={REPORT_DEFAULTS[CUSTOM]}
+          isNew
+          onApply={(settings) => {
+            const to = settings.report === CUSTOM ? DRAFT : settings.report;
+            setReportView(to, { settings });
+            router.push(reportPath(to));
+            close();
+          }}
+          onClose={close}
+        />
+      ) : null}
+      {renaming ? (
+        <ReportNameForm
+          title="Rename report"
+          verb="Rename"
+          start={renaming.name}
+          own={renaming.id}
+          onName={(typed) => {
+            setRenaming(null);
+            if (typed !== renaming.name) act("edit-report", [renaming.id], { name: typed });
+          }}
+          onClose={() => setRenaming(null)}
+        />
+      ) : null}
+      {dialog}
+    </>
+  );
+}
+
 /** A report's page, by the id in its address. */
 export function RiftReport({ id }: { id: string }) {
   useAppContext("report");
   const size = useTemplateDensity();
+  const [tableSize, setTableSize] = useTemplateTableSize();
   const note = useId();
   const router = useRouter();
   const { toast } = useToast();
-  const { reportViews, setReportView, building, setBuilding, showChange } = useDemo();
+  const { reportViews, setReportView, showChange } = useDemo();
   const { edits } = useOrderEdits();
   const { act, dialog } = useOrderAction(showChange);
   const { settings, opens, changed, missing, called, name, twin } = useReport(id, reportViews);
@@ -220,50 +292,60 @@ export function RiftReport({ id }: { id: string }) {
     );
 
   const fresh = id === DRAFT;
+  const shown = FILTERS_SHOWN.filter((field) => field === "storefront" || !isAsOfToday(settings.report));
+  const setField = (field: ReportField, value: string) => set(reportSettings({ ...settings, [field]: value }));
   const against = settings.compare === "year" ? "the year before" : "the dates before";
   const figures = waiting ? Array.from({ length: HELD_FIGURES }, () => undefined) : result.figures;
   const cards = figures.map((figure, at) => (
     <Arrives key={figure?.label ?? at} order={at}>
-      {(loading) => <ReportStat figure={figure} against={against} loading={loading} />}
+      {(loading) => <ReportStat figure={figure} against={against} captioned={isAsOfToday(settings.report) || settings.compare !== "none"} loading={loading} />}
     </Arrives>
   ));
   return (
     <>
-      <DemoPageHeader
-        title={name}
-        description={result.about}
-        actions={
-          <>
-            {twin ? (
-              <Button size={size} variant="secondary" tone="neutral" iconLeft="bookmark" label="Open saved report" href={reportPath(twin.id)} linkComponent={Link} />
-            ) : changed || fresh ? (
-              <Button size={size} variant={saved ? "secondary" : "primary"} tone={saved ? "neutral" : "default"} iconLeft="bookmark_add" label={saved ? "Save as new" : "Save report"} onClick={askName} />
-            ) : null}
-            {saved && changed ? <Button size={size} variant="primary" iconLeft="save" label="Save changes" onClick={update} /> : null}
-            <Button size={size} variant="secondary" tone="neutral" iconLeft="tune" label="Customise" onClick={() => setCustomising(true)} />
-            <Button size={size} variant="secondary" tone="neutral" iconLeft="download" label="Export CSV" disabled={waiting || result.empty} onClick={() => download(slugOf(name) || slugOf(result.title), reportCsv(result))} />
-            {saved ? <DropdownMenu trigger={<IconButton icon="more_horiz" variant="secondary" tone="neutral" size={size} label="More actions" />} size={size} items={[{ label: "Rename", icon: "edit", onClick: () => setNaming("rename") }, { label: RIFT_ACTIONS["delete-report"].label, icon: RIFT_ACTIONS["delete-report"].icon, destructive: true, onClick: () => act("delete-report", [id]) }]} /> : null}
-          </>
-        }
-      />
+      <DemoPageHeader title={name} />
       <Stack as="section" gap="500" aria-label={result.title} {...arrivalBlock}>
-        <Stack direction="row" align="center" gap="200" wrap>
-          {FILTERS_SHOWN.filter((field) => field === "storefront" || !isAsOfToday(settings.report)).map((field) => (
-            <ReportFilter key={field} field={field} value={settings[field]} onChange={(value) => set(reportSettings({ ...settings, [field]: value }))} />
-          ))}
-          {changed ? <Button size={size} variant="tertiary" tone="neutral" iconLeft="undo" label="Clear changes" onClick={() => setReportView(id, null)} /> : null}
-          <Text tier="paragraph-sm" tone="neutral">
-            {result.covers}
-          </Text>
-        </Stack>
+        {shown.map((field) => (
+          <ReportControl key={field} field={field} value={settings[field]} onChange={(value) => setField(field, value)} />
+        ))}
+        <TableToolbar
+          /* density: its own switch sets the table's, as on every table here */
+          size={tableSize}
+          onSizeChange={setTableSize}
+          searchable={false}
+          filterable={false}
+          labels={{ toolbar: "Report controls", resetPickers: "Clear changes" }}
+          pickers={shown.map((field) => ({
+            id: field,
+            label: REPORT_FIELDS[field].label,
+            options: REPORT_FIELDS[field].options.map((option) => withMark({ ...option })),
+            value: settings[field],
+            changed: settings[field] !== opens[field],
+            onValueChange: (value) => setField(field, value),
+          }))}
+          onPickersReset={changed ? () => setReportView(id, null) : undefined}
+          secondaryActions={[
+            ...(twin ? [{ id: "open", label: "Open saved report", icon: "bookmark", onSelect: () => router.push(reportPath(twin.id)) }] : []),
+            ...(saved && changed && !twin ? [{ id: "save-new", label: "Save as new", icon: "bookmark_add", onSelect: askName }] : []),
+            { id: "customise", label: "Customise", icon: "tune", onSelect: () => setCustomising(true) },
+            { id: "export", label: "Export CSV", icon: "download", disabled: waiting || result.empty, onSelect: () => download(slugOf(name) || slugOf(result.title), reportCsv(result)) },
+          ]}
+          primaryAction={
+            saved && changed
+              ? { id: "save", label: "Save changes", icon: "save", onSelect: update }
+              : !saved && !twin && (changed || fresh)
+                ? { id: "save", label: "Save report", icon: "bookmark_add", onSelect: askName }
+                : undefined
+          }
+          moreActions={saved ? [{ id: "rename", label: "Rename", icon: "edit", onSelect: () => setNaming("rename") }, { id: "delete", label: RIFT_ACTIONS["delete-report"].label, icon: RIFT_ACTIONS["delete-report"].icon, destructive: true, onSelect: () => act("delete-report", [id]) }] : []}
+        />
         {!waiting && result.empty ? (
           <EmptyState icon="search_off" title="No orders match" description="Nothing was sold with these settings. Try other dates, or take a filter off." size={size} />
         ) : (
           <>
-            {/* A statement writes its figures in full, so a card keeps room for nine digits. */}
-            <FigureRow minPairWidth="36rem" minCardWidth="17rem">{cards}</FigureRow>
+            <FigureRow>{cards}</FigureRow>
             {settings.chart === "shown" ? <Arrives order={4}>{(loading) => <ReportDrawing chart={result.chart} loading={loading} />}</Arrives> : null}
-            <Arrives order={5}>{(loading) => <ReportTable result={result} loading={loading} />}</Arrives>
+            <Arrives order={5}>{(loading) => <ReportTable result={result} loading={loading} size={tableSize} />}</Arrives>
           </>
         )}
         {result.notes.length ? (
@@ -276,10 +358,10 @@ export function RiftReport({ id }: { id: string }) {
           </Stack>
         ) : null}
       </Stack>
-      {customising || (fresh && building) ? (
+      {customising ? (
         <ReportForm
           start={settings}
-          isNew={fresh && building}
+          isNew={false}
           onApply={(next) => {
             /* One of the reports that come with the demo keeps its own address. */
             if (next.report !== CUSTOM && next.report !== id && !saved) {
@@ -290,12 +372,8 @@ export function RiftReport({ id }: { id: string }) {
               router.push(reportPath(DRAFT));
             } else set(next);
             setCustomising(false);
-            setBuilding(false);
           }}
-          onClose={() => {
-            setCustomising(false);
-            setBuilding(false);
-          }}
+          onClose={() => setCustomising(false)}
         />
       ) : null}
       {naming ? (

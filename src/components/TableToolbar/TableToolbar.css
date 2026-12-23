@@ -97,6 +97,13 @@
   display: none;
 }
 
+/* A picker: a dropdown of one width whatever it holds, so the bar does not
+   shift as choices change. It yields to its floor before one folds. */
+.ds-table-toolbar__start > .ds-table-toolbar__picker {
+  flex: 0 1 12rem;
+  min-width: 9rem;
+}
+
 /* The search field flexes between a floor and a ceiling: the line wraps
    against its basis, so chips take the room it would otherwise hold, and it
    grows into room nothing else uses. */
@@ -237,6 +244,15 @@
 .ds-table-toolbar__menu-item:focus-visible {
   outline: var(--border-050) solid var(--color-action-primary-bg);
   outline-offset: calc(-1 * var(--border-050));
+}
+
+.ds-table-toolbar__menu-item--destructive,
+.ds-table-toolbar__menu-item--destructive .ds-table-toolbar__menu-icon {
+  color: var(--color-action-destructive-text-secondary);
+}
+
+.ds-table-toolbar__menu-item--destructive:hover:not(:disabled) {
+  background-color: var(--color-status-error-bg);
 }
 
 .ds-table-toolbar__menu-item:disabled {

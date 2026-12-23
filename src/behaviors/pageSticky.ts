@@ -1,9 +1,10 @@
 'use client';
 
 /**
- * A DataTable's header and foot held in view against the page's own scroll,
- * for a table with no frame of its own to scroll in (`stickyHeader`,
- * `stickyFooter` without `maxHeight`).
+ * A table's header and foot held in view against the page's own scroll, for one
+ * with no frame of its own to scroll in: DataTable's `stickyHeader` and
+ * `stickyFooter` without `maxHeight`, and Table's `stickyToPage`. Table.css
+ * draws both (HELD AGAINST THE PAGE).
  *
  * Where the browser lets a frame scroll one way only (`overflow-x: auto` with
  * `overflow-y: clip`), CSS `position: sticky` does it: the frame scrolls

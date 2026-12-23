@@ -83,6 +83,7 @@
     "./components/Breadcrumb/BreadcrumbTrail": null,
     "./components/Breadcrumb/CrumbIcon": null,
     "./components/Table/TableLinkRow": null,
+    "./components/Table/TablePageSticky": null,
     "./components/DatePicker/MonthGrid": null,
     "./components/Widget/WidgetDisclosure": null,
     "./components/DescriptionList/DescriptionListCopy": null,

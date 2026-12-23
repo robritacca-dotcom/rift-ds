@@ -20,6 +20,7 @@ import { LEDGER_TODAY, STOREFRONTS } from "@/data/order-ledger";
 import { isOneMonth, monthAt, monthsFrom, periodName, statsPeriod, type StatsPeriod } from "./periods";
 import { catalogueRecord, editsOf, listedRecords, seededRecord, slugOf } from "./rift-catalogue";
 import { isSpending, moneyBehind } from "./rift-money";
+import { axisDollars } from "./rollups";
 import { DIRECT, EVERY, GROUPS, MEASURES, NONE, filterLabels, isAsOfToday, measuresOf, reportAbout, reportName, reportSettings, type GroupId, type MeasureFormat, type MeasureId, type ReportSettings } from "./report-settings";
 
 type Values = Record<string, unknown>;
@@ -476,7 +477,7 @@ function receivables(rows: readonly Row[], settings: ReportSettings): Omit<Repor
           ...shown.map(([customer, line]): ReportRow => ({ id: slugOf(customer), label: customer, kind: "line", values: owedBy(line), filters: drill(settings, null, [unpaid, groupFilter("customer", customer)]) })),
           ...(ranked.length > shown.length ? [{ id: "others", label: `${(ranked.length - shown.length).toLocaleString("en-US")} other customers`, kind: "line" as const, values: owedBy(rest) }] : []),
           { id: "total", label: "Total", kind: "total", values: owedBy(whole), filters: drill(settings, null, [unpaid]) },
-          { id: "share", label: "Share of the total", kind: "line", format: "percent", values: Object.fromEntries([...LATE.map(({ key }) => key), "owed"].map((key) => [key, over((whole[key] ?? 0) * 100, whole.owed)])) },
+          { id: "share", label: "Share of the total", kind: "total", format: "percent", values: Object.fromEntries([...LATE.map(({ key }) => key), "owed"].map((key) => [key, over((whole[key] ?? 0) * 100, whole.owed)])) },
         ],
     figures: [
       { label: "Owed", value: cents(whole.owed), format: "money", good: "neither", caption: `On ${orders.toLocaleString("en-US")} orders` },
@@ -529,6 +530,11 @@ export function cellText(value: number | null | undefined, format: CellFormat): 
   const sign = value < 0 && !zero ? MINUS : (format === "change" || format === "points") && !zero ? "+" : "";
   return `${sign}${format === "money" ? "$" : ""}${size}${format === "percent" || format === "change" ? "%" : format === "points" ? " pts" : ""}`;
 }
+
+/* From here a sum is written short on a card, as the other pages' key stats are; the table under it has it to the dollar. */
+const SHORT_FROM = 10_000;
+/** A figure as its card writes it: $159.2M, so four stand in a row. */
+export const figureText = ({ value, format }: Pick<ReportFigure, "value" | "format">) => (format === "money" && value !== null && Math.abs(value) >= SHORT_FROM ? axisDollars(value).replace("-", MINUS) : cellText(value, format));
 
 /** A figure's move on the dates it is compared with, in words. */
 export const figureMove = ({ value, before, format }: ReportFigure) => {

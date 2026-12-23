@@ -84,7 +84,7 @@
 }
 
 .ds-text--tone-positive {
-  color: var(--color-status-positive-text);
+  color: var(--color-trend-up); /* The status text roles are for words on a status tint: on a plain surface a theme may leave them near white. */
 }
 
 .ds-text--tone-warning {
@@ -92,7 +92,7 @@
 }
 
 .ds-text--tone-error {
-  color: var(--color-status-error-text);
+  color: var(--color-trend-down);
 }
 
 .ds-text--tone-inherit {

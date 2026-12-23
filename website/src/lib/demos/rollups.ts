@@ -23,7 +23,7 @@ import type { ParamSpec } from "./engine/params";
 import { LEDGER_MONTHS, LEDGER_SPAN, LEDGER_START, STATS_PERIODS, beforeOf, isOneMonth, monthAt, monthsFrom, nowOf, periodName, type StatsPeriod } from "./periods";
 export { STATS_PERIODS, STATS_PERIOD_CONTROL, periodDays, periodName, statsPeriod, type StatsPeriod, type StatsPeriodId } from "./periods";
 import { ACCOUNT_TYPES } from "./rift-accounts";
-import { isSpending, moneyBehind, onTheWay, spentThisMonth } from "./rift-money";
+import { inMoneyYear, isSpending, moneyBehind, onTheWay, spentThisMonth } from "./rift-money";
 import { CATALOGUE_FIELDS, STOREFRONT_OPTIONS, catalogueRows, editsOf, listedRecords, seededRecord, sellsOn, slugOf, type CatalogueKind } from "./rift-catalogue";
 
 type Values = Record<string, unknown>;
@@ -691,7 +691,7 @@ export const STOREFRONT_COLUMNS: DataTableColumn[] = [
 ];
 
 export const ACCOUNT_COLUMNS: DataTableColumn[] = [
-  { key: "account", header: "Account", rowHeader: true, sortable: true, width: "260px", pin: "start", locked: true },
+  { key: "account", header: "Account", rowHeader: true, sortable: true, width: "295px", pin: "start", locked: true },
   { key: "type", header: "Type", sortable: true, groupable: true, width: "140px", options: ACCOUNT_TYPES.map((value) => ({ value, label: value })) },
   { key: "last4", header: "Ends in", type: "text", width: "100px" },
   { key: "use", header: "Used for", sortable: true, groupable: true, width: "130px", options: asChoices("accounts", "use") },
@@ -716,6 +716,34 @@ export function accountFigures(rows: readonly Row[]) {
     { icon: "account_balance_wallet", label: "Total balance", value: dollars(add(banks, "balance")), caption: add(accounts, "onTheWay") ? `${dollars(add(accounts, "onTheWay"))} more on the way` : `Across ${counted(banks.length, "account")}` },
     { icon: "credit_card", label: "Owed on credit cards", value: dollars(add(cards, "balance")), caption: `Of ${dollars(add(cards, "credit"))} in credit` },
     { icon: "payments", label: "Spent this month", value: dollars(spent), caption: `${Math.round(ratio(spent, limit) * 100)}% of the ${dollars(limit)} limit` },
+  ];
+}
+
+/* What a customer or a storefront paid in, less what went back: what a sale put into an account. */
+const SALES_IN = new Set(["Payout", "Payment", "Refund"]);
+
+/** Where sales go, over the last twelve months: what they put into each account by month, the most first, and what came off them. */
+export function salesInto(rows: readonly Row[]) {
+  const sales = moneyBehind(rows).movements.filter((one) => SALES_IN.has(one.category) && inMoneyYear(one));
+  const paid = sales.filter(({ status }) => status === "Done");
+  const add = (list: readonly { amount: number }[]) => list.reduce((sum, { amount }) => sum + amount, 0);
+  const month = monthAt(LEDGER_MONTHS - 1);
+  const accounts = [...new Set(paid.map(({ account }) => account))].map((name) => ({ name, amount: add(paid.filter(({ account }) => account === name)) })).sort((a, b) => b.amount - a.amount);
+  const months = monthsFrom(LEDGER_MONTHS - 12, LEDGER_MONTHS).map((at) => ({
+    month: new Date(`${at}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }),
+    ...Object.fromEntries(accounts.map(({ name }) => [name, Math.round(add(paid.filter(({ account, date }) => account === name && date.startsWith(at))))])),
+  }));
+  return { accounts, months, total: add(paid), thisMonth: add(paid.filter(({ date }) => date.startsWith(month))), kept: paid.filter(({ date }) => date.startsWith(month)).reduce((sum, { category, fees = 0, refunds = 0, amount }) => sum + (category === "Refund" ? -amount : fees + refunds), 0) };
+}
+
+/** Where sales go in three figures: what came in this month, what came off it, and the account that takes the most. */
+export function salesIntoFigures(rows: readonly Row[]) {
+  const { accounts, total: all, thisMonth, kept: taken } = salesInto(rows);
+  const [most] = accounts;
+  return [
+    { icon: "payments", label: "Paid in this month", value: dollars(thisMonth), caption: `${shortDollars(all)} in the last 12 months` },
+    { icon: "receipt_long", label: "Fees and refunds", value: dollars(taken), caption: `${percent(ratio(taken, thisMonth + taken) * 100)} of this month's sales` },
+    { icon: "account_balance", label: "Takes the most", value: most ? `${Math.round(ratio(most.amount, all) * 100)}%` : "None", caption: most ? most.name : "No sales yet" },
   ];
 }
 

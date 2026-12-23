@@ -52,6 +52,7 @@ import { manifestText, pagesShowing } from "@/lib/demos/engine/manifest";
 import { controlsText, isControlId, MAX_CONTROL_VALUE, type ControlReading } from "@/lib/demos/controls";
 import { RESET_TABLE_SCHEMA, SET_TABLE_SCHEMA, TABLE_CAPABILITIES, TABLES_PROMPT, resetTableSchemaFor, resetViewOf, setTableSchemaFor, tableViewProblems } from "@/lib/demos/table-capabilities";
 import { STUDIO_TABLES, STUDIO_DRAWN_TABLE_IDS, STUDIO_TABLE_IDS, type StudioTableId } from "@/lib/demos/studio/tables";
+import { DRAWN_TABLE_IDS, type DrawnTableId } from "@/lib/demos/tables";
 import { modelTable } from "@/lib/model-tables";
 import { lookupComponent, searchSite } from "@/lib/site-tools";
 import { callerParams, STUDIO_ACTIONS, STUDIO_ACTION_IDS, isStudioAction, type StudioActionId } from "@/lib/demos/studio/actions";
@@ -66,7 +67,7 @@ import { manifestFor } from "@/lib/demos/engine/manifest";
 import { proposeStudio, sanitiseStudioEvents, studioChangeLog, studioRecordText } from "@/lib/demos/studio/records";
 import { currentStudioEvents, currentStudioLedger, withStudioEvents } from "@/lib/demos/studio/current";
 import { validateParams, type ParamKind, type ParamSpec, type ParamValues } from "@/lib/demos/engine/params";
-import { kindOfId, seededRecord, slugOf, type CatalogueKind, type TabledKind, recordIdNamed, placeProblem, reportNameProblem, savingAs, savingParams, suggestedReportName } from "@/lib/demos/rift-catalogue";
+import { kindOfId, seededRecord, slugOf, type CatalogueKind, recordIdNamed, placeProblem, reportNameProblem, savingAs, savingParams, suggestedReportName } from "@/lib/demos/rift-catalogue";
 import { CUSTOM, DRAFT, NO_ROOM, REPORT_NAME, UNSAVED_NAME, readReport, reportName, reportPath, reportProblems, reportSettings, spreadMeasures, writeReport } from "@/lib/demos/report-settings";
 import { REPORT_PROPERTIES, readReportNow, savedReportsText } from "@/lib/demos/report-tools";
 import { RECORD_ACTIONS, RECORD_ACTION_IDS, addActionOf, isRecordAction, type RecordActionId } from "@/lib/demos/rift-record-actions";
@@ -766,13 +767,13 @@ const USE_CONTROL: ChatTool = {
 const RIFT_DRAW_CHART = drawChartTool({ ids: TABLE_CAPABILITIES.map((entry) => entry.id), part: (id) => TABLE_CAPABILITIES.find((entry) => entry.id === id)?.part ?? null });
 
 /* The kinds of record a table besides the orders lists: what list_records may read. */
-const RECORD_TABLES = TABLE_CAPABILITIES.map((entry) => entry.id).filter((id): id is TabledKind => id !== "orders");
+const RECORD_TABLES = DRAWN_TABLE_IDS;
 const MAX_RECORDS = 40;
 
 const LIST_RECORDS: ChatTool = {
   definition: {
     name: "list_records",
-    description: "Lists the products, customers, storefronts or bank accounts that match some conditions, with every column of each (a product's price and where it sells, a customer's terms, an account's balance and limit), sorted. Says how many match, and lists up to the limit.",
+    description: "Lists the products, customers, storefronts, bank accounts or reports that match some conditions, with every column of each (a product's price and where it sells, a customer's terms, an account's balance and limit), sorted. Says how many match, and lists up to the limit.",
     /* Not strict, like the proposals: execute checks every field. */
     strict: false,
     input_schema: {
@@ -790,7 +791,7 @@ const LIST_RECORDS: ChatTool = {
     } as never,
   },
   execute: (args) => {
-    const { table, filters = [], search = "", sort_by, direction = "desc", limit = MAX_RECORDS } = args as { table: TabledKind; filters?: Filters; search?: string; sort_by?: string; direction?: string; limit?: number };
+    const { table, filters = [], search = "", sort_by, direction = "desc", limit = MAX_RECORDS } = args as { table: DrawnTableId; filters?: Filters; search?: string; sort_by?: string; direction?: string; limit?: number };
     if (!RECORD_TABLES.includes(table)) return `There is no ${String(table)} table. The tables are ${RECORD_TABLES.join(", ")}.`;
     const { tools } = modelTable(table);
     const problems = tools.viewProblems({ search, filters, sorts: sort_by ? [{ key: sort_by, direction: direction === "asc" ? "asc" : "desc" }] : null, visibleColumns: null, pinnedColumns: null, grouping: null, density: null } as TableChange);

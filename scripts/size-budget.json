@@ -20,12 +20,12 @@
     "ShaderScene": 33000,
     "SiteHeader": 16300,
     "SplitButton": 13000,
-    "TableToolbar": 50500,
+    "TableToolbar": 51000,
     "ThreadPanel": 15200,
     "WorldMap": 117000
   },
   "subpaths": {
-    ".": 423000,
+    ".": 424500,
     "./app": 7100,
     "./app/client": 32500,
     "./app/server": 18600,

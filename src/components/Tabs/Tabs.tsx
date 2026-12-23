@@ -57,6 +57,8 @@ type TabsOwnProps = {
   size?: 'default' | 'compact';
   /** Whether tabs fill the available width */
   fullWidth?: boolean;
+  /** Runs the line under the tabs across the whole width while each tab keeps its own, for a row that heads a panel or a page. */
+  fullWidthLine?: boolean;
   /** What a screen reader hears after a tab's label for its count, given the count already written in the resolved locale. Defaults to ", 3"; say what it counts (", 3 unread") when the label does not. */
   countLabel?: (count: string) => string;
   /** The BCP 47 locale the tab counts are written in, such as `ar-EG`. Defaults to the nearest LocaleProvider's, else `en-US`. */
@@ -95,6 +97,7 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
       onTabChange,
       size = 'default',
       fullWidth = false,
+      fullWidthLine = false,
       locale: localeProp,
       countLabel = defaultCountLabel,
       className = '',
@@ -126,7 +129,8 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
       onTabChange?.(next);
     };
 
-    const classes = [baseClass, sizeClass, fullWidthClass, className]
+    const lineClass = fullWidthLine ? `${baseClass}--full-width-line` : '';
+    const classes = [baseClass, sizeClass, fullWidthClass, lineClass, className]
       .filter(Boolean)
       .join(' ');
 

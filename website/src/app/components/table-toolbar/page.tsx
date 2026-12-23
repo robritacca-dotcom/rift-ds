@@ -150,6 +150,8 @@ const DEMO_COMMAND: TableToolbarCommand = {
 
 export default function TableToolbarPage() {
   const [filters, setFilters] = useState<DataTableFilter[]>([]);
+  const [dates, setDates] = useState("month");
+  const [team, setTeam] = useState("every");
   const [search, setSearch] = useState("");
   const shown = rows.filter((row) =>
     String(row.values.title).toLowerCase().includes(search.toLowerCase()),
@@ -369,6 +371,29 @@ export default function TableToolbarPage() {
             id: row.id,
             cells: { title: row.values.title, owner: row.values.owner },
           }))}
+        />
+      </section>
+
+      <section className={`${styles.section} animate-in animate-delay-4`}>
+        <SectionTitle title="Over a report" />
+        <p className={styles.sectionBody}>
+          <code>pickers</code> are choices that always hold a value, such as a
+          report&apos;s dates. The ones that do not fit fold behind the Filter
+          icon, and <code>onPickersReset</code> adds a reset once something is
+          changed. <code>moreActions</code> stay behind More at every width.
+        </p>
+        <TableToolbar
+          searchable={false}
+          filterable={false}
+          columnsPanel={false}
+          densitySwitch={false}
+          pickers={[
+            { id: "dates", label: "Dates", options: [{ value: "month", label: "This month" }, { value: "year", label: "This year" }], value: dates, onValueChange: setDates, changed: dates !== "month" },
+            { id: "team", label: "Team", options: [{ value: "every", label: "Every team" }, { value: "design", label: "Design" }], value: team, onValueChange: setTeam, changed: team !== "every" },
+          ]}
+          onPickersReset={dates !== "month" || team !== "every" ? () => { setDates("month"); setTeam("every"); } : undefined}
+          secondaryActions={[{ id: "export", label: "Export", icon: "download", onSelect: () => {} }]}
+          moreActions={[{ id: "rename", label: "Rename", icon: "edit", onSelect: () => {} }, { id: "delete", label: "Delete", icon: "delete", destructive: true, onSelect: () => {} }]}
         />
       </section>
 

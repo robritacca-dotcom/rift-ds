@@ -84,6 +84,14 @@
           "default": false
         },
         {
+          "name": "fullWidthLine",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Runs the line under the tabs across the whole width while each tab keeps its own, for a row that heads a panel or a page.",
+          "default": false
+        },
+        {
           "name": "countLabel",
           "type": "((count: string) => string)",
           "typeKind": "function",
@@ -168,7 +176,7 @@
     }
   ],
   "size": {
-    "gzip": 1805
+    "gzip": 1825
   },
   "alternatives": [
     {

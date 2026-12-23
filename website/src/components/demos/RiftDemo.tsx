@@ -45,7 +45,7 @@ import { OrderEditsProvider, useOrderEdits } from "@/components/templates/Mercha
 import { SalesBoard, SalesFigures, resetOrdersTable } from "@/components/templates/MerchantSales/SalesBoard";
 import { useChatFocus } from "@/components/templates/MerchantSales/chatFocus";
 import { Heading } from "rift-ds/components/Heading/Heading";
-import { INDEX_LABEL, allDemoPages } from "@/data/demos";
+import { allDemoPages, indexTitle } from "@/data/demos";
 import { OrdersFigures } from "./PageFigures";
 import { riftFocus } from "./riftFocus";
 import { useRoomForOuterControl } from "./useRoomForOuterControl";
@@ -70,7 +70,7 @@ import { DIRECT_SALES_ID, NAME_COLUMN, kindOfId, listedRecords, seededRecord, sl
 import { StorefrontMark } from "./StorefrontMark";
 import { SECTION_DATES, STATS_PERIODS, salesDates, type DashboardSection } from "@/lib/demos/rollups";
 import { useStatsDates } from "./StatsDates";
-import { CUSTOM, DRAFT, REPORTS_PATH, UNSAVED_NAME, readReport, reportAt, reportName as reportNameOf, reportPath, writeReport } from "@/lib/demos/report-settings";
+import { CUSTOM, DRAFT, UNSAVED_NAME, readReport, reportAt, reportName as reportNameOf, reportPath, writeReport } from "@/lib/demos/report-settings";
 import { sameReport, useReport, useSavedReports, type ReportView, type ReportViews } from "./useReports";
 import { RIFT_CARDS } from "./ReportCard";
 import type { AppSidebarItem, AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
@@ -101,7 +101,7 @@ const crumb = {
 
 /** The page a path shows (the Dashboard for any other; a record's own page belongs to its list), its section, and the trail to it: one reading for the bar and the page's header. */
 function placeOf(pathname: string) {
-  const report = pathname === REPORTS_PATH ? pageOf("reports").opensOn! : reportAt(pathname);
+  const report = reportAt(pathname);
   if (report) {
     /* A report that comes with the demo is a page of its own; one saved or being built is Reports, under its own name (useRiftPlace). */
     const section = pageOf("reports");
@@ -114,11 +114,11 @@ function placeOf(pathname: string) {
   const page = pageOf(active);
   const section = sectionOf(active);
   const inSection = Boolean(section?.children?.length);
-  /* The trail starts, under its icon from the rail, at the section the page sits in (the Dashboard is a place of its own, not a parent), then the page as the side panel names it: a group's index is its row there ("Overview"), since the two are the same page. */
+  /* The trail starts, under its icon from the rail, at the section the page sits in (the Dashboard is a place of its own, not a parent), then the page as the side panel names it: a group's index is its row there ("Overview", "All accounts"), since the two are the same page, and a record's own page is its name. */
   const trail: BreadcrumbItem[] = inSection
     ? [
         { label: section!.title, href: section!.path, icon: section!.icon },
-        { label: active === section!.id ? INDEX_LABEL : page.title },
+        { label: record ? crumb.label(record) : active === section!.id ? indexTitle(section!) : page.title },
       ]
     : record
       ? [{ label: page.title, href: page.path, icon: page.icon }, { label: crumb.label(record) }]
@@ -162,20 +162,19 @@ const sectionsFor = (pages: DemoPage[]) =>
     key: page.id,
     label: page.title,
     icon: page.icon,
-    /* A group with no index of its own opens on one of its pages. */
-    href: page.children?.find((child) => child.id === page.opensOn)?.path ?? page.path,
+    href: page.path,
     ...(page.children?.length
-      ? { children: [...(page.opensOn ? [] : [{ key: `${page.id}-index`, label: INDEX_LABEL, href: page.path }]), ...page.children.map((child) => ({ key: child.id, label: child.title, href: child.path, ...(child.railGroup ? { group: child.railGroup, icon: child.icon } : {}) }))] }
+      ? { children: [{ key: `${page.id}-index`, label: indexTitle(page), href: page.path, /* Beside pages with icons, it wears the group's. */ ...(page.children.some((child) => child.railGroup) ? { icon: page.icon } : {}) }, ...page.children.map((child) => ({ key: child.id, label: child.title, href: child.path, ...(child.railGroup ? { group: child.railGroup, icon: child.icon } : {}) }))] }
       : {}),
   }));
 
-/** The rail with what a person makes in Reports: the way to a new one at the head of its list, then the ones saved. */
-const withReports = (sections: AppSidebarSection[], saved: ReturnType<typeof useSavedReports>, onNew: () => void): AppSidebarSection[] =>
+/** The rail with what a person makes in Reports: the ones saved, after the list of them all. */
+const withReports = (sections: AppSidebarSection[], saved: ReturnType<typeof useSavedReports>): AppSidebarSection[] =>
   sections.map((section) => ({
     ...section,
     items: section.items.map((item) =>
-      item.key === "reports"
-        ? { ...item, children: [{ key: DRAFT, label: UNSAVED_NAME, icon: "add", href: reportPath(DRAFT), onClick: onNew }, ...saved.map(({ id, name }) => ({ key: id, label: name, group: "Saved", icon: "bookmark", href: reportPath(id) })), ...(item.children ?? [])] }
+      item.key === "reports" && item.children
+        ? { ...item, children: [item.children[0], ...saved.map(({ id, name }) => ({ key: id, label: name, group: "Saved", icon: "bookmark", href: reportPath(id) })), ...item.children.slice(1)] }
         : item,
     ),
   }));
@@ -251,9 +250,6 @@ type DemoValue = RecordPanelState<RiftRecord> & {
   setReportView: (id: string, view: ReportView | null) => void;
   /** Puts every report back as it opens. */
   clearReportViews: () => void;
-  /** Whether the form for a new report is asked for. */
-  building: boolean;
-  setBuilding: (building: boolean) => void;
 };
 
 type PendingRun = { table: string; run: (table: TableBridge) => void };
@@ -309,8 +305,8 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
       };
       if (!kind) return openPage(pageOf("orders").path, only("orderId", ids));
       const names = ids.map((id) => String(seededRecord(id)?.name));
-      /* Direct sales have no page of their own: where they go is set on Accounts. */
-      if (ids.includes(DIRECT_SALES_ID)) return openPage(pageOf("accounts").path);
+      /* Direct sales have no page of their own: where they go is set on Where sales go. */
+      if (ids.includes(DIRECT_SALES_ID)) return openPage(pageOf("where-sales-go").path);
       /* One record opens beside the page, as a link to it does; several are their own table's. */
       if (ids.length === 1) return openPage(riftRecordPath(kind, ids[0]));
       const page = tablePageOf(kind);
@@ -323,10 +319,9 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
   const [reportViews, setReportViews] = React.useState<ReportViews>({});
   const setReportView = useCallback((id: string, view: ReportView | null) => setReportViews((views) => Object.fromEntries([...Object.entries(views).filter(([one]) => one !== id), ...(view ? [[id, view] as const] : [])])), []);
   const clearReportViews = useCallback(() => setReportViews({}), []);
-  const [building, setBuilding] = React.useState(false);
   const value = useMemo(
-    () => ({ ...panel, reportViews, setReportView, clearReportViews, building, setBuilding, demo, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange, seenAt, setSeenAt, clearedAt, setClearedAt }),
-    [panel, reportViews, setReportView, clearReportViews, building, demo, tableFor, pendingOrder, pendingRun, openPage, showChange, seenAt, clearedAt],
+    () => ({ ...panel, reportViews, setReportView, clearReportViews, demo, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange, seenAt, setSeenAt, clearedAt, setClearedAt }),
+    [panel, reportViews, setReportView, clearReportViews, demo, tableFor, pendingOrder, pendingRun, openPage, showChange, seenAt, clearedAt],
   );
   return (
     <DemoContext.Provider value={value}>
@@ -471,8 +466,9 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   const permissions = useDemoPermissions()!;
   /* In a section, the rail marks the section and the page in its panel (the overview is the group's own page). */
   const activeKey = section?.id ?? active;
-  const activeSubKey = report ?? (inSection ? (active === section!.id ? `${active}-index` : active) : undefined);
-  const { demo, bridge, tables, openPage, setPendingOrder, showChange, seenAt, setSeenAt, clearedAt, setClearedAt, reportViews, setReportView, clearReportViews, setBuilding } = useDemo();
+  /* One still being built is not in the list yet, so the way back to it is marked. */
+  const activeSubKey = report === DRAFT ? "reports-index" : report ?? (inSection ? (active === section!.id ? `${active}-index` : active) : undefined);
+  const { demo, bridge, tables, openPage, setPendingOrder, showChange, seenAt, setSeenAt, clearedAt, setClearedAt, reportViews, setReportView, clearReportViews } = useDemo();
   const { edits, reset: resetEdits } = useOrderEdits();
   const router = useRouter();
   const [searching, setSearching] = React.useState(false);
@@ -571,7 +567,6 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
       return read && "settings" in read ? (read.name ?? reportNameOf(read.settings)) : "None";
     },
     set: (text) => {
-      setBuilding(false);
       /* None is where the reader was before a report was opened for them, which is what undoing it asks for. */
       if (!text) return router.push(beforeReport.current ?? DEMO.pages[0].path);
       const read = readReport(text);
@@ -600,11 +595,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     const changed = Object.keys(edits).some((id) => kindOfId(id) === "storefronts");
     return changed ? listedRecords("storefronts", edits).map(({ values }) => String(values.name)) : STOREFRONTS;
   }, [edits]);
-  const newReport = useCallback(() => {
-    setReportView(DRAFT, null);
-    setBuilding(true);
-  }, [setReportView, setBuilding]);
-  const sections = useMemo(() => withReports(withStorefronts(sectionsFor(DEMO.pages), storefronts, pickStorefront), saved, newReport), [storefronts, pickStorefront, saved, newReport]);
+  const sections = useMemo(() => withReports(withStorefronts(sectionsFor(DEMO.pages), storefronts, pickStorefront), saved), [storefronts, pickStorefront, saved]);
   /* The chat docks in the shell's own mode. */
   const layout = useTemplateLayout();
   /* Closing hands focus back to whatever opened it. */
@@ -772,6 +763,7 @@ export const ROLLUP_HREFS: Record<DrawnTableId, (row: { id: string; values?: Rec
   products: (row) => riftRecordPath("products", riftRecordId("products", row.id)),
   storefronts: (row) => riftRecordPath("storefronts", riftRecordId("storefronts", row.id)),
   accounts: (row) => riftRecordPath("accounts", riftRecordId("accounts", row.id)),
+  reports: (row) => reportPath(String(row.values?.id)),
 };
 
 /** The Orders page: the merchant sales board's table, reset through the store when paired. */

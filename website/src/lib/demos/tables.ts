@@ -18,6 +18,7 @@ import { LEDGER_CHART, LEDGER_COLUMNS, ROW_COUNT } from "@/data/order-ledger";
 import type { ChartRules } from "./engine/chart";
 import type { TableChange } from "./engine/table-change";
 import { MERCHANT_OPENING_SORT, MERCHANT_SHOWN_COLUMNS } from "@/data/merchant-sales";
+import { REPORT_COLUMNS, reportRows } from "./report-index";
 import { ACCOUNT_COLUMNS, CUSTOMER_COLUMNS, PRODUCT_COLUMNS, STOREFRONT_COLUMNS, accountRows, customerRows, productRows, storefrontRows } from "./rollups";
 
 type Row = DataTableRow;
@@ -121,6 +122,20 @@ export const DEMO_TABLES = {
       caption: "Accounts, today",
       searchPlaceholder: "Search accounts",
       describePlaceholder: "Accounts over half their limit, most used first",
+    },
+  },
+  reports: {
+    rowNoun: "reports",
+    rowKey: "report",
+    about: "a table of every report, one row each, the ones that come with the app and the ones saved: its type, the dates it covers, what it is compared with, what it is narrowed to and its first figure now. A report itself is opened and read with build_report, or with demo_query's report over MCP",
+    columns: REPORT_COLUMNS,
+    rows: reportRows,
+    sort: { key: "type", direction: "asc" },
+    drawn: {
+      title: "All reports",
+      caption: "Reports",
+      searchPlaceholder: "Search reports",
+      describePlaceholder: "Saved sales reports, by name",
     },
   },
 } satisfies Record<string, DemoTable>;

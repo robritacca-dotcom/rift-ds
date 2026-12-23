@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { TableToolbar } from 'rift-ds';`
 - Deep import: `import { TableToolbar } from 'rift-ds/components/TableToolbar/TableToolbar';`
 - Rendering: client component (declares 'use client')
-- Size: 50.4 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 50.8 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/table-toolbar
 - Schema: https://rift-ds.com/schema/components/table-toolbar.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -62,6 +62,9 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | sortable | `boolean` | no | `true` | Shows the Sort button, whose panel orders, flips and removes the sorts. Defaults to true; inside a DataTable it shows when a column sorts, and holds one sort unless the table has `multiSort`. |
 | primaryAction | `TableToolbarAction` | no |  | The page's main action (New project, Invite), drawn as the primary button at the bar's end. |
 | secondaryActions | `TableToolbarAction[]` | no | `[]` | Actions beside the primary one (Export, Import), drawn as icon buttons before it, each named and tooltipped by its label; folded, they move into the More panel. |
+| moreActions | `TableToolbarAction[]` | no | `[]` | Actions kept in the More panel at every width (Rename, Delete), for ones too rare or too heavy for an icon in the bar. |
+| pickers | `TableToolbarPicker[]` | no | `[]` | Choices that always hold a value, drawn as dropdowns at the bar's start, for a bar over a report or a chart. What does not fit folds behind the Filter icon, one at a time from the last. |
+| onPickersReset | `(() => void)` | no |  | Puts the pickers back where they started. Its presence shows the reset button after them, so leave it out while nothing is changed. |
 | actions | `ReactNode` | no |  | Any other controls at the bar's end, after the actions. Give them the bar's size, so they stand as tall as its own controls: the default size, or `compact` on a compact bar. For actions, `primaryAction` and `secondaryActions` draw bar-sized controls on their own. |
 | command | `TableToolbarCommand` | no |  | The AI command: a button at the bar's start that turns the whole row into a one-off composer, as selecting rows turns it into the bulk bar, whose text your handler turns into a whole table setup. It reaches everything a view holds (filters, sorts, search, columns, pinning, grouping, density), so it can do in a sentence what the bar's other controls do one at a time. A long request grows the composer to three rows, pushing the table down. The library calls no model; your handler does. A change or an error lands in a toast, in the surrounding ToastProvider's stack if there is one, else in the bar's own at the bottom-right. Shows only inside a DataTable. |
 | labels | `Partial<TableToolbarLabels>` | no |  | The bar's words, merged over their English defaults. |
@@ -104,6 +107,10 @@ interface DataTableSort {
 ### DataTableView
 
 Declared by DataTable: `get_component("DataTable")`.
+
+### DropdownOption
+
+Declared by Dropdown: `get_component("Dropdown")`.
 
 ### Filter
 
@@ -229,6 +236,8 @@ interface TableToolbarAction {
   onSelect: () => void;
   /** Whether the action is unavailable. */
   disabled?: boolean;
+  /** Marks a dangerous or irreversible action among the `moreActions`: drawn in the destructive colour. */
+  destructive?: boolean;
   /** On the primary action, the further actions its split button's menu offers (Import, a template); folded, they move into the More panel. */
   menu?: TableToolbarAction[];
 }
@@ -351,6 +360,8 @@ interface TableToolbarLabels {
   filterSheet: string;
   /** The folded bar's filter panel button that adds a filter. */
   addFilter: string;
+  /** The button that puts the pickers back where they started. */
+  resetPickers: string;
   /** The chip the filters that do not fit fold into, given how many. */
   moreFilters: (count: number) => string;
   /** The More button, shown when the bar is folded, whose panel holds the secondary actions and the density switch. */
@@ -433,6 +444,27 @@ interface TableToolbarLabels {
   moveColumn: (label: string) => string;
   /** Announced after the panel moves a column, given its header, its new position and the column count. */
   movedColumn: (label: string, position: number, count: number) => string;
+}
+```
+
+### TableToolbarPicker
+
+One choice the bar always holds a value for: a report's dates, what it is compared with. Never empty and never removed, unlike a filter.
+
+```ts
+interface TableToolbarPicker {
+  /** Stable id for the picker. */
+  id: string;
+  /** What is picked, as its accessible name in the bar and its heading in the Filter panel. */
+  label: string;
+  /** The choices, as Dropdown takes them. */
+  options: DropdownOption[];
+  /** The choice in force. */
+  value: string;
+  /** Fires with the value picked. */
+  onValueChange: (value: string) => void;
+  /** Whether it is set away from where it started, which the Filter icon's count adds up while the picker is folded behind it. */
+  changed?: boolean;
 }
 ```
 

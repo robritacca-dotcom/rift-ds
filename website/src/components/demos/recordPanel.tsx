@@ -112,7 +112,7 @@ export function useRecordPanel<R extends PanelRecord>({ recordAt, pageAt }: { re
 /** A record's parts in the panel: its banner, then every section under the last. */
 export function RecordStack({ parts, size }: { parts: RecordParts; size: Size }) {
   return (
-    <div className={styles.column}>
+    <div className={styles.panel}>
       {parts.banner ? <Alert size={size} {...parts.banner} /> : null}
       {parts.sections.map(({ id, title, body }, i) => (
         <section key={id} className={styles.section}>
@@ -142,11 +142,12 @@ export function RecordTabs({ parts, size, tab, onTabChange }: { parts: RecordPar
   useAppControl(tabbed ? { id: "record.tab", label: "Record panel: tab", does: "Turns the open record's panel to one of its tabs.", values: names, value: current, set: onTabChange } : null);
   if (!tabbed) return <RecordStack parts={parts} size={size} />;
   return (
-    <div className={styles.column}>
+    <div className={styles.panel}>
       {parts.banner ? <Alert size={size} {...parts.banner} /> : null}
       <div>
         <Tabs
           aria-label={`${parts.title}, sections`}
+          fullWidthLine
           size={size}
           value={current}
           onValueChange={onTabChange}
@@ -154,7 +155,7 @@ export function RecordTabs({ parts, size, tab, onTabChange }: { parts: RecordPar
             value: name,
             label: name,
             content: (
-              <div className={styles.column}>
+              <div className={styles.panel}>
                 {parts.sections
                   .filter((section) => section.tab === name)
                   .map(({ id, title, body }) => (

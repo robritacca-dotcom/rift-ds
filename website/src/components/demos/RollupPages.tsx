@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * The Rift demo's Customers, Products, Storefronts and Accounts pages: each
+ * The Rift demo's Customers, Products, Storefronts and Accounts pages, and the table of
+ * its Reports (RiftReports.tsx): each
  * opens with its figures above its table (lib/demos/tables.ts), which reads the
  * catalogue (lib/demos/rift-catalogue.ts) and what the orders add up to over
  * the twelve months to October (lib/demos/rollups.ts). All of them follow the
@@ -16,13 +17,15 @@
  */
 
 import { useEffect, useMemo } from "react";
-import { DataTable, useDataTable, type DataTableColumn, type DataTableRow } from "rift-ds/components/DataTable/DataTable";
+import { DataTable, useDataTable, type DataTableColumn, type DataTableRow, type DataTableRowAction } from "rift-ds/components/DataTable/DataTable";
+import { StackedBarChart } from "rift-ds/components/Chart/StackedBarChart";
 import { Button } from "rift-ds/components/Button/Button";
+import { Icon } from "rift-ds/components/Icon/Icon";
 import { Heading } from "rift-ds/components/Heading/Heading";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { useChatWidget } from "rift-ds/chat";
 import { Table } from "rift-ds/components/Table/Table";
-import { TableToolbar, type TableToolbarSelection } from "rift-ds/components/TableToolbar/TableToolbar";
+import { TableToolbar, type TableToolbarAction, type TableToolbarSelection } from "rift-ds/components/TableToolbar/TableToolbar";
 import { VisuallyHidden } from "rift-ds/behaviors/VisuallyHidden";
 import { askTable } from "@/lib/order-ledger-command";
 import { useAppContext } from "@/lib/demos/engine/context";
@@ -32,16 +35,18 @@ import { useTemplateDensity, useTemplateTableSize } from "@/components/templates
 import { nextView } from "@/lib/demos/engine/table-change";
 import { DIRECT_SALES_ID, NAME_COLUMN, editsOf, receivingAccount, salesSources, slugOf } from "@/lib/demos/rift-catalogue";
 import { RECORD_ACTIONS, addActionOf } from "@/lib/demos/rift-record-actions";
-import { ROLLUP_YEAR, accountFigures, storefrontFigures } from "@/lib/demos/rollups";
+import { ROLLUP_YEAR, accountFigures, axisDollars, salesInto, salesIntoFigures, storefrontFigures } from "@/lib/demos/rollups";
 import { Marked, withMarks } from "./BusinessMark";
 import { changesTo, useRecordActions } from "./RecordActions";
 import { Grid } from "rift-ds/components/Grid/Grid";
 import { Panel } from "rift-ds/components/Panel/Panel";
 import { Stat } from "rift-ds/components/Stat/Stat";
 import { Arrives, arrivalBlock, arrivalHead } from "./arrival";
+import { reportIcon } from "@/lib/demos/report-index";
 import { DemoPageHeader, ROLLUP_HREFS, pageOf, useDemo, usePendingRun } from "./RiftDemo";
 import { useEditedRows } from "./StatBand";
 import { useRoomForOuterControl } from "./useRoomForOuterControl";
+import { CardHead } from "./visuals";
 import { CustomersFigures, ProductsFigures } from "./PageFigures";
 
 /* Hands the chat and the agent's show this table while it is drawn, by its id: it renders nothing, and sits in the toolbar slot because that is inside the table's context. */
@@ -60,8 +65,21 @@ function TableSeat({ id }: { id: DrawnTableId }) {
 /* A storefront and an account wear their company's mark beside their name, as the rail does. */
 const MARKED: Partial<Record<DrawnTableId, NonNullable<DataTableColumn["render"]>>> = {
   storefronts: (row: DataTableRow) => <Marked name={row.id} size="row" />,
+  reports: (row: DataTableRow) => <IconedName icon={reportIcon(row.values.id)} name={row.id} />,
   accounts: (row: DataTableRow) => <Marked name={row.id} size="row" under={`${String(row.values.institution)}, through ${LINKED_THROUGH}`} />,
 };
+/* A report's icon beside its name, as the list beside the rail draws it. */
+function IconedName({ icon, name }: { icon: string; name: string }) {
+  return (
+    <Stack direction="row" gap="200" align="center" as="span">
+      {/* In a line of its own, so the row's hover underlines the name and never the glyph, which is text too. */}
+      <span>
+        <Icon name={icon} />
+      </span>
+      <span>{name}</span>
+    </Stack>
+  );
+}
 /* The tables whose rows orders name, so their orders can be shown. */
 const HAS_ORDERS: readonly DrawnTableId[] = ["customers", "products", "storefronts"];
 
@@ -70,7 +88,14 @@ const HAS_ORDERS: readonly DrawnTableId[] = ["customers", "products", "storefron
  * one, so the table reports itself on screen, Describe drives it, and Rift AI
  * and an agent over MCP can set and reset it, with nothing else written.
  */
-export function DemoTableView({ id }: { id: DrawnTableId }) {
+type OwnActions = {
+  /** The bar's one labelled action. */
+  primary: TableToolbarAction;
+  /** What a row offers; none for one that can't be changed. */
+  row: (row: DataTableRow) => DataTableRowAction[];
+};
+
+export function DemoTableView({ id, own }: { id: DrawnTableId; /** The page's own actions, for a table whose rows are not all records of the catalogue (Reports): its rows are not ticked, since no change takes several. */ own?: OwnActions }) {
   const spec = DEMO_TABLES[id];
   const { drawn } = spec;
   useAppContext(tablePart(id));
@@ -119,16 +144,16 @@ export function DemoTableView({ id }: { id: DrawnTableId }) {
         {(loading) => (
           <DataTable
             frameless
-            selectable
+            selectable={!own}
             /* The checkbox hangs at the row's start and shows on hover, on focus, when ticked, or while any row is. */
-            outerControl={roomy}
+            outerControl={roomy && !own}
             columns={columns}
             rows={loading ? [] : rows}
             loading={loading}
             caption={drawn.caption}
             /* A row opens its record beside the table (RiftRecords.tsx). */
             rowHref={ROLLUP_HREFS[id]}
-            rowActions={(row: DataTableRow) => changes.map(({ id: action, label, icon, destructive }) => ({ id: action, label, icon, destructive, onSelect: () => start(action, [slugOf(row.id)]) }))}
+            rowActions={own ? own.row : (row: DataTableRow) => changes.map(({ id: action, label, icon, destructive }) => ({ id: action, label, icon, destructive, onSelect: () => start(action, [slugOf(row.id)]) }))}
             defaultSort={spec.sort}
             defaultPageSize={25}
             multiSort
@@ -154,7 +179,7 @@ export function DemoTableView({ id }: { id: DrawnTableId }) {
                     },
                   }}
                   labels={{ search: drawn.searchPlaceholder, commandPlaceholder: drawn.describePlaceholder }}
-                  primaryAction={{ id: add.id, label: add.label, icon: add.icon, onSelect: () => start(add.id) }}
+                  primaryAction={own?.primary ?? { id: add.id, label: add.label, icon: add.icon, onSelect: () => start(add.id) }}
                   bulkActions={[
                     { id: "ask", label: "Ask AI", icon: "auto_awesome", onSelect: () => setOpen(true) },
                     ...(HAS_ORDERS.includes(id) ? [{ id: "orders", label: "Show in Orders", icon: "receipt_long", onSelect: showOrders }] : []),
@@ -172,7 +197,7 @@ export function DemoTableView({ id }: { id: DrawnTableId }) {
 }
 
 /** A page's three figures as they stand, each in a bordered card: what the storefronts bring in and charge, or what the accounts hold and owe. */
-function ThreeFigures({ part, label, read }: { /** The registry part the row is, reported to the assistant as on screen. */ part: string; label: string; read: typeof accountFigures }) {
+export function ThreeFigures({ part, label, read }: { /** The registry part the row is, reported to the assistant as on screen. */ part: string; label: string; read: typeof accountFigures }) {
   useAppContext(part);
   const rows = useEditedRows();
   const figures = useMemo(() => read(rows), [read, rows]);
@@ -224,17 +249,32 @@ export function RiftDemoStorefronts() {
   );
 }
 
-/** Where each kind of sale is paid, with the way to change it: a setting of the business, so it is under the accounts it fills. */
+const CHART_HEIGHT = 260;
+
+/** What sales put into each account over the last twelve months. */
+function SalesPaidInByMonth() {
+  const rows = useEditedRows();
+  const { accounts, months } = useMemo(() => salesInto(rows), [rows]);
+  return (
+    <Arrives order={3}>
+      {(loading) => (
+        <Panel bordered>
+          <CardHead title="Paid in by month" note="Last 12 months, by account" />
+          <StackedBarChart bare loading={loading} data={months} xKey="month" series={accounts.map(({ name }) => ({ dataKey: name, label: name }))} height={CHART_HEIGHT} drawingLabel="Sales paid in by month, by account" yAxisFormatter={axisDollars} valueFormatter={(value) => `$${value.toLocaleString("en-US")}`} locale="en-US" />
+        </Panel>
+      )}
+    </Arrives>
+  );
+}
+
+/** Where each kind of sale is paid, with the way to change it: a setting of the business, so it is a page under the accounts it fills. */
 function WhereSalesGo() {
   useAppContext("sales-into");
   const edits = editsOf(useEditedRows());
   const { start, dialog } = useRecordActions();
   const density = useTemplateDensity();
   return (
-    <Stack as="section" gap="400" aria-labelledby="sales-into-title" {...arrivalBlock}>
-      <Heading level={2} tier="heading-3" id="sales-into-title" className={arrivalHead}>
-        Where sales go
-      </Heading>
+    <Stack as="section" gap="400" aria-label="Where sales go" {...arrivalBlock}>
       <Table
         size={density}
         frameless
@@ -271,6 +311,17 @@ export function RiftDemoAccounts() {
       <DemoPageHeader title="Accounts" />
       <ThreeFigures part="account-kpis" label="Accounts, today" read={accountFigures} />
       <DemoTableView id="accounts" />
+    </>
+  );
+}
+
+/** /demo/accounts/where-sales-go: the account each kind of sale is paid into. */
+export function RiftDemoSalesInto() {
+  return (
+    <>
+      <DemoPageHeader title={pageOf("where-sales-go").title} description={pageOf("where-sales-go").description} />
+      <ThreeFigures part="sales-into-kpis" label="Sales paid in" read={salesIntoFigures} />
+      <SalesPaidInByMonth />
       <WhereSalesGo />
     </>
   );

@@ -8,7 +8,8 @@
 
 import { currentRows } from "@/lib/order-ledger-tools";
 import type { ControlReading } from "./controls";
-import { PAGE_FIGURES, SECTION_DATES, STATS_PERIOD_CONTROL, accountFigures, dashboardText, pageFiguresText, statsPeriod, storefrontFigures, type DashboardSection, type PageFiguresPart } from "./rollups";
+import { PAGE_FIGURES, SECTION_DATES, STATS_PERIOD_CONTROL, accountFigures, dashboardText, pageFiguresText, statsPeriod, salesIntoFigures, storefrontFigures, type DashboardSection, type PageFiguresPart } from "./rollups";
+import { reportIndexFigures } from "./report-index";
 import { STOREFRONT_CONTROL, storefrontNamed } from "./storefronts";
 import { readReport } from "./report-settings";
 import { runNow } from "./report-tools";
@@ -32,6 +33,9 @@ export const sectionPeriod = (controls: Controls) => (section: DashboardSection)
 /** The one storefront the Orders page is narrowed to, from the rail's own report; null for every order. */
 export const storefrontOf = (controls: Controls) => storefrontNamed(valueIn(controls, STOREFRONT_CONTROL));
 
+/** The pages that open with three figures, by the part they are. */
+const THREE_FIGURES = { "account-kpis": accountFigures, "storefront-kpis": storefrontFigures, "sales-into-kpis": salesIntoFigures, "report-kpis": reportIndexFigures };
+
 export const riftReading = (part: string, controls?: Controls): string | undefined =>
   part === "report"
     ? reportReading(controls)
@@ -39,6 +43,6 @@ export const riftReading = (part: string, controls?: Controls): string | undefin
     ? reportSummaryText(currentRows(), sectionPeriod(controls)("reports"))
     :   Object.hasOwn(PAGE_FIGURES, part)
     ? pageFiguresText(part as PageFiguresPart, currentRows(), statsPeriod(statsDatesOf(controls)), storefrontOf(controls))
-    : part === "account-kpis" || part === "storefront-kpis"
-      ? (part === "account-kpis" ? accountFigures : storefrontFigures)(currentRows()).map(({ label, value, caption }) => `${label} ${value}, ${caption}`).join("; ")
+    : Object.hasOwn(THREE_FIGURES, part)
+      ? THREE_FIGURES[part as keyof typeof THREE_FIGURES](currentRows()).map(({ label, value, caption }) => `${label} ${value}, ${caption}`).join("; ")
       : (dashboardText(part, currentRows(), sectionPeriod(controls)) ?? undefined);

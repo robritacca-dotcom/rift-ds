@@ -38,8 +38,9 @@ export const riftListPath = (page: RiftRecordPage) => allDemoPages(demoById("rif
 /** The address of a record's own page. */
 export const riftRecordPath = (page: RiftRecordPage, id: string) => `${riftListPath(page)}/${id}`;
 
-/** The record whose own page an address is, by its shape alone, so reading a path never builds the ledger; null for any other page. */
+/** The record whose own page an address is, by its shape alone, so reading a path never builds the ledger; null for any other page, one of the demo's own under a list (Where sales go, under Accounts) included. */
 export function riftRecordAt(path: string): { page: RiftRecordPage; id: string } | null {
+  if (allDemoPages(demoById("rift")!).some((page) => page.path === path)) return null;
   for (const page of RIFT_RECORD_PAGES) {
     const id = path.startsWith(`${riftListPath(page)}/`) ? path.slice(riftListPath(page).length + 1) : "";
     if ((page === "orders" ? /^ORD-\d{7}$/ : /^[a-z0-9-]+$/).test(id)) return { page, id };

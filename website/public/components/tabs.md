@@ -30,6 +30,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | onTabChange | `((value: string) => void)` | no |  | Legacy change callback; fires alongside `onValueChange`. Deprecated: Use `onValueChange` instead. |
 | size | `"default" \| "compact"` | no | `'default'` | Visual size |
 | fullWidth | `boolean` | no | `false` | Whether tabs fill the available width |
+| fullWidthLine | `boolean` | no | `false` | Runs the line under the tabs across the whole width while each tab keeps its own, for a row that heads a panel or a page. |
 | countLabel | `((count: string) => string)` | no | `` (count: string) => `, ${count}` `` | What a screen reader hears after a tab's label for its count, given the count already written in the resolved locale. Defaults to ", 3"; say what it counts (", 3 unread") when the label does not. |
 | locale | `string` | no |  | The BCP 47 locale the tab counts are written in, such as `ar-EG`. Defaults to the nearest LocaleProvider's, else `en-US`. |
 | className | `string` | no | `''` | Additional CSS classes |

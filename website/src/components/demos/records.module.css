@@ -27,3 +27,23 @@
   gap: var(--gap-300);
   min-inline-size: 0;
 }
+
+/* The panel's one column: no cards part its sections, so the room between them does. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1000);
+  padding-block-start: var(--padding-200);
+  min-inline-size: 0;
+}
+
+.panel .section {
+  gap: var(--gap-400);
+}
+
+/* Who a payment was with wraps on a phone, so its amount stays in view beside it. */
+@media (max-width: 600px) {
+  .party {
+    inline-size: 7.5rem;
+  }
+}

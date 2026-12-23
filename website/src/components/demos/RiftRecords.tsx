@@ -15,11 +15,14 @@
  */
 
 import React, { useMemo } from "react";
+import styles from "./records.module.css";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { useAppControl } from "rift-ds/behaviors/AppControls";
 import { trailCrumbs } from "rift-ds/behaviors/useTrail";
 import { Dialog } from "rift-ds/components/Dialog/Dialog";
+import { BREAKPOINT_PHONE_PX, mediaBelow } from "rift-ds/tokens/breakpoints";
+import { Pagination } from "rift-ds/components/Pagination/Pagination";
 import { Badge } from "rift-ds/components/Badge/Badge";
 import { BarChart } from "rift-ds/components/Chart/BarChart";
 import { Meter } from "rift-ds/components/Meter/Meter";
@@ -512,37 +515,48 @@ function TheseOrders({ ids, label }: { ids: readonly string[]; label: string }) 
 }
 const ordersIn = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "order" : "orders"}`;
 
-/** Who a movement was with, linked where the demo has a record of them: a payout to its storefront, a customer's payment or refund to its order, a transfer to the other account. */
-function movementLink({ name, storefront, between, category, orders }: Movement) {
-  if (storefront) return nameLink("storefronts", storefront);
-  if (between) return nameLink("accounts", between);
-  if (orders?.length === 1 && (category === "Payment" || category === "Refund")) return <Link href={riftRecordPath("orders", orders[0])}>{name}</Link>;
-  return name;
-}
+const PHONE = mediaBelow(BREAKPOINT_PHONE_PX);
+const watchPhone = (onChange: () => void) => {
+  const media = window.matchMedia(PHONE);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+};
+const usePhone = () => React.useSyncExternalStore(watchPhone, () => window.matchMedia(PHONE).matches, () => false);
 
-/** What moved through an account, or what a storefront paid out, newest first with what is on its way above it, a few at a time. */
-function Movements({ caption, movements, density, narrow, loading, payouts = false }: Pick<Host, "density" | "narrow" | "loading"> & { caption: string; movements: readonly Movement[]; /** A storefront's own payouts: each names its date, not the storefront. */ payouts?: boolean }) {
-  const [shown, setShown] = React.useState(MOVEMENTS_SHOWN);
-  const signed = (amount: number) => `${amount > 0 ? "+" : ""}${money(amount)}`;
+/** What moved through an account, every row the same plain line in or out; or what a storefront paid out, each payout with its orders. Newest first with what is on its way above it, a few at a time. */
+function Movements({ caption, movements, density, narrow: inPanel, loading, payouts = false }: Pick<Host, "density" | "narrow" | "loading"> & { caption: string; movements: readonly Movement[]; /** A storefront's own payouts: each names its date, not the storefront. */ payouts?: boolean }) {
+  const phone = usePhone();
+  /* A phone's page has the panel's width, so it folds the same way. */
+  const narrow = inPanel || phone;
+  const [turned, setTurned] = React.useState(1);
+  const pages = Math.max(1, Math.ceil(movements.length / MOVEMENTS_SHOWN));
+  const page = Math.min(turned, pages);
+  useAppControl(pages > 1 ? { id: "record.activity-page", label: `${caption}: page`, does: "Shows a page of the open record's payments.", values: { kind: "number", min: 1, max: pages }, value: String(page), set: (next) => setTurned(Number(next)) } : null);
+  /* Money in is green and money out red; the sign says it too. */
+  const signed = (amount: number) => (
+    <Text as="span" tier={phone || density === "compact" ? "paragraph-sm" : "paragraph"} numeric tone={amount > 0 ? "positive" : amount < 0 ? "error" : "default"}>
+      {`${amount > 0 ? "+" : ""}${money(amount)}`}
+    </Text>
+  );
   const due = (one: Movement) => (one.status === "On the way" ? <Badge variant="info" label={`Due ${dateText(one.date)}`} /> : dateText(one.date));
-  /* What an order's own row links to is that order, so only a movement for several offers them. */
-  const orders = (one: Movement) => (one.orders && (payouts || one.orders.length > 1) ? <TheseOrders ids={one.orders} label={ordersIn(one.orders.length)} /> : null);
+  const orders = (one: Movement) => (one.orders ? <TheseOrders ids={one.orders} label={ordersIn(one.orders.length)} /> : null);
   return (
     <Stack gap="400">
       <RecordTable
         loading={loading}
-        density={density}
+        /* density: compact on a phone, so the amount stays in view beside the name */
+        density={phone ? "compact" : density}
         caption={caption}
         columns={[
           { key: "name", header: payouts ? "Payout" : "From or to", rowHeader: true, noWrap: payouts },
           ...(narrow ? [] : payouts ? [{ key: "sales", header: "Sales", align: "end" as const }, { key: "taken", header: "Fees and refunds", align: "end" as const }] : [{ key: "date", header: "Date", noWrap: true }, { key: "category", header: "Category", noWrap: true }]),
-          { key: "orders", header: "Orders", noWrap: true },
+          ...(payouts ? [{ key: "orders", header: "Orders", noWrap: true }] : []),
           { key: "amount", header: payouts ? "Paid out" : "Amount", align: "end" },
         ]}
-        rows={movements.slice(0, shown).map((one) => ({
+        rows={movements.slice((page - 1) * MOVEMENTS_SHOWN, page * MOVEMENTS_SHOWN).map((one) => ({
           id: one.id,
           cells: {
-            name: payouts ? due(one) : narrow ? <Under line={one.status === "On the way" ? `${one.category}, due ${dateText(one.date)}` : `${one.category}, ${dateText(one.date)}`}>{movementLink(one)}</Under> : movementLink(one),
+            name: payouts ? due(one) : narrow ? <div className={styles.party}><Under line={one.status === "On the way" ? `${one.category}, due ${dateText(one.date)}` : `${one.category}, ${dateText(one.date)}`}>{one.name}</Under></div> : one.name,
             date: due(one),
             category: one.category,
             sales: money(one.sales),
@@ -552,11 +566,16 @@ function Movements({ caption, movements, density, narrow, loading, payouts = fal
           },
         }))}
       />
-      {movements.length > shown ? (
-        <div>
-          <Button size={density} variant="secondary" tone="neutral" label="Show more" onClick={() => setShown((count) => count + MOVEMENTS_SHOWN)} />
-        </div>
-      ) : null}
+      {loading ? null : (
+        /* The foot every table here ends with (DataTable's): the count, and the pager where there is more than a page. */
+        <Stack direction="row" justify="between" align="center" gap="200" wrap>
+          <Text as="span" tier="paragraph-sm" tone="neutral" numeric>
+            {movements.length === 1 ? "1 result" : `${movements.length.toLocaleString("en-US")} results`}
+          </Text>
+          {/* density: "Page X of Y" where the numbers have no room */}
+          {pages > 1 ? <Pagination aria-label={`${caption}, pages`} page={page} pageCount={pages} onPageChange={setTurned} size={narrow ? "compact" : density} /> : null}
+        </Stack>
+      )}
     </Stack>
   );
 }

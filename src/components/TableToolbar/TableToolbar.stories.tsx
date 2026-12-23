@@ -44,6 +44,75 @@ export const Default: Story = {
   },
 };
 
+const REPORT_BAR = function ReportBar() {
+  const [dates, setDates] = useState('month');
+  const [against, setAgainst] = useState('none');
+  const [log, setLog] = useState('');
+  const changed = dates !== 'month' || against !== 'none';
+  return (
+    <>
+      <TableToolbar
+        searchable={false}
+        filterable={false}
+        columnsPanel={false}
+        densitySwitch={false}
+        pickers={[
+          { id: 'dates', label: 'Dates', options: [{ value: 'month', label: 'This month' }, { value: 'year', label: 'This year' }], value: dates, onValueChange: setDates, changed: dates !== 'month' },
+          { id: 'against', label: 'Compare with', options: [{ value: 'none', label: 'No comparison' }, { value: 'before', label: 'The dates before' }], value: against, onValueChange: setAgainst, changed: against !== 'none' },
+        ]}
+        onPickersReset={
+          changed
+            ? () => {
+                setDates('month');
+                setAgainst('none');
+              }
+            : undefined
+        }
+        secondaryActions={[{ id: 'export', label: 'Export', icon: 'download', onSelect: () => setLog('Exported') }]}
+        moreActions={[
+          { id: 'rename', label: 'Rename', icon: 'edit', onSelect: () => setLog('Renamed') },
+          { id: 'delete', label: 'Delete', icon: 'delete', destructive: true, onSelect: () => setLog('Deleted') },
+        ]}
+        labels={{ toolbar: 'Report controls' }}
+      />
+      <p role="status">{log}</p>
+    </>
+  );
+};
+
+/** Over a report: pickers that always hold a value, a reset once one is changed, and the rarer actions behind More. */
+export const Pickers: Story = {
+  render: () => <REPORT_BAR />,
+  decorators: [(Story) => <div style={{ width: 760 }}><Story /></div>],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(canvas.queryByRole('button', { name: 'Reset' })).toBeNull();
+    await userEvent.click(await canvas.findByRole('combobox', { name: 'Dates' }));
+    await userEvent.click(await body.findByRole('option', { name: 'This year' }));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Reset' }));
+    await waitFor(() => expect(canvas.queryByRole('button', { name: 'Reset' })).toBeNull());
+    await userEvent.click(canvas.getByRole('button', { name: 'More' }));
+    await userEvent.click(await body.findByRole('button', { name: /Delete/ }));
+    await expect(canvas.getByRole('status')).toHaveTextContent('Deleted');
+  },
+};
+
+/** The same bar with no room: every picker is behind the Filter icon and every action behind More. */
+export const PickersFolded: Story = {
+  render: () => <REPORT_BAR />,
+  decorators: [(Story) => <div style={{ width: 300 }}><Story /></div>],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    await waitFor(() => expect(canvasElement.querySelector('.ds-table-toolbar--narrow')).not.toBeNull());
+    await userEvent.click(canvas.getByRole('button', { name: /^Filter/ }));
+    const picker = await body.findByRole('combobox', { name: 'Compare with' });
+    await waitFor(() => expect(picker).toBeVisible());
+    await userEvent.keyboard('{Escape}');
+  },
+};
+
 /** A split button in the bar keeps its squared seam: the row's shared curve reaches only its two outer ends. */
 export const SplitAction: Story = {
   render: () => (

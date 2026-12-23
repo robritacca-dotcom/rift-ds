@@ -21,8 +21,8 @@ export interface DemoPage {
    * The rail lists the index first, then the pages.
    */
   children?: DemoPage[];
-  /** For a group with no index of its own: the page inside it that its path, its rail row and its crumb open. */
-  opensOn?: string;
+  /** What the rail and the trail call a group's index page; "Overview" (`INDEX_LABEL`) unless named. */
+  indexTitle?: string;
   /**
    * The heading this page sits under in the rail, for a top-level page listed
    * under one (Money: Accounts and Reports; Agent: the activity log and the
@@ -132,8 +132,9 @@ export const DEMOS = registry.demos as Demo[];
 export const DEMO_COUNT = DEMOS.filter((demo) => demo.listed).length;
 
 export const demoById = (id: string) => DEMOS.find((demo) => demo.id === id);
-/** What the rail and the trail call a group's index page. */
+/** What the rail and the trail call a group's index page, unless the group names its own. */
 export const INDEX_LABEL = "Overview";
+export const indexTitle = (page: DemoPage) => page.indexTitle ?? INDEX_LABEL;
 
 /** Every page of a demo, groups' pages included, in the registry's order. */
 export const allDemoPages = (demo: Demo): DemoPage[] => demo.pages.flatMap((page) => [page, ...(page.children ?? [])]);

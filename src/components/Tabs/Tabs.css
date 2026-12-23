@@ -37,6 +37,11 @@
   width: 100%;
 }
 
+/* The line alone takes the row. */
+.ds-tabs--full-width-line {
+  display: flex;
+}
+
 /* Equal shares of the row, but never narrower than a label: past that the
    row scrolls like any other. */
 .ds-tabs--full-width .ds-tabs__tab {

@@ -29,7 +29,7 @@ type Values = Record<string, unknown>;
 /** The kinds of record this holds, as the actions and the pages name them. */
 export const CATALOGUE_KINDS = ["products", "customers", "storefronts", "accounts", "reports"] as const;
 export type CatalogueKind = (typeof CATALOGUE_KINDS)[number];
-/** The kinds a table lists: all but the saved reports, which are pages of their own. */
+/** The kinds whose table lists their records alone, so its rows are changed by filter: all but the saved reports, listed with the ones that come with the app. */
 export type TabledKind = Exclude<CatalogueKind, "reports">;
 export const TABLED_KINDS = CATALOGUE_KINDS.filter((kind): kind is TabledKind => kind !== "reports");
 /** Every kind of record a change in the demo can be about. */

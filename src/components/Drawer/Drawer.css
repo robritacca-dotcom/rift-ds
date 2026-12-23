@@ -307,7 +307,7 @@
 .ds-drawer__header--trail .ds-drawer__heading > :not(.ds-drawer__description, .ds-visually-hidden) {
   order: 1;
   flex-basis: 100%;
-  margin-block-start: var(--gap-200);
+  margin-block-start: var(--gap-400);
 }
 
 .ds-drawer__heading {

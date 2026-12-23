@@ -73,7 +73,7 @@ import '../../fonts/material-symbols.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
 import { mirrorClass, isRtl, logicalArrowKey } from '../../behaviors/direction';
 import { formatNumber as formatCount, formatPercent } from '../../behaviors/locale';
-import { useFootRowHeight, usePageSticky } from './pageSticky';
+import { useFootRowHeight, usePageSticky } from '../../behaviors/pageSticky';
 
 export interface DataTableColumn<R extends DataTableRow = DataTableRow> {
   /** Unique column identifier, used as the key into each row's values. */
@@ -3446,7 +3446,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     /* The cells name their calculation unless the lead word names it for the row: one calculation and a first column free to carry the word. */
     const namedByLead = leadKey !== null;
     return (
-    <tfoot className={`${baseClass}__totals`}>
+    <tfoot className={`ds-table__foot ${baseClass}__totals`}>
       <tr className="ds-table__row">
         {utilityKeys.map((key) => {
           const style: React.CSSProperties = { width: UTILITY_COLUMN_WIDTH };
@@ -4014,8 +4014,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     columnDividers && !frameless && !stacked ? 'ds-table--column-dividers' : '',
     layoutReady ? `${baseClass}__grid--fixed` : '',
     stickyHeader || virtual ? `${baseClass}__grid--sticky` : '',
-    !virtual && maxHeight === undefined && !stacked && stickyHeader ? `${baseClass}__grid--page-head` : '',
-    !virtual && maxHeight === undefined && !stacked && stickyFooter && totalsRow ? `${baseClass}__grid--page-foot` : '',
+    !virtual && maxHeight === undefined && !stacked && stickyHeader ? 'ds-table--page-head' : '',
+    !virtual && maxHeight === undefined && !stacked && stickyFooter && totalsRow ? 'ds-table--page-foot' : '',
     stacked ? `${baseClass}__grid--stacked` : '',
     showActions && rowActionsVisibility === 'hover' ? `${baseClass}__grid--actions-hover` : '',
   ]

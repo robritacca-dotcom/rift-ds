@@ -149,7 +149,7 @@ export default function TablePage() {
       <section className={styles.section}>
         <SectionTitle title="Pinned first column" />
         <p className={styles.introBody}>
-          With <code>pinFirstColumn</code> a bordered table holds its first column while the rest scroll under it, so a row never loses its name.
+          With <code>pinFirstColumn</code> a bordered or frameless table holds its first column while the rest scroll under it, so a row never loses its name. Add <code>stickyToPage</code> for a statement longer than the screen: its header holds at the top of the page and the totals it ends with at the bottom.
         </p>
         <div className={styles.tableWrapper}>
           <Table bordered pinFirstColumn columns={monthColumns} rows={monthRows} />

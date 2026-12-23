@@ -153,7 +153,13 @@
         {
           "id": "accounts-table",
           "label": "the accounts table",
-          "about": "One row per bank account or credit card: its bank, type, use, balance, what is on its way in from the storefronts, spending this month, monthly limit and who looks after it. An account's own page lists its activity, each payout with its orders. Sample data. Connect an account from its toolbar; edit or disconnect one from its row.",
+          "about": "One row per bank account or credit card: its bank, type, use, balance, what is on its way in from the storefronts, spending this month, monthly limit and who looks after it. An account's own page lists its activity, every payment in and out. Sample data. Connect an account from its toolbar; edit or disconnect one from its row.",
+          "feature": "accounts"
+        },
+        {
+          "id": "sales-into-kpis",
+          "label": "the sales paid in",
+          "about": "Three cards on what sales put into the bank accounts: this month, the fees and refunds that came off it, and the account that takes the most; then a chart of the last 12 months by account.",
           "feature": "accounts"
         },
         {
@@ -167,6 +173,18 @@
           "label": "the activity log",
           "about": "Everything the agents did, newest first: Rift AI and each connected agent, the person it worked for, what changed and what it came to, and whether it still stands. What the person changed by hand is in the bell instead.",
           "feature": null
+        },
+        {
+          "id": "report-kpis",
+          "label": "the reports figures",
+          "about": "Three cards: how many reports there are, how many were saved and the room for more, and how many orders they are worked out from.",
+          "feature": "reports"
+        },
+        {
+          "id": "reports-table",
+          "label": "the reports table",
+          "about": "One row per report, the ones that come with the app and the ones saved: its type, its first figure now, its dates, what it is compared with and what it is narrowed to. A row opens the report. New report is in its toolbar, with Create with AI in its menu to be asked about it in the chat; rename or delete a saved one from its row.",
+          "feature": "reports"
         },
         {
           "id": "report",
@@ -303,6 +321,7 @@
           "path": "/demo/accounts",
           "railGroup": "Money",
           "title": "Accounts",
+          "indexTitle": "All accounts",
           "icon": "account_balance",
           "description": "The business's bank accounts and credit cards, with what comes in from the storefronts, what goes out, and their limits. Sample data; no bank is connected.",
           "feature": "accounts",
@@ -316,8 +335,28 @@
           ],
           "shows": [
             "account-kpis",
-            "accounts-table",
-            "sales-into"
+            "accounts-table"
+          ],
+          "children": [
+            {
+              "id": "where-sales-go",
+              "path": "/demo/accounts/where-sales-go",
+              "title": "Where sales go",
+              "icon": "call_split",
+              "description": "The bank account each kind of sale is paid into. A change starts with the next payout.",
+              "feature": "accounts",
+              "chatStarters": [
+                "Where does eBay pay into?",
+                "Which account gets the most?",
+                "Send Shopify to Stripe",
+                "Who pays out daily?",
+                "Where do direct sales go?"
+              ],
+              "shows": [
+                "sales-into-kpis",
+                "sales-into"
+              ]
+            }
           ]
         },
         {
@@ -327,7 +366,7 @@
           "title": "Reports",
           "icon": "description",
           "description": "Reports worked out from the orders and accounts, such as profit and loss, and any you build and save.",
-          "opensOn": "profit-and-loss",
+          "indexTitle": "All reports",
           "tryThis": "Ask Rift AI for net sales by region and month, then save it.",
           "feature": "reports",
           "chatStarters": [
@@ -338,7 +377,8 @@
             "Which reports are saved?"
           ],
           "shows": [
-            "report"
+            "report-kpis",
+            "reports-table"
           ],
           "children": [
             {
@@ -690,7 +730,7 @@
         {
           "id": "report-actions",
           "label": "A report's own actions",
-          "where": "the head of a report, and New report at the top of the list beside the rail",
+          "where": "the bar over a report, and New report, with Create with AI in its menu, in the bar over All reports",
           "does": "Customise sets everything a report is: its dates, comparison, filters and, on one built from scratch, its measures and groups. Save keeps it as a report of its own, under Saved in the list, by the name its settings give it or one you type, which Rename changes; the ones that come with the demo are never overwritten. A saved one offers Save changes, and Delete under More. Each lands with a notice: Show and Undo. Export CSV downloads the table, and a line's name opens the orders it counts.",
           "guide": {
             "group": "The tables",

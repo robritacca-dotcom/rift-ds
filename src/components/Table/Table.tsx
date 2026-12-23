@@ -10,6 +10,7 @@ import '../../behaviors/visually-hidden.css';
 import { warnOnce } from '../../behaviors/devWarning';
 import { Skeleton } from '../Skeleton/Skeleton';
 import { TableLinkRow } from './TableLinkRow';
+import { TablePageSticky } from './TablePageSticky';
 
 export interface TableColumn {
   /** Unique column identifier, used as the key into each row's cells */
@@ -67,11 +68,18 @@ type TableOwnProps = {
   /**
    * Holds the first column in place while a table wider than its container
    * scrolls sideways under it, so a row never loses its name: a statement with
-   * a column a month, a comparison. For a `bordered` table, whose surface the
-   * held column is drawn on; any other kind ignores it. DataTable pins any
-   * column by its own menu.
+   * a column a month, a comparison. For a `bordered` or a `frameless` table;
+   * the plain one ignores it. DataTable pins any column by its own menu.
    */
   pinFirstColumn?: boolean;
+  /**
+   * Holds the header at the top of the page as it scrolls, and the `total` rows
+   * the table ends with at the bottom, while any of the table is on screen: for
+   * a statement longer than the screen. They sit under whatever the host pins
+   * over the page (`--ds-sticky-top`, which AppLayout sets). Wins over
+   * `stickyHeader`, which is for a table that scrolls in a box of its own.
+   */
+  stickyToPage?: boolean;
   /** Draws a vertical line between columns, as well as the lines between rows. A frameless table draws none. */
   columnDividers?: boolean;
   /**
@@ -152,6 +160,7 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
       outerControl = false,
       stickyHeader = false,
       pinFirstColumn = false,
+      stickyToPage = false,
       rowLinks = false,
       caption,
       captionHidden = false,
@@ -165,8 +174,13 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
     const baseClass = 'ds-table';
     if (frameless && bordered) warnOnce('Table: `frameless` and `bordered` both set; frameless wins.');
     const framed = bordered && !frameless;
-    if (pinFirstColumn && !framed) warnOnce('Table: `pinFirstColumn` holds the first column of a `bordered` table; this one ignores it.');
-    const pinned = pinFirstColumn && framed;
+    if (pinFirstColumn && !framed && !frameless) warnOnce('Table: `pinFirstColumn` holds the first column of a `bordered` or `frameless` table; this one ignores it.');
+    const pinned = pinFirstColumn && (framed || frameless);
+    const boxed = stickyHeader && !stickyToPage;
+    /* Held against the page, the totals the table ends with are its foot. */
+    let body = rows.length;
+    if (stickyToPage && !loading) while (body > 0 && rows[body - 1].variant === 'total') body -= 1;
+    const foot = rows.slice(body);
     const outer = frameless && outerControl;
     // The outer control's column is centred whatever the column says.
     const alignOf = (col: TableColumn, index: number) => (outer && index === 0 ? 'center' : col.align);
@@ -181,7 +195,9 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
       frameless ? `${baseClass}--frameless` : '',
       outer ? `${baseClass}--outer-control` : '',
       roundMarks ? `${baseClass}--round-marks` : '',
-      stickyHeader && !framed ? `${baseClass}--sticky-header` : '',
+      boxed && !framed ? `${baseClass}--sticky-header` : '',
+      stickyToPage ? `${baseClass}--page-sticky ${baseClass}--page-head` : '',
+      foot.length ? `${baseClass}--page-foot` : '',
       rowLinks ? `${baseClass}--row-links` : '',
       className,
     ]
@@ -193,6 +209,53 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
     const outsideCaption = framed && caption && !captionHidden;
 
     const BodyRow = rowLinks ? TableLinkRow : 'tr';
+
+    const drawRow = (row: TableRow) => (
+      <BodyRow
+        key={row.id}
+        // Names the row for a highlight made in it (rift-ds/chat's readerFocus).
+        data-row-id={row.id}
+        className={[
+          `${baseClass}__row`,
+          row.selected ? `${baseClass}__row--selected` : '',
+          row.variant && row.variant !== 'default' ? `${baseClass}__row--${row.variant}` : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
+        {columns.map((col, index) => {
+          const align = alignOf(col, index);
+          const content = (
+            <div
+              className={`${baseClass}__cell-content${col.mono ? ` ${baseClass}__cell-content--mono` : ''}${col.noWrap ? ` ${baseClass}__cell-content--no-wrap` : ''}`}
+              style={{
+                // flex-start and flex-end follow the reading direction;
+                // left and right stay on their screen side.
+                justifyContent:
+                  align === 'center'
+                    ? 'center'
+                    : align === 'end'
+                      ? 'flex-end'
+                      : align === 'left' || align === 'right'
+                        ? align
+                        : 'flex-start',
+              }}
+            >
+              {row.cells[col.key]}
+            </div>
+          );
+          return col.rowHeader ? (
+            <th key={col.key} className={`${baseClass}__cell ${baseClass}__cell--row-header`} scope="row">
+              {content}
+            </th>
+          ) : (
+            <td key={col.key} className={`${baseClass}__cell`}>
+              {content}
+            </td>
+          );
+        })}
+      </BodyRow>
+    );
 
     const table = (
       <table {...rest} ref={ref} className={classes} aria-busy={loading || undefined}>
@@ -245,60 +308,18 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
                 ))}
               </tr>
             ))}
-          {!loading && rows.map((row) => (
-            <BodyRow
-              key={row.id}
-              // Names the row for a highlight made in it (rift-ds/chat's readerFocus).
-              data-row-id={row.id}
-              className={[
-                `${baseClass}__row`,
-                row.selected ? `${baseClass}__row--selected` : '',
-                row.variant && row.variant !== 'default' ? `${baseClass}__row--${row.variant}` : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              {columns.map((col, index) => {
-                const align = alignOf(col, index);
-                const content = (
-                  <div
-                    className={`${baseClass}__cell-content${col.mono ? ` ${baseClass}__cell-content--mono` : ''}${col.noWrap ? ` ${baseClass}__cell-content--no-wrap` : ''}`}
-                    style={{
-                      // flex-start and flex-end follow the reading direction;
-                      // left and right stay on their screen side.
-                      justifyContent:
-                        align === 'center'
-                          ? 'center'
-                          : align === 'end'
-                            ? 'flex-end'
-                            : align === 'left' || align === 'right'
-                              ? align
-                              : 'flex-start',
-                    }}
-                  >
-                    {row.cells[col.key]}
-                  </div>
-                );
-                return col.rowHeader ? (
-                  <th key={col.key} className={`${baseClass}__cell ${baseClass}__cell--row-header`} scope="row">
-                    {content}
-                  </th>
-                ) : (
-                  <td key={col.key} className={`${baseClass}__cell`}>
-                    {content}
-                  </td>
-                );
-              })}
-            </BodyRow>
-          ))}
+          {!loading && rows.slice(0, body).map(drawRow)}
         </tbody>
+        {foot.length > 0 && <tfoot className={`${baseClass}__foot`}>{foot.map(drawRow)}</tfoot>}
       </table>
     );
+
+    const hold = stickyToPage ? <TablePageSticky foot={foot.length > 0} /> : null;
 
     // The bordered wrapper is the table's scroll container: a named,
     // focusable region while it overflows, a plain div while it fits.
     if (framed) {
-      const region = <ScrollRegion holdsFirst={pinned} className={pinned ? `${baseClass}__wrapper ${baseClass}__wrapper--pin-first` : `${baseClass}__wrapper`}>{table}</ScrollRegion>;
+      const region = <ScrollRegion holdsFirst={pinned} className={pinned ? `${baseClass}__wrapper ${baseClass}__wrapper--pin-first` : `${baseClass}__wrapper`}>{table}{hold}</ScrollRegion>;
       if (!outsideCaption) return region;
       return (
         <div className={`${baseClass}__frame`}>
@@ -319,11 +340,12 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
       `${baseClass}__scroll`,
       frameless ? `${baseClass}__scroll--frameless` : '',
       outer ? `${baseClass}__scroll--outer-control` : '',
-      stickyHeader ? `${baseClass}__scroll--sticky-header` : '',
+      boxed ? `${baseClass}__scroll--sticky-header` : '',
+      pinned ? `${baseClass}__scroll--pin-first` : '',
     ]
       .filter(Boolean)
       .join(' ');
-    return <ScrollRegion className={scrollClasses} vertical={stickyHeader}>{table}</ScrollRegion>;
+    return <ScrollRegion className={scrollClasses} vertical={boxed} holdsFirst={pinned}>{table}{hold}</ScrollRegion>;
   },
 );
 

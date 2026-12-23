@@ -77,7 +77,15 @@
           "type": "boolean",
           "typeKind": "primitive",
           "required": false,
-          "description": "Holds the first column in place while a table wider than its container\nscrolls sideways under it, so a row never loses its name: a statement with\na column a month, a comparison. For a `bordered` table, whose surface the\nheld column is drawn on; any other kind ignores it. DataTable pins any\ncolumn by its own menu.",
+          "description": "Holds the first column in place while a table wider than its container\nscrolls sideways under it, so a row never loses its name: a statement with\na column a month, a comparison. For a `bordered` or a `frameless` table;\nthe plain one ignores it. DataTable pins any column by its own menu.",
+          "default": false
+        },
+        {
+          "name": "stickyToPage",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Holds the header at the top of the page as it scrolls, and the `total` rows\nthe table ends with at the bottom, while any of the table is on screen: for\na statement longer than the screen. They sit under whatever the host pins\nover the page (`--ds-sticky-top`, which AppLayout sets). Wins over\n`stickyHeader`, which is for a table that scrolls in a box of its own.",
           "default": false
         },
         {
@@ -180,7 +188,7 @@
     "by": "none"
   },
   "size": {
-    "gzip": 2411
+    "gzip": 3732
   },
   "alternatives": [
     {

@@ -114,6 +114,15 @@ export default function TabsPage() {
             fullWidth
             onValueChange={() => {}}
           />
+          <Tabs
+            tabs={[
+              { label: "Details", value: "details" },
+              { label: "Reviews", value: "reviews" },
+            ]}
+            value="details"
+            fullWidthLine
+            onValueChange={() => {}}
+          />
         </div>
       </section>
 

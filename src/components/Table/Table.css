@@ -346,15 +346,15 @@
   transition: --ds-table-fill var(--motion-duration-base) var(--motion-ease-standard);
 }
 
-.ds-table--pin-first .ds-table__header-cell:first-child {
+.ds-table--pin-first:where(.ds-table--bordered) .ds-table__header-cell:first-child {
   --ds-table-fill: var(--color-table-header-bg);
 }
 
-.ds-table--pin-first.ds-table--striped .ds-table__body .ds-table__row:nth-child(even of :where(:not([data-group-row]))) > .ds-table__cell:first-child {
+.ds-table--pin-first:where(.ds-table--bordered).ds-table--striped .ds-table__body .ds-table__row:nth-child(even of :where(:not([data-group-row]))) > .ds-table__cell:first-child {
   --ds-table-fill: var(--color-table-row-stripe-bg);
 }
 
-.ds-table--pin-first .ds-table__body .ds-table__row:hover > .ds-table__cell:first-child {
+.ds-table--pin-first:where(.ds-table--bordered) .ds-table__body .ds-table__row:hover > .ds-table__cell:first-child {
   --ds-table-fill: var(--color-table-row-hover-bg);
 }
 
@@ -363,15 +363,35 @@
   --ds-table-fill: var(--color-table-row-selected-bg);
 }
 
+/* A frameless table's held column stands on what the table sits on, and
+   paints the frameless line and tile over it as the rest of its row does.
+   Until its row lifts it stays square, so nothing shows at its corners. */
+.ds-table--frameless.ds-table--pin-first :is(.ds-table__header-cell, .ds-table__cell):first-child {
+  --ds-table-base: var(--ds-table-surface, var(--ds-shell-surface, var(--color-bg-page-primary)));
+
+  background-color: var(--ds-table-base);
+  background-image:
+    linear-gradient(var(--ds-table-line, transparent), var(--ds-table-line, transparent)),
+    linear-gradient(var(--ds-table-fill), var(--ds-table-fill));
+  background-origin: border-box;
+  transition:
+    --ds-table-fill var(--motion-duration-fast) var(--motion-ease-standard),
+    --ds-table-edge var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.ds-table--frameless.ds-table--pin-first .ds-table__row:not(.ds-table__body :hover, :focus-within, .ds-table__row--selected) > :first-child {
+  border-radius: 0;
+}
+
 /* The held column says which way there is more: its line, once columns have
    gone under it. The start fade is off, or it would dim the names it holds. */
-.ds-table__wrapper--pin-first {
+:is(.ds-table__wrapper--pin-first, .ds-table__scroll--pin-first) {
   --ds-table-cue-start: 0px;
   /* Focus moved to a cell under the held column scrolls it clear, not behind it. */
   scroll-padding-inline-start: var(--ds-scroll-held, 0px);
 }
 
-.ds-table__wrapper--pin-first[data-scroll-start] :is(.ds-table__header-cell, .ds-table__cell):first-child {
+:is(.ds-table__wrapper--pin-first, .ds-table__scroll--pin-first)[data-scroll-start] :is(.ds-table__header-cell, .ds-table__cell):first-child {
   border-inline-end-color: var(--color-table-divider);
 }
 
@@ -484,6 +504,222 @@
   to {
     clip-path: inset(calc(100% + var(--ds-table-header-size) - 100cqh) 0 0);
   }
+}
+
+/* ============================================
+   HELD AGAINST THE PAGE (`stickyToPage`, and DataTable's
+   `stickyHeader` and `stickyFooter`)
+   ============================================ */
+
+/* The header and the foot take an opaque surface to ride over the rows on:
+   the bordered table's body under the header's tint, else whatever the table
+   sits on. Each cell is the box its cover and shadow are placed in. */
+.ds-table.ds-table--page-sticky {
+  overflow: visible;
+}
+
+.ds-table--page-sticky :is(.ds-table__head, .ds-table__foot, .ds-table__header-cell, .ds-table__foot .ds-table__cell) {
+  --ds-table-base: var(--ds-table-surface, var(--ds-shell-surface, var(--color-bg-page-primary)));
+
+  /* Behind the cells too, so a column edge that falls between two pixels shows no seam. */
+  background-color: var(--ds-table-base);
+}
+
+.ds-table--page-sticky :is(.ds-table__header-cell, .ds-table__foot .ds-table__cell) {
+  position: relative;
+}
+
+/* One line, so what it covers while held stays one row tall. */
+.ds-table--page-sticky .ds-table__header-cell {
+  white-space: nowrap;
+}
+
+.ds-table--page-sticky .ds-table__foot .ds-table__cell {
+  /* A layer of its own, so its shadow stays behind its words and over the rows. */
+  z-index: 0;
+  border-bottom: none;
+}
+
+.ds-table--page-sticky.ds-table--bordered :is(.ds-table__head, .ds-table__foot, .ds-table__header-cell, .ds-table__foot .ds-table__cell) {
+  --ds-table-base: var(--color-table-body-bg);
+}
+
+.ds-table--page-sticky.ds-table--bordered .ds-table__header-cell {
+  background-image: linear-gradient(var(--color-table-header-bg), var(--color-table-header-bg));
+}
+
+/* With no frame of its own, the header and the foot hold against the page's
+   scroll: pageSticky.ts writes how far each is shifted to stay on screen,
+   and they ride over the rows they pass, above the body's pinned cells. */
+.ds-table--page-head .ds-table__head {
+  position: relative;
+  z-index: 5;
+  transform: translateY(var(--ds-dt-head-shift, 0px));
+}
+
+.ds-table--page-foot .ds-table__foot {
+  position: relative;
+  z-index: 5;
+  transform: translateY(var(--ds-dt-foot-shift, 0px));
+}
+
+/* Where a frame can scroll sideways alone, the header and the foot are plain
+   sticky boxes against the page: the browser places them as part of the
+   scroll, so neither trails it. pageSticky.ts marks the frame and the table
+   and measures the two insets. */
+:is(.ds-table__scroll, .ds-table__wrapper)[data-page-sticky] {
+  overflow-y: clip;
+}
+
+.ds-table--page-head[data-sticky-native] .ds-table__head {
+  position: sticky;
+  inset-block-start: var(--ds-dt-stick-top, 0px);
+  transform: none;
+}
+
+.ds-table--page-foot[data-sticky-native] .ds-table__foot {
+  position: sticky;
+  inset-block-end: var(--ds-dt-stick-bottom, 0px);
+  transform: none;
+}
+
+/* The section holds against the page, so its cells do not: their own insets
+   are for a table that scrolls in its frame, and would lift them out of it. */
+.ds-table--page-head[data-sticky-native] .ds-table__head .ds-table__header-cell {
+  inset-block-start: auto;
+}
+
+.ds-table--page-foot[data-sticky-native] .ds-table__foot .ds-table__cell {
+  inset-block-end: auto;
+}
+
+/* The table's top just coming into view: its header shows over the held foot. */
+.ds-table--page-foot[data-sticky-native][data-foot-stuck] .ds-table__head {
+  z-index: 6;
+}
+
+/* Elsewhere, where the browser runs animations on a scroll timeline, the shift is the
+   scroll's own: the page's scroller names its timeline and each part moves
+   across the stretch of scroll pageSticky.ts measured, in the same frame as
+   the scroll, so it never trails it. */
+.ds-table--page-head[data-sticky-timeline] .ds-table__head {
+  /* ds-allow(motion): a scroll-driven hold, its progress the scroll's own: no duration or easing curve applies */
+  animation: ds-table-head-hold linear both;
+  animation-timeline: --ds-data-table-page;
+  animation-range: var(--ds-dt-head-from, 0px) var(--ds-dt-head-to, 0px);
+}
+
+.ds-table--page-foot[data-sticky-timeline] .ds-table__foot {
+  /* ds-allow(motion): a scroll-driven hold, its progress the scroll's own: no duration or easing curve applies */
+  animation: ds-table-foot-hold linear both;
+  animation-timeline: --ds-data-table-page;
+  animation-range: var(--ds-dt-foot-from, 0px) var(--ds-dt-foot-to, 0px);
+}
+
+@keyframes ds-table-head-hold {
+  from {
+    transform: translateY(var(--ds-dt-head-start, 0px));
+  }
+
+  to {
+    transform: translateY(var(--ds-dt-room, 0px));
+  }
+}
+
+@keyframes ds-table-foot-hold {
+  from {
+    transform: translateY(var(--ds-dt-foot-start, 0px));
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Held over the rows, the header casts the pinned columns' shadow on the
+   rows beneath it and the foot on the rows above it, as a pinned column does
+   on the cells scrolling under it: each cell's shadow clipped to the side it
+   falls on, so cell joins cell in one edge. */
+/* ds-allow(spacing): the clip reaches past the cell by the shadow's blur, not a layout step */
+.ds-table--page-head[data-head-stuck] .ds-table__head .ds-table__header-cell {
+  /* Square while held: an end cell's rounding is the row tile's, and the shadow would follow it into a curve. */
+  border-radius: 0;
+  box-shadow:
+    inset 0 calc(var(--border-025) * -1) 0 var(--color-table-divider),
+    var(--shadow-table-pinned);
+  clip-path: inset(calc(var(--ds-dt-head-cover, 0px) * -1) 0 -24px 0);
+}
+
+/* The surface the header paints up to the page's top while held, under the
+   host's bar (pageSticky.ts sets how far), so nothing scrolls between them. */
+.ds-table--page-head[data-head-stuck] .ds-table__head .ds-table__header-cell::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  block-size: var(--ds-dt-head-cover, 0px);
+  background-color: var(--ds-table-base, var(--color-table-body-bg));
+  pointer-events: none;
+}
+
+/* ds-allow(spacing): the clip reaches past the cell by the shadow's blur, not a layout step */
+.ds-table--page-foot[data-foot-stuck] .ds-table__foot .ds-table__cell {
+  border-radius: 0;
+  /* Its surface again just past its lower edge and its sides, inside the clip: a cell's edges rarely fall on whole pixels, and a clip at the edge itself lets a sliver of the row behind show, under the row or between two cells. */
+  box-shadow: 0 var(--border-050) 0 var(--border-050) var(--ds-table-base, var(--color-table-body-bg));
+  /* The cell's width above its edge, where two shadows would add up, and one line wider below it. */
+  clip-path: polygon(
+    0 -24px,
+    100% -24px,
+    100% 0,
+    calc(100% + var(--border-025)) 0,
+    calc(100% + var(--border-025)) calc(100% + var(--border-050)),
+    calc(var(--border-025) * -1) calc(100% + var(--border-050)),
+    calc(var(--border-025) * -1) 0,
+    0 0
+  );
+}
+
+/* The shadow itself, from a box that runs past the cell's sides by the blur, so the row casts one even shadow rather than one a cell that fades at every join. */
+/* ds-allow(spacing): the reach is the shadow's blur, not a layout step */
+.ds-table--page-foot[data-foot-stuck] .ds-table__foot .ds-table__cell::before {
+  content: '';
+  position: absolute;
+  inset: 0 -24px;
+  z-index: -1;
+  box-shadow: var(--shadow-table-pinned);
+  pointer-events: none;
+}
+
+/* The held header's shadow comes from a box past the cell's sides, so the row casts one even shadow with no seam where two cells join. */
+.ds-table--page-sticky[data-head-stuck] .ds-table__head .ds-table__header-cell {
+  z-index: 0;
+  box-shadow: inset 0 calc(var(--border-025) * -1) 0 var(--color-table-divider);
+  /* Half a line past each side, so two cells meeting between pixels leave no gap. */
+  clip-path: inset(calc(var(--ds-dt-head-cover, 0px) * -1) calc(var(--border-025) * -0.5) -24px); /* ds-allow(spacing): past the cell by the shadow's blur */
+}
+
+.ds-table--page-sticky[data-head-stuck] .ds-table__head .ds-table__header-cell::before {
+  inset-inline: calc(var(--border-025) * -1);
+}
+
+.ds-table--page-sticky[data-head-stuck].ds-table--pin-first .ds-table__head .ds-table__header-cell:first-child {
+  z-index: 1;
+}
+
+/* ds-allow(spacing): the reach is the shadow's blur, not a layout step */
+.ds-table--page-sticky[data-head-stuck] .ds-table__head .ds-table__header-cell::after {
+  content: '';
+  position: absolute;
+  inset: 0 -24px;
+  z-index: -1;
+  box-shadow: var(--shadow-table-pinned);
+  pointer-events: none;
+}
+
+/* A foot of several totals is one block: only its first row casts on the rows above. */
+.ds-table--page-sticky[data-foot-stuck] .ds-table__foot .ds-table__row:not(:first-child) > .ds-table__cell::before {
+  box-shadow: none;
 }
 
 /* ============================================
@@ -652,24 +888,24 @@
      its ends. A border would follow the end cells' rounding (the hover
      tile's) into a curve and run into the bleed. The line above it gives way
      so the two never stack. */
-  .ds-table.ds-table--frameless .ds-table__body .ds-table__row--total > .ds-table__cell {
+  .ds-table.ds-table--frameless :is(.ds-table__body, .ds-table__foot) .ds-table__row--total > .ds-table__cell {
     --ds-table-line-weight: var(--border-050);
     --ds-table-line-at: top;
   }
 
-  .ds-table.ds-table--frameless .ds-table__body .ds-table__row--total > .ds-table__cell:first-child {
+  .ds-table.ds-table--frameless :is(.ds-table__body, .ds-table__foot) .ds-table__row--total > .ds-table__cell:first-child {
     --ds-table-line-at: top right; /* ds-allow(physical): the rule is cut at the start side; flipped for rtl below */
   }
 
-  .ds-table.ds-table--frameless .ds-table__body .ds-table__row--total > .ds-table__cell:last-child {
+  .ds-table.ds-table--frameless :is(.ds-table__body, .ds-table__foot) .ds-table__row--total > .ds-table__cell:last-child {
     --ds-table-line-at: top left; /* ds-allow(physical): the rule is cut at the end side; flipped for rtl below */
   }
 
-  .ds-table.ds-table--frameless:dir(rtl) .ds-table__body .ds-table__row--total > .ds-table__cell:first-child {
+  .ds-table.ds-table--frameless:dir(rtl) :is(.ds-table__body, .ds-table__foot) .ds-table__row--total > .ds-table__cell:first-child {
     --ds-table-line-at: top left; /* ds-allow(physical): the start side in rtl */
   }
 
-  .ds-table.ds-table--frameless:dir(rtl) .ds-table__body .ds-table__row--total > .ds-table__cell:last-child {
+  .ds-table.ds-table--frameless:dir(rtl) :is(.ds-table__body, .ds-table__foot) .ds-table__row--total > .ds-table__cell:last-child {
     --ds-table-line-at: top right; /* ds-allow(physical): the end side in rtl */
   }
 

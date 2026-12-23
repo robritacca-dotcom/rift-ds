@@ -163,6 +163,19 @@ export const FullWidth: Story = {
   ],
 };
 
+/** The line runs the whole width under tabs that keep their own. */
+export const FullWidthLine: Story = {
+  args: {
+    tabs: [
+      { label: 'Overview', value: 'overview' },
+      { label: 'Activity', value: 'activity' },
+    ],
+    defaultValue: 'overview',
+    fullWidthLine: true,
+  },
+  decorators: FullWidth.decorators,
+};
+
 export const WithDisabledTab: Story = {
   args: {
     tabs: [

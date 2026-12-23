@@ -19,8 +19,8 @@ export interface FigureCardProps {
   /** What the figure is; none while it is worked out. */
   label?: string;
   value: string;
-  /** The line under it: what explains it, or what it is compared with. */
-  caption?: string;
+  /** The line under it: what explains it, or what it is compared with. Left out, its line is held for the row's others; `null` says the card has none, so it takes no room. */
+  caption?: string | null;
   delta?: string;
   trend?: "up" | "down" | "neutral";
   /** Whether the move is the good way: `null` for one that is neither. */
@@ -36,13 +36,13 @@ export function FigureCard({ label, value, caption, delta, trend, better = null,
       <Heading level={3} tier="title-body">
         {label ?? HELD}
       </Heading>
-      <Stat value={value} label={loading ? HELD : (caption ?? HELD)} loading={loading} delta={delta} trend={trend} sentiment={better === null ? "neutral" : better ? "positive" : "negative"} deltaPlacement="auto" />
+      <Stat value={value} label={caption === null ? "" : loading ? HELD : (caption ?? HELD)} loading={loading} delta={delta} trend={trend} sentiment={better === null ? "neutral" : better ? "positive" : "negative"} deltaPlacement="auto" />
       {children}
     </Panel>
   );
 }
 
-export function FigureRow({ children, label, minPairWidth = "26rem", minCardWidth = "9rem" }: { /** The cards, in order. */ children: ReactNode[]; /** Names the row as a section, where no heading does. */ label?: string; /** The room two of them take before the row folds. */ minPairWidth?: string; minCardWidth?: string }) {
+export function FigureRow({ children, label, minPairWidth = "25rem", minCardWidth = "9rem" }: { /** The cards, in order. */ children: ReactNode[]; /** Names the row as a section, where no heading does. */ label?: string; /** The room two of them take before the row folds. */ minPairWidth?: string; minCardWidth?: string }) {
   const named = label ? ({ as: "section", "aria-label": label } as const) : {};
   if (children.length !== 4) return <Grid {...named} columns={Math.min(children.length, 3) as 1 | 2 | 3} minColumnWidth="12rem">{children}</Grid>;
   return (

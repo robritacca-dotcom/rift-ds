@@ -23731,7 +23731,14 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "pinFirstColumn",
             "type": "boolean",
             "required": false,
-            "description": "Holds the first column in place while a table wider than its container\nscrolls sideways under it, so a row never loses its name: a statement with\na column a month, a comparison. For a `bordered` table, whose surface the\nheld column is drawn on; any other kind ignores it. DataTable pins any\ncolumn by its own menu.",
+            "description": "Holds the first column in place while a table wider than its container\nscrolls sideways under it, so a row never loses its name: a statement with\na column a month, a comparison. For a `bordered` or a `frameless` table;\nthe plain one ignores it. DataTable pins any column by its own menu.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "stickyToPage",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds the header at the top of the page as it scrolls, and the `total` rows\nthe table ends with at the bottom, while any of the table is on screen: for\na statement longer than the screen. They sit under whatever the host pins\nover the page (`--ds-sticky-top`, which AppLayout sets). Wins over\n`stickyHeader`, which is for a table that scrolls in a box of its own.",
             "defaultValue": "false"
           },
           {
@@ -24111,6 +24118,32 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
+            "name": "moreActions",
+            "type": "TableToolbarAction[]",
+            "required": false,
+            "description": "Actions kept in the More panel at every width (Rename, Delete), for ones too rare or too heavy for an icon in the bar.",
+            "defaultValue": "[]",
+            "typeRefs": [
+              "TableToolbarAction"
+            ]
+          },
+          {
+            "name": "pickers",
+            "type": "TableToolbarPicker[]",
+            "required": false,
+            "description": "Choices that always hold a value, drawn as dropdowns at the bar's start, for a bar over a report or a chart. What does not fit folds behind the Filter icon, one at a time from the last.",
+            "defaultValue": "[]",
+            "typeRefs": [
+              "TableToolbarPicker"
+            ]
+          },
+          {
+            "name": "onPickersReset",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Puts the pickers back where they started. Its presence shows the reset button after them, so leave it out while nothing is changed."
+          },
+          {
             "name": "actions",
             "type": "ReactNode",
             "required": false,
@@ -24225,6 +24258,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "boolean",
             "required": false,
             "description": "Whether tabs fill the available width",
+            "defaultValue": "false"
+          },
+          {
+            "name": "fullWidthLine",
+            "type": "boolean",
+            "required": false,
+            "description": "Runs the line under the tabs across the whole width while each tab keeps its own, for a row that heads a panel or a page.",
             "defaultValue": "false"
           },
           {

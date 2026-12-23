@@ -134,9 +134,9 @@ export const Stat = React.forwardRef<HTMLDivElement, StatProps>(
             <span className={`${baseClass}__label-text`}>{label}</span>
             <span className={`${baseClass}__caption`}>{caption}</span>
           </span>
-        ) : (
+        ) : label ? (
           <span className={`${baseClass}__label`}>{label}</span>
-        )}
+        ) : null}
         {delta && loading && (
           <span className={`${baseClass}__delta`}>
             <Skeleton variant="rectangular" aria-hidden="true" />

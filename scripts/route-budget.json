@@ -182,6 +182,9 @@
     "/demo/accounts": {
       "js": 765000
     },
+    "/demo/accounts/where-sales-go": {
+      "js": 765000
+    },
     "/demo/reports/delivery-performance": {
       "js": 767000
     },

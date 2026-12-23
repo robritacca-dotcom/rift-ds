@@ -1,11 +1,11 @@
 /* A report's page (RiftReports.tsx). */
 
-/* A filter as wide as its longest choice reads, as the Key stats dates are. */
-.filter {
-  inline-size: 12rem;
-}
-
 /* A line under the heading it adds up to. */
 .under {
   padding-inline-start: var(--padding-400);
+}
+
+/* A line's name keeps to one line beside the figures it is read against. */
+.name {
+  min-inline-size: 9rem;
 }

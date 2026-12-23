@@ -38,6 +38,14 @@
           "description": "Dialog title.\nNote: this shadows the native `title` tooltip attribute, which Dialog does not expose."
         },
         {
+          "name": "titleHidden",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Keeps the title for screen readers only, for a dialog whose body opens\nwith its own headline: a connect or a welcome screen.",
+          "default": false
+        },
+        {
           "name": "description",
           "type": "string",
           "typeKind": "primitive",
@@ -144,7 +152,7 @@
     }
   ],
   "size": {
-    "gzip": 6354
+    "gzip": 6394
   },
   "alternatives": [
     {

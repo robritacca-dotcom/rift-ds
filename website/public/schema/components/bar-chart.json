@@ -233,7 +233,7 @@
   "alternatives": [
     {
       "name": "StackedBarChart",
-      "when": "each bar splits into the parts of its total",
+      "when": "each bar splits into the parts of its total, or each label compares two or more bars side by side",
       "schemaUrl": "https://rift-ds.com/schema/components/stacked-bar-chart.json"
     }
   ]

@@ -39,6 +39,13 @@
           "default": "neutral"
         },
         {
+          "name": "icon",
+          "type": "string | ReactNode",
+          "typeKind": "other",
+          "required": false,
+          "description": "A mark before the label: a Material Symbol by name, or a node such as a company's logo, an `Icon` at size `500`. Decorative: the label says what it is."
+        },
+        {
           "name": "className",
           "type": "string",
           "typeKind": "primitive",
@@ -49,11 +56,14 @@
       ]
     }
   ],
+  "externalTypes": {
+    "ReactNode": "react"
+  },
   "keys": {
     "by": "none"
   },
   "size": {
-    "gzip": 248
+    "gzip": 588
   },
   "alternatives": [
     {

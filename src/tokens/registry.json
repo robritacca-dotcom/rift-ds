@@ -125,6 +125,7 @@
       "--color-input-text-placeholder",
       "--color-input-text-primary",
       "--color-label-bg",
+      "--color-nav-current-bg",
       "--color-pixel-ink-1",
       "--color-pixel-ink-2",
       "--color-pixel-ink-3",

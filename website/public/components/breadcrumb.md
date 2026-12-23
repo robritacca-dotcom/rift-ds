@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { Breadcrumb } from 'rift-ds';`
 - Deep import: `import { Breadcrumb } from 'rift-ds/components/Breadcrumb/Breadcrumb';`
 - Rendering: server-renderable (no 'use client')
-- Size: 0.6 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 5.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/breadcrumb
 - Schema: https://rift-ds.com/schema/components/breadcrumb.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -18,6 +18,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | --- | --- | --- | --- | --- |
 | items | `BreadcrumbItem[]` | yes |  | Ordered list of breadcrumb items |
 | maxItems | `number` | no |  | Maximum visible items before collapsing (min 2: first + last) |
+| overflow | `"wrap" \| "collapse"` | no | `'wrap'` | What a trail too long for its row does. `wrap` (the default) runs it on to a second line. `collapse` keeps it on one: the levels in the middle fold behind an ellipsis button that lists them as links, the first level and the current page staying in view, and the current page is cut with an ellipsis only when it cannot fit alone. Use it wherever the row can be narrow: a phone, an app bar, a side panel. It fills its row to measure it, and `maxItems` still caps how many levels show. |
+| moreLabel | `string` | no | `'Show the levels between'` | Accessible name of the button that lists the folded levels, with `overflow="collapse"`. |
 | className | `string` | no | `''` | Additional CSS classes |
 | ariaLabel | `string` | no |  | Legacy accessible-name prop for the nav landmark. Deprecated: Pass the native `aria-label` attribute instead. |
 | linkComponent | `LinkComponent` | no |  | The component its links render with, such as Next.js's `Link`, so they navigate through the app's router; a plain `<a>` when unset. This component can render on the server, so it never reads a LinkProvider: pass the prop even under one. |
@@ -42,6 +44,13 @@ interface BreadcrumbItem {
   label: string;
   /** Link href — omit for the current / last item */
   href?: string;
+  /**
+   * A mark before the label: a Material Symbol by name, or a node such as a
+   * company's logo, an `Icon` at size `500`. Decorative. With
+   * `overflow="collapse"` the first level keeps its icon when its label no
+   * longer fits, so where the trail starts is always in view.
+   */
+  icon?: string | React.ReactNode;
 }
 ```
 
@@ -64,4 +73,4 @@ are; a router whose link takes `to` instead needs a one-line adapter:
 type LinkComponentProps = React.ComponentPropsWithRef<'a'> & { href: string };
 ```
 
-Types from other packages: `ComponentPropsWithRef` (react), `ElementType` (react).
+Types from other packages: `ComponentPropsWithRef` (react), `ElementType` (react), `ReactNode` (react).

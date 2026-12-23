@@ -2498,6 +2498,11 @@
       "$value": "{primitive.neutral-08}",
       "$description": "The neutral fill behind a small data label, LegendTile’s tile."
     },
+    "nav-current-bg": {
+      "$type": "color",
+      "$value": "{primitive.neutral-07}",
+      "$description": "The fill of the current page's row in a menu: a rail, its side panel, a phone menu, a list of threads. A clear step past the hover, so where the reader is never reads as where the pointer is."
+    },
     "pixel-ink-1": {
       "$type": "color",
       "$value": "{primitive.red-05}",

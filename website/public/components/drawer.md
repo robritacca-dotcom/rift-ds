@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { Drawer } from 'rift-ds';`
 - Deep import: `import { Drawer } from 'rift-ds/components/Drawer/Drawer';`
 - Rendering: client component (declares 'use client')
-- Size: 7.0 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 8.8 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/drawer
 - Schema: https://rift-ds.com/schema/components/drawer.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -26,8 +26,9 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | description | `string` | no |  | Optional subtitle under the title |
 | heading | `ReactNode` | no |  | Content shown in place of the title text, such as a site's logo. The `title` still names the dialog, read by assistive tech from a visually hidden heading. |
 | actions | `ReactNode` | no |  | Controls at the end of the header, before the close button: compact IconButtons, such as one that opens the same content as a full page. |
-| breadcrumb | `BreadcrumbItem[]` | no |  | The way the reader came to what the panel shows, drawn over the title: each thing they opened from inside the panel, in order, ending on the one in view. For a panel whose content links on to more content (a client, then one of its invoices), so they can step back. An item with an `href` is a link, drawn through `linkComponent`; the last is the current one. A trail of one item draws nothing. |
+| breadcrumb | `BreadcrumbItem[]` | no |  | The way the reader came to what the panel shows, drawn at the start of the header's row of buttons, as a page's trail sits in the app bar; the title then takes the header's full width under it. Each thing they opened, in order, ending on the one in view. For a panel whose content links on to more content (a client, then one of its invoices), so they can step back. An item with an `href` is a link, drawn through `linkComponent`; the last is the current one. It keeps to one line: the levels that do not fit fold behind an ellipsis button. A trail of one item draws nothing; start it with the page behind the panel for a trail that is always there. |
 | breadcrumbLabel | `string` | no | `'Panel breadcrumb'` | Accessible name of the breadcrumb's landmark, apart from the page's own. |
+| breadcrumbMoreLabel | `string` | no | `'Show the levels between'` | Accessible name of the button that lists the breadcrumb's folded levels. |
 | linkComponent | `LinkComponent` | no |  | The component the breadcrumb's links render with, such as Next.js's `Link`, or a host's own that opens the item in the panel. Falls back to the nearest LinkProvider, then a plain `<a>`. |
 | children | `ReactNode` | no |  | Drawer body content |
 | footer | `ReactNode` | no |  | Optional footer slot — typically a row of Buttons |
@@ -63,6 +64,13 @@ interface BreadcrumbItem {
   label: string;
   /** Link href — omit for the current / last item */
   href?: string;
+  /**
+   * A mark before the label: a Material Symbol by name, or a node such as a
+   * company's logo, an `Icon` at size `500`. Decorative. With
+   * `overflow="collapse"` the first level keeps its icon when its label no
+   * longer fits, so where the trail starts is always in view.
+   */
+  icon?: string | React.ReactNode;
 }
 ```
 

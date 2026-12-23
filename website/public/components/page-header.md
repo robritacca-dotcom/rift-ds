@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { PageHeader } from 'rift-ds';`
 - Deep import: `import { PageHeader } from 'rift-ds/components/PageHeader/PageHeader';`
 - Rendering: server-renderable (no 'use client')
-- Size: 1.3 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 6.1 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/page-header
 - Schema: https://rift-ds.com/schema/components/page-header.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -22,8 +22,9 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | --- | --- | --- | --- | --- |
 | title | `ReactNode` | yes |  | The page's title, its heading. Note: this shadows the native `title` tooltip attribute, which PageHeader does not expose. |
 | description | `ReactNode` | no |  | A sentence under the title on what the page is for or what it holds. |
-| breadcrumb | `BreadcrumbItem[]` | no |  | The trail above the title, from the top of the app to this page; the last item is this page and takes no `href`. |
+| breadcrumb | `BreadcrumbItem[]` | no |  | The trail above the title, from the top of the app to this page; the last item is this page and takes no `href`. It keeps to one line: the levels that do not fit fold behind an ellipsis button. |
 | breadcrumbFromBar | `boolean` | no | `false` | Shows the breadcrumb only while the app bar has handed it the trail: an AppToolbar with `leadingOverflow="page"` in the same AppLayout, too narrow to show it whole (and always on a phone, 600px and under). Wider, the bar carries the trail and the header starts at its title. |
+| breadcrumbMoreLabel | `string` | no | `'Show the levels between'` | Accessible name of the button that lists the breadcrumb's folded levels, where the row is too narrow for them all. |
 | actions | `ReactNode` | no |  | The page's own actions at the end of the title row: one primary Button, a secondary or two. On a narrow page they take the row under the text. |
 | headingLevel | `1 \| 2` | no | `1` | The heading's place in the outline. The page's title is its `h1`; a header inside a tab or a pane can be an `h2`. |
 | linkComponent | `LinkComponent` | no |  | The component the breadcrumb's links render with, such as Next.js's `Link`, so they navigate through the app's router; a plain `<a>` when unset. This component can render on the server, so it never reads a LinkProvider: pass the prop even under one. |
@@ -43,6 +44,13 @@ interface BreadcrumbItem {
   label: string;
   /** Link href — omit for the current / last item */
   href?: string;
+  /**
+   * A mark before the label: a Material Symbol by name, or a node such as a
+   * company's logo, an `Icon` at size `500`. Decorative. With
+   * `overflow="collapse"` the first level keeps its icon when its label no
+   * longer fits, so where the trail starts is always in view.
+   */
+  icon?: string | React.ReactNode;
 }
 ```
 

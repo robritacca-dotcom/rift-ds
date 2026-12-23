@@ -63,7 +63,7 @@
           "type": "BreadcrumbItem[]",
           "typeKind": "array",
           "required": false,
-          "description": "The way the reader came to what the panel shows, drawn over the title:\neach thing they opened from inside the panel, in order, ending on the\none in view. For a panel whose content links on to more content (a\nclient, then one of its invoices), so they can step back. An item with\nan `href` is a link, drawn through `linkComponent`; the last is the\ncurrent one. A trail of one item draws nothing.",
+          "description": "The way the reader came to what the panel shows, drawn at the start of\nthe header's row of buttons, as a page's trail sits in the app bar; the\ntitle then takes the header's full width under it. Each thing they\nopened, in order, ending on the one in view. For a panel whose content\nlinks on to more content (a client, then one of its invoices), so they\ncan step back. An item with an `href` is a link, drawn through\n`linkComponent`; the last is the current one. It keeps to one line: the\nlevels that do not fit fold behind an ellipsis button. A trail of one\nitem draws nothing; start it with the page behind the panel for a trail\nthat is always there.",
           "typeRefs": [
             "BreadcrumbItem"
           ]
@@ -75,6 +75,14 @@
           "required": false,
           "description": "Accessible name of the breadcrumb's landmark, apart from the page's own.",
           "default": "Panel breadcrumb"
+        },
+        {
+          "name": "breadcrumbMoreLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Accessible name of the button that lists the breadcrumb's folded levels.",
+          "default": "Show the levels between"
         },
         {
           "name": "linkComponent",
@@ -187,7 +195,7 @@
   "types": {
     "BreadcrumbItem": {
       "kind": "interface",
-      "definition": "interface BreadcrumbItem {\n  /** Display label */\n  label: string;\n  /** Link href — omit for the current / last item */\n  href?: string;\n}"
+      "definition": "interface BreadcrumbItem {\n  /** Display label */\n  label: string;\n  /** Link href — omit for the current / last item */\n  href?: string;\n  /**\n   * A mark before the label: a Material Symbol by name, or a node such as a\n   * company's logo, an `Icon` at size `500`. Decorative. With\n   * `overflow=\"collapse\"` the first level keeps its icon when its label no\n   * longer fits, so where the trail starts is always in view.\n   */\n  icon?: string | React.ReactNode;\n}"
     },
     "LinkComponent": {
       "kind": "type",
@@ -245,7 +253,7 @@
     }
   ],
   "size": {
-    "gzip": 7048
+    "gzip": 8822
   },
   "alternatives": [
     {

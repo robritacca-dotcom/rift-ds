@@ -3517,6 +3517,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'neutral'"
           },
           {
+            "name": "icon",
+            "type": "string | ReactNode",
+            "required": false,
+            "description": "A mark before the label: a Material Symbol by name, or a node such as a company's logo, an `Icon` at size `500`. Decorative: the label says what it is."
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -4270,6 +4276,24 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "number",
             "required": false,
             "description": "Maximum visible items before collapsing (min 2: first + last)"
+          },
+          {
+            "name": "overflow",
+            "type": "\"wrap\" | \"collapse\"",
+            "required": false,
+            "description": "What a trail too long for its row does. `wrap` (the default) runs it on\nto a second line. `collapse` keeps it on one: the levels in the middle\nfold behind an ellipsis button that lists them as links, the first level\nand the current page staying in view, and the current page is cut with an\nellipsis only when it cannot fit alone. Use it wherever the row can be\nnarrow: a phone, an app bar, a side panel. It fills its row to measure\nit, and `maxItems` still caps how many levels show.",
+            "values": [
+              "collapse",
+              "wrap"
+            ],
+            "defaultValue": "'wrap'"
+          },
+          {
+            "name": "moreLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name of the button that lists the folded levels, with `overflow=\"collapse\"`.",
+            "defaultValue": "'Show the levels between'"
           },
           {
             "name": "className",
@@ -9627,6 +9651,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "Dialog title.\nNote: this shadows the native `title` tooltip attribute, which Dialog does not expose."
           },
           {
+            "name": "titleHidden",
+            "type": "boolean",
+            "required": false,
+            "description": "Keeps the title for screen readers only, for a dialog whose body opens\nwith its own headline: a connect or a welcome screen.",
+            "defaultValue": "false"
+          },
+          {
             "name": "description",
             "type": "string",
             "required": false,
@@ -10091,7 +10122,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "breadcrumb",
             "type": "BreadcrumbItem[]",
             "required": false,
-            "description": "The way the reader came to what the panel shows, drawn over the title:\neach thing they opened from inside the panel, in order, ending on the\none in view. For a panel whose content links on to more content (a\nclient, then one of its invoices), so they can step back. An item with\nan `href` is a link, drawn through `linkComponent`; the last is the\ncurrent one. A trail of one item draws nothing.",
+            "description": "The way the reader came to what the panel shows, drawn at the start of\nthe header's row of buttons, as a page's trail sits in the app bar; the\ntitle then takes the header's full width under it. Each thing they\nopened, in order, ending on the one in view. For a panel whose content\nlinks on to more content (a client, then one of its invoices), so they\ncan step back. An item with an `href` is a link, drawn through\n`linkComponent`; the last is the current one. It keeps to one line: the\nlevels that do not fit fold behind an ellipsis button. A trail of one\nitem draws nothing; start it with the page behind the panel for a trail\nthat is always there.",
             "typeRefs": [
               "BreadcrumbItem"
             ]
@@ -10102,6 +10133,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Accessible name of the breadcrumb's landmark, apart from the page's own.",
             "defaultValue": "'Panel breadcrumb'"
+          },
+          {
+            "name": "breadcrumbMoreLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name of the button that lists the breadcrumb's folded levels.",
+            "defaultValue": "'Show the levels between'"
           },
           {
             "name": "linkComponent",
@@ -12800,8 +12838,14 @@ export const componentApi: readonly ComponentApiEntry[] = [
           {
             "name": "name",
             "type": "string",
-            "required": true,
-            "description": "The Material Symbol's name (`settings`, `arrow_forward`). A glyph that points along the reading direction mirrors in a right-to-left context."
+            "required": false,
+            "description": "The Material Symbol's name (`settings`, `arrow_forward`). A glyph that points along the reading direction mirrors in a right-to-left context. Not needed with `path`."
+          },
+          {
+            "name": "path",
+            "type": "string",
+            "required": false,
+            "description": "A shape of your own in place of a symbol, as the path of a 24 by 24 SVG: a company's logo, as Simple Icons publishes them."
           },
           {
             "name": "size",
@@ -12865,6 +12909,19 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "typeRefs": [
               "IconAccent"
             ]
+          },
+          {
+            "name": "tileColor",
+            "type": "string",
+            "required": false,
+            "description": "With `tile`, a colour of the thing itself in place of an `accent` role, such as a company's own: any CSS colour. It colours the tile as `accent` does."
+          },
+          {
+            "name": "solid",
+            "type": "boolean",
+            "required": false,
+            "description": "With `accent` or `tileColor`, fills the tile with the whole colour, as an app's icon is, instead of a tint. The glyph is drawn white on a deep or mid fill and black on a light one, worked out from the fill.",
+            "defaultValue": "false"
           },
           {
             "name": "inline",
@@ -16199,7 +16256,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "breadcrumb",
             "type": "BreadcrumbItem[]",
             "required": false,
-            "description": "The trail above the title, from the top of the app to this page; the last item is this page and takes no `href`.",
+            "description": "The trail above the title, from the top of the app to this page; the last item is this page and takes no `href`. It keeps to one line: the levels that do not fit fold behind an ellipsis button.",
             "typeRefs": [
               "BreadcrumbItem"
             ]
@@ -16210,6 +16267,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Shows the breadcrumb only while the app bar has handed it the trail: an\nAppToolbar with `leadingOverflow=\"page\"` in the same AppLayout, too narrow\nto show it whole (and always on a phone, 600px and under). Wider, the bar\ncarries the trail and the header starts at its title.",
             "defaultValue": "false"
+          },
+          {
+            "name": "breadcrumbMoreLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name of the button that lists the breadcrumb's folded levels, where the row is too narrow for them all.",
+            "defaultValue": "'Show the levels between'"
           },
           {
             "name": "actions",
@@ -22880,7 +22944,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "Stacked bar chart",
     "slug": "stacked-bar-chart",
     "category": "charts",
-    "description": "Bars split into stacked segments to compare totals and their composition.",
+    "description": "Bars split into stacked segments to compare totals and their composition, or two or more measures as bars side by side.",
     "client": true,
     "importPath": "rift-ds/components/Chart/StackedBarChart",
     "barrel": "charts",
@@ -22911,10 +22975,17 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "series",
             "type": "BarSeriesConfig[]",
             "required": true,
-            "description": "One or more bar series to render (stacked)",
+            "description": "One or more bar series to render, stacked unless `stacked` is off",
             "typeRefs": [
               "BarSeriesConfig"
             ]
+          },
+          {
+            "name": "stacked",
+            "type": "boolean",
+            "required": false,
+            "description": "Whether the series stack into one bar, for parts of a whole. Off, they stand side by side in each category, for amounts to compare: this year against last, sales against profit.",
+            "defaultValue": "true"
           },
           {
             "name": "title",
@@ -23657,6 +23728,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "false"
           },
           {
+            "name": "pinFirstColumn",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds the first column in place while a table wider than its container\nscrolls sideways under it, so a row never loses its name: a statement with\na column a month, a comparison. For a `bordered` table, whose surface the\nheld column is drawn on; any other kind ignores it. DataTable pins any\ncolumn by its own menu.",
+            "defaultValue": "false"
+          },
+          {
             "name": "columnDividers",
             "type": "boolean",
             "required": false,
@@ -23682,6 +23760,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "boolean",
             "required": false,
             "description": "With `frameless`, makes the first column the row's outer control: a\n40px column, its content centred, that sits inside the tile's start and\nshows on hover, on keyboard focus, when checked, or while any row is\nchecked. Put a drag grip or a checkbox in it. The page needs 40px of\nroom on the table's start side for it. Leave at least one other column\nwithout a width: when every column has one, the browser stretches them\nall, the control's with them.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "rowLinks",
+            "type": "boolean",
+            "required": false,
+            "description": "Makes the whole row the target of the link (or button) its row header\nholds: the pointer and the link's underline say so on hover, and a press\nanywhere on the row follows it, except on the row's other controls or\nwhile text is being selected. The link stays the row's one tab stop. A row\nwith nothing to follow stays plain. For a table whose rows open\nsomething; DataTable's `rowHref` is the same for a table of records.",
             "defaultValue": "false"
           },
           {

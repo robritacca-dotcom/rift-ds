@@ -504,7 +504,7 @@ Inline trend line for stats and table cells, drawn without axes or chrome.
 
 ### Stacked bar chart
 
-Bars split into stacked segments to compare totals and their composition.
+Bars split into stacked segments to compare totals and their composition, or two or more measures as bars side by side.
 
 - Import: `import { StackedBarChart } from 'rift-ds/charts';` (needs the optional recharts peer)
 - Rendering: client component (declares 'use client')

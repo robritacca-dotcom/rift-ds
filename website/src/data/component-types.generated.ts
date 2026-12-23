@@ -647,6 +647,12 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       "ReactNode": "react"
     }
   },
+  "badge": {
+    "types": {},
+    "externalTypes": {
+      "ReactNode": "react"
+    }
+  },
   "banner": {
     "types": {},
     "externalTypes": {
@@ -774,7 +780,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
     "types": {
       "BreadcrumbItem": {
         "kind": "interface",
-        "definition": "interface BreadcrumbItem {\n  /** Display label */\n  label: string;\n  /** Link href — omit for the current / last item */\n  href?: string;\n}"
+        "definition": "interface BreadcrumbItem {\n  /** Display label */\n  label: string;\n  /** Link href — omit for the current / last item */\n  href?: string;\n  /**\n   * A mark before the label: a Material Symbol by name, or a node such as a\n   * company's logo, an `Icon` at size `500`. Decorative. With\n   * `overflow=\"collapse\"` the first level keeps its icon when its label no\n   * longer fits, so where the trail starts is always in view.\n   */\n  icon?: string | React.ReactNode;\n}"
       },
       "LinkComponent": {
         "kind": "type",
@@ -792,7 +798,8 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
     },
     "externalTypes": {
       "ComponentPropsWithRef": "react",
-      "ElementType": "react"
+      "ElementType": "react",
+      "ReactNode": "react"
     }
   },
   "button": {
@@ -1324,7 +1331,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "DataTableOption": {
         "kind": "interface",
-        "definition": "interface DataTableOption {\n  /** The value stored in the row. */\n  value: string;\n  /** What the cell and the list show. */\n  label: string;\n  /** For a `status` column, the status role its Badge takes. Defaults to `neutral`. */\n  status?: StatusRole;\n}",
+        "definition": "interface DataTableOption {\n  /** The value stored in the row. */\n  value: string;\n  /** What the cell and the list show. */\n  label: string;\n  /** For a `status` column, the status role its Badge takes. Defaults to `neutral`. */\n  status?: StatusRole;\n  /** A mark beside the label: before it in the cell, its group's row and a select editor, after it in the filter's list, whose rows start with a checkbox. a Material Symbol by name, or a node such as a company's logo, an Icon at size `500`. Decorative: the label names it. */\n  icon?: string | React.ReactNode;\n}",
         "description": "One choice of a `select`, `multiselect` or `combobox` editor.",
         "refs": [
           "StatusRole"
@@ -1595,7 +1602,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
     "types": {
       "BreadcrumbItem": {
         "kind": "interface",
-        "definition": "interface BreadcrumbItem {\n  /** Display label */\n  label: string;\n  /** Link href — omit for the current / last item */\n  href?: string;\n}"
+        "definition": "interface BreadcrumbItem {\n  /** Display label */\n  label: string;\n  /** Link href — omit for the current / last item */\n  href?: string;\n  /**\n   * A mark before the label: a Material Symbol by name, or a node such as a\n   * company's logo, an `Icon` at size `500`. Decorative. With\n   * `overflow=\"collapse\"` the first level keeps its icon when its label no\n   * longer fits, so where the trail starts is always in view.\n   */\n  icon?: string | React.ReactNode;\n}"
       },
       "LinkComponent": {
         "kind": "type",
@@ -2498,7 +2505,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
     "types": {
       "BreadcrumbItem": {
         "kind": "interface",
-        "definition": "interface BreadcrumbItem {\n  /** Display label */\n  label: string;\n  /** Link href — omit for the current / last item */\n  href?: string;\n}"
+        "definition": "interface BreadcrumbItem {\n  /** Display label */\n  label: string;\n  /** Link href — omit for the current / last item */\n  href?: string;\n  /**\n   * A mark before the label: a Material Symbol by name, or a node such as a\n   * company's logo, an `Icon` at size `500`. Decorative. With\n   * `overflow=\"collapse\"` the first level keeps its icon when its label no\n   * longer fits, so where the trail starts is always in view.\n   */\n  icon?: string | React.ReactNode;\n}"
       },
       "LinkComponent": {
         "kind": "type",
@@ -3501,7 +3508,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
     "types": {
       "SelectionCardOption": {
         "kind": "interface",
-        "definition": "interface SelectionCardOption {\n  /** Unique value for this option */\n  value: string;\n  /** Primary label */\n  label: string;\n  /** Optional description text below the label */\n  description?: string;\n  /**\n   * Content at the end of the label's line, set apart from it: a price, a\n   * plan's seat count, a figure. Read as part of the card's name.\n   */\n  meta?: React.ReactNode;\n  /** A mark beside the label, such as a `Badge` saying \"Current\". Read as part of the card's name. */\n  badge?: React.ReactNode;\n  /** Whether this option is disabled */\n  disabled?: boolean;\n}"
+        "definition": "interface SelectionCardOption {\n  /** Unique value for this option */\n  value: string;\n  /** Primary label */\n  label: string;\n  /** Optional description text below the label */\n  description?: string;\n  /** A mark at the card's start: a Material Symbol by name, or a node such as an `Icon`, an `Avatar`, a company's logo. Decorative: the label names it. */\n  icon?: string | React.ReactNode;\n  /**\n   * Content at the end of the label's line, set apart from it: a price, a\n   * plan's seat count, a figure. Read as part of the card's name.\n   */\n  meta?: React.ReactNode;\n  /** A mark beside the label, such as a `Badge` saying \"Current\". Read as part of the card's name. */\n  badge?: React.ReactNode;\n  /** Whether this option is disabled */\n  disabled?: boolean;\n}"
       }
     },
     "externalTypes": {
@@ -3925,7 +3932,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
     "types": {
       "TableColumn": {
         "kind": "interface",
-        "definition": "interface TableColumn {\n  /** Unique column identifier, used as the key into each row's cells */\n  key: string;\n  /** Header label displayed in the column header */\n  header: React.ReactNode;\n  /** Optional column width (CSS value like '200px', '30%', 'auto') */\n  width?: string;\n  /** Text alignment for cells in this column. `start` (the default) and `end` follow the reading direction, so a number column set to `end` sits right in English and left in Arabic; `left` and `right` are screen sides. */\n  align?: 'start' | 'center' | 'end' | 'left' | 'right';\n  /** The column's current sort, the direction DataTable's sorts use, set as `aria-sort` on its header so a screen reader announces it while reading the column. Leave unset on unsorted columns. */\n  sort?: 'asc' | 'desc';\n  /** Whether this column names each row. Its cells render as row headers (`<th scope=\"row\">`), so moving along a row announces which record it is. */\n  rowHeader?: boolean;\n  /** Set the column's cells in the code face, wrapping long values at any character: for prop names, types, defaults, tokens and other code a reference table lists. */\n  mono?: boolean;\n}"
+        "definition": "interface TableColumn {\n  /** Unique column identifier, used as the key into each row's cells */\n  key: string;\n  /** Header label displayed in the column header */\n  header: React.ReactNode;\n  /** Optional column width (CSS value like '200px', '30%', 'auto') */\n  width?: string;\n  /** Text alignment for cells in this column. `start` (the default) and `end` follow the reading direction, so a number column set to `end` sits right in English and left in Arabic; `left` and `right` are screen sides. */\n  align?: 'start' | 'center' | 'end' | 'left' | 'right';\n  /** The column's current sort, the direction DataTable's sorts use, set as `aria-sort` on its header so a screen reader announces it while reading the column. Leave unset on unsorted columns. */\n  sort?: 'asc' | 'desc';\n  /** Whether this column names each row. Its cells render as row headers (`<th scope=\"row\">`), so moving along a row announces which record it is. */\n  rowHeader?: boolean;\n  /** Set the column's cells in the code face, wrapping long values at any character: for prop names, types, defaults, tokens and other code a reference table lists. */\n  mono?: boolean;\n  /** Keeps the column's cells on one line, never broken at a space or a hyphen, with digits of one width so figures line up: for ids, dates and amounts. */\n  noWrap?: boolean;\n}"
       },
       "TableRow": {
         "kind": "interface",

@@ -89,7 +89,7 @@
   "types": {
     "SelectionCardOption": {
       "kind": "interface",
-      "definition": "interface SelectionCardOption {\n  /** Unique value for this option */\n  value: string;\n  /** Primary label */\n  label: string;\n  /** Optional description text below the label */\n  description?: string;\n  /**\n   * Content at the end of the label's line, set apart from it: a price, a\n   * plan's seat count, a figure. Read as part of the card's name.\n   */\n  meta?: React.ReactNode;\n  /** A mark beside the label, such as a `Badge` saying \"Current\". Read as part of the card's name. */\n  badge?: React.ReactNode;\n  /** Whether this option is disabled */\n  disabled?: boolean;\n}"
+      "definition": "interface SelectionCardOption {\n  /** Unique value for this option */\n  value: string;\n  /** Primary label */\n  label: string;\n  /** Optional description text below the label */\n  description?: string;\n  /** A mark at the card's start: a Material Symbol by name, or a node such as an `Icon`, an `Avatar`, a company's logo. Decorative: the label names it. */\n  icon?: string | React.ReactNode;\n  /**\n   * Content at the end of the label's line, set apart from it: a price, a\n   * plan's seat count, a figure. Read as part of the card's name.\n   */\n  meta?: React.ReactNode;\n  /** A mark beside the label, such as a `Badge` saying \"Current\". Read as part of the card's name. */\n  badge?: React.ReactNode;\n  /** Whether this option is disabled */\n  disabled?: boolean;\n}"
     }
   },
   "externalTypes": {
@@ -152,7 +152,7 @@
     }
   ],
   "size": {
-    "gzip": 3843
+    "gzip": 4169
   },
   "alternatives": [
     {

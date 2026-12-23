@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { Badge } from 'rift-ds';`
 - Deep import: `import { Badge } from 'rift-ds/components/Badge/Badge';`
 - Rendering: server-renderable (no 'use client')
-- Size: 0.2 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 0.6 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/badge
 - Schema: https://rift-ds.com/schema/components/badge.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -23,8 +23,11 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | --- | --- | --- | --- | --- |
 | label | `string` | yes |  | Badge label text |
 | variant | `"error" \| "info" \| "positive" \| "warning" \| "neutral"` | no | `'neutral'` | Badge variant determines colour |
+| icon | `string \| ReactNode` | no |  | A mark before the label: a Material Symbol by name, or a node such as a company's logo, an `Icon` at size `500`. Decorative: the label says what it is. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard
 
 Nothing here takes focus, so there are no keys. A test holds that.
+
+Types from other packages: `ReactNode` (react).

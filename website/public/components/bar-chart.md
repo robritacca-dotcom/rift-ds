@@ -14,7 +14,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 
 ## Alternatives
 
-- Use [Stacked bar chart](https://rift-ds.com/components/stacked-bar-chart.md) instead when each bar splits into the parts of its total.
+- Use [Stacked bar chart](https://rift-ds.com/components/stacked-bar-chart.md) instead when each bar splits into the parts of its total, or each label compares two or more bars side by side.
 
 ## BarChart props
 

@@ -34,6 +34,26 @@
           "description": "Maximum visible items before collapsing (min 2: first + last)"
         },
         {
+          "name": "overflow",
+          "type": "\"wrap\" | \"collapse\"",
+          "typeKind": "enum",
+          "values": [
+            "collapse",
+            "wrap"
+          ],
+          "required": false,
+          "description": "What a trail too long for its row does. `wrap` (the default) runs it on\nto a second line. `collapse` keeps it on one: the levels in the middle\nfold behind an ellipsis button that lists them as links, the first level\nand the current page staying in view, and the current page is cut with an\nellipsis only when it cannot fit alone. Use it wherever the row can be\nnarrow: a phone, an app bar, a side panel. It fills its row to measure\nit, and `maxItems` still caps how many levels show.",
+          "default": "wrap"
+        },
+        {
+          "name": "moreLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Accessible name of the button that lists the folded levels, with `overflow=\"collapse\"`.",
+          "default": "Show the levels between"
+        },
+        {
           "name": "className",
           "type": "string",
           "typeKind": "primitive",
@@ -65,7 +85,7 @@
   "types": {
     "BreadcrumbItem": {
       "kind": "interface",
-      "definition": "interface BreadcrumbItem {\n  /** Display label */\n  label: string;\n  /** Link href — omit for the current / last item */\n  href?: string;\n}"
+      "definition": "interface BreadcrumbItem {\n  /** Display label */\n  label: string;\n  /** Link href — omit for the current / last item */\n  href?: string;\n  /**\n   * A mark before the label: a Material Symbol by name, or a node such as a\n   * company's logo, an `Icon` at size `500`. Decorative. With\n   * `overflow=\"collapse\"` the first level keeps its icon when its label no\n   * longer fits, so where the trail starts is always in view.\n   */\n  icon?: string | React.ReactNode;\n}"
     },
     "LinkComponent": {
       "kind": "type",
@@ -83,7 +103,8 @@
   },
   "externalTypes": {
     "ComponentPropsWithRef": "react",
-    "ElementType": "react"
+    "ElementType": "react",
+    "ReactNode": "react"
   },
   "keyboard": [
     {
@@ -101,6 +122,6 @@
     }
   ],
   "size": {
-    "gzip": 555
+    "gzip": 5464
   }
 }

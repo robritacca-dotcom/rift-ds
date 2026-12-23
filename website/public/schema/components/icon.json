@@ -20,8 +20,15 @@
           "name": "name",
           "type": "string",
           "typeKind": "primitive",
-          "required": true,
-          "description": "The Material Symbol's name (`settings`, `arrow_forward`). A glyph that points along the reading direction mirrors in a right-to-left context."
+          "required": false,
+          "description": "The Material Symbol's name (`settings`, `arrow_forward`). A glyph that points along the reading direction mirrors in a right-to-left context. Not needed with `path`."
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "A shape of your own in place of a symbol, as the path of a 24 by 24 SVG: a company's logo, as Simple Icons publishes them."
         },
         {
           "name": "size",
@@ -93,6 +100,21 @@
           ]
         },
         {
+          "name": "tileColor",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "With `tile`, a colour of the thing itself in place of an `accent` role, such as a company's own: any CSS colour. It colours the tile as `accent` does."
+        },
+        {
+          "name": "solid",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "With `accent` or `tileColor`, fills the tile with the whole colour, as an app's icon is, instead of a tint. The glyph is drawn white on a deep or mid fill and black on a light one, worked out from the fill.",
+          "default": false
+        },
+        {
           "name": "inline",
           "type": "boolean",
           "typeKind": "primitive",
@@ -130,6 +152,6 @@
     "by": "none"
   },
   "size": {
-    "gzip": 682
+    "gzip": 793
   }
 }

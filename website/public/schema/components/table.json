@@ -73,6 +73,14 @@
           "default": false
         },
         {
+          "name": "pinFirstColumn",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Holds the first column in place while a table wider than its container\nscrolls sideways under it, so a row never loses its name: a statement with\na column a month, a comparison. For a `bordered` table, whose surface the\nheld column is drawn on; any other kind ignores it. DataTable pins any\ncolumn by its own menu.",
+          "default": false
+        },
+        {
           "name": "columnDividers",
           "type": "boolean",
           "typeKind": "primitive",
@@ -102,6 +110,14 @@
           "typeKind": "primitive",
           "required": false,
           "description": "With `frameless`, makes the first column the row's outer control: a\n40px column, its content centred, that sits inside the tile's start and\nshows on hover, on keyboard focus, when checked, or while any row is\nchecked. Put a drag grip or a checkbox in it. The page needs 40px of\nroom on the table's start side for it. Leave at least one other column\nwithout a width: when every column has one, the browser stretches them\nall, the control's with them.",
+          "default": false
+        },
+        {
+          "name": "rowLinks",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Makes the whole row the target of the link (or button) its row header\nholds: the pointer and the link's underline say so on hover, and a press\nanywhere on the row follows it, except on the row's other controls or\nwhile text is being selected. The link stays the row's one tab stop. A row\nwith nothing to follow stays plain. For a table whose rows open\nsomething; DataTable's `rowHref` is the same for a table of records.",
           "default": false
         },
         {
@@ -149,7 +165,7 @@
   "types": {
     "TableColumn": {
       "kind": "interface",
-      "definition": "interface TableColumn {\n  /** Unique column identifier, used as the key into each row's cells */\n  key: string;\n  /** Header label displayed in the column header */\n  header: React.ReactNode;\n  /** Optional column width (CSS value like '200px', '30%', 'auto') */\n  width?: string;\n  /** Text alignment for cells in this column. `start` (the default) and `end` follow the reading direction, so a number column set to `end` sits right in English and left in Arabic; `left` and `right` are screen sides. */\n  align?: 'start' | 'center' | 'end' | 'left' | 'right';\n  /** The column's current sort, the direction DataTable's sorts use, set as `aria-sort` on its header so a screen reader announces it while reading the column. Leave unset on unsorted columns. */\n  sort?: 'asc' | 'desc';\n  /** Whether this column names each row. Its cells render as row headers (`<th scope=\"row\">`), so moving along a row announces which record it is. */\n  rowHeader?: boolean;\n  /** Set the column's cells in the code face, wrapping long values at any character: for prop names, types, defaults, tokens and other code a reference table lists. */\n  mono?: boolean;\n}"
+      "definition": "interface TableColumn {\n  /** Unique column identifier, used as the key into each row's cells */\n  key: string;\n  /** Header label displayed in the column header */\n  header: React.ReactNode;\n  /** Optional column width (CSS value like '200px', '30%', 'auto') */\n  width?: string;\n  /** Text alignment for cells in this column. `start` (the default) and `end` follow the reading direction, so a number column set to `end` sits right in English and left in Arabic; `left` and `right` are screen sides. */\n  align?: 'start' | 'center' | 'end' | 'left' | 'right';\n  /** The column's current sort, the direction DataTable's sorts use, set as `aria-sort` on its header so a screen reader announces it while reading the column. Leave unset on unsorted columns. */\n  sort?: 'asc' | 'desc';\n  /** Whether this column names each row. Its cells render as row headers (`<th scope=\"row\">`), so moving along a row announces which record it is. */\n  rowHeader?: boolean;\n  /** Set the column's cells in the code face, wrapping long values at any character: for prop names, types, defaults, tokens and other code a reference table lists. */\n  mono?: boolean;\n  /** Keeps the column's cells on one line, never broken at a space or a hyphen, with digits of one width so figures line up: for ids, dates and amounts. */\n  noWrap?: boolean;\n}"
     },
     "TableRow": {
       "kind": "interface",
@@ -164,7 +180,7 @@
     "by": "none"
   },
   "size": {
-    "gzip": 1908
+    "gzip": 2329
   },
   "alternatives": [
     {

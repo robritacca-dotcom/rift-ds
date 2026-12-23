@@ -11,7 +11,7 @@ How to read it:
 
 The live reference with swatches is at https://rift-ds.com/foundations, and the MCP endpoint's `list_tokens` tool serves the names.
 
-## Colour (169)
+## Colour (170)
 
 Prefix: `--color-*`.
 
@@ -140,6 +140,7 @@ Prefix: `--color-*`.
 | `--color-input-text-placeholder` | `#6D6D6D` (`--primitive-neutral-06`) | `#A2A2A2` (`--primitive-neutral-04`) |
 | `--color-input-text-primary` | `#1A1A1A` (`--primitive-neutral-10`) | `#F1F1F1` (`--primitive-neutral-01`) |
 | `--color-label-bg` | `#F1F1F1` (`--primitive-neutral-01`) | `#2A2A2A` (`--primitive-neutral-08`) |
+| `--color-nav-current-bg` | `rgba(188, 188, 188, 0.8)` (`--primitive-neutral-03-a80`) | `#383838` (`--primitive-neutral-07`) |
 | `--color-pixel-ink-1` | `#C93A5C` (`--primitive-red-08`) | `#F37F9B` (`--primitive-red-05`) |
 | `--color-pixel-ink-2` | `#C65E33` (`--primitive-orange-08`) | `#F09263` (`--primitive-orange-05`) |
 | `--color-pixel-ink-3` | `#8A6B2A` (`--primitive-yellow-09`) | `#FFD677` (`--primitive-yellow-05`) |

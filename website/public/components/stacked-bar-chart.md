@@ -1,6 +1,6 @@
 # Stacked bar chart
 
-Bars split into stacked segments to compare totals and their composition.
+Bars split into stacked segments to compare totals and their composition, or two or more measures as bars side by side.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { StackedBarChart } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { StackedBarChart } from 'rift-ds/components/Chart/StackedBarChart';`
 - Rendering: client component (declares 'use client')
-- Size: 5.9 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 6.0 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/stacked-bar-chart
 - Schema: https://rift-ds.com/schema/components/stacked-bar-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -23,7 +23,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | locale | `string` | no |  | The BCP 47 locale the values, tooltips and value axis are written in, such as `de-DE`. Defaults to the nearest LocaleProvider's, else `en-US`. |
 | data | `Record<string, unknown>[]` | yes |  | Array of data objects |
 | xKey | `string` | no | `'label'` | Key in data for x-axis values |
-| series | `BarSeriesConfig[]` | yes |  | One or more bar series to render (stacked) |
+| series | `BarSeriesConfig[]` | yes |  | One or more bar series to render, stacked unless `stacked` is off |
+| stacked | `boolean` | no | `true` | Whether the series stack into one bar, for parts of a whole. Off, they stand side by side in each category, for amounts to compare: this year against last, sales against profit. |
 | title | `string` | no |  | Chart title, in the shared chart header; it also names the figure. Note: this replaces the native `title` tooltip attribute, which the chart does not expose. |
 | subtitle | `string` | no |  | Description text below the title |
 | summaryItems | `ChartSummaryItem[]` | no |  | Summary stats displayed in the header |

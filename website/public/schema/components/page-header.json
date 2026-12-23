@@ -35,7 +35,7 @@
           "type": "BreadcrumbItem[]",
           "typeKind": "array",
           "required": false,
-          "description": "The trail above the title, from the top of the app to this page; the last item is this page and takes no `href`.",
+          "description": "The trail above the title, from the top of the app to this page; the last item is this page and takes no `href`. It keeps to one line: the levels that do not fit fold behind an ellipsis button.",
           "typeRefs": [
             "BreadcrumbItem"
           ]
@@ -47,6 +47,14 @@
           "required": false,
           "description": "Shows the breadcrumb only while the app bar has handed it the trail: an\nAppToolbar with `leadingOverflow=\"page\"` in the same AppLayout, too narrow\nto show it whole (and always on a phone, 600px and under). Wider, the bar\ncarries the trail and the header starts at its title.",
           "default": false
+        },
+        {
+          "name": "breadcrumbMoreLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Accessible name of the button that lists the breadcrumb's folded levels, where the row is too narrow for them all.",
+          "default": "Show the levels between"
         },
         {
           "name": "actions",
@@ -91,7 +99,7 @@
   "types": {
     "BreadcrumbItem": {
       "kind": "interface",
-      "definition": "interface BreadcrumbItem {\n  /** Display label */\n  label: string;\n  /** Link href — omit for the current / last item */\n  href?: string;\n}"
+      "definition": "interface BreadcrumbItem {\n  /** Display label */\n  label: string;\n  /** Link href — omit for the current / last item */\n  href?: string;\n  /**\n   * A mark before the label: a Material Symbol by name, or a node such as a\n   * company's logo, an `Icon` at size `500`. Decorative. With\n   * `overflow=\"collapse\"` the first level keeps its icon when its label no\n   * longer fits, so where the trail starts is always in view.\n   */\n  icon?: string | React.ReactNode;\n}"
     },
     "LinkComponent": {
       "kind": "type",
@@ -117,7 +125,7 @@
     "note": "Its breadcrumb links and the actions passed in are native links and buttons, reached with Tab."
   },
   "size": {
-    "gzip": 1295
+    "gzip": 6142
   },
   "alternatives": [
     {

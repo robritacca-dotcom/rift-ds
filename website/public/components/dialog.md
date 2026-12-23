@@ -24,6 +24,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | open | `boolean` | yes |  | Whether the dialog is open |
 | onOpenChange | `(open: boolean) => void` | yes |  | Callback when dialog requests to close |
 | title | `string` | yes |  | Dialog title. Note: this shadows the native `title` tooltip attribute, which Dialog does not expose. |
+| titleHidden | `boolean` | no | `false` | Keeps the title for screen readers only, for a dialog whose body opens with its own headline: a connect or a welcome screen. |
 | description | `string` | no |  | Optional subtitle under the title |
 | children | `ReactNode` | no |  | Dialog body content |
 | footer | `ReactNode` | no |  | Optional footer slot — typically a row of Buttons |

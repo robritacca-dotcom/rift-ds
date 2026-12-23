@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { SelectionCard } from 'rift-ds';`
 - Deep import: `import { SelectionCard } from 'rift-ds/components/SelectionCard/SelectionCard';`
 - Rendering: client component (declares 'use client')
-- Size: 3.8 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 4.2 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/selection-card
 - Schema: https://rift-ds.com/schema/components/selection-card.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -62,6 +62,8 @@ interface SelectionCardOption {
   label: string;
   /** Optional description text below the label */
   description?: string;
+  /** A mark at the card's start: a Material Symbol by name, or a node such as an `Icon`, an `Avatar`, a company's logo. Decorative: the label names it. */
+  icon?: string | React.ReactNode;
   /**
    * Content at the end of the label's line, set apart from it: a price, a
    * plan's seat count, a figure. Read as part of the card's name.

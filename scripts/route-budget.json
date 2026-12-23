@@ -114,38 +114,38 @@
       "html": 355000
     },
     "/demo/activity": {
-      "js": 737000
+      "js": 772000
     },
     "/demo/customers": {
-      "js": 723000
+      "js": 765000
     },
     "/demo/dashboard": {
-      "js": 722000
+      "js": 762000
     },
     "/demo/how-it-works": {
-      "js": 722000
+      "js": 766000
     },
     "/demo/how-it-works/ai-layer": {
-      "js": 722000
+      "js": 766000
     },
     "/demo/how-it-works/connect": {
-      "js": 724000
+      "js": 767000
     },
     "/demo/how-it-works/design-system": {
-      "js": 722000,
-      "html": 42000
+      "js": 766000,
+      "html": 47000
     },
     "/demo/how-it-works/how-changes-work": {
-      "js": 722000
+      "js": 766000
     },
     "/demo/orders": {
-      "js": 722000
+      "js": 762000
     },
     "/demo/permissions": {
-      "js": 737000
+      "js": 772000
     },
     "/demo/products": {
-      "js": 723000
+      "js": 765000
     },
     "/labs/home-chat": {
       "js": 632000
@@ -178,6 +178,36 @@
     },
     "/skills": {
       "html": 203000
+    },
+    "/demo/accounts": {
+      "js": 765000
+    },
+    "/demo/reports/delivery-performance": {
+      "js": 767000
+    },
+    "/demo/reports/new": {
+      "js": 767000
+    },
+    "/demo/reports/profit-and-loss": {
+      "js": 767000
+    },
+    "/demo/reports/receivables-aging": {
+      "js": 767000
+    },
+    "/demo/reports/returns": {
+      "js": 767000
+    },
+    "/demo/reports/sales-by-product": {
+      "js": 767000
+    },
+    "/demo/reports/sales-by-storefront": {
+      "js": 767000
+    },
+    "/demo/reports": {
+      "js": 767000
+    },
+    "/demo/storefronts": {
+      "js": 765000
     }
   },
   "images": {

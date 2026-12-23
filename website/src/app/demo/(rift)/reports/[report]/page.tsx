@@ -8,15 +8,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RiftReport } from "@/components/demos/RiftReports";
-import { REPORT_IDS, reportAt, reportPath, reportWords } from "@/lib/demos/report-settings";
+import { DRAFT, REPORT_IDS, reportAt, reportPath, reportWords } from "@/lib/demos/report-settings";
 
 type Params = { params: Promise<{ report: string }> };
 
-export const generateStaticParams = () => REPORT_IDS.map((report) => ({ report }));
+export const generateStaticParams = () => [...REPORT_IDS, DRAFT].map((report) => ({ report }));
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { report } = await params;
-  return { title: REPORT_IDS.filter((id) => id === report).map((id) => reportWords(id).title)[0] ?? "Report" };
+  return { title: REPORT_IDS.filter((id) => id === report).map((id) => reportWords(id).title)[0] ?? (report === DRAFT ? "New report" : "Report") };
 }
 
 export default async function Page({ params }: Params) {

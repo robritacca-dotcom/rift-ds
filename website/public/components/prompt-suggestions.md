@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { PromptSuggestions } from 'rift-ds';`
 - Deep import: `import { PromptSuggestions } from 'rift-ds/components/PromptSuggestions/PromptSuggestions';`
 - Rendering: client component (declares 'use client')
-- Size: 4.4 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 4.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/prompt-suggestions
 - Schema: https://rift-ds.com/schema/components/prompt-suggestions.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -27,6 +27,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | pending | `boolean` | no | `false` | The suggestions are still being generated: shimmer placeholder pills hold their place, matching the current size's chip geometry so nothing shifts when the real chips land. While pending the given `suggestions` are not rendered, the placeholders are hidden from assistive technology, and the row reports `aria-busy` instead. |
 | pendingCount | `number` | no | `3` | How many placeholder pills the pending state holds space with. |
 | entrance | `boolean` | no | `true` | Play the staggered pop-in when the items mount. On by default; a host re-showing a set that has already landed (reopening a panel over the same suggestions) turns it off, so the chips stand where they were instead of arriving twice. |
+| onPreviewChange | `((suggestion: PromptSuggestion \| null) => void)` | no |  | Told which suggestion is under the pointer or holds the keyboard's focus, and `null` once none does, so a host can show it before it is picked: Composer's `placeholderPreview` rolls its words into the empty field. A touch never previews. |
 | size | `"default" \| "compact"` | no | `'default'` | Row scale. `default` sits at the body-paragraph scale, so a suggestion reads at the same weight as the messages it will become; `compact` is the quieter row for placements alongside a live conversation. |
 | value | `string` | no |  | The `id` of the suggestion already taken. Set, the row becomes the record of that choice: the taken suggestion outlined solid in the strongest ink, the rest faded behind a dashed line, and none of them tappable any more. The same treatment QuestionCard gives a pick. For a row that stays on screen after use, such as the follow-ups under an earlier answer. |
 | chosenLabel | `string` | no | `'(chosen)'` | Visually hidden text read after the taken suggestion once `value` is set. Defaults to "(chosen)". |

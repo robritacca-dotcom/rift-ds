@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { Composer } from 'rift-ds';`
 - Deep import: `import { Composer } from 'rift-ds/components/Composer/Composer';`
 - Rendering: client component (declares 'use client')
-- Size: 13.0 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 13.1 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/composer
 - Schema: https://rift-ds.com/schema/components/composer.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -27,6 +27,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | streaming | `boolean` | no | `false` | A response is streaming: the send button becomes a stop button, submit is blocked, and Enter is inert. The gradient ring is lit and turning while this is true, unless `aiGlow` is `false`. |
 | onStop | `(() => void)` | no |  | Fires when the stop button is pressed while `streaming`. |
 | size | `"default" \| "compact"` | no | `'default'` | The mini composer's density (`inline` as `true`), matching a table's or a bar's: `compact` takes the smaller text, height and button. Every other composer has the one size, so it ignores this. |
+| placeholderPreview | `string \| null` | no |  | Words rolled into the empty field in place of its placeholder, such as the starter under the pointer (PromptSuggestions' `onPreviewChange`), so a person sees what a press would ask. Pass `null` at rest: the placeholder rolls back in the same way. What is typed is never touched, and a screen reader keeps hearing the real placeholder. |
 | inline | `boolean \| "chat"` | no | `false` | One row with the send button on the text's line. `true` makes the shell exactly `size`'s control height, so it lines up with an Input or a table's toolbar: the mini composer, for AI input inside other content such as a table, never for a chat. `chat` gives the button a full-size control and room around it: for a chat with nothing to seat in a footer, where a `context` note inside takes a line of its own over the row. Above one row (`maxRows`), typing grows the shell with the send button held in the bottom corner. A placeholder stays on one line and ends in an ellipsis. |
 | maxRows | `number` | no | `inline === true ? 3 : 12` | Growth cap in text rows before the textarea scrolls internally. Defaults to 12 in a chat composer, or 3 in the mini composer. |
 | aiGlow | `boolean \| "streaming"` | no | `'streaming'` | AiButton's slowly rotating gradient ring and glow on the shell, the system's "a model is at work here" signal. `'streaming'`, the default, lights it only while `streaming` is true and keeps the plain selected border on focus, so the ring means the agent is working and nothing else, and a resting composer never competes with a reply's live status. `true` also lights it whenever the field is focused, in place of the selected border. `false` never lights it. |

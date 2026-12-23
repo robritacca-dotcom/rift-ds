@@ -41,12 +41,13 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | welcomeLogo | `string \| ReactNode \| null` | no | `null` | A mark over the welcome heading, ChatWelcome's `logo`. None by default. |
 | welcomeDescription | `ReactNode` | no |  | A paragraph under the welcome tagline, ChatWelcome's `description`. None by default. |
 | welcomeAlign | `"center" \| "start"` | no | `'start'` | The welcome heading's alignment over the composer, ChatWelcome's `align`. |
-| starters | `Starter[]` | no |  | The conversation starters: a few pre-written questions. Each must fit the chip budget (SUGGESTION_MAX_CHARS); one that does not is dropped rather than clipped. |
+| starters | `Starter[]` | no |  | The conversation starters: a few pre-written questions. One over the chip budget (SUGGESTION_MAX_CHARS) is dropped, never clipped. |
 | startersLayout | `"list" \| "stack"` | no | `'stack'` | The starters' PromptSuggestions layout: `stack` (the default) or `list`. Both stage the same reveal. |
 | startersNumbered | `boolean` | no | `false` | Number a `list` of starters, as PromptSuggestions' `numbered`. Off by default. |
-| startersTitle | `string` | no |  | A title over a `list` of starters, as PromptSuggestions' `title`; it names the list in place of `startersLabel`. |
-| startersKey | `string` | no | `''` | Keys the starters' staged reveal: a new key replays the generation beat, the same key shows the set standing. A host whose starters follow the page passes the pathname. |
-| startersPending | `boolean` | no | `false` | Holds the starters' shimmer while the host is still writing them, for starters a model generates: the set reveals the moment this turns false, without the staged beat. Off by default. |
+| startersTitle | `string` | no |  | A title over a `list` of starters; it names the list in place of `startersLabel`. |
+| startersKey | `string` | no | `''` | Keys the starters' staged reveal: a new key replays it, the same key shows the set standing. Pass the pathname when starters follow the page. |
+| startersPending | `boolean` | no | `false` | Holds the starters' shimmer while a model writes them: the set reveals the moment this turns false, without the staged beat. Off by default. |
+| startersPreview | `boolean` | no | `false` | Rolls the hovered or focused starter into the empty composer's placeholder, and back. Off by default. |
 | composerActions | `ReactNode` | no |  | Replaces the composer's leading actions (the model picker). |
 | composerGlow | `boolean \| "streaming"` | no | `'streaming'` | The composer's gradient ring, Composer's `aiGlow`: `'streaming'` (the default) lights it only while a reply is in flight, `true` also on focus, `false` never. |
 | composerGlass | `boolean` | no | `false` | Composer's `glass`, for a chat on a picture or shader. Off by default. |

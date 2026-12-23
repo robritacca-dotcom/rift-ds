@@ -117,6 +117,16 @@
           "default": true
         },
         {
+          "name": "onPreviewChange",
+          "type": "((suggestion: PromptSuggestion | null) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Told which suggestion is under the pointer or holds the keyboard's\nfocus, and `null` once none does, so a host can show it before it is\npicked: Composer's `placeholderPreview` rolls its words into the empty\nfield. A touch never previews.",
+          "typeRefs": [
+            "PromptSuggestion"
+          ]
+        },
+        {
           "name": "size",
           "type": "\"default\" | \"compact\"",
           "typeKind": "enum",
@@ -200,6 +210,6 @@
     "note": "A numbered list also answers the digits 1 to 9 from anywhere on the page outside a text field, each picking the row it numbers."
   },
   "size": {
-    "gzip": 4364
+    "gzip": 4509
   }
 }

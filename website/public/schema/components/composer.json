@@ -72,6 +72,13 @@
           "default": "default"
         },
         {
+          "name": "placeholderPreview",
+          "type": "string | null",
+          "typeKind": "other",
+          "required": false,
+          "description": "Words rolled into the empty field in place of its placeholder, such as\nthe starter under the pointer (PromptSuggestions' `onPreviewChange`), so\na person sees what a press would ask. Pass `null` at rest: the\nplaceholder rolls back in the same way. What is typed is never touched,\nand a screen reader keeps hearing the real placeholder."
+        },
+        {
           "name": "inline",
           "type": "boolean | \"chat\"",
           "typeKind": "other",
@@ -417,7 +424,7 @@
     "note": "Enter sends, Shift and Enter adds a line, and with a mention list open the arrow keys move through it, Enter or Tab writes the choice and Escape closes it. A source's button opens its list with a search field that takes focus: the arrow keys move through the list, Enter writes the choice, and Escape closes it and returns focus to the button."
   },
   "size": {
-    "gzip": 12968
+    "gzip": 13072
   },
   "alternatives": [
     {

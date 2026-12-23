@@ -55,6 +55,6 @@
     "note": "A native button: the browser owns Enter and Space, and the press scrolls the page."
   },
   "size": {
-    "gzip": 5116
+    "gzip": 5169
   }
 }

@@ -6780,6 +6780,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'default'"
           },
           {
+            "name": "placeholderPreview",
+            "type": "string | null",
+            "required": false,
+            "description": "Words rolled into the empty field in place of its placeholder, such as\nthe starter under the pointer (PromptSuggestions' `onPreviewChange`), so\na person sees what a press would ask. Pass `null` at rest: the\nplaceholder rolls back in the same way. What is typed is never touched,\nand a screen reader keeps hearing the real placeholder."
+          },
+          {
             "name": "inline",
             "type": "boolean | \"chat\"",
             "required": false,
@@ -14128,6 +14134,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'en-US'"
           },
           {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "description": "Holds a placeholder where the value goes while the reading is being fetched. The label and its dot stay.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name announced while `loading`.",
+            "defaultValue": "'Loading'"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,
@@ -17265,6 +17285,15 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Play the staggered pop-in when the items mount. On by default; a host\nre-showing a set that has already landed (reopening a panel over the\nsame suggestions) turns it off, so the chips stand where they were\ninstead of arriving twice.",
             "defaultValue": "true"
+          },
+          {
+            "name": "onPreviewChange",
+            "type": "((suggestion: PromptSuggestion | null) => void)",
+            "required": false,
+            "description": "Told which suggestion is under the pointer or holds the keyboard's\nfocus, and `null` once none does, so a host can show it before it is\npicked: Composer's `placeholderPreview` rolls its words into the empty\nfield. A touch never previews.",
+            "typeRefs": [
+              "PromptSuggestion"
+            ]
           },
           {
             "name": "size",
@@ -27452,7 +27481,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "starters",
             "type": "Starter[]",
             "required": false,
-            "description": "The conversation starters: a few pre-written questions. Each must fit the chip budget (SUGGESTION_MAX_CHARS); one that does not is dropped rather than clipped.",
+            "description": "The conversation starters: a few pre-written questions. One over the chip budget (SUGGESTION_MAX_CHARS) is dropped, never clipped.",
             "typeRefs": [
               "Starter"
             ]
@@ -27479,20 +27508,27 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "startersTitle",
             "type": "string",
             "required": false,
-            "description": "A title over a `list` of starters, as PromptSuggestions' `title`; it names the list in place of `startersLabel`."
+            "description": "A title over a `list` of starters; it names the list in place of `startersLabel`."
           },
           {
             "name": "startersKey",
             "type": "string",
             "required": false,
-            "description": "Keys the starters' staged reveal: a new key replays the generation beat, the same key shows the set standing. A host whose starters follow the page passes the pathname.",
+            "description": "Keys the starters' staged reveal: a new key replays it, the same key shows the set standing. Pass the pathname when starters follow the page.",
             "defaultValue": "''"
           },
           {
             "name": "startersPending",
             "type": "boolean",
             "required": false,
-            "description": "Holds the starters' shimmer while the host is still writing them, for starters a model generates: the set reveals the moment this turns false, without the staged beat. Off by default.",
+            "description": "Holds the starters' shimmer while a model writes them: the set reveals the moment this turns false, without the staged beat. Off by default.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "startersPreview",
+            "type": "boolean",
+            "required": false,
+            "description": "Rolls the hovered or focused starter into the empty composer's placeholder, and back. Off by default.",
             "defaultValue": "false"
           },
           {

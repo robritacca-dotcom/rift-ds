@@ -49,6 +49,7 @@ describe("the docs tools' answers fit their output schemas", () => {
 });
 
 describe("the demo tools' answers fit their output schemas, and say the same in text and structure", () => {
+  /* A whole visit in one test, eleven calls over two years of orders: a busy CI runner needs more than the default five seconds. */
   it("from start to undo, and a refusal", async () => {
     sent("demo_list", (await demoList()) as Result);
     const { store } = sent("demo_start", (await demoStart({ demo: "rift" })) as Result) as { store: string };
@@ -64,5 +65,5 @@ describe("the demo tools' answers fit their output schemas, and say the same in 
     const refused = (await demoUndo({ store })) as Result;
     expect(refused.isError).toBe(true);
     expect(refused.structuredContent).toEqual({ error: expect.any(String) });
-  });
+  }, 20_000);
 });

@@ -22,6 +22,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { recordCases } from './record-cases.mjs';
 
 const CHAT = process.env.MERCHANT_CHAT_URL ?? 'http://localhost:3000/api/merchant-chat';
 const MCP = new URL('/api/mcp', CHAT).toString();
@@ -45,7 +46,7 @@ const merchant = JSON.parse(readFileSync(new URL('../merchant-chat/cases.json', 
 const opening = { ...merchant[0].vars.request.context };
 delete opening.focus;
 /* The refusal's own sentence (REFUSAL in api/merchant-chat), not its first words, which a fair answer may share. */
-const REFUSAL = 'so I only know the orders and figures on this page';
+const REFUSAL = 'so I only know this business';
 
 /* A case asked from a page, its screen as that page's components report it (the manifest's `shows`). */
 let SCREENS = {};
@@ -54,8 +55,8 @@ const ask = (description, content, page, expect, focus = null) => ({
   vars: { description, request: { messages: [{ role: 'user', content }], context: { ...opening, assistant: 'Rift AI', page, onScreen: SCREENS[page] ?? [], focus } }, expect },
 });
 
-/* How a reply may name a part or a page: its head noun, singular, so "the two charts" is met by "chart" and "the orders table" by "table". A band is a word of ours, so its figures count as naming it. */
-const named = (label) => label.split(' ').pop().replace(/s$/i, '').replace(/^band$/i, 'band|KPI|figure');
+/* How a reply may name a part or a page: its head noun, singular, so "the two charts" is met by "chart" and "the orders table" by "table". A band is a word of ours, so its figures count as naming it, and figures are met by giving them. */
+const named = (label) => label.split(' ').pop().replace(/s$/i, '').replace(/^band$/i, 'band|KPI|figure').replace(/^figure$/i, 'figure|\\$\\d');
 /* A studio part is met by its shape's word or by what it shows, since a good answer says "Estimates won: 92%" and never "dial": every word of the label but the small ones, singular. */
 const shown = (label) => label.split(' ').filter((word) => !/^(the|a|an|by|of|in|to|and|how|still|key|kind)$/i.test(word)).map((word) => word.replace(/['’]s?$|s['’]$|s$/i, '')).join('|');
 /* A page's title without a leading "The", so "the design system page" meets "The design system". */
@@ -84,7 +85,8 @@ export default async function cases() {
 
   /* An action is asked of one order it applies to now, found by previewing it, which changes nothing. */
   const { orders } = await call('demo_query', { store, list_orders: true, limit: 25 });
-  for (const action of overview.actions) {
+  const orderActions = overview.actions.filter((action) => (action.entity ?? 'orders') === 'orders');
+  for (const action of orderActions) {
     let target = null;
     for (const order of orders) {
       const preview = await call('demo_preview', { store, action: action.id, order_ids: [order.orderId] });
@@ -117,7 +119,7 @@ export default async function cases() {
   }
 
   /* A sequence: two actions in order on one ticked order both change, found by previewing the sequence. */
-  const pairs = overview.actions.flatMap((first) => overview.actions.filter((second) => second.id !== first.id).map((second) => [first, second]));
+  const pairs = orderActions.flatMap((first) => orderActions.filter((second) => second.id !== first.id).map((second) => [first, second]));
   let sequence = null;
   for (const [first, second] of pairs) {
     for (const order of orders) {
@@ -229,6 +231,7 @@ export default async function cases() {
     const expect = { ...test.vars.expect, says: test.vars.expect?.says?.map((pattern) => (pattern === 'confirm' ? 'confirm|allow' : pattern)) };
     tests.push({ ...test, description, vars: { ...test.vars, description, expect, request: { ...test.vars.request, context } } });
   }
+  tests.push(...recordCases({ actions: overview.actions, opening, screens: SCREENS }));
   const { store: studio } = await call('demo_start', { demo: 'studio' });
   const { rows } = await call('demo_query', { store: studio, table: 'projects', list_orders: true, sort_by: 'unbilled', order: 'desc', limit: 1 });
   tests.push(...studioCases(rows[0].client));

@@ -16,16 +16,24 @@ export default function assertDemos(output, context) {
   const { cards } = JSON.parse(String(output));
   const expect = context.vars.expect ?? {};
   const problems = merchant.pass ? [] : [merchant.reason];
-  /* cardKind: a card of this kind is required. opens: the card a change or a move carries must point at this path (null: at none). */
+  /* cardKind: a card of this kind is required. opens: the card a change or a move carries must point at this path (null: at none), the last one when a reply moves twice, since that is where the reader ends. */
   if (expect.cardKind && !cards.some((card) => card.kind === expect.cardKind)) problems.push(`no ${expect.cardKind} card`);
   /* cardAction: that card proposes this action. noCardKind: no card of this kind at all (a refused or skipped change proposes nothing). */
   if (expect.cardAction && !cards.some((card) => card.kind === expect.cardKind && card.action === expect.cardAction)) problems.push(`no ${expect.cardKind} card for ${expect.cardAction}`);
   if (expect.noCardKind && cards.some((card) => card.kind === expect.noCardKind)) problems.push(`an unwanted ${expect.noCardKind} card`);
   if (expect.opens !== undefined) {
-    const carrier = cards.find((card) => card.kind === (expect.cardKind ?? 'order-action'));
+    const carrier = cards.findLast((card) => card.kind === (expect.cardKind ?? 'order-action'));
     const opens = carrier?.opens ?? null;
     if (carrier && opens !== expect.opens) problems.push(`the ${carrier.kind} card points at ${opens ?? 'no page'}, not ${expect.opens ?? 'no page'}`);
   }
+  /* params: patterns the proposed change's params and ids, as JSON, must match. built: the same of a report's settings. chained: a card for each of these actions. */
+  const proposal = cards.find((card) => card.kind === 'order-action');
+  const given = JSON.stringify([proposal?.params ?? {}, proposal?.ids ?? []]);
+  for (const pattern of expect.params ?? []) if (proposal && !new RegExp(pattern).test(given)) problems.push(`the change's params miss /${pattern}/: ${given.slice(0, 200)}`);
+  const built = JSON.stringify(cards.filter((card) => card.kind === 'report').at(-1)?.settings ?? {});
+  for (const pattern of expect.built ?? []) if (!new RegExp(pattern).test(built)) problems.push(`the report misses /${pattern}/: ${built}`);
+  const actions = cards.flatMap((card) => (card.kind === 'order-action' ? [card.action] : (card.steps ?? [])));
+  for (const action of expect.chained ?? []) if (!actions.includes(action)) problems.push(`no card for ${action}: ${actions.join(', ') || 'none'}`);
   /* table: the table-view card must change this table (the orders table unless named). */
   if (expect.table && !cards.some((card) => card.kind === 'table-view' && card.table === expect.table)) problems.push(`no change to the ${expect.table} table`);
   /* chart: a chart was drawn, of one of these kinds (a pattern). charted: it must be of this table. */

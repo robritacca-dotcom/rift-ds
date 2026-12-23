@@ -16,7 +16,7 @@ import { memo, useEffect, useMemo, useState, type RefObject } from "react";
 import { Badge } from "rift-ds/components/Badge/Badge";
 import { DataTable, useDataTable, type DataTableColumn, type DataTableRow } from "rift-ds/components/DataTable/DataTable";
 import { TableToolbar } from "rift-ds/components/TableToolbar/TableToolbar";
-import { COLUMN_KEYS, LEDGER_COLUMNS, ledgerRows } from "@/data/order-ledger";
+import { COLUMN_KEYS, LEDGER_COLUMNS, builtLedgerRows, ledgerRows } from "@/data/order-ledger";
 import { MERCHANT_OPENING_FILTER, MERCHANT_OPENING_SORT, MERCHANT_SHOWN_COLUMNS } from "@/data/merchant-sales";
 import { askOrderLedger } from "@/lib/order-ledger-command";
 import type { TableBridge } from "./MerchantChat";
@@ -57,6 +57,8 @@ const COLUMNS = (LEDGER_COLUMNS as unknown as DataTableColumn[]).map((col) => ({
 
 const COLUMNS_WITHOUT_STOREFRONTS = COLUMNS.filter(({ key }) => key !== "storefront");
 
+const NO_ROWS: DataTableRow[] = [];
+
 /* The table as it opens: a search or any other filter narrows it from there. */
 const OPENING_FILTERS = JSON.stringify([MERCHANT_OPENING_FILTER].map(({ column, operator, value }) => ({ column, operator, value })));
 const narrowed = (view: TableBridge["view"]) =>
@@ -87,6 +89,7 @@ function TableBridgeSeat({ bridge: bridgeRef, onPageView }: { bridge: RefObject<
 }
 
 function OrdersTable({
+  loading = false,
   bridge,
   onPageView,
   onAsk,
@@ -98,6 +101,8 @@ function OrdersTable({
   outerControl = false,
   storefronts = false,
 }: {
+  /** Holds the rows' places while the page arrives (components/demos/arrival.tsx). */
+  loading?: boolean;
   bridge: RefObject<TableBridge | null>;
   onPageView: (view: PageView) => void;
   /** Opens the assistant on the ticked rows, from the selection bar. */
@@ -121,7 +126,7 @@ function OrdersTable({
   useAppContext("orders-table");
   /* The rail's Density row sizes the table, whose own switch still flips it. */
   const [tableSize, setTableSize] = useTemplateTableSize();
-  const [rows, setRows] = useState<ReturnType<typeof ledgerRows> | null>(null);
+  const [rows, setRows] = useState<ReturnType<typeof ledgerRows> | null>(builtLedgerRows);
   /* Every change, from the bar, the assistant or an agent, and every undo, pulses the rows it touched once the table shows them: at once when the table is here, on the next visit when it was not. */
   const { events, takeUnshownChanges } = useOrderEdits();
   useEffect(() => {
@@ -132,10 +137,11 @@ function OrdersTable({
     return () => cancelAnimationFrame(frame);
   }, [rows, events, takeUnshownChanges]);
   useEffect(() => {
+    if (rows) return;
     /* A task of its own, so the skeleton paints before the build holds the thread. */
     const task = setTimeout(() => setRows(ledgerRows()));
     return () => clearTimeout(task);
-  }, []);
+  }, [rows]);
   /* The order actions come from their one definition, the chat's too. */
   const barAction = (id: OrderActionId) => {
     const action = ORDER_ACTIONS[id];
@@ -149,8 +155,8 @@ function OrdersTable({
   return (
     <DataTable
       columns={storefronts ? COLUMNS : COLUMNS_WITHOUT_STOREFRONTS}
-      rows={shown}
-      loading={rows === null}
+      rows={loading ? NO_ROWS : shown}
+      loading={loading || rows === null}
       caption="Orders"
       defaultColumnOrder={[...SHOWN, ...HIDDEN]}
       defaultHiddenColumns={inReel() ? REEL_HIDDEN : HIDDEN}

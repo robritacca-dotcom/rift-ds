@@ -73,6 +73,7 @@ import type { AppSidebarItem, AppSidebarSection } from "rift-ds/components/AppSi
 import { InPageLinks } from "../../../../src/cli/templates/blocks/components/blocks/inPage";
 import { nextView } from "@/lib/demos/engine/table-change";
 import { AgentAskDialog, useAgentPageReport, useAgentViewRequests, useConnectAction as useSharedConnectAction } from "./agent";
+import { PageArrival, arrivalBlock, arrivalHead, arrivalPage } from "./arrival";
 import { DemoSearch } from "./DemoSearch";
 import { HomeAssistant } from "./HomeAssistant";
 import { ActivityPanel, useActivity } from "./ActivityPanel";
@@ -438,6 +439,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   /* A focus belongs to the page it was picked on: a move to another page drops
      it, so the composer's context names the page on screen, not a highlight or
      selection left behind on the last one. */
+  const pageHolder = React.useRef<HTMLDivElement>(null);
   const focusPath = React.useRef(pathname);
   React.useEffect(() => {
     if (focusPath.current === pathname) return;
@@ -567,10 +569,10 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
           />
         }
       >
-        <div className={`${salesStyles.content} ${styles.content}`}>
+        <div ref={pageHolder} className={`${salesStyles.content} ${styles.content} ${arrivalPage}`}>
           {/* Every link in the page and its tables opens a record beside it (RecordLink). */}
           <LinkProvider linkComponent={RecordLink}>
-            {children}
+            <PageArrival key={pathname} page={pageHolder}>{children}</PageArrival>
             <RiftRecordPanel />
           </LinkProvider>
         </div>
@@ -592,7 +594,7 @@ function DemoChat({ surface }: { surface: "raised" | "inset" | "flush" }) {
   /* The welcome's questions are the page's own pool, drawn per page. */
   const { pool, poolKey } = useMemo(() => starterPool(page), [page]);
   /* The assistant is Rift AI; its panel is headed Agent, as the bar's button is. */
-  const widget = { ...useMerchantChatWidgetProps(pool, page.title, { title: "Rift AI", logo: <BrandMark /> }, poolKey), title: "Agent" };
+  const widget = { ...useMerchantChatWidgetProps(pool, page.title, { title: "Rift AI", logo: <BrandMark /> }, poolKey), title: "Agent", startersPreview: true };
   useToastsClearOfPanel();
   /* Full screen lasts one opening: the Dashboard's composer opens the chat that way, and once it has closed every other way in opens it beside the page again. */
   const { panelPhase, setView } = useChatWidget();
@@ -755,7 +757,7 @@ export function RiftDemoHome() {
 /** A section of the Dashboard's heading: its name, the dates its figures cover, and its page's way in where it has one. */
 function SectionHead({ id, title, filter, children }: { id: string; title: string; filter: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <Stack direction="row" justify="between" align="center" gap="300" wrap>
+    <Stack direction="row" justify="between" align="center" gap="300" wrap className={arrivalHead}>
       <Heading level={2} tier="heading-3" id={id}>
         {title}
       </Heading>
@@ -774,7 +776,7 @@ function SalesSection() {
   const { period, filter } = useStatsDates(sectionDates("sales", "Sales"));
   const dates = useMemo(() => (period === STATS_PERIODS[0] ? undefined : salesDates(period)), [period]);
   return (
-    <Stack as="section" gap="500" aria-labelledby="home-sales">
+    <Stack as="section" gap="500" aria-labelledby="home-sales" {...arrivalBlock}>
       <SectionHead id="home-sales" title="Sales" filter={filter} />
       <SalesFigures glass dates={dates} />
     </Stack>
@@ -789,7 +791,7 @@ function PageSection({ page }: { page: DemoPage }) {
   if (!(page.id in SECTION_DATES)) throw new Error(`The demo page "${page.id}" has no dates filter for its Dashboard section in SECTION_DATES, lib/demos/rollups.ts.`);
   const { period, filter } = useStatsDates(sectionDates(page.id as DashboardSection, page.title));
   return (
-    <Stack as="section" gap="500" aria-labelledby={`home-${page.id}`}>
+    <Stack as="section" gap="500" aria-labelledby={`home-${page.id}`} {...arrivalBlock}>
       <SectionHead id={`home-${page.id}`} title={page.title} filter={filter}>
         <Button variant="tertiary" size={density} href={page.path} linkComponent={Link} iconRight="arrow_forward" label={`All ${page.title.toLowerCase()}`} />
       </SectionHead>

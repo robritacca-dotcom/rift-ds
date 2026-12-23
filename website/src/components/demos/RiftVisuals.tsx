@@ -20,12 +20,15 @@ import { Grid } from "rift-ds/components/Grid/Grid";
 import { LegendTile } from "rift-ds/components/LegendTile/LegendTile";
 import { Meter } from "rift-ds/components/Meter/Meter";
 import { Panel } from "rift-ds/components/Panel/Panel";
+import { Skeleton } from "rift-ds/components/Skeleton/Skeleton";
 import { Stat } from "rift-ds/components/Stat/Stat";
 import { Table } from "rift-ds/components/Table/Table";
+import { STOREFRONTS } from "@/data/order-ledger";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { useAppContext } from "@/lib/demos/engine/context";
 import { riftRecordId, riftRecordPath } from "@/lib/demos/rift-records";
 import { LARGEST_CUSTOMERS_SHOWN, TOP_ORDERS_SHOWN, customerKpis, largestCustomers, npsSpread, ordersByStorefront, productKpis, periodName, returnsIn, topOrders, trendOf, unitsByMonth, type RollupKpi, type StatsPeriod } from "@/lib/demos/rollups";
+import { Arrives } from "./arrival";
 import { RecordLink } from "./RecordLink";
 import { Under } from "./recordPanel";
 import { useEditedRows } from "./StatBand";
@@ -49,25 +52,33 @@ const dollars = (n: number) => `$${count(Math.round(n))}`;
 export type SummaryProps = { period: StatsPeriod };
 
 /** A figure with its move on the dates before. `good` is the direction that is good news, which the arrow alone does not say; neither, for a figure that is only a level. The card's header names it. */
-function Figure({ kpi, good, against, counts }: { kpi: RollupKpi; good: "up" | "down" | "neither"; against: string; /** What it counts, where the header does not say. */ counts?: string }) {
-  return <Stat value={kpi.value} label={counts ? `${counts}, against ${against}` : `Against ${against}`} delta={kpi.delta} trend={kpi.trend} sentiment={good === "neither" ? "neutral" : kpi.trend === good ? "positive" : "negative"} deltaPlacement="auto" />;
+function Figure({ kpi, good, against, counts, loading }: { loading: boolean; kpi: RollupKpi; good: "up" | "down" | "neither"; against: string; /** What it counts, where the header does not say. */ counts?: string }) {
+  return <Stat loading={loading} value={kpi.value} label={counts ? `${counts}, against ${against}` : `Against ${against}`} delta={kpi.delta} trend={kpi.trend} sentiment={good === "neither" ? "neutral" : kpi.trend === good ? "positive" : "negative"} deltaPlacement="auto" />;
 }
 
+/** The places a ranked list holds while it is worked out. */
+const places = (n: number) => Array.from({ length: n }, (_, at) => at);
+/** A name in one of them, of its own length. */
+const Held = ({ at }: { at: number }) => <Skeleton variant="text" width={["72%", "54%", "64%"][at % 3]} aria-hidden="true" />;
+const HeldValue = () => <Skeleton variant="text" width="3.5rem" aria-hidden="true" />;
+/** Where the Sales section above leaves the page's cascade (SalesFigures). */
+const AFTER_SALES = 4;
+
 /** A row of cards on the page's two columns, folding to one as it narrows: the Grid the Sales charts sit in, so every card on the Dashboard shares their lines. */
-function CardGrid({ label, cards }: { /** The row's accessible name. */ label: string; cards: readonly { id: string; node: ReactNode }[] }) {
+function CardGrid({ label, cards }: { /** The row's accessible name. */ label: string; cards: readonly { id: string; node: (loading: boolean) => ReactNode }[] }) {
   return (
     <Grid as="section" columns={2} minColumnWidth="26rem" aria-label={label}>
-      {cards.map((card) => (
-        <div key={card.id} className={styles.cell}>
+      {cards.map((card, at) => (
+        <Arrives key={card.id} order={AFTER_SALES + at}>
           {card.node}
-        </div>
+        </Arrives>
       ))}
     </Grid>
   );
 }
 
 /** The largest orders of the section's dates. In a card too narrow for four columns the customer goes under the order and the status is left to the order's record, so the revenue they are ranked by stays in view. */
-function TopOrders({ orders, dates }: { orders: ReturnType<typeof topOrders>; dates: string }) {
+function TopOrders({ orders, dates, loading }: { loading: boolean; orders: ReturnType<typeof topOrders>; dates: string }) {
   const density = useTemplateDensity();
   const seat = useRef<HTMLDivElement>(null);
   const [narrow, setNarrow] = useState(false);
@@ -78,10 +89,11 @@ function TopOrders({ orders, dates }: { orders: ReturnType<typeof topOrders>; da
     return () => observer.disconnect();
   }, []);
   return (
-    <div ref={seat} className={styles.fits}>
+    <div ref={seat} className={loading && narrow ? `${styles.fits} ${styles.heldTwoLines}` : styles.fits}>
       <Table
         size={density}
         frameless
+        loading={loading}
         caption={`The largest orders by net revenue, ${dates}`}
         captionHidden
         columns={[
@@ -89,7 +101,7 @@ function TopOrders({ orders, dates }: { orders: ReturnType<typeof topOrders>; da
           ...(narrow ? [] : [{ key: "customer", header: "Customer" }, { key: "status", header: "Status" }]),
           { key: "revenue", header: narrow ? "Revenue" : "Net revenue", align: "end" },
         ]}
-        rows={orders.map(({ values }) => {
+        rows={loading ? places(TOP_ORDERS_SHOWN).map((at) => ({ id: String(at), cells: {} })) : orders.map(({ values }) => {
           const id = String(values.orderId);
           const name = String(values.customer);
           const order = <RecordLink href={riftRecordPath("orders", id)}>{id}</RecordLink>;
@@ -123,12 +135,20 @@ export function OrdersVisuals({ period }: SummaryProps) {
       cards={[
         {
           id: "storefronts",
-          node: (
+          node: (loading) => (
             <Panel bordered className={styles.card}>
               <CardHead title="Orders by storefront" note={periodName(period)} />
-              <Figure kpi={total.orders} good="up" against={period.against} counts="Online orders" />
+              <Figure loading={loading} kpi={total.orders} good="up" against={period.against} counts="Online orders" />
               <ol className={styles.storefronts}>
-                {storefronts.map(({ name, placed }) => (
+                {loading && places(STOREFRONTS.length).map((at) => (
+                  <li key={at} className={styles.storefront}>
+                    <Skeleton variant="rectangular" width="var(--icon-size)" height="var(--icon-size)" aria-hidden="true" />
+                    <span className={styles.storefrontName}><Held at={at} /></span>
+                    <HeldValue />
+                    <Meter size={density} className={styles.storefrontBar} aria-hidden="true" value={0} />
+                  </li>
+                ))}
+                {!loading && storefronts.map(({ name, placed }) => (
                   <li key={name} className={styles.storefront}>
                     <StorefrontMark name={name} />
                     <span className={styles.storefrontName}>{name}</span>
@@ -139,7 +159,7 @@ export function OrdersVisuals({ period }: SummaryProps) {
               </ol>
               <div className={styles.splitLegend}>
                 {[total.revenue, total.average, total.margin].map(({ label, value }) => (
-                  <LegendTile key={label} label={label} value={value} />
+                  <LegendTile key={label} label={label} value={value} loading={loading} />
                 ))}
               </div>
             </Panel>
@@ -147,10 +167,10 @@ export function OrdersVisuals({ period }: SummaryProps) {
         },
         {
           id: "top-orders",
-          node: (
+          node: (loading) => (
             <Panel bordered className={styles.card}>
               <CardHead title="Top orders" note={`${periodName(period)}, by net revenue`} />
-              <TopOrders orders={top} dates={period.dates} />
+              <TopOrders loading={loading} orders={top} dates={period.dates} />
             </Panel>
           ),
         },
@@ -173,11 +193,18 @@ export function CustomersVisuals({ period }: SummaryProps) {
       cards={[
         {
           id: "largest",
-          node: (
+          node: (loading) => (
             <Panel bordered className={styles.card}>
               <CardHead title="Largest customers" note={`${periodName(period)}, by net revenue`} />
               <ol className={styles.ranked}>
-                {largest.map((customer) => (
+                {loading && places(LARGEST_CUSTOMERS_SHOWN).map((at) => (
+                  <li key={at} className={styles.rankedRow}>
+                    <span className={styles.rankedName}><Held at={at} /></span>
+                    <Meter size={density} className={styles.rankedBar} aria-hidden="true" value={0} />
+                    <span className={styles.rankedValue}><HeldValue /></span>
+                  </li>
+                ))}
+                {!loading && largest.map((customer) => (
                   <li key={customer.name} className={styles.rankedRow}>
                     <span className={styles.rankedName}>
                       <RecordLink href={riftRecordPath("customers", riftRecordId("customers", customer.name))}>{customer.name}</RecordLink>
@@ -190,7 +217,7 @@ export function CustomersVisuals({ period }: SummaryProps) {
               <div className={styles.splitLegend}>
                 {[active, topShare, perCustomer].map((kpi) => (
                   <div key={kpi.label} data-chat-source={kpi.label}>
-                    <LegendTile label={kpi.label} value={kpi.value} />
+                    <LegendTile label={kpi.label} value={kpi.value} loading={loading} />
                   </div>
                 ))}
               </div>
@@ -199,11 +226,11 @@ export function CustomersVisuals({ period }: SummaryProps) {
         },
         {
           id: "scores",
-          node: (
+          node: (loading) => (
             <Panel bordered className={styles.card} data-chat-source={nps.label}>
               <CardHead title={nps.label} note={periodName(period)} />
-              <Figure kpi={nps} good="up" against={period.against} />
-              <BarChart bare data={scores} xKey="score" yKey="orders" dataLabel="Orders" drawingLabel="Finished orders by the score their customer gave, 0 to 10" height={SCORES_HEIGHT} locale={LOCALE} />
+              <Figure loading={loading} kpi={nps} good="up" against={period.against} />
+              <BarChart loading={loading} bare data={scores} xKey="score" yKey="orders" dataLabel="Orders" drawingLabel="Finished orders by the score their customer gave, 0 to 10" height={SCORES_HEIGHT} locale={LOCALE} />
             </Panel>
           ),
         },
@@ -227,14 +254,15 @@ export function ProductsVisuals({ period }: SummaryProps) {
       cards={[
         {
           id: "units",
-          node: (
+          node: (loading) => (
             <Panel bordered className={styles.card}>
               <CardHead title={sold.label} note={periodName(period)} />
               <div data-chat-source={sold.label}>
-                <Figure kpi={sold} good="up" against={period.against} />
+                <Figure loading={loading} kpi={sold} good="up" against={period.against} />
               </div>
               <AreaChart
                 bare
+                loading={loading}
                 data={units}
                 xKey="month"
                 series={[
@@ -249,21 +277,27 @@ export function ProductsVisuals({ period }: SummaryProps) {
         },
         {
           id: "returns",
-          node: (
+          node: (loading) => (
             <Panel bordered className={styles.card}>
               <CardHead title={returned.label} note={periodName(period)} />
               <div data-chat-source={returned.label}>
-                <Figure kpi={returned} good="down" against={period.against} />
+                <Figure loading={loading} kpi={returned} good="down" against={period.against} />
               </div>
               <div className={styles.meters}>
-                {returns.slice(0, RETURNS_SHOWN).map((row) => (
+                {loading && places(RETURNS_SHOWN).map((at) => (
+                  <div key={at} className={styles.heldMeter} aria-hidden="true">
+                    <Held at={at} />
+                    <Meter size={density} value={0} />
+                  </div>
+                ))}
+                {!loading && returns.slice(0, RETURNS_SHOWN).map((row) => (
                   <Meter key={row.category} size={density} label={row.category} value={row.rate} max={most} showValue valueText={`${row.rate.toFixed(1)}%`} variant="neutral" locale={LOCALE} />
                 ))}
               </div>
               <div className={styles.splitLegend}>
                 {[perUnit, discount].map((kpi) => (
                   <div key={kpi.label} data-chat-source={kpi.label}>
-                    <LegendTile label={kpi.label} value={kpi.value} />
+                    <LegendTile label={kpi.label} value={kpi.value} loading={loading} />
                   </div>
                 ))}
               </div>

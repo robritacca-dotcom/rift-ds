@@ -47,6 +47,7 @@ import {
   computeKpis,
 } from "@/data/merchant-sales";
 import { nextView } from "@/lib/demos/engine/table-change";
+import { Arrives, arrivalBlock, arrivalHead } from "@/components/demos/arrival";
 import { ledgerRows } from "@/data/order-ledger";
 import OrdersTable from "./OrdersTable";
 import { useAppContext } from "@/lib/demos/engine/context";
@@ -164,9 +165,10 @@ export function SalesBoard({ bridge, onAsk, renderHead, actions, onReset, render
               bordered chrome, so a panel around it would double-box it. Its
               title wears the third heading tier, a step under the page's. */}
           {/* The step of space apart, like the title, belongs only under the figures; alone on a page the table takes the page's own gap, as every other table page does. */}
-          <section className={figures ? `${styles.tableSection} ${styles.tableSectionUnderFigures}` : styles.tableSection} aria-label="Orders">
-            {tableTitle && <Heading level={2} tier="heading-3">{tableTitle}</Heading>}
-            <OrdersTable bridge={bridge} onPageView={setPageView} onAsk={onAsk} edits={edits} onAction={onAction} showTemplateBarActions={templateBarActions} rowHref={rowHref} frameless={frameless} outerControl={outerControl} storefronts={storefronts} />
+          <section className={figures ? `${styles.tableSection} ${styles.tableSectionUnderFigures}` : styles.tableSection} aria-label="Orders" {...arrivalBlock}>
+            {tableTitle && <Heading level={2} tier="heading-3" className={arrivalHead}>{tableTitle}</Heading>}
+            {/* After the page's four figures. */}
+            <Arrives order={4}>{(loading) => <OrdersTable loading={loading} bridge={bridge} onPageView={setPageView} onAsk={onAsk} edits={edits} onAction={onAction} showTemplateBarActions={templateBarActions} rowHref={rowHref} frameless={frameless} outerControl={outerControl} storefronts={storefronts} />}</Arrives>
           </section>
 
           {/* A cancellation or a refund from the bar confirms first, naming what changes and what it leaves alone. */}
@@ -223,9 +225,11 @@ export function SalesFigures({ glass = false, dates }: { glass?: boolean; dates?
 
   /* One KPI card: a Panel around a Stat. data-chat-source (CHAT_SOURCE_ATTRIBUTE) names the figure a highlight inside it is about; the period rides the card's top row, opposite the icon. */
   const card = (kpi: (typeof kpis)[number]) => (
-    <Panel key={kpi.label} bordered glass={glass} data-chat-source={kpi.label}>
-      <Stat icon={kpi.icon} caption={dates?.name ?? MERCHANT_KPI_PERIOD} captionPlacement="label" value={kpi.value} label={kpi.label} delta={kpi.delta} trend={kpi.trend} deltaPlacement="stacked" />
+    <Arrives key={kpi.label} order={kpis.findIndex(({ label }) => label === kpi.label)}>{(loading) => (
+    <Panel bordered glass={glass} data-chat-source={kpi.label}>
+      <Stat loading={loading} icon={kpi.icon} caption={dates?.name ?? MERCHANT_KPI_PERIOD} captionPlacement="label" value={kpi.value} label={kpi.label} delta={kpi.delta} trend={kpi.trend} deltaPlacement="stacked" />
     </Panel>
+    )}</Arrives>
   );
   return (
     /* One group, the band and the year's charts, held at the cards' own gap (Grid's --gap-500), so a page that spaces its blocks further apart keeps these together. */
@@ -238,19 +242,23 @@ export function SalesFigures({ glass = false, dates }: { glass?: boolean; dates?
 
       {/* The year: the twelve months to October, against the twelve before, the same ledger as the band and the table. */}
       <Grid columns={2} minColumnWidth="26rem">
+        <Arrives order={3}>{(loading) => (
         <Panel bordered glass={glass} role="region" aria-label="Net revenue by month">
-          <Stat value={charts.revenue.total} label={`Net revenue, ${over}`} delta={charts.revenue.delta} trend={charts.revenue.trend} deltaPlacement="inline" />
-          <ComboChart data={revenueByMonth} xKey="month" barKey="revenue" barLabel="Net revenue ($M)" lineKey="margin" lineLabel="Margin (%)" height={CHART_HEIGHT} bare />
+          <Stat loading={loading} value={charts.revenue.total} label={`Net revenue, ${over}`} delta={charts.revenue.delta} trend={charts.revenue.trend} deltaPlacement="inline" />
+          <ComboChart loading={loading} data={revenueByMonth} xKey="month" barKey="revenue" barLabel="Net revenue ($M)" lineKey="margin" lineLabel="Margin (%)" height={CHART_HEIGHT} bare />
           {/* The series' own measures, never the header's total again: an average month and the margin's spread. */}
           <Grid columns={3} minColumnWidth="7.5rem" gap="200">
-            <LegendTile swatch={seriesSwatch(1)} label="Monthly average" value={charts.revenue.average} />
-            <LegendTile swatch={seriesSwatch(2)} label="Margin range" value={charts.revenue.marginRange} />
+            <LegendTile swatch={seriesSwatch(1)} label="Monthly average" value={charts.revenue.average} loading={loading} />
+            <LegendTile swatch={seriesSwatch(2)} label="Margin range" value={charts.revenue.marginRange} loading={loading} />
           </Grid>
         </Panel>
+        )}</Arrives>
 
+        <Arrives order={4}>{(loading) => (
         <Panel bordered glass={glass} role="region" aria-label="Orders by channel">
-          <Stat value={charts.orders.total} label={`Orders, ${over}`} delta={charts.orders.delta} trend={charts.orders.trend} deltaPlacement="inline" />
+          <Stat loading={loading} value={charts.orders.total} label={`Orders, ${over}`} delta={charts.orders.delta} trend={charts.orders.trend} deltaPlacement="inline" />
           <AreaChart
+            loading={loading}
             data={ordersByMonth}
             xKey="month"
             stacked
@@ -263,6 +271,7 @@ export function SalesFigures({ glass = false, dates }: { glass?: boolean; dates?
             {MERCHANT_CHANNELS.map((group, at) => (
               <LegendTile
                 key={group}
+                loading={loading}
                 swatch={seriesSwatch(at + 1)}
                 label={group}
                 value={charts.orders.channels[group].reduce((total, count) => total + count, 0).toLocaleString("en-US")}
@@ -270,6 +279,7 @@ export function SalesFigures({ glass = false, dates }: { glass?: boolean; dates?
             ))}
           </Grid>
         </Panel>
+        )}</Arrives>
       </Grid>
     </Stack>
   );

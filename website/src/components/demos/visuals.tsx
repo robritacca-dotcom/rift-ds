@@ -38,7 +38,7 @@ export function VisualRow({ label, cards }: { /** The row's accessible name. */ 
 /** The one header every card wears: what it shows, and across from it the period or the measure. */
 export function CardHead({ title, note }: { title: string; note: string }) {
   return (
-    <div className={styles.cardHead}>
+    <div className={styles.cardHead} data-arrival-still="">
       <Heading level={3} tier="title-body">
         {title}
       </Heading>

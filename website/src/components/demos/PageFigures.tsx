@@ -23,22 +23,23 @@ import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemp
 import { useAppContext } from "@/lib/demos/engine/context";
 import { PAGE_FIGURES, STATS_PERIOD_CONTROL, type PageFigure, type PageFiguresPart } from "@/lib/demos/rollups";
 import { ordersFrom } from "@/lib/demos/storefronts";
+import { Arrives, arrivalBlock, arrivalHead } from "./arrival";
 import { useEditedRows } from "./StatBand";
 import { useStatsDates } from "./StatsDates";
 import styles from "./PageFigures.module.css";
 
 const LOCALE = "en-US";
 
-function FigureCard({ figure: { label, value, delta, trend, good, fact, months, share }, dates }: { figure: PageFigure; /** The dates it covers, for its drawing's name. */ dates: string }) {
+function FigureCard({ figure: { label, value, delta, trend, good, fact, months, share }, dates, loading }: { loading: boolean; figure: PageFigure; /** The dates it covers, for its drawing's name. */ dates: string }) {
   const density = useTemplateDensity();
   return (
     <Panel bordered className={styles.card} data-chat-source={label}>
       <Heading level={3} tier="title-body">
         {label}
       </Heading>
-      <Stat value={value} label={fact} delta={delta} trend={trend} sentiment={trend === good ? "positive" : "negative"} deltaPlacement="auto" />
+      <Stat value={value} label={loading ? "\u00a0" : fact} loading={loading} delta={delta} trend={trend} sentiment={trend === good ? "positive" : "negative"} deltaPlacement="auto" />
       <div className={styles.drawing}>
-        {months ? <Sparkline data={months} tone={trend === good ? "positive" : trend === "up" || trend === "down" ? "error" : "neutral"} strokeWidth={1} width={200} height={28} className={styles.line} label={`${label}, 12 months to the end of ${dates}`} /> : null}
+        {months ? <Sparkline data={months} loading={loading} tone={trend === good ? "positive" : trend === "up" || trend === "down" ? "error" : "neutral"} strokeWidth={1} width={200} height={28} className={styles.line} label={`${label}, 12 months to the end of ${dates}`} /> : null}
         {share ? <Meter size={density} variant="info" className={styles.bar} aria-label={`${label}, out of the ${share.max.toLocaleString(LOCALE)} placed in ${dates}`} value={share.value} max={share.max} locale={LOCALE} /> : null}
       </div>
     </Panel>
@@ -51,10 +52,14 @@ function PageFigures({ part, storefront = null }: { /** The registry part the ro
   const every = useEditedRows();
   const rows = useMemo(() => ordersFrom(every, storefront), [every, storefront]);
   const { period, filter } = useStatsDates({ control: STATS_PERIOD_CONTROL, name: "Key stats", does: "Which dates the page's four key stats cover. The table below keeps its own filters." });
-  const cards = useMemo(() => PAGE_FIGURES[part](rows, period), [part, rows, period]).map((figure) => <FigureCard key={figure.label} figure={figure} dates={period.dates} />);
+  const cards = useMemo(() => PAGE_FIGURES[part](rows, period), [part, rows, period]).map((figure, at) => (
+    <Arrives key={figure.label} order={at}>
+      {(loading) => <FigureCard figure={figure} dates={period.dates} loading={loading} />}
+    </Arrives>
+  ));
   return (
-    <Stack as="section" gap="400" aria-labelledby={title}>
-      <Stack direction="row" justify="between" align="center" gap="300">
+    <Stack as="section" gap="400" aria-labelledby={title} {...arrivalBlock}>
+      <Stack direction="row" justify="between" align="center" gap="300" className={arrivalHead}>
         <Heading level={2} tier="heading-3" id={title}>
           {storefront ? `Key stats: ${storefront}` : "Key stats"}
         </Heading>

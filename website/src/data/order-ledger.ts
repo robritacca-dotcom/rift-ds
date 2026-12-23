@@ -325,3 +325,6 @@ function makeRows(): DataTableRow[] {
 let cached: DataTableRow[] | undefined;
 /** The ledger's rows, generated once per process. */
 export const ledgerRows = () => (cached ??= makeRows());
+
+/** The rows when this visit has already built them, or null: what tells a screen it has nothing to load. Always null on the server, whose page is drawn before any visit. */
+export const builtLedgerRows = () => (typeof window === "undefined" ? null : (cached ?? null));

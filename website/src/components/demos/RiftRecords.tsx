@@ -43,7 +43,7 @@ import { StatusBadge } from "./StatusBadge";
 type Size = "default" | "compact";
 type Values = Record<string, unknown>;
 /** Where a record is drawn: `narrow` in the panel, whose tables fold a column or two under another. */
-type Host = { rows: readonly DataTableRow[]; density: Size; narrow: boolean };
+type Host = { rows: readonly DataTableRow[]; density: Size; narrow: boolean; /** Draws every part in its own shape with nothing in it yet, while the page arrives (arrival.tsx). */ loading?: boolean };
 
 /** How many of a customer's or a product's orders, and of the names they are split by, a record lists. */
 const LATEST_ORDERS = 8;
@@ -60,8 +60,11 @@ const dateText = (date: unknown) => dateFormat.format(new Date(`${String(date)}T
 /** A link to a customer or a product, by the name an order carries. */
 const nameLink = (page: "customers" | "products", name: unknown) => <Link href={riftRecordPath(page, riftRecordId(page, String(name)))}>{String(name)}</Link>;
 
-function RecordTable({ caption, columns, rows, density }: { caption: string; columns: TableColumn[]; rows: TableRow[]; density: Size }) {
-  return <Table size={density} frameless caption={caption} captionHidden columns={columns} rows={rows} />;
+/** An id or a date in a table: read whole, never broken at its hyphen or space. */
+const OneLine = ({ children }: { children: React.ReactNode }) => <span style={{ whiteSpace: "nowrap" }}>{children}</span>;
+
+function RecordTable({ caption, columns, rows, density, loading }: { loading?: boolean; caption: string; columns: TableColumn[]; rows: TableRow[]; density: Size }) {
+  return <Table loading={loading} size={density} frameless caption={caption} captionHidden columns={columns} rows={rows} />;
 }
 
 /* ---------------------------------------------------------------- an order */
@@ -90,7 +93,7 @@ function orderHistory(values: Values): TimelineItem[] {
   ];
 }
 
-function orderRecord({ rows, density, narrow }: Host, id: string): RecordParts | null {
+function orderRecord({ rows, density, narrow, loading }: Host, id: string): RecordParts | null {
   const values = riftRecordValues(rows, "orders", id);
   if (!values) return null;
   const units = `${count(values.units)} × ${money(values.unitPrice)}`;
@@ -114,13 +117,14 @@ function orderRecord({ rows, density, narrow }: Host, id: string): RecordParts |
           { term: "Channel", details: String(values.channel) },
           ...(values.storefront ? [{ term: "Storefront", details: String(values.storefront) }] : []),
           { term: "Sales rep", details: String(values.salesRep) },
-        ]),
+        ], loading),
       },
       {
         id: "items",
         title: "Items",
         body: (
           <RecordTable
+            loading={loading}
             density={density}
             caption={`Items in ${id}`}
             columns={[
@@ -143,9 +147,9 @@ function orderRecord({ rows, density, narrow }: Host, id: string): RecordParts |
           { term: "Shipping cost", details: money(values.shippingCost) },
           { term: "Margin", details: `${money(values.margin)}, ${num(values.marginPct).toFixed(1)}%` },
           ...(num(values.refund) > 0 ? [{ term: "Refunded", details: money(values.refund) }] : []),
-        ]),
+        ], loading),
       },
-      { id: "history", title: "History", aside: true, boxed: true, body: <Timeline size={density} items={orderHistory(values)} /> },
+      { id: "history", title: "History", aside: true, boxed: true, body: <Timeline loading={loading} size={density} items={orderHistory(values)} /> },
     ],
   };
 }
@@ -205,7 +209,7 @@ function AllOrders({ page, name, total }: { page: "customers" | "products"; name
 }
 
 /** The latest of a customer's or a product's orders, each a link, with the way to all of them. */
-function latestOrders({ density, narrow }: Host, orders: readonly DataTableRow[], page: "customers" | "products", name: string): RecordParts["sections"][number] {
+function latestOrders({ density, narrow, loading }: Host, orders: readonly DataTableRow[], page: "customers" | "products", name: string): RecordParts["sections"][number] {
   const other = page === "customers" ? "products" : "customers";
   const latest = [...orders].sort((a, b) => String(b.values.placedOn).localeCompare(String(a.values.placedOn)) || b.id.localeCompare(a.id)).slice(0, LATEST_ORDERS);
   return {
@@ -214,6 +218,7 @@ function latestOrders({ density, narrow }: Host, orders: readonly DataTableRow[]
     body: (
       <Stack gap="400">
         <RecordTable
+          loading={loading}
           density={density}
           caption={`Latest orders, ${name}`}
           columns={[
@@ -227,8 +232,8 @@ function latestOrders({ density, narrow }: Host, orders: readonly DataTableRow[]
             return {
               id,
               cells: {
-                order: narrow ? <Under line={dateText(values.placedOn)}>{link}</Under> : link,
-                placed: dateText(values.placedOn),
+                order: narrow ? <Under line={dateText(values.placedOn)}>{link}</Under> : <OneLine>{link}</OneLine>,
+                placed: <OneLine>{dateText(values.placedOn)}</OneLine>,
                 for: nameLink(other, values[RIFT_RECORD_KINDS[other].column]),
                 status: <StatusBadge column="status" value={values.status} />,
                 total: money(values.netRevenue),
@@ -245,7 +250,7 @@ function latestOrders({ density, narrow }: Host, orders: readonly DataTableRow[]
 }
 
 /** What a customer bought most of, or who bought most of a product, by net revenue. */
-function topNames({ density, narrow }: Host, orders: readonly DataTableRow[], page: "customers" | "products"): RecordParts["sections"][number] {
+function topNames({ density, narrow, loading }: Host, orders: readonly DataTableRow[], page: "customers" | "products"): RecordParts["sections"][number] {
   const top = (page === "customers" ? customerRows : productRows)(orders).sort((a, b) => num(b.values.netRevenue) - num(a.values.netRevenue)).slice(0, TOP_NAMES);
   const title = page === "customers" ? "Top customers" : "Top products";
   return {
@@ -253,6 +258,7 @@ function topNames({ density, narrow }: Host, orders: readonly DataTableRow[], pa
     title,
     body: (
       <RecordTable
+        loading={loading}
         density={density}
         caption={title}
         columns={[
@@ -300,7 +306,7 @@ function customerRecord(host: Host, id: string): RecordParts | null {
                 { term: "Last order", details: dateText(totals.lastOrder) },
               ]
             : []),
-        ]),
+        ], host.loading),
       },
       ...(orders.length ? [latestOrders(host, orders, "customers", name), topNames(host, orders, "products")] : []),
     ],
@@ -333,7 +339,7 @@ function productRecord(host: Host, id: string): RecordParts | null {
                 { term: "Return rate", details: `${num(totals.returnPct).toFixed(1)}%` },
               ]
             : []),
-        ]),
+        ], host.loading),
       },
       ...(orders.length ? [topNames(host, orders, "customers"), latestOrders(host, orders, "products", name)] : []),
     ],
@@ -343,12 +349,12 @@ function productRecord(host: Host, id: string): RecordParts | null {
 const RECORDS: Record<RiftRecordPage, (host: Host, id: string) => RecordParts | null> = { orders: orderRecord, customers: customerRecord, products: productRecord };
 
 /** A record's parts as the page's edits leave it; null with none to draw, so a closed panel never builds the ledger. */
-function useRecordParts(record: { page: RiftRecordPage; id: string } | null, narrow: boolean): RecordParts | null {
+function useRecordParts(record: { page: RiftRecordPage; id: string } | null, narrow: boolean, loading = false): RecordParts | null {
   const density = useTemplateDensity();
   const { edits } = useOrderEdits();
   const open = record !== null;
   const rows = useMemo(() => (open ? editedRows(edits) : []), [open, edits]);
-  return useMemo(() => (record ? RECORDS[record.page]({ rows, density, narrow }, record.id) : null), [record, rows, density, narrow]);
+  return useMemo(() => (record ? RECORDS[record.page]({ rows, density, narrow, loading }, record.id) : null), [record, rows, density, narrow, loading]);
 }
 
 /* ---------------------------------------------------------------- the page and the panel */
@@ -356,12 +362,14 @@ function useRecordParts(record: { page: RiftRecordPage; id: string } | null, nar
 /** A record's own page. The route has checked that the ledger holds it. */
 export function RiftRecordPage({ page, id }: { page: RiftRecordPage; id: string }) {
   const density = useTemplateDensity();
-  const parts = useRecordParts(useMemo(() => ({ page, id }), [page, id]), false);
+  const record = useMemo(() => ({ page, id }), [page, id]);
+  const parts = useRecordParts(record, false);
+  const held = useRecordParts(record, false, true) ?? undefined;
   if (!parts) return null;
   return (
     <>
       <DemoPageHeader title={parts.title} description={parts.description} actions={page === "orders" ? <OrderActions key={id} id={id} shown={3} /> : undefined} />
-      <RecordColumns parts={parts} size={density} empty={`No orders for this ${RIFT_RECORD_KINDS[page].noun} in the last 12 months.`} />
+      <RecordColumns parts={parts} held={held} size={density} empty={`No orders for this ${RIFT_RECORD_KINDS[page].noun} in the last 12 months.`} />
     </>
   );
 }

@@ -19,18 +19,20 @@
  * the chat can hand focus back to the field the message was sent from.
  */
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChatWelcome, isBlockingQuestion, pickStarters, useChatWidget, type Starter } from "rift-ds/chat";
 import { VisuallyHidden } from "rift-ds/behaviors/VisuallyHidden";
 import { Composer } from "rift-ds/components/Composer/Composer";
 import { ModelPicker } from "rift-ds/components/ModelPicker/ModelPicker";
 import { PageBackdrop } from "rift-ds/components/PageBackdrop/PageBackdrop";
 import { PromptSuggestions } from "rift-ds/components/PromptSuggestions/PromptSuggestions";
+import { MOTION_SUGGESTIONS_THINK_MS } from "rift-ds/tokens/motion";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import { MERCHANT_WELCOME, useMerchantChatContext } from "@/components/templates/MerchantSales/MerchantChat";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { backgroundEntry, DEMO_BACKGROUND, NO_BACKGROUND, useBackgroundsShown, useSiteBackground } from "@/lib/shaders/background";
 import { useShaderSceneModule } from "@/lib/shaders/lazy-scene";
+import { arrivalBlock, arrivalParts, useArrived } from "./arrival";
 import styles from "./HomeAssistant.module.css";
 
 /** The longest a message waits for the panel, in ms: one whose code is still loading gets it sent regardless. */
@@ -54,7 +56,7 @@ function chatComposerReady(): Promise<void> {
 }
 
 export function HomeAssistant({ title, pool, poolKey }: { title: string; /** The page's starters, and the key the panel draws them by. */ pool: Starter[]; poolKey: string }) {
-  const { open, setOpen, view, setView, draft, setDraft, send, stop, streaming, turns, live, chosenModel, setChosenModel, modelPolicy, returnFocusRef, starterSeed } = useChatWidget();
+  const { open, setOpen, view, setView, draft, setDraft, send, stop, streaming, turns, live, chosenModel, setChosenModel, modelPolicy, returnFocusRef, starterSeed, starterRevealKey, setStarterRevealKey } = useChatWidget();
   /* Sent with the message but not named on this composer: it stands on the page it would name. The chat's own composer keeps the note. */
   const context = useMerchantChatContext(title);
   /* The rail's Density row sizes it, as it does the panel's composer. */
@@ -68,6 +70,19 @@ export function HomeAssistant({ title, pool, poolKey }: { title: string; /** The
   const backgroundsShown = useBackgroundsShown();
   const sceneOn = useSiteBackground() !== NO_BACKGROUND;
   const starters = pickStarters(pool, starterSeed, poolKey);
+  /* The chat welcome's own beat, held by the key it holds it by (MerchantChat's startersKey): each visit's three shimmer, then land,
+     and whichever of the two is seen first has settled them for both. */
+  const startersKey = `${poolKey}-${starterSeed}`;
+  const arrived = useArrived();
+  /* A page opened with its figures at hand has nothing to load, so its starters stand from the first frame. */
+  const [loads] = useState(!arrived);
+  const unsettled = starterRevealKey !== startersKey;
+  const thinking = unsettled && loads;
+  useEffect(() => {
+    if (!unsettled || !arrived) return;
+    const timer = setTimeout(() => setStarterRevealKey(startersKey), thinking ? MOTION_SUGGESTIONS_THINK_MS : 0);
+    return () => clearTimeout(timer);
+  }, [unsettled, thinking, arrived, startersKey, setStarterRevealKey]);
 
   /* Opens the chat full screen, then sends: a new chat opens on its welcome, so the message plays the chat's own first-send motion
      as the panel fades in, the composer settling from the middle to the foot. A typed message empties the field once it has gone, a
@@ -83,6 +98,9 @@ export function HomeAssistant({ title, pool, poolKey }: { title: string; /** The
     if (send(value, { content, keepContext: true }) && typed) setDraft("");
   };
 
+  /* The starter under the pointer or the keyboard, rolled into the empty field, as the panel does it. */
+  const [preview, setPreview] = useState<string | null>(null);
+
   const away = open && view === "panel";
   /* It eases back in only after it has left: the page itself opens with it in place. */
   const [hasLeft, setHasLeft] = useState(away);
@@ -94,15 +112,16 @@ export function HomeAssistant({ title, pool, poolKey }: { title: string; /** The
       <VisuallyHidden as="div">
         <h1>{title}</h1>
       </VisuallyHidden>
-      <section className={styles.assistant} aria-label="Ask Rift AI" hidden={away} inert={away} data-returning={hasLeft || undefined}>
+      <section className={styles.assistant} aria-label="Ask Rift AI" hidden={away} inert={away} data-returning={hasLeft || undefined} {...arrivalBlock}>
         <PageBackdrop className={styles.backdrop} parallax scene={backgroundsShown && sceneOn && <HomeScene />}>
-          <div className={styles.greeting}>
+          <div className={hasLeft ? styles.greeting : `${styles.greeting} ${arrivalParts}`}>
             <ChatWelcome align="center" logo={<BrandMark />} showGreeting={false} tagline={MERCHANT_WELCOME.tagline} description={MERCHANT_WELCOME.description} />
             <Composer
               ref={field}
               size={density}
               className={styles.column}
               placeholder={MERCHANT_WELCOME.placeholder}
+              placeholderPreview={preview}
               value={draft}
               onValueChange={setDraft}
               onSubmit={(value) => void ask(value, true)}
@@ -124,7 +143,9 @@ export function HomeAssistant({ title, pool, poolKey }: { title: string; /** The
               layout="wrap"
               aria-label="Conversation starters"
               suggestions={starters}
+              pending={thinking}
               onValueChange={(label) => void ask(label)}
+              onPreviewChange={(starter) => setPreview(starter?.label ?? null)}
             />
           </div>
         </PageBackdrop>

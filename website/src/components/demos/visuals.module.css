@@ -59,6 +59,23 @@
   gap: var(--gap-400);
 }
 
+/* A held row where the real one stacks a second line under its first (Under). */
+.heldTwoLines {
+  --ds-data-table-content-height: calc(var(--font-paragraph-line-height) + var(--font-paragraph-sm-line-height));
+}
+
+/* A labelled meter's place while it is worked out: a line as tall as its label over an empty track (Meter.css). */
+.heldMeter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-100);
+}
+
+.heldMeter > :first-child {
+  block-size: calc(var(--font-paragraph-sm-emphasis-line-height) - var(--padding-200));
+  margin-block: var(--padding-100);
+}
+
 /* A total cut into shares. */
 .split {
   display: flex;

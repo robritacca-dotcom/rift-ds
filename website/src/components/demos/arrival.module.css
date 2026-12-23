@@ -1,0 +1,81 @@
+/* How the Rift demo's pages arrive (arrival.tsx). The curve, the length and
+   the 12px rise are the site's own entrance (.animate-in in globals.css); it
+   is restated because that one keeps its transform once it is done, which would
+   hold a table's sticky header and a card's glass inside the block. This one
+   lets go. The delays are the cascade's steps, not durations. */
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+/* Whatever a page draws rises in, in reading order, unless it looks after its own parts. */
+.page > :not([data-arrival-block], .part),
+.parts > *,
+.head,
+.part[data-arrival='rising'] > section > :global(.ds-description-list),
+.part[data-arrival='rising'] > div > :global(.ds-timeline) > *,
+.part[data-arrival='rising'] :global(.ds-panel) > :not([data-arrival-still], :global(.ds-heading)),
+.part[data-arrival='rising'] tbody > tr {
+  animation: arrive var(--motion-duration-slower) var(--motion-ease-entrance) backwards;
+}
+
+.page > :nth-child(2),
+.parts > :nth-child(2) {
+  animation-delay: 0.1s; /* ds-allow(motion): entrance stagger step */
+}
+
+.page > :nth-child(3),
+.parts > :nth-child(3) {
+  animation-delay: 0.2s; /* ds-allow(motion): entrance stagger step */
+}
+
+.page > :nth-child(n + 4) {
+  animation-delay: 0.3s; /* ds-allow(motion): entrance stagger step */
+}
+
+/* A page whose figures are already at hand has nothing to wait for: it rises as one. */
+.page[data-loaded] > * {
+  animation: arrive var(--motion-duration-slow) var(--motion-ease-entrance) backwards;
+}
+
+.page[data-loaded] .head,
+.page[data-loaded] .parts > * {
+  animation: none;
+}
+
+/* A part fills the grid cell or the column it stands in, as its card did. */
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A card's figure, then its picture, then its key. */
+.part[data-arrival='rising'] :global(.ds-panel) > :nth-child(3) {
+  animation-delay: 0.05s; /* ds-allow(motion): entrance stagger step */
+}
+
+.part[data-arrival='rising'] :global(.ds-panel) > :nth-child(n + 4) {
+  animation-delay: 0.1s; /* ds-allow(motion): entrance stagger step */
+}
+
+/* A table's rows, from the top; those past the first screen come with the last. */
+.part[data-arrival='rising'] tbody > tr {
+  animation-delay: calc(min(sibling-index(), 12) * 0.03s); /* ds-allow(motion): entrance stagger step */
+}
+
+/* Delays outlast the reduced-motion guard, which only collapses durations. */
+@media (prefers-reduced-motion: reduce) {
+  .page > *,
+  .page[data-loaded] > *,
+  .parts > *,
+  .head,
+  .part[data-arrival='rising'] > section > *,
+  .part[data-arrival='rising'] > div > :global(.ds-timeline) > *,
+  .part[data-arrival='rising'] :global(.ds-panel) > *,
+  .part[data-arrival='rising'] tbody > tr {
+    animation: none;
+  }
+}

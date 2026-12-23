@@ -19,6 +19,7 @@ import { EmptyState } from "rift-ds/components/EmptyState/EmptyState";
 import { Grid } from "rift-ds/components/Grid/Grid";
 import { Heading } from "rift-ds/components/Heading/Heading";
 import { Panel } from "rift-ds/components/Panel/Panel";
+import { Arrives, arrivalBlock } from "./arrival";
 import styles from "./records.module.css";
 
 type Size = "default" | "compact";
@@ -124,9 +125,14 @@ export function RecordStack({ parts, size }: { parts: RecordParts; size: Size })
 }
 
 /** A record's parts on its own page: its banner, then two columns, what it is made of beside its facts. `empty` stands in when it is made of nothing yet. */
-export function RecordColumns({ parts, size, empty }: { parts: RecordParts; size: Size; empty: string }) {
+export function RecordColumns({ parts, held, size, empty }: { /** The same sections drawn loading, held in place until each arrives (arrival.tsx). */ held?: RecordParts; parts: RecordParts; size: Size; empty: string }) {
   const draw = (sections: RecordParts["sections"]) =>
-    sections.map(({ id, title, boxed, body }) => {
+    sections.map((section) => {
+      const order = parts.sections.indexOf(section);
+      const waiting = held?.sections[order];
+      return waiting ? <Arrives key={section.id} order={order}>{(loading) => drawSection(loading ? waiting : section)}</Arrives> : drawSection(section);
+    });
+  const drawSection = ({ id, title, boxed, body }: RecordParts["sections"][number]) => {
       const content = (
         <>
           {title ? (
@@ -146,12 +152,12 @@ export function RecordColumns({ parts, size, empty }: { parts: RecordParts; size
           {content}
         </section>
       );
-    });
+    };
   const main = parts.sections.filter((section) => !section.aside);
   return (
     <>
       {parts.banner ? <Alert size={size} {...parts.banner} /> : null}
-      <Grid columns={2} minColumnWidth="20rem" className={styles.columns}>
+      <Grid columns={2} minColumnWidth="20rem" className={styles.columns} {...(held ? arrivalBlock : {})}>
         <div className={styles.column}>{main.length ? draw(main) : <EmptyState icon="inbox" title="Nothing here yet" description={empty} size={size} />}</div>
         <div className={styles.column}>{draw(parts.sections.filter((section) => section.aside))}</div>
       </Grid>
@@ -173,4 +179,4 @@ export function Under({ children, line, end = false }: { children: React.ReactNo
 }
 
 /** A record's facts as the chat's cards list theirs: a quiet label, its value beside it, left-aligned, no rules between. */
-export const recordFacts = (size: Size, items: { term: string; details: React.ReactNode }[]) => <DescriptionList size={size} layout="inline" termWidth="narrow" items={items} />;
+export const recordFacts = (size: Size, items: { term: string; details: React.ReactNode }[], loading = false) => <DescriptionList loading={loading} size={size} layout="inline" termWidth="narrow" items={items} />;

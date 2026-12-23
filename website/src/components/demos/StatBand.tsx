@@ -15,6 +15,7 @@ import { Stat } from "rift-ds/components/Stat/Stat";
 import { ledgerRows } from "@/data/order-ledger";
 import { withEdit, type OrderEdits } from "@/lib/order-actions";
 import { useAppContext } from "@/lib/demos/engine/context";
+import { useArrived } from "./arrival";
 import { useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
 
 /** The ledger with these edits laid on it: the seeded rows themselves until anything changes. */
@@ -24,10 +25,13 @@ export function editedRows(edits: OrderEdits) {
   return rows.map((row) => (edits[row.id] ? { ...row, values: withEdit(row.values, edits[row.id]) } : row));
 }
 
-/** The ledger with the page's edits laid on it. */
+const NO_ROWS: ReturnType<typeof ledgerRows> = [];
+
+/** The ledger with the page's edits laid on it; no rows while the page is arriving (arrival.tsx), when what reads them is drawn loading. */
 export function useEditedRows() {
   const { edits } = useOrderEdits();
-  return useMemo(() => editedRows(edits), [edits]);
+  const arrived = useArrived();
+  return useMemo(() => (arrived ? editedRows(edits) : NO_ROWS), [arrived, edits]);
 }
 
 /** One figure of a band: what it is, its value, and an optional change with its direction. */

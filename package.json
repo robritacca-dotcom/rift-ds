@@ -81,6 +81,7 @@
     "./fonts/*": "./src/fonts/*",
     "./package.json": "./package.json",
     "./components/Breadcrumb/BreadcrumbTrail": null,
+    "./components/Breadcrumb/CrumbIcon": null,
     "./components/Table/TableLinkRow": null,
     "./components/DatePicker/MonthGrid": null,
     "./components/Widget/WidgetDisclosure": null,

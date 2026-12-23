@@ -443,10 +443,11 @@
       "name": "Breadcrumb",
       "label": "Breadcrumb",
       "slug": "breadcrumb",
-      "description": "Hierarchical navigation trail showing the user's location within the site.",
+      "description": "Hierarchical navigation trail showing the user's location within the site, folding its middle levels behind a button when the row is narrow.",
       "category": "navigation",
       "client": false,
-      "pattern": "link"
+      "pattern": "link",
+      "partPatterns": [{ "pattern": "disclosure", "part": "button that lists the folded levels" }]
     },
     {
       "name": "Button",
@@ -1138,7 +1139,7 @@
       "name": "Icon",
       "label": "Icon",
       "slug": "icon",
-      "description": "One Material Symbol on the icon scale, decorative or named, plain, on a round tile, on a tile in an ambient accent, or as a small inline tile beside a name.",
+      "description": "One Material Symbol or logo on the icon scale, decorative or named: plain, on a round tile, on an accent tile, or as a small inline tile beside a name.",
       "category": "typography",
       "client": false,
       "keys": { "by": "none" }
@@ -2216,7 +2217,7 @@
       "name": "Table",
       "label": "Table",
       "slug": "table",
-      "description": "Data table with flexible cell content, striped rows, a frameless look, compact sizing, code columns, and support for icons, inputs and controls.",
+      "description": "Data table with flexible cell content, striped rows, a frameless look, compact sizing, code columns, a held first column, and rows that follow their link.",
       "category": "data-display",
       "client": false,
       "keys": { "by": "none" },

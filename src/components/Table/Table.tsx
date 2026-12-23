@@ -298,7 +298,7 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
     // The bordered wrapper is the table's scroll container: a named,
     // focusable region while it overflows, a plain div while it fits.
     if (framed) {
-      const region = <ScrollRegion className={pinned ? `${baseClass}__wrapper ${baseClass}__wrapper--pin-first` : `${baseClass}__wrapper`}>{table}</ScrollRegion>;
+      const region = <ScrollRegion holdsFirst={pinned} className={pinned ? `${baseClass}__wrapper ${baseClass}__wrapper--pin-first` : `${baseClass}__wrapper`}>{table}</ScrollRegion>;
       if (!outsideCaption) return region;
       return (
         <div className={`${baseClass}__frame`}>

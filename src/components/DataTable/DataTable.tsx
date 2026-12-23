@@ -214,7 +214,7 @@ export interface DataTableOption {
   label: string;
   /** For a `status` column, the status role its Badge takes. Defaults to `neutral`. */
   status?: StatusRole;
-  /** A mark beside the label: before it in the cell, its group's row and a select editor, after it in the filter's list, whose rows start with a checkbox. a Material Symbol by name, or a node such as a company's logo, an Icon at size `500`. Decorative: the label names it. */
+  /** A mark beside the label: before it in the cell, its group's row and a select editor, after it in the filter's list, whose rows start with a checkbox. A Material Symbol by name, or a node such as a company's logo or an `Icon` at size `500`. Decorative: the label names it. */
   icon?: string | React.ReactNode;
 }
 
@@ -2837,7 +2837,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
         <span className={`${baseClass}__option-icon`} aria-hidden="true">
           {typeof option.icon === 'string' ? <span className={`material-symbols-rounded ${mirrorClass(option.icon)}`}>{option.icon}</span> : option.icon}
         </span>
-        {text}
+        <span className={`${baseClass}__option-label`}>{text}</span>
       </span>
     ) : (
       text

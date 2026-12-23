@@ -1059,6 +1059,13 @@
   max-width: 100%;
 }
 
+/* Cut inside the mark's box, where the cell's own ellipsis does not reach. */
+.ds-data-table__option-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* A mark an option brings, sized for the text beside it. */
 .ds-data-table__option-icon {
   --icon-size: var(--icon-size-500);

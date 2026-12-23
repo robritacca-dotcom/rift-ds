@@ -748,7 +748,7 @@ export const PinnedFirstColumn: Story = {
     rows: ['Permits', 'Guided walks', 'Shop', 'Total'].map((line, at) => ({
       id: line,
       variant: line === 'Total' ? ('total' as const) : ('default' as const),
-      cells: { line, ...Object.fromEntries(PINNED_MONTHS.map((month, index) => [month, `$${(at + 1) * (index + 2) * 120}`])) },
+      cells: { line, ...Object.fromEntries(PINNED_MONTHS.map((month, index) => [month, at === 0 && index === 1 ? <a key={month} href="#feb">$360</a> : `$${(at + 1) * (index + 2) * 120}`])) },
     })),
   },
   decorators: [
@@ -767,6 +767,11 @@ export const PinnedFirstColumn: Story = {
     await waitFor(() => expect(region.hasAttribute('data-scroll-start')).toBe(true));
     await expect(Math.abs(name.getBoundingClientRect().left - at)).toBeLessThanOrEqual(1);
     await expect(value.getBoundingClientRect().left).toBeLessThan(was - 100);
+    /* A link that went under the held column comes clear of it when it takes focus. */
+    region.scrollLeft = 320;
+    const link = canvasElement.querySelector<HTMLElement>('tbody a')!;
+    link.focus();
+    await waitFor(() => expect(link.getBoundingClientRect().left).toBeGreaterThanOrEqual(name.getBoundingClientRect().right));
     region.scrollLeft = 0;
   },
 };

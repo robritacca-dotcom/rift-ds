@@ -1,6 +1,7 @@
 import React from 'react';
 import type { LinkComponent } from '../../behaviors/LinkProvider';
-import { BreadcrumbTrail, CrumbIcon } from './BreadcrumbTrail';
+import { BreadcrumbTrail } from './BreadcrumbTrail';
+import { CrumbIcon } from './CrumbIcon';
 import './Breadcrumb.css';
 import '../../fonts/material-symbols.css';
 
@@ -76,9 +77,44 @@ export const Breadcrumb = React.forwardRef<HTMLElement, BreadcrumbProps>(
     const classes = [baseClass, overflow === 'collapse' ? `${baseClass}--collapse` : '', className].filter(Boolean).join(' ');
 
     if (overflow === 'collapse') {
+      /* Drawn here and handed over finished: a server component cannot pass the link component itself to a client one. */
+      const level = (item: BreadcrumbItem, className: string) => {
+        const content = (
+          <>
+            <CrumbIcon name={item.icon} />
+            {item.label}
+          </>
+        );
+        return item.href ? (
+          <Link href={item.href} className={className}>
+            {content}
+          </Link>
+        ) : (
+          <span className={className}>{content}</span>
+        );
+      };
+      const iconLevel = (item: BreadcrumbItem) => {
+        const named = { className: `${baseClass}__link ${baseClass}__link--icon`, 'aria-label': item.label };
+        return item.href ? (
+          <Link href={item.href} {...named}>
+            <CrumbIcon name={item.icon} />
+          </Link>
+        ) : (
+          <span role="img" {...named}>
+            <CrumbIcon name={item.icon} />
+          </span>
+        );
+      };
+      const levels = items.map((item, i) => ({
+        label: item.label,
+        icon: item.icon,
+        link: level(item, `${baseClass}__link`),
+        folded: level(item, `${baseClass}__folded-link`),
+        iconLink: i === 0 && item.icon ? iconLevel(item) : undefined,
+      }));
       return (
         <nav aria-label={ariaLabel || 'Breadcrumb'} {...rest} ref={ref} className={classes}>
-          <BreadcrumbTrail items={items} maxItems={maxItems} linkComponent={linkComponent} moreLabel={moreLabel} />
+          <BreadcrumbTrail levels={levels} maxItems={maxItems} moreLabel={moreLabel} />
         </nav>
       );
     }

@@ -146,6 +146,7 @@ const FIXTURES: Record<string, Fixture> = {
   'SplitButton:menu': { story: 'Default', open: enterOn('button[aria-haspopup="menu"]') },
   'AiButton:disclosure': { story: 'WithRequest' },
   'AttachmentGroup:disclosure': { story: 'Overflow' },
+  'Breadcrumb:disclosure': { story: 'OverflowCollapse' },
   'SourceChip:tooltip': { story: 'WithPreview' },
   Tooltip: { story: 'Top' },
   HoverCard: { story: 'Default' },

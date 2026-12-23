@@ -4,8 +4,7 @@ import React from 'react';
 import { CheckboxIndicator } from '../Checkbox/Checkbox';
 import { RadioIndicator } from '../RadioButton/RadioButton';
 import { SwitchIndicator } from '../ToggleSwitch/ToggleSwitch';
-import { logicalArrowKey } from '../../behaviors/direction';
-import { mirrorClass } from '../../behaviors/direction';
+import { logicalArrowKey, mirrorClass } from '../../behaviors/direction';
 import './SelectionCard.css';
 
 /* ============================================

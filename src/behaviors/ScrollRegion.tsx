@@ -28,6 +28,7 @@ export function ScrollRegion({
   style,
   children,
   vertical = false,
+  holdsFirst = false,
   onNode,
 }: {
   className?: string;
@@ -35,6 +36,8 @@ export function ScrollRegion({
   children: ReactNode;
   /** Its content scrolls down inside it too, so taller content makes it a keyboard stop. */
   vertical?: boolean;
+  /** Its first column stays put while the others scroll under it: the column's width is written to `--ds-scroll-held`, for the owner to keep focus clear of it. */
+  holdsFirst?: boolean;
   /** Hands the scrolling element to its owner (a virtualised table scrolls its rows inside it). */
   onNode?: (node: HTMLDivElement | null) => void;
 }) {
@@ -70,6 +73,8 @@ export function ScrollRegion({
     const measure = () => {
       setOverflows(node.scrollWidth > node.clientWidth + 1 || (vertical && node.scrollHeight > node.clientHeight + 1));
       mark();
+      const held = holdsFirst ? node.querySelector('tr > :first-child') : null;
+      if (held) node.style.setProperty('--ds-scroll-held', `${held.getBoundingClientRect().width}px`);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -80,7 +85,7 @@ export function ScrollRegion({
       observer.disconnect();
       node.removeEventListener('scroll', mark);
     };
-  }, [captionId, vertical]);
+  }, [captionId, vertical, holdsFirst]);
 
   return (
     <div

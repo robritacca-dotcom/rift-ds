@@ -367,6 +367,8 @@
    gone under it. The start fade is off, or it would dim the names it holds. */
 .ds-table__wrapper--pin-first {
   --ds-table-cue-start: 0px;
+  /* Focus moved to a cell under the held column scrolls it clear, not behind it. */
+  scroll-padding-inline-start: var(--ds-scroll-held, 0px);
 }
 
 .ds-table__wrapper--pin-first[data-scroll-start] :is(.ds-table__header-cell, .ds-table__cell):first-child {
@@ -376,7 +378,7 @@
 /* On a phone the held column leaves room for the ones that move: a long
    name wraps rather than taking the screen. */
 @media (max-width: 768px) {
-  .ds-table--pin-first .ds-table__cell:first-child > .ds-table__cell-content {
+  .ds-table--pin-first .ds-table__cell:first-child > .ds-table__cell-content:not(.ds-table__cell-content--no-wrap) {
     min-width: 7rem;
     max-width: 40vw;
   }
@@ -842,7 +844,7 @@
   cursor: pointer;
 }
 
-.ds-table--row-links .ds-table__row:hover > .ds-table__cell--row-header :is(a, button) {
+.ds-table--row-links .ds-table__row:hover > .ds-table__cell--row-header :is(a, button):not(:is(a, button) ~ *) {
   text-decoration: underline;
 }
 

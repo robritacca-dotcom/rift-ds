@@ -205,6 +205,7 @@ const SUBPATHS = [
  */
 export const INTERNAL_PARTS = [
   { file: 'Breadcrumb/BreadcrumbTrail', reason: "the one-line trail Breadcrumb draws with overflow=\"collapse\", the client island of a server component; Breadcrumb is the public surface" },
+  { file: 'Breadcrumb/CrumbIcon', reason: 'the mark before a level, drawn by Breadcrumb and by its one-line trail; Breadcrumb is the public surface' },
   { file: 'Table/TableLinkRow', reason: "the row Table draws with rowLinks, the client island of a server component; Table is the public surface" },
   { file: 'DatePicker/MonthGrid', reason: 'the month grid DatePicker and DateRangePicker share; the pickers are the public surface' },
   { file: 'Widget/WidgetDisclosure', reason: "Widget's disclosure toggle; Widget is the public surface" },

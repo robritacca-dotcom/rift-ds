@@ -145,6 +145,10 @@ export const TitleHidden: Story = {
       <Heading level={3} align="center">Connect your account to get paid</Heading>
     </DialogDemo>
   ),
+  play: async ({ canvasElement, userEvent }) => {
+    await userEvent.click(within(canvasElement).getByRole('button'));
+    await expect(await screen.findByRole('dialog')).toHaveAccessibleName('Connect account');
+  },
 };
 
 export const Large: Story = {

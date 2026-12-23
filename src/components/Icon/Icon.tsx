@@ -1,4 +1,5 @@
 import React from 'react';
+import { warnOnce } from '../../behaviors/devWarning';
 import { mirrorClass } from '../../behaviors/direction';
 import '../../fonts/material-symbols.css';
 import './Icon.css';
@@ -70,6 +71,7 @@ export function Icon({
   ref,
   ...rest
 }: IconProps) {
+  if (!name && !path) warnOnce('Icon: it needs a `name` or a `path`; with neither it draws nothing.');
   const named = Boolean(label);
   const coloured = tile && Boolean(accent || tileColor);
   const classes = [

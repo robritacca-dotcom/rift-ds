@@ -103,6 +103,26 @@ export const OverflowCollapse: Story = {
     const folded = await within(document.body).findByRole('link', { name: 'Northwind Traders' });
     await waitFor(() => expect(folded).toBeVisible());
     await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Show the levels between' })).toHaveFocus());
+  },
+};
+
+/** In the narrowest row the first level keeps its icon, named by its label, and `moreLabel` names the button that lists the rest. */
+export const OverflowToIcon: Story = {
+  args: { ...OverflowCollapse.args, items: OverflowCollapse.args!.items!, moreLabel: 'Levels between' },
+  decorators: [
+    (Story) => (
+      <div style={{ inlineSize: 150 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const root = await canvas.findByRole('link', { name: 'Orders' });
+    await expect(root).toHaveAttribute('href', '/orders');
+    await expect(within(root).queryByText('Orders')).toBeNull();
+    await expect(canvas.getByRole('button', { name: 'Levels between' })).toBeVisible();
   },
 };
 

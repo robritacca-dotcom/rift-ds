@@ -96,11 +96,12 @@ export default function PrivacyPage() {
         <div className={`${styles.section} animate-in animate-delay-3`}>
           <h2 className={styles.sectionTitle}>The Rift demo</h2>
           <p className={styles.body}>
-            The Rift demo&apos;s orders are fictional. Until you connect an
+            The Rift demo&apos;s orders, products, customers, storefronts,
+            bank accounts and reports are fictional, and no bank is connected. Until you connect an
             agent, the changes you make to them live in your browser tab and
             nowhere else, and your messages to its assistant go to Anthropic and are not
-            stored. With your messages it sends the page you are on, the order,
-            customer or product you have open, the text you highlight, the
+            stored. With your messages it sends the page you are on, the record you have open (an order, a customer, a product, a
+            storefront, an account or a report), the text you highlight, the
             rows you tick, the settings of the
             page&apos;s controls (such as its theme, its density and which
             panels are open) and what you have let the assistant do, which are
@@ -109,8 +110,8 @@ export default function PrivacyPage() {
           <p className={styles.body}>
             Connecting an agent opens a store for your page on this site, named
             by a short code, so the page, its assistant and your agent can
-            change the same orders. The store keeps the list of changes (which
-            orders, which action, when, and whether it came from the page, the
+            change the same records. The store keeps the list of changes (which
+            records, which action, the amounts, percentages and options you set, when, and whether it came from the page, the
             assistant or an agent, by the name the agent gives), what your page
             shows (which page, the orders you have ticked, the table
             filters you picked from its choices, amounts or dates, and the settings of the page&apos;s controls,
@@ -120,7 +121,7 @@ export default function PrivacyPage() {
             the page can show it at work. It keeps the list of agents that have
             joined, by the name each gives, whether you have disconnected one,
             and what you have allowed each of them and the assistant to do. It
-            never keeps anything you type.
+            never keeps words you type.
             When your agent asks the page for something (a table view, a
             setting, or a message for the page&apos;s assistant to answer), the
             store holds that request until your page takes it, then deletes

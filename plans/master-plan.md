@@ -244,7 +244,12 @@ Each page and action is a one-line ask through the recipes, on the published pac
   - Orders with board and calendar views, and returns as a filter or board.
   - Inventory.
   - Inbox, from `NotificationCenter`.
-  - Reports.
+  - [x] Reports (2026-12-23, `reports.md`): six that come with it, saved ones, a form and Rift AI that build one from the same settings, and an agent that reads and saves them. Typed names wait on the owner's decision there.
+  - [x] Every business page gets a section on the Dashboard (owner, 2026-12-23): Storefronts, Accounts and Reports have theirs.
+  - [x] Customers, products, storefronts and accounts can each be added, edited and deleted by the page, Rift AI and an agent (2026-12-23): `rift-record-actions.ts`, over the catalogue in `rift-catalogue.ts`. Names and descriptions are picked from written ones, because the store keeps no typed words; changing that is the owner's call and a change to /privacy.
+  - [x] Several changes in one ask (2026-12-23): `propose_order_sequence` on the demo takes any of its actions, on any records in any mix, each step checked over what the ones before it leave, confirmed once and undone together.
+  - [x] Accounts and the money behind the orders (2026-12-23): a shipped, paid storefront order goes into that storefront's next payout, its fee off and refunds out, into the account chosen under "Where sales go"; a direct sale goes into the one set for direct sales. Every balance and figure is worked out from those movements (`rift-money.ts`), so nothing is seeded twice. Shown as linked through Plaid; no bank is connected.
+  - Set aside until the owner has thought it through (2026-12-23): the cards on each account, and a team roster with its management.
   - Settings, the block with the preset picker.
 - **Record pages:** an order with its document, a customer, and a product. Each has a stable URL, breadcrumbs, and previous and next within its list. Rift AI's focus follows the open record.
 - **The shopper's view:** "Preview as customer" opens the order status page under a `Banner`.

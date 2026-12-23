@@ -107,8 +107,9 @@
   outline-offset: -2px;
 }
 
-.ds-thread-history__thread--active {
-  background-color: var(--color-action-passive-bg-active);
+.ds-thread-history__thread--active,
+.ds-thread-history__thread--active:hover {
+  background-color: var(--color-nav-current-bg);
 }
 
 /* A row with a description wraps to two lines: the title line keeps the

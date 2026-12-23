@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Breadcrumb } from './Breadcrumb';
 
 const meta = {
@@ -73,6 +73,36 @@ export const Collapsed: Story = {
       { label: 'Breadcrumb' },
     ],
     maxItems: 3,
+  },
+};
+
+/** On one line in a narrow row: the middle levels fold behind a button that lists them. */
+export const OverflowCollapse: Story = {
+  args: {
+    items: [
+      { label: 'Orders', href: '/orders', icon: 'receipt_long' },
+      { label: 'Northwind Traders', href: '/customers/northwind' },
+      { label: 'Standing desk', href: '/products/standing-desk' },
+      { label: 'Order 10482' },
+    ],
+    overflow: 'collapse',
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ inlineSize: 280 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const nav = canvas.getByRole('navigation');
+    await expect(within(nav).getByText('Order 10482')).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getBoundingClientRect().height).toBeLessThan(40);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Show the levels between' }));
+    const folded = await within(document.body).findByRole('link', { name: 'Northwind Traders' });
+    await waitFor(() => expect(folded).toBeVisible());
+    await userEvent.keyboard('{Escape}');
   },
 };
 

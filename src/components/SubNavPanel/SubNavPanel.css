@@ -210,16 +210,25 @@
   border: none;
   border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--color-text-secondary);
   cursor: pointer;
   text-align: start;
   text-decoration: none;
   transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.ds-sub-nav-panel__row:hover,
-.ds-sub-nav-panel__row--active {
-  background-color: var(--color-action-passive-bg-active);
+.ds-sub-nav-panel__row:hover {
+  background-color: var(--color-action-passive-bg-hover);
+}
+
+/* Where the reader is, a clear step past the hover, at full ink. */
+.ds-sub-nav-panel__row--active,
+.ds-sub-nav-panel__row--active:hover {
+  background-color: var(--color-nav-current-bg);
+}
+
+.ds-sub-nav-panel__row:is(.ds-sub-nav-panel__row--active, .ds-sub-nav-panel__row--holds-active) {
+  color: var(--color-text-primary);
 }
 
 .ds-sub-nav-panel__row:focus-visible,

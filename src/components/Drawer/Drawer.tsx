@@ -40,16 +40,22 @@ type DrawerOwnProps = {
    */
   actions?: React.ReactNode;
   /**
-   * The way the reader came to what the panel shows, drawn over the title:
-   * each thing they opened from inside the panel, in order, ending on the
-   * one in view. For a panel whose content links on to more content (a
-   * client, then one of its invoices), so they can step back. An item with
-   * an `href` is a link, drawn through `linkComponent`; the last is the
-   * current one. A trail of one item draws nothing.
+   * The way the reader came to what the panel shows, drawn at the start of
+   * the header's row of buttons, as a page's trail sits in the app bar; the
+   * title then takes the header's full width under it. Each thing they
+   * opened, in order, ending on the one in view. For a panel whose content
+   * links on to more content (a client, then one of its invoices), so they
+   * can step back. An item with an `href` is a link, drawn through
+   * `linkComponent`; the last is the current one. It keeps to one line: the
+   * levels that do not fit fold behind an ellipsis button. A trail of one
+   * item draws nothing; start it with the page behind the panel for a trail
+   * that is always there.
    */
   breadcrumb?: BreadcrumbItem[];
   /** Accessible name of the breadcrumb's landmark, apart from the page's own. */
   breadcrumbLabel?: string;
+  /** Accessible name of the button that lists the breadcrumb's folded levels. */
+  breadcrumbMoreLabel?: string;
   /**
    * The component the breadcrumb's links render with, such as Next.js's
    * `Link`, or a host's own that opens the item in the panel. Falls back
@@ -130,6 +136,7 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
       actions,
       breadcrumb,
       breadcrumbLabel = 'Panel breadcrumb',
+      breadcrumbMoreLabel = 'Show the levels between',
       linkComponent,
       children,
       footer,
@@ -224,6 +231,7 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
       .filter(Boolean)
       .join(' ');
 
+    const hasTrail = Boolean(breadcrumb && breadcrumb.length > 1);
     const drawer = (
       <div className={classes} data-state={open ? 'open' : 'closed'}>
         {modal && <div className={`${baseClass}__scrim`} onClick={handleScrimClick} />}
@@ -242,11 +250,12 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
           aria-describedby={description ? descId : rest['aria-describedby']}
           tabIndex={-1}
         >
-          <div className={`${baseClass}__header`}>
-            {breadcrumb && breadcrumb.length > 1 && (
+          <div className={hasTrail ? `${baseClass}__header ${baseClass}__header--trail` : `${baseClass}__header`}>
+            {hasTrail && (
               <Breadcrumb
-                items={breadcrumb}
-                maxItems={3}
+                items={breadcrumb!}
+                overflow="collapse"
+                moreLabel={breadcrumbMoreLabel}
                 linkComponent={Link}
                 aria-label={breadcrumbLabel}
                 className={`${baseClass}__breadcrumb`}

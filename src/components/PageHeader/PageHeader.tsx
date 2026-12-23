@@ -13,7 +13,7 @@ type PageHeaderOwnProps = {
   title: React.ReactNode;
   /** A sentence under the title on what the page is for or what it holds. */
   description?: React.ReactNode;
-  /** The trail above the title, from the top of the app to this page; the last item is this page and takes no `href`. */
+  /** The trail above the title, from the top of the app to this page; the last item is this page and takes no `href`. It keeps to one line: the levels that do not fit fold behind an ellipsis button. */
   breadcrumb?: BreadcrumbItem[];
   /**
    * Shows the breadcrumb only while the app bar has handed it the trail: an
@@ -22,6 +22,11 @@ type PageHeaderOwnProps = {
    * carries the trail and the header starts at its title.
    */
   breadcrumbFromBar?: boolean;
+  /**
+   * Accessible name of the button that lists the breadcrumb's folded levels, where the row is too narrow for them all.
+   * @default 'Show the levels between'
+   */
+  breadcrumbMoreLabel?: string;
   /** The page's own actions at the end of the title row: one primary Button, a secondary or two. On a narrow page they take the row under the text. */
   actions?: React.ReactNode;
   /** The heading's place in the outline. The page's title is its `h1`; a header inside a tab or a pane can be an `h2`. */
@@ -53,6 +58,7 @@ export function PageHeader({
   description,
   breadcrumb,
   breadcrumbFromBar = false,
+  breadcrumbMoreLabel,
   actions,
   headingLevel = 1,
   linkComponent,
@@ -66,7 +72,7 @@ export function PageHeader({
   return (
     <header {...rest} ref={ref} className={classes}>
       {breadcrumb && breadcrumb.length > 0 && (
-        <Breadcrumb items={breadcrumb} linkComponent={linkComponent} className="ds-page-header__breadcrumb" />
+        <Breadcrumb items={breadcrumb} overflow="collapse" moreLabel={breadcrumbMoreLabel} linkComponent={linkComponent} className="ds-page-header__breadcrumb" />
       )}
       <div className="ds-page-header__row">
         <div className="ds-page-header__text">

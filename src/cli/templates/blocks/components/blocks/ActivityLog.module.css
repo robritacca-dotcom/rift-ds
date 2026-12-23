@@ -53,9 +53,10 @@
   list-style: none;
 }
 
+/* The mark and the time stay beside the first line when the words wrap. */
 .row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--gap-300);
   inline-size: 100%;
   min-block-size: var(--control-height-default);
@@ -81,10 +82,17 @@
 .words {
   flex: 1;
   min-inline-size: 0;
+  padding-block: calc((32px - 1lh) / 2); /* centres the first line on the mark */
   overflow-wrap: anywhere;
 }
 
+.by {
+  color: var(--color-text-secondary);
+}
+
 .when {
+  flex: none;
+  padding-block: calc((32px - 1lh) / 2);
   color: var(--color-text-secondary);
   font-family: var(--font-paragraph-sm-family);
   font-size: var(--font-paragraph-sm-size);

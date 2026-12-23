@@ -25,6 +25,15 @@
   white-space: nowrap;
 }
 
+/* The leading mark, as tall as the label's line. The side it stands on would
+   take one padding step less, and 8px is already the floor. */
+.ds-badge__icon {
+  --icon-size: var(--icon-size-500);
+  display: inline-flex;
+  flex: none;
+  margin-inline-end: var(--gap-100);
+}
+
 /* ============================================
    VARIANT — INFO
    ============================================ */

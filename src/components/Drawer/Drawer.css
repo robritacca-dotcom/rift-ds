@@ -264,8 +264,7 @@
     line-height: var(--font-heading-1-line-height);
   }
 
-  .ds-drawer--docked .ds-drawer__actions,
-  .ds-drawer--docked .ds-drawer__close {
+  .ds-drawer--docked .ds-drawer__header:not(.ds-drawer__header--trail) :is(.ds-drawer__actions, .ds-drawer__close) {
     margin-block-start: calc((var(--font-heading-1-line-height) - var(--control-height-compact)) / 2);
   }
 
@@ -283,7 +282,7 @@
    HEADER
    ============================================ */
 
-/* The title shares its row with the header's buttons; the description runs
+/* With no trail, the title shares its row with the header's buttons; the description runs
    the header's full width under them, so it does not wrap at the buttons. */
 .ds-drawer__header {
   display: flex;
@@ -294,10 +293,21 @@
   flex-shrink: 0;
 }
 
-/* The trail runs the header's full width over the title row. */
+/* With a trail, the header's first row is the trail and the buttons, as an
+   app bar's is, and the title takes the full width of the row under it. */
 .ds-drawer__breadcrumb {
+  flex: 1 1 0;
+  align-self: center;
+}
+
+.ds-drawer__header--trail {
+  align-items: center;
+}
+
+.ds-drawer__header--trail .ds-drawer__heading > :not(.ds-drawer__description, .ds-visually-hidden) {
+  order: 1;
   flex-basis: 100%;
-  min-width: 0;
+  margin-block-start: var(--gap-200);
 }
 
 .ds-drawer__heading {

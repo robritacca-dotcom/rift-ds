@@ -154,6 +154,9 @@
   --color-action-passive-bg-hover: var(--primitive-neutral-08-a50);
   --color-action-passive-bg-active: var(--primitive-neutral-08-a80);
 
+  /* Navigation */
+  --color-nav-current-bg: var(--primitive-neutral-07);
+
   /* Action - Neutral (grey filled buttons). The fill stays visible at
      rest, one step above the container greys; hover and active brighten
      toward the page's opposite, like the primary family. The label is

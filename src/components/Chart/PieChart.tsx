@@ -241,7 +241,7 @@ export const PieChart = React.forwardRef<HTMLDivElement, PieChartProps>(({
             {showLegend && (
               <Legend
                 verticalAlign="bottom"
-                {...chartLegendProps(textSecondary, textSize)}
+                {...chartLegendProps(textSecondary, textSize, true)}
               />
             )}
           </RechartsPieChart>

@@ -40,11 +40,8 @@ const DAYS_AT_FIRST = 4;
 const DAYS_MORE = 7;
 
 const dayOf = (entry: ActionLogEntry) => entry.at.slice(0, 10);
-const SOURCES = [
-  { value: 'page', label: 'The page' },
-  { value: 'assistant', label: 'Assistant' },
-  { value: 'agent', label: 'Agents' },
-];
+/* What a change was made through: the page, the assistant, or an outside agent by its own name. */
+const throughValue = (entry: ActionLogEntry) => (entry.source === 'agent' ? `agent:${entry.client ?? ''}` : entry.source);
 const PERMISSION = { once: 'Allowed once', always: 'Always allowed' };
 
 export interface ActivityLogProps {
@@ -78,7 +75,7 @@ export function ActivityLog({ entries, today, people = [], categories = [], mark
   const picked = (key: string, values: readonly string[]) => !filters[key]?.length || values.some((value) => filters[key].includes(value));
   /* The graph keeps its year whatever the date filter says; the list below it follows the filter. */
   const inYear = entries.filter(
-    (entry) => picked('person', [entry.person]) && picked('source', [entry.source]) && picked('category', entry.categories ?? []) && picked('state', [entry.undone ? 'undone' : 'stands']),
+    (entry) => picked('person', [entry.person]) && picked('source', [throughValue(entry)]) && picked('category', entry.categories ?? []) && picked('state', [entry.undone ? 'undone' : 'stands']),
   );
   const period = filters.date?.[0] as Period | undefined;
   const shownEntries = period ? inYear.filter((entry) => inPeriod(dayOf(entry), period, today)) : inYear;
@@ -96,10 +93,20 @@ export function ActivityLog({ entries, today, people = [], categories = [], mark
   const open = entries.find((entry) => entry.id === openId);
   const countText = (count: number) => `${count.toLocaleString(locale)} ${count === 1 ? 'change' : 'changes'}`;
 
+  /* The assistant, then the other ways in the log holds, each agent under its own name. */
+  const throughs = [
+    ...(entries.some((entry) => entry.source === 'page') ? [{ value: 'page', label: 'The page' }] : []),
+    { value: 'assistant', label: assistantName },
+    ...[...new Set(entries.flatMap((entry) => (entry.source === 'agent' ? [entry.client ?? ''] : [])))].sort().map((name) => ({ value: `agent:${name}`, label: name || 'Other agents' })),
+  ];
+  const personOf = (entry: ActionLogEntry) => (entry.person === 'You' ? 'you' : entry.person);
+  /* Who made it: a person on the page, or an agent and the person it worked for. */
+  const byline = (entry: ActionLogEntry) => (entry.source === 'page' ? `by ${personOf(entry)}` : `by ${entry.client ?? (entry.source === 'agent' ? 'an agent' : assistantName)}, for ${personOf(entry)}`);
+
   const choices = (values: readonly string[]) => values.map((value) => ({ value, label: value }));
   const filterRows: FilterBarFilter[] = [
     ...(people.length ? [{ id: 'person', label: 'Person', icon: 'person', options: choices(people) }] : []),
-    { id: 'source', label: 'Through', icon: 'smart_toy', options: SOURCES.map((source) => (source.value === 'assistant' ? { ...source, label: assistantName } : source)) },
+    { id: 'source', label: 'Through', icon: 'smart_toy', options: throughs },
     ...(categories.length ? [{ id: 'category', label: 'Category', icon: 'category', options: choices(categories) }] : []),
     {
       id: 'state',
@@ -138,10 +145,12 @@ export function ActivityLog({ entries, today, people = [], categories = [], mark
             variant="company"
             aria-label="Changes by day"
             items={[...byDay].slice(0, days).map(([day, changes]) => {
-              const full = date(day, { dateStyle: 'long' });
+              const month = date(day, { month: 'long', year: 'numeric' });
+              const near = day === today ? 'Today, ' : day === addDays(today, -1) ? 'Yesterday, ' : '';
               return {
                 logo: <span className={styles.day}>{Number(day.slice(8))}</span>,
-                name: <h2 className={styles.heading}>{day === today ? `Today, ${full}` : day === addDays(today, -1) ? `Yesterday, ${full}` : full}</h2>,
+                /* The tile beside it shows the day, so the words leave it out and a screen reader is still told it. */
+                name: <h2 className={styles.heading} aria-label={`${near}${date(day, { dateStyle: 'long' })}`}>{near}{month}</h2>,
                 content: (
                   <ul className={styles.list}>
                     {changes.map((entry) => (
@@ -150,7 +159,7 @@ export function ActivityLog({ entries, today, people = [], categories = [], mark
                           {entry.source === 'page' ? (
                             <Avatar size="sm" name={entry.person} />
                           ) : (
-                            <span className={styles.source} role="img" aria-label={entry.client ?? assistantName}>
+                            <span className={styles.source} aria-hidden="true">
                               {markOf?.(entry) ?? (
                                 <span className="material-symbols-rounded" aria-hidden="true">
                                   {entry.source === 'agent' ? 'smart_toy' : 'auto_awesome'}
@@ -158,7 +167,9 @@ export function ActivityLog({ entries, today, people = [], categories = [], mark
                               )}
                             </span>
                           )}
-                          <span className={styles.words}>{entry.title}</span>
+                          <span className={styles.words}>
+                            {entry.title} <span className={styles.by}>{byline(entry)}</span>
+                          </span>
                           {entry.undone ? <Badge variant="neutral" label="Undone" /> : null}
                           <span className={styles.when}>{day === today ? formatRelative(Date.parse(entry.at), { style: 'short', locale }) : time(entry.at, { timeStyle: 'short' })}</span>
                         </button>

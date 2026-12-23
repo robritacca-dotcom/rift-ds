@@ -329,6 +329,60 @@
 }
 
 /* ============================================
+   PINNED FIRST COLUMN
+   The first cell of every row sticks to the start of the scrolling
+   wrapper over an opaque body, with the row's tint laid over that body
+   (through --ds-table-fill, which fades with the row), so the cells
+   scrolling under it never show through.
+   ============================================ */
+
+.ds-table--pin-first :is(.ds-table__header-cell, .ds-table__cell):first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background-color: var(--color-table-body-bg);
+  background-image: linear-gradient(var(--ds-table-fill), var(--ds-table-fill));
+  border-inline-end: var(--border-025) solid transparent;
+  transition: --ds-table-fill var(--motion-duration-base) var(--motion-ease-standard);
+}
+
+.ds-table--pin-first .ds-table__header-cell:first-child {
+  --ds-table-fill: var(--color-table-header-bg);
+}
+
+.ds-table--pin-first.ds-table--striped .ds-table__body .ds-table__row:nth-child(even of :where(:not([data-group-row]))) > .ds-table__cell:first-child {
+  --ds-table-fill: var(--color-table-row-stripe-bg);
+}
+
+.ds-table--pin-first .ds-table__body .ds-table__row:hover > .ds-table__cell:first-child {
+  --ds-table-fill: var(--color-table-row-hover-bg);
+}
+
+/* As specific as the striped rule and after it, so the held cell keeps the selected tint as the rest of its row does. */
+.ds-table--pin-first.ds-table .ds-table__body .ds-table__row.ds-table__row--selected:nth-child(n) > .ds-table__cell:first-child {
+  --ds-table-fill: var(--color-table-row-selected-bg);
+}
+
+/* The held column says which way there is more: its line, once columns have
+   gone under it. The start fade is off, or it would dim the names it holds. */
+.ds-table__wrapper--pin-first {
+  --ds-table-cue-start: 0px;
+}
+
+.ds-table__wrapper--pin-first[data-scroll-start] :is(.ds-table__header-cell, .ds-table__cell):first-child {
+  border-inline-end-color: var(--color-table-divider);
+}
+
+/* On a phone the held column leaves room for the ones that move: a long
+   name wraps rather than taking the screen. */
+@media (max-width: 768px) {
+  .ds-table--pin-first .ds-table__cell:first-child > .ds-table__cell-content {
+    min-width: 7rem;
+    max-width: 40vw;
+  }
+}
+
+/* ============================================
    SIZE — COMPACT
    ============================================ */
 
@@ -436,6 +490,12 @@
    cell's size, broken anywhere so a long type wraps inside
    its column rather than widening the table.
    ============================================ */
+
+/* A column of ids, dates or amounts (column `noWrap`). */
+.ds-table__cell-content--no-wrap {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 
 .ds-table__cell-content--mono {
   font-family: var(--font-family-code);
@@ -769,6 +829,21 @@
 
 .ds-table__cell-content--loading {
   min-height: 1lh;
+}
+
+/* ============================================
+   ROW LINKS (rowLinks)
+   The whole row is its row header's link: the
+   pointer says so, and the link takes its
+   underline while the row is hovered.
+   ============================================ */
+
+.ds-table--row-links .ds-table__row:has(> .ds-table__cell--row-header :is(a, button)) {
+  cursor: pointer;
+}
+
+.ds-table--row-links .ds-table__row:hover > .ds-table__cell--row-header :is(a, button) {
+  text-decoration: underline;
 }
 
 } /* @layer rift.components */

@@ -105,6 +105,26 @@ export const AccentTiles: Story = {
   },
 };
 
+const LOGO = 'M12 2 22 20H2z';
+
+/** `path` draws a logo in place of a symbol, and `tileColor` its own colour: a tint, or `solid` as an app's icon is. */
+export const LogoTiles: Story = {
+  render: (args) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--gap-300)' }}>
+      <Icon {...args} name={undefined} path={LOGO} />
+      <Icon {...args} name={undefined} path={LOGO} tile inline size="800" tileColor="var(--color-core-accent-violet)" />
+      <Icon {...args} name={undefined} path={LOGO} tile inline size="800" tileColor="var(--color-core-accent-violet)" solid />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const [plain, tint, solid] = [...canvasElement.querySelectorAll<HTMLElement>('.ds-icon')];
+    await expect(plain.querySelector('svg')!.getBoundingClientRect().width).toBe(24);
+    await expect(tint.offsetWidth).toBe(32);
+    // The tint's logo wears the colour the solid tile is filled with.
+    await expect(getComputedStyle(solid).backgroundColor).toBe(getComputedStyle(tint).color);
+  },
+};
+
 /** With a label it is an image with that name, for an icon that carries meaning on its own. */
 export const Labelled: Story = {
   args: { name: 'lock', label: 'Private' },

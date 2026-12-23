@@ -38,7 +38,7 @@ export default function PageBreadcrumb({ currentLabel }: PageBreadcrumbProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(buildBreadcrumbJsonLd(items)) }}
       />
-      <Breadcrumb items={items} />
+      <Breadcrumb items={items} overflow="collapse" />
     </div>
   );
 }

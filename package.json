@@ -80,6 +80,8 @@
     "./tokens/presets/*.css": "./src/tokens/presets/*.css",
     "./fonts/*": "./src/fonts/*",
     "./package.json": "./package.json",
+    "./components/Breadcrumb/BreadcrumbTrail": null,
+    "./components/Table/TableLinkRow": null,
     "./components/DatePicker/MonthGrid": null,
     "./components/Widget/WidgetDisclosure": null,
     "./components/DescriptionList/DescriptionListCopy": null,

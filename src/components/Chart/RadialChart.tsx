@@ -243,7 +243,7 @@ export const RadialChart = React.forwardRef<HTMLDivElement, RadialChartProps>(({
             {showLegend && (
               <Legend
                 verticalAlign="bottom"
-                {...chartLegendProps(textSecondary, textSize)}
+                {...chartLegendProps(textSecondary, textSize, true)}
                 {...({ payload: chartData.map((d) => ({
                   value: d.name,
                   type: 'circle' as const,

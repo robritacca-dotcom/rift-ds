@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import { Badge } from './Badge';
+import { Icon } from '../Icon/Icon';
 import { Table } from '../Table/Table';
 
 const meta = {
@@ -51,6 +52,15 @@ export const Error: Story = {
   args: {
     variant: 'error',
     label: 'Error',
+  },
+};
+
+/** A mark before the label. It is decorative, so the label alone is announced. */
+export const WithIcon: Story = {
+  args: {
+    variant: 'neutral',
+    label: 'Website',
+    icon: <Icon name="language" size="500" />,
   },
 };
 

@@ -9,6 +9,7 @@
  * and TableToolbar.
  */
 
+import { mirrorClass } from '../../behaviors/direction';
 import { Dropdown } from '../Dropdown/Dropdown';
 import { Input } from '../Input/Input';
 import { NumberInput } from '../NumberInput/NumberInput';
@@ -179,7 +180,7 @@ function ChoiceList({
   label,
   labels,
 }: {
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; icon?: React.ReactNode }[];
   value: string[];
   onChange: (value: string[]) => void;
   size: 'default' | 'compact';
@@ -200,17 +201,29 @@ function ChoiceList({
         onValueChange={setQuery}
       />
       <div className="ds-data-table__choice-list" role="group" aria-label={label}>
-        {shown.map((option) => (
-          <Checkbox
-            key={option.value}
-            size={size}
-            label={option.label}
-            checked={value.includes(option.value)}
-            onCheckedChange={(checked) =>
-              onChange(checked ? [...value, option.value] : value.filter((v) => v !== option.value))
-            }
-          />
-        ))}
+        {shown.map((option) => {
+          const choice = (
+            <Checkbox
+              key={option.value}
+              size={size}
+              label={option.label}
+              checked={value.includes(option.value)}
+              onCheckedChange={(checked) =>
+                onChange(checked ? [...value, option.value] : value.filter((v) => v !== option.value))
+              }
+            />
+          );
+          return option.icon ? (
+            <span key={option.value} className="ds-data-table__option">
+              {choice}
+              <span className="ds-data-table__option-icon" aria-hidden="true" onClick={() => onChange(value.includes(option.value) ? value.filter((v) => v !== option.value) : [...value, option.value])}>
+                {typeof option.icon === 'string' ? <span className={`material-symbols-rounded ${mirrorClass(option.icon)}`}>{option.icon}</span> : option.icon}
+              </span>
+            </span>
+          ) : (
+            choice
+          );
+        })}
         {shown.length === 0 && <span className="ds-data-table__choices-empty">{labels.noChoices}</span>}
       </div>
     </div>

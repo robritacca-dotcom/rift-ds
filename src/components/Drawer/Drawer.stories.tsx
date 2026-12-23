@@ -405,7 +405,7 @@ const BreadcrumbDemo = () => {
   );
 };
 
-/** `breadcrumb` is the way the reader came through the panel, over its title; a crumb steps back. */
+/** `breadcrumb` is the way the reader came through the panel, at the start of its header's row of buttons; a crumb steps back. */
 export const WithBreadcrumb: Story = {
   render: () => <BreadcrumbDemo />,
   play: async ({ canvasElement }) => {

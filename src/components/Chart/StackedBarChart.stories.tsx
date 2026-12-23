@@ -66,6 +66,26 @@ export const TwoSeries: Story = {
   },
 };
 
+/** With `stacked` off the series stand side by side, for amounts to compare rather than parts of a whole. */
+export const SideBySide: Story = {
+  args: {
+    stacked: false,
+    series: [
+      { dataKey: 'desktop', label: 'This year' },
+      { dataKey: 'mobile', label: 'Last year' },
+    ],
+    title: 'Visitors, this year against last',
+    subtitle: undefined,
+    height: 300,
+  },
+  play: async ({ canvasElement }) => {
+    const first = (n: number) =>
+      canvasElement.querySelectorAll('.recharts-bar')[n]?.querySelector('.recharts-bar-rectangle path')?.getBoundingClientRect();
+    await waitFor(() => expect(first(1)?.width).toBeGreaterThan(0));
+    await expect(first(1)!.left).toBeGreaterThanOrEqual(first(0)!.right - 1);
+  },
+};
+
 export const WithSummary: Story = {
   args: {
     summaryItems: [

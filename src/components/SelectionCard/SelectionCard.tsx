@@ -5,6 +5,7 @@ import { CheckboxIndicator } from '../Checkbox/Checkbox';
 import { RadioIndicator } from '../RadioButton/RadioButton';
 import { SwitchIndicator } from '../ToggleSwitch/ToggleSwitch';
 import { logicalArrowKey } from '../../behaviors/direction';
+import { mirrorClass } from '../../behaviors/direction';
 import './SelectionCard.css';
 
 /* ============================================
@@ -18,6 +19,8 @@ export interface SelectionCardOption {
   label: string;
   /** Optional description text below the label */
   description?: string;
+  /** A mark at the card's start: a Material Symbol by name, or a node such as an `Icon`, an `Avatar`, a company's logo. Decorative: the label names it. */
+  icon?: string | React.ReactNode;
   /**
    * Content at the end of the label's line, set apart from it: a price, a
    * plan's seat count, a figure. Read as part of the card's name.
@@ -191,6 +194,11 @@ export const SelectionCard = React.forwardRef<HTMLDivElement, SelectionCardProps
               onClick={() => handleSelect(option)}
               onKeyDown={(e) => handleKeyDown(e, option)}
             >
+              {option.icon && (
+                <span className={`${baseClass}__icon`} aria-hidden="true">
+                  {typeof option.icon === 'string' ? <span className={`material-symbols-rounded ${mirrorClass(option.icon)}`}>{option.icon}</span> : option.icon}
+                </span>
+              )}
               <div className={`${baseClass}__content`}>
                 {option.meta || option.badge ? (
                   <span className={`${baseClass}__heading`}>

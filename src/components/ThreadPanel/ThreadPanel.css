@@ -417,8 +417,9 @@
   background-color: var(--color-bg-container-tertiary);
 }
 
-.ds-thread-panel__project--active {
-  background-color: var(--color-action-passive-bg-active);
+.ds-thread-panel__project--active,
+.ds-thread-panel__project--active:hover {
+  background-color: var(--color-nav-current-bg);
 }
 
 .ds-thread-panel__project-icon {

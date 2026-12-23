@@ -53,6 +53,25 @@ export default function StackedBarChartPage() {
         />
       </section>
 
+      <section className={styles.section}>
+        <SectionTitle title="Side by side" />
+        <p>
+          Turn <code>stacked</code> off to compare amounts rather than add them up: each category draws its bars beside each other.
+        </p>
+        <StackedBarChart
+          data={trafficData}
+          xKey="label"
+          stacked={false}
+          series={[
+            { dataKey: "desktop", label: "Desktop" },
+            { dataKey: "mobile", label: "Mobile" },
+          ]}
+          title="Desktop against mobile"
+          subtitle="Monthly traffic, January to June 2024"
+          height={350}
+        />
+      </section>
+
       <ComponentInstallStrip slug="stacked-bar-chart" />
     </div>
   );

@@ -208,9 +208,15 @@
   outline-offset: -2px;
 }
 
-/* Where the reader is: a quiet fill, never the action colour. */
-.ds-drill-menu__row--current {
-  background-color: var(--color-action-passive-bg-hover);
+/* Where the reader is: a fill a clear step past the hover,
+   never the action colour, with the row's glyph drawn solid. */
+.ds-drill-menu__row--current,
+.ds-drill-menu:not([data-settling]) .ds-drill-menu__row--current:hover {
+  background-color: var(--color-nav-current-bg);
+}
+
+.ds-drill-menu__row--current .ds-drill-menu__icon {
+  --material-symbols-fill: 1;
 }
 
 .ds-drill-menu__row--prominent {

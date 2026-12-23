@@ -1,5 +1,6 @@
 "use client";
 
+import NextLink from "next/link";
 import React from "react";
 import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
 import { Table } from "rift-ds/components/Table/Table";
@@ -28,6 +29,18 @@ const basicRows = [
   { id: "3", cells: { name: "Carol Osei", role: "Product Manager", email: "carol@example.com" } },
   { id: "4", cells: { name: "Dan Petrov", role: "Data Analyst", email: "dan@example.com" } },
 ];
+
+/* The pinned column demo: more months than the page is wide. */
+const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const monthColumns = [
+  { key: "line", header: "Line", rowHeader: true, width: "160px" },
+  ...months.map((month) => ({ key: month, header: month, align: "end" as const, width: "110px" })),
+];
+const monthRows = ["Sales", "Costs", "Profit"].map((line, at) => ({
+  id: line,
+  variant: line === "Profit" ? ("total" as const) : ("default" as const),
+  cells: { line, ...Object.fromEntries(months.map((month, index) => [month, `$${([12, 7, 5][at] * 100 + index * [60, 25, 35][at]).toLocaleString("en-US")}`])) },
+}));
 
 /* The outer control demo: a checkbox per row, its selection held here so
    selected rows show the tint and two together meet at a seam. */
@@ -107,6 +120,39 @@ export default function TablePage() {
         <SectionTitle title="Compact" />
         <div className={styles.tableWrapper}>
           <Table columns={basicColumns} rows={basicRows} size="compact" bordered />
+        </div>
+      </section>
+
+      {/* Row links */}
+      <section className={styles.section}>
+        <SectionTitle title="Row links" />
+        <p className={styles.introBody}>
+          With <code>rowLinks</code> a press anywhere on a row follows the link its first cell holds. The link stays the row&apos;s one tab stop.
+        </p>
+        <div className={styles.tableWrapper}>
+          <Table
+            rowLinks
+            bordered
+            columns={[
+              { key: "page", header: "Page", rowHeader: true },
+              { key: "about", header: "What it covers" },
+            ]}
+            rows={[
+              { id: "data-table", cells: { page: <NextLink href="/components/data-table">DataTable</NextLink>, about: "Sorting, filters and selection" } },
+              { id: "breadcrumb", cells: { page: <NextLink href="/components/breadcrumb">Breadcrumb</NextLink>, about: "The way back up" } },
+            ]}
+          />
+        </div>
+      </section>
+
+      {/* Pinned first column */}
+      <section className={styles.section}>
+        <SectionTitle title="Pinned first column" />
+        <p className={styles.introBody}>
+          With <code>pinFirstColumn</code> a bordered table holds its first column while the rest scroll under it, so a row never loses its name.
+        </p>
+        <div className={styles.tableWrapper}>
+          <Table bordered pinFirstColumn columns={monthColumns} rows={monthRows} />
         </div>
       </section>
 

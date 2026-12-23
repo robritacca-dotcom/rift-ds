@@ -248,6 +248,10 @@
   /** The fill of a ghost control or a list row while pressed or current, a step deeper than its hover. */
   --color-action-passive-bg-active: var(--primitive-neutral-02-a80);
 
+  /* Navigation */
+  /** The fill of the current page's row in a menu: a rail, its side panel, a phone menu, a list of threads. A clear step past the hover, so where the reader is never reads as where the pointer is. */
+  --color-nav-current-bg: var(--primitive-neutral-03-a80);
+
   /* Action - Neutral (grey filled buttons). Unlike passive, the fill is a
      solid grey step that stays visible at rest — a filled button without
      the action teal's "click here" weight. Hover and active deepen in

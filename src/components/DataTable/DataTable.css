@@ -1051,6 +1051,21 @@
   white-space: nowrap;
 }
 
+.ds-data-table__option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-200);
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* A mark an option brings, sized for the text beside it. */
+.ds-data-table__option-icon {
+  --icon-size: var(--icon-size-500);
+  display: inline-flex;
+  flex: none;
+}
+
 .ds-data-table__typed-tags {
   display: inline-flex;
   align-items: center;

@@ -44,7 +44,7 @@ export function CellEditor({
   value: CellValue;
   /** The field's accessible name: the column and the row it edits. */
   label: string;
-  options?: { value: string; label: string }[];
+  options?: { value: string; label: string; icon?: React.ReactNode }[];
   /** A `currency` editor's ISO 4217 code, from the column's format. */
   currency?: string;
   /** The locale a `currency` editor reads and writes in. */

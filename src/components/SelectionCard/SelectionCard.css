@@ -148,6 +148,17 @@
 }
 
 /* ============================================
+   ICON — a mark at the card's start, a step
+   closer to the words than the indicator is
+   ============================================ */
+
+.ds-selection-card__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-inline-end: calc(var(--gap-300) - var(--gap-500));
+}
+
+/* ============================================
    INDICATOR — the control's own, seated at the end
    ============================================ */
 

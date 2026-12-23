@@ -8,6 +8,7 @@
  * Internal: DataTable draws it for a column with a `type` and no `render`.
  */
 
+import type React from 'react';
 import { Avatar } from '../Avatar/Avatar';
 import { AvatarGroup } from '../AvatarGroup/AvatarGroup';
 import { Badge } from '../Badge/Badge';
@@ -35,7 +36,7 @@ export interface TypedCellProps {
   type: ColumnType;
   value: CellValue;
   format?: ColumnFormat;
-  options?: { value: string; label: string; status?: StatusRole }[];
+  options?: { value: string; label: string; status?: StatusRole; icon?: React.ReactNode }[];
   /** The words a checkbox cell is read as, and the "+N" of folded tags. */
   words: { checked: string; unchecked: string; more: (count: number) => string };
   /** The link component a `link` cell renders through: the table's, resolved from its prop or the nearest LinkProvider. */
@@ -89,7 +90,7 @@ export function TypedCell({ type, value, format, options, words, link: Link }: T
     }
     case 'status': {
       const v = String(value);
-      return <Badge label={label(v)} variant={option(v)?.status ?? 'neutral'} />;
+      return <Badge label={label(v)} variant={option(v)?.status ?? 'neutral'} icon={option(v)?.icon} />;
     }
     case 'person': {
       // One person reads as a face and a name; a list, even of one, as a stack, so a column of lists lines up.
@@ -118,7 +119,7 @@ export function TypedCell({ type, value, format, options, words, link: Link }: T
       return (
         <span className={`${base}-tags`}>
           {tags.slice(0, TAG_LIMIT).map((tag) => (
-            <Badge key={tag} label={label(tag)} variant="neutral" />
+            <Badge key={tag} label={label(tag)} variant="neutral" icon={option(tag)?.icon} />
           ))}
           {hidden > 0 && (
             <>

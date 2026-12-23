@@ -106,4 +106,138 @@
   user-select: none;
 }
 
+/* A level's icon: the page's own, on the separators' step. */
+.ds-breadcrumb__icon {
+  --icon-size: var(--icon-size-500);
+  vertical-align: bottom;
+  margin-inline-end: var(--gap-100);
+}
+
+/* A mark of the host's own, seated on the label's line. */
+.ds-breadcrumb__icon--mark {
+  display: inline-flex;
+}
+
+.ds-breadcrumb__link--icon .ds-breadcrumb__icon {
+  margin-inline-end: 0;
+}
+
+/* ============================================
+   COLLAPSE (overflow="collapse")
+   One line, never two: the row is filled and
+   measured (BreadcrumbTrail), and the levels
+   that do not fit fold behind the ellipsis.
+   ============================================ */
+
+.ds-breadcrumb--collapse {
+  position: relative;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.ds-breadcrumb--collapse .ds-breadcrumb__list {
+  flex-wrap: nowrap;
+}
+
+.ds-breadcrumb--collapse .ds-breadcrumb__item {
+  flex: none;
+  min-inline-size: 0;
+}
+
+.ds-breadcrumb--collapse .ds-breadcrumb__link,
+.ds-breadcrumb--collapse .ds-breadcrumb__current {
+  white-space: nowrap;
+}
+
+/* The current page gives way last, by an ellipsis. Until the row is measured (the server's markup) the levels before it do, so it is whole from the first paint. */
+.ds-breadcrumb--collapse .ds-breadcrumb__list[data-measured] > .ds-breadcrumb__item:last-child,
+.ds-breadcrumb--collapse .ds-breadcrumb__list:not([data-measured]) > .ds-breadcrumb__item:not(:last-child, .ds-breadcrumb__item--more) {
+  flex: 0 1 auto;
+}
+
+.ds-breadcrumb--collapse .ds-breadcrumb__list .ds-breadcrumb__link,
+.ds-breadcrumb--collapse .ds-breadcrumb__list .ds-breadcrumb__current {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-breadcrumb__link--icon {
+  display: inline-flex;
+}
+
+/* The labels at their natural widths, unseen: cut to the row, whose width it reads. */
+.ds-breadcrumb__ruler {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: clip;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ds-breadcrumb__ruler [data-label]::after {
+  content: attr(data-label);
+}
+
+/* The levels' gap, which stands before every one but the first. */
+.ds-breadcrumb__ruler > .ds-breadcrumb__item:not(:nth-child(2)) {
+  padding-inline-start: var(--gap-050);
+}
+
+.ds-breadcrumb__more {
+  inline-size: var(--icon-size-600);
+  block-size: var(--icon-size-600);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-200);
+  background: none;
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  line-height: 1;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.ds-breadcrumb__more:hover,
+.ds-breadcrumb__more[aria-expanded="true"] {
+  background-color: var(--color-action-passive-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.ds-breadcrumb__more:focus-visible,
+.ds-breadcrumb__folded-link:focus-visible {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: -2px;
+}
+
+/* The folded levels, drawn as a compact menu's rows but links all the same. */
+.ds-breadcrumb__folded {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ds-breadcrumb__folded-link {
+  display: block;
+  padding: var(--padding-150) var(--padding-300);
+  border-radius: var(--radius-200);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-paragraph-sm-emphasis-family);
+  font-size: var(--font-paragraph-sm-emphasis-size);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  line-height: var(--font-paragraph-sm-emphasis-line-height);
+  letter-spacing: var(--font-paragraph-sm-emphasis-letter-spacing);
+  color: var(--color-action-passive-text);
+  text-decoration: none;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+a.ds-breadcrumb__folded-link:hover {
+  background-color: var(--color-action-passive-bg-hover);
+}
+
 } /* @layer rift.components */

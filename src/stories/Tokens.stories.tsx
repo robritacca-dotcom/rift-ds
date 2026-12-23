@@ -551,6 +551,7 @@ export const SemanticColors: Story = {
           name="Background Active"
           value="--color-action-passive-bg-active"
         />
+        <ColorToken name="Current Menu Item" value="--color-nav-current-bg" />
       </TokenSection>
 
       <TokenSection title="Action - Neutral">

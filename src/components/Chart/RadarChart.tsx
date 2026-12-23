@@ -284,7 +284,7 @@ export const RadarChart = React.forwardRef<HTMLDivElement, RadarChartProps>(({
             ))}
             {series.length > 1 && (
               <Legend
-                {...chartLegendProps(textSecondary, textSize)}
+                {...chartLegendProps(textSecondary, textSize, true)}
               />
             )}
           </RechartsRadarChart>

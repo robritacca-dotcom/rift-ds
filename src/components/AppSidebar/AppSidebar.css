@@ -596,8 +596,20 @@
   cursor: not-allowed;
 }
 
-.ds-app-sidebar__btn--active {
-  background-color: var(--color-action-passive-bg-active);
+/* Where the reader is: a fill a clear step past the hover, the label and
+   the icon at full ink over quieter neighbours, and the glyph drawn solid,
+   so the row stands out by more than its fill. */
+.ds-app-sidebar__btn--active,
+.ds-app-sidebar__btn--active:hover {
+  background-color: var(--color-nav-current-bg);
+}
+
+.ds-app-sidebar__btn--active :is(.ds-app-sidebar__btn-icon, .ds-app-sidebar__btn-label, .ds-app-sidebar__btn-caption) {
+  color: var(--color-text-primary);
+}
+
+.ds-app-sidebar__btn--active .ds-app-sidebar__btn-icon {
+  --material-symbols-fill: 1;
 }
 
 /* The row feeding the open panel: the hover fill, held, a step quieter
@@ -615,7 +627,7 @@
 
 .ds-app-sidebar__btn-icon {
   --icon-size: var(--icon-size-600);
-  color: var(--color-icon-primary);
+  color: var(--color-text-secondary);
   flex-shrink: 0;
 }
 
@@ -650,7 +662,7 @@
   font-weight: var(--font-paragraph-emphasis-weight);
   line-height: var(--font-paragraph-emphasis-line-height);
   letter-spacing: var(--font-paragraph-emphasis-letter-spacing);
-  color: var(--color-text-primary);
+  color: var(--color-text-secondary);
   white-space: nowrap;
   min-width: 0;
   flex-shrink: 1;
@@ -870,8 +882,13 @@
   background-color: var(--color-action-passive-bg-hover);
 }
 
-.ds-app-sidebar__sub-btn--active {
-  background-color: var(--color-action-passive-bg-active);
+.ds-app-sidebar__sub-btn--active,
+.ds-app-sidebar__sub-btn--active:hover {
+  background-color: var(--color-nav-current-bg);
+}
+
+.ds-app-sidebar__sub-btn--active .ds-app-sidebar__sub-label {
+  color: var(--color-text-primary);
 }
 
 .ds-app-sidebar__sub-label {
@@ -880,7 +897,7 @@
   font-weight: var(--font-paragraph-emphasis-weight);
   line-height: var(--font-paragraph-emphasis-line-height);
   letter-spacing: var(--font-paragraph-emphasis-letter-spacing);
-  color: var(--color-text-primary);
+  color: var(--color-text-secondary);
   white-space: nowrap;
 }
 
@@ -1634,8 +1651,9 @@
 
 /* The current page's indicator holds the selection fill, a step above the
    open row's, so the collapsed rail tells the two apart. */
-.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn--active::before {
-  background-color: var(--color-action-passive-bg-active);
+.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn--active::before,
+.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn--active:hover::before {
+  background-color: var(--color-nav-current-bg);
 }
 
 /* The caption: centred under the indicator, the rail's 72px wide
@@ -1650,7 +1668,7 @@
   font-weight: var(--font-caption-weight);
   line-height: var(--font-caption-line-height);
   letter-spacing: var(--font-caption-letter-spacing);
-  color: var(--color-text-primary);
+  color: var(--color-text-secondary);
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -2276,8 +2294,9 @@
   background-color: var(--color-action-passive-bg-hover);
 }
 
-.ds-app-sidebar--compact.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn--active {
-  background-color: var(--color-action-passive-bg-active);
+.ds-app-sidebar--compact.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn--active,
+.ds-app-sidebar--compact.ds-app-sidebar--panel-mode:not(.ds-app-sidebar--expanded) .ds-app-sidebar__btn--active:hover {
+  background-color: var(--color-nav-current-bg);
 }
 
 

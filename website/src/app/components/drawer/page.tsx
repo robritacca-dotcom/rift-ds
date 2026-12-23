@@ -345,7 +345,7 @@ export default function DrawerPage() {
         <SectionTitle title="A trail through the panel" />
         <p className={styles.demoCaption}>
           When a panel&apos;s content links on to more content, <code>breadcrumb</code> draws
-          the way the reader came over the title, ending on what is in view. A crumb steps
+          the way the reader came at the start of the header&apos;s row of buttons, ending on what is in view. A crumb steps
           back, through <code>linkComponent</code>, so the host decides that a link opens in
           the panel. A trail of one draws nothing. <code>useTrail</code>, from{" "}
           <code>rift-ds/behaviors/useTrail</code>, keeps the trail: <code>open</code> starts

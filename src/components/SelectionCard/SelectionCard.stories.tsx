@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
 import { SelectionCard } from './SelectionCard';
 import { Badge } from '../Badge/Badge';
+import { Icon } from '../Icon/Icon';
 
 const meta: Meta<typeof SelectionCard> = {
   title: 'Components/SelectionCard',
@@ -231,6 +232,22 @@ export const RichOptions: Story = {
       },
       { value: 'scale', label: 'Scale', description: 'Unlimited seats and audit logs.', meta: '$96 a month' },
     ],
+  },
+};
+
+/** A mark at each card's start, from `icon`, for choices a reader knows by sight. The label still names the card. */
+export const WithIcons: Story = {
+  args: {
+    mode: 'radio',
+    'aria-label': 'Payout method',
+    defaultValue: 'bank',
+    options: [
+      { value: 'bank', label: 'Bank transfer', description: 'Two business days.', icon: <Icon name="account_balance" tile inline accent="cobalt" /> },
+      { value: 'card', label: 'Debit card', description: 'Within the hour.', icon: <Icon name="credit_card" tile inline accent="cobalt" /> },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('radio', { name: /^Bank transfer/ })).toBeChecked();
   },
 };
 

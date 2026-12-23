@@ -517,6 +517,11 @@ const actionPassiveColours: SwatchData[] = [
     light: { primitive: "--neutral--02-a80--", hex: "rgba(214,214,214,0.8)", rgb: "214 / 214 / 214" },
   },
   {
+    label: "Current Menu Item", cssVar: "--color-nav-current-bg",
+    dark: { primitive: "--neutral--07--", hex: "#383838", rgb: "56 / 56 / 56" },
+    light: { primitive: "--neutral--03-a80--", hex: "rgba(188,188,188,0.8)", rgb: "188 / 188 / 188" },
+  },
+  {
     label: "Text Primary", cssVar: "--color-action-passive-text",
     dark: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
     light: { primitive: "--neutral--10--", hex: "#1A1A1A", rgb: "26 / 26 / 26" },

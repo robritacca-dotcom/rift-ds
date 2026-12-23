@@ -28,6 +28,7 @@
     --color-action-primary-border: Highlight;
     --color-action-primary-border-secondary: Highlight;
     --color-action-primary-border-tertiary: Highlight;
+    --color-nav-current-bg: Highlight;
     --color-count-badge-bg: Mark;
     --color-count-badge-text: MarkText;
   }

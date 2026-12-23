@@ -226,6 +226,8 @@ for (const [key, target] of Object.entries(expected)) {
  * a consumer needs — belongs here with a reason rather than a subpath.
  */
 const INTERNAL_MODULES = new Map([
+  ['src/components/Breadcrumb/foldTrail.ts',
+    'works out which levels of a one-line trail fold; `overflow` on Breadcrumb is the public surface'],
   ['src/components/DatePicker/calendar.ts',
     'the date helpers and grid keys DatePicker and DateRangePicker share; the pickers are the public surface'],
   ['src/components/DatePicker/today.ts',

@@ -1,4 +1,5 @@
 import React from 'react';
+import { mirrorClass } from '../../behaviors/direction';
 import './Badge.css';
 
 /** Props owned by Badge itself — everything else falls through to the root span. */
@@ -7,6 +8,8 @@ type BadgeOwnProps = {
   label: string;
   /** Badge variant determines colour */
   variant?: 'info' | 'positive' | 'warning' | 'error' | 'neutral';
+  /** A mark before the label: a Material Symbol by name, or a node such as a company's logo, an `Icon` at size `500`. Decorative: the label says what it is. */
+  icon?: string | React.ReactNode;
   /** Additional CSS classes */
   className?: string;
 };
@@ -22,7 +25,7 @@ export interface BadgeProps
  * a passed `role` replaces the default `status`.
  */
 export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
-  ({ label, variant = 'neutral', className = '', ...rest }, ref) => {
+  ({ label, variant = 'neutral', icon, className = '', ...rest }, ref) => {
     const baseClass = 'ds-badge';
     const variantClass = `${baseClass}--${variant}`;
 
@@ -32,6 +35,11 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
 
     return (
       <span role="status" {...rest} ref={ref} className={classes}>
+        {icon && (
+          <span className={`${baseClass}__icon`} aria-hidden="true">
+            {typeof icon === 'string' ? <span className={`material-symbols-rounded ${mirrorClass(icon)}`}>{icon}</span> : icon}
+          </span>
+        )}
         {label}
       </span>
     );

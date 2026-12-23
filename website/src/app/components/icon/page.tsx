@@ -7,6 +7,9 @@ import PageLinks from "../../../components/PageLinks/PageLinks";
 import styles from "./page.module.css";
 import ComponentInstallStrip from "@/components/ComponentInstallStrip/ComponentInstallStrip";
 
+/* A made-up company's logo, on the 24 by 24 grid Simple Icons draws on. */
+const BRAND_LOGO = "M12 2 22 20H2z";
+
 export default function IconPage() {
   return (
     <div className={styles.dsContent}>
@@ -80,6 +83,19 @@ export default function IconPage() {
               <Icon name="menu_book" size="500" tile inline accent="mint" />
               <span>Compact, on the 500 step</span>
             </Stack>
+          </Stack>
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <SectionTitle title="Logos" />
+        <p className={styles.sectionBody}>
+          Give a <code>path</code> in place of a name to draw a logo, and <code>tileColor</code> for the company&apos;s own colour. The tile is a tint of it, or the whole colour with <code>solid</code>.
+        </p>
+        <div className={styles.demoSurface}>
+          <Stack direction="row" gap="300" align="center">
+            <Icon path={BRAND_LOGO} size="800" tile inline tileColor="var(--color-core-accent-violet)" />
+            <Icon path={BRAND_LOGO} size="800" tile inline tileColor="var(--color-core-accent-violet)" solid />
           </Stack>
         </div>
       </section>

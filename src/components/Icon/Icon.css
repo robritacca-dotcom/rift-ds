@@ -25,6 +25,13 @@
   color: inherit;
 }
 
+/* A path of the host's own, such as a logo, sized as a symbol is. */
+.ds-icon__path {
+  inline-size: var(--icon-size);
+  block-size: var(--icon-size);
+  fill: currentColor;
+}
+
 /* Tones */
 .ds-icon--default {
   color: var(--color-icon-primary);
@@ -68,7 +75,7 @@
 }
 
 .ds-icon--inline .ds-icon__glyph {
-  --icon-size: calc(var(--ds-icon-tile) * 2 / 3);
+  --icon-size: calc(var(--ds-icon-tile) * var(--ds-icon-glyph-share, 2 / 3));
   position: absolute;
   inset: 0;
   margin: auto;
@@ -98,6 +105,19 @@
 .ds-icon--tile.ds-icon--accent {
   background-color: color-mix(in srgb, var(--ds-icon-accent) 16%, transparent);
   color: var(--ds-icon-accent);
+}
+
+.ds-icon--tile.ds-icon--solid {
+  background-color: var(--ds-icon-accent);
+  color: var(--color-text-primary);
+}
+
+/* The fill can be any colour, a theme's or a company's, so the glyph's ink is
+   worked out from it: white on a deep or mid fill, black on a light one. */
+@supports (color: oklch(from red l c h)) {
+  .ds-icon--tile.ds-icon--solid {
+    color: oklch(from var(--ds-icon-accent) clamp(0, (0.68 - l) * 1000, 1) 0 0);
+  }
 }
 
 } /* @layer rift.components */

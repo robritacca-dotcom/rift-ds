@@ -56,6 +56,12 @@
   text-align: start;
 }
 
+/* The current page: the fill every menu marks it with, a clear step past
+   the tertiary Button's hover and press. */
+.ds-side-nav .ds-button.ds-button--active {
+  background-color: var(--color-nav-current-bg);
+}
+
 .ds-side-nav .ds-button__text {
   min-width: 0;
   flex: 0 1 auto;

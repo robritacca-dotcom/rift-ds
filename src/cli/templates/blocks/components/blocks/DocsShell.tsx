@@ -191,7 +191,7 @@ export function DocsShell({ currentHref, breadcrumb, layout = 'article', childre
         />
       }
     >
-      {breadcrumb && <Breadcrumb items={breadcrumb} linkComponent={linkComponent} />}
+      {breadcrumb && <Breadcrumb items={breadcrumb} overflow="collapse" linkComponent={linkComponent} />}
       <div className={styles.article}>{children}</div>
       <BackToTop focusTarget="docs-article" />
     </SiteLayout>

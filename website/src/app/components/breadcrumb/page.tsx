@@ -72,6 +72,26 @@ export default function BreadcrumbPage() {
         />
       </section>
 
+      {/* On one line */}
+      <section className={styles.section}>
+        <SectionTitle title="On one line" />
+        <p className={styles.introBody}>
+          With <code>overflow=&quot;collapse&quot;</code> the trail never wraps. The levels between fold behind a button that lists them, then the first level shrinks to its icon, and the current page stays in view. Drag this box narrower to see it.
+        </p>
+        <div className={styles.resizable}>
+          <Breadcrumb
+            aria-label="Breadcrumb on one line"
+            overflow="collapse"
+            items={[
+              { label: "Orders", href: "#", icon: "receipt_long" },
+              { label: "Northwind Traders", href: "#" },
+              { label: "Standing desk", href: "#" },
+              { label: "Order 10482" },
+            ]}
+          />
+        </div>
+      </section>
+
       <ComponentInstallStrip slug="breadcrumb" />
     </div>
   );

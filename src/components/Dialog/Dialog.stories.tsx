@@ -9,6 +9,7 @@ import { Input } from '../Input/Input';
 import { Popover } from '../Popover/Popover';
 import { Dropdown } from '../Dropdown/Dropdown';
 import { Tooltip } from '../Tooltip/Tooltip';
+import { Heading } from '../Heading/Heading';
 
 const meta = {
   title: 'Components/Dialog',
@@ -133,6 +134,15 @@ export const Small: Story = {
   render: (args) => (
     <DialogDemo {...args} title="Small dialog" size="sm">
       <p style={{ margin: 0 }}>A narrow panel for short messages.</p>
+    </DialogDemo>
+  ),
+};
+
+/** `titleHidden` keeps the title for screen readers when the body opens with a headline of its own. */
+export const TitleHidden: Story = {
+  render: (args) => (
+    <DialogDemo {...args} title="Connect account" titleHidden size="sm">
+      <Heading level={3} align="center">Connect your account to get paid</Heading>
     </DialogDemo>
   ),
 };

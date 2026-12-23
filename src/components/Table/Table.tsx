@@ -9,6 +9,7 @@ import { ScrollRegion } from '../../behaviors/ScrollRegion';
 import '../../behaviors/visually-hidden.css';
 import { warnOnce } from '../../behaviors/devWarning';
 import { Skeleton } from '../Skeleton/Skeleton';
+import { TableLinkRow } from './TableLinkRow';
 
 export interface TableColumn {
   /** Unique column identifier, used as the key into each row's cells */
@@ -25,6 +26,8 @@ export interface TableColumn {
   rowHeader?: boolean;
   /** Set the column's cells in the code face, wrapping long values at any character: for prop names, types, defaults, tokens and other code a reference table lists. */
   mono?: boolean;
+  /** Keeps the column's cells on one line, never broken at a space or a hyphen, with digits of one width so figures line up: for ids, dates and amounts. */
+  noWrap?: boolean;
 }
 
 export interface TableRow {
@@ -61,6 +64,14 @@ type TableOwnProps = {
    * timelines it scrolls away with the rows. Not for a `bordered` table.
    */
   stickyHeader?: boolean;
+  /**
+   * Holds the first column in place while a table wider than its container
+   * scrolls sideways under it, so a row never loses its name: a statement with
+   * a column a month, a comparison. For a `bordered` table, whose surface the
+   * held column is drawn on; any other kind ignores it. DataTable pins any
+   * column by its own menu.
+   */
+  pinFirstColumn?: boolean;
   /** Draws a vertical line between columns, as well as the lines between rows. A frameless table draws none. */
   columnDividers?: boolean;
   /**
@@ -89,6 +100,15 @@ type TableOwnProps = {
    * all, the control's with them.
    */
   outerControl?: boolean;
+  /**
+   * Makes the whole row the target of the link (or button) its row header
+   * holds: the pointer and the link's underline say so on hover, and a press
+   * anywhere on the row follows it, except on the row's other controls or
+   * while text is being selected. The link stays the row's one tab stop. A row
+   * with nothing to follow stays plain. For a table whose rows open
+   * something; DataTable's `rowHref` is the same for a table of records.
+   */
+  rowLinks?: boolean;
   /** Accessible caption for the table */
   caption?: string;
   /** Whether to visually hide the caption (still available to screen readers) */
@@ -131,6 +151,8 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
       roundMarks = false,
       outerControl = false,
       stickyHeader = false,
+      pinFirstColumn = false,
+      rowLinks = false,
       caption,
       captionHidden = false,
       loading = false,
@@ -143,6 +165,8 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
     const baseClass = 'ds-table';
     if (frameless && bordered) warnOnce('Table: `frameless` and `bordered` both set; frameless wins.');
     const framed = bordered && !frameless;
+    if (pinFirstColumn && !framed) warnOnce('Table: `pinFirstColumn` holds the first column of a `bordered` table; this one ignores it.');
+    const pinned = pinFirstColumn && framed;
     const outer = frameless && outerControl;
     // The outer control's column is centred whatever the column says.
     const alignOf = (col: TableColumn, index: number) => (outer && index === 0 ? 'center' : col.align);
@@ -152,11 +176,13 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
       `${baseClass}--${size}`,
       striped ? `${baseClass}--striped` : '',
       framed ? `${baseClass}--bordered` : '',
+      pinned ? `${baseClass}--pin-first` : '',
       columnDividers && !frameless ? `${baseClass}--column-dividers` : '',
       frameless ? `${baseClass}--frameless` : '',
       outer ? `${baseClass}--outer-control` : '',
       roundMarks ? `${baseClass}--round-marks` : '',
       stickyHeader && !framed ? `${baseClass}--sticky-header` : '',
+      rowLinks ? `${baseClass}--row-links` : '',
       className,
     ]
       .filter(Boolean)
@@ -165,6 +191,8 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
     // A bordered table draws its visible caption outside the outline (see
     // the frame rule in Table.css), so the <caption> itself is hidden.
     const outsideCaption = framed && caption && !captionHidden;
+
+    const BodyRow = rowLinks ? TableLinkRow : 'tr';
 
     const table = (
       <table {...rest} ref={ref} className={classes} aria-busy={loading || undefined}>
@@ -218,7 +246,7 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
               </tr>
             ))}
           {!loading && rows.map((row) => (
-            <tr
+            <BodyRow
               key={row.id}
               // Names the row for a highlight made in it (rift-ds/chat's readerFocus).
               data-row-id={row.id}
@@ -234,7 +262,7 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
                 const align = alignOf(col, index);
                 const content = (
                   <div
-                    className={`${baseClass}__cell-content${col.mono ? ` ${baseClass}__cell-content--mono` : ''}`}
+                    className={`${baseClass}__cell-content${col.mono ? ` ${baseClass}__cell-content--mono` : ''}${col.noWrap ? ` ${baseClass}__cell-content--no-wrap` : ''}`}
                     style={{
                       // flex-start and flex-end follow the reading direction;
                       // left and right stay on their screen side.
@@ -261,7 +289,7 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
                   </td>
                 );
               })}
-            </tr>
+            </BodyRow>
           ))}
         </tbody>
       </table>
@@ -270,7 +298,7 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
     // The bordered wrapper is the table's scroll container: a named,
     // focusable region while it overflows, a plain div while it fits.
     if (framed) {
-      const region = <ScrollRegion className={`${baseClass}__wrapper`}>{table}</ScrollRegion>;
+      const region = <ScrollRegion className={pinned ? `${baseClass}__wrapper ${baseClass}__wrapper--pin-first` : `${baseClass}__wrapper`}>{table}</ScrollRegion>;
       if (!outsideCaption) return region;
       return (
         <div className={`${baseClass}__frame`}>

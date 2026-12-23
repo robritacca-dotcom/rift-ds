@@ -2,6 +2,7 @@
 
 import React from "react";
 import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
+import { Icon } from "rift-ds/components/Icon/Icon";
 import { SelectionCard } from "rift-ds/components/SelectionCard/SelectionCard";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import PageLinks from "../../../components/PageLinks/PageLinks";
@@ -135,6 +136,23 @@ export default function SelectionCardPage() {
                 description: "Custom solutions for large organisations. Coming soon.",
                 disabled: true,
               },
+            ]}
+          />
+        </div>
+      </section>
+
+      {/* Icons */}
+      <section className={styles.section}>
+        <SectionTitle title="With icons" />
+        <p>An option&apos;s <code>icon</code> sits at the card&apos;s start: an Icon, an Avatar or a company&apos;s logo, for choices people know by sight. It is decorative, since the label names the card.</p>
+        <div className={styles.demoContainer}>
+          <SelectionCard
+            mode="radio"
+            aria-label="Payout method"
+            defaultValue="bank"
+            options={[
+              { value: "bank", label: "Bank transfer", description: "Two business days.", icon: <Icon name="account_balance" tile inline accent="cobalt" /> },
+              { value: "card", label: "Debit card", description: "Within the hour.", icon: <Icon name="credit_card" tile inline accent="cobalt" /> },
             ]}
           />
         </div>

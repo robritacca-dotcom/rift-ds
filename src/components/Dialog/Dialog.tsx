@@ -5,6 +5,7 @@ import { IconButton } from '../IconButton/IconButton';
 import ReactDOM from 'react-dom';
 import './Dialog.css';
 import '../../fonts/material-symbols.css';
+import '../../behaviors/visually-hidden.css';
 import { useMounted } from '../../behaviors/useMounted';
 import { useLayer } from '../../behaviors/useLayer';
 import { useFocusScope } from '../../behaviors/useFocusScope';
@@ -21,6 +22,11 @@ type DialogOwnProps = {
    * Note: this shadows the native `title` tooltip attribute, which Dialog does not expose.
    */
   title: string;
+  /**
+   * Keeps the title for screen readers only, for a dialog whose body opens
+   * with its own headline: a connect or a welcome screen.
+   */
+  titleHidden?: boolean;
   /** Optional subtitle under the title */
   description?: string;
   /** Dialog body content */
@@ -66,6 +72,7 @@ export const Dialog = React.forwardRef<HTMLDivElement, DialogProps>(
       open,
       onOpenChange,
       title,
+      titleHidden = false,
       description,
       children,
       footer,
@@ -145,7 +152,7 @@ export const Dialog = React.forwardRef<HTMLDivElement, DialogProps>(
               .join(' ')}
           >
             <div className={`${baseClass}__heading`}>
-              <h2 className={`${baseClass}__title`} id={titleId}>
+              <h2 className={titleHidden ? `${baseClass}__title ds-visually-hidden` : `${baseClass}__title`} id={titleId}>
                 {title}
               </h2>
               {description && (

@@ -89,8 +89,9 @@
   background-color: var(--color-action-passive-bg-hover);
 }
 
-.ds-mega-menu__item--current {
-  background-color: var(--color-action-passive-bg-active);
+.ds-mega-menu__item--current,
+.ds-mega-menu__item--current:is(:hover, :focus-visible) {
+  background-color: var(--color-nav-current-bg);
 }
 
 /* The icon tile: a step of container fill around the glyph, holding that

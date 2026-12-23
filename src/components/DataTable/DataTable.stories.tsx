@@ -6,6 +6,7 @@ import { Button } from '../Button/Button';
 import { Badge } from '../Badge/Badge';
 import { TableToolbar } from '../TableToolbar/TableToolbar';
 import { Avatar } from '../Avatar/Avatar';
+import { Icon } from '../Icon/Icon';
 
 const statusVariant = {
   Shipped: 'positive',
@@ -1091,6 +1092,33 @@ export const Grouped: Story = {
     // A group row's checkbox selects the group.
     await userEvent.click(canvas.getByRole('checkbox', { name: 'Select every row in Shipped' }));
     await expect(canvas.getByRole('checkbox', { name: 'Select Michael Ekstrom' })).toBeChecked();
+  },
+};
+
+/** An option's `icon` stands beside its label wherever the table names it: the cell, its group's row, the filter's list and a select editor. */
+export const OptionIcons: Story = {
+  args: {
+    columns: columns.map((col) =>
+      col.key === 'status'
+        ? {
+            ...col,
+            groupable: true,
+            options: [
+              { value: 'Shipped', label: 'Shipped', icon: <Icon name="local_shipping" tile inline accent="cobalt" size="500" /> },
+              { value: 'Waiting', label: 'Waiting', icon: <Icon name="schedule" tile inline accent="cobalt" size="500" /> },
+              { value: 'Failed', label: 'Failed', icon: <Icon name="error" tile inline accent="cobalt" size="500" /> },
+            ],
+          }
+        : col,
+    ),
+    rows,
+    defaultGrouping: ['status'],
+    caption: 'Orders',
+  },
+  play: async ({ canvasElement }) => {
+    const groups = [...canvasElement.querySelectorAll('.ds-data-table__group-value')];
+    await expect(groups.length).toBe(3);
+    for (const group of groups) await expect(group.querySelector('.ds-data-table__option-icon')).not.toBeNull();
   },
 };
 

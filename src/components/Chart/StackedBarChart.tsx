@@ -55,8 +55,10 @@ type StackedBarChartOwnProps = {
   data: Record<string, unknown>[];
   /** Key in data for x-axis values */
   xKey?: string;
-  /** One or more bar series to render (stacked) */
+  /** One or more bar series to render, stacked unless `stacked` is off */
   series: BarSeriesConfig[];
+  /** Whether the series stack into one bar, for parts of a whole. Off, they stand side by side in each category, for amounts to compare: this year against last, sales against profit. */
+  stacked?: boolean;
   /**
    * Chart title, in the shared chart header; it also names the figure.
    * Note: this replaces the native `title` tooltip attribute, which the chart does not expose.
@@ -140,12 +142,14 @@ function StackedTooltip({ locale, valueFormatter, active, payload, label }: Stac
 
 /**
  * Stacked bar chart built on Recharts with design-system tokens.
- * Supports multiple series stacked on top of each other.
+ * Supports multiple series stacked on top of each other, or side by side
+ * with `stacked` off.
  */
 export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartProps>(({
   data,
   xKey = 'label',
   series,
+  stacked = true,
   title,
   subtitle,
   summaryItems,
@@ -308,8 +312,8 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
                 dataKey={s.dataKey}
                 name={s.label}
                 fill={s.color || defaultColors[i % defaultColors.length]}
-                stackId="stack"
-                radius={i === series.length - 1 ? (horizontal ? [0, 3, 3, 0] : [3, 3, 0, 0]) : [0, 0, 0, 0]}
+                stackId={stacked ? 'stack' : undefined}
+                radius={!stacked || i === series.length - 1 ? (horizontal ? [0, 3, 3, 0] : [3, 3, 0, 0]) : [0, 0, 0, 0]}
                 maxBarSize={32}
               />
             ))}

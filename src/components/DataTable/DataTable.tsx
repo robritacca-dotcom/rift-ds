@@ -54,6 +54,7 @@ import {
 import { TypedCell } from './TypedCell';
 import { reconcileView, slotStartingView, type TableView } from './views';
 import { NUMERIC_TOTALS, TOTALS, calculate, type Aggregate, type Result, type Total } from './aggregates';
+import { pressRowLink } from '../../behaviors/pressRowLink';
 import { useLinkComponent, type LinkComponent } from '../../behaviors/LinkProvider';
 import { useAppControl } from '../../behaviors/AppControls';
 import { useTickedRows } from '../../behaviors/tickedRows';
@@ -70,7 +71,7 @@ import '../../behaviors/visually-hidden.css';
 import './DataTable.css';
 import '../../fonts/material-symbols.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
-import { isRtl, logicalArrowKey } from '../../behaviors/direction';
+import { mirrorClass, isRtl, logicalArrowKey } from '../../behaviors/direction';
 import { formatNumber as formatCount, formatPercent } from '../../behaviors/locale';
 import { useFootRowHeight, usePageSticky } from './pageSticky';
 
@@ -213,6 +214,8 @@ export interface DataTableOption {
   label: string;
   /** For a `status` column, the status role its Badge takes. Defaults to `neutral`. */
   status?: StatusRole;
+  /** A mark beside the label: before it in the cell, its group's row and a select editor, after it in the filter's list, whose rows start with a checkbox. a Material Symbol by name, or a node such as a company's logo, an Icon at size `500`. Decorative: the label names it. */
+  icon?: string | React.ReactNode;
 }
 
 /** What a custom editor is handed. */
@@ -2822,28 +2825,23 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   /* The column whose content carries a row's link or button: the row header, else the first column shown. */
   const actionKey = rowHeaderKey ?? visibleKeys[0];
   /* A click on a row's empty space or plain text follows its link or presses
-     its button, so the whole row reads as one target, while its own controls,
-     a text selection and an open editor keep their clicks. The forwarded
-     click carries the modifier keys, so a Cmd or Ctrl click still opens a
-     new tab. */
+     its button (pressRowLink), so the whole row reads as one target; an open
+     editor keeps its clicks. */
   const followRowAction = (event: React.MouseEvent<HTMLTableRowElement>) => {
-    if (event.defaultPrevented || editing) return;
-    const target = event.target as HTMLElement;
-    if (target.closest('a, button, input, select, textarea, label, [role="checkbox"], [role="switch"], [data-cell-control], [contenteditable="true"]'))
-      return;
-    if (window.getSelection()?.toString()) return;
-    const control = event.currentTarget.querySelector<HTMLElement>(`.${baseClass}__row-link`);
-    control?.dispatchEvent(
-      new MouseEvent('click', {
-        bubbles: true,
-        cancelable: true,
-        ctrlKey: event.ctrlKey,
-        metaKey: event.metaKey,
-        shiftKey: event.shiftKey,
-        altKey: event.altKey,
-      }),
-    );
+    if (!editing) pressRowLink(event, `.${baseClass}__row-link`);
   };
+  /** An option's label behind its own mark, when it has one. */
+  const marked = (option: DataTableOption | undefined, text: string): React.ReactNode =>
+    option?.icon ? (
+      <span className={`${baseClass}__option`}>
+        <span className={`${baseClass}__option-icon`} aria-hidden="true">
+          {typeof option.icon === 'string' ? <span className={`material-symbols-rounded ${mirrorClass(option.icon)}`}>{option.icon}</span> : option.icon}
+        </span>
+        {text}
+      </span>
+    ) : (
+      text
+    );
   const typedWords = { checked: labels.checkedValue, unchecked: labels.uncheckedValue, more: labels.moreValues };
   const optionLabel = (col: DataTableColumn<R>) => (v: string) =>
     col.options?.find((option) => option.value === v)?.label ?? v;
@@ -2892,6 +2890,12 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     if (Array.isArray(value)) return value.map(label).join(', ');
     if (value == null) return value;
     return col.options ? label(String(value)) : typeof value === 'boolean' ? String(value) : value;
+  };
+
+  /** A cell's value as it is drawn: its text, behind the option's mark when it is one option. */
+  const drawnOf = (col: DataTableColumn<R>, value: DataTableValue): React.ReactNode => {
+    const option = typeof value === 'string' ? col.options?.find((one) => one.value === value) : undefined;
+    return option ? marked(option, option.label) : displayOf(col, value);
   };
 
   const onGridKeyDown = (event: React.KeyboardEvent<HTMLTableElement>) => {
@@ -3392,7 +3396,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
                         link={linkEl}
                       />
                     ) : (
-                      label
+                      marked(groupCol?.options?.find((option) => option.value === group.key), label)
                     )}
                   </span>
                   <span className={`${baseClass}__group-count`} aria-hidden="true">
@@ -3698,7 +3702,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
                       link={linkEl}
                     />
                   ) : (
-                    displayOf(col, raw)
+                    drawnOf(col, raw)
                   );
                   const linked =
                     rowAction && key === actionKey && !editingHere ? (

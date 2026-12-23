@@ -62,13 +62,14 @@ export function allIntegers(data: Record<string, unknown>[], keys: string[]): bo
 /**
  * The one legend recipe every recharts chart draws: an 8px circle marker,
  * the tooltip's dot, ahead of a label in the secondary text colour at the
- * caption size. Spread onto `<Legend>`.
+ * caption size. Spread onto `<Legend>`. A `round` plot has no axis under it to
+ * hold the legend off, so its legend brings a Panel's region gap with it.
  */
-export function chartLegendProps(textColor: string, textSize: number) {
+export function chartLegendProps(textColor: string, textSize: number, round = false) {
   return {
     iconType: 'circle' as const,
     iconSize: 8,
-    wrapperStyle: { color: textColor, fontSize: textSize },
+    wrapperStyle: { color: textColor, fontSize: textSize, ...(round && { paddingTop: 'var(--gap-400)' }) },
     /* Recharts paints a legend label in its series colour unless told
        otherwise; a label is text, so it takes the text colour. */
     formatter: (value: string) => createElement('span', { style: { color: textColor, fontSize: textSize } }, value),

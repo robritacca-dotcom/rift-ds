@@ -1,6 +1,6 @@
 import type React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor } from 'storybook/test';
+import { expect, fn, userEvent, waitFor } from 'storybook/test';
 import { Badge } from '../Badge/Badge';
 import { Table } from './Table';
 import { Button } from '../Button/Button';
@@ -86,6 +86,24 @@ export const Compact: Story = {
     columns: textColumns,
     rows: textRows,
     size: 'compact',
+  },
+};
+
+const followed = fn((event: React.MouseEvent) => event.preventDefault());
+
+/** Each row is the target of the link its first cell holds; the link stays the one tab stop. */
+export const RowLinks: Story = {
+  args: {
+    columns: [{ key: 'name', header: 'Name', rowHeader: true }, { key: 'role', header: 'Role' }, { key: 'email', header: 'Email' }],
+    rows: textRows.map((row) => ({ ...row, cells: { ...row.cells, name: <a href={`/people/${row.id}`} onClick={followed}>{row.cells.name}</a> } })),
+    rowLinks: true,
+  },
+  play: async ({ canvasElement }) => {
+    const row = canvasElement.querySelectorAll('tbody tr')[1];
+    followed.mockClear();
+    await expect(getComputedStyle(row).cursor).toBe('pointer');
+    await userEvent.click(row.querySelectorAll('td')[0]);
+    await expect(followed).toHaveBeenCalledTimes(1);
   },
 };
 
@@ -711,5 +729,78 @@ export const StickyHeader: Story = {
     region.scrollTop = 200;
     if (CSS.supports('animation-timeline: scroll()')) await waitFor(() => expect(header.getBoundingClientRect().top).toBe(top));
     region.scrollTop = 0;
+  },
+};
+
+const PINNED_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'];
+
+/** The first column holds while the others scroll under it: a statement with a column a month never loses the line's name. */
+export const PinnedFirstColumn: Story = {
+  args: {
+    bordered: true,
+    pinFirstColumn: true,
+    caption: 'Trail takings by month',
+    captionHidden: true,
+    columns: [
+      { key: 'line', header: 'Line', rowHeader: true, width: '180px' },
+      ...PINNED_MONTHS.map((month) => ({ key: month, header: month, align: 'end' as const, width: '140px' })),
+    ],
+    rows: ['Permits', 'Guided walks', 'Shop', 'Total'].map((line, at) => ({
+      id: line,
+      variant: line === 'Total' ? ('total' as const) : ('default' as const),
+      cells: { line, ...Object.fromEntries(PINNED_MONTHS.map((month, index) => [month, `$${(at + 1) * (index + 2) * 120}`])) },
+    })),
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 480 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const region = canvasElement.querySelector<HTMLElement>('.ds-table__wrapper')!;
+    const [name, value] = [...canvasElement.querySelectorAll<HTMLElement>('tbody tr:first-child > *')];
+    const at = name.getBoundingClientRect().left;
+    const was = value.getBoundingClientRect().left;
+    region.scrollLeft = 200;
+    await waitFor(() => expect(region.hasAttribute('data-scroll-start')).toBe(true));
+    await expect(Math.abs(name.getBoundingClientRect().left - at)).toBeLessThanOrEqual(1);
+    await expect(value.getBoundingClientRect().left).toBeLessThan(was - 100);
+    region.scrollLeft = 0;
+  },
+};
+
+/** Ids, dates and amounts stay on one line with `noWrap`, while the words beside them wrap. */
+export const NoWrap: Story = {
+  args: {
+    caption: 'Payouts',
+    captionHidden: true,
+    columns: [
+      { key: 'date', header: 'Date', rowHeader: true, noWrap: true },
+      { key: 'note', header: 'Note' },
+      { key: 'amount', header: 'Amount', align: 'end', noWrap: true },
+    ],
+    rows: [
+      { id: '1', cells: { date: 'Oct 30, 2026', note: 'Weekend permits and guided walks', amount: '$57,914.34' } },
+      { id: '2', cells: { date: 'Oct 29, 2026', note: 'Shop sales, after returns', amount: '$2,985.03' } },
+    ],
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 320 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const lines = (text: string) => {
+      const range = document.createRange();
+      range.selectNodeContents([...canvasElement.querySelectorAll('.ds-table__cell-content')].find((cell) => cell.textContent === text)!);
+      return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+    };
+    await expect(lines('Oct 30, 2026')).toBe(1);
+    await expect(lines('$57,914.34')).toBe(1);
+    await expect(lines('Weekend permits and guided walks')).toBeGreaterThan(1);
   },
 };

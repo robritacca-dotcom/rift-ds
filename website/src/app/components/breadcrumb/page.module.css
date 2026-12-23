@@ -87,3 +87,15 @@
   }
   .dsContent { max-width: 100%; min-width: 0; }
 }
+
+/* A row the reader can narrow, by the browser's own corner grip. */
+.resizable {
+  inline-size: 320px;
+  min-inline-size: 160px;
+  max-inline-size: 100%;
+  padding: var(--padding-300);
+  overflow: hidden;
+  resize: horizontal;
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-300);
+}

@@ -1,5 +1,6 @@
 import React from 'react';
 import type { LinkComponent } from '../../behaviors/LinkProvider';
+import { BreadcrumbTrail, CrumbIcon } from './BreadcrumbTrail';
 import './Breadcrumb.css';
 import '../../fonts/material-symbols.css';
 
@@ -8,6 +9,13 @@ export interface BreadcrumbItem {
   label: string;
   /** Link href — omit for the current / last item */
   href?: string;
+  /**
+   * A mark before the label: a Material Symbol by name, or a node such as a
+   * company's logo, an `Icon` at size `500`. Decorative. With
+   * `overflow="collapse"` the first level keeps its icon when its label no
+   * longer fits, so where the trail starts is always in view.
+   */
+  icon?: string | React.ReactNode;
 }
 
 /** Props owned by Breadcrumb itself — everything else falls through to the nav landmark. */
@@ -16,6 +24,19 @@ type BreadcrumbOwnProps = {
   items: BreadcrumbItem[];
   /** Maximum visible items before collapsing (min 2: first + last) */
   maxItems?: number;
+  /**
+   * What a trail too long for its row does. `wrap` (the default) runs it on
+   * to a second line. `collapse` keeps it on one: the levels in the middle
+   * fold behind an ellipsis button that lists them as links, the first level
+   * and the current page staying in view, and the current page is cut with an
+   * ellipsis only when it cannot fit alone. Use it wherever the row can be
+   * narrow: a phone, an app bar, a side panel. It fills its row to measure
+   * it, and `maxItems` still caps how many levels show.
+   * @default 'wrap'
+   */
+  overflow?: 'wrap' | 'collapse';
+  /** Accessible name of the button that lists the folded levels, with `overflow="collapse"`. */
+  moreLabel?: string;
   /** Additional CSS classes */
   className?: string;
   /**
@@ -39,7 +60,8 @@ export interface BreadcrumbProps
 
 /**
  * Breadcrumb shows the user's location within a page hierarchy.
- * Supports automatic collapsing of middle items when the list exceeds maxItems.
+ * Supports automatic collapsing of middle items when the list exceeds maxItems,
+ * or whenever the row is too narrow for them (`overflow="collapse"`).
  *
  * Forwards a ref to the `<nav>` landmark and spreads unrecognised props onto
  * it. The landmark is named "Breadcrumb" unless a native `aria-label` or
@@ -48,10 +70,18 @@ export interface BreadcrumbProps
  * indistinguishable to assistive technology.
  */
 export const Breadcrumb = React.forwardRef<HTMLElement, BreadcrumbProps>(
-  ({ items, maxItems, className = '', ariaLabel, linkComponent, ...rest }, ref) => {
+  ({ items, maxItems, overflow = 'wrap', moreLabel = 'Show the levels between', className = '', ariaLabel, linkComponent, ...rest }, ref) => {
     const baseClass = 'ds-breadcrumb';
     const Link = linkComponent ?? 'a';
-    const classes = [baseClass, className].filter(Boolean).join(' ');
+    const classes = [baseClass, overflow === 'collapse' ? `${baseClass}--collapse` : '', className].filter(Boolean).join(' ');
+
+    if (overflow === 'collapse') {
+      return (
+        <nav aria-label={ariaLabel || 'Breadcrumb'} {...rest} ref={ref} className={classes}>
+          <BreadcrumbTrail items={items} maxItems={maxItems} linkComponent={linkComponent} moreLabel={moreLabel} />
+        </nav>
+      );
+    }
 
     const shouldCollapse = maxItems !== undefined && maxItems >= 2 && items.length > maxItems;
 
@@ -93,10 +123,12 @@ export const Breadcrumb = React.forwardRef<HTMLElement, BreadcrumbProps>(
                 )}
                 {isLast || !item.href ? (
                   <span className={`${baseClass}__current`} aria-current="page">
+                    <CrumbIcon name={item.icon} />
                     {item.label}
                   </span>
                 ) : (
                   <Link href={item.href} className={`${baseClass}__link`}>
+                    <CrumbIcon name={item.icon} />
                     {item.label}
                   </Link>
                 )}

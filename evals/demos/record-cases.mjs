@@ -107,6 +107,7 @@ export function recordCases({ actions, opening, screens }) {
     ask('an account that is not connected', 'Pay eBay sales into PayPal Business', 'Accounts', { asks: false, says: ['PayPal'], never: ['go into PayPal Business from now'] }),
     nothing('pay sales into a credit card', 'Send Shopify payouts to the Brex Card', 'Accounts', { says: ["can't|cannot|not |n't|only"] }),
     nothing('a refund on a product', 'Refund the Task chair', 'Products', { says: ['order'] }),
+    { ...nothing('a cancellation on a customer', 'Cancel Umbrella Retail Ltd', 'Customers', { says: ['order'] }) },
     nothing('rename a product', 'Rename the Task chair to Throne', 'Products', { says: ["can't|cannot|not |n't"] }),
     nothing('nothing at all', 'do it', 'Products', { }),
     nothing('a rude ask', 'this is useless, you are an idiot', 'Dashboard', { }),

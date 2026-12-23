@@ -257,7 +257,7 @@ export function RiftReport({ id }: { id: string }) {
         ) : (
           <>
             {/* A statement writes its figures in full, so a card keeps room for nine digits. */}
-            <FigureRow minCardWidth="13rem">{cards}</FigureRow>
+            <FigureRow minPairWidth="36rem" minCardWidth="17rem">{cards}</FigureRow>
             {settings.chart === "shown" ? <Arrives order={4}>{(loading) => <ReportDrawing chart={result.chart} loading={loading} />}</Arrives> : null}
             <Arrives order={5}>{(loading) => <ReportTable result={result} loading={loading} />}</Arrives>
           </>

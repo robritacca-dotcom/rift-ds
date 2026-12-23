@@ -147,10 +147,10 @@
   color: var(--color-text-primary);
 }
 
+/* A name is what the row is about, so on a narrow card it wraps and is never cut. */
 .rankedName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .rankedClient {

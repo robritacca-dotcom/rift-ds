@@ -438,3 +438,19 @@ describe('a time of day', () => {
     expect(paramsSchema(spec)).toMatchObject({ properties: { start: { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' } } });
   });
 });
+
+describe('a text param', () => {
+  const check = (text: unknown, extra = {}) => validateParams({ title: { kind: 'text', label: 'Title', description: 'What it is called.', ...extra } }, { title: text });
+
+  it('keeps its breaks unless it is held to one line', () => {
+    expect(check('one\ntwo')).toEqual({ ok: true, params: { title: 'one\ntwo' } });
+    expect(check(' one\n\ttwo\u200B ', { singleLine: true })).toEqual({ ok: true, params: { title: 'one two' } });
+    expect(check('\u200B', { singleLine: true }).ok).toBe(false);
+  });
+
+  it('says what its own rule found wrong', () => {
+    const rule = { check: (text: string) => (text.includes('!') ? 'cannot shout' : null) };
+    expect(check('Hello!', rule)).toEqual({ ok: false, problems: ['Title cannot shout.'] });
+    expect(check('Hello', rule).ok).toBe(true);
+  });
+});

@@ -213,7 +213,7 @@ Two ways to pair: **agent first** ("show me the Rift demo" → list → start �
 ## The security and privacy boundary
 
 - **The docs tools** keep their rule word for word: they read only generated, published data, call no model and are unmetered. Their search reads the consumer-only index, never the maintainer sources.
-- **The demo tools** read only seeded, fictional data, write only to a store that expires, store structured values only (and an agent's messages to the page's assistant with its replies, as data), never read the corpus, maintainer sources, feedback or any other store, call no model, and sit behind the guardrails. A demo action changes state inside the demo only: never a message, an email, or money outside it.
+- **The demo tools** read only seeded, fictional data, write only to a store that expires, store structured values only (with the name a person gives a saved report, one short checked line handed to a model as data, and an agent's messages to the page's assistant with its replies, as data), never read the corpus, maintainer sources, feedback or any other store, call no model, and sit behind the guardrails. A demo action changes state inside the demo only: never a message, an email, or money outside it.
 - **Rift AI's docs tools** read only what the MCP's docs tools read.
 - **Live context** is structured values, rebuilt and capped on the server, quoted as data.
 - **The manifest** is generated from the owner's registries, so it is published data like the rest. Off-site links in a reply stay plain text.

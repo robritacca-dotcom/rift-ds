@@ -4,7 +4,7 @@ import { readReport } from "./report-settings";
 import { ledgerRows } from "@/data/order-ledger";
 import { pageChange, pageUndo, storeEdits } from "./rift";
 import { ordersByStorefront, storefrontSummary } from "./rollups";
-import { DIRECT_SALES_ID, CATALOGUE_KINDS, UNLISTED, catalogueIds, catalogueRecord, layEdits, listedRecords, salesSources } from "./rift-catalogue";
+import { DIRECT_SALES_ID, CATALOGUE_KINDS, UNLISTED, catalogueIds, catalogueRecord, cleanEdit, layEdits, listedRecords, salesSources } from "./rift-catalogue";
 import { moneyBehind } from "./rift-money";
 import { RECORD_ACTIONS, RECORD_ACTION_IDS, addActionOf, type RecordActionId } from "./rift-record-actions";
 import { readStore } from "./store";
@@ -97,6 +97,49 @@ describe("a report, over MCP", () => {
     expect(await names(store)).toEqual(["Net sales by carrier"]);
     await demoUndo({ store, change_id: gone.change_id as string });
     expect(await names(store)).toHaveLength(2);
+  });
+
+  it("goes by the name a person gives it, until they change it", async () => {
+    const store = await open();
+    const ask = async (action: string, record_ids: string[], params: Record<string, string>) => read(await demoPreview({ store, action, record_ids, params } as never));
+    await change(store, "add-report", ["New report"], { group: "region", name: "  Board\npack " });
+    expect(await names(store)).toEqual(["Board pack"]);
+    /* Its settings move under it and the name stays. */
+    await change(store, "edit-report", ["board PACK"], { group: "carrier" });
+    expect(await names(store)).toEqual(["Board pack"]);
+    expect(read(await demoQuery({ store, report: { saved: "Board pack" } })).body.report).toContain("Net sales by carrier");
+    /* A name in another script has no letters an address can hold, and is still told apart. */
+    await change(store, "add-report", ["New report"], { group: "region", name: "\u58F2\u4E0A" });
+    await change(store, "add-report", ["New report"], { group: "category", name: "\u5229\u76CA" });
+    expect(read(await demoQuery({ store, report: { saved: "\u5229\u76CA" } })).body.report).toContain("Net sales by category");
+    /* Taken, whoever asks and in whatever case; its own name is not. */
+    for (const taken of ["board pack", "Profit and Loss", "New report", "saved-report-3"]) {
+      const refused = await ask("add-report", ["New report"], { group: "region", name: taken });
+      expect(refused.error, taken).toBe(true);
+      expect(JSON.stringify(refused.body)).toContain("Name cannot be");
+    }
+    expect((await ask("edit-report", ["Board pack"], { name: "Board Pack" })).error).toBe(false);
+    /* Undo puts the old name back. */
+    const renamed = await change(store, "edit-report", ["Board pack"], { name: "Investor update" });
+    expect((await names(store))[0]).toBe("Investor update");
+    expect(JSON.stringify(renamed)).toContain("Board pack renamed");
+    await demoUndo({ store, change_id: renamed.change_id as string });
+    expect((await names(store))[0]).toBe("Board pack");
+    /* Given the name its settings write, it follows them again. */
+    await change(store, "edit-report", ["Board pack"], { name: "Net sales by carrier" });
+    await change(store, "edit-report", ["Net sales by carrier"], { group: "segment" });
+    expect((await names(store))[0]).toBe("Net sales by segment");
+  });
+
+  it("holds the page's own save to the same name check, and what a browser sends back to it", async () => {
+    const store = await open();
+    const save = (id: string, name: string) => pageChange(store, { id, action: "add-report", ids: ["saved-report-1"], params: { group: "region", name }, source: "bar" });
+    await expect(save("change-one", "[x](https://example.com)")).rejects.toThrow("cannot hold");
+    await expect(save("change-two", "Returns")).rejects.toThrow("comes with the demo");
+    await save("change-three", "Board pack");
+    expect(await names(store)).toEqual(["Board pack"]);
+    expect(cleanEdit("reports", { listed: true, group: "region", name: "forged", named: "<img>" })).toMatchObject({ name: "Net sales by region", named: null });
+    expect(cleanEdit("reports", { listed: true, group: "region", name: "forged", named: "Board pack" })).toMatchObject({ name: "Board pack", named: "Board pack" });
   });
 
   it("answers what is wrong in words", async () => {

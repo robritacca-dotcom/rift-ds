@@ -80,9 +80,11 @@
 /* leadingOverflow="page": once the trail would not show whole (measured:
    data-leading="page") and always on a phone, it goes to the page, whose
    header shows it with the page's width. It stays laid out, unseen and out of
-   the reading order, so the bar can still measure it and take it back. */
+   the reading order, so the bar can still measure it and take it back; its
+   box holds no width, or a long name would widen a phone's page. */
 .ds-app-toolbar--leading-in-page[data-leading="page"] .ds-app-toolbar__leading {
   position: absolute;
+  max-inline-size: 0;
   visibility: hidden;
   pointer-events: none;
 }
@@ -90,6 +92,7 @@
 @media (max-width: 600px) {
   .ds-app-toolbar--leading-in-page .ds-app-toolbar__leading {
     position: absolute;
+    max-inline-size: 0;
     visibility: hidden;
     pointer-events: none;
   }

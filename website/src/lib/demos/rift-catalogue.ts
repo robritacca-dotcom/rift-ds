@@ -10,7 +10,8 @@
  * whether the business has it: a supplier's product, a prospect or another shop
  * waits unlisted until it is added, and a deleted record is unlisted again. So
  * adding and deleting are edits like any other, undone the same way, and a store
- * keeps ids and picked values, never typed words (/privacy).
+ * keeps ids and picked values, never typed words, but for the name a person
+ * gives a saved report (REPORT_NAME, /privacy).
  *
  * An id is the record's name as an address writes it, and no two records share
  * one (record-round-trip.test.ts), so a log names a record by its id alone. Pure,
@@ -21,7 +22,7 @@ import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
 import { CATEGORIES, PEOPLE, REGIONS, SEGMENTS, STOREFRONTS, ledgerRows } from "@/data/order-ledger";
 import { ACCOUNT_ALERTS, ACCOUNT_SEEDS, ACCOUNT_USES, LINKED_THROUGH } from "./rift-accounts";
 import { validateParams, type ParamSpec, type ParamValues } from "./engine/params";
-import { REPORT_DEFAULTS, REPORT_FIELDS, REPORT_IDS, SAVED_IDS, UNSAVED_NAME, reportName, reportSettings, reportWords, settingLabel, type ReportField } from "./report-settings";
+import { REPORT_DEFAULTS, REPORT_FIELDS, REPORT_IDS, REPORT_NAME, SAVED_IDS, UNSAVED_NAME, reportName, reportSettings, reportWords, settingLabel, type ReportField, type ReportSettings } from "./report-settings";
 
 type Values = Record<string, unknown>;
 
@@ -215,7 +216,7 @@ function build(): Record<CatalogueKind, Map<string, Values>> {
   storefronts.set(DIRECT_SALES_ID, { name: DIRECT_SALES, direct: true, listed: false, kind: "Phone, partner and field sales", fee: 0, payout: "As paid", into: MAIN_ACCOUNT, status: "Open" });
   const accounts = new Map(ACCOUNT_SEEDS.map((seed) => [slugOf(seed.name), /* What it holds is worked out from what moved through it (rift-money.ts), so the record never carries a second figure. */ { ...seed, balance: undefined, connection: LINKED_THROUGH } as Values]));
   /* The places a report can be saved in. What it holds, and so its name, is written when one is (report-settings.ts). */
-  const reports = new Map(SAVED_IDS.map((id) => [id, { id, name: UNSAVED_NAME, listed: false, ...REPORT_DEFAULTS.custom } as Values]));
+  const reports = new Map(SAVED_IDS.map((id) => [id, { id, name: UNSAVED_NAME, named: null, listed: false, ...REPORT_DEFAULTS.custom } as Values]));
   return { products, customers, storefronts, accounts, reports };
 }
 
@@ -289,7 +290,7 @@ const money = (value: unknown) => {
 /** A field's value as a person reads it: money, a percentage, or the choice's own words. */
 export function fieldText(kind: CatalogueKind, name: string, value: unknown): string {
   const spec = (CATALOGUE_FIELDS[kind] as ParamSpec)[name];
-  if (kind === "reports") return settingLabel(name as ReportField, value);
+  if (kind === "reports") return name === "name" ? String(value) : settingLabel(name as ReportField, value);
   if (name === "storefronts") return storefrontNames(value).join(", ") || "None";
   if (spec?.kind === "amount") return money(value);
   if (name === "fee") return `${Number(value)}%`;
@@ -311,7 +312,7 @@ export const fieldsFrom = (kind: CatalogueKind, params: Values = {}): Values =>
 export function cleanEdit(kind: CatalogueKind, edit: Values): Values {
   const clean: Values = {};
   if (typeof edit.listed === "boolean") clean.listed = edit.listed;
-  /* A report's name is written from its settings here too, never taken from what was sent. */
+  /* A report's name is worked out here too, from its settings and the name it was given once that is checked, never taken from what was sent. */
   if (kind === "reports") return Object.keys(REPORT_FIELDS).some((name) => name in edit) ? { ...clean, ...reportFields(edit) } : clean;
   if (kind === "products" && Array.isArray(edit.storefronts)) clean.storefronts = STOREFRONT_OPTIONS.map(({ value }) => value).filter((id) => (edit.storefronts as unknown[]).includes(id));
   for (const [name, spec] of Object.entries(CATALOGUE_FIELDS[kind] as ParamSpec)) {
@@ -322,23 +323,44 @@ export function cleanEdit(kind: CatalogueKind, edit: Values): Values {
   return clean;
 }
 
-/** What a saved report keeps: every setting, and the name they give it. */
+/** What a saved report keeps: every setting, the name a person gave it (`named`, null when none did), and the name it goes by, which is that one or the one its settings give it. */
 export function reportFields(given: Values): Values {
   const settings = reportSettings(given);
-  return { ...settings, name: reportName(settings) };
+  const suggested = reportName(settings);
+  const checked = validateParams({ name: REPORT_NAME }, { name: given.named });
+  const named = checked.ok && checked.params.name && checked.params.name !== suggested ? String(checked.params.name) : null;
+  return { ...settings, named, name: named ?? suggested };
 }
 
-/** What saving a report is given: it is named with its dates when its short name is one already there. */
+/* Two names a reader would take for one: the same letters in another case. */
+const sameName = (a: string, b: string) => a.localeCompare(b, "en", { sensitivity: "accent" }) === 0;
+
+/** Why a report can't go by a name as things stand: another one does, or the app keeps it for something. Null when it can. */
+export function reportNameProblem(name: string, edits: FlatEdits = {}, own?: string): string | null {
+  if (sameName(name, UNSAVED_NAME) || SAVED_IDS.includes(slugOf(name))) return `Name cannot be "${name}", which the app uses itself.`;
+  if (REPORT_IDS.some((id) => sameName(name, reportWords(id).title))) return `Name cannot be "${name}": a report that comes with the demo is called that.`;
+  return listedRecords("reports", edits).some(({ id, values }) => id !== own && sameName(name, String(values.name))) ? `Name cannot be "${name}": another saved report is called that.` : null;
+}
+
+/** What saving a report is given: one nobody has named is named with its dates when its short name is one already there. */
 export function savingParams(action: string, params: ParamValues | undefined, edits: FlatEdits = {}, ids: readonly string[] = []): ParamValues | undefined {
   if ((action !== "add-report" && action !== "edit-report") || params?.naming === "dated") return params;
   const own = action === "edit-report" ? ids[0] : undefined;
+  if (params?.name || (own && catalogueRecord(own, edits)?.named)) return params;
   const name = reportName(reportSettings({ ...(own ? catalogueRecord(own, edits) : {}), ...params }));
   const taken = [...REPORT_IDS.map((id) => reportWords(id).title), ...listedRecords("reports", edits).filter(({ id }) => id !== own).map(({ values }) => String(values.name))];
   return taken.includes(name) ? { ...params, naming: "dated" } : params;
 }
 
-/** Why a change can't be made as things stand, for one that names a place the business does not have: an account not connected, or a storefront not added. Null when it can. */
-export function placeProblem(action: string, params: ParamValues | undefined, edits: FlatEdits = {}): string | null {
+/** The name a report would be saved under if nobody gave it one. */
+export const suggestedReportName = (settings: ReportSettings, edits: FlatEdits = {}) => reportName(reportSettings(savingParams("add-report", { ...settings }, edits) as unknown as Values));
+
+/** What saving a report under a name is given: its settings alone when the name is the one they suggest, so it goes on following them. */
+export const savingAs = (settings: ReportSettings, name: string, edits: FlatEdits = {}): ParamValues => (name === suggestedReportName(settings, edits) ? savingParams("add-report", { ...settings }, edits)! : { ...settings, name });
+
+/** Why a change can't be made as things stand, for one that names a place the business does not have (an account not connected, a storefront not added), or gives a report a name that is taken. Null when it can. */
+export function placeProblem(action: string, params: ParamValues | undefined, edits: FlatEdits = {}, ids: readonly string[] = []): string | null {
+  if ((action === "add-report" || action === "edit-report") && params?.name) return ids.length > 1 ? "Name one report at a time." : reportNameProblem(String(params.name), edits, action === "edit-report" ? ids[0] : undefined);
   if (params?.into && !listedRecords("accounts", edits).some(({ values }) => values.name === params.into)) return `${String(params.into)} is not connected, so no sales can be paid into it. Connect it first (add-account).`;
   if (action === "sell-on" && params?.storefront && !catalogueRecord(String(params.storefront), edits)?.listed) return `${storefrontName.get(String(params.storefront)) ?? String(params.storefront)} is not one of the storefronts the business has. Add it first (add-storefront).`;
   return null;
@@ -431,12 +453,16 @@ export const NAME_COLUMN: Readonly<Record<CatalogueKind, string>> = { products: 
 
 /**
  * The id of the record a person or a model names. Anything seeded is its name as
- * a slug; a saved report is found by the name its settings give it, or by its
+ * a slug; a saved report is found by the name it goes by, or by its
  * id, and "New report" is the first place that is free. Undefined when there is none.
  */
 export function recordIdNamed(kind: CatalogueKind, name: string, edits: FlatEdits = {}): string | undefined {
   const slug = slugOf(name);
   if (kind !== "reports") return kindOfId(slug) === kind ? slug : undefined;
-  if (slug === slugOf(UNSAVED_NAME)) return SAVED_IDS.find((id) => !catalogueRecord(id, edits)!.listed);
-  return SAVED_IDS.includes(slug) ? slug : listedRecords("reports", edits).find(({ values }) => slugOf(String(values.name)) === slug)?.id;
+  if (sameName(name.trim(), UNSAVED_NAME)) return SAVED_IDS.find((id) => !catalogueRecord(id, edits)!.listed);
+  if (SAVED_IDS.includes(slug)) return slug;
+  /* As it is written first; then by its letters and numbers alone, when only one report reads that way (a name in another script has none). */
+  const saved = listedRecords("reports", edits);
+  const alike = slug ? saved.filter(({ values }) => slugOf(String(values.name)) === slug) : [];
+  return (saved.find(({ values }) => sameName(String(values.name), name.trim())) ?? (alike.length === 1 ? alike[0] : undefined))?.id;
 }

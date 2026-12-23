@@ -66,8 +66,8 @@ import { manifestFor } from "@/lib/demos/engine/manifest";
 import { proposeStudio, sanitiseStudioEvents, studioChangeLog, studioRecordText } from "@/lib/demos/studio/records";
 import { currentStudioEvents, currentStudioLedger, withStudioEvents } from "@/lib/demos/studio/current";
 import { validateParams, type ParamKind, type ParamSpec, type ParamValues } from "@/lib/demos/engine/params";
-import { kindOfId, seededRecord, slugOf, type CatalogueKind, type TabledKind, recordIdNamed, placeProblem, savingParams } from "@/lib/demos/rift-catalogue";
-import { CUSTOM, DRAFT, NO_ROOM, UNSAVED_NAME, readReport, reportName, reportPath, reportProblems, spreadMeasures, writeReport } from "@/lib/demos/report-settings";
+import { kindOfId, seededRecord, slugOf, type CatalogueKind, type TabledKind, recordIdNamed, placeProblem, reportNameProblem, savingAs, savingParams, suggestedReportName } from "@/lib/demos/rift-catalogue";
+import { CUSTOM, DRAFT, NO_ROOM, REPORT_NAME, UNSAVED_NAME, readReport, reportName, reportPath, reportProblems, reportSettings, spreadMeasures, writeReport } from "@/lib/demos/report-settings";
 import { REPORT_PROPERTIES, readReportNow, savedReportsText } from "@/lib/demos/report-tools";
 import { RECORD_ACTIONS, RECORD_ACTION_IDS, addActionOf, isRecordAction, type RecordActionId } from "@/lib/demos/rift-record-actions";
 import type { RecordEvent } from "@/lib/demos/engine/records";
@@ -95,8 +95,10 @@ const RECORDS_PROMPT = [
   "This app keeps more than orders: its products, customers, storefronts and bank accounts are in scope too. Read them with list_records, by each table's own columns: a price, a limit, a balance or who looks after one is never in the orders. What a product costs is its list price, unless they ask what it costs the business.",
   "To add, edit, reprice or delete one of them, to put products on a storefront or take them off, or to choose the account a storefront's sales are paid into (route-sales; \"Direct sales\" are the phone, partner and field orders), call propose_record_change, at most once a reply, by the same rules as a change to orders: it raises a card, nothing changes until the reader confirms, and typed words never do. The same change to several records of one kind is one propose_record_change naming them all. Different changes asked for together, whatever records they are on, go in one propose_order_sequence call, a step each, never one now and a promise of the rest. A change and a report asked for together: propose the change and build the report in the same reply. Any field an action lists can be changed, a product's price included. A word that could mean a field an action lists or one it does not means the listed one: a card's limit is its monthly spending limit, so propose that and say which it is, never ask. A change to a whole group (every product sold on eBay) names each by its exact name, read with list_records first. An order's own price or address still cannot be changed.",
   "Shipping, refunding and cancelling happen to orders, never to a product or a customer. When one of those is asked of a product or a customer by its name alone, with no word on which of its orders (no dates, no status, no order number, no \"every\" or \"all\"), which orders is still open: count them with query_data, then ask which with ask_user, offering this month's and every one, and propose nothing until they pick.",
-  "It keeps reports too: six that come with it (profit and loss, receivables aging, sales by product, sales by storefront, returns, delivery performance), any built from measures and groups, and the ones the reader saved. For a report, a statement or a breakdown of several measures, call build_report: it opens it on their page and answers with every figure, so quote those and never work one out yourself. A question a report answers can be read with open false. A report keeps its settings and never its figures. To save one, save changes to one, or delete one, call propose_record_change with add-report, edit-report or delete-report; its name is written from its settings, so a name the reader makes up cannot be kept: say so.",
-  "An add picks from the records its action names; if the reader asks for one that is not there, say the demo keeps no typed names and offer some that are. The accounts are sample data: no bank is connected, and money cannot be moved, so asked to transfer or pay, say that in a sentence and what you can change instead (a card's limit, where a storefront's sales are paid). That is about this business, so never answer it with the out of scope text.",
+  "A report the reader asks for without saying what it shows (\"make a report\", \"build me a report on sales\", \"I need a report for my boss\") is theirs to shape: build nothing yet. Write one short sentence, such as \"A few questions so it shows what you need.\", then call ask_user once with these questions, leaving out any the reader has already answered: \"What should it look at?\" (mode multi: Net sales, Gross profit, Orders, Returns, Late deliveries, with other true; when they named the subject, the measures of that subject), \"What should it compare?\" (mode single: Product categories, Storefronts, Regions, Customers, Months, with other true), \"Include a chart?\" (mode single: Chart and table, Table only) and always, last, \"What should it be called?\" (mode single, with the one option Name it for me and other true, always both: other is where they type their own name, and without it the question is not shown). When their answers come, call build_report once with all of them, the name they typed or picked as name (none for Name it for me, or no answer), and never ask again: a question left with no answer is yours to choose. A request that already names one of the six reports, or a measure and what to break it down by, is clear: build it at once and ask nothing.",
+  "When a report is on the reader's screen (the report.open control has a value), a request to narrow it, group it another way, compare it, change its dates or measures, or show or hide its chart (\"only Europe\", \"by month instead\", \"add margin\") is about that report, never the orders table: call build_report with every setting report.open gives, changed as asked, and its name too when report.open gives one.",
+  "It keeps reports too: six that come with it (profit and loss, receivables aging, sales by product, sales by storefront, returns, delivery performance), any built from measures and groups, and the ones the reader saved. For a report, a statement or a breakdown of several measures, call build_report: it opens it on their page and answers with every figure, so quote those and never work one out yourself. A question a report answers can be read with open false. A report keeps its settings and never its figures. To save one, save changes to one, or delete one, call propose_record_change with add-report, edit-report or delete-report; a new one is saved under the name the reader gave it, so give their exact words as name in params; when they have given none, the tool tells you to ask, and to rename a saved one use edit-report with name. A name is refused only when the tool says so, and then say why.",
+  "An add picks from the records its action names; if the reader asks for one that is not there, say a new one is picked from what the demo has, and offer some that are. The accounts are sample data: no bank is connected, and money cannot be moved, so asked to transfer or pay, say that in a sentence and what you can change instead (a card's limit, where a storefront's sales are paid). That is about this business, so never answer it with the out of scope text.",
 ].join("\n");
 
 const appPrompts = new Map<string, string>();
@@ -261,7 +263,7 @@ const ASK_READER = [
   "Offers the reader answers to pick for a question your reply has just asked in words.",
   "Use it whenever you ask the reader which orders, period, column or reading they mean and the likely answers can be listed.",
   "Write the question first, in one short sentence, then call this once, as your last action. The conversation waits for their answer.",
-  "Prefer one question. Use several (at most 4) only when you need every answer before you can continue. mode is single when one answer fits and multi when several can apply together.",
+  "Prefer one question. Use several (at most 4) only when you need every answer before you can continue, as for a report the reader has not described. mode is single when one answer fits and multi when several can apply together.",
   "Each option is a few words the reader would say. Set other to true when the options may not cover what they mean.",
   "Never use it to confirm a change to orders: only Confirm on the proposal card does that.",
 ].join(" ");
@@ -855,14 +857,14 @@ const reportOnScreen = (tool: ChatToolContext) => {
   const valueOf = (id: string) => controls.find((control) => control.id === id)?.value ?? "";
   const built = (tool.request as { report?: string }).report;
   const read = readReport(built ?? valueOf("report.open"));
-  return { settings: "settings" in read ? read.settings : null, name: built ? "" : valueOf("report.name") };
+  return { settings: "settings" in read ? read.settings : null, called: "settings" in read ? read.name : undefined, name: built ? "" : valueOf("report.name") };
 };
 
 /** A change to records, checked: the records it is on as they now read and what it is given, or the answer when it can't be made. */
 type CheckedChange = { found: { id: string; values: Record<string, unknown> }[]; given: ParamValues } | { answer: string };
 type RecordChange = { action: RecordActionId; target?: "records" | "focus" | "table"; records?: string[]; params?: Record<string, unknown> };
 
-/* A report saved, changed or deleted. One is named by its settings, so a save needs none, and with no settings given it is the report on the reader's screen. */
+/* A report saved, changed or deleted. A new one is saved under the name the reader gave it, now or when it was made, and they are asked for one when there is none; with no settings given it is the report on the reader's screen; a name alone renames a saved one. */
 function checkReportChange({ action, records = [], params = {} }: RecordChange, tool: ChatToolContext, edits: OrderEdits): CheckedChange {
   const adding = action === addActionOf("reports");
   const shown = reportOnScreen(tool);
@@ -874,13 +876,26 @@ function checkReportChange({ action, records = [], params = {} }: RecordChange, 
   if (!names.length || found.length < names.length || (!adding && found.some(({ values }) => !values.listed)))
     return { answer: JSON.stringify({ proposed: 0, next: `${names.length ? "That is not a saved report" : "No saved report was named"}, and the six that come with the demo cannot be changed or deleted. ${saved} Tell the reader, and offer to save what they are looking at if that is what they meant.` }) };
   if (action === "delete-report") return { found, given: {} };
-  const asked = spreadMeasures(params);
-  delete asked.naming;
-  const given = Object.keys(asked).length ? asked : shown.settings ? { ...shown.settings } : {};
+  const { name, naming: _naming, ...asked } = spreadMeasures(params);
+  const refuse = (refused: string) => ({ answer: JSON.stringify({ proposed: 0, refused, next: "Nothing was proposed. Say why in a sentence, and what would work." }) });
+  const called = validateParams({ name: REPORT_NAME }, { name: name ?? (adding ? shown.called : undefined) });
+  if (!called.ok) return refuse(called.problems.join(" "));
+  const given = Object.keys(asked).length ? asked : shown.settings && (adding || !called.params.name) ? { ...shown.settings } : {};
+  if (!adding && called.params.name && !Object.keys(given).length) {
+    const taken = placeProblem(action, called.params, edits, found.map(({ id }) => id));
+    return taken ? refuse(taken) : { found, given: called.params };
+  }
   if (!Object.keys(given).length) return { answer: JSON.stringify({ proposed: 0, next: "No report is on the reader's screen, so say what it is of: build it with build_report first, or give its settings in params." }) };
   const problems = reportProblems(adding ? given : { report: found[0].values.report, ...given });
-  if (problems.length) return { answer: JSON.stringify({ proposed: 0, refused: problems.join(" "), next: "Nothing was proposed. Say why in a sentence, and what would work." }) };
-  return { found, given: savingParams(action, given as ParamValues, edits, found.map(({ id }) => id))! };
+  if (problems.length) return refuse(problems.join(" "));
+  if (adding && !called.params.name) {
+    const suggested = suggestedReportName(reportSettings(given), edits);
+    return { answer: JSON.stringify({ proposed: 0, suggested_name: suggested, next: `Nothing was proposed: the reader has not said what to call it. Ask "What should it be called?" with ask_user, offering "${suggested}" and one other short name that suits it, with other true. Only when they were already asked and left it to you, call this again with the suggested name as name.` }) };
+  }
+  const whole = { ...given, ...called.params } as ParamValues;
+  const taken = placeProblem(action, whole, edits, found.map(({ id }) => id));
+  if (taken) return refuse(taken);
+  return { found, given: adding ? savingAs(reportSettings(given), String(called.params.name), edits) : savingParams(action, whole, edits, found.map(({ id }) => id))! };
 }
 
 /* The records a change names and what it is given, each checked over the edits it would be made on. */
@@ -917,26 +932,32 @@ const BUILD_REPORT: ChatTool = {
       type: "object",
       additionalProperties: false,
       required: [],
-      properties: { ...REPORT_PROPERTIES, open: { type: "boolean", description: "false to answer a question from the report without opening it; true, the default, when the reader asks to see, open, build or make one." } },
+      properties: { ...REPORT_PROPERTIES, name: { type: "string", description: "What the reader said to call it, in their exact words. Leave it out when they gave no name." }, open: { type: "boolean", description: "false to answer a question from the report without opening it; true, the default, when the reader asks to see, open, build or make one." } },
     } as never,
   },
   execute: (args, tool) => {
-    const { open = true, ...given } = args as Record<string, unknown>;
+    const { open = true, name: typed, ...given } = args as Record<string, unknown>;
     const read = readReportNow(given);
     if ("problem" in read) return `That report can't be built: ${read.problem} Say so plainly, or try again with settings that work.`;
     if (open === false) return read.text;
     const { settings, saved } = read;
-    const value = writeReport(settings);
+    /* The name the report on screen already goes by is one a person gave only when its own line says so; its title, or a saved report's name, is not a new one. */
+    const shown = reportOnScreen(tool);
+    const checked = validateParams({ name: REPORT_NAME }, { name: typed && typed === shown.name && typed !== shown.called ? undefined : typed });
+    const name = checked.ok && checked.params.name ? String(checked.params.name) : undefined;
+    const wrong = checked.ok ? (name && !saved ? reportNameProblem(name, currentLedgerEdits()) : null) : checked.problems.join(" ");
+    if (wrong) return `Nothing was opened. ${wrong} Say so in a sentence and ask for another name with ask_user, offering two that would work, with other true.`;
+    const value = writeReport(settings, saved ? undefined : name);
     /* What a save later in this reply is of. */
     (tool.request as { report?: string }).report = value;
     const path = reportPath(saved ?? (settings.report === CUSTOM ? DRAFT : settings.report));
     return {
-      text: `${read.text}\n\nThe report is now open on the reader's page, and its card links to it (${path}). Say what it shows in two or three sentences, leading with what matters, and never repeat the table.`,
-      card: { kind: "report", data: { id: randomUUID(), settings, covers: read.result.covers, sets: { control: "report.open", value } } },
+      text: `${read.text}\n\nThe report is now open in front of the reader on a page of its own, and its card links to it (${path}): they have left the page they were on, so never say it is on that one. Say what it shows in two or three sentences, leading with what matters, and never repeat the table.`,
+      card: { kind: "report", data: { id: randomUUID(), settings, ...(name && !saved ? { name } : {}), covers: read.result.covers, sets: { control: "report.open", value } } },
     };
   },
   tracePoint: (args) => {
-    const { open: _open, ...given } = args as Record<string, unknown>;
+    const { open: _open, name: _name, ...given } = args as Record<string, unknown>;
     const read = readReportNow(given);
     return "problem" in read ? "Checked the report's settings" : `Built the report ${reportName(read.settings)}`;
   },

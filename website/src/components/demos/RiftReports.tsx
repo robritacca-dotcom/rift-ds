@@ -36,7 +36,7 @@ import { useOrderAction } from "@/components/templates/MerchantSales/useOrderAct
 import { RIFT_ACTIONS } from "@/lib/order-actions";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { useAppContext } from "@/lib/demos/engine/context";
-import { recordIdNamed, savingParams, slugOf } from "@/lib/demos/rift-catalogue";
+import { recordIdNamed, reportNameProblem, savingAs, slugOf, suggestedReportName } from "@/lib/demos/rift-catalogue";
 import { CUSTOM, REPORTS_PATH, REPORT_FIELDS, REPORT_FIELD_IDS, REPORT_SHAPE, DRAFT, NO_ROOM, UNSAVED_NAME, isAsOfToday, isSavedId, reportAbout, reportName, reportPath, reportSettings, settingLabel, type ReportField, type ReportSettings } from "@/lib/demos/report-settings";
 import { cellText, figureMove, reportCsv, runReport, type ReportChart, type ReportFigure, type ReportResult } from "@/lib/demos/rift-reports";
 import { axisDollars } from "@/lib/demos/rollups";
@@ -45,6 +45,7 @@ import { Arrives, arrivalBlock } from "./arrival";
 import { FigureCard, FigureRow } from "./FigureCards";
 import { Marked, withMark } from "./BusinessMark";
 import { ParamForm } from "./ParamForm";
+import { ReportNameForm } from "./ReportNameForm";
 import { DemoPageHeader, useDemo } from "./RiftDemo";
 import { NarrowedLink } from "./RiftVisuals";
 import { useEditedRows } from "./StatBand";
@@ -126,9 +127,9 @@ function ReportTable({ result, loading }: { result: ReportResult; loading: boole
   );
 }
 
-/** The form's fields for a report set this way: only what it takes. */
+/** The form's fields for a report set this way: only what it takes. Its name is asked for when it is saved (NameForm). */
 function specFor(settings: ReportSettings): ParamSpec {
-  const left: readonly ReportField[] = [...(settings.report === CUSTOM ? [] : REPORT_SHAPE), ...(isAsOfToday(settings.report) ? (["dates", "compare"] as const) : [])];
+  const left: readonly ReportField[] = ["naming", ...(settings.report === CUSTOM ? [] : REPORT_SHAPE), ...(isAsOfToday(settings.report) ? (["dates", "compare"] as const) : [])];
   return Object.fromEntries(REPORT_FIELD_IDS.filter((field) => !left.includes(field)).map((field) => [field, REPORT_FIELDS[field]]));
 }
 
@@ -183,24 +184,27 @@ export function RiftReport({ id }: { id: string }) {
   const { reportViews, setReportView, building, setBuilding, showChange } = useDemo();
   const { edits } = useOrderEdits();
   const { act, dialog } = useOrderAction(showChange);
-  const { settings, opens, changed, missing, name, twin } = useReport(id, reportViews);
+  const { settings, opens, changed, missing, called, name, twin } = useReport(id, reportViews);
   const [customising, setCustomising] = useState(false);
+  const [naming, setNaming] = useState<"save" | "rename" | null>(null);
   const rows = useEditedRows();
   const waiting = rows.length === 0;
   const result = useMemo(() => runReport(rows, settings), [rows, settings]);
-  const set = (next: ReportSettings) => setReportView(id, next);
+  const set = (next: ReportSettings) => setReportView(id, { settings: next, called });
   const saved = isSavedId(id);
 
-  const save = () => {
+  const save = (as: string) => {
     const free = recordIdNamed("reports", UNSAVED_NAME, edits);
     if (!free) {
       toast({ variant: "info", description: NO_ROOM });
       return;
     }
-    act("add-report", [free], savingParams("add-report", { ...settings }, edits));
+    act("add-report", [free], savingAs(settings, as, edits));
     setReportView(id, null);
     router.push(reportPath(free));
   };
+  /* One named already, when Rift AI asked what to call it, is saved under that name; any other is asked for one. */
+  const askName = () => (called && !reportNameProblem(called, edits) ? save(called) : recordIdNamed("reports", UNSAVED_NAME, edits) ? setNaming("save") : toast({ variant: "info", description: NO_ROOM }));
   const update = () => {
     act("edit-report", [id], Object.fromEntries(REPORT_FIELD_IDS.filter((field) => settings[field] !== opens[field]).map((field) => [field, settings[field]])));
     setReportView(id, null);
@@ -233,12 +237,12 @@ export function RiftReport({ id }: { id: string }) {
             {twin ? (
               <Button size={size} variant="secondary" tone="neutral" iconLeft="bookmark" label="Open saved report" href={reportPath(twin.id)} linkComponent={Link} />
             ) : changed || fresh ? (
-              <Button size={size} variant={saved ? "secondary" : "primary"} tone={saved ? "neutral" : "default"} iconLeft="bookmark_add" label={saved ? "Save as new" : "Save report"} onClick={save} />
+              <Button size={size} variant={saved ? "secondary" : "primary"} tone={saved ? "neutral" : "default"} iconLeft="bookmark_add" label={saved ? "Save as new" : "Save report"} onClick={askName} />
             ) : null}
             {saved && changed ? <Button size={size} variant="primary" iconLeft="save" label="Save changes" onClick={update} /> : null}
             <Button size={size} variant="secondary" tone="neutral" iconLeft="tune" label="Customise" onClick={() => setCustomising(true)} />
-            <Button size={size} variant="secondary" tone="neutral" iconLeft="download" label="Export CSV" disabled={waiting || result.empty} onClick={() => download(slugOf(result.title), reportCsv(result))} />
-            {saved ? <DropdownMenu trigger={<IconButton icon="more_horiz" variant="secondary" tone="neutral" size={size} label="More actions" />} size={size} items={[{ label: RIFT_ACTIONS["delete-report"].label, icon: RIFT_ACTIONS["delete-report"].icon, destructive: true, onClick: () => act("delete-report", [id]) }]} /> : null}
+            <Button size={size} variant="secondary" tone="neutral" iconLeft="download" label="Export CSV" disabled={waiting || result.empty} onClick={() => download(slugOf(name) || slugOf(result.title), reportCsv(result))} />
+            {saved ? <DropdownMenu trigger={<IconButton icon="more_horiz" variant="secondary" tone="neutral" size={size} label="More actions" />} size={size} items={[{ label: "Rename", icon: "edit", onClick: () => setNaming("rename") }, { label: RIFT_ACTIONS["delete-report"].label, icon: RIFT_ACTIONS["delete-report"].icon, destructive: true, onClick: () => act("delete-report", [id]) }]} /> : null}
           </>
         }
       />
@@ -279,10 +283,10 @@ export function RiftReport({ id }: { id: string }) {
           onApply={(next) => {
             /* One of the reports that come with the demo keeps its own address. */
             if (next.report !== CUSTOM && next.report !== id && !saved) {
-              setReportView(next.report, next);
+              setReportView(next.report, { settings: next, called });
               router.push(reportPath(next.report));
             } else if (next.report === CUSTOM && !fresh && !saved) {
-              setReportView(DRAFT, next);
+              setReportView(DRAFT, { settings: next, called });
               router.push(reportPath(DRAFT));
             } else set(next);
             setCustomising(false);
@@ -292,6 +296,20 @@ export function RiftReport({ id }: { id: string }) {
             setCustomising(false);
             setBuilding(false);
           }}
+        />
+      ) : null}
+      {naming ? (
+        <ReportNameForm
+          title={naming === "save" ? "Save report" : "Rename report"}
+          verb={naming === "save" ? "Save" : "Rename"}
+          start={naming === "rename" ? name : (called ?? suggestedReportName(settings, edits))}
+          own={naming === "rename" ? id : undefined}
+          onName={(typed) => {
+            setNaming(null);
+            if (naming === "save") save(typed);
+            else if (typed !== name) act("edit-report", [id], { name: typed });
+          }}
+          onClose={() => setNaming(null)}
         />
       ) : null}
       {dialog}

@@ -43,7 +43,15 @@ export type ParamKind =
   | (ParamBase & { kind: 'time'; /** Inclusive bounds, as HH:MM on the 24-hour clock. */ min?: Bound<string>; max?: Bound<string> })
   | (ParamBase & { kind: 'number'; min?: Bound<number>; max?: Bound<number> })
   | (ParamBase & { kind: 'flag' })
-  | (ParamBase & { kind: 'text'; /** The most characters it holds. 200 when left out. */ maxLength?: number })
+  | (ParamBase & {
+      kind: 'text';
+      /** The most characters it holds. 200 when left out. */
+      maxLength?: number;
+      /** Holds it to one line, for a name or a title: breaks, tabs and characters that cannot be seen become single spaces. */
+      singleLine?: boolean;
+      /** A rule of its own: what is wrong with the text, completing "Title …" ("cannot hold a link"), or null when nothing is. */
+      check?: (text: string) => string | null;
+    })
   | (ParamBase & { kind: 'record'; /** The kind of record it names, whose id is the value. */ entity: string })
   | (ParamBase & {
       kind: 'lines';
@@ -79,6 +87,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const CLOCK = /^([01]?\d|2[0-3]):([0-5]\d)$/;
 const DECIMAL = /^-?\d+(\.\d+)?$/;
 const NAME = /^[a-z][a-zA-Z0-9]*$/;
+/* Breaks and controls, and the marks that hide or reorder what is written. The joiners stay: emoji and several scripts are written with them. */
+const UNSEEN = /[\p{Cc}\p{Zl}\p{Zp}\s\u00AD\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF]+/gu;
 
 const bound = <T>(value: Bound<T> | undefined, record: Values): T | undefined =>
   typeof value === 'function' ? (value as (values: Values) => T)(record) : value;
@@ -141,10 +151,12 @@ function checkScalar(name: string, spec: Exclude<ParamKind, { kind: 'lines' }>, 
       return { refusal: `${spec.label} must be true or false.` };
     }
     case 'text': {
-      const text = typeof raw === 'string' ? raw.trim() : '';
+      const text = typeof raw === 'string' ? (spec.singleLine ? raw.normalize('NFC').replace(UNSEEN, ' ') : raw).trim() : '';
       if (!text) return { refusal: `${spec.label} must be text.` };
       const most = spec.maxLength ?? DEFAULT_TEXT_LENGTH;
       if (text.length > most) return { refusal: `${spec.label} must be at most ${most} characters.` };
+      const wrong = spec.check?.(text);
+      if (wrong) return { refusal: `${spec.label} ${wrong}.` };
       return { value: text };
     }
     case 'record': {

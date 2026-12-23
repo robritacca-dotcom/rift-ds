@@ -36,7 +36,7 @@ export default function Page() {
           { id: "preview", title: "Preview", text: "Your agent asks what a change would do. The server works it out over the records as they are now, and changes nothing.", aside: <PreviewPicture /> },
           { id: "permission", title: "Permission", text: "The first time an agent would use a kind of change, your page asks whether it may. One you blocked is refused at once.", aside: <PermissionPicture /> },
           { id: "apply", title: "Agree and apply", text: "You agree, and that plan is applied, only if its records have not moved since the preview.", aside: <ApplyPicture /> },
-          { id: "log", title: "Log", text: "The change is logged as the ids of its records, an action name and any value you set or picked, never as words you typed.", aside: <LogPicture /> },
+          { id: "log", title: "Log", text: "The change is logged as the ids of its records, an action name and any value you set or picked. The only words of yours it keeps are the names you give reports.", aside: <LogPicture /> },
           { id: "show", title: "Show", text: "The page sees the store move, rebuilds the records from the log, and tells you who changed what.", aside: <NoticePicture /> },
           { id: "undo", title: "Undo", text: "An undo, from anywhere, takes back the change it names, or the latest one, and is logged the same way. Anything changed again since is left as it is.", aside: <UndonePicture /> },
         ]}

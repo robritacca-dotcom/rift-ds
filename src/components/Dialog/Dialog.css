@@ -138,6 +138,10 @@
 .ds-dialog__body {
   overflow-y: auto;
   min-height: 0;
+  /* Out and padded back in, as Drawer's body is: a field at its edge keeps
+     its whole focus ring, which a scroller would cut. */
+  margin: calc(-1 * var(--padding-100)) calc(-1 * var(--padding-500));
+  padding: var(--padding-100) var(--padding-500);
   font-family: var(--font-paragraph-family);
   font-size: var(--font-paragraph-size);
   font-weight: var(--font-paragraph-weight);

@@ -7,14 +7,16 @@
  *
  * Every setting is a closed choice (REPORT_FIELDS), so the page's filters, the
  * New report form, Rift AI's build_report, an agent and a saved report all fill
- * in the same definition, checked by the same validator, and a store keeps
- * nothing anyone typed. A report's name is written from its settings
- * (`reportName`). Pure, client-safe, and it reads no ledger.
+ * in the same definition, checked by the same validator. A report's name is
+ * written from its settings (`reportName`) until someone types one: that name
+ * (`REPORT_NAME`) is the one thing a demo's store keeps in a person's own
+ * words, so it is one short line, holds no link and no markup, and is handed to
+ * a model as data. /privacy says it is kept. Pure, client-safe, and it reads no ledger.
  */
 
 import { demoById } from "@/data/demos";
 import { CATEGORIES, REGIONS, SEGMENTS, STOREFRONTS } from "@/data/order-ledger";
-import type { ParamSpec } from "./engine/params";
+import { validateParams, type ParamSpec } from "./engine/params";
 import { STATS_PERIODS, statsPeriod } from "./periods";
 
 type Values = Record<string, unknown>;
@@ -123,8 +125,23 @@ export const REPORT_FIELDS = {
   region: { kind: "choice", label: "Region", description: "Only orders shipped to one region.", options: [every("Every region"), ...named(Object.keys(REGIONS))], optional: true },
   segment: { kind: "choice", label: "Segment", description: "Only one kind of customer.", options: [every("Every segment"), ...named(SEGMENTS)], optional: true },
   chart: { kind: "choice", label: "Chart", description: "Whether a chart is drawn over the table.", options: [{ value: "shown", label: "Shown" }, { value: "hidden", label: "Hidden" }], optional: true },
-  naming: { kind: "choice", label: "Name", description: "How a saved report is named, written from its settings: short, or with its dates.", options: [{ value: "short", label: "Short" }, { value: "dated", label: "With its dates" }], optional: true },
+  naming: { kind: "choice", label: "Suggested name", description: "How a report nobody has named is named from its settings: short, or with its dates.", options: [{ value: "short", label: "Short" }, { value: "dated", label: "With its dates" }], optional: true },
 } as const satisfies ParamSpec;
+
+/** The most characters a report's name holds: a line of the sub nav, or a crumb. */
+export const REPORT_NAME_MAX = 60;
+/** A saved report's name, when a person gives it one. Kept apart from the settings, which are all picked. */
+export const REPORT_NAME = {
+  kind: "text",
+  label: "Name",
+  description: `The name to give it, exactly as the person said it, up to ${REPORT_NAME_MAX} characters. Leave it out unless they named it: it is then named from its settings.`,
+  maxLength: REPORT_NAME_MAX,
+  singleLine: true,
+  check: (text: string) =>
+    /[<>[\]{}`|\\]/.test(text) ? "cannot hold < > [ ] { } ` | or \\" : /:\/\/|\bwww\.|\S@\S+\.\S/i.test(text) ? "cannot hold a link or an email address" : /[\p{L}\p{N}]/u.test(text) ? null : "needs a letter or a number",
+  optional: true,
+} as const satisfies ParamSpec[string];
+
 export type ReportField = keyof typeof REPORT_FIELDS;
 export const REPORT_FIELD_IDS = Object.keys(REPORT_FIELDS) as ReportField[];
 
@@ -280,15 +297,18 @@ export function reportAt(path: string): string | null {
   return id === DRAFT || isSavedId(id) || (REPORT_IDS as readonly string[]).includes(id) ? id : null;
 }
 
-/** A report in one line of text, for the control that opens one: `report=custom; group=region; measure=net-sales`. Only what differs from how it opens is written. */
-export function writeReport(settings: ReportSettings): string {
+/** A report in one line of text, for the control that opens one: `report=custom; group=region; measure=net-sales`. Only what differs from how it opens is written, and the name a person gave it comes last, since a name can hold anything but markup. */
+export function writeReport(settings: ReportSettings, name?: string | null): string {
   const start = REPORT_DEFAULTS[settings.report];
-  return [`report=${settings.report}`, ...REPORT_FIELD_IDS.filter((field) => field !== "report" && (settings[field] !== start[field] || (settings.report === CUSTOM && field.startsWith("measure")))).map((field) => `${field}=${settings[field]}`)].join("; ");
+  return [`report=${settings.report}`, ...REPORT_FIELD_IDS.filter((field) => field !== "report" && (settings[field] !== start[field] || (settings.report === CUSTOM && field.startsWith("measure")))).map((field) => `${field}=${settings[field]}`), ...(name ? [`name=${name}`] : [])].join("; ");
 }
 
-/** That line read back: the settings, or what is wrong with it. */
-export function readReport(text: string): { settings: ReportSettings } | { problems: string[] } {
+/** That line read back: the settings, with the name it was given, or what is wrong with it. */
+export function readReport(line: string): { settings: ReportSettings; name?: string } | { problems: string[] } {
   const given: Values = {};
+  const [, text = "", typed] = /^([\s\S]*?)(?:(?:^|;)\s*name=([\s\S]*))?$/.exec(line) ?? [];
+  const called = validateParams({ name: REPORT_NAME }, { name: typed });
+  if (!called.ok) return { problems: called.problems };
   for (const part of text.split(";").map((each) => each.trim()).filter(Boolean)) {
     const at = part.indexOf("=");
     if (at < 1) return { problems: [`"${part}" is not a setting. Write name=value, separated by semicolons.`] };
@@ -296,5 +316,5 @@ export function readReport(text: string): { settings: ReportSettings } | { probl
   }
   if (!Object.keys(given).length) return { problems: ["Name the report's settings, such as report=profit-and-loss."] };
   const problems = reportProblems(given);
-  return problems.length ? { problems } : { settings: reportSettings(given) };
+  return problems.length ? { problems } : { settings: reportSettings(given), ...(called.params.name ? { name: String(called.params.name) } : {}) };
 }

@@ -10,7 +10,8 @@
  * ids of the records it changed and its validated params, or the undo of one, and the edits are rebuilt from the
  * seeded ledger by `replayChanges` (lib/order-actions.ts), the same way on the
  * page and here. So it stores ids, action names and picked or checked values only, never words a
- * visitor typed, and nothing in it can carry an instruction to the next reader.
+ * visitor typed but one: the name a person gives a report, a short checked
+ * line (REPORT_NAME, lib/demos/report-settings.ts) handed to a model as data.
  * The app framework keeps the agents that have joined, and what the person lets
  * each one and the assistant do, in the same record (lib/demos/agents.ts).
  * Beside the log it keeps what the page last reported (where it is, what is

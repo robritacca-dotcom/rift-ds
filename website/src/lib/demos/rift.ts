@@ -75,9 +75,9 @@ function paramsFor(action: RiftActionId, params: unknown): ParamValues | undefin
   return Object.keys(checked.params).length ? checked.params : undefined;
 }
 
-/** Refuses, in words, a change that names an account or a storefront the business does not have as things stand. */
-function inPlace(action: RiftActionId, params: ParamValues | undefined, edits: OrderEdits) {
-  const problem = placeProblem(action, params, edits);
+/** Refuses, in words, a change that names an account or a storefront the business does not have as things stand, or gives a report a name that is taken. */
+function inPlace(action: RiftActionId, params: ParamValues | undefined, edits: OrderEdits, ids: readonly string[]) {
+  const problem = placeProblem(action, params, edits, ids);
   if (problem) throw new DemoStoreError(problem);
 }
 
@@ -174,7 +174,7 @@ export async function pageChange(code: string, input: { id: unknown; action: unk
   return updateStore(code, (record) => {
     if (record.events.some((event) => event.id === input.id)) return { record, result: null };
     const { edits } = storeEdits(record);
-    inPlace(action, params, edits);
+    inPlace(action, params, edits, ids);
     const plan = planOver(edits, action, ids, params);
     if (!plan.ids.length) return { record, result: null };
     record.events.push({ kind: "change", id: input.id as string, action, ids: plan.ids, ...(params ? { params } : {}), source, at: Date.now(), ...(approved ? { approved } : {}), ...(typeof input.group === "string" && CHANGE_ID.test(input.group) ? { group: input.group } : {}) });
@@ -309,7 +309,7 @@ export async function previewAction(code: string, action: RiftActionId, targets:
     const { edits } = storeEdits(record);
     const ids = resolveTargets(record, edits, targets, action);
     const params = savingParams(action, given, edits, ids);
-    inPlace(action, params, edits);
+    inPlace(action, params, edits, ids);
     const plan = planOver(edits, action, ids, params);
     const skipped = skippedText(plan.skipped);
     if (!plan.ids.length) {
@@ -355,7 +355,7 @@ export async function previewSequence(code: string, steps: SequenceTargets[], cl
     const plans = steps.map((step, index) => {
       const ids = resolveTargets(record, after, step, step.action);
       const params = savingParams(step.action, given[index], after, ids);
-      inPlace(step.action, params, after);
+      inPlace(step.action, params, after, ids);
       const plan = planOver(after, step.action, ids, params);
       after = applyChange(plan, baseValues, after).edits;
       return plan;

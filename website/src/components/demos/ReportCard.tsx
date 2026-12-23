@@ -3,11 +3,12 @@
 /**
  * A report Rift AI opened (build_report), on its card: its name, what it covers,
  * and the two things to do with it. Open goes back to it from anywhere; Save is
- * the reader's own yes, so it saves at once through the same path a card's
- * Confirm takes, with the same message, record, toast and Undo. The card holds
+ * the reader's own yes, so it saves through the same path a card's Confirm
+ * takes, at once when the reader has named it and after asking when not, with the same message, record, toast and Undo. The card holds
  * the report's settings, never its figures.
  */
 
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAppControls } from "rift-ds/behaviors/AppControls";
 import { Button } from "rift-ds/components/Button/Button";
@@ -15,41 +16,58 @@ import { MessageCard } from "rift-ds/components/MessageCard/MessageCard";
 import { useToast } from "rift-ds/components/Toast/Toast";
 import { useConfirmChange, type ChatRenderers } from "@/components/templates/MerchantSales/MerchantChat";
 import { useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
-import { recordIdNamed, savingParams } from "@/lib/demos/rift-catalogue";
+import { recordIdNamed, reportNameProblem, savingAs, suggestedReportName } from "@/lib/demos/rift-catalogue";
 import { CUSTOM, DRAFT, NO_ROOM, UNSAVED_NAME, reportName, reportPath, reportSettings, writeReport, type ReportSettings } from "@/lib/demos/report-settings";
+import { ReportNameForm } from "./ReportNameForm";
 import { sameReport, useSavedReports } from "./useReports";
 
-type ReportCardData = { id: string; settings: ReportSettings; covers: string };
+type ReportCardData = { id: string; settings: ReportSettings; covers: string; /** What the reader said to call it. */ name?: string };
 
-function ReportCard({ id, settings: given, covers }: ReportCardData) {
+function ReportCard({ id, settings: given, covers, name }: ReportCardData) {
   const settings = reportSettings(given as unknown as Record<string, unknown>);
   const controls = useAppControls();
   const confirm = useConfirmChange();
   const { edits, cards } = useOrderEdits();
   const { toast } = useToast();
-  const saved = useSavedReports().some((report) => sameReport(report.settings, settings));
+  const saved = useSavedReports().some((report) => sameReport(report.settings, settings) && (!name || report.name === name));
+  const [naming, setNaming] = useState(false);
   const here = usePathname() === reportPath(settings.report === CUSTOM ? DRAFT : settings.report);
-  const save = () => {
+  const save = (as: string) => {
     const free = recordIdNamed("reports", UNSAVED_NAME, edits);
     if (!free) toast({ variant: "info", description: NO_ROOM });
-    else confirm({ id, action: "add-report", ids: [free], params: savingParams("add-report", { ...settings }, edits), skipped: {} });
+    else confirm({ id, action: "add-report", ids: [free], params: savingAs(settings, as, edits), skipped: {} });
   };
+  const askName = () => (name && !reportNameProblem(name, edits) ? save(name) : setNaming(true));
   return (
+    <>
     <MessageCard
-      title={reportName(settings)}
+      title={name ?? reportName(settings)}
       icon="description"
       meta={covers}
       actions={
         <>
-          {here ? null : <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label="Open" onClick={() => controls?.set("report.open", writeReport(settings))} />}
+          {here ? null : <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label="Open" onClick={() => controls?.set("report.open", writeReport(settings, name))} />}
           {saved ? (
             <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="bookmark" label="Saved" disabled />
           ) : cards[id] ? null : (
-            <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="bookmark_add" label="Save report" onClick={save} />
+            <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="bookmark_add" label="Save report" onClick={askName} />
           )}
         </>
       }
     />
+    {naming ? (
+      <ReportNameForm
+        title="Save report"
+        verb="Save"
+        start={name ?? suggestedReportName(settings, edits)}
+        onName={(typed) => {
+          setNaming(false);
+          save(typed);
+        }}
+        onClose={() => setNaming(false)}
+      />
+    ) : null}
+    </>
   );
 }
 

@@ -13,7 +13,7 @@ const words = (text) => new Set(String(text).toLowerCase().match(/[a-z][a-z'-]{3
 
 export default function assertDemos(output, context) {
   const merchant = assertMerchant(output, context);
-  const { cards } = JSON.parse(String(output));
+  const { cards, questions = [] } = JSON.parse(String(output));
   const expect = context.vars.expect ?? {};
   const problems = merchant.pass ? [] : [merchant.reason];
   /* cardKind: a card of this kind is required. opens: the card a change or a move carries must point at this path (null: at none), the last one when a reply moves twice, since that is where the reader ends. */
@@ -32,6 +32,18 @@ export default function assertDemos(output, context) {
   for (const pattern of expect.params ?? []) if (proposal && !new RegExp(pattern).test(given)) problems.push(`the change's params miss /${pattern}/: ${given.slice(0, 200)}`);
   const built = JSON.stringify(cards.filter((card) => card.kind === 'report').at(-1)?.settings ?? {});
   for (const pattern of expect.built ?? []) if (!new RegExp(pattern).test(built)) problems.push(`the report misses /${pattern}/: ${built}`);
+  /* asked: how many questions the card asks, as [fewest, most], then a pattern each prompt must match somewhere; the last question must take typed words. called: the name the report's card carries (null: none). */
+  if (expect.asked) {
+    const [fewest, most, ...wanted] = expect.asked;
+    const prompts = questions.map(({ prompt }) => prompt).join(' | ');
+    if (questions.length < fewest || questions.length > most) problems.push(`asks ${questions.length} questions, not ${fewest} to ${most}: ${prompts || 'none'}`);
+    for (const pattern of wanted) if (!new RegExp(pattern, 'i').test(prompts)) problems.push(`never asks /${pattern}/: ${prompts}`);
+    if (questions.length && !questions.at(-1).other) problems.push('the last question takes no typed answer');
+  }
+  if (expect.called !== undefined) {
+    const called = cards.filter((card) => card.kind === 'report').at(-1)?.name ?? null;
+    if (called !== expect.called) problems.push(`the report is called ${called}, not ${expect.called}`);
+  }
   const actions = cards.flatMap((card) => (card.kind === 'order-action' ? [card.action] : (card.steps ?? [])));
   for (const action of expect.chained ?? []) if (!actions.includes(action)) problems.push(`no card for ${action}: ${actions.join(', ') || 'none'}`);
   /* table: the table-view card must change this table (the orders table unless named). */

@@ -14,7 +14,7 @@
  * - A record is an id and its values. The seed is read through `valuesOf`; a
  *   created record's values live in the log, so a store keeps them as the
  *   structured values an action built (ids, numbers, enum values, dates), never
- *   words a visitor typed.
+ *   words a visitor typed, but for a `text` param an app declares.
  * - A change writes an edit over each record it touches; an undo puts back what
  *   each held, unless a later change has changed it again, which then owns it.
  * - A create adds one record under an id the engine gives it (`nextId`); its

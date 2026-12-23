@@ -120,13 +120,14 @@ export default function PrivacyPage() {
             keeps when your agent last called and whether that call failed, so
             the page can show it at work. It keeps the list of agents that have
             joined, by the name each gives, whether you have disconnected one,
-            and what you have allowed each of them and the assistant to do. It
-            never keeps words you type.
+            and what you have allowed each of them and the assistant to do. The
+            only words you type that it keeps are the names you give
+            reports, each one short line.
             When your agent asks the page for something (a table view, a
             setting, or a message for the page&apos;s assistant to answer), the
             store holds that request until your page takes it, then deletes
-            it. A message your agent sends the page&apos;s assistant is the one
-            exception: the store keeps your agent&apos;s last few messages and
+            it. A message your agent sends the page&apos;s assistant is kept
+            longer: the store keeps your agent&apos;s last few messages and
             the assistant&apos;s replies to them, so your agent can read the
             answer, and deletes them with the store. The code is the only key
             to it, so anyone you give it to can see and change that store&apos;s

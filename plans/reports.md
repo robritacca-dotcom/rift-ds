@@ -1,6 +1,6 @@
 # Reports, for the Rift demo
 
-Status: 2026-12-23, built, R1 to R4, with the six reports the owner asked it be cut to. Open: whether a person may type a report's name (decision 2 below); until then names are picked. It is the detail behind the "Reports" line of the master plan's Phase 4 (`master-plan.md`), and it follows `ai-layer.md`: every change is one action the page, Rift AI and an agent share.
+Status: 2026-12-23, built, R1 to R4, with the six reports the owner asked it be cut to. A person can type a saved report's name (decision 2 below). It is the detail behind the "Reports" line of the master plan's Phase 4 (`master-plan.md`), and it follows `ai-layer.md`: every change is one action the page, Rift AI and an agent share.
 
 ## What it is
 
@@ -41,7 +41,8 @@ Two rules the figures keep: cancelled orders count for nothing, as everywhere in
 - **Save** keeps the report as it is set (dates, filters, columns, grouping) under Saved. A seeded report can never be overwritten, so saving a changed one makes a copy.
 - Actions, each with Undo and a line in Activity: `add-report`, `edit-report`, `delete-report`. Pinning a report to the Dashboard comes later.
 - They live where the demo's other changes live: for the visit, or for a day once an agent is connected.
-- **Its name:** written from the definition ("Net sales by region, last 12 months") and picked from two forms, short or with its dates. A typed name needs the decision below.
+- **Shaped by questions:** asked for a report without being told what it shows ("make a report"), Rift AI asks first, on one question card (owner, 2026-12-23): what to look at, what to compare, a chart or not, and what to call it, leaving out what was already said. A request that names a report, or a measure and a breakdown, is built at once.
+- **Its name:** told to Rift AI when the report is made, it stays with the report and Save uses it. Otherwise Save asks for it, from the page, the card or the chat, filled in with one written from the definition ("Net sales by region", with its dates when that is taken). Left alone, the name follows the settings; typed, it stays until it is changed (Rename). It is one line of up to 60 characters with no link, email address or markup, and no two reports share one (`REPORT_NAME` in `website/src/lib/demos/report-settings.ts`).
 
 ## Building one with AI
 
@@ -70,4 +71,4 @@ It builds on the record editing and the accounts, both of which are in place.
 ## Decisions for the owner
 
 1. **Which side the sub nav sits on.** Built on the left, for the owner to confirm: beside the rail, where the library's own second level goes. The right is where a record and Rift AI open, so a sub nav there would be pushed around or covered.
-2. **Typed names.** Today the demo never stores what a visitor types, and /privacy says so. Recommended: allow short names for reports, products and storefronts, kept for a day with the rest of the demo store, and change /privacy in the same change. Without it, names are picked from suggestions.
+2. **Typed names.** Decided 2026-12-23: allowed for saved reports, kept for a day with the rest of the demo store, and /privacy says so. Products, customers and storefronts are still added from the lists the demo has.

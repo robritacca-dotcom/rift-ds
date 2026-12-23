@@ -342,7 +342,7 @@ export function readoutFor(plan: ActionPlan, before: Values[], tense: "will" | "
   if (isRecordAction(plan.action)) {
     const left = skippedText(plan.skipped);
     return {
-      title: `${changeNamed(plan.action, before, plan.params)} ${action.done}`,
+      title: plan.action === "edit-report" && plan.params?.name && before.length === 1 ? `${String(before[0].name)} renamed` : `${changeNamed(plan.action, before, plan.params)} ${action.done}`,
       summary: recordSummary(plan.action, before, after, plan.params),
       facts: [...recordFacts(plan.action, before, after), ...(left ? ([["Left alone", left]] as [string, string][]) : [])],
     };

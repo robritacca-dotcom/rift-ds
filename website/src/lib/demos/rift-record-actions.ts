@@ -15,7 +15,7 @@ import { defineAppAction, type AppActionRow } from "./engine/actions";
 import type { Consequence } from "./engine/permissions";
 import type { ParamSpec, ParamValues } from "./engine/params";
 import { CATALOGUE_FIELDS, DIRECT_SALES, STOREFRONT_OPTIONS, UNLISTED, fieldText, fieldsFrom, reportFields, storefrontNames, type CatalogueKind } from "./rift-catalogue";
-import { REPORT_FIELDS, SAVED_REPORTS, reportFacts, reportSettings } from "./report-settings";
+import { REPORT_FIELDS, REPORT_NAME, SAVED_REPORTS, reportFacts, reportSettings } from "./report-settings";
 
 type Values = Record<string, unknown>;
 
@@ -183,27 +183,27 @@ export const RECORD_ACTIONS: Record<RecordActionId, RecordAction> = {
   "add-report": row("reports", {
     id: "add-report",
     label: "Save report",
-    description: `Saves a report: its settings, never its figures, so it is worked out afresh each time it opens. Name the record "New report". Its name is written from its settings and cannot be typed. Up to ${SAVED_REPORTS} can be saved.`,
+    description: `Saves a report: its settings, never its figures, so it is worked out afresh each time it opens. Name the record "New report". Give name only when the person names it: otherwise it is named from its settings. Up to ${SAVED_REPORTS} can be saved.`,
     done: "saved",
     verb: "Save",
     icon: "bookmark_add",
     confirm: (these) => `Yes, save ${these}`,
     effect: () => "It joins your saved reports, and stays up to date as orders change.",
-    params: REPORT_FIELDS,
+    params: { name: REPORT_NAME, ...REPORT_FIELDS },
     skip: (values) => (values.listed ? "already saved" : null),
-    apply: (_values, params) => ({ listed: true, ...reportFields(params ?? {}) }),
+    apply: (_values, params) => ({ listed: true, ...reportFields({ ...params, named: params?.name }) }),
   }),
   "edit-report": row("reports", {
     id: "edit-report",
     label: "Update report",
-    description: "Changes a saved report's settings: its dates, filters, measures or groups. Its name follows them. Give only the settings that change. The reports that come with the app cannot be changed: save one as a report of its own instead.",
+    description: "Renames a saved report (name), or changes its settings: its dates, filters, measures or groups. A name a person gave stays until they change it; any other follows the settings. Give only what changes. The reports that come with the app cannot be changed: save one as a report of its own instead.",
     done: "updated",
     verb: "Update",
     icon: "edit",
     confirm: (these) => `Yes, update ${these}`,
-    effect: () => "Its name follows its settings.",
-    params: REPORT_FIELDS,
-    apply: (values, params) => reportFields({ ...values, ...params }),
+    effect: () => "A name you gave it stays; any other follows its settings.",
+    params: { name: REPORT_NAME, ...REPORT_FIELDS },
+    apply: (values, params) => reportFields({ ...values, ...params, named: params?.name ?? values.named }),
   }),
   "delete-report": { ...deleting("reports", "delete-report", "The orders and accounts it reads are untouched."), description: "Deletes saved reports. The orders and accounts they read are untouched, and the reports that come with the app stay." },
 };
@@ -240,12 +240,12 @@ function span(kind: CatalogueKind, name: string, records: readonly Values[]) {
   return `${values.length} different`;
 }
 
-const labelOf = (kind: CatalogueKind, name: string) => (name === "storefronts" ? "Sells on" : ((CATALOGUE_FIELDS[kind] as ParamSpec)[name]?.label ?? name));
+const labelOf = (kind: CatalogueKind, name: string) => (name === "storefronts" ? "Sells on" : name === "name" ? "Name" : ((CATALOGUE_FIELDS[kind] as ParamSpec)[name]?.label ?? name));
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Each field that differs between two readings of some records, old to new: a line for each record when a change to one field touches a few, a line for each field otherwise. */
 export function fieldFacts(kind: CatalogueKind, before: readonly Values[], after: readonly Values[]): [string, string][] {
-  const changed = [...Object.keys(CATALOGUE_FIELDS[kind]), "storefronts"].filter((name) => before.some((values, index) => !same(values[name], after[index][name])));
+  const changed = [...(kind === "reports" ? ["name"] : []), ...Object.keys(CATALOGUE_FIELDS[kind]), "storefronts"].filter((name) => before.some((values, index) => !same(values[name], after[index][name])));
   if (changed.length === 1 && before.length > 1 && before.length <= SPELLED_OUT) return before.map((values, index) => [String(values.name), `${fieldText(kind, changed[0], values[changed[0]])} → ${fieldText(kind, changed[0], after[index][changed[0]])}`]);
   return changed.map((name) => [labelOf(kind, name), `${span(kind, name, before)} → ${span(kind, name, after)}`]);
 }
@@ -286,6 +286,7 @@ export function recordSummary(id: RecordActionId, before: readonly Values[], aft
     const percent = Number(params.percent) || 0;
     return `${percent < 0 ? "Lowered" : "Raised"} the price of ${which} by ${Math.abs(percent)}%${before.length === 1 ? `, to ${value("price")}` : ""}`;
   }
+  if (id === "edit-report" && params.name && before.length === 1 && before[0].name !== after[0].name) return `Renamed the report ${which} to ${String(after[0].name)}`;
   const facts = Object.keys(CATALOGUE_FIELDS[kind]).filter((name) => before.some((values, index) => !same(values[name], after[index][name])));
   if (facts.length === 1) {
     const name = facts[0];

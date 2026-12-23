@@ -12,8 +12,10 @@ import { useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
 import { listedRecords } from "@/lib/demos/rift-catalogue";
 import { DRAFT, REPORT_DEFAULTS, REPORT_IDS, UNSAVED_NAME, isSavedId, reportName, reportSettings, reportWords, type ReportSettings, type SeededReportId } from "@/lib/demos/report-settings";
 
-/** Reports set but not saved, by the id in their address. */
-export type ReportViews = Readonly<Record<string, ReportSettings>>;
+/** A report set but not saved, and the name a person has given it already (`called`, told to Rift AI when it was made). */
+export type ReportView = { settings: ReportSettings; called?: string };
+/** Those, by the id in their address. */
+export type ReportViews = Readonly<Record<string, ReportView>>;
 
 const isSeeded = (id: string): id is SeededReportId => (REPORT_IDS as readonly string[]).includes(id);
 export const sameReport = (a: ReportSettings, b: ReportSettings) => JSON.stringify(a) === JSON.stringify(b);
@@ -30,18 +32,20 @@ export function useReport(id: string, views: ReportViews) {
   return useMemo(() => {
     const kept = saved.find((report) => report.id === id);
     const opens = isSeeded(id) ? REPORT_DEFAULTS[id] : (kept?.settings ?? REPORT_DEFAULTS.custom);
-    const settings = views[id] ?? opens;
+    const settings = views[id]?.settings ?? opens;
+    const called = views[id]?.called;
     const changed = !sameReport(settings, opens);
     const missing = isSavedId(id) && !kept;
     return {
+      called,
       settings,
       opens,
       changed,
       missing,
       /** Its name where it is listed; a report still being built is "New report" until it is anything. */
-      name: isSeeded(id) ? reportWords(id).title : (kept?.name ?? (id === DRAFT && !views[id] ? UNSAVED_NAME : reportName(settings))),
+      name: called ? called : isSeeded(id) ? reportWords(id).title : (kept?.name ?? (id === DRAFT && !views[id] ? UNSAVED_NAME : reportName(settings))),
       /** One already saved with these very settings, when this is not it. */
-      twin: saved.find((report) => report.id !== id && sameReport(report.settings, settings)),
+      twin: called ? undefined : saved.find((report) => report.id !== id && sameReport(report.settings, settings)),
     };
   }, [id, views, saved]);
 }

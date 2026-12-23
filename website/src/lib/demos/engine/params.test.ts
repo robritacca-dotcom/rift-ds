@@ -9,6 +9,10 @@ import { checkParamSpec, paramsSchema, validateParams, type ParamSpec } from "./
 import { defineAppAction } from "./actions";
 import { currentValues, replayRecords, type RecordModel } from "./records";
 import { subtractDecimal } from "rift-ds/format";
+import { DEMOS } from "@/data/demos";
+import { RIFT_ACTIONS } from "@/lib/order-actions";
+import { STUDIO_ACTIONS } from "../studio/actions";
+import { REPORT_NAME } from "../report-settings";
 
 /* Record a payment: an amount up to the invoice's balance, a date, and a method from a list. */
 const PAYMENT: ParamSpec = {
@@ -41,6 +45,43 @@ const LINES: ParamSpec = {
 };
 
 const invoice = { status: "sent", total: "4200.00", balance: "4200.00" };
+
+/* The demos' stores keep an action's params, and /privacy names the one typed thing among them. */
+describe("what a demo keeps of a person's own words", () => {
+  it("is a saved report's name and nothing else", () => {
+    expect(DEMOS.map(({ id }) => id).sort()).toEqual(["rift", "studio"]);
+    const typed = [...Object.entries(RIFT_ACTIONS), ...Object.entries(STUDIO_ACTIONS)].flatMap(([id, { params }]) =>
+      Object.entries((params ?? {}) as ParamSpec).flatMap(([name, kind]) => [[name, kind] as const, ...(kind.kind === "lines" ? Object.entries(kind.fields) : [])]).filter(([, kind]) => kind.kind === "text").map(([name]) => `${id}.${name}`),
+    );
+    expect(typed.sort()).toEqual(["add-report.name", "edit-report.name"]);
+  });
+});
+
+describe("a line of text", () => {
+  const name = (text: unknown) => validateParams({ name: REPORT_NAME }, { name: text });
+  it.each([
+    ["  Board pack  ", "Board pack"],
+    ["Q4\n\tnumbers", "Q4 numbers"],
+    ["Dave's \"secret\" numbers & more (v2)", "Dave's \"secret\" numbers & more (v2)"],
+    ["\u202Etxt.exe\u200B report", "txt.exe report"],
+    ["\u58F2\u4E0A\u5831\u544A", "\u58F2\u4E0A\u5831\u544A"],
+    ["Cafe\u0301 sales", "Caf\u00E9 sales"],
+    ["\u{1F469}\u200D\u{1F4BB} team", "\u{1F469}\u200D\u{1F4BB} team"],
+    ["x".repeat(60), "x".repeat(60)],
+  ])("keeps %j as %j", (given, kept) => expect(name(given)).toEqual({ ok: true, params: { name: kept } }));
+  it.each([
+    ["x".repeat(61), "at most 60"],
+    ["[click me](/x)", "cannot hold <"],
+    ["<b>big</b>", "cannot hold <"],
+    ["see https://example.com", "a link"],
+    ["www.example.com", "a link"],
+    ["ask me@example.com", "an email"],
+    ["???", "a letter or a number"],
+    ["\u200B\u200B", "must be text"],
+    [42, "must be text"],
+    [{ toString: () => "x" }, "must be text"],
+  ])("refuses %j", (given, says) => expect(name(given)).toMatchObject({ ok: false, problems: [expect.stringContaining(says)] }));
+});
 
 describe("validateParams", () => {
   it("keeps a valid payment, the amount as a decimal string", () => {

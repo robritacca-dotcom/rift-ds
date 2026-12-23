@@ -691,7 +691,7 @@
           "id": "report-actions",
           "label": "A report's own actions",
           "where": "the head of a report, and New report at the top of the list beside the rail",
-          "does": "Customise sets everything a report is: its dates, comparison, filters and, on one built from scratch, its measures and groups. Save keeps it as a report of its own, under Saved in the list, named from its settings; the ones that come with the demo are never overwritten. A saved one offers Save changes, and Delete under More. Each lands with a notice: Show and Undo. Export CSV downloads the table, and a line's name opens the orders it counts.",
+          "does": "Customise sets everything a report is: its dates, comparison, filters and, on one built from scratch, its measures and groups. Save keeps it as a report of its own, under Saved in the list, by the name its settings give it or one you type, which Rename changes; the ones that come with the demo are never overwritten. A saved one offers Save changes, and Delete under More. Each lands with a notice: Show and Undo. Export CSV downloads the table, and a line's name opens the orders it counts.",
           "guide": {
             "group": "The tables",
             "icon": "lab_profile",

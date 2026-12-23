@@ -167,6 +167,11 @@ describe("a report's settings", () => {
     expect(reportProblems({ colour: "red" })).toHaveLength(1);
     expect(reportProblems({ report: "returns", dates: "this-year", category: "Apparel" })).toEqual([]);
     expect(readReport("nonsense")).toHaveProperty("problems");
+    /* A name goes last and may hold what separates the settings; one that is not a name is refused. */
+    const named = reportSettings({ group: "region", measure: "net-sales" });
+    expect(readReport(writeReport(named, "Q4; net=gross & naming=x"))).toEqual({ settings: named, name: "Q4; net=gross & naming=x" });
+    expect(readReport("report=returns; name=<b>x</b>")).toHaveProperty("problems");
+    expect(readReport("name=Board pack")).toHaveProperty("problems");
     expect(readReport("")).toHaveProperty("problems");
   });
 

@@ -153,6 +153,8 @@ export const TrailToPageWhenTight: Story = {
     await waitFor(() => expect(bar.dataset.leading).toBe('page'));
     const leading = canvasElement.querySelector<HTMLElement>('.ds-app-toolbar__leading')!;
     await expect(getComputedStyle(leading).visibility).toBe('hidden');
+    /* Unseen, it takes no width, so a long name can't widen the page. */
+    await expect(leading.getBoundingClientRect().width).toBe(0);
   },
 };
 

@@ -9,7 +9,7 @@
  * (`records`, read from the ledger as it stands); a time of day a TimePicker in
  * quarter hours; an amount a CurrencyInput, a number a NumberInput, a date a DateInput, minutes
  * an Input read as a duration ("1:30", "1.5h" or "90m", a bare number in
- * hours, as DataTable's duration editor reads it, through rift-ds/format). The form is controlled: the host keeps the values and the
+ * hours, as DataTable's duration editor reads it, through rift-ds/format), and text an Input. The form is controlled: the host keeps the values and the
  * problems the validator found, so its confirm and its readout see the same
  * values the form shows. A list of lines is not drawn yet; no action that takes
  * one is on a page.
@@ -43,9 +43,11 @@ export interface ParamFormProps {
   size?: "default" | "compact";
   /** Sets the fields two across where the form has room, for one with many short choices. */
   columns?: 1 | 2;
+  /** Puts focus in the first field when it is text, for a dialog that asks one thing. */
+  autoFocus?: boolean;
 }
 
-export function ParamForm({ spec, values, onValuesChange, problems = [], records, decorate = (option) => option, currency, locale, size = "default", columns = 1 }: ParamFormProps) {
+export function ParamForm({ spec, values, onValuesChange, problems = [], records, decorate = (option) => option, currency, locale, size = "default", columns = 1, autoFocus = false }: ParamFormProps) {
   const set = (name: string, value: unknown) => onValuesChange({ ...values, [name]: value });
   /* A duration as typed, kept while it is being typed; the value is its whole minutes once it reads as one. */
   const [typed, setTyped] = React.useState<Record<string, string>>({});
@@ -120,6 +122,8 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
                 }}
               />
             );
+          case "text":
+            return <Input key={name} /* density: the host's size, from useTemplateDensity */ size={size} {...common} name={name} autoFocus={autoFocus && name === Object.keys(spec)[0]} maxLength={kind.maxLength} value={typeof values[name] === "string" ? (values[name] as string) : ""} onValueChange={(value: string) => set(name, value)} />;
           default:
             return null;
         }

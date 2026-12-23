@@ -70,8 +70,8 @@ import { DIRECT_SALES_ID, NAME_COLUMN, kindOfId, listedRecords, seededRecord, sl
 import { StorefrontMark } from "./StorefrontMark";
 import { SECTION_DATES, STATS_PERIODS, salesDates, type DashboardSection } from "@/lib/demos/rollups";
 import { useStatsDates } from "./StatsDates";
-import { CUSTOM, DRAFT, REPORTS_PATH, UNSAVED_NAME, readReport, reportAt, reportName as reportNameOf, reportPath, writeReport, type ReportSettings } from "@/lib/demos/report-settings";
-import { sameReport, useReport, useSavedReports, type ReportViews } from "./useReports";
+import { CUSTOM, DRAFT, REPORTS_PATH, UNSAVED_NAME, readReport, reportAt, reportName as reportNameOf, reportPath, writeReport } from "@/lib/demos/report-settings";
+import { sameReport, useReport, useSavedReports, type ReportView, type ReportViews } from "./useReports";
 import { RIFT_CARDS } from "./ReportCard";
 import type { AppSidebarItem, AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
 import { InPageLinks } from "../../../../src/cli/templates/blocks/components/blocks/inPage";
@@ -248,7 +248,7 @@ type DemoValue = RecordPanelState<RiftRecord> & {
   setClearedAt: (at: number) => void;
   /** The reports as they are set but not saved, by the id in their address; null puts one back as it opens. */
   reportViews: ReportViews;
-  setReportView: (id: string, settings: ReportSettings | null) => void;
+  setReportView: (id: string, view: ReportView | null) => void;
   /** Puts every report back as it opens. */
   clearReportViews: () => void;
   /** Whether the form for a new report is asked for. */
@@ -321,7 +321,7 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
   const [seenAt, setSeenAt] = React.useState(0);
   const [clearedAt, setClearedAt] = React.useState(0);
   const [reportViews, setReportViews] = React.useState<ReportViews>({});
-  const setReportView = useCallback((id: string, settings: ReportSettings | null) => setReportViews((views) => Object.fromEntries([...Object.entries(views).filter(([one]) => one !== id), ...(settings ? [[id, settings] as const] : [])])), []);
+  const setReportView = useCallback((id: string, view: ReportView | null) => setReportViews((views) => Object.fromEntries([...Object.entries(views).filter(([one]) => one !== id), ...(view ? [[id, view] as const] : [])])), []);
   const clearReportViews = useCallback(() => setReportViews({}), []);
   const [building, setBuilding] = React.useState(false);
   const value = useMemo(
@@ -563,12 +563,12 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   useAppControl({
     id: "report.open",
     label: "Report",
-    does: "Opens a report by its settings, in one line of name=value pairs, such as report=profit-and-loss; dates=6-months, or report=custom; measure=net-sales; group=region.",
-    values: { kind: "text", maxLength: 500 },
-    value: report && !shown.missing ? writeReport(shown.settings) : "",
+    does: "Opens a report by its settings, in one line of name=value pairs, such as report=profit-and-loss; dates=6-months, or report=custom; measure=net-sales; group=region. A name for it goes last: name=Board pack.",
+    values: { kind: "text", maxLength: 600 },
+    value: report && !shown.missing ? writeReport(shown.settings, shown.called) : "",
     valueLabel: (text) => {
       const read = text ? readReport(text) : null;
-      return read && "settings" in read ? reportNameOf(read.settings) : "None";
+      return read && "settings" in read ? (read.name ?? reportNameOf(read.settings)) : "None";
     },
     set: (text) => {
       setBuilding(false);
@@ -577,10 +577,10 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
       const read = readReport(text);
       if ("problems" in read) return read.problems.join(" ");
       if (!report) beforeReport.current = pathname;
-      /* One saved with these settings is that report. */
-      const kept = saved.find(({ settings }) => sameReport(settings, read.settings))?.id;
+      /* One saved with these settings is that report, unless this one was given a name of its own. */
+      const kept = read.name ? undefined : saved.find(({ settings }) => sameReport(settings, read.settings))?.id;
       const to = kept ?? (read.settings.report === CUSTOM ? DRAFT : read.settings.report);
-      setReportView(to, kept ? null : read.settings);
+      setReportView(to, kept ? null : { settings: read.settings, called: read.name });
       if (pathname !== reportPath(to)) router.push(reportPath(to));
     },
   });

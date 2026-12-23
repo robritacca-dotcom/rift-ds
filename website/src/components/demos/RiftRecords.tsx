@@ -36,7 +36,7 @@ import { ORDER_ACTIONS, ORDER_ACTION_IDS, type OrderActionId } from "@/lib/order
 import { useReaderRecord } from "rift-ds/chat";
 import { DemoPageHeader, pageOf, useDemo } from "./RiftDemo";
 import { OpenRecordContext, RecordLink as Link } from "./RecordLink";
-import { RecordColumns, RecordStack, Under, recordFacts, type RecordParts } from "./recordPanel";
+import { RecordColumns, RecordTabs, Under, recordFacts, type RecordParts } from "./recordPanel";
 import { editedRows } from "./StatBand";
 import { StatusBadge } from "./StatusBadge";
 
@@ -77,6 +77,15 @@ function orderBanner(values: Values): RecordParts["banner"] {
   return null;
 }
 
+/** Where an open order stands with its courier, dated by the day it is due: waiting to be collected, on its way, or late. */
+function courierStep(values: Values): TimelineItem {
+  const due = dateText(values.promisedOn);
+  const carrier = String(values.carrier);
+  if (!values.shippedOn) return { title: "Waiting for courier", meta: `Due ${due}`, description: `${carrier}, ${String(values.service)}, collecting from ${String(values.warehouse)}`, icon: "hourglass_top" };
+  if (values.status === "Delayed") return { title: "Running late", meta: `Was due ${due}`, description: `Still with ${carrier}`, icon: "schedule" };
+  return { title: "On its way", meta: `Due ${due}`, description: `With ${carrier}`, icon: "distance" };
+}
+
 /** What has happened to an order, and what is due next. */
 function orderHistory(values: Values): TimelineItem[] {
   const { status } = values;
@@ -89,7 +98,7 @@ function orderHistory(values: Values): TimelineItem[] {
     ...(delivered ? [{ title: "Delivered", meta: on(values.deliveredOn), description: num(values.daysLate) > 0 ? `${count(values.daysLate)} ${num(values.daysLate) === 1 ? "day" : "days"} late` : undefined, icon: "task_alt" }] : []),
     ...(status === "Returned" ? [{ title: "Returned", icon: "assignment_return" }] : []),
     ...(status === "Cancelled" ? [{ title: "Cancelled", icon: "cancel" }] : []),
-    ...(delivered || status === "Cancelled" ? [] : [{ title: "Promised", meta: dateText(values.promisedOn), icon: "event" }]),
+    ...(delivered || status === "Cancelled" ? [] : [courierStep(values)]),
   ];
 }
 
@@ -106,6 +115,7 @@ function orderRecord({ rows, density, narrow, loading }: Host, id: string): Reco
       {
         id: "details",
         title: "Details",
+        tab: "Details",
         aside: true,
         boxed: true,
         body: recordFacts(density, [
@@ -117,11 +127,12 @@ function orderRecord({ rows, density, narrow, loading }: Host, id: string): Reco
           { term: "Channel", details: String(values.channel) },
           ...(values.storefront ? [{ term: "Storefront", details: String(values.storefront) }] : []),
           { term: "Sales rep", details: String(values.salesRep) },
-        ], loading),
+        ], loading, narrow ? "facts" : undefined),
       },
       {
         id: "items",
         title: "Items",
+        tab: "Items",
         body: (
           <RecordTable
             loading={loading}
@@ -139,6 +150,7 @@ function orderRecord({ rows, density, narrow, loading }: Host, id: string): Reco
       {
         id: "amounts",
         title: "Amounts",
+        tab: "Items",
         body: recordFacts(density, [
           { term: "Items", details: money(values.grossRevenue) },
           ...(num(values.discountPct) > 0 ? [{ term: "Discount", details: `${count(values.discountPct)}%${values.promo ? `, ${String(values.promo)}` : ""}` }] : []),
@@ -147,9 +159,9 @@ function orderRecord({ rows, density, narrow, loading }: Host, id: string): Reco
           { term: "Shipping cost", details: money(values.shippingCost) },
           { term: "Margin", details: `${money(values.margin)}, ${num(values.marginPct).toFixed(1)}%` },
           ...(num(values.refund) > 0 ? [{ term: "Refunded", details: money(values.refund) }] : []),
-        ], loading),
+        ], loading, narrow ? "amounts" : undefined),
       },
-      { id: "history", title: "History", aside: true, boxed: true, body: <Timeline loading={loading} size={density} items={orderHistory(values)} /> },
+      { id: "history", title: "History", tab: "History", aside: true, boxed: true, body: <Timeline loading={loading} size={narrow ? "compact" : density} items={orderHistory(values)} /> },
     ],
   };
 }
@@ -215,6 +227,7 @@ function latestOrders({ density, narrow, loading }: Host, orders: readonly DataT
   return {
     id: "orders",
     title: "Latest orders",
+    tab: "Orders",
     body: (
       <Stack gap="400">
         <RecordTable
@@ -256,6 +269,7 @@ function topNames({ density, narrow, loading }: Host, orders: readonly DataTable
   return {
     id: "top",
     title,
+    tab: page === "customers" ? "Customers" : "Products",
     body: (
       <RecordTable
         loading={loading}
@@ -292,6 +306,7 @@ function customerRecord(host: Host, id: string): RecordParts | null {
       {
         id: "year",
         title: YEAR_TITLE,
+        tab: "Overview",
         aside: true,
         boxed: true,
         body: recordFacts(host.density, [
@@ -306,7 +321,7 @@ function customerRecord(host: Host, id: string): RecordParts | null {
                 { term: "Last order", details: dateText(totals.lastOrder) },
               ]
             : []),
-        ], host.loading),
+        ], host.loading, host.narrow ? "facts" : undefined),
       },
       ...(orders.length ? [latestOrders(host, orders, "customers", name), topNames(host, orders, "products")] : []),
     ],
@@ -326,6 +341,7 @@ function productRecord(host: Host, id: string): RecordParts | null {
       {
         id: "year",
         title: YEAR_TITLE,
+        tab: "Overview",
         aside: true,
         boxed: true,
         body: recordFacts(host.density, [
@@ -335,11 +351,11 @@ function productRecord(host: Host, id: string): RecordParts | null {
                 { term: "Units", details: count(totals.units) },
                 { term: "Net revenue", details: dollars(totals.netRevenue) },
                 { term: "Margin", details: `${num(totals.marginPct).toFixed(1)}%` },
-                { term: "Average discount", details: `${num(totals.discountPct).toFixed(1)}%` },
+                { term: host.narrow ? "Avg discount" : "Average discount", details: `${num(totals.discountPct).toFixed(1)}%` },
                 { term: "Return rate", details: `${num(totals.returnPct).toFixed(1)}%` },
               ]
             : []),
-        ], host.loading),
+        ], host.loading, host.narrow ? "facts" : undefined),
       },
       ...(orders.length ? [topNames(host, orders, "customers"), latestOrders(host, orders, "products", name)] : []),
     ],
@@ -388,6 +404,7 @@ export function RiftRecordPanel() {
   const openWithin = React.useCallback((href: string) => openRecord(href, "into"), [openRecord]);
   const trail = useMemo(() => trailCrumbs(besideTrail, { label: (step) => riftRecordName(step.page, step.id) ?? step.id, href: (step) => riftRecordPath(step.page, step.id) }), [besideTrail]);
   const [shown, setShown] = React.useState(beside);
+  const [tab, setTab] = React.useState<string | null>(null);
   if (beside && beside !== shown) setShown(beside);
   const record = beside ?? shown;
   const parts = useRecordParts(record, true);
@@ -429,7 +446,7 @@ export function RiftRecordPanel() {
         }
         footer={actions ? <OrderActions key={key} id={record.id} shown={2} /> : undefined}
       >
-        {parts ? <RecordStack key={key} parts={parts} size={density} /> : null}
+        {parts ? <RecordTabs key={key} parts={parts} size={density} tab={tab} onTabChange={setTab} /> : null}
       </Drawer>
     </OpenRecordContext.Provider>
   );

@@ -4,7 +4,8 @@
  * A record beside the page, for every demo (design.md's Drawer spec: a record
  * opens beside the page, and its page is the same record). A demo describes
  * each kind of record once, as `RecordParts`; its docked panel draws them one
- * under another (RecordStack) and its page in two columns (RecordColumns).
+ * under another (RecordStack) or under tabs (RecordTabs), and its page in two
+ * columns (RecordColumns).
  * `useRecordPanel` holds what is open, the trail through it, and the way the
  * reader came when a record goes on to its full page. Links that open one are
  * RecordLink's.
@@ -12,6 +13,7 @@
 
 import React, { useMemo } from "react";
 import { usePathname } from "next/navigation";
+import { useAppControl } from "rift-ds/behaviors/AppControls";
 import { stepInto, trailTo } from "rift-ds/behaviors/useTrail";
 import { Alert } from "rift-ds/components/Alert/Alert";
 import { DescriptionList } from "rift-ds/components/DescriptionList/DescriptionList";
@@ -19,6 +21,7 @@ import { EmptyState } from "rift-ds/components/EmptyState/EmptyState";
 import { Grid } from "rift-ds/components/Grid/Grid";
 import { Heading } from "rift-ds/components/Heading/Heading";
 import { Panel } from "rift-ds/components/Panel/Panel";
+import { Tabs } from "rift-ds/components/Tabs/Tabs";
 import { Arrives, arrivalBlock } from "./arrival";
 import styles from "./records.module.css";
 
@@ -29,7 +32,7 @@ export type RecordParts = {
   title: string;
   description: string;
   banner?: { variant: "info" | "positive" | "warning" | "error" | "neutral"; title: string; description: string } | null;
-  sections: { id: string; title?: string; aside?: boolean; /** On a card of its own on the page. */ boxed?: boolean; body: React.ReactNode }[];
+  sections: { id: string; title?: string; /** The panel's tab it sits under, for a panel drawn with RecordTabs; sections naming the same one share it. */ tab?: string; aside?: boolean; /** On a card of its own on the page. */ boxed?: boolean; body: React.ReactNode }[];
 };
 
 /** A record by the page that lists its kind, and its id. */
@@ -124,6 +127,53 @@ export function RecordStack({ parts, size }: { parts: RecordParts; size: Size })
   );
 }
 
+/**
+ * A record's parts in the panel, under tabs: its banner stays over them, since it matters whichever is open. A section's title
+ * shows only where the tab does not already say it. The host holds the tab picked, so the next record opens on the same one;
+ * a record without it opens on its first. One tab's worth of parts is drawn as the stack.
+ */
+export function RecordTabs({ parts, size, tab, onTabChange }: { parts: RecordParts; size: Size; tab: string | null; onTabChange: (tab: string) => void }) {
+  const names = [...new Set(parts.sections.flatMap((section) => section.tab ?? []))];
+  const current = tab && names.includes(tab) ? tab : names[0];
+  const tabbed = names.length > 1;
+  /* Registered, so Rift AI and an agent turn to a tab as the reader does. */
+  useAppControl(tabbed ? { id: "record.tab", label: "Record panel: tab", does: "Turns the open record's panel to one of its tabs.", values: names, value: current, set: onTabChange } : null);
+  if (!tabbed) return <RecordStack parts={parts} size={size} />;
+  return (
+    <div className={styles.column}>
+      {parts.banner ? <Alert size={size} {...parts.banner} /> : null}
+      <div>
+        <Tabs
+          aria-label={`${parts.title}, sections`}
+          size={size}
+          value={current}
+          onValueChange={onTabChange}
+          tabs={names.map((name) => ({
+            value: name,
+            label: name,
+            content: (
+              <div className={styles.column}>
+                {parts.sections
+                  .filter((section) => section.tab === name)
+                  .map(({ id, title, body }) => (
+                    <section key={id} className={styles.section}>
+                      {title && title !== name ? (
+                        <Heading level={3} tier="title-body">
+                          {title}
+                        </Heading>
+                      ) : null}
+                      {body}
+                    </section>
+                  ))}
+              </div>
+            ),
+          }))}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** A record's parts on its own page: its banner, then two columns, what it is made of beside its facts. `empty` stands in when it is made of nothing yet. */
 export function RecordColumns({ parts, held, size, empty }: { /** The same sections drawn loading, held in place until each arrives (arrival.tsx). */ held?: RecordParts; parts: RecordParts; size: Size; empty: string }) {
   const draw = (sections: RecordParts["sections"]) =>
@@ -178,5 +228,11 @@ export function Under({ children, line, end = false }: { children: React.ReactNo
   );
 }
 
-/** A record's facts as the chat's cards list theirs: a quiet label, its value beside it, left-aligned, no rules between. */
-export const recordFacts = (size: Size, items: { term: string; details: React.ReactNode }[], loading = false) => <DescriptionList loading={loading} size={size} layout="inline" termWidth="narrow" items={items} />;
+/**
+ * A record's facts as the chat's cards list theirs: a quiet label, its value beside it, left-aligned, no rules between.
+ * `columns` is for the panel's narrower column: `facts` gives the labels a third of it, so a two-word one keeps to its line, and
+ * `amounts` half, with the figures at the far edge, under the totals of a table above.
+ */
+export const recordFacts = (size: Size, items: { term: string; details: React.ReactNode }[], loading = false, columns?: "facts" | "amounts") => (
+  <DescriptionList loading={loading} size={size} layout="inline" termWidth={columns === "amounts" ? "wide" : columns === "facts" ? "default" : "narrow"} align={columns === "amounts" ? "end" : "start"} items={items} />
+);

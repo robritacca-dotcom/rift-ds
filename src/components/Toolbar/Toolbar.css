@@ -18,7 +18,9 @@
   padding: var(--padding-150);
   background-color: var(--color-bg-container-primary);
   border: var(--border-025) solid var(--color-bg-container-border);
-  border-radius: var(--radius-pill);
+  /* A shell around whole controls: their corner plus the inset, so the two
+     curves stay parallel where a theme squares the pill. */
+  border-radius: calc(var(--radius-pill) + var(--padding-150) + var(--border-025));
 }
 
 /* Orientation */

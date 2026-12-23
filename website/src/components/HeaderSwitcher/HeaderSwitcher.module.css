@@ -16,7 +16,7 @@
   padding: 0;
   background-color: var(--color-bg-container-primary);
   border: var(--border-025) solid var(--color-bg-container-border);
-  border-radius: calc(var(--radius-pill) + var(--padding-100));
+  border-radius: var(--radius-pill);
   color: var(--color-text-secondary);
   cursor: pointer;
   --icon-size: var(--icon-size-500);

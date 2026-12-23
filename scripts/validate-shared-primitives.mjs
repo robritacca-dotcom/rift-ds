@@ -46,6 +46,12 @@
  *      `*-label-in`/`-out`, `*-text-in`/`-out` or `*-swap-in`/`-out`.
  *      AgentStatus and the Composer each drew it once before it was shared
  *      (2026-12-15).
+ *   8. One corner for every control. No stylesheet, the site's included, adds
+ *      an inset to the pill token (`calc(var(--radius-pill) + …`) except a
+ *      shell that stands around whole controls (CORNER_SHELLS): in a theme
+ *      that squares the pill, the sum left a table's search field rounder
+ *      than the button beside it (2026-12-22). What is inside a control
+ *      gives way instead (design.md's "Every control shares one corner").
  *
  * Deliberate departures live in SANCTIONED below, each with its file, the
  * text it allows and the reason; an entry that no longer matches anything
@@ -66,6 +72,12 @@ import { repoRoot } from './lib/fs.mjs';
 import { finish } from './lib/report.mjs';
 
 const SCOPE = ['src/components', 'src/chat'];
+/** The shells that stand around whole controls, so their corner grows outward. */
+const CORNER_SHELLS = [
+  'src/components/Toolbar/Toolbar.css',
+  'src/components/Menubar/Menubar.css',
+  'website/src/components/StageControlBar/StageControlBar.module.css',
+];
 const VISUALLY_HIDDEN_SHEET = 'src/behaviors/visually-hidden.css';
 
 /** The indicator classes and the one module that may write each. */
@@ -269,6 +281,21 @@ for (const file of files) {
       report(file, m[2].trim(), `"${m[2].trim()}" repeats the visually-hidden recipe — use the ds-visually-hidden class from ${VISUALLY_HIDDEN_SHEET}.`);
     }
   }
+}
+
+// 8. A control that adds to its own outer corner. The website's stylesheets are read too.
+const cssUnder = (dir) =>
+  readdirSync(join(repoRoot, dir), { recursive: true })
+    .map((name) => `${dir}/${String(name).split(sep).join('/')}`)
+    .filter((name) => name.endsWith('.css'));
+const GROWN_CORNER = /calc\(\s*var\(--radius-pill\)\s*\+/;
+for (const file of [...SCOPE, 'website/src'].flatMap(cssUnder)) {
+  const grown = GROWN_CORNER.test(readFileSync(join(repoRoot, file), 'utf8'));
+  const shell = CORNER_SHELLS.includes(file);
+  if (grown && !shell) errors.push(`${file}: adds an inset to --radius-pill, so its corner stands rounder than the controls beside it in a squared theme — take var(--radius-pill), and give what is inside it that corner less the inset.`);
+}
+for (const file of CORNER_SHELLS) {
+  if (!GROWN_CORNER.test(readFileSync(join(repoRoot, file), 'utf8'))) errors.push(`CORNER_SHELLS lists ${file}, which no longer grows its corner — remove the entry from scripts/validate-shared-primitives.mjs.`);
 }
 
 // Stale sanctions.

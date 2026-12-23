@@ -108,7 +108,6 @@
     /* The even box is the button's own icon-only form (`iconOnly`), so the
        glyph stays centred whatever the icon side padding rule does. */
     display: inline-flex;
-    border-radius: calc(var(--radius-pill) + var(--padding-100));
   }
 }
 

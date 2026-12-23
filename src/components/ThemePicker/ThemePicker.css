@@ -28,9 +28,7 @@
   padding: 0;
   background-color: var(--color-bg-container-primary);
   border: var(--border-025) solid var(--color-bg-container-border);
-  /* SegmentedControl's track curve: the pill plus the inset its segments
-     sit at, so a squared theme keeps the corners parallel across a row. */
-  border-radius: calc(var(--radius-pill) + var(--padding-100));
+  border-radius: var(--radius-pill);
   cursor: pointer;
   transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
 }

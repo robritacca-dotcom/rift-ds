@@ -232,7 +232,7 @@
 /* The menu button only exists once the bar folds. It wears the track
    recipe the CommandPaletteTrigger, the ThemePicker's trigger and the
    ThemeToggle's cycle circle wear (container fill, hairline border, the
-   track's curve), so the circles at the bar's end read as one set, and it
+   button's corner), so the circles at the bar's end read as one set, and it
    hovers as they do: the fill steps up, the glyph holds its colour. */
 .ds-site-header__menu-button {
   display: none;
@@ -241,7 +241,7 @@
 .ds-site-header .ds-site-header__menu-button {
   background-color: var(--color-bg-container-primary);
   border: var(--border-025) solid var(--color-bg-container-border);
-  border-radius: calc(var(--radius-pill) + var(--padding-100));
+  border-radius: var(--radius-pill);
 }
 
 .ds-site-header .ds-site-header__menu-button:not(.ds-icon-button--disabled):hover {

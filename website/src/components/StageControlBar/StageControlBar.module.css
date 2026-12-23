@@ -21,14 +21,10 @@
   gap: var(--gap-200);
   /* One inset all round, so the corner can be concentric on every side. */
   padding: var(--padding-100);
-  /* Concentric with what it holds: the bar's controls are pill-shaped
-     tracks (SegmentedControl's corner is the pill plus its own padding
-     and hairline), so the bar's curve is that corner plus the bar's
-     padding and hairline again. A theme that squares the pill token
-     squares all three curves in step; at the shipped pill they saturate. */
-  border-radius: calc(
-    var(--radius-pill) + (var(--padding-100) + var(--border-025)) * 2
-  );
+  /* Concentric with what it holds: a control's corner plus the bar's own
+     padding and hairline, so a theme that squares the pill token squares
+     both curves in step; at the shipped pill they saturate. */
+  border-radius: calc(var(--radius-pill) + var(--padding-100) + var(--border-025));
   background: var(--color-bg-glass);
   backdrop-filter: blur(24px);
   border: var(--border-025) solid var(--color-bg-container-border);

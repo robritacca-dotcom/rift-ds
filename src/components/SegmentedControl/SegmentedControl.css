@@ -13,14 +13,13 @@
   align-items: center;
   gap: var(--gap-050); /* 2px */
   padding: var(--padding-100); /* 4px */
-  /* Concentric with the segments, the Composer's rule: the track's
-     curve is the segment's radius plus the inset between them (the
-     padding and the hairline both, since the curve is drawn at the
-     border's outer edge), so a theme that squares the pill token keeps
-     the two curves parallel instead of a soft track hugging sharp
-     segments. At the shipped 999px pill every term saturates and nothing
-     changes. */
-  border-radius: calc(var(--radius-pill) + var(--padding-100) + var(--border-025));
+  /* The track's outer corner is the button's, so it matches the controls
+     beside it in every theme (design.md's "Every control shares one
+     corner"), and the segments curve inside it: the track's radius less
+     the inset between them (the padding and the hairline), never sharper
+     than the smallest step. At the shipped 999px pill both saturate. */
+  --ds-segment-radius: max(var(--radius-100), calc(var(--radius-pill) - var(--padding-100) - var(--border-025)));
+  border-radius: var(--radius-pill);
   background-color: var(--color-bg-container-primary);
   border: var(--border-025) solid var(--color-bg-container-border);
   /* A grid cell would stretch the track across its column and leave the
@@ -47,7 +46,7 @@
   width: 0;
   height: 0;
   box-sizing: border-box; /* a status pill's hairline sits inside the measured box */
-  border-radius: var(--radius-pill);
+  border-radius: var(--ds-segment-radius);
   background-color: var(--color-action-primary-bg);
   opacity: 0;
   pointer-events: none;
@@ -110,7 +109,7 @@
   gap: var(--gap-200); /* 8px */
   padding: var(--padding-200) var(--padding-400); /* 8px 16px */
   border: none;
-  border-radius: var(--radius-pill); /* pill shape */
+  border-radius: var(--ds-segment-radius);
   background-color: transparent;
   cursor: pointer;
   transition: background-color var(--motion-duration-base) var(--motion-ease-standard), color var(--motion-duration-base) var(--motion-ease-standard);
@@ -465,7 +464,7 @@
 .ds-segmented-control--cycle .ds-icon-button {
   background-color: var(--color-bg-container-primary);
   border: var(--border-025) solid var(--color-bg-container-border);
-  border-radius: calc(var(--radius-pill) + var(--padding-100));
+  border-radius: var(--radius-pill);
 }
 
 .ds-segmented-control--cycle .ds-icon-button:not(.ds-icon-button--disabled):hover {

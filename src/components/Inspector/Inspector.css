@@ -299,8 +299,9 @@
 .ds-inspector-segmented-control__segment {
   position: relative;
   padding: var(--padding-050) var(--padding-200);
-  /* The chip nests in the bar's end, so it shares the bar's shape. */
-  border-radius: var(--radius-pill);
+  /* The chip nests in the bar's end: the bar's corner less the inset
+     between them, never sharper than the smallest step. */
+  border-radius: max(var(--radius-100), calc(var(--radius-pill) - var(--padding-100)));
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -319,7 +320,7 @@
   left: 0; /* ds-allow(physical): the pill slides by the chip's measured offsetLeft, which is a screen offset in either direction */
   width: var(--ds-inspector-pill-w, 0px);
   transform: translateX(var(--ds-inspector-pill-x, 0px));
-  border-radius: var(--radius-pill);
+  border-radius: max(var(--radius-100), calc(var(--radius-pill) - var(--padding-100)));
   background: var(--color-action-primary-bg);
   opacity: 0;
   pointer-events: none;

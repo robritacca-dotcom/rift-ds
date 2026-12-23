@@ -34,27 +34,11 @@
   min-width: 0;
 }
 
-/* A row of controls shares one curve, and the density switch's track sets
-   it (design.md's "A row of controls shares one curve"): the bar's buttons,
-   icon buttons, filter chips and search field take the track's corner, so
-   a theme that squares the pill token gives the row one curve, not the
-   track's beside tighter ones. At the shipped pill every term saturates
-   and nothing changes. */
-.ds-table-toolbar__main :is(.ds-button, .ds-icon-button, .ds-chip, .ds-table-toolbar__search .ds-input__field) {
-  border-radius: calc(var(--radius-pill) + var(--padding-100));
-}
-
-/* A split button's two halves take the row's curve on their outer corners
-   only: the edges that meet stay squared, as SplitButton draws them, or
-   the rule above rounds the seam into two separate buttons. */
-.ds-table-toolbar__main .ds-split-button .ds-split-button__main {
-  border-start-end-radius: var(--radius-050);
-  border-end-end-radius: var(--radius-050);
-}
-
-.ds-table-toolbar__main .ds-split-button .ds-split-button__trigger {
-  border-start-start-radius: var(--radius-050);
-  border-end-start-radius: var(--radius-050);
+/* The search field stands in a row of buttons, so it takes their corner: a
+   pill where the theme's buttons are pills, and the same as any field where
+   they are squared (design.md's "Every control shares one corner"). */
+.ds-table-toolbar__main .ds-table-toolbar__search .ds-input__field {
+  border-radius: var(--radius-pill);
 }
 
 .ds-table-toolbar__start,

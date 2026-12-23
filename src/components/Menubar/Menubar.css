@@ -19,7 +19,8 @@
   padding: var(--padding-100);
   background-color: var(--color-bg-container-primary);
   border: var(--border-025) solid var(--color-bg-container-border);
-  border-radius: var(--radius-pill);
+  /* Around its triggers as Toolbar's shell is around its controls. */
+  border-radius: calc(var(--radius-pill) + var(--padding-100) + var(--border-025));
 }
 
 /* ============================================

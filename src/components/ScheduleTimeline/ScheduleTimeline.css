@@ -359,7 +359,8 @@
   transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.ds-schedule-timeline--read-only .ds-schedule-timeline__event {
+.ds-schedule-timeline--read-only .ds-schedule-timeline__event,
+.ds-schedule-timeline__event[data-locked] {
   cursor: pointer;
 }
 

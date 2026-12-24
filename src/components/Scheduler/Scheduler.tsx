@@ -518,9 +518,11 @@ export function Scheduler({
     startDraft(start, start + 60, { expanded: true });
   };
 
+  /* Where a pressed day, and a month's "+N more", opens: the day itself, or the agenda from that day on for a host that offers no day view. */
+  const dayView = views.includes('day') ? 'day' : views.includes('agenda') ? 'agenda' : null;
   const openDay = (day: string) => {
     go(day);
-    if (views.includes('day')) pickView('day');
+    if (dayView) pickView(dayView);
   };
 
   useShortcut('c', create, { scope: rootRef, enabled: canCreate, description: createLabel, group: shortcutGroup });
@@ -570,6 +572,8 @@ export function Scheduler({
       );
     }
     const can = !readOnly;
+    /* A locked event is read and answered, and never changed. */
+    const changes = can && !r.event.locked;
     return (
       <ScheduleEventPanel
         {...eventPanelProps}
@@ -579,11 +583,11 @@ export function Scheduler({
         viewerId={viewerId}
         locale={locale}
         onClose={() => setOpen(null)}
-        onEdit={can && onEventUpdate ? () => setEditId(id) : undefined}
+        onEdit={changes && onEventUpdate ? () => setEditId(id) : undefined}
         onDuplicate={can && onEventDuplicate ? () => onEventDuplicate(id) : undefined}
-        onColorChange={can && onEventUpdate ? (color) => onEventUpdate(id, { color }) : undefined}
+        onColorChange={changes && onEventUpdate ? (color) => onEventUpdate(id, { color }) : undefined}
         onDelete={
-          can && onEventDelete
+          changes && onEventDelete
             ? () => {
                 setOpen(null);
                 onEventDelete(id);
@@ -686,7 +690,7 @@ export function Scheduler({
               fit={fit}
               onEventChange={readOnly ? undefined : (id, start, end) => onEventChange?.(id, start, end)}
               onEventCreate={canCreate ? (start, end) => startDraft(start, end, { allDay: true }) : undefined}
-              onDayPress={views.includes('day') ? openDay : undefined}
+              onDayPress={dayView ? openDay : undefined}
             />
           )}
           {view === 'agenda' && (

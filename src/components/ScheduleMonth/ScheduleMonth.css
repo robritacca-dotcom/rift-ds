@@ -243,7 +243,9 @@ button.ds-schedule-month__more:hover {
 }
 
 .ds-schedule-month--read-only .ds-schedule-month__pill,
-.ds-schedule-month--read-only .ds-schedule-month__bar {
+.ds-schedule-month--read-only .ds-schedule-month__bar,
+.ds-schedule-month__pill[data-locked],
+.ds-schedule-month__bar[data-locked] {
   cursor: pointer;
 }
 

@@ -313,7 +313,7 @@ export function ScheduleMonth({
     const origin = pointAt(event.clientX, event.clientY);
     if (item) {
       const r = events.find((e) => e.event.id === item.dataset.eventId);
-      if (!r || r.event.id === draftEventId || !moves) return;
+      if (!r || r.event.id === draftEventId || r.event.locked || !moves) return;
       drag.begin(event, {
         kind: grip ? 'end' : 'move',
         id: r.event.id,
@@ -339,7 +339,7 @@ export function ScheduleMonth({
   });
 
   const onEventKeyDown = (r: ResolvedEvent) => (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (readOnly || r.event.id === draftEventId) return;
+    if (readOnly || r.event.locked || r.event.id === draftEventId) return;
     const key = logicalArrowKey(event.key, event.currentTarget);
     if ((key === 'Delete' || key === 'Backspace') && onEventDelete) {
       event.preventDefault();
@@ -385,7 +385,8 @@ export function ScheduleMonth({
         aria-label={`${title}, ${
           bar ? format.span(startOfDay(r.start), r.end) : `${format.dayFull(r.start)}, ${format.range(r.start, r.end)}`
         }${r.event.tentative ? `, ${tentativeLabel}` : ''}`}
-        aria-keyshortcuts={id === draftEventId ? undefined : keys}
+        data-locked={r.event.locked || undefined}
+        aria-keyshortcuts={id === draftEventId || r.event.locked ? undefined : keys}
         onKeyDown={onEventKeyDown(r)}
         onClick={
           renderEventPanel
@@ -429,7 +430,7 @@ export function ScheduleMonth({
         ) : (
           button
         )}
-        {bar && moves && id !== draftEventId && r.end <= dayStamps[week * 7] + 7 * DAY_MINUTES && (
+        {bar && moves && !r.event.locked && id !== draftEventId && r.end <= dayStamps[week * 7] + 7 * DAY_MINUTES && (
           <span className="ds-schedule-month__grip" data-grip="end" aria-hidden="true" />
         )}
       </div>

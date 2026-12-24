@@ -179,8 +179,14 @@ export function useScheduleDrag<P>(options: ScheduleDragOptions<P>) {
       if (session.current?.lifted) event.preventDefault();
     };
     root?.addEventListener("touchmove", hold, { passive: false });
+    // A drop that moves the event's element away sends no click, so any new press, one on an event that does not drag included, starts clean.
+    const press = () => {
+      swallow.current = false;
+    };
+    root?.addEventListener("pointerdown", press, { capture: true });
     return () => {
       root?.removeEventListener("touchmove", hold);
+      root?.removeEventListener("pointerdown", press, { capture: true });
       if (frameId.current !== null) cancelAnimationFrame(frameId.current);
       const s = session.current;
       if (s?.holdTimer) clearTimeout(s.holdTimer);

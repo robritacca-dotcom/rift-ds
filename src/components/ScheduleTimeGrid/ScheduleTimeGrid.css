@@ -220,6 +220,109 @@ button.ds-schedule-time-grid__day-head[aria-current='date']:hover .ds-schedule-t
   display: none;
 }
 
+.ds-schedule-time-grid__bar-content {
+  display: block;
+  min-inline-size: 0;
+}
+
+/* ------------------------------------------------- Days without hours */
+
+/* The lane is the whole grid: each day a column its events stack in, as tall
+   as the busiest day, and never a strip over empty hours. */
+.ds-schedule-time-grid--days:not(.ds-schedule-time-grid--fit) {
+  block-size: auto;
+}
+
+/* A day is never narrower than a figure and a word: a week on a phone scrolls
+   sideways, its heads and its days together. */
+.ds-schedule-time-grid--days {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-bg-container-border) transparent;
+}
+
+.ds-schedule-time-grid--days :is(.ds-schedule-time-grid__head, .ds-schedule-time-grid__allday-row) {
+  min-inline-size: calc(var(--ds-schedule-time-grid-days) * 5.5rem);
+}
+
+.ds-schedule-time-grid--days .ds-schedule-time-grid__head {
+  grid-template-columns: repeat(var(--ds-schedule-time-grid-days), minmax(0, 1fr));
+  border-block-end: var(--border-025) solid var(--color-divider);
+}
+
+.ds-schedule-time-grid--days .ds-schedule-time-grid__allday-row {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 0;
+  overflow-y: auto;
+  border-block-end: none;
+}
+
+/* Nothing scrolls until the host gives the grid a height, so no bar's width is held. */
+.ds-schedule-time-grid--days:not(.ds-schedule-time-grid--fit) :is(.ds-schedule-time-grid__head, .ds-schedule-time-grid__allday-row) {
+  scrollbar-gutter: auto;
+}
+
+.ds-schedule-time-grid--days .ds-schedule-time-grid__allday {
+  grid-template-rows: repeat(var(--ds-schedule-time-grid-lanes), auto) 1fr;
+}
+
+.ds-schedule-time-grid__day-column {
+  grid-row: 1 / -1;
+  /* Over the lane's own padding, so the rules run edge to edge. */
+  margin-block: calc(-1 * var(--gap-100));
+  border-inline-start: var(--border-025) solid var(--color-divider);
+}
+
+.ds-schedule-time-grid__day-column:first-child {
+  border-inline-start: none;
+}
+
+.ds-schedule-time-grid--days .ds-schedule-time-grid__allday {
+  row-gap: var(--gap-100);
+  padding-block: var(--gap-100);
+}
+
+.ds-schedule-time-grid--days .ds-schedule-time-grid__allday-slot {
+  padding-inline: var(--gap-100);
+}
+
+.ds-schedule-time-grid--days .ds-schedule-time-grid__bar {
+  container-type: inline-size;
+  justify-content: flex-start;
+}
+
+.ds-schedule-time-grid--days .ds-schedule-time-grid__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.ds-schedule-time-grid__note {
+  display: none;
+  color: var(--color-text-secondary);
+}
+
+/* A column with room sets its events in the small paragraph; a phone's keeps the caption. */
+@container (min-width: 6rem) {
+  .ds-schedule-time-grid--days .ds-schedule-time-grid__bar-content {
+    padding: var(--padding-050);
+    font-size: var(--font-paragraph-sm-size);
+    line-height: var(--font-paragraph-sm-line-height);
+  }
+}
+
+/* A day on its own is wide enough to say what each event is. */
+@container (min-width: 16rem) {
+  .ds-schedule-time-grid__note {
+    display: block;
+  }
+}
+
 /* --------------------------------------------------------------- Body */
 
 .ds-schedule-time-grid__body {
@@ -337,7 +440,9 @@ button.ds-schedule-time-grid__day-head[aria-current='date']:hover .ds-schedule-t
 }
 
 .ds-schedule-time-grid--read-only .ds-schedule-time-grid__event,
-.ds-schedule-time-grid--read-only .ds-schedule-time-grid__bar {
+.ds-schedule-time-grid--read-only .ds-schedule-time-grid__bar,
+.ds-schedule-time-grid__event[data-locked],
+.ds-schedule-time-grid__bar[data-locked] {
   cursor: pointer;
 }
 

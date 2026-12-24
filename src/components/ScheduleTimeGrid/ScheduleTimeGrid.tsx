@@ -33,6 +33,14 @@ type ScheduleTimeGridOwnProps = {
   defaultMinutes?: number;
   /** The hour the grid opens at, with half an hour showing above it so the hour's label reads whole. */
   scrollToHour?: number;
+  /**
+   * Draws the hours. Set `false` for a schedule of whole days (deadlines,
+   * deliveries): the days take the grid's height and their events stack in
+   * them, a title over two lines and its description under it where there is
+   * room. A timed event then leads with its time and moves by whole days, and
+   * drawing on empty time is off.
+   */
+  hours?: boolean;
   /** Fills the height its container gives it; otherwise the grid is as tall as the smaller of `48rem` and most of the screen. */
   fit?: boolean;
   /** The event whose details are open, by id, for a host that owns it. Pair it with `onOpenEventIdChange`. */
@@ -123,6 +131,7 @@ export function ScheduleTimeGrid({
   step = 15,
   defaultMinutes = 30,
   scrollToHour = 8,
+  hours = true,
   fit = false,
   openEventId: openProp,
   defaultOpenEventId = null,
@@ -195,7 +204,7 @@ export function ScheduleTimeGrid({
     });
     // All-day bars, laid out on day indices so a lane is a row of the lane.
     const bars = inView
-      .filter((r) => r.spansDays)
+      .filter((r) => r.spansDays || !hours)
       .map((r) => ({
         id: r.event.id,
         r,
@@ -208,7 +217,7 @@ export function ScheduleTimeGrid({
       allDay: bars.map((b) => ({ ...b, lane: placements.get(b.id)?.lane ?? 0 })),
       allDayLanes: maxLanes,
     };
-  }, [events, days, first, lastEnd]);
+  }, [events, days, first, lastEnd, hours]);
 
   /* ----------------------------------------------- scroll to the morning */
 
@@ -224,12 +233,26 @@ export function ScheduleTimeGrid({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /* ----------------------------------------------------- scroll to today */
+
+  // Without the hours a narrow grid scrolls sideways: it starts on today, where today is in it.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (hours || !root || root.scrollWidth <= root.clientWidth) return;
+    const head = root.querySelector<HTMLElement>('[aria-current="date"]');
+    const box = root.getBoundingClientRect();
+    const day = head?.getBoundingClientRect();
+    if (day) root.scrollLeft += isRtl(root) ? day.right - box.right : day.left - box.left;
+    else root.scrollLeft = 0;
+  }, [hours, from, dayCount]);
+
   /* ---------------------------------------------------- pointer → time */
 
   /** The day index and the minute of that day under a viewport point, unsnapped and clamped. */
   const pointAt = useCallback((x: number, y: number): GridPoint => {
     const cols = columnsRef.current?.querySelectorAll<HTMLElement>('[data-day-index]');
-    if (!cols?.length) return { day: 0, minute: 0, allday: false };
+    // Without the hours there is only the lane, whose drags go by distance.
+    if (!cols?.length) return { day: 0, minute: 0, allday: true };
     let day = 0;
     let rect = cols[0].getBoundingClientRect();
     cols.forEach((col, i) => {
@@ -364,7 +387,7 @@ export function ScheduleTimeGrid({
   });
 
   const moves = !readOnly && onEventChange !== undefined;
-  const creates = !readOnly && (onEventCreate !== undefined || onEmptyPress !== undefined);
+  const creates = hours && !readOnly && (onEventCreate !== undefined || onEmptyPress !== undefined);
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (readOnly || event.button !== 0 || drag.isActive()) return;
@@ -382,7 +405,7 @@ export function ScheduleTimeGrid({
     if (item) {
       const id = item.dataset.eventId ?? '';
       const r = events.find((e) => e.event.id === id);
-      if (!r || id === draftEventId || !moves) return;
+      if (!r || id === draftEventId || r.event.locked || !moves) return;
       const allday = Boolean(item.dataset.allday);
       drag.begin(event, {
         kind: allday ? 'move' : grip ? (grip.dataset.grip as 'start' | 'end') : 'move',
@@ -425,7 +448,7 @@ export function ScheduleTimeGrid({
   /* ------------------------------------------------------- keys on events */
 
   const onEventKeyDown = (r: ResolvedEvent) => (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (readOnly || r.event.id === draftEventId) return;
+    if (readOnly || r.event.locked || r.event.id === draftEventId) return;
     const key = logicalArrowKey(event.key, event.currentTarget);
     if ((key === 'Delete' || key === 'Backspace') && onEventDelete) {
       event.preventDefault();
@@ -435,10 +458,11 @@ export function ScheduleTimeGrid({
     if (!event.altKey || !onEventChange) return;
     let start = r.start;
     let end = r.end;
-    const unit = r.spansDays ? DAY_MINUTES : step;
+    const wholeDays = r.spansDays || !hours;
+    const unit = wholeDays ? DAY_MINUTES : step;
     if (key === 'ArrowUp' || key === 'ArrowDown') {
       const sign = key === 'ArrowUp' ? -1 : 1;
-      if (event.shiftKey && !r.spansDays) end = Math.max(start + step, end + sign * step);
+      if (event.shiftKey && !wholeDays) end = Math.max(start + step, end + sign * step);
       else {
         start += sign * unit;
         end += sign * unit;
@@ -487,7 +511,8 @@ export function ScheduleTimeGrid({
         aria-label={`${title}, ${
           r.spansDays ? format.span(startOfDay(r.start), r.end) : `${format.dayFull(r.start)}, ${format.range(r.start, r.end)}`
         }${r.event.tentative ? `, ${tentativeLabel}` : ''}`}
-        aria-keyshortcuts={id === draftEventId ? undefined : keys}
+        data-locked={r.event.locked || undefined}
+        aria-keyshortcuts={id === draftEventId || r.event.locked ? undefined : keys}
         onKeyDown={onEventKeyDown(r)}
         onClick={
           renderEventPanel
@@ -522,6 +547,7 @@ export function ScheduleTimeGrid({
 
   const classes = [
     'ds-schedule-time-grid',
+    hours ? '' : 'ds-schedule-time-grid--days',
     bare ? 'ds-schedule-time-grid--bare' : '',
     fit ? 'ds-schedule-time-grid--fit' : '',
     readOnly ? 'ds-schedule-time-grid--read-only' : '',
@@ -553,9 +579,11 @@ export function ScheduleTimeGrid({
     >
       {/* Day headers */}
       <div className="ds-schedule-time-grid__head">
-        <span className="ds-schedule-time-grid__zone" aria-hidden="true">
-          {zoneLabel}
-        </span>
+        {hours && (
+          <span className="ds-schedule-time-grid__zone" aria-hidden="true">
+            {zoneLabel}
+          </span>
+        )}
         {dayStamps.map((stamp, i) => {
           const inner = (
             <>
@@ -587,8 +615,9 @@ export function ScheduleTimeGrid({
 
       {/* All-day lane */}
       <div className="ds-schedule-time-grid__allday-row">
-        <span className="ds-schedule-time-grid__gutter-label" aria-hidden="true" />
+        {hours && <span className="ds-schedule-time-grid__gutter-label" aria-hidden="true" />}
         <div ref={alldayRef} className="ds-schedule-time-grid__allday" style={{ ['--ds-schedule-time-grid-lanes' as string]: Math.max(1, allDayLanes) }}>
+          {!hours && days.map((day, i) => <span key={day} className="ds-schedule-time-grid__day-column" style={{ gridColumn: i + 1 }} aria-hidden="true" />)}
           {allDay.map((b) => (
             <div
               key={b.id}
@@ -599,9 +628,13 @@ export function ScheduleTimeGrid({
             >
               {eventButton(
                 b.r,
-                <span className="ds-schedule-time-grid__title">
-                  {b.r.start < first && <span aria-hidden="true">‹ </span>}
-                  {b.r.event.title || untitledLabel}
+                <span className="ds-schedule-time-grid__bar-content">
+                  <span className="ds-schedule-time-grid__title">
+                    {b.r.start < first && <span aria-hidden="true">‹ </span>}
+                    {!b.r.spansDays && `${format.time(b.r.start)} `}
+                    {b.r.event.title || untitledLabel}
+                  </span>
+                  {!hours && b.r.event.description && <span className="ds-schedule-time-grid__note">{b.r.event.description}</span>}
                 </span>,
                 'bar',
               )}
@@ -612,7 +645,7 @@ export function ScheduleTimeGrid({
       </div>
 
       {/* Hours */}
-      <div ref={bodyRef} className="ds-schedule-time-grid__body" tabIndex={-1}>
+      {hours && <div ref={bodyRef} className="ds-schedule-time-grid__body" tabIndex={-1}>
         <div className="ds-schedule-time-grid__gutter" aria-hidden="true">
           {Array.from({ length: 23 }, (_, h) => (
             <span key={h} className="ds-schedule-time-grid__hour" style={{ insetBlockStart: `${((h + 1) / 24) * 100}%` }}>
@@ -651,10 +684,10 @@ export function ScheduleTimeGrid({
                         </span>,
                         'event',
                       )}
-                      {moves && !draft && !seg.continuesBefore && (
+                      {moves && !r.event.locked && !draft && !seg.continuesBefore && (
                         <span className="ds-schedule-time-grid__grip ds-schedule-time-grid__grip--start" data-grip="start" aria-hidden="true" />
                       )}
-                      {moves && !draft && !seg.continuesAfter && (
+                      {moves && !r.event.locked && !draft && !seg.continuesAfter && (
                         <span className="ds-schedule-time-grid__grip ds-schedule-time-grid__grip--end" data-grip="end" aria-hidden="true" />
                       )}
                     </div>
@@ -673,7 +706,7 @@ export function ScheduleTimeGrid({
             <span ref={ghostTextRef} />
           </div>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

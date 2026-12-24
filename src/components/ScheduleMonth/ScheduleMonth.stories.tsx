@@ -107,6 +107,36 @@ export const KeysMoveAndDelete: Story = {
   },
 };
 
+/** A locked event stays put while the rest move: it opens, and no drag or key changes it. */
+export const LockedEvent: Story = {
+  args: { onEventChange: fn(), onEventDelete: fn() },
+  render: (args) => <ScheduleMonth {...args} events={args.events.map((r) => (r.event.title === 'Retro' ? { ...r, event: { ...r.event, locked: true } } : r))} />,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const locked = canvas.getByRole('button', { name: /^Retro/ });
+    await expect(locked).not.toHaveAttribute('aria-keyshortcuts');
+    locked.focus();
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}{Delete}');
+    await expect(args.onEventChange).not.toHaveBeenCalled();
+    await expect(args.onEventDelete).not.toHaveBeenCalled();
+    canvas.getByRole('button', { name: /^Launch review/ }).focus();
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    await expect(args.onEventChange).toHaveBeenCalledTimes(1);
+    /* A drag released with no click after it (the drop moved the element) leaves the next press alone: a locked event still opens. */
+    const review = canvas.getByRole('button', { name: /^Launch review/ });
+    const box = review.getBoundingClientRect();
+    const at = (x: number) => ({ clientX: x, clientY: box.top + box.height / 2, pointerId: 1, button: 0, pointerType: 'mouse' });
+    fireEvent.pointerDown(review, at(box.left + 10));
+    fireEvent.pointerMove(review, at(box.left + 60));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    fireEvent.pointerMove(review, at(box.right + box.width));
+    fireEvent.pointerUp(review, at(box.right + box.width));
+    await expect(locked).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(locked);
+    await expect(locked).toHaveAttribute('aria-expanded', 'true');
+  },
+};
+
 /** Dragging across empty days creates an all-day event over them; the host hears it once, on release. */
 export const DragToCreate: Story = {
   args: { onEventCreate: fn() },

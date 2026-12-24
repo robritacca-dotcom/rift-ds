@@ -60,6 +60,8 @@ type ScheduleEventPanelOwnProps = {
   onClose?: () => void;
   /** Called with the viewer's reply. Left out, the reply row shows nothing to press. */
   onRespond?: (response: ScheduleResponse) => void;
+  /** Drawn under the details, past a rule: where the event leads, as a link or a button. */
+  footer?: React.ReactNode;
   /** The Edit button's name and tooltip. */
   editLabel?: string;
   /** The Duplicate button's name and tooltip. */
@@ -110,6 +112,7 @@ export function ScheduleEventPanel({
   onDelete,
   onClose,
   onRespond,
+  footer,
   editLabel = 'Edit event',
   duplicateLabel = 'Duplicate event',
   colorLabel = 'Colour',
@@ -261,6 +264,7 @@ export function ScheduleEventPanel({
           />
         </div>
       )}
+      {footer && <div className="ds-schedule-event-panel__footer">{footer}</div>}
     </div>
   );
 }

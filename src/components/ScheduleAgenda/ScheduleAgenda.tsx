@@ -178,7 +178,7 @@ export function ScheduleAgenda({
   });
 
   const onRowKeyDown = (r: ResolvedEvent) => (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (readOnly) return;
+    if (readOnly || r.event.locked) return;
     if ((event.key === 'Delete' || event.key === 'Backspace') && onEventDelete) {
       event.preventDefault();
       onEventDelete(r.event.id);
@@ -261,7 +261,7 @@ export function ScheduleAgenda({
                         data-schedule-color={r.color}
                         data-event-id={r.event.id}
                         aria-expanded={renderEventPanel ? undefined : isOpen}
-                        aria-keyshortcuts={keys}
+                        aria-keyshortcuts={r.event.locked ? undefined : keys}
                         onKeyDown={onRowKeyDown(r)}
                         onClick={renderEventPanel ? undefined : () => setOpen(isOpen ? null : r.event.id)}
                       >

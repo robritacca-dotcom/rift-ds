@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { resolveEvents, type ScheduleCalendar, type ScheduleEvent, type SchedulePerson } from '../../schedule';
 import { PORTRAITS } from '../../stories/attachment-fixtures';
+import { Button } from '../Button/Button';
 import { ScheduleEventPanel } from './ScheduleEventPanel';
 
 /** A fictional team and one of its meetings. */
@@ -76,6 +77,17 @@ export const ReadOnly: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.queryByRole('button')).toBeNull();
     await expect(canvas.queryByRole('tablist')).toBeNull();
+  },
+};
+
+/** Where the event leads, under the details: a way to the record behind it. */
+export const WithFooter: Story = {
+  args: {
+    ...ReadOnly.args,
+    footer: <Button variant="secondary" tone="neutral" size="compact" label="See the project" />,
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('button', { name: 'See the project' })).toBeVisible();
   },
 };
 

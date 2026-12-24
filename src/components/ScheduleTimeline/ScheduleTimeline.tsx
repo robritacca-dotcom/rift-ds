@@ -458,7 +458,7 @@ export function ScheduleTimeline({
     if (item) {
       const id = item.dataset.eventId ?? '';
       const r = events.find((e) => e.event.id === id);
-      if (!r || id === draftEventId || !moves) return;
+      if (!r || id === draftEventId || r.event.locked || !moves) return;
       const row = Number(item.closest<HTMLElement>('[data-row-index]')?.dataset.rowIndex ?? 0);
       drag.begin(event, {
         kind: grip && !r.spansDays ? (grip.dataset.grip as 'start' | 'end') : 'move',
@@ -506,7 +506,7 @@ export function ScheduleTimeline({
   const eventKey = (row: number, id: string) => `${row}|${id}`;
 
   const onEventKeyDown = (r: ResolvedEvent, row: number, own: boolean) => (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (readOnly || r.event.id === draftEventId) return;
+    if (readOnly || r.event.locked || r.event.id === draftEventId) return;
     const key = logicalArrowKey(event.key, event.currentTarget);
     if ((key === 'Delete' || key === 'Backspace') && onEventDelete) {
       event.preventDefault();
@@ -561,7 +561,7 @@ export function ScheduleTimeline({
     const shown = clip(r, window) ?? r;
     const draft = id === draftEventId;
     const title = r.event.title || untitledLabel;
-    const keys = readOnly || draft
+    const keys = readOnly || draft || r.event.locked
       ? undefined
       : [
           onEventChange && 'Alt+ArrowLeft Alt+ArrowRight Alt+Shift+ArrowLeft Alt+Shift+ArrowRight',
@@ -587,6 +587,7 @@ export function ScheduleTimeline({
         aria-label={`${title}, ${
           r.spansDays ? format.span(startOfDay(r.start), r.end) : `${format.dayFull(r.start)}, ${format.range(r.start, r.end)}`
         }${r.event.tentative ? `, ${tentativeLabel}` : ''}`}
+        data-locked={r.event.locked || undefined}
         aria-keyshortcuts={keys}
         onKeyDown={onEventKeyDown(r, row, own)}
         onClick={
@@ -640,10 +641,10 @@ export function ScheduleTimeline({
         ) : (
           button
         )}
-        {moves && !draft && !r.spansDays && r.start >= window.start && (
+        {moves && !r.event.locked && !draft && !r.spansDays && r.start >= window.start && (
           <span className="ds-schedule-timeline__grip ds-schedule-timeline__grip--start" data-grip="start" aria-hidden="true" />
         )}
-        {moves && !draft && !r.spansDays && r.end <= window.end && (
+        {moves && !r.event.locked && !draft && !r.spansDays && r.end <= window.end && (
           <span className="ds-schedule-timeline__grip ds-schedule-timeline__grip--end" data-grip="end" aria-hidden="true" />
         )}
       </div>

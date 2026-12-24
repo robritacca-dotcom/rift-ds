@@ -90,6 +90,8 @@ export interface ScheduleEvent {
   guests?: ScheduleGuest[];
   /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */
   tentative?: boolean;
+  /** Fixed where it is: no drag or key moves, stretches or deletes it, in any view. It still opens. */
+  locked?: boolean;
 }
 
 /** An event with its interval worked out once, the shape every layout reads. */

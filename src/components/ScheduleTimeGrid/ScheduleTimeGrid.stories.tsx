@@ -147,3 +147,21 @@ export const ReadOnly: Story = {
 export const Narrow: Story = {
   decorators: [(Story) => <div style={{ maxInlineSize: '22rem' }}><Story /></div>],
 };
+
+/** A schedule of whole days: no hours, the days at full height. A timed event leads with its time, and Alt with an arrow moves it a day, its time kept. */
+export const WithoutHours: Story = {
+  args: { hours: false, onEventChange: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvasElement.querySelector('[data-day-index]')).toBeNull();
+    const review = canvas.getByRole('button', { name: /^Launch review/ });
+    await expect(review).toHaveTextContent(/^2 PM Launch review/);
+    await expect(canvas.getByRole('button', { name: /^Design offsite/ })).toBeVisible();
+    review.focus();
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    await waitFor(() => expect(args.onEventChange).toHaveBeenCalledTimes(1));
+    const [, start, end] = (args.onEventChange as unknown as { mock: { calls: [string, number, number][] } }).mock.calls[0];
+    await expect(formatStamp(start)).toBe('2026-03-11T14:00');
+    await expect(formatStamp(end)).toBe('2026-03-11T15:00');
+  },
+};

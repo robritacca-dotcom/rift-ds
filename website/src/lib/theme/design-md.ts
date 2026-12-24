@@ -31,7 +31,8 @@
  * functions a hand-moved lever goes through.
  *
  * It all runs in the visitor's browser. The file is read as text, parsed
- * here, and dropped; it is never uploaded and never stored. The one request
+ * here, and dropped; it is never uploaded. The playground stores nothing; the Rift
+ * demo keeps the theme made from it in this browser (imported-theme.ts). The one request
  * an import can cause is the Google Fonts stylesheet for a matched face, the
  * same request the playground's font picker makes.
  *
@@ -2022,6 +2023,14 @@ function capText(text: string, max: number): string {
 
 /** Why a file could not be read, for the caller to show. */
 export type DesignMdRejection = "type" | "size" | "binary";
+
+/** What a person is told when a file is turned away. `alsoReads` adds what else the place they dropped it takes. */
+export const designMdRejectionText = (rejection: DesignMdRejection, alsoReads = ""): string =>
+  ({
+    type: `That kind of file is not read here. Drop a .md or .txt file${alsoReads}.`,
+    size: `That file is over ${DESIGN_MD_MAX_BYTES / 1024}KB, which is far longer than a DESIGN.md runs.`,
+    binary: "That file is not plain text, so it was not read.",
+  })[rejection];
 
 /**
  * Reads a local DESIGN.md and fits the levers to it. The text is read in

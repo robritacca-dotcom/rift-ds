@@ -25,6 +25,13 @@ export const LEGACY_BASE_THEME_ID = "default";
     the visitor is already seeing). */
 export const SERVED_THEME_ID = "mono";
 
+/** Where a look read from a DESIGN.md is kept on the Rift demo (imported-theme.ts), and the id of the style element that paints it. */
+export const IMPORTED_THEME_KEY = "imported-theme";
+/** Marks the font links that look brings. */
+export const IMPORTED_FONT_ATTR = "data-imported-font";
+/** Set while the demo wears it. Any theme pick clears it. */
+export const IMPORTED_THEME_ON_KEY = "imported-theme-on";
+
 /** Whether a theme id names the base theme (current or legacy id). */
 export function isBaseTheme(id: string | null | undefined): boolean {
   return id === BASE_THEME_ID || id === LEGACY_BASE_THEME_ID;
@@ -42,6 +49,7 @@ export function applyBrand(id: string) {
   }
   try {
     localStorage.setItem(BRAND_STORAGE_KEY, id);
+    localStorage.removeItem(IMPORTED_THEME_ON_KEY);
   } catch {
     /* private mode: the pick still applies for this page's lifetime */
   }
@@ -77,6 +85,16 @@ export function readStoredBrand(): string | null {
   } catch {
     return null;
   }
+}
+
+/** Tells every reader in this tab that what is kept has changed. */
+export const notifyBrandChange = () => window.dispatchEvent(new Event(BRAND_CHANGE_EVENT));
+
+/** Put the stored pick, or the served theme, back on the page: for what painted another over it. */
+export function applyStoredBrand() {
+  const id = readStoredBrand() ?? SERVED_THEME_ID;
+  if (isBaseTheme(id)) document.documentElement.removeAttribute("data-brand");
+  else document.documentElement.setAttribute("data-brand", id);
 }
 
 /** Keep a pick without painting it: the playground's picker, which suspends

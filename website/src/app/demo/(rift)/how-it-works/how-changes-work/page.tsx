@@ -34,8 +34,8 @@ export default function Page() {
         label="From request to change"
         rows={[
           { id: "preview", title: "Preview", text: "Your agent asks what a change would do. The server works it out over the records as they are now, and changes nothing.", aside: <PreviewPicture /> },
-          { id: "apply", title: "Permission", text: "Each kind of change has one setting, on the Permissions page: Ask first, Always allow or Blocked. What each one does is below. Nothing is made if its records have moved since the preview.", aside: <PermissionPicture /> },
-          { id: "log", title: "Log", text: "The change is logged as the ids of its records, an action name and any value you set or picked. The only words of yours it keeps are the names you give reports.", aside: <LogPicture /> },
+          { id: "apply", title: "Permission", text: "Each kind of change has one setting, on the AI permissions page: Ask first, Always allow or Blocked. What each one does is below. Nothing is made if its records have moved since the preview.", aside: <PermissionPicture /> },
+          { id: "log", title: "Log", text: "The change is logged as the ids of its records, an action name and any value you set or picked. The only words of yours it keeps are the names you give reports. The Activity page lists what every agent did, and a line opens beside it with the details.", aside: <LogPicture /> },
           { id: "show", title: "Show", text: "The page sees the store move, rebuilds the records from the log, and tells you who changed what.", aside: <NoticePicture /> },
           { id: "undo", title: "Undo", text: "Press Undo on the card, or tell Rift AI to undo it. An undo takes back the change you name, or the latest one, and is logged the same way. Anything changed again since is left as it is.", aside: <UndonePicture /> },
         ]}
@@ -48,7 +48,7 @@ export default function Page() {
             { id: "ask-first", title: "Ask first", text: "Rift AI shows you the change and asks to make it. There is one question, and allowing it is the only yes it needs.", aside: <ApplyPicture /> },
             { id: "answers", title: "Your answer", text: "Allow once makes this refund, and the next one asks again. Always allow makes it, and moves Refund to Always allow. Don't allow makes nothing, and the next one asks again.", aside: <AnsweredPicture /> },
             { id: "always-allow", title: "Always allow", text: "The change is made as you ask for it. You still get its card, with what changed and Undo.", aside: <MadeAtOncePicture /> },
-            { id: "blocked", title: "Blocked", text: "Nothing is made, the first time or any other. The card takes you to the Permissions page, the only place to block or unblock.", links: [{ href: "/demo/permissions", label: "Permissions" }], aside: <BlockedPicture /> },
+            { id: "blocked", title: "Blocked", text: "Nothing is made, the first time or any other. The card takes you to the AI permissions page, the only place to block or unblock.", links: [{ href: "/demo/settings/permissions", label: "AI permissions" }], aside: <BlockedPicture /> },
           ]}
         />
         <Table /* density: a reading page, drawn at the article's size */
@@ -67,7 +67,7 @@ export default function Page() {
             { id: "always", cells: { setting: "Ask first", press: "Always allow", first: "Made, with Undo", next: "Made at once, with Undo", agent: "The same question, on your page" } },
             { id: "no", cells: { setting: "Ask first", press: "Don't allow", first: "Not made", next: "Asks again", agent: "The same question, on your page" } },
             { id: "standing", cells: { setting: "Always allow", press: "Nothing", first: "Made at once, with Undo", next: "Made at once, with Undo", agent: "Made at once, with a notice" } },
-            { id: "blocked", cells: { setting: "Blocked", press: "Open Permissions", first: "Not made", next: "Not made, until you unblock it", agent: "Refused, with nothing shown" } },
+            { id: "blocked", cells: { setting: "Blocked", press: "Open AI permissions", first: "Not made", next: "Not made, until you unblock it", agent: "Refused, with nothing shown" } },
           ]}
         />
         <Prose>
@@ -82,7 +82,7 @@ export default function Page() {
           rows={[
             { id: "several-ask", title: "One question", text: "If any of them is on Ask first, the card asks once for all of them. Always allow covers each one that would have asked, and the card names them. If your agent asks, the same sections open on your page.", aside: <ChainPicture /> },
             { id: "several-made", title: "One result", text: "They are made together, and one Undo takes all of them back. If every one is on Always allow, nothing is asked and you go straight to this card.", aside: <ChainMadePicture /> },
-            { id: "several-blocked", title: "One is Blocked", text: "None of them is made, because a later change can depend on an earlier one. The card marks which one is Blocked. You can still ask for the others on their own.", links: [{ href: "/demo/permissions", label: "Permissions" }], aside: <ChainBlockedPicture /> },
+            { id: "several-blocked", title: "One is Blocked", text: "None of them is made, because a later change can depend on an earlier one. The card marks which one is Blocked. You can still ask for the others on their own.", links: [{ href: "/demo/settings/permissions", label: "AI permissions" }], aside: <ChainBlockedPicture /> },
           ]}
         />
       </GuideSection>

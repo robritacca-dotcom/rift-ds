@@ -1,26 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import styles from "./page.module.css";
 import { Button } from "rift-ds/components/Button/Button";
 import { CodeBlock } from "rift-ds/components/CodeBlock/CodeBlock";
 import { Dialog } from "rift-ds/components/Dialog/Dialog";
 import { MOTION_FEEDBACK_RESET_MS } from "rift-ds/tokens/motion";
 import { SITE_EVENTS, trackEvent } from "@/lib/analytics";
-
-/** The one file the export hands over. */
-const FILENAME = "AGENTS.md";
-
-/** Saves text as a local file through an object URL: built in this tab,
-    never uploaded. */
-function downloadTextFile(text: string, filename: string, mime: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: `${mime};charset=utf-8` }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
-}
+import { AGENT_STARTER_FILE as FILENAME } from "@/config/brand.generated";
+import { downloadFile } from "@/lib/download-file";
 
 export interface ExportThemeDialogProps {
   open: boolean;
@@ -28,7 +15,13 @@ export interface ExportThemeDialogProps {
   /** The themed AGENTS.md: the agent starter with this theme and its CSS
       set in. */
   agents: string;
+  /** Where it was exported from, for the site's own count. */
+  surface?: string;
 }
+
+/* The themed starter leaving the playground, by copy or by download. */
+const countAs = (surface: string, delivery: string) =>
+  trackEvent(SITE_EVENTS.copyAgentStarter, { surface, delivery });
 
 /**
  * The theme as one file to take away: the themed AGENTS.md, which carries
@@ -36,11 +29,8 @@ export interface ExportThemeDialogProps {
  * nothing else. Built in this tab and never uploaded. The CSS alone stays
  * one click away on the rail's Copy CSS button.
  */
-/* The themed starter leaving the playground, by copy or by download. */
-const countExport = (delivery: string) =>
-  trackEvent(SITE_EVENTS.copyAgentStarter, { surface: "playground_export", delivery });
-
-export default function ExportThemeDialog({ open, onOpenChange, agents }: ExportThemeDialogProps) {
+export default function ExportThemeDialog({ open, onOpenChange, agents, surface = "playground_export" }: ExportThemeDialogProps) {
+  const countExport = (delivery: string) => countAs(surface, delivery);
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
@@ -71,35 +61,26 @@ export default function ExportThemeDialog({ open, onOpenChange, agents }: Export
       size="lg"
       footer={
         <>
-          <Button
+          <Button /* person only: a browser lets a page write to the clipboard only on their own press */
             label={copied ? "Copied" : `Copy ${FILENAME}`}
             variant="primary"
             tone="neutral"
             iconLeft={copied ? "check" : "content_copy"}
             onClick={copy}
           />
-          <Button
+          <Button /* reach: control appearance.export */
             label={`Download ${FILENAME}`}
             variant="primary"
             iconLeft="download"
             onClick={() => {
-              downloadTextFile(agents, FILENAME, "text/markdown");
+              downloadFile(agents, FILENAME, "text/markdown");
               countExport("download");
             }}
           />
         </>
       }
     >
-      <div className={styles.cssDialogBody}>
-        <CodeBlock
-          code={agents}
-          language="markdown"
-          filename={FILENAME}
-          showCopy
-          maxHeight="50vh"
-          onCopied={() => countExport("copy")}
-        />
-      </div>
+      <CodeBlock code={agents} language="markdown" filename={FILENAME} showCopy maxHeight="50vh" onCopied={() => countExport("copy")} />
     </Dialog>
   );
 }

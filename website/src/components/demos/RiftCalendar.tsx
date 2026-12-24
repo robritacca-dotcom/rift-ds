@@ -104,7 +104,7 @@ function Calendar() {
       <Arrives>
         {/* Its frame is the placeholder: the days hold their height, and what is on them fills in. */}
         {(loading) => (
-          <Scheduler
+          <Scheduler /* reach: control calendar.view, control calendar.date, control calendar.layers, control calendar.open, action edit-plan */
             aria-busy={loading || undefined}
             size={size}
             locale={LOCALE}
@@ -131,7 +131,7 @@ function Calendar() {
             timeGridProps={{ hours: false, tentativeLabel: "Expected" }}
             monthProps={{ maxLanes: LANES, tentativeLabel: "Expected" }}
             agendaProps={{ tentativeLabel: "Expected" }}
-            toolbarActions={<Button size={size} variant="primary" iconLeft={add.icon} label="New plan" /* On the day in view, or today for one gone by. */ onClick={() => start("add-plan", [], { date: date < LEDGER_TODAY ? LEDGER_TODAY : date })} />}
+            toolbarActions={<Button /* reach: action add-plan */ size={size} variant="primary" iconLeft={add.icon} label="New plan" /* On the day in view, or today for one gone by. */ onClick={() => start("add-plan", [], { date: date < LEDGER_TODAY ? LEDGER_TODAY : date })} />}
           />
         )}
       </Arrives>
@@ -155,7 +155,7 @@ function EventPanel({ event, onAct }: { event: ResolvedEvent; onAct: ReturnType<
     openPage(pageOf("orders").path, (table) => table.applyView(nextView(table.view, { search: "", filters: filters as never, sorts: null, visibleColumns: null, pinnedColumns: null, grouping: [], density: null })));
   const subject = plan && planSubject(plan.about);
   const go = (label: string, onClick: () => void) => (
-    <Button
+    <Button /* reach: control record.panel, tool set_table, tool open_page */
       size={size}
       variant="secondary"
       tone="neutral"

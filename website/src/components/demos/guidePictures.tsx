@@ -3,11 +3,9 @@
 /**
  * The pictures on the Rift demo's How it works pages: the library's own cards and
  * controls, held at the moment a page describes. A picture is one image to a screen
- * reader and takes no press, since the demo itself is where to try it. The two
- * choosers on The design system are the exception: they are real, and write the
- * same settings as the rail's Appearance rows.
+ * reader and takes no press, since the demo itself is where to try it.
  */
-import { useSyncExternalStore, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ActionCard } from "rift-ds/components/ActionCard/ActionCard";
 import { ActionReadout } from "rift-ds/components/ActionReadout/ActionReadout";
 import { AiButton } from "rift-ds/components/AiButton/AiButton";
@@ -20,13 +18,9 @@ import { Icon } from "rift-ds/components/Icon/Icon";
 import { Panel } from "rift-ds/components/Panel/Panel";
 import { StatusDot } from "rift-ds/components/StatusDot/StatusDot";
 import { Text } from "rift-ds/components/Text/Text";
-import { useTemplateDensity, useTemplateLayout } from "@/components/templates/TemplateShell/useTemplateLayout";
-import { applyBrand, readBrand, SERVED_THEME_ID, subscribeBrand } from "@/lib/theme/brand";
-import { themeTiles } from "@/lib/theme/theme-tiles.generated";
-import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
+import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { allowQuestion } from "@/lib/demos/engine/permissions";
 import { ORDER_ACTIONS, RIFT_ACTIONS, RIFT_ACTION_IDS } from "@/lib/order-actions";
-import { TEMPLATE_LAYOUTS, setTemplateLayout } from "@/lib/templateLayout";
 import { agentMark, type AgentMarkState } from "./AgentLogo";
 import styles from "./guide.module.css";
 
@@ -172,8 +166,8 @@ export function MadeAtOncePicture() {
 /** An action that is Blocked: where to change that, and nothing else. */
 export function BlockedPicture() {
   return (
-    <Picture label={`A card saying ${REFUND.label} is blocked, with one button, Open Permissions.`}>
-      <ActionCard icon="shield_person" title={`${REFUND.label} is blocked`} detail="Nothing has changed. You can allow it on the Permissions page." status="blocked" actions={<Button /* density: compact by design, an action on a chat card */ size="compact" variant="secondary" tone="neutral" label="Open Permissions" />} />
+    <Picture label={`A card saying ${REFUND.label} is blocked, with one button, Open AI permissions.`}>
+      <ActionCard icon="shield_person" title={`${REFUND.label} is blocked`} detail="Nothing has changed. You can allow it on the AI permissions page." status="blocked" actions={<Button /* density: compact by design, an action on a chat card */ size="compact" variant="secondary" tone="neutral" label="Open AI permissions" />} />
     </Picture>
   );
 }
@@ -205,8 +199,8 @@ export function ChainMadePicture() {
 /** One of the two is Blocked: neither is made. */
 export function ChainBlockedPicture() {
   return (
-    <Picture label={`A card saying 1 of these 2 changes is blocked. ${ORDER_ACTIONS.cancel.label} is marked Blocked, and one button opens Permissions.`}>
-      <ActionCard icon="shield_person" title="1 of these 2 changes is blocked" detail={`Nothing has changed. You can allow ${ORDER_ACTIONS.cancel.label} on the Permissions page.`} status="blocked" steps={[{ title: CHAIN[0].title, blocked: true }, CHAIN[1]]} actions={<Button /* density: compact by design, an action on a chat card */ size="compact" variant="secondary" tone="neutral" label="Open Permissions" />} />
+    <Picture label={`A card saying 1 of these 2 changes is blocked. ${ORDER_ACTIONS.cancel.label} is marked Blocked, and one button opens AI permissions.`}>
+      <ActionCard icon="shield_person" title="1 of these 2 changes is blocked" detail={`Nothing has changed. You can allow ${ORDER_ACTIONS.cancel.label} on the AI permissions page.`} status="blocked" steps={[{ title: CHAIN[0].title, blocked: true }, CHAIN[1]]} actions={<Button /* density: compact by design, an action on a chat card */ size="compact" variant="secondary" tone="neutral" label="Open AI permissions" />} />
     </Picture>
   );
 }
@@ -355,7 +349,7 @@ const AGENTS = [
 
 export function AgentsPicture() {
   return (
-    <Picture label="The Permissions page's agents: Rift AI and Claude connected, ChatGPT disconnected.">
+    <Picture label="The AI permissions page's agents: Rift AI and Claude connected, ChatGPT disconnected.">
       <Panel bordered padding="compact">
         <div className={styles.log}>
           {AGENTS.map((agent) => (
@@ -376,42 +370,45 @@ export function AgentsPicture() {
   );
 }
 
-/* ------------------------------------------------------------ The design system */
+/* ------------------------------------------------------------ The build rules */
 
-/** Every theme as a press: the page around it changes at once, which is the point being made. */
-export function ThemeChooser() {
-  const active = useSyncExternalStore(subscribeBrand, readBrand, () => SERVED_THEME_ID);
-  const tiles = themeTiles(useSiteTheme() === "dark" ? "dark" : "light");
-  const density = useTemplateDensity();
+/** The same setting changed from each of the three ways in. */
+export function ReachPicture() {
   return (
-    <div className={styles.themes} role="group" aria-label="Theme">
-      {tiles.map((tile) => (
-        <Chip key={tile.value} size={density} selected={tile.value === active} aria-pressed={tile.value === active} onClick={() => applyBrand(String(tile.value))} icon={<span className={styles.swatch} style={{ backgroundColor: tile.color, borderRadius: tile.swatchRadius }} />} label={tile.label} />
-      ))}
-    </div>
+    <Picture label="One control, the Density setting, reached three ways: you press it in the top bar, Rift AI sets it when asked, and Claude sets it over MCP. All three change Default to Compact.">
+      <Panel bordered padding="compact">
+        <DescriptionList
+          /* density: compact by design, a picture of a control and its ways in */ size="compact"
+          layout="inline"
+          dividers
+          items={[
+            { term: "You", details: "Press Density in the top bar" },
+            { term: "Rift AI", details: "“Make it more compact”" },
+            { term: "Your agent", details: "The same, over MCP" },
+            { term: "What happens", details: "Density: Default → Compact" },
+          ]}
+        />
+      </Panel>
+    </Picture>
   );
 }
 
-/** The three shells, drawn small; a press switches the demo's own. */
-export function ShellChooser() {
-  const layout = useTemplateLayout();
-  const density = useTemplateDensity();
+/** What the reach check accepts beside a button, and what it stops. */
+export function BuildCheckPicture() {
   return (
-    <div className={styles.shells} role="group" aria-label="Shell">
-      {TEMPLATE_LAYOUTS.map((option) => (
-        <Panel key={option.value} bordered padding="compact">
-          <div className={styles.shell} data-shell={option.value} aria-hidden="true">
-            <span className={styles.shellRail} />
-            <span className={styles.shellPage} />
-          </div>
-          <div className={styles.shellFoot}>
-            <Text tier="paragraph-sm" tone="neutral">
-              {option.description}
-            </Text>
-            <Chip size={density} selected={option.value === layout} aria-pressed={option.value === layout} onClick={() => setTemplateLayout(option.value, "templates")} label={option.label} />
-          </div>
-        </Panel>
-      ))}
-    </div>
+    <Picture label="The build check on three buttons: Export report names its control and passes, Choose a file is marked as the person's alone and passes, and a new button that names nothing stops the build.">
+      <Panel bordered padding="compact">
+        <DescriptionList
+          /* density: compact by design, a picture of a build's output */ size="compact"
+          layout="inline"
+          dividers
+          items={[
+            { term: "Export report", details: <Badge variant="positive" icon="check" label="Reached" /> },
+            { term: "Choose a file", details: <Badge variant="neutral" icon="person" label="Yours alone" /> },
+            { term: "A new button", details: <Badge variant="error" icon="block" label="Build stops" /> },
+          ]}
+        />
+      </Panel>
+    </Picture>
   );
 }

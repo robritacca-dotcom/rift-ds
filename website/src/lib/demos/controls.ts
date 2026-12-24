@@ -36,7 +36,7 @@ export function sanitiseControls(raw: unknown): ControlReading[] | null {
     if (!entry || typeof entry !== "object") return [];
     const { id, label, accepts, value, settable } = entry as Record<string, unknown>;
     if (!isControlId(id)) return [];
-    return [{ id, label: text(label, 80), accepts: text(accepts, 300), value: text(value, 300), settable: settable === true }];
+    return [{ id, label: text(label, 80), accepts: text(accepts, 800), value: text(value, 300), settable: settable === true }];
   });
 }
 

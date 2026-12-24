@@ -217,13 +217,13 @@ function OrderActions({ id, shown }: { id: string; /** How many stand as buttons
       {offered.slice(0, shown).map((action) => {
         const { icon, destructive } = ORDER_ACTIONS[action];
         const primary = action === "fulfil";
-        return <Button key={action} size={density} variant={primary ? "primary" : "secondary"} tone={primary ? "default" : destructive ? "destructive" : "neutral"} iconLeft={icon} label={labelOf(action)} onClick={() => act(action, [id])} />;
+        return <Button /* reach: tool propose_order_action */ key={action} size={density} variant={primary ? "primary" : "secondary"} tone={primary ? "default" : destructive ? "destructive" : "neutral"} iconLeft={icon} label={labelOf(action)} onClick={() => act(action, [id])} />;
       })}
       {more.length > 0 ? (
         <DropdownMenu
           trigger={<IconButton icon="more_horiz" variant="secondary" tone="neutral" size={density} label="More actions" />}
           size={density}
-          items={more.map((action) => ({ label: labelOf(action), icon: ORDER_ACTIONS[action].icon, destructive: Boolean(ORDER_ACTIONS[action].destructive), onClick: () => act(action, [id]) }))}
+          items={more.map((action) => ({ /* reach: tool propose_order_action */ label: labelOf(action), icon: ORDER_ACTIONS[action].icon, destructive: Boolean(ORDER_ACTIONS[action].destructive), onClick: () => act(action, [id]) }))}
         />
       ) : null}
       {dialog}
@@ -259,7 +259,7 @@ function AllOrders({ page, name, total }: { page: Summed; name: string; total: n
         }),
       ),
     );
-  return <Button size={density} variant="secondary" tone="neutral" label={total === 1 ? "Show it in Orders" : `Show all ${total.toLocaleString("en-US")} in Orders`} onClick={show} />;
+  return <Button /* reach: tool set_table */ size={density} variant="secondary" tone="neutral" label={total === 1 ? "Show it in Orders" : `Show all ${total.toLocaleString("en-US")} in Orders`} onClick={show} />;
 }
 
 /** The latest of a customer's or a product's orders, each a link, with the way to all of them. */
@@ -501,7 +501,7 @@ function TheseOrders({ ids, label }: { ids: readonly string[]; label: string }) 
   const { openPage } = useDemo();
   const { path } = pageOf("orders");
   return (
-    <NextLink
+    <NextLink /* reach: control record.panel */
       href={path}
       onClick={(event) => {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -573,7 +573,7 @@ function Movements({ caption, movements, density, narrow: inPanel, loading, payo
             {movements.length === 1 ? "1 result" : `${movements.length.toLocaleString("en-US")} results`}
           </Text>
           {/* density: "Page X of Y" where the numbers have no room */}
-          {pages > 1 ? <Pagination aria-label={`${caption}, pages`} page={page} pageCount={pages} onPageChange={setTurned} size={narrow ? "compact" : density} /> : null}
+          {pages > 1 ? <Pagination /* reach: control record.activity-page */ aria-label={`${caption}, pages`} page={page} pageCount={pages} onPageChange={setTurned} size={narrow ? "compact" : density} /> : null}
         </Stack>
       )}
     </Stack>
@@ -635,7 +635,7 @@ function SalesPaidIn({ account, edits, density }: { account: string; edits: Flat
       ) : (
         <Text tier="paragraph-sm" tone="neutral">No sales go into this account.</Text>
       )}
-      {others.length ? <Button size={density} variant="secondary" tone="neutral" label="Send sales here" onClick={() => setPicked([])} /> : null}
+      {others.length ? <Button /* reach: action route-sales */ size={density} variant="secondary" tone="neutral" label="Send sales here" onClick={() => setPicked([])} /> : null}
       <Dialog
         open={picked !== null}
         onOpenChange={(open) => !open && setPicked(null)}
@@ -644,7 +644,7 @@ function SalesPaidIn({ account, edits, density }: { account: string; edits: Flat
         footer={
           <>
             <Button size={density} variant="secondary" tone="neutral" label="Cancel" onClick={() => setPicked(null)} />
-            <Button
+            <Button /* reach: action route-sales */
               size={density}
               variant="primary"
               label="Send here"
@@ -657,7 +657,7 @@ function SalesPaidIn({ account, edits, density }: { account: string; edits: Flat
           </>
         }
       >
-        <SelectionCard
+        <SelectionCard /* reach: action route-sales */
           /* density: a card's rows take its own spacing, as in the connect dialog */
           mode="checkbox"
           aria-label={`Sales to send to ${account}`}
@@ -821,7 +821,7 @@ export function RiftRecordPanel() {
         closeLabel="Close panel"
         actions={
           record ? (
-            <IconButton /* density: compact by design, beside the panel's compact close */ size="compact" variant="tertiary" tone="neutral" icon="open_in_full" label={`Open ${RIFT_RECORD_KINDS[record.page].noun} page`} href={riftRecordPath(record.page, record.id)} linkComponent={NextLink} onClick={(event: React.MouseEvent) => (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ? undefined : carryWay())} />
+            <IconButton /* reach: tool open_page */ /* density: compact by design, beside the panel's compact close */ size="compact" variant="tertiary" tone="neutral" icon="open_in_full" label={`Open ${RIFT_RECORD_KINDS[record.page].noun} page`} href={riftRecordPath(record.page, record.id)} linkComponent={NextLink} onClick={(event: React.MouseEvent) => (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ? undefined : carryWay())} />
           ) : undefined
         }
         footer={record && actions ? (record.page === "orders" ? <OrderActions key={key} id={record.id} shown={2} /> : <RecordActionButtons key={key} kind={record.page} id={record.id} />) : undefined}

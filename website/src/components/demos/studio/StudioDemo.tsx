@@ -308,7 +308,7 @@ function StudioAgentEffects() {
   const { today, undoChange } = useStudioRecords();
   const toast = useStudioChangeToast(openPage);
   const { onRemote } = demo;
-  /* What an agent changed lands as one toast per arrival, with the same Show and Undo the page's and Rift AI's changes get (ai-layer principle 8); it holds while the reader is away. */
+  /* What an agent changed lands as one toast per arrival, with the same Show and Undo the page's and Rift AI's changes get (agent-ready.md rule 5); it holds while the reader is away. */
   useEffect(
     () =>
       onRemote((arrived, events) => {

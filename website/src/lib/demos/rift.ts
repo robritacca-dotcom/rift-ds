@@ -125,7 +125,7 @@ const MAX_EVENTS_IN = 200;
 function permitted(settings: ActorSettings, action: RiftActionId, params: ParamValues | undefined, who: string, once = false): Approved {
   const all = permissionsFor(action, params);
   const blocked = all.find((id) => blockedBy(settings, RIFT_ACTIONS[id]));
-  if (blocked) throw new DemoStoreError(`${RIFT_ACTIONS[blocked].label} is blocked for ${who} on the Permissions page. Only the person can allow it there.`, 403);
+  if (blocked) throw new DemoStoreError(`${RIFT_ACTIONS[blocked].label} is blocked for ${who} on the AI permissions page. Only the person can allow it there.`, 403);
   const asks = all.find((id) => !standingApproval(settings, RIFT_ACTIONS[id]));
   if (asks && !once) throw new DemoStoreError(`${who} needs the person's permission to use ${RIFT_ACTIONS[asks].label} first.`, 403);
   return asks ? "once" : "always";
@@ -134,7 +134,7 @@ function permitted(settings: ActorSettings, action: RiftActionId, params: ParamV
 /** Refuses an agent an action the person blocked it from. */
 function notBlocked(agent: DemoAgent, action: RiftActionId, params?: ParamValues) {
   const blocked = permissionsFor(action, params).find((id) => blockedBy(agent.settings.agent, RIFT_ACTIONS[id]));
-  if (blocked) throw new DemoStoreError(`${RIFT_ACTIONS[blocked].label} is blocked for you on the Permissions page. Only the person can allow it there.`, 403);
+  if (blocked) throw new DemoStoreError(`${RIFT_ACTIONS[blocked].label} is blocked for you on the AI permissions page. Only the person can allow it there.`, 403);
 }
 
 /* What a preview tells the agent to do next: the page confirms each change on Ask first, so the agent asks for none itself. */

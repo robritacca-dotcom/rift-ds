@@ -34,8 +34,8 @@ export function useChatBackdrop(): ChatBackdrop {
 
 /**
  * The templates' density, the size the rail, its panel and the bar draw
- * at, and every control on the page with a `size` (design.md's Template
- * screens rule 10): a screen passes it as `size={density}` to each one
+ * at, and every control on the page with a `size` (agent-ready.md, The
+ * demo's screens rule 10): a screen passes it as `size={density}` to each one
  * not compact by design. The default on the server and first paint.
  */
 export function useTemplateDensity(): TemplateDensity {

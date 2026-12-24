@@ -39,7 +39,7 @@ const AGENTS: readonly SampleAgent[] = [
 /* When each was connected: the history's own, so its lines never come before it. */
 const joinedOf = (name: string) => HISTORY_AGENTS.find((agent) => agent.name === name)?.joined ?? 0;
 
-/** An agent's place in the picture's address: `/demo/permissions?sample=1#claude` opens it. */
+/** An agent's place in the picture's address: `/demo/settings/permissions?sample=1#claude` opens it. */
 const slugOf = (name: string) => name.toLowerCase().replace(/\s+/g, "-");
 
 /** The demo's connection over the made-up year. */

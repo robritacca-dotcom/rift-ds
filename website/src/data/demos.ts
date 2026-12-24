@@ -25,11 +25,13 @@ export interface DemoPage {
   indexTitle?: string;
   /**
    * The heading this page sits under in the rail, for a top-level page listed
-   * under one (Money: Accounts and Reports; Agent: the activity log and the
-   * permissions; About: How it works). Pages naming the same one are listed together, under the
+   * under one (Studio's Agent: the activity log and the permissions; About:
+   * How it works). Pages naming the same one are listed together, under the
    * pages that name none (components/demos/rail.ts).
    */
   railGroup?: string;
+  /** Where a top-level page sits when not in the rail's list: `foot` is the rail's foot. */
+  railPlace?: "foot";
   /** One thing to do on this screen, for a visitor who has just opened it. A page with one gets a slide on the demo's landing page (app/demo/(landing)). */
   tryThis?: string;
   /** The Demo page's picture of it shows a made-up year (lib/demos/sample-visit.ts), since a new visit would leave it empty. */
@@ -68,6 +70,8 @@ export interface DemoRole {
   id: string;
   /** The person's name. */
   person: string;
+  /** The name on the rail's account row, where the person is otherwise called "You". */
+  account?: string;
   label: string;
   about: string;
   access: AppAccess;

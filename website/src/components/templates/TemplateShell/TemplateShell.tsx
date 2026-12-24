@@ -109,6 +109,10 @@ export interface TemplateShellProps {
   contentClassName?: string;
   /** Adds the Background row to Appearance, On or Off, for an app that paints the prism behind its own page. */
   background?: boolean;
+  /** Offers the look read from the visitor's own DESIGN.md among the themes, for an app that paints it (lib/theme/imported-theme.ts). */
+  importedTheme?: boolean;
+  /** Whether the rail lists the Appearance section. Off for an app with a settings page of its own that draws the choices; they stay registered as controls either way. @default true */
+  appearanceInRail?: boolean;
   /** The page's trail: the bar leads with it, and the page header takes it when the bar is too tight. */
   breadcrumb?: BreadcrumbItem[];
   /** The page content, laid out in the content column. */
@@ -128,6 +132,8 @@ export default function TemplateShell({
   containedWidth = 1440,
   contentClassName,
   background = false,
+  importedTheme = false,
+  appearanceInRail = true,
   breadcrumb,
   children,
 }: TemplateShellProps) {
@@ -160,7 +166,8 @@ export default function TemplateShell({
     entitySwitcher?.onValueChange?.(id, item);
   };
   /* The Appearance rows open their choices as dropdowns from the rail, so the side panel stays the section's pages. */
-  const appearance = useAppearanceRailSection({ menus: true, background });
+  const appearanceSection = useAppearanceRailSection({ menus: true, background, importedTheme });
+  const appearance = appearanceInRail ? [appearanceSection] : [];
   /* The way back to every template: none when the playground stages the screen. */
   const allTemplates = useAllTemplatesButton();
   const drawerTopEntries =
@@ -203,7 +210,7 @@ export default function TemplateShell({
                 sections: [
                   ...((rail.tabs?.find((t) => t.key === rail.tab) ?? rail.tabs?.[0])?.sections ?? []),
                   ...sections,
-                  appearance,
+                  ...appearance,
                 ],
                 activeKey: activeKey ?? "",
                 profile,
@@ -222,7 +229,7 @@ export default function TemplateShell({
               className={styles.shell}
               height={height}
               theme="inherit"
-              sections={[...sections, appearance]}
+              sections={[...sections, ...appearance]}
               profile={profile}
               activeKey={activeKey}
               activeSubKey={activeSubKey}

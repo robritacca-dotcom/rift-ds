@@ -11,6 +11,7 @@ import { DIRECT_SALES, kindOfId, seededRecord, slugOf } from "@/lib/demos/rift-c
 import { AccountMark } from "./AccountMark";
 import { Under } from "./Under";
 import { StorefrontMark, type MarkSize } from "./StorefrontMark";
+import styles from "./BusinessMark.module.css";
 
 /** The mark for a name, the height of a line of text unless it leads a row or a title; null when no storefront or account has it. */
 export function markOf(name: string, size: MarkSize = "line"): ReactNode {
@@ -24,7 +25,7 @@ export function markOf(name: string, size: MarkSize = "line"): ReactNode {
 /** A name, or the link that holds it, behind its mark, with a quieter line `under` it where one helps. */
 export function Marked({ name, children = name, size, under }: { name: string; children?: ReactNode; size?: MarkSize; under?: string }) {
   const mark = markOf(name, size);
-  const words = under ? <Under line={under}>{children}</Under> : <span>{children}</span>;
+  const words = under ? <Under line={under}>{children}</Under> : <span className={size === "row" ? undefined : styles.words}>{children}</span>;
   return mark ? (
     <Stack as="span" direction="row" align="center" gap={size === "row" ? "300" : "200"}>
       {mark}

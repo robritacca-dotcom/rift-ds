@@ -29,5 +29,5 @@ export function useStatsDates({ control, name, does }: { /** The control's id. *
     valueLabel: (value) => statsPeriod(value).label,
     set: setChosen,
   });
-  return { period, filter: <Dropdown aria-label={`${name} dates`} className={styles.dates} size={density} options={OPTIONS} value={period.id} onValueChange={setChosen} /> };
+  return { period, filter: <Dropdown /* reach: control stats.dates */ aria-label={`${name} dates`} className={styles.dates} size={density} options={OPTIONS} value={period.id} onValueChange={setChosen} /> };
 }

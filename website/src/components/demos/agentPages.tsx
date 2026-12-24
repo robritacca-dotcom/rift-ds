@@ -9,7 +9,8 @@
  */
 
 import React from "react";
-import { useAppConnection, type AppAgent } from "rift-ds/app/client";
+import { useApp, useAppConnection, type AppAgent } from "rift-ds/app/client";
+import { useAppControl } from "rift-ds/behaviors/AppControls";
 import type { ActionLogEntry } from "rift-ds/chat/actions";
 import { Button } from "rift-ds/components/Button/Button";
 import { Dialog } from "rift-ds/components/Dialog/Dialog";
@@ -39,7 +40,7 @@ function DemoConnectButton({ agent, connect }: { agent?: AppAgent; connect: Demo
   return (
     <>
       {agent?.status === "connected" ? null : (
-        <Button
+        <Button /* reach: control agent.connection */
           size={size}
           iconLeft="add_link"
           label={agent ? "Reconnect agent" : "Connect an agent"}
@@ -75,15 +76,35 @@ export function DemoPermissions({ header: Header, connect, described = true }: {
 /* Rift AI's own mark, and an agent's app icon; a person's line opens with their initials. */
 const markOf = (entry: ActionLogEntry) => (entry.source === "assistant" ? <BrandMark /> : entry.source === "agent" ? <AgentMark name={entry.client ?? "Agent"} /> : undefined);
 
+/** How many of the latest lines an assistant or an agent can open by name. */
+const REACHED = 8;
+
 const byAgent = (entry: ActionLogEntry) => entry.source !== "page";
 
-/** The Activity page: every change and undo, whoever made it. */
-export function DemoActivity({ header: Header, description, locale, today, agentsOnly = false }: { header: Header; description?: string; locale?: string; today: string; /** Lists what agents did, Rift AI among them, and leaves out what the person did by hand. */ agentsOnly?: boolean }) {
+/** The Activity page: every change and undo, whoever made it. A line opens in the shell's panel, which holds one thing at a time: opening a line closes the record there, and a record opened since takes its place. */
+export function DemoActivity({ header: Header, description, locale, today, record, agentsOnly = false }: { header: Header; description?: string; locale?: string; today: string; /** The demo's own record panel: whether it is open, and how to close it. */ record: { open: boolean; close: () => void }; /** Lists what agents did, Rift AI among them, and leaves out what the person did by hand. */ agentsOnly?: boolean }) {
   useAppContext("activity-log");
+  const [openId, setOpenId] = React.useState<string | null>(null);
+  if (record.open && openId) setOpenId(null);
+  const show = (id: string | null) => {
+    if (id) record.close();
+    setOpenId(id);
+  };
+  const log = (useApp().state?.log ?? []).filter((entry) => !agentsOnly || byAgent(entry));
+  const latest = [...log].sort((a, b) => b.at.localeCompare(a.at)).slice(0, REACHED);
+  useAppControl({
+    id: "activity.open",
+    label: "Activity log: open change",
+    does: "Opens one of the latest changes in the log in the panel beside it, with what it did, who made it and when, or closes it with none.",
+    values: ["none", ...latest.map((entry) => entry.id)],
+    value: (!record.open && openId) || "none",
+    set: (value) => show(value === "none" ? null : value),
+    valueLabel: (value) => latest.find((entry) => entry.id === value)?.title ?? value,
+  });
   return (
     <>
       <Header title="Activity" description={description} />
-      <AppActivityPanel size={useTemplateDensity()} today={today} markOf={markOf} include={agentsOnly ? byAgent : undefined} {...(locale ? { locale } : {})} />
+      <AppActivityPanel size={useTemplateDensity()} today={today} markOf={markOf} include={agentsOnly ? byAgent : undefined} openId={record.open ? null : openId} onOpenIdChange={show} {...(locale ? { locale } : {})} />
     </>
   );
 }

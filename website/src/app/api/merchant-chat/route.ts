@@ -436,7 +436,7 @@ const FIND_ORDERS: ChatTool = {
 const ALREADY_MADE = JSON.stringify({ proposed: 0, next: "The reader's message is their press on the card, and that press made the change. Say in one short sentence that it is done, and propose nothing." });
 
 /** What a reply says where the reader blocked an action: the one place it is allowed again, whichever demo. */
-const blockedLine = (label: string) => `Nothing has changed. The reader blocked ${label} for you, and the card says so, with a button to the Permissions page, the only place it can be allowed. Say in one short sentence that it is blocked and they can allow it on the Permissions page, and nothing else about the change. Never offer to allow it yourself.`;
+const blockedLine = (label: string) => `Nothing has changed. The reader blocked ${label} for you, and the card says so, with a button to the permissions page, the only place it can be allowed. Say in one short sentence that it is blocked and they can allow it on the permissions page, and nothing else about the change. Never offer to allow it yourself.`;
 
 /** The same for a proposal, where the reader blocked one of its actions; null when its card shows the change. */
 function blockedNext(actions: readonly RiftActionId[], several = false): string | null {
@@ -754,7 +754,7 @@ type LoggedChange = { id?: string; /** The card it was made on with others, whic
 const USE_CONTROL: ChatTool = {
   definition: {
     name: "use_control",
-    description: "Sets one control on the reader's screen by its id, as the context's controls list them with their values now and what each accepts: the side rail's Appearance rows, a table's page, rows per page, groups, totals, pins, widths or ticked rows, the panels in the top bar, search, the chat's model, placement and view, the rail, an outside agent's connection, a page to open, and the rest. Use it whenever the reader asks for something a control does. For a table's search, filters, sorts, columns, grouping or density, use set_table.",
+    description: "Sets one control on the reader's screen by its id, as the context's controls list them with their values now and what each accepts: the Appearance settings, a table's page, rows per page, groups, totals, pins, widths or ticked rows, the panels in the top bar, search, the chat's model, placement and view, the rail, an outside agent's connection, a page to open, and the rest. Use it whenever the reader asks for something a control does. For a table's search, filters, sorts, columns, grouping or density, use set_table.",
     /* Not strict: Rift AI's strict tools are at the API's limit on compiled grammar, and one more tips it over (a real call fails). Its two
        fields are plain text, so strict would hold nothing more: the page checks every value against the control's own registration. */
     strict: false,
@@ -1355,7 +1355,7 @@ const STUDIO_RESET_TABLE: ChatTool = {
 /* One param in words, for the proposal tool's description: its name, what it takes and when to fill it. */
 const paramText = (name: string, kind: ParamKind) =>
   `${name} (${kind.kind === "choice" ? (kind.multiple ? "a list of any of " : "") + kind.options.map((option) => option.value).join(" | ") : kind.kind === "amount" ? 'decimal string, as "250.00"' : kind.kind === "number" ? "number" : kind.kind === "date" ? "YYYY-MM-DD" : kind.kind === "record" ? `one of the ${kind.entity}, by id` : kind.kind}${kind.optional ? ", optional" : ""}): ${kind.description}`;
-/* What Rift AI may propose for this reader: all their access allows. What they blocked is among it: asked for by them, its card asks whether to allow it. */
+/* What Rift AI may propose for this reader: all their access allows. What they blocked is among it: asked for by them, its card says so and leads to the permissions page. */
 const allowedActions = () => STUDIO_ACTION_IDS.filter((id) => allows(currentStudioAccess(), STUDIO_ACTIONS[id].needs));
 const blockedActions = () => {
   const usable = usableActions(currentStudioViewer().settings, currentStudioViewer().who);
@@ -1476,10 +1476,10 @@ const accessText = (access: AppAccess) => {
   const shut = STUDIO_ACTION_IDS.filter((id) => !allows(access, STUDIO_ACTIONS[id].needs));
   const held = blockedActions();
   return [
-    blocked.length ? `- The reader's permissions do not include: ${blocked.join("; ")}. You cannot see any of it either. Asked about one, answer in one sentence that their permissions do not include it, by name, before calling any tool, and offer the Permissions page.` : "",
-    read.length ? `- The reader's permissions are read only for: ${read.join("; ")}. Asked to change one, answer in one sentence that their permissions are read only there, by name, and offer the Permissions page.` : "",
+    blocked.length ? `- The reader's permissions do not include: ${blocked.join("; ")}. You cannot see any of it either. Asked about one, answer in one sentence that their permissions do not include it, by name, before calling any tool, and offer the permissions page.` : "",
+    read.length ? `- The reader's permissions are read only for: ${read.join("; ")}. Asked to change one, answer in one sentence that their permissions are read only there, by name, and offer the permissions page.` : "",
     shut.length ? `- Changes the reader's own permissions do not allow, so asked for one you say exactly that rather than that you cannot: ${names(shut)}.` : "",
-    held.length ? `- Blocked: the reader has blocked you from these on the Permissions page: ${names(held)}. Asked for one, still call propose_change for it: nothing happens, and its card says it is blocked and asks whether to allow it. Never refuse it yourself or send them to the Permissions page instead.` : "",
+    held.length ? `- Blocked: the reader has blocked you from these on the permissions page: ${names(held)}. Asked for one, still call propose_change for it: nothing happens, and its card says it is blocked and leads to the permissions page, the one place that can allow it. Never refuse it yourself, and never offer to allow it.` : "",
   ].map((line) => line && `${line}\n`).join("");
 };
 
@@ -1496,7 +1496,7 @@ The studio's tables, one per page. The money is CAD; invoice and estimate totals
 ${studioTablesText(access)}
 
 Permissions:
-${accessText(access)}- The Permissions page holds what the reader can do, and what they let you and a connected agent do. You cannot change any of it: asked to, say it is theirs to set and offer to open that page.
+${accessText(access)}- The permissions page holds what the reader can do, and what they let you and a connected agent do. You cannot change any of it: asked to, say it is theirs to set and offer to open that page.
 - Each action is Blocked, on Ask first (its card shows the change and asks to be allowed it: Allow once, Always allow or Don't allow) or on Always allow (the change is made at once, and its card shows what changed, with Undo). Reading a sensitive part, such as payments, is asked for the first time on a card. Going to a page or changing a table never asks.
 - The activity table is the log of every change: who made it, through what, when, and whether it stands. Use it for who did what, and when.
 
@@ -1678,13 +1678,13 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
       })(),
       ...(() => {
         const held = demo && demo !== STUDIO_DEMO ? RIFT_ACTION_IDS.filter((id) => blockedBy(currentDemoViewer()?.assistant ?? DEFAULT_ACTOR, RIFT_ACTIONS[id])) : [];
-        return held.length ? [`The reader has blocked you from these on the Permissions page: ${held.map((id) => RIFT_ACTIONS[id].label).join(", ")}. Asked for one, still propose it, as the change they asked for: never reach for another action that comes to the same thing. Nothing happens, and its card says it is blocked and leads to the Permissions page, the only place they can allow it. Never refuse it yourself, and never offer to allow it.`] : [];
+        return held.length ? [`The reader has blocked you from these on the permissions page: ${held.map((id) => RIFT_ACTIONS[id].label).join(", ")}. Asked for one, still propose it, as the change they asked for: never reach for another action that comes to the same thing. Nothing happens, and its card says it is blocked and leads to the permissions page, the only place they can allow it. Never refuse it yourself, and never offer to allow it.`] : [];
       })(),
       ...(() => {
         const settings = demo === STUDIO_DEMO ? currentActorSettings() : demo ? currentDemoViewer()?.assistant : null;
         const rows = demo === STUDIO_DEMO ? allowedActions().map((id) => STUDIO_ACTIONS[id]) : RIFT_ACTION_IDS.map((id) => RIFT_ACTIONS[id]);
         const free = settings ? rows.filter((row) => makesAtOnce(settings, row, { from: "person" })) : [];
-        return free.length ? [`The reader always allows these actions: ${free.map((row) => row.label).join(", ")}. Each is made as you propose it, with nothing asked, and the tool's answer says it is made: then say it is done. Every other change waits on its card for the reader to allow it. Which ones wait is the reader's to set, on the Permissions page.`] : [];
+        return free.length ? [`The reader always allows these actions: ${free.map((row) => row.label).join(", ")}. Each is made as you propose it, with nothing asked, and the tool's answer says it is made: then say it is done. Every other change waits on its card for the reader to allow it. Which ones wait is the reader's to set, on the permissions page.`] : [];
       })(),
       ...(demo && agentMessage ? [agentMessageLine(assistant, agentMessage.from)] : []),
     ]

@@ -122,18 +122,17 @@ import { BIN_NAME, MCP_SERVER_NAME, PACKAGE_NAME, SITE_URL } from "@/config/bran
 import PlaygroundControls from "./PlaygroundControls";
 import { ImageThemeCard, ImageThemeDropZone } from "./ImageThemeDrop";
 import { themeFromFile, type ImageThemeSource } from "@/lib/theme/image-palette";
-import { DesignMdCard } from "./DesignMdCard";
-import { ThemeSourceInvite } from "./ThemeSourceInvite";
+import { DesignMdCard } from "@/components/ThemeSource/DesignMdCard";
+import { ThemeSourceInvite } from "@/components/ThemeSource/ThemeSourceInvite";
 import { CollageView } from "./views/CollageView";
 import {
-  DESIGN_MD_MAX_BYTES,
-  isDesignMdFile,
+    isDesignMdFile,
   themeFromDesignMd,
-  type DesignMdRejection,
+  designMdRejectionText,
   type DesignMdSource,
 } from "@/lib/theme/design-md";
 import AdvancedColorsDialog from "./AdvancedColorsDialog";
-import ExportThemeDialog from "./ExportThemeDialog";
+import ExportThemeDialog from "@/components/ThemeSource/ExportThemeDialog";
 import { AGENT_STARTER } from "@/data/agent-starter.generated";
 import ChatDirector from "./ChatDirector";
 import InspectMode from "@/components/InspectMode/InspectMode";
@@ -273,15 +272,6 @@ const withoutAmbient = (extras?: Overrides): Overrides | undefined => {
 
 /** Where the playground remembers whether the dot grid is showing. */
 const DOT_GRID_KEY = "playground-dot-grid";
-
-/** What the source card says when a DESIGN.md cannot be read. A text file
-    with nothing recognisable is not one of these: it reads as the base
-    theme, with every lever reported kept. */
-const DESIGN_MD_REJECTIONS: Record<DesignMdRejection, string> = {
-  type: "That kind of file is not read here. Drop a .md or .txt file, or an image.",
-  size: `That file is over ${DESIGN_MD_MAX_BYTES / 1024}KB, which is far longer than a DESIGN.md runs.`,
-  binary: "That file is not plain text, so it was not read.",
-};
 
 /** Extras with every override under the given prefixes removed: how a
     hand-moved lever takes its tokens back from an imported DESIGN.md. */
@@ -854,7 +844,7 @@ export default function PlaygroundPage() {
     const source = await themeFromDesignMd(file);
     setImageBusy(false);
     if ("rejected" in source) {
-      setImageError(DESIGN_MD_REJECTIONS[source.rejected]);
+      setImageError(designMdRejectionText(source.rejected, ", or an image"));
       return;
     }
 
@@ -928,7 +918,7 @@ export default function PlaygroundPage() {
   const applySourceFile = (file: File) => {
     if (isDesignMdFile(file)) return applyDesignMd(file);
     if (file.type.startsWith("image/")) return applyImageTheme(file);
-    setImageError(DESIGN_MD_REJECTIONS.type);
+    setImageError(designMdRejectionText("type", ", or an image"));
   };
 
   /* A deep link can seed the action-colour lever with ?brand=<hex> (no

@@ -18,7 +18,7 @@ export const OpenRecordContext = React.createContext<(href: string) => boolean>(
 export function RecordLink({ onClick, href, ...rest }: LinkComponentProps) {
   const openRecord = React.useContext(OpenRecordContext);
   return (
-    <NextLink
+    <NextLink /* reach: control record.panel */
       {...rest}
       href={href}
       onClick={(event) => {

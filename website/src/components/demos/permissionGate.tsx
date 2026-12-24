@@ -43,6 +43,8 @@ export interface DemoPermissionsValue {
   step: (action: string) => ActionStep;
   /** The demo's Permissions page. */
   permissionsPath: string;
+  /** What the demo calls that page. */
+  permissionsTitle: string;
   /** The person's answer on a permission card: always is kept, and either goes with the next message. */
   allow: (key: string, answer: "once" | "always") => void;
   /** Kept from a change's own card, pressed as Always allow: nothing goes with the next message, since the change itself does. */
@@ -76,7 +78,7 @@ export function PermissionAsk({ id, title, description, words, onAllow, say }: {
   const answer = answers[id];
   useTurnAwaiting(!answer, id);
   return (
-    <InterruptCard
+    <InterruptCard /* person only: an assistant never gives itself permission */
       title={title}
       description={description}
       icon="lock_open"
@@ -100,7 +102,7 @@ export function PermissionAsk({ id, title, description, words, onAllow, say }: {
 export function PermissionGate({ actions, steps, settled, openPage, children }: { /** What each change does: an action, or every action whose permission it takes. */ actions: readonly (string | readonly string[])[]; /** Several changes asked for together, one for each of `actions`: the card stacks them, and marks which is blocked. */ steps?: ActionCardStep[]; /** The change was already made or put away, so no block bears on it. */ settled: boolean; /** Takes the reader to a page of the demo. */ openPage: ((path: string) => void) | null | undefined; children: React.ReactNode }) {
   const gate = useDemoPermissions();
   if (!gate || settled) return children;
-  const { step, labelOf, permissionsPath } = gate;
+  const { step, labelOf, permissionsPath, permissionsTitle } = gate;
   /* For each action, the one that is blocked: itself, or one it includes. */
   const each = actions.map((action) => [action].flat() as string[]);
   const held = each.map((all) => all.find((one) => step(one).step === "refuse"));
@@ -120,9 +122,9 @@ export function PermissionGate({ actions, steps, settled, openPage, children }: 
       status="blocked"
       icon="shield_person"
       title={!several ? `${labelOf(held[at]!)} is blocked` : count === actions.length ? `These ${count} changes are blocked` : `${count} of these ${actions.length} changes ${count === 1 ? "is" : "are"} blocked`}
-      detail={`${included}Nothing has changed. You can allow ${several ? namesOf(by.filter((action) => action !== null), labelOf) : "it"} on the Permissions page.`}
+      detail={`${included}Nothing has changed. You can allow ${several ? namesOf(by.filter((action) => action !== null), labelOf) : "it"} on the ${permissionsTitle} page.`}
       steps={several ? steps.map((one, index) => (by[index] ? { title: one.title, blocked: true } : one)) : undefined}
-      actions={<Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label="Open Permissions" onClick={open} />}
+      actions={<Button /* reach: tool open_page */ variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${permissionsTitle}`} onClick={open} />}
     />
   );
 }

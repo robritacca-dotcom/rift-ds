@@ -177,7 +177,7 @@ export const demoOverview = (input: { store: string; agent_name?: string }) =>
       ...(main ? { entity: { name: main.name, count: main.count, columns: tables[main.name].columns ?? main.columns, shown_on_page: app.shownColumns, filtering: "Each filter names a column, one of that column's operators, and a value: a choice column (such as status) takes isAnyOf or isNoneOf with a list of its choices; dates are YYYY-MM-DD." } } : {}),
       controls: manifest.controls.map(({ label, where, does, actions }) => ({ label, where, does, ...(actions ? { actions } : {}) })),
       actions: manifest.actions,
-      ...(shut.length ? { blocked_actions: `${shut.join(", ")}. The person blocked these for you on the Permissions page, and only they can allow them.` } : {}),
+      ...(shut.length ? { blocked_actions: `${shut.join(", ")}. The person blocked these for you on the permissions page, and only they can allow them.` } : {}),
       ...(manifest.workflows.length ? { workflows: manifest.workflows } : {}),
       rules: manifest.instructions,
       page: pageShut

@@ -10,6 +10,7 @@
  * to name it; the note on the screen says the connection is a sample.
  */
 
+/* reach-file: action add-account */
 import React from "react";
 import { Button } from "rift-ds/components/Button/Button";
 import { Dialog } from "rift-ds/components/Dialog/Dialog";

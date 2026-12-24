@@ -83,7 +83,7 @@ export type SummaryProps = { period: StatsPeriod; /** Takes the reader to a page
 export function NarrowedLink({ page, change, openPage, ...rest }: { page: RiftRecordPage; change: Partial<TableChange>; openPage: OpenPage; className?: string; "aria-label"?: string; children: ReactNode }) {
   const href = riftListPath(page);
   return (
-    <NextLink
+    <NextLink /* reach: tool set_table */
       {...rest}
       href={href}
       onClick={(event) => {
@@ -622,7 +622,7 @@ export function CalendarVisuals({ period }: SummaryProps) {
                 rows={loading ? places(COMING_DAYS).map((at) => ({ id: String(at), cells: {} })) : ahead.days.map(({ date, deliveries, payouts, costs }) => ({
                   id: date,
                   cells: {
-                    day: <NextLink href={CALENDAR_PATH} onClick={() => setCalendar({ view: "day", date, open: null })}>{shortDay(date)}</NextLink>,
+                    day: <NextLink /* reach: control calendar.view, control calendar.date */ href={CALENDAR_PATH} onClick={() => setCalendar({ view: "day", date, open: null })}>{shortDay(date)}</NextLink>,
                     due: count(deliveries?.due ?? 0),
                     in: dollars(payouts?.amount ?? 0),
                     out: dollars(costs.reduce((total, { amount }) => total + amount, 0)),

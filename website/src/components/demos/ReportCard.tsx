@@ -49,11 +49,11 @@ function ReportCard({ id, settings: given, covers, name }: ReportCardData) {
       meta={covers}
       actions={
         <>
-          {here ? null : <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label="Go to report" onClick={go} />}
+          {here ? null : <Button /* reach: tool open_page */ variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label="Go to report" onClick={go} />}
           {saved ? (
             <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="bookmark" label="Saved" disabled />
           ) : cards[id] ? null : (
-            <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="bookmark_add" label="Save report" onClick={askName} />
+            <Button /* reach: action add-report */ variant="primary" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="bookmark_add" label="Save report" onClick={askName} />
           )}
         </>
       }

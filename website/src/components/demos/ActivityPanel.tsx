@@ -77,8 +77,8 @@ export function ActivityPanel({ seenAt, clearedAt, onSeen, onClear, seeAllHref, 
           /* Show takes the reader to the records it touched, from any page; Undo takes it back while it stands. */
           actions={
             <>
-              {onShow && <Button /* density: compact by design, an action on an activity row */ variant="secondary" tone="neutral" size="compact" label="Show" onClick={() => onShow(ids)} />}
-              {entry.undone ? null : <Button /* density: compact by design, an action on an activity row */ variant="tertiary" size="compact" iconLeft="undo" label="Undo" onClick={() => [...steps].reverse().forEach((step) => undoChange(step, "bar"))} />}
+              {onShow && <Button /* reach: tool set_table */ /* density: compact by design, an action on an activity row */ variant="secondary" tone="neutral" size="compact" label="Show" onClick={() => onShow(ids)} />}
+              {entry.undone ? null : <Button /* reach: tool undo_change */ /* density: compact by design, an action on an activity row */ variant="tertiary" size="compact" iconLeft="undo" label="Undo" onClick={() => [...steps].reverse().forEach((step) => undoChange(step, "bar"))} />}
             </>
           }
         >
@@ -91,7 +91,7 @@ export function ActivityPanel({ seenAt, clearedAt, onSeen, onClear, seeAllHref, 
           media={markOf(entry)}
           title={entry.title}
           time={formatRelative(entry.at, { style: "short" })}
-          actions={onShow && <Button /* density: compact by design, an action on an activity row */ variant="secondary" tone="neutral" size="compact" label="Show" onClick={() => onShow(ids)} />}
+          actions={onShow && <Button /* reach: tool set_table */ /* density: compact by design, an action on an activity row */ variant="secondary" tone="neutral" size="compact" label="Show" onClick={() => onShow(ids)} />}
         >
           {`${who(entry)}.${entry.undone ? " Undone." : ""}`}
         </NotificationItem>

@@ -58,7 +58,7 @@ export default function Page() {
             ),
             aside: <AgentStatesPicture />,
           },
-          { id: "try", title: "Try it", text: "Paste one of these. The agent previews a change first, and nothing moves until you agree.", aside: <PromptList prompts={demo.starters} /> },
+          { id: "try", title: "Try it", text: "Paste one of these. The agent previews a change first. One on Ask first waits for your answer on this page. The rest are made at once, with Undo.", aside: <PromptList prompts={demo.starters} /> },
         ]}
       />
       <GuideSection id="from-agent" title="Or start from the agent" lead={`Ask it to open the ${demo.label}, and it gives you a link to a page that is already connected.`} />

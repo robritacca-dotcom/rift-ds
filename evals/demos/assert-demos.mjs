@@ -43,6 +43,12 @@ export default function assertDemos(output, context) {
   /* sets: the control the report's card sets, `report.open` when it takes the reader to it and `report.built` when it waits for them to go. */
   const sets = cards.filter((card) => card.kind === 'report').at(-1)?.sets;
   if (expect.sets && sets !== expect.sets) problems.push(`the report sets ${sets}, not ${expect.sets}`);
+  /* control: use_control's card sets this control to this value, as [id, value]. */
+  if (expect.control) {
+    const [id, value] = expect.control;
+    const set = cards.filter((card) => card.kind === 'control').map((card) => `${card.sets}=${card.value}`);
+    if (!set.includes(`${id}=${value}`)) problems.push(`never set ${id} to ${value}: ${set.join(', ') || 'no control set'}`);
+  }
   if (expect.called !== undefined) {
     const called = cards.filter((card) => card.kind === 'report').at(-1)?.name ?? null;
     if (called !== expect.called) problems.push(`the report is called ${called}, not ${expect.called}`);

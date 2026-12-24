@@ -8,6 +8,7 @@
 
 import type { Metadata } from "next";
 import { demoById } from "@/data/demos";
+import { importedThemeScript } from "@/lib/theme/imported-theme-script";
 import { RiftDemoFrame, RiftDemoProviders } from "@/components/demos/RiftDemo";
 
 const demo = demoById("rift")!;
@@ -21,6 +22,8 @@ export const metadata: Metadata = {
 export default function DemoLayout({ children }: { children: React.ReactNode }) {
   return (
     <RiftDemoProviders>
+      {/* As the root layout's own pre-paint script is: raw HTML, so it runs as the page is parsed and React leaves it alone. */}
+      <div hidden dangerouslySetInnerHTML={{ __html: `<script>${importedThemeScript}</script>` }} />
       <RiftDemoFrame>{children}</RiftDemoFrame>
     </RiftDemoProviders>
   );

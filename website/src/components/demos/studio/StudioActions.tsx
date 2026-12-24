@@ -15,7 +15,7 @@
  *   and leads to the Permissions page (`PermissionGate`, components/demos/permissionGate.tsx).
  * - `StudioPermissionCard`: Rift AI asking to read a feature the person holds close.
  * - `useStudioChangeToast`: the one toast a change lands with, whoever made it
- *   (ai-layer principle 8): its words, Show (the invoice it changed) and Undo.
+ *   (agent-ready.md rule 5): its words, Show (the invoice it changed) and Undo.
  */
 
 import React from "react";

@@ -18,6 +18,28 @@ const noop = () => {};
 // eslint-disable-next-line @next/next/no-img-element -- a fixed-size icon in the button's icon seat, not a content image
 const ClaudeLogo = () => <img src="/demos/agents/claude.svg" alt="" />;
 
+const MODES = [
+  { id: "light", label: "Light", icon: "light_mode" },
+  { id: "dark", label: "Dark", icon: "dark_mode" },
+];
+const DENSITIES = [
+  { id: "comfortable", label: "Comfortable", icon: "density_medium" },
+  { id: "compact", label: "Compact", icon: "density_small" },
+];
+
+/** Two settings picked from the bar; each control wears its choice's icon. */
+function ToolbarMenus() {
+  const [mode, setMode] = React.useState("light");
+  const [density, setDensity] = React.useState("comfortable");
+  const pick = (id: string, label: string, choices: typeof MODES, value: string, set: (next: string) => void) => ({
+    id,
+    label,
+    icon: choices.find((choice) => choice.id === value)!.icon,
+    menu: choices.map((choice) => ({ id: choice.id, label: choice.label, icon: choice.icon, selected: choice.id === value, onClick: () => set(choice.id) })),
+  });
+  return <AppToolbar onSearch={openSitePalette} actions={[pick("mode", "Mode", MODES, mode, setMode), pick("density", "Density", DENSITIES, density, setDensity)]} onChat={noop} />;
+}
+
 export default function AppToolbarPage() {
   const notifications = useDemoNotifications();
   const actions = [
@@ -45,7 +67,7 @@ export default function AppToolbarPage() {
           icon controls, a secondary action, the AI button and the primary
           action. An icon
           control can open a panel of its own, such as the notifications
-          here. It folds in steps as the bar narrows. Seat it in
+          here, or a menu of choices, such as the colour mode. It folds in steps as the bar narrows. Seat it in
           AppLayout&apos;s toolbar slot and it stays pinned while the page
           scrolls, on the rail&apos;s brand line: in the flush layout it
           becomes the app bar above the page, and in the inset layout it runs
@@ -113,6 +135,18 @@ export default function AppToolbarPage() {
       </section>
 
       <section className={styles.section}>
+        <SectionTitle title="With menus" />
+        <p className={styles.introBody}>
+          An action with a menu opens its choices below it, for a setting
+          people change often. Folded into the More menu, it is a row with the
+          same choices beside it.
+        </p>
+        <div className={styles.variantStack} style={{ alignItems: "stretch" }}>
+          <ToolbarMenus />
+        </div>
+      </section>
+
+      <section className={styles.section}>
         <SectionTitle title="Compact" />
         <p className={styles.introBody}>
           The compact size sets every control at the 32px row height, for a
@@ -160,7 +194,8 @@ export default function AppToolbarPage() {
           usable width until there is no room for it. Then it folds in three
           steps: the AI button and the primary action to their icons, the
           search to its icon, and the icon controls after the first into a
-          More menu.
+          More menu. A bar with more icon controls than it has room for
+          folds them at any width, before they would run over.
         </p>
         {[640, 480, 340].map((width) => (
           <div key={width} className={styles.variantStack} style={{ alignItems: "stretch", maxWidth: `${width}px` }}>

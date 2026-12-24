@@ -1,6 +1,6 @@
 /**
- * /demo/how-it-works/design-system: the system the Rift demo is drawn with, with
- * its themes and shells to press. The component list is read from the site's
+ * /demo/how-it-works/design-system: the system the Rift demo is drawn with. Its
+ * themes and layouts are explained here and picked on the Settings pages. The component list is read from the site's
  * dependency graph at build time (lib/demos/built-with.ts), so it is always what
  * the demo really uses; the prose is the owner's.
  */
@@ -13,7 +13,6 @@ import { Panel } from "rift-ds/components/Panel/Panel";
 import { Stat } from "rift-ds/components/Stat/Stat";
 import { Table } from "rift-ds/components/Table/Table";
 import { GuideLinks, GuideSection } from "@/components/demos/guide";
-import { ShellChooser, ThemeChooser } from "@/components/demos/guidePictures";
 import { DemoPageHeader } from "@/components/demos/RiftDemo";
 import { allDemoPages, demoById } from "@/data/demos";
 import { demoBuiltWith } from "@/lib/demos/built-with";
@@ -28,22 +27,32 @@ export default function DesignSystemPage() {
     <>
       <DemoPageHeader title="The design system" description={allDemoPages(demo).find((page) => page.id === "design-system")!.description} />
 
-      <GuideSection id="tokens" title="Tokens and themes" lead="Every colour, size, space and corner here is a design token that names a role, such as the action colour. Press a theme and every page follows.">
-        <ThemeChooser />
+      <GuideSection
+        id="tokens"
+        title="Tokens and themes"
+        lead="Every colour, size, space and corner here is a design token that names a role, such as the action colour. A theme gives each role its value, so changing it changes every page at once. Pick one on the Theme page or in the top bar, or drop your own DESIGN.md there and the demo wears your brand."
+      >
         <GuideLinks
           links={[
+            { href: "/demo/settings", label: "Change the theme" },
             { href: "/foundations/themes", label: "Themes" },
             { href: "/foundations/colour-mode", label: "Colour modes" },
+            { href: "/playground", label: "Make your own" },
           ]}
         />
       </GuideSection>
 
-      <GuideSection id="shell" title="The shell" lead="The rail, the top bar and the docked assistant are one app shell, in one of three layouts.">
-        <ShellChooser />
+      <GuideSection
+        id="shell"
+        title="The shell"
+        lead="The side rail, the top bar and the docked assistant are one app shell. It has three layouts, two densities and three content widths, all on the Layout page and in the top bar."
+      >
         <GuideLinks
           links={[
+            { href: "/demo/settings/layout", label: "Change the layout" },
             { href: "/components/app-layout", label: "App layout" },
             { href: "/components/app-sidebar", label: "App sidebar" },
+            { href: "/components/app-toolbar", label: "App toolbar" },
           ]}
         />
       </GuideSection>

@@ -4,7 +4,8 @@
  * The parts a settings page is built from, so a new setting is one more of
  * them, whatever its control:
  *
- *  - SettingsGroup: a heading over its rows, a rule between one group and the next.
+ *  - SettingsGroup: a heading over its rows, a rule between one group and the next
+ *    (`roomy` for rows that hold a grid of cards).
  *  - SettingsRow: what the setting is and a sentence on why (with a link where it
  *    helps) on the left; its value and its control on the right; an icon
  *    tile leading it when it reports a status.
@@ -29,12 +30,12 @@ export function SettingsGroups({ children }: { children: ReactNode }) {
   return <div className={styles.groups}>{children}</div>;
 }
 
-/** A heading over its rows; a rule parts one group from the next. */
-export function SettingsGroup({ title, children }: { title?: string; children: ReactNode }) {
+/** A heading over its rows; a rule parts one group from the next. `roomy` sets the rows further apart, for ones that hold a grid of cards. With no `title`, `label` names it to a screen reader. */
+export function SettingsGroup({ title, label = 'More settings', roomy, children }: { title?: string; label?: string; roomy?: boolean; children: ReactNode }) {
   return (
-    <section className={styles.group} aria-label={title ? undefined : 'More settings'}>
+    <section className={styles.group} aria-label={title ? undefined : label}>
       {title ? <h2 className={styles.groupTitle}>{title}</h2> : null}
-      <div className={styles.rows}>{children}</div>
+      <div className={roomy ? `${styles.rows} ${styles.roomy}` : styles.rows}>{children}</div>
     </section>
   );
 }

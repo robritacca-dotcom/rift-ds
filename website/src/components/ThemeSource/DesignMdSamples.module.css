@@ -1,0 +1,8 @@
+/* A brand's mark in the button's icon seat, drawn in the label's colour
+   rather than the brand's own: three brand colours in a row would shout
+   over the one primary action above them. */
+.mark {
+  width: var(--icon-size, var(--icon-size-500));
+  height: var(--icon-size, var(--icon-size-500));
+  fill: currentColor;
+}

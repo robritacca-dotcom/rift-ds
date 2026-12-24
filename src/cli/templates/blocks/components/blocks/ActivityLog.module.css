@@ -65,6 +65,11 @@
   background-color: var(--color-action-passive-bg-hover);
 }
 
+/* The line whose facts are in the panel. */
+.row[aria-current='true'] {
+  background-color: var(--color-action-passive-bg-active);
+}
+
 .row:focus-visible {
   outline: 2px solid var(--color-action-primary-bg);
   outline-offset: -2px;
@@ -88,26 +93,4 @@
   font-family: var(--font-paragraph-sm-family);
   font-size: var(--font-paragraph-sm-size);
   line-height: var(--font-paragraph-sm-line-height);
-}
-
-/* A line's facts, drawn as a chat card draws its own: the labels one column, as wide as the longest. */
-.facts {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--gap-200) var(--gap-500);
-  margin: 0;
-  font-family: var(--font-paragraph-sm-family);
-  font-size: var(--font-paragraph-sm-size);
-  font-weight: var(--font-paragraph-sm-weight);
-  line-height: var(--font-paragraph-sm-line-height);
-}
-
-.facts dt {
-  color: var(--color-text-secondary);
-}
-
-.facts dd {
-  margin: 0;
-  color: var(--color-text-primary);
-  overflow-wrap: anywhere;
 }

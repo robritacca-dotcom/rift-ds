@@ -145,7 +145,7 @@ export function RecordTabs({ parts, size, tab, onTabChange }: { parts: RecordPar
     <div className={styles.panel}>
       {parts.banner ? <Alert size={size} {...parts.banner} /> : null}
       <div>
-        <Tabs
+        <Tabs /* reach: control record.tab */
           aria-label={`${parts.title}, sections`}
           fullWidthLine
           size={size}
@@ -222,10 +222,10 @@ export function RecordColumns({ parts, held, size, empty }: { /** The same secti
 export const recordColumnsClass = styles.columns;
 
 /**
- * A record's facts as the chat's cards list theirs: a quiet label, its value beside it, left-aligned, no rules between.
+ * A record's facts as the chat's cards list theirs: a quiet label, its value beside it, left-aligned, with a light rule between rows so each reads as its own line (owner, 2026-12-24).
  * `columns` is for the panel's narrower column: `facts` gives the labels a third of it, so a two-word one keeps to its line, and
  * `amounts` half, with the figures at the far edge, under the totals of a table above.
  */
 export const recordFacts = (size: Size, items: { term: string; details: React.ReactNode }[], loading = false, columns?: "facts" | "amounts") => (
-  <DescriptionList loading={loading} size={size} layout="inline" termWidth={columns === "amounts" ? "wide" : columns === "facts" ? "default" : "narrow"} align={columns === "amounts" ? "end" : "start"} items={items} />
+  <DescriptionList loading={loading} size={size} layout="inline" dividers termWidth={columns === "amounts" ? "wide" : columns === "facts" ? "default" : "narrow"} align={columns === "amounts" ? "end" : "start"} items={items} />
 );

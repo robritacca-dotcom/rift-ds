@@ -57,7 +57,7 @@ export function ConnectPanel({ connection, agent, onOpen, onLeave, howItWorks, i
         <StatusDot variant={DOT[agent?.state ?? "idle"]} label={agent?.label ?? "Connected"} pulse={agent?.state !== "done" && agent?.state !== "error"} />
         <Text tier="paragraph-sm">
           {agent?.state === "waiting"
-            ? "It has a change ready for you. Answer it in your agent: once you agree, it makes the change and the orders here move with it."
+            ? "It has a change ready for you. Allow it on this page and the records here move with it."
             : agent?.state === "error"
               ? "Its last request could not be done. Your agent has the reason, and can try again."
               : "Paste the prompt into your agent, then ask it to look at or change your orders. Its changes show here as it makes them."}
@@ -77,7 +77,7 @@ export function ConnectPanel({ connection, agent, onOpen, onLeave, howItWorks, i
               Set up an agent, step by step
             </Link>
           )}
-          <Button /* density: compact by design, inside the Connect popover */ variant="tertiary" size="compact" label="Disconnect all" iconLeft="link_off" onClick={onLeave} />
+          <Button /* reach: control agent.connection */ /* density: compact by design, inside the Connect popover */ variant="tertiary" size="compact" label="Disconnect all" iconLeft="link_off" onClick={onLeave} />
         </Stack>
       </Stack>
     );
@@ -95,7 +95,7 @@ export function ConnectPanel({ connection, agent, onOpen, onLeave, howItWorks, i
             How it works
           </Link>
         )}
-        <Button /* density: compact by design, inside the Connect popover */
+        <Button /* reach: control agent.connection */ /* density: compact by design, inside the Connect popover */
           variant="primary"
           size="compact"
           label={connection.status === "opening" ? "Connecting" : "Connect an agent"}

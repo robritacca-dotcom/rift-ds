@@ -6,6 +6,8 @@ import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar
 import { themeSegments, useThemeSetting } from "@/components/ThemeToggle/ThemeToggle";
 import { themeTiles } from "@/lib/theme/theme-tiles.generated";
 import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
+import { DESIGN_MD_SAMPLES, isDesignMdSample, wearDesignMdSample } from "@/lib/theme/design-md-samples";
+import { useImportedTheme, wearImportedTheme } from "@/lib/theme/imported-theme";
 import {
   applyBrand,
   readBrand,
@@ -30,6 +32,8 @@ import {
   type TemplateWidth,
 } from "@/lib/templateLayout";
 import { useChatBackdrop, useTemplateDensity, useTemplateLayout, useTemplateWidth } from "./useTemplateLayout";
+import { AGENT_STARTER_FILE } from "@/config/brand.generated";
+import { downloadFile } from "@/lib/download-file";
 import { asMenus } from "./menu-rows";
 import styles from "./TemplateShell.module.css";
 
@@ -89,8 +93,11 @@ function readContainedWidth() {
  * background pick, so Off here is None in the site's header, and any scene
  * picked there is On here. It shows in dark mode only: in light mode the row
  * is disabled and says so, and the pick is kept.
+ *
+ * The Rift demo draws the same rows on its Appearance pages instead of the rail
+ * (components/demos/RiftAppearance.tsx), read with `registered` off.
  */
-export function useAppearanceRailSection({ scope = "templates", menus = false, background = false }: { scope?: TemplateLayoutScope; menus?: boolean; background?: boolean } = {}): AppSidebarSection {
+export function useAppearanceRailSection({ scope = "templates", menus = false, background = false, importedTheme = false, registered = true }: { scope?: TemplateLayoutScope; menus?: boolean; background?: boolean; /** Adds the looks read from a DESIGN.md, the examples and the visitor's own once there is one, for an app that paints them (lib/theme/imported-theme.ts): the Rift demo. */ importedTheme?: boolean; /** Whether it registers its rows as controls: off for a second reading of them on a screen whose shell already does. */ registered?: boolean } = {}): AppSidebarSection {
   const brand = useSyncExternalStore(subscribeBrand, readBrand, () => SERVED_THEME_ID);
   const tiles = themeTiles(useSiteTheme() === "dark" ? "dark" : "light");
   const tile = tiles.find((t) => t.value === brand) ?? tiles[0];
@@ -98,6 +105,11 @@ export function useAppearanceRailSection({ scope = "templates", menus = false, b
      row says Custom and no theme carries the mark. */
   const custom = useSyncExternalStore(subscribeCustom, readCustom, () => false);
   const customColor = "var(--color-action-primary-bg)";
+  const kept = useImportedTheme();
+  const own = importedTheme ? (kept?.own ?? null) : null;
+  const samples = importedTheme ? DESIGN_MD_SAMPLES : [];
+  /* The look worn now, when it was read from a DESIGN.md. */
+  const worn = importedTheme && kept?.on ? kept.theme : null;
   const [setting, setSetting] = useThemeSetting();
   const mode = themeSegments.find((segment) => segment.value === setting) ?? themeSegments[0];
   const layout = useTemplateLayout(scope);
@@ -115,34 +127,54 @@ export function useAppearanceRailSection({ scope = "templates", menus = false, b
 
   /* The rows as controls, registered for an app's assistant and an agent (rift-ds/behaviors/AppControls): the same setters the rows' picks call. */
   const label = (options: readonly { value: string; label: string }[]) => (value: string) => options.find((option) => option.value === value)?.label ?? value;
-  useAppControl({
+  useAppControl(!registered ? null : {
     id: "appearance.theme",
     label: "Theme",
     does: "Picks the app's theme, its colours and type.",
-    values: tiles.map((t) => String(t.value)),
-    value: custom ? "custom" : brand,
-    set: (value) => applyBrand(value),
-    valueLabel: (value) => (value === "custom" ? "Custom" : label(tiles.map((t) => ({ value: String(t.value), label: String(t.label) })))(value)),
+    values: [...tiles.map((t) => String(t.value)), ...samples.map((sample) => sample.id), ...(own ? ["imported"] : [])],
+    value: worn ? (worn.sample ?? "imported") : custom ? "custom" : brand,
+    set: (value) => {
+      if (value === "imported") wearImportedTheme();
+      else if (isDesignMdSample(value)) void wearDesignMdSample(value);
+      else applyBrand(value);
+    },
+    /* Never the file's own name: what a control is called reaches the chat and an agent. */
+    valueLabel: (value) => (value === "imported" ? "Your DESIGN.md" : value === "custom" ? "Custom" : label([...tiles.map((t) => ({ value: String(t.value), label: String(t.label) })), ...samples.map(({ id, label: name }) => ({ value: id, label: name }))])(value)),
   });
   useAppControl(
-    background
+    registered && worn
+      ? {
+          id: "appearance.export",
+          label: "Theme: export",
+          does: "Downloads the look on screen, one read from a DESIGN.md, as a file for a coding agent (AGENTS.md), to the reader's own device.",
+          values: ["press"],
+          value: "",
+          set: () =>
+            void import("@/lib/theme/import-design-md")
+              .then(({ exportImportedTheme }) => exportImportedTheme(worn))
+              .then((text) => downloadFile(text, AGENT_STARTER_FILE, "text/markdown")),
+        }
+      : null,
+  );
+  useAppControl(
+    registered && background
       ? { id: "appearance.background", label: "Background", does: "Turns the light behind Home on or off. It shows in dark mode only.", values: SCENE_CHOICES.map((choice) => choice.value), value: sceneOn ? "on" : "off", set: scenesShown ? setScene : undefined, valueLabel: label(SCENE_CHOICES) }
       : null,
   );
-  useAppControl({ id: "appearance.mode", label: "Mode", does: "Picks light or dark, or follows the device.", values: themeSegments.map((segment) => segment.value), value: setting, set: setSetting, valueLabel: label(themeSegments) });
-  useAppControl({ id: "appearance.shell", label: "Shell", does: "Picks the app shell's layout: Classic edge to edge, Modern with a raised page, or Floating.", values: TEMPLATE_LAYOUTS.map((option) => option.value), value: layout, set: (value) => setTemplateLayout(value as TemplateLayout, scope), valueLabel: label(TEMPLATE_LAYOUTS) });
+  useAppControl(!registered ? null : { id: "appearance.mode", label: "Mode", does: "Picks light or dark, or follows the device.", values: themeSegments.map((segment) => segment.value), value: setting, set: setSetting, valueLabel: label(themeSegments) });
+  useAppControl(!registered ? null : { id: "appearance.shell", label: "Shell", does: "Picks the app shell's layout: Classic edge to edge, Modern with a raised page, or Floating.", values: TEMPLATE_LAYOUTS.map((option) => option.value), value: layout, set: (value) => setTemplateLayout(value as TemplateLayout, scope), valueLabel: label(TEMPLATE_LAYOUTS) });
   useAppControl(
-    scope === "templates"
+    registered && scope === "templates"
       ? { id: "appearance.density", label: "Density", does: "Sizes every control and table row in the app: Compact or Default.", values: TEMPLATE_DENSITIES.map((option) => option.value), value: density, set: (value) => setTemplateDensity(value as TemplateDensity), valueLabel: label(TEMPLATE_DENSITIES) }
       : null,
   );
   useAppControl(
-    scope === "templates"
+    registered && scope === "templates"
       ? { id: "appearance.content", label: "Content width", does: "Sets how wide the page's content runs.", values: TEMPLATE_WIDTHS.map((option) => option.value), value: width, set: (value) => setTemplateWidth(value as TemplateWidth), valueLabel: label(TEMPLATE_WIDTHS) }
       : null,
   );
   useAppControl(
-    scope !== "templates"
+    registered && scope !== "templates"
       ? { id: "appearance.backdrop", label: "Backdrop", does: "Sets what the chat sits on: solid, or glass over what lies behind.", values: CHAT_BACKDROPS.map((option) => option.value), value: backdrop, set: (value) => setChatBackdrop(value as ChatBackdrop), valueLabel: label(CHAT_BACKDROPS) }
       : null,
   );
@@ -155,17 +187,27 @@ export function useAppearanceRailSection({ scope = "templates", menus = false, b
       {
         key: "appearance-theme",
         label: "Theme",
-        icon: custom ? swatch(customColor) : swatch(tile.color ?? "currentColor", tile.swatchRadius),
-        value: custom ? "Custom" : tile.label,
+        icon: custom || worn ? swatch(customColor) : swatch(tile.color ?? "currentColor", tile.swatchRadius),
+        value: worn ? (samples.find((sample) => sample.id === worn.sample)?.label ?? worn.name) : custom ? "Custom" : tile.label,
         children: [
           ...tiles.map((t) => ({
             key: `theme-${t.value}`,
             label: t.label,
             description: t.description,
             icon: swatch(t.color ?? "currentColor", t.swatchRadius),
-            selected: !custom && t.value === brand,
+            selected: !custom && !worn && t.value === brand,
             onClick: () => applyBrand(t.value),
           })),
+          ...samples.map((sample) => ({
+            key: `theme-${sample.id}`,
+            label: sample.label,
+            description: "Read from an example DESIGN.md",
+            icon: swatch(sample.swatch),
+            selected: worn?.sample === sample.id,
+            onClick: () => void wearDesignMdSample(sample.id),
+            group: "Examples",
+          })),
+          ...(own ? [{ key: "theme-imported", label: own.name, description: "From your DESIGN.md", icon: swatch(own.swatch), selected: Boolean(worn && !worn.sample), onClick: wearImportedTheme, group: "Your own" }] : []),
           custom
             ? { key: "theme-custom", label: "Custom", description: "Made in the playground", icon: swatch(customColor), selected: true, group: "Your own" }
             : { key: "theme-playground", label: "Make your own", description: "Opens the playground", icon: "add", href: "/playground", group: "Your own" },

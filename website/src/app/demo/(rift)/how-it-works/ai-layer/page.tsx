@@ -6,7 +6,7 @@
 
 import type { Metadata } from "next";
 import { GuideRows } from "@/components/demos/guide";
-import { AgentsPicture, ApplyPicture, DescribePicture, OneActionPicture, PointPicture } from "@/components/demos/guidePictures";
+import { AgentsPicture, ApplyPicture, DescribePicture, OneActionPicture, PointPicture, ReachPicture } from "@/components/demos/guidePictures";
 import { DemoPageHeader } from "@/components/demos/RiftDemo";
 import { allDemoPages, demoById } from "@/data/demos";
 
@@ -43,6 +43,16 @@ export default function AiLayerPage() {
             aside: <ApplyPicture />,
           },
           {
+            id: "controls",
+            title: "Every control is in reach",
+            text: "Anything you can press or set here, Rift AI and a connected agent can too: a theme, a table's page, a report's dates. Each control says what it takes as it appears on screen, so there is no list to keep.",
+            links: [
+              { href: "/demo/how-it-works/build-rules", label: "The build rules" },
+              { href: "/demo/settings", label: "Appearance" },
+            ],
+            aside: <ReachPicture />,
+          },
+          {
             id: "describe",
             title: "Describe a table",
             text: "Above every table, a sentence becomes the table's own filters, sort and grouping, which you can then change by hand.",
@@ -54,7 +64,7 @@ export default function AiLayerPage() {
             title: "Agents get the same reach",
             text: "The same records, actions and undo, over MCP. Each agent has permissions of its own, and Disconnect ends its access at once.",
             links: [
-              { href: "/demo/permissions", label: "Permissions" },
+              { href: "/demo/settings/permissions", label: "AI permissions" },
               { href: "/docs/ai-actions", label: "How to build this" },
             ],
             aside: <AgentsPicture />,

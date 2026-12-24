@@ -133,10 +133,10 @@ export async function agentOn(code: string, client: string | undefined): Promise
   /* A call that leaves its name off is the last agent that gave one, so going quiet is never a way round a disconnect. */
   const name = client ?? held.agent?.client ?? UNNAMED_AGENT;
   let key = held.agentKeys?.[name];
-  if (key === REMOVED) throw new DemoStoreError("The person removed you from this demo. They can let you back in with Connect an agent on the Permissions page.", 403);
+  if (key === REMOVED) throw new DemoStoreError("The person removed you from this demo. They can let you back in with Connect an agent on the permissions page.", 403);
   if (!key) key = (await server.connect(person, name)).key;
   const known = await server.whoseKey(new Request("https://demo.local/", { headers: { authorization: `Bearer ${key}` } }));
-  if (!known) throw new DemoStoreError("The person disconnected you from this demo, so you have no access to it. They can reconnect you on the Permissions page. Do not keep trying unless they say they have.", 403);
+  if (!known) throw new DemoStoreError("The person disconnected you from this demo, so you have no access to it. They can reconnect you on the permissions page. Do not keep trying unless they say they have.", 403);
   const { id } = known.agent;
   const { role, settings } = await actorOn(code, id);
   return { id, name, settings: { role, assistant: DEFAULT_ACTOR, agent: settings } };

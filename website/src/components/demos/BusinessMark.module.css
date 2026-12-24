@@ -1,0 +1,4 @@
+/* The name, not the logo's glyph, is the line's baseline, so a label beside it sits level with the words. */
+.words {
+  align-self: baseline;
+}

@@ -3,7 +3,7 @@
 /**
  * The one toast an order change lands with, whoever made it: the person from the
  * page's bar, Rift AI once the reader confirms its card, or an agent over MCP
- * (ai-layer principle 8, actions and toasts match both ways). The positive
+ * (agent-ready.md rule 5, actions and toasts match both ways). The positive
  * status, the change in words, then Show (the orders it touched, filtered and
  * pulsed on the Orders table) and Undo, always last. Only the words differ: the
  * page writes them, and an agent's name leads its own.

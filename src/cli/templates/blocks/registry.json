@@ -430,7 +430,7 @@
     {
       "name": "activity",
       "label": "Activity log",
-      "description": "Every change on a timeline, from today back, with who made it and through what, a year on a graph, and filters. Reads the app `init app --ai` writes.",
+      "description": "Every change, newest first, with who made it, a year on a graph and filters. A line opens its facts beside it. Reads the app `init app --ai` writes.",
       "route": "/activity",
       "parts": [
         "components/blocks/AppActivity.tsx"

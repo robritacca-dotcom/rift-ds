@@ -181,7 +181,13 @@ export default function PrivacyPage() {
             read for that one answer and kept nowhere. An image or a DESIGN.md you drop on
             the playground never leaves your browser: it is read there to
             sample its colours or read its tokens, and nothing about it is
-            uploaded or kept. The same
+            uploaded or kept. A DESIGN.md you drop on the Rift demo&apos;s
+            Theme page is read the same way, and the theme made from it,
+            with the report of how it was matched, is kept in your browser alone, until you replace it, remove it,
+            reset the demo or clear your browser&apos;s storage. If a file names a
+            font that Google Fonts carries, your browser fetches that font from
+            Google, which sees the font&apos;s name and your network address, not
+            the file. The same
             goes for files you attach in a scripted chat, on the
             playground, the chat block or the chat widget&apos;s own
             page: they are read in your browser to draw their previews, and

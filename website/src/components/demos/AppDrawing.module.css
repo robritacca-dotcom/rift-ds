@@ -1,0 +1,91 @@
+/* The app in two shapes, a rail and a page, on the shell's own colours. */
+.shell {
+  display: grid;
+  grid-template-columns: 1fr 3fr;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-300);
+  background-color: var(--color-bg-app-shell);
+}
+
+/* What is on the page: rows of a table, as close together as the density sets them, in a column as wide as the content runs. */
+.shellPage {
+  display: flex;
+  justify-content: center;
+  padding: var(--padding-400);
+  overflow: hidden;
+  border-inline-start: var(--border-025) solid var(--color-bg-container-border);
+  background-color: var(--color-bg-app-surface);
+}
+
+.shell[data-shell="inset"] .shellPage {
+  margin: var(--gap-200);
+  margin-inline-start: 0;
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-200);
+  box-shadow: var(--shadow-shell);
+}
+
+.shell[data-shell="floating"] {
+  background-color: var(--color-bg-app-surface);
+}
+
+.shell[data-shell="floating"] .shellPage {
+  border: 0;
+}
+
+.shell[data-shell="floating"] .shellRail {
+  margin: var(--gap-200);
+  border: var(--border-025) solid var(--color-divider);
+  border-radius: var(--radius-200);
+  box-shadow: var(--shadow-shell);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+  inline-size: 100%;
+}
+
+.rows > span {
+  flex: none;
+  block-size: var(--gap-200);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-bg-container-tertiary);
+}
+
+.rows[data-density="compact"] {
+  gap: var(--gap-200);
+}
+
+.rows[data-density="compact"] > span {
+  block-size: var(--gap-100);
+}
+
+.rows[data-width="narrow"] {
+  inline-size: 45%;
+}
+
+.rows[data-width="contained"] {
+  inline-size: 75%;
+}
+
+/* The light behind the dashboard, in the theme's own ambient colours. */
+.shell[data-scene] .shellPage {
+  background-image: radial-gradient(circle at 25% 0%, color-mix(in srgb, var(--color-ambient-1) 45%, transparent), transparent 55%), radial-gradient(circle at 80% 10%, color-mix(in srgb, var(--color-ambient-3) 45%, transparent), transparent 50%);
+}
+
+/* The device's mode: the light app, and the dark one over its far half. */
+.both {
+  display: grid;
+}
+
+.both > * {
+  grid-area: 1 / 1;
+}
+
+.both > :last-child {
+  clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%);
+}

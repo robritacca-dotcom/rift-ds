@@ -11,7 +11,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--gap-300);
-  /* The source frame's size (.card in ImageThemeDrop.module.css), so the
+  /* The source frame's size (ThemeSourceFrame.module.css), so the
      stage does not jump when a file lands and the frame takes this place. */
   aspect-ratio: 16 / 9;
   /* No min-height, unlike the frame: an explicit one switches off
@@ -30,6 +30,11 @@
   transition:
     border-color var(--motion-duration-base) var(--motion-ease-standard),
     background-color var(--motion-duration-base) var(--motion-ease-standard);
+}
+
+.banner {
+  aspect-ratio: auto;
+  padding-block: var(--padding-1000);
 }
 
 /* A file is over the zone: the border takes the selected-input colour,
@@ -306,15 +311,6 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--gap-200);
-}
-
-/* A brand's mark in the button's icon seat, drawn in the label's colour
-   rather than the brand's own: three brand colours in a row would shout
-   over the one primary action above them. */
-.exampleMark {
-  width: var(--icon-size, var(--icon-size-500));
-  height: var(--icon-size, var(--icon-size-500));
-  fill: currentColor;
 }
 
 /* The picker is opened by the button; the input itself stays out of sight

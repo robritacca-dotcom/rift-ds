@@ -2,7 +2,7 @@
 
 /**
  * A control set by an assistant, whoever asked: Rift AI's use_control or an
- * agent's demo_show controls. One path for both (ai-layer principle 8): the
+ * agent's demo_show controls. One path for both (agent-ready.md rule 5): the
  * control is set through its own registration (rift-ds/behaviors/AppControls),
  * checked against its values, and lands with the same toast an order change
  * does: what moved, from and to, and Undo, which sets the value back the same

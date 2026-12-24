@@ -415,7 +415,7 @@ const handler = createMcpHandler(
             .array(z.object({ control: z.string().max(60).describe("A control's id, as demo_overview's page.controls lists it"), value: z.string().max(500).describe("The value to set, as the control's accepts says") }))
             .max(10)
             .optional()
-            .describe("Controls on the person's screen to set, each by its id: anything they can set themselves (the Appearance rows, the table's page, rows per page and ticked rows, the panels, the chat, its model, a message to send it (chat.message: the call waits for the page assistant's answer and returns it as reply, for you to write out to the person word for word), and the rest). demo_overview's page.controls lists them with their values now"),
+            .describe("Controls on the person's screen to set, each by its id: anything they can set themselves (the Appearance settings, the table's page, rows per page and ticked rows, the panels, the chat, its model, a message to send it (chat.message: the call waits for the page assistant's answer and returns it as reply, for you to write out to the person word for word), and the rest). demo_overview's page.controls lists them with their values now"),
           agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page beside your change"),
         }),
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },

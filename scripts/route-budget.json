@@ -142,11 +142,11 @@
     "/demo/orders": {
       "js": 771000
     },
-    "/demo/permissions": {
-      "js": 782000
-    },
     "/demo/products": {
       "js": 774000
+    },
+    "/demo/settings/permissions": {
+      "js": 782000
     },
     "/labs/home-chat": {
       "js": 632000

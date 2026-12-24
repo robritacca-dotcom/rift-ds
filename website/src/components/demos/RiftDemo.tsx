@@ -6,7 +6,7 @@
  * page's body is the merchant sales template's (SalesBoard), its chat is the
  * template's (MerchantChatProvider over /api/merchant-chat), its edits the
  * template's provider (OrderEditsProvider), and the shell is the site's one app
- * shell, TemplateShell (the library's AppLayout, the Appearance rows driving its
+ * shell, TemplateShell (the library's AppLayout, the Appearance pages driving its
  * props), with TemplateToolbar (AppToolbar) and the library's ChatLauncher.
  *
  * What the demo adds is the store (lib/demos): once someone connects an agent
@@ -37,6 +37,8 @@ import { PageHeader, type PageHeaderProps } from "rift-ds/components/PageHeader/
 import { useOrderChangeToast } from "@/components/templates/MerchantSales/orderToast";
 import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
 import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
+import { useAppearanceMenus } from "@/components/templates/TemplateShell/appearance-menus";
+import { useAppearanceReset } from "@/components/templates/TemplateShell/appearance-reset";
 import TemplateToolbar from "@/components/templates/TemplateShell/TemplateToolbar";
 import { useTemplateDensity, useTemplateLayout } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { useTrailInBar } from "@/components/templates/TemplateShell/context";
@@ -46,6 +48,7 @@ import { SalesBoard, SalesFigures, resetOrdersTable } from "@/components/templat
 import { useChatFocus } from "@/components/templates/MerchantSales/chatFocus";
 import { Heading } from "rift-ds/components/Heading/Heading";
 import { allDemoPages, indexTitle } from "@/data/demos";
+import { useImportedThemePaint } from "@/lib/theme/imported-theme";
 import { OrdersFigures } from "./PageFigures";
 import { riftFocus } from "./riftFocus";
 import { useRoomForOuterControl } from "./useRoomForOuterControl";
@@ -184,10 +187,21 @@ const withReports = (sections: AppSidebarSection[], saved: ReturnType<typeof use
     ),
   }));
 
+/** The rail with Reset demo last under Settings, a press rather than a page (owner, 2026-12-24): it starts the whole demo over, confirmed first (ResetDemoDialog). */
+const withReset = (sections: AppSidebarSection[], reset: () => void): AppSidebarSection[] =>
+  sections.map((section) => (section.placement === "end" ? { ...section, items: [...(section.items ?? []), { key: "reset", /* reach: control demo.reset */ label: "Reset demo", icon: "restart_alt", onClick: reset }] } : section));
+
+/** The rail's account row: the person using the demo, and the pages that are theirs. */
+const ACCOUNT = {
+  name: DEMO.roles[0].account!,
+  email: DEMO.roles[0].label,
+  actions: ["appearance", "permissions"].map(pageOf).map(({ id, title, icon, path }) => ({ id, label: title, icon, href: path })),
+};
+
 /** A storefront's row in the rail, by its key. */
 const storefrontKey = (name: string) => `storefront-${name}`;
 
-/** The rail with the storefronts the business has now under its working pages, before the Agent pages. A row narrows Orders to what was bought there; one just added has sold nothing yet, so it opens its own record. Orders itself goes back to every one. */
+/** The rail with the storefronts the business has now under its working pages. A row narrows Orders to what was bought there; one just added has sold nothing yet, so it opens its own record. Orders itself goes back to every one. */
 const withStorefronts = ([pages, ...rest]: AppSidebarSection[], names: readonly string[], pick: (storefront: string | null) => void): AppSidebarSection[] => [
   { ...pages, items: pages.items?.map((item) => (item.key === "orders" ? { ...item, onClick: () => pick(null) } : item)) },
   ...(names.length ? [{ category: STOREFRONTS_LABEL, items: names.map((name) => ({ key: storefrontKey(name), label: name, icon: <StorefrontMark name={name} />, ...(storefrontNamed(name) ? { onClick: () => pick(name) } : { href: riftRecordPath("storefronts", slugOf(name)) }) })) }] : []),
@@ -271,6 +285,7 @@ const pageAt = (path: string) => placeOf(path).active;
 
 /** Everything the demo's pages share: the store, the edits, the chat and its launcher, and what reaches the page from an agent. */
 export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
+  useImportedThemePaint();
   const bridge = useRef<TableBridge | null>(null);
   const tables = useRef(new Map<string, TableBridge>());
   const tableFor = useCallback((id: string) => (id === "orders" ? bridge.current : (tables.current.get(id) ?? null)), []);
@@ -534,9 +549,9 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   const searchActions = useMemo<CommandPaletteCommand[]>(
     () => [
       paired
-        ? { id: "disconnect", label: "Disconnect the agent", icon: "link_off", keywords: ["agent", "mcp", "claude"], onSelect: demo.leave }
-        : { id: "connect", label: "Connect an agent", icon: "add_link", keywords: ["agent", "mcp", "claude", "pair"], onSelect: connectAgent },
-      { id: "chat", label: "Ask Rift AI", icon: <BrandMark />, keywords: ["chat", "assistant", "ai"], onSelect: () => setOpen(true) },
+        ? { /* reach: control agent.connection */ id: "disconnect", label: "Disconnect the agent", icon: "link_off", keywords: ["agent", "mcp", "claude"], onSelect: demo.leave }
+        : { /* reach: control agent.connection */ id: "connect", label: "Connect an agent", icon: "add_link", keywords: ["agent", "mcp", "claude", "pair"], onSelect: connectAgent },
+      { /* reach: control chat.open */ id: "chat", label: "Ask Rift AI", icon: <BrandMark />, keywords: ["chat", "assistant", "ai"], onSelect: () => setOpen(true) },
     ],
     [paired, demo, connectAgent, setOpen],
   );
@@ -564,6 +579,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     set: (next) => (next === "connected" ? connectAgent() : demo.leave()),
   });
   useAppControl(demo.code ? { id: "agent.code", label: "Outside agent: code", does: "The code an outside agent joins this page with, as the Connect panel shows it.", values: { kind: "text", maxLength: 20 }, value: demo.code } : null);
+  useAppControl({ id: "demo.reset", label: "Reset demo", does: "Asks the reader to confirm starting the whole demo over, as Reset demo in the side rail does.", values: ["press"], value: "", set: () => setConfirmingReset(true) });
   useAppControl({ id: "search.open", label: "Search", does: "Opens or closes the search palette, which finds orders, pages and actions.", values: ["open", "closed"], value: searching ? "open" : "closed", set: (next) => setSearching(next === "open") });
   useAppControl({
     id: "page.open",
@@ -635,9 +651,10 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     const changed = Object.keys(edits).some((id) => kindOfId(id) === "storefronts");
     return changed ? listedRecords("storefronts", edits).map(({ values }) => String(values.name)) : STOREFRONTS;
   }, [edits]);
-  const sections = useMemo(() => withReports(withStorefronts(sectionsFor(DEMO.pages), storefronts, pickStorefront), saved, draftName), [storefronts, pickStorefront, saved, draftName]);
+  const sections = useMemo(() => withReset(withReports(withStorefronts(sectionsFor(DEMO.pages), storefronts, pickStorefront), saved, draftName), () => setConfirmingReset(true)), [storefronts, pickStorefront, saved, draftName]);
   /* The chat docks in the shell's own mode. */
   const layout = useTemplateLayout();
+  const appearanceMenus = useAppearanceMenus({ background: true, importedTheme: true });
   /* Closing hands focus back to whatever opened it. */
   useEffect(() => {
     if (!open) returnFocusRef.current?.focus();
@@ -647,6 +664,8 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
       {/* The site's one app shell, AppLayout underneath, as every template's is. */}
       <TemplateShell
         background
+        importedTheme
+        appearanceInRail={false}
         sidebar={{
           sections,
           activeKey: storefront ? storefrontKey(storefront) : activeKey,
@@ -655,13 +674,15 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
           logo: <BrandMark />,
           logoText: DEMO.label,
           panelLocked: true,
+          /* Who is using it, with the way to their settings (owner, 2026-12-24). */
+          profile: ACCOUNT,
           /* The way out of the demo is back to the page that introduces it. */
           footerButton: { label: "Back to Rift", icon: "arrow_back", href: "/demo" },
           drawerOpen,
           onDrawerOpenChange: setDrawerOpen,
           /* The bar's Agent button, pinned at the foot of the phone drawer on every level; only while the drawer is open, as the wide rail has the bar's. */
           footerAction: drawerOpen ? (
-            <Button
+            <Button /* reach: control chat.open */
               /* density: the phone drawer's foot, at the drawer's thumb size */
               variant="secondary"
               label="Agent"
@@ -681,13 +702,12 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
             onSearch={() => setSearching(true)}
             /* Ordered and shaped so the bar fits a small phone: AppToolbar folds every
                control after the first into its More menu, except one that opens a
-               panel or is a link. The bell opens a panel, so it leads and stays; Reset
-               follows as a plain press. How it works is in the rail alone. */
+               panel or is a link. The bell stays; the appearance menus fold. How it works is in the rail alone. */
             actions={[
               /* The bell is the demo's activity: every change, whoever made it, each with its Undo. */
               { id: "activity", icon: "notifications", label: "Activity", badge: activity.unread > 0 ? activity.unread : undefined, panel: <ActivityPanel seenAt={seenAt} clearedAt={clearedAt} onSeen={() => setSeenAt(Date.now())} onClear={() => setClearedAt(Date.now())} seeAllHref={pageOf("activity").path} onShow={showChange} /> },
-              /* Reset starts the whole demo over from any page, confirmed first (ResetDemoDialog). */
-              { id: "reset", icon: "restart_alt", label: "Reset demo", onSelect: () => setConfirmingReset(true) },
+              /* How the app looks, a menu each, as the site's header has them (owner, 2026-12-24); the Appearance pages show the same choices in full. */
+              ...appearanceMenus,
             ]}
             secondaryAction={connectAction}
             chatLabel="Agent"
@@ -737,35 +757,39 @@ function DemoChat({ surface }: { surface: "raised" | "inset" | "flush" }) {
 }
 
 /**
- * The demo's Reset, opened from the bar's Reset on every page and confirmed first,
+ * The demo's Reset, opened from the rail's Reset demo on every page and confirmed first,
  * because it takes back every change, an agent's included: the orders, the store
- * when one is open, the focus, the Orders table's opening view and selection when it
+ * when one is open, the theme and every other Appearance setting (owner, 2026-12-24), the focus, the Orders table's opening view and selection when it
  * is on screen, and the assistant's conversation. A connected agent stays connected
  * and sees the reset on its next read.
  */
 function ResetDemoDialog({ open, onOpenChange, reset, changed }: { open: boolean; onOpenChange: (open: boolean) => void; reset: () => void; changed: boolean }) {
   const { demo } = useDemo();
   const chat = useChatWidget();
+  const appearance = useAppearanceReset();
   const setConfirming = onOpenChange;
   const paired = demo.connection.status === "paired";
   return (
     <>
-      <AlertDialog
+      <AlertDialog /* person only: starting over cannot be undone, so the yes is theirs. The control demo.reset asks for it */
         open={open}
         onOpenChange={onOpenChange}
         title="Reset the demo?"
         description={[
-          changed ? "Every change is undone." : "Nothing has changed yet, so the records stay as they are.",
+          changed ? "Every change is undone." : "No records have changed, so they stay as they are.",
           "The table goes back to how it opened, and the assistant starts a new conversation.",
+          appearance.changed ? "The theme and every appearance setting go back to how they started." : "",
+          appearance.imported ? "Your DESIGN.md is removed from this browser." : "",
           paired ? "Your connected agent stays connected and sees the reset too." : "",
         ]
           .filter(Boolean)
           .join(" ")}
         confirmLabel="Reset demo"
         cancelLabel="Keep going"
-        tone={changed ? "destructive" : "default"}
+        tone={changed || appearance.imported ? "destructive" : "default"}
         onConfirm={() => {
           reset();
+          appearance.reset();
           chat.reset();
           setConfirming(false);
         }}

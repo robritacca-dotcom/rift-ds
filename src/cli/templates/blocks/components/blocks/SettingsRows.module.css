@@ -37,6 +37,14 @@
   gap: var(--gap-500);
 }
 
+.roomy {
+  gap: var(--gap-1000);
+}
+
+.roomy > .row {
+  row-gap: var(--gap-500);
+}
+
 /* A row: the tile and the text take the room, the end holds the value and
    the control; what sits below (a field being edited, a meter) spans it. */
 .row {

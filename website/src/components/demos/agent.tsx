@@ -93,7 +93,7 @@ export function useAgentViewRequests({
             duration: MOTION_ACTION_DISMISS_MS,
             holdWhileAway: true,
             action: (
-              <Button
+              <Button /* reach: tool set_table */
                 /* density: compact by design, a toast's action */
                 variant="secondary"
                 tone="neutral"
@@ -218,9 +218,9 @@ export function AgentAskDialog({ demo, handle, readout, size }: { demo: string; 
       description={several ? `Allow once makes the changes below, in order. Always allow makes them too, and stops it asking for ${namesOf(ask.actions ?? [ask.action!], (id) => rows[id]?.label ?? id)}.` : action ? `Allow once makes the change below. Always allow makes it too, and stops it asking for ${namesOf(ask.actions ?? [ask.action!], (id) => rows[id]?.label ?? id)}.` : "Allow once lets it read them now. Always allow stops it asking."}
       footer={
         <>
-          <Button variant="secondary" tone="neutral" size={size} label="Don't allow" onClick={() => reply("no")} />
-          <Button variant="secondary" size={size} label="Always allow" onClick={() => reply("always")} />
-          <Button variant="primary" tone={destructive ? "destructive" : "default"} size={size} label="Allow once" onClick={() => reply("once")} />
+          <Button /* person only: an agent never answers for the person it is asking */ variant="secondary" tone="neutral" size={size} label="Don't allow" onClick={() => reply("no")} />
+          <Button /* person only: an agent never answers for the person it is asking */ variant="secondary" size={size} label="Always allow" onClick={() => reply("always")} />
+          <Button /* person only: an agent never answers for the person it is asking */ variant="primary" tone={destructive ? "destructive" : "default"} size={size} label="Allow once" onClick={() => reply("once")} />
         </>
       }
     >

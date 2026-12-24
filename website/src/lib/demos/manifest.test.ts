@@ -101,7 +101,7 @@ describe("every demo's manifest", () => {
 
   /* The Dashboard draws the pages with a section of their own, so one left out would be missing with no error. */
   it("gives every business page of the Rift demo its section of the Dashboard", () => {
-    const business = demoById("rift")!.pages.filter((page) => page.id !== "home" && page.railGroup !== "Agent" && page.railGroup !== "About").map(({ id }) => id);
+    const business = demoById("rift")!.pages.filter((page) => page.feature !== null).map(({ id }) => id);
     expect(Object.keys(SECTION_DATES).filter((id) => id !== "sales").sort()).toEqual(business.sort());
   });
 

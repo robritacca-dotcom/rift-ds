@@ -15,6 +15,7 @@
  * one is on a page.
  */
 
+/* reach-file: tool propose_record_change, tool build_report */
 import React from "react";
 import { CurrencyInput } from "rift-ds/components/CurrencyInput/CurrencyInput";
 import { DateInput } from "rift-ds/components/DateInput/DateInput";

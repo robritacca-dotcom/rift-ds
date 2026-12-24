@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+/* person-only-file: the file is on their own device, which no assistant holds */
+import { useRef, useState } from "react";
 import { Button } from "rift-ds/components/Button/Button";
-import { brandMarkFor, type BrandMark } from "@/lib/theme/brand-mark";
+import { DesignMdSamples } from "./DesignMdSamples";
 import { CHROMATIC_RAMPS } from "@/lib/theme/theme-overrides";
 import styles from "./ThemeSourceInvite.module.css";
 
@@ -24,21 +25,9 @@ const ART_CARDS = [
 const rampHex = (name: string) =>
   CHROMATIC_RAMPS.find((ramp) => ramp.name === name)?.steps.find(([step]) => step === "07")?.[1];
 
-/** The samples under "Try it", each a DESIGN.md served from /samples/<id>/,
-    an analysis of a real product's published look. Each loads under the
-    file name DESIGN-<id>.md, which the source card's brand-mark match also
-    reads, and wears that brand's mark on its button. The files are
-    third-party analyses, which is why they sit in public/ rather than
-    app/: none of their text reaches the chat corpus. */
-const EXAMPLES = [
-  { id: "apple", label: "Apple" },
-  { id: "spotify", label: "Spotify" },
-  { id: "meta", label: "Meta" },
-] as const;
-
 /**
- * The dropzone that opens the Components view while no theme source is
- * loaded: drag a picture or a DESIGN.md onto it, or use the upload button
+ * The dropzone that opens the playground's Components view while no theme
+ * source is loaded, and heads the themes on the Rift demo's Theme page: drag a picture or a DESIGN.md onto it, or use the upload button
  * under the heading. Either route lands where a drop anywhere on the tool
  * does (the window listener in ImageThemeDrop stands down for a drop this
  * zone already took). Once a file is read, the image or DESIGN.md card
@@ -49,44 +38,35 @@ const EXAMPLES = [
  */
 export function ThemeSourceInvite({
   onFile,
+  onSample,
   busy = false,
   error,
+  title = "Theme from a picture or a DESIGN.md",
+  note = "Drop it anywhere. Nothing is uploaded.",
+  accept = "image/*,.md,.markdown,.txt",
+  size = "default",
+  banner = false,
 }: {
   /** Called with the chosen or dropped file. */
   onFile: (file: File) => void;
+  /** Takes an example's id in place of its file, for a host that keeps the examples as themes. */
+  onSample?: (id: string) => void;
   /** True while a file is being read. */
   busy?: boolean;
   /** Why the last file could not be used, if it could not. */
   error?: string;
+  title?: string;
+  /** The line under the title, while nothing is wrong and nothing is being read. */
+  note?: string;
+  /** The files the picker offers. */
+  accept?: string;
+  /** The size of its upload button. */
+  size?: "default" | "compact";
+  /** As tall as what it holds, for a page that carries on beneath it, in place of the playground's 16:9 stage. */
+  banner?: boolean;
 }) {
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-
-  /* The examples' marks, from the same lazily loaded set the source card
-     reads, fetched once the card is up so the set stays out of the page's
-     first load. Until they land, the buttons show their names alone. */
-  const [marks, setMarks] = useState<Record<string, BrandMark | null>>({});
-  useEffect(() => {
-    let live = true;
-    Promise.all(EXAMPLES.map(({ id, label }) => brandMarkFor(label, "").then((mark) => [id, mark] as const)))
-      .then((pairs) => live && setMarks(Object.fromEntries(pairs)))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  /* For a visitor with no file to hand: the sample, fetched from the site
-     and read exactly like a drop. */
-  const tryExample = async (id: string) => {
-    try {
-      const response = await fetch(`/samples/${id}/DESIGN.md`);
-      if (!response.ok) return;
-      onFile(new File([await response.text()], `DESIGN-${id}.md`, { type: "text/markdown" }));
-    } catch {
-      /* Offline or blocked: the button does nothing rather than throw. */
-    }
-  };
 
   const take = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -97,7 +77,7 @@ export function ThemeSourceInvite({
 
   return (
     <section
-      className={`${styles.zone} ${dragging ? styles.dragging : ""}`}
+      className={`${styles.zone} ${banner ? styles.banner : ""} ${dragging ? styles.dragging : ""}`}
       aria-labelledby="theme-source-title"
       onDragOver={(event) => {
         event.preventDefault();
@@ -132,19 +112,20 @@ export function ThemeSourceInvite({
         ))}
       </div>
       <h2 id="theme-source-title" className={styles.title}>
-        Theme from a picture or a DESIGN.md
+        {title}
       </h2>
-      <p className={`${styles.note} ${error ? styles.error : ""}`} role={error ? "alert" : undefined}>
+      <p className={`${styles.note} ${error ? styles.error : ""}`} role={error ? "alert" : "status"}>
         {error ||
           (busy
             ? "Reading the file"
-            : "Drop it anywhere. Nothing is uploaded.")}
+            : note)}
       </p>
 
       <div className={styles.actions}>
         <Button
           label="Choose file"
           variant="primary"
+          size={size}
           iconLeft="upload"
           disabled={busy}
           onClick={() => input.current?.click()}
@@ -158,34 +139,14 @@ export function ThemeSourceInvite({
           <strong>Try it:</strong> see Rift DS as inspired by
         </p>
         <div className={styles.exampleRow}>
-          {EXAMPLES.map(({ id, label }) => {
-            const mark = marks[id];
-            return (
-              <Button
-                key={id}
-                label={`${label} DESIGN.md`}
-                variant="secondary"
-                tone="neutral"
-                size="compact"
-                iconLeft={
-                  mark?.kind === "mark" ? (
-                    <svg viewBox="0 0 24 24" className={styles.exampleMark} aria-hidden="true">
-                      <path d={mark.path} />
-                    </svg>
-                  ) : undefined
-                }
-                disabled={busy}
-                onClick={() => void tryExample(id)}
-              />
-            );
-          })}
+          <DesignMdSamples onFile={onFile} onSample={onSample} disabled={busy} size="compact" />
         </div>
       </div>
 
       <input
         ref={input}
         type="file"
-        accept="image/*,.md,.markdown,.txt"
+        accept={accept}
         className={styles.native}
         tabIndex={-1}
         aria-hidden="true"

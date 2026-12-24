@@ -502,14 +502,6 @@
   margin-top: var(--gap-200);
 }
 
-/* The export dialog's body: the file tabs, a note, then the code. */
-.cssDialogBody {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-400);
-  min-width: 0;
-}
-
 /* The ambient shader, staged as a banner now that the stage ground is the
    dot pattern: ShaderField fills this positioned, clipped frame, and the
    levers re-theme it live like everything else on the stage. */

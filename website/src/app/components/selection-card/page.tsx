@@ -4,6 +4,7 @@ import React from "react";
 import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
 import { Icon } from "rift-ds/components/Icon/Icon";
 import { SelectionCard } from "rift-ds/components/SelectionCard/SelectionCard";
+import { PHOTO_LANDSCAPE, PHOTO_LANDSCAPE_MONO } from "@/lib/attachment-demo";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import PageLinks from "../../../components/PageLinks/PageLinks";
 import styles from "./page.module.css";
@@ -153,6 +154,26 @@ export default function SelectionCardPage() {
             options={[
               { value: "bank", label: "Bank transfer", description: "Two business days.", icon: <Icon name="account_balance" tile inline accent="cobalt" /> },
               { value: "card", label: "Debit card", description: "Within the hour.", icon: <Icon name="credit_card" tile inline accent="cobalt" /> },
+            ]}
+          />
+        </div>
+      </section>
+
+      {/* Pictures */}
+      <section className={styles.section}>
+        <SectionTitle title="With pictures" />
+        <p>When choices are told apart by how they look, an option&apos;s <code>media</code> draws a picture of it across the top of the card, above its words. Like the icon, it is decorative. <code>layout=&quot;grid&quot;</code> sets the cards side by side, as many as fit.</p>
+        <div className={styles.demoContainer}>
+          <SelectionCard
+            mode="radio"
+            aria-label="Photo style"
+            defaultValue="colour"
+            layout="grid"
+            options={[
+              /* eslint-disable @next/next/no-img-element -- the plain element a consumer would pass, sized by the card */
+              { value: "colour", label: "Colour", description: "As it was taken.", media: <img src={PHOTO_LANDSCAPE} alt="" /> },
+              { value: "mono", label: "Black and white", description: "The colour taken out.", media: <img src={PHOTO_LANDSCAPE_MONO} alt="" /> },
+              /* eslint-enable @next/next/no-img-element */
             ]}
           />
         </div>

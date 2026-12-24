@@ -7,7 +7,7 @@ import { contrastRatio, rgbToHex } from "@/lib/theme/theme-overrides";
 import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
 import { Table } from "rift-ds/components/Table/Table";
 import type { DesignMdSource, MatchStatus } from "@/lib/theme/design-md";
-import { ThemeSourceFrame } from "./ImageThemeDrop";
+import { ThemeSourceFrame } from "./ThemeSourceFrame";
 import styles from "./DesignMdCard.module.css";
 
 /**

@@ -378,7 +378,7 @@ export function useConfirmChange() {
       const asked = permissionsFor(action, params).filter((id) => !gate || !standingApproval(gate.assistant, RIFT_ACTIONS[id]));
       say(`${RIFT_ACTIONS[action].confirm(theseOrders(now.ids.length, action))}${always ? `, and always allow ${namesOf(asked, (one) => RIFT_ACTIONS[one as RiftActionId].label)}` : ""}`);
     }
-    /* The same toast the bar's and an agent's order changes land with (ai-layer principle 8): Show, then Undo, which takes the card's own Undo path. */
+    /* The same toast the bar's and an agent's order changes land with (agent-ready.md rule 5): Show, then Undo, which takes the card's own Undo path. */
     showOrderToast({
       key: id,
       description: `${readout.summary}.`,

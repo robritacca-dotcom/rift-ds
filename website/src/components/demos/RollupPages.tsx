@@ -153,7 +153,7 @@ export function DemoTableView({ id, own }: { id: DrawnTableId; /** The page's ow
             caption={drawn.caption}
             /* A row opens its record beside the table (RiftRecords.tsx). */
             rowHref={ROLLUP_HREFS[id]}
-            rowActions={own ? own.row : (row: DataTableRow) => changes.map(({ id: action, label, icon, destructive }) => ({ id: action, label, icon, destructive, onSelect: () => start(action, [slugOf(row.id)]) }))}
+            rowActions={own ? own.row : (row: DataTableRow) => changes.map(({ id: action, label, icon, destructive }) => ({ /* reach: tool propose_record_change */ id: action, label, icon, destructive, onSelect: () => start(action, [slugOf(row.id)]) }))}
             defaultSort={spec.sort}
             defaultPageSize={25}
             multiSort
@@ -179,11 +179,11 @@ export function DemoTableView({ id, own }: { id: DrawnTableId; /** The page's ow
                     },
                   }}
                   labels={{ search: drawn.searchPlaceholder, commandPlaceholder: drawn.describePlaceholder }}
-                  primaryAction={own?.primary ?? { id: add.id, label: add.label, icon: add.icon, onSelect: () => start(add.id) }}
+                  primaryAction={own?.primary ?? { /* reach: tool propose_record_change */ id: add.id, label: add.label, icon: add.icon, onSelect: () => start(add.id) }}
                   bulkActions={[
-                    { id: "ask", label: "Ask AI", icon: "auto_awesome", onSelect: () => setOpen(true) },
-                    ...(HAS_ORDERS.includes(id) ? [{ id: "orders", label: "Show in Orders", icon: "receipt_long", onSelect: showOrders }] : []),
-                    ...changes.map(({ id: action, label, icon, destructive }) => ({ id: action, label, icon, destructive, onSelect: (selection: TableToolbarSelection) => start(action, namesIn(selection).map(slugOf)) })),
+                    { /* reach: control chat.open */ id: "ask", label: "Ask AI", icon: "auto_awesome", onSelect: () => setOpen(true) },
+                    ...(HAS_ORDERS.includes(id) ? [{ /* reach: tool set_table */ id: "orders", label: "Show in Orders", icon: "receipt_long", onSelect: showOrders }] : []),
+                    ...changes.map(({ id: action, label, icon, destructive }) => ({ /* reach: tool propose_record_change */ id: action, label, icon, destructive, onSelect: (selection: TableToolbarSelection) => start(action, namesIn(selection).map(slugOf)) })),
                   ]}
                 />
               </>
@@ -294,7 +294,7 @@ function Payouts() {
               source: <Marked name={name} size="row" under={id === DIRECT_SALES_ID ? "Phone, partner and field" : undefined} />,
               payout: String(values.payout),
               into: <Marked name={receivingAccount(values.into, edits)} />,
-              change: <Button /* density: compact by design, in a table's row */ size="compact" variant="tertiary" tone="neutral" label="Change" aria-label={`Change where ${name} pays in`} onClick={() => start("route-sales", [id])} />,
+              change: <Button /* reach: action route-sales */ /* density: compact by design, in a table's row */ size="compact" variant="tertiary" tone="neutral" label="Change" aria-label={`Change where ${name} pays in`} onClick={() => start("route-sales", [id])} />,
             },
           };
         })}

@@ -46,6 +46,7 @@
         {
           "id": "owner",
           "person": "You",
+          "account": "Alex Morgan",
           "label": "Owner",
           "about": "Sees and changes everything.",
           "access": {
@@ -215,6 +216,18 @@
           "label": "the reports band",
           "about": "Net sales and net profit by month, over the dates its own filter is set to, and what customers owe today by how late it is. Each links to its report.",
           "feature": "reports"
+        },
+        {
+          "id": "appearance",
+          "label": "the appearance settings",
+          "about": "How the app looks, every choice in view: the theme, light or dark, and the light behind the dashboard, with a place to drop a DESIGN.md of the person's own, which the demo then wears. Each applies at once and is kept in this browser.",
+          "feature": null
+        },
+        {
+          "id": "layout",
+          "label": "the layout settings",
+          "about": "How the app is laid out, every choice drawn: the shell, the density and the content width. Each applies at once and is kept in this browser.",
+          "feature": null
         }
       ],
       "pages": [
@@ -533,7 +546,6 @@
         {
           "id": "activity",
           "path": "/demo/activity",
-          "railGroup": "Agent",
           "title": "Activity",
           "icon": "history",
           "description": "Everything your agents did, newest first: what changed, which agent did it, and for whom.",
@@ -550,32 +562,6 @@
             "What did Rift AI do?",
             "What still stands?",
             "Who changed an order?"
-          ]
-        },
-        {
-          "id": "permissions",
-          "path": "/demo/permissions",
-          "railGroup": "Agent",
-          "title": "Permissions",
-          "icon": "shield_person",
-          "description": "Every agent that may act for you, Rift AI first, and what each may do without asking.",
-          "sample": true,
-          "tryThis": "Connect your own agent and it joins the list, with only the riskiest actions on Ask first.",
-          "opened": {
-            "title": "One agent's permissions",
-            "description": "Every action the app has, each set to Blocked, Ask first or Always allow.",
-            "tryThis": "Set refunds to Blocked, then ask Rift AI for one.",
-            "view": "claude",
-            "opens": "assistant"
-          },
-          "feature": null,
-          "chatStarters": [
-            "What do you ask me about?",
-            "What can an agent do?",
-            "Who can cancel orders?",
-            "What can you change for me?",
-            "How do I block refunds?",
-            "What can Claude always do?"
           ]
         },
         {
@@ -649,6 +635,20 @@
                 "How do agents reach this app?",
                 "Which changes ask me first?"
               ]
+            },
+            {
+              "id": "build-rules",
+              "path": "/demo/how-it-works/build-rules",
+              "title": "The build rules",
+              "icon": "checklist",
+              "description": "The rules every part of this demo is built by, and the file that holds them.",
+              "feature": null,
+              "chatStarters": [
+                "What are the build rules?",
+                "Can I use these rules?",
+                "How is each rule checked?",
+                "What can only I do here?"
+              ]
             }
           ]
         },
@@ -666,6 +666,76 @@
             "How do I add an assistant?",
             "Can I change the theme?",
             "How do I set up my agent?"
+          ]
+        },
+        {
+          "id": "appearance",
+          "path": "/demo/settings",
+          "railGroup": "Settings",
+          "railPlace": "foot",
+          "title": "Appearance",
+          "indexTitle": "Theme",
+          "icon": "palette",
+          "description": "How the app looks: its theme, or one read from your own DESIGN.md, its colour mode and its background.",
+          "feature": null,
+          "shows": [
+            "appearance"
+          ],
+          "chatStarters": [
+            "What can I change here?",
+            "Switch to dark mode",
+            "Can I use my own brand?",
+            "What does Background change?",
+            "Switch to light mode",
+            "Take me to Layout"
+          ],
+          "children": [
+            {
+              "id": "layout",
+              "path": "/demo/settings/layout",
+              "title": "Layout",
+              "icon": "space_dashboard",
+              "description": "How the app is laid out: its shell, how close together its rows sit, and how wide the page runs.",
+              "feature": null,
+              "shows": [
+                "layout"
+              ],
+              "chatStarters": [
+                "What does Density change?",
+                "Make everything compact",
+                "Use the full page width",
+                "How do the shells differ?",
+                "Float the side rail",
+                "Put the layout back"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "permissions",
+          "path": "/demo/settings/permissions",
+          "railGroup": "Settings",
+          "railPlace": "foot",
+          "title": "AI permissions",
+          "icon": "shield_person",
+          "description": "Every agent that may act for you, Rift AI first, and what each may do without asking.",
+          "sample": true,
+          "tryThis": "Connect your own agent and it joins the list, with only the riskiest actions on Ask first.",
+          "opened": {
+            "title": "One agent's permissions",
+            "description": "Every action the app has, each set to Blocked, Ask first or Always allow.",
+            "tryThis": "Set refunds to Blocked, then ask Rift AI for one.",
+            "view": "claude",
+            "opens": "assistant"
+          },
+          "feature": null,
+          "chatStarters": [
+            "What do you ask me about?",
+            "What can an agent do?",
+            "Who can cancel orders?",
+            "What can you change for me?",
+            "How do I block refunds?",
+            "What can Claude always do?"
           ]
         }
       ],
@@ -695,12 +765,12 @@
         {
           "id": "reset",
           "label": "Reset demo",
-          "where": "the top bar, beside the bell, on every page",
-          "does": "Asks to confirm first. Undoes every change, an agent's included, puts the table back how it opened, clears the selection, and starts Rift AI on a new conversation. A connected agent stays connected and sees the reset on its next read.",
+          "where": "the side rail's Settings, under AI permissions, on every page",
+          "does": "Asks to confirm first. Undoes every change, an agent's included, puts the table back how it opened, clears the selection, puts the theme and every other Appearance setting back to how the demo starts (a DESIGN.md the person gave it is removed from their browser), and starts Rift AI on a new conversation. A connected agent stays connected and sees the reset on its next read.",
           "guide": {
-            "group": "The top bar",
+            "group": "Settings",
             "icon": "restart_alt",
-            "brief": "Puts every record and table back and starts a new conversation. Asks first."
+            "brief": "Puts every record, table and appearance setting back, with a new chat. Asks first."
           }
         },
         {
@@ -817,7 +887,7 @@
           "id": "rift-ai-card",
           "label": "Rift AI's proposal card",
           "where": "in Rift AI's replies",
-          "does": "Shows what a change does and what it leaves alone. On Ask first it asks to be allowed: Allow once makes it, Always allow makes it and stops asking for that action, and Don't allow leaves things as they are. An action on Always allow is made at once. Either way the card then offers Undo. For a Blocked action it leads to the Permissions page instead.",
+          "does": "Shows what a change does and what it leaves alone. On Ask first it asks to be allowed: Allow once makes it, Always allow makes it and stops asking for that action, and Don't allow leaves things as they are. An action on Always allow is made at once. Either way the card then offers Undo. For a Blocked action it leads to the AI permissions page instead.",
           "guide": {
             "group": "Changes and who may make them",
             "icon": "fact_check",
@@ -865,7 +935,7 @@
         {
           "id": "agents",
           "label": "Agents",
-          "where": "the Permissions page",
+          "where": "the AI permissions page, under Settings at the foot of the side rail",
           "does": "Lists every agent that may act for the person, Rift AI first, with how it connects, whether it is connected or disconnected, and when it was last used. Manage opens what one may do, with Disconnect, which ends its access at once, or Reconnect agent and Remove once it is disconnected. Connect an agent gives the code a new one joins with.",
           "guide": {
             "group": "Changes and who may make them",
@@ -876,7 +946,7 @@
         {
           "id": "ai-permissions",
           "label": "Permissions",
-          "where": "the Permissions page, opened with Manage on an agent's row",
+          "where": "the AI permissions page, under Settings at the foot of the side rail, opened with Manage on an agent's row",
           "does": "One table, a row for each action. Each is Blocked (never), Ask first (you confirm each change) or Always allow (made at once). Those that can do real harm start on Ask first, the rest on Always allow. Rift AI has its own and so does each connected agent. Everything the person can read, they can read. Only a person can change it.",
           "guide": {
             "group": "Changes and who may make them",
@@ -896,14 +966,36 @@
           }
         },
         {
-          "id": "appearance",
-          "label": "Appearance",
-          "where": "the foot of the side rail, on every page",
-          "does": "Rows that each show their setting and open its choices: Theme (the look), Background (the light behind the dashboard, On or Off, in dark mode only), Mode (System, Light or Dark), Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content (the page's width). A pick applies at once and is kept in this browser for the next visit. Rift AI and a connected agent can read and set each one, with the same notice and Undo; Background can be set in dark mode only.",
+          "id": "account",
+          "label": "Account",
+          "where": "the foot of the side rail, above Back to Rift",
+          "does": "Names the person using the app and opens a menu with the way to Appearance and AI permissions.",
           "guide": {
             "group": "The side rail",
+            "icon": "account_circle",
+            "brief": "Who is using the app, with the way to Appearance and AI permissions."
+          }
+        },
+        {
+          "id": "appearance",
+          "label": "Appearance",
+          "where": "the Theme and Layout pages, under Appearance in the side rail's Settings, and the menus in the top bar, one for each choice",
+          "does": "On Theme: Theme (the look, with three examples read from a DESIGN.md), Mode (System, Light or Dark) and Background (the light behind the dashboard, On or Off, in dark mode only). On Layout: Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content width (how wide the page runs). A pick applies at once and is kept in this browser. Rift AI and a connected agent can read and set each one, with the same notice and Undo.",
+          "guide": {
+            "group": "Settings",
             "icon": "palette",
             "brief": "Theme, background, mode, shell, density and content width."
+          }
+        },
+        {
+          "id": "design-md",
+          "label": "Your DESIGN.md",
+          "where": "the Theme page, under Appearance in the side rail's Settings, above the themes",
+          "does": "Takes a DESIGN.md the person drops or picks and puts the demo in that look: its colours, type, corners, spacing and depth. The file is read in their browser and never uploaded, and the look joins the themes, kept in this browser. Three examples (Apple, Spotify and Meta) can be tried with a press and are on the theme list too. Rift AI and a connected agent can put on an example or the person's own look, and export the look on screen. Only the person can give it a file.",
+          "guide": {
+            "group": "Settings",
+            "icon": "upload_file",
+            "brief": "Drop your DESIGN.md to see the demo in your own brand."
           }
         },
         {

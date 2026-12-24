@@ -7,7 +7,7 @@
  * the panel's own (ChatProvider and MerchantChat hold them), and sending, or
  * picking a starter, opens the panel full screen with the message in it.
  *
- * The prism lies behind it (PageBackdrop), which the rail's Background row turns
+ * The prism lies behind it (PageBackdrop), which the Background setting turns
  * on and off, in the colours it has on the site: it dissolves into the page on every side and leaves more
  * slowly than the figures that pass over it. In dark mode only, the site's rule
  * for its backgrounds, and loaded on its own, so the page never waits for it.
@@ -118,7 +118,7 @@ export function HomeAssistant({ title, pool, poolKey }: { title: string; /** The
         <PageBackdrop className={styles.backdrop} parallax scene={backgroundsShown && sceneOn && <HomeScene />}>
           <div className={hasLeft ? styles.greeting : `${styles.greeting} ${arrivalParts}`}>
             <ChatWelcome align="center" logo={<BrandMark />} showGreeting={false} tagline={MERCHANT_WELCOME.tagline} description={MERCHANT_WELCOME.description} />
-            <Composer
+            <Composer /* reach: control chat.message */
               ref={field}
               size={density}
               className={styles.column}
@@ -133,7 +133,7 @@ export function HomeAssistant({ title, pool, poolKey }: { title: string; /** The
               /* The composer opens the page, so the list has the page under it to open over and the bar above it. */
               mentionPlacement="bottom"
               actions={
-                <ModelPicker
+                <ModelPicker /* reach: control chat.model */
                   size={density}
                   models={MERCHANT_WELCOME.models.map(({ value, label, description }) => ({ value, label, description, disabled: locked.includes(value) }))}
                   value={model}
@@ -141,7 +141,7 @@ export function HomeAssistant({ title, pool, poolKey }: { title: string; /** The
                 />
               }
             />
-            <PromptSuggestions
+            <PromptSuggestions /* reach: control chat.message */
               className={styles.starters}
               size={density}
               /* One line of chips, not the panel's numbered list, so the figures start higher on the page. */

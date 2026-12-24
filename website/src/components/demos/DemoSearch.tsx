@@ -14,6 +14,7 @@
  * and a last row hands the query to Rift AI as a question.
  */
 
+/* reach-file: control search.open, control record.panel, control chat.message, tool open_page */
 import React from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useChatWidget } from "rift-ds/chat";

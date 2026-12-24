@@ -15,7 +15,7 @@ import React from "react";
 import { AppProvider, connectApp, useApp, useAppConnection, type AppConnection } from "rift-ds/app/client";
 import { createMemoryStore } from "rift-ds/app/server";
 import type { BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
-import { demoById } from "@/data/demos";
+import { allDemoPages, demoById } from "@/data/demos";
 import { createDemoServer, settingsFromRows } from "@/lib/demos/app";
 import { actionRows } from "@/lib/demos/action-rows";
 import { DEFAULT_ACTOR, actionPermissions, approvalKey, choose, stepFor, type ActorSettings } from "@/lib/demos/engine/permissions";
@@ -60,7 +60,7 @@ export function DemoAppProvider({ demo, handle, children }: { demo: string; hand
   );
 }
 
-const demoPage = (demo: string, id: string) => demoById(demo)!.pages.find((page) => page.id === id)!.path;
+const demoPage = (demo: string, id: string) => allDemoPages(demoById(demo)!).find((page) => page.id === id)!.path;
 
 function DemoPermissionsProvider({ demo, handle, held, children }: { demo: string; handle: DemoStoreHandle; held: ReturnType<typeof createRecordsHolder>; children: React.ReactNode }) {
   const connection = useAppConnection();
@@ -99,6 +99,7 @@ function DemoPermissionsProvider({ demo, handle, held, children }: { demo: strin
       /* Read as cards draw, so from the settings this render has, not the press's ref. */
       step: (action) => stepFor(assistant, rowOf(action), { from: "person" }),
       permissionsPath: demoPage(demo, "permissions"),
+      permissionsTitle: allDemoPages(demoById(demo)!).find((page) => page.id === "permissions")!.title,
       allow: (key, answer) => {
         if (answer === "always") keep(choose(now.current, key, "always"));
         passes.current = [key];

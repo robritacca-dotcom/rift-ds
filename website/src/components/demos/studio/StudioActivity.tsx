@@ -11,9 +11,10 @@
 import { STUDIO_LOCALE } from "@/data/studio-ledger";
 import { DemoActivity } from "../agentPages";
 import { useStudioRecords } from "./records";
-import { StudioPageHeader, pageOf } from "./StudioDemo";
+import { StudioPageHeader, pageOf, useStudio } from "./StudioDemo";
 
 export function StudioActivity() {
   const { today } = useStudioRecords();
-  return <DemoActivity header={StudioPageHeader} description={pageOf("activity").description} locale={STUDIO_LOCALE} today={today} />;
+  const { beside, setBeside } = useStudio();
+  return <DemoActivity record={{ open: Boolean(beside), close: () => setBeside(null) }} header={StudioPageHeader} description={pageOf("activity").description} locale={STUDIO_LOCALE} today={today} />;
 }

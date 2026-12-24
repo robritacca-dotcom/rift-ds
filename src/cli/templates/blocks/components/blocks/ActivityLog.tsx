@@ -5,19 +5,26 @@
  * filters, then a timeline under the filter's own words (Today, Yesterday, This
  * week, Last week, and a month's name before those). A line opens with who made the change: a person's initials for one
  * made on the page, the assistant's mark, or an outside agent's own logo. Opening
- * a line lists its facts as the change's own card listed them.
+ * a line lists its facts as the change's own card listed them, in a Drawer with
+ * `layout="docked"`: inside the app shell the page moves over to make room for
+ * it, and on a phone it floats. The line stays marked while it is open, and the
+ * panel's trail, from Activity to the change's date and time, leads back to the
+ * log. A `narrow` log is in a panel already, so it opens
+ * a dialog.
  *
  * It is read only and holds nothing but the filters: give it the log, one
  * `ActionLogEntry` (rift-ds/chat/actions) for each change and each undo. A log is
  * added to and never edited, so an undo is a line of its own. This file is yours.
  */
 
-import { Fragment, useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { Avatar } from 'rift-ds/components/Avatar/Avatar';
 import { Badge } from 'rift-ds/components/Badge/Badge';
 import { Button } from 'rift-ds/components/Button/Button';
 import { ContributionGraph } from 'rift-ds/components/ContributionGraph/ContributionGraph';
+import { DescriptionList } from 'rift-ds/components/DescriptionList/DescriptionList';
 import { Dialog } from 'rift-ds/components/Dialog/Dialog';
+import { Drawer } from 'rift-ds/components/Drawer/Drawer';
 import { EmptyState } from 'rift-ds/components/EmptyState/EmptyState';
 import { FilterBar, type FilterBarFilter } from 'rift-ds/components/FilterBar/FilterBar';
 import { Timeline } from 'rift-ds/components/Timeline/Timeline';
@@ -44,6 +51,23 @@ const dayOf = (entry: ActionLogEntry) => entry.at.slice(0, 10);
 const throughValue = (entry: ActionLogEntry) => (entry.source === 'agent' ? `agent:${entry.client ?? ''}` : entry.source);
 const PERMISSION = { once: 'Allowed once', always: 'Always allowed' };
 
+/** The trail's first step, back to the log: it closes the panel, since the log is the page behind it. */
+const CloseLine = createContext(() => {});
+function BackToLog({ onClick, ...props }: ComponentPropsWithRef<'a'>) {
+  const close = useContext(CloseLine);
+  return (
+    <a
+      {...props}
+      onClick={(event) => {
+        onClick?.(event);
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        close();
+      }}
+    />
+  );
+}
+
 export interface ActivityLogProps {
   entries: readonly ActivityLogEntry[];
   /** Today, as YYYY-MM-DD in UTC, as the entries' own times are read. */
@@ -61,12 +85,21 @@ export interface ActivityLogProps {
   narrow?: boolean;
   /** Holds the graph's and the days' places while the log is being fetched. The filters stay. */
   loading?: boolean;
+  /** The id of the line that is open, for a page that owns it, such as one with another panel to close first. Without it the log keeps its own. */
+  openId?: string | null;
+  /** A line was opened, or closed with null. */
+  onOpenIdChange?: (id: string | null) => void;
 }
 
-export function ActivityLog({ entries, today, people = [], categories = [], markOf, assistantName = 'Assistant', size = 'compact', locale = 'en-US', narrow = false, loading = false }: ActivityLogProps) {
+export function ActivityLog({ entries, today, people = [], categories = [], markOf, assistantName = 'Assistant', size = 'compact', locale = 'en-US', narrow = false, loading = false, openId: openIdProp, onOpenIdChange }: ActivityLogProps) {
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [days, setDays] = useState(DAYS_AT_FIRST);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [ownOpenId, setOwnOpenId] = useState<string | null>(null);
+  const openId = openIdProp === undefined ? ownOpenId : openIdProp;
+  const setOpenId = (id: string | null) => {
+    setOwnOpenId(id);
+    onOpenIdChange?.(id);
+  };
 
   const date = (day: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
   const time = (at: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options).format(new Date(at));
@@ -104,6 +137,10 @@ export function ActivityLog({ entries, today, people = [], categories = [], mark
     return { date: day, count, level: (count ? Math.max(1, Math.ceil((count / busiest) * 4)) : 0) as 0 | 1 | 2 | 3 | 4 };
   });
   const open = entries.find((entry) => entry.id === openId);
+  /* The panel keeps the line it showed while it closes. */
+  const [shownId, setShownId] = useState(openId);
+  if (openId && openId !== shownId) setShownId(openId);
+  const shown = open ?? entries.find((entry) => entry.id === shownId);
   const countText = (count: number) => `${count.toLocaleString(locale)} ${count === 1 ? 'change' : 'changes'}`;
 
   /* The assistant, then the other ways in the log holds, each agent under its own name. */
@@ -132,6 +169,23 @@ export function ActivityLog({ entries, today, people = [], categories = [], mark
     },
     { id: 'date', label: 'Date', icon: 'calendar_today', multiple: false, options: PERIODS.map(({ value, label }) => ({ value, label })) },
   ];
+
+  const fullTime = (entry: ActionLogEntry) => time(entry.at, { dateStyle: 'medium', timeStyle: 'short' });
+  const facts = shown ? (
+    <DescriptionList
+      size={size}
+      layout="inline"
+      dividers
+      items={[
+        ...(shown.facts ?? []),
+        { label: 'Person', value: shown.person },
+        { label: 'Through', value: throughOf(shown) },
+        ...(shown.permission ? [{ label: 'Permission', value: PERMISSION[shown.permission] }] : []),
+        { label: 'When', value: fullTime(shown) },
+        ...(shown.undone ? [{ label: 'State', value: 'Undone' }] : []),
+      ].map(({ label, value }) => ({ term: label, details: value }))}
+    />
+  ) : null;
 
   return (
     <div className={styles.log}>
@@ -163,7 +217,7 @@ export function ActivityLog({ entries, today, people = [], categories = [], mark
                 <ul className={styles.list}>
                   {changes.map((entry) => (
                     <li key={entry.id}>
-                      <button type="button" className={styles.row} onClick={() => setOpenId(entry.id)}>
+                      <button type="button" className={styles.row} aria-current={entry.id === openId ? 'true' : undefined} onClick={() => setOpenId(entry.id)}>
                         {entry.source === 'page' ? (
                           <Avatar size="sm" name={entry.person} />
                         ) : (
@@ -198,25 +252,25 @@ export function ActivityLog({ entries, today, people = [], categories = [], mark
       ) : (
         <EmptyState icon="history" title="No activity yet" description={`Changes you, ${assistantName === 'Assistant' ? 'the assistant' : assistantName} or an agent make show here as they happen.`} size={size} />
       )}
-      {open ? (
-        <Dialog open onOpenChange={(next) => !next && setOpenId(null)} size="sm" title={open.title}>
-          <dl className={styles.facts}>
-            {[
-              ...(open.facts ?? []),
-              { label: 'Person', value: open.person },
-              { label: 'Through', value: throughOf(open) },
-              ...(open.permission ? [{ label: 'Permission', value: PERMISSION[open.permission] }] : []),
-              { label: 'When', value: time(open.at, { dateStyle: 'medium', timeStyle: 'short' }) },
-              ...(open.undone ? [{ label: 'State', value: 'Undone' }] : []),
-            ].map((fact, index) => (
-              <Fragment key={index}>
-                <dt>{fact.label}</dt>
-                <dd>{fact.value}</dd>
-              </Fragment>
-            ))}
-          </dl>
+      {narrow ? (
+        <Dialog open={Boolean(open)} onOpenChange={(next) => !next && setOpenId(null)} size="sm" title={shown?.title ?? ''}>
+          {facts}
         </Dialog>
-      ) : null}
+      ) : (
+        <CloseLine.Provider value={() => setOpenId(null)}>
+          <Drawer
+            open={Boolean(open)}
+            onOpenChange={(next) => !next && setOpenId(null)}
+            layout="docked"
+            title={shown?.title ?? ''}
+            closeLabel="Close panel"
+            breadcrumb={shown ? [{ label: 'Activity', href: '#' }, { label: fullTime(shown) }] : undefined}
+            linkComponent={BackToLog}
+          >
+            {facts}
+          </Drawer>
+        </CloseLine.Provider>
+      )}
     </div>
   );
 }

@@ -31,6 +31,7 @@ import { Text } from "rift-ds/components/Text/Text";
 import { useToast } from "rift-ds/components/Toast/Toast";
 import { useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
 import { useOrderAction } from "@/components/templates/MerchantSales/useOrderAction";
+import { downloadFile } from "@/lib/download-file";
 import { RIFT_ACTIONS } from "@/lib/order-actions";
 import { useTemplateDensity, useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { useAppContext } from "@/lib/demos/engine/context";
@@ -150,7 +151,7 @@ function ReportForm({ start, isNew, onApply, onClose }: { start: ReportSettings;
       footer={
         <>
           <Button variant="secondary" tone="neutral" size={size} label="Cancel" onClick={onClose} />
-          <Button variant="primary" size={size} label="Show report" onClick={() => onApply(settings)} />
+          <Button /* reach: tool build_report */ variant="primary" size={size} label="Show report" onClick={() => onApply(settings)} />
         </>
       }
     >
@@ -168,14 +169,8 @@ function ReportForm({ start, isNew, onApply, onClose }: { start: ReportSettings;
   );
 }
 
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([`﻿${text}`], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${name}.csv`;
-  link.click();
-  URL.revokeObjectURL(url);
-}
+/** The mark at the start tells a spreadsheet the file is UTF-8. */
+const download = (name: string, text: string) => downloadFile(`﻿${text}`, `${name}.csv`, "text/csv");
 
 /** What Create with AI says for the reader. */
 const ASK_FOR_REPORT = "Build me a report";
@@ -201,16 +196,16 @@ export function RiftDemoReports() {
       <DemoTableView
         id="reports"
         own={{
-          primary: { id: "new-report", label: UNSAVED_NAME, icon: "add", onSelect: () => setBuilding(true), menu: [{ id: "new-report-ai", label: "Create with AI", icon: "auto_awesome", disabled: streaming, onSelect: askForOne }] },
+          primary: { /* reach: tool build_report */ id: "new-report", label: UNSAVED_NAME, icon: "add", onSelect: () => setBuilding(true), menu: [{ /* reach: control chat.message */ id: "new-report-ai", label: "Create with AI", icon: "auto_awesome", disabled: streaming, onSelect: askForOne }] },
           row: ({ id: name, values }) => {
             const id = String(values.id);
             const remove = RIFT_ACTIONS["delete-report"];
-            const open = { id: "open", label: "Open report", icon: "open_in_new", onSelect: () => router.push(reportPath(id)) };
+            const open = { /* reach: tool open_page */ id: "open", label: "Open report", icon: "open_in_new", onSelect: () => router.push(reportPath(id)) };
             return isSavedId(id)
               ? [
                   open,
-                  { id: "rename", label: "Rename", icon: "edit", onSelect: () => setRenaming({ id, name }) },
-                  { id: remove.id, label: remove.label, icon: remove.icon, destructive: true, onSelect: () => act("delete-report", [id]) },
+                  { /* reach: action edit-report */ id: "rename", label: "Rename", icon: "edit", onSelect: () => setRenaming({ id, name }) },
+                  { /* reach: action delete-report */ id: remove.id, label: remove.label, icon: remove.icon, destructive: true, onSelect: () => act("delete-report", [id]) },
                 ]
               : [open];
           },
@@ -264,6 +259,8 @@ export function RiftReport({ id }: { id: string }) {
   const rows = useEditedRows();
   const waiting = rows.length === 0;
   const result = useMemo(() => runReport(rows, settings), [rows, settings]);
+  const exportCsv = () => download(slugOf(name) || slugOf(result.title), reportCsv(result));
+  useAppControl(waiting || missing || result.empty ? null : { id: "report.export", label: "Report: export CSV", does: "Downloads the report on screen as a CSV file, to the reader's own device.", values: ["press"], value: "", set: exportCsv });
   const set = (next: ReportSettings) => setReportView(id, { settings: next, called });
   const saved = isSavedId(id);
 
@@ -310,7 +307,7 @@ export function RiftReport({ id }: { id: string }) {
         {shown.map((field) => (
           <ReportControl key={field} field={field} value={settings[field]} onChange={(value) => setField(field, value)} />
         ))}
-        <TableToolbar
+        <TableToolbar /* reach: control appearance.density, control report.open */
           /* density: its own switch sets the table's, as on every table here */
           size={tableSize}
           onSizeChange={setTableSize}
@@ -326,19 +323,19 @@ export function RiftReport({ id }: { id: string }) {
           }))}
           onPickersReset={changed ? () => setReportView(id, null) : undefined}
           secondaryActions={[
-            ...(twin ? [{ id: "open", label: "Open saved report", icon: "bookmark", onSelect: () => router.push(reportPath(twin.id)) }] : []),
-            ...(saved && changed && !twin ? [{ id: "save-new", label: "Save as new", icon: "bookmark_add", onSelect: askName }] : []),
-            { id: "customise", label: "Customise", icon: "tune", onSelect: () => setCustomising(true) },
-            { id: "export", label: "Export CSV", icon: "download", disabled: waiting || result.empty, onSelect: () => download(slugOf(name) || slugOf(result.title), reportCsv(result)) },
+            ...(twin ? [{ /* reach: tool open_page */ id: "open", label: "Open saved report", icon: "bookmark", onSelect: () => router.push(reportPath(twin.id)) }] : []),
+            ...(saved && changed && !twin ? [{ /* reach: action add-report */ id: "save-new", label: "Save as new", icon: "bookmark_add", onSelect: askName }] : []),
+            { /* reach: tool build_report */ id: "customise", label: "Customise", icon: "tune", onSelect: () => setCustomising(true) },
+            { /* reach: control report.export */ id: "export", label: "Export CSV", icon: "download", disabled: waiting || result.empty, onSelect: exportCsv },
           ]}
           primaryAction={
             saved && changed
-              ? { id: "save", label: "Save changes", icon: "save", onSelect: update }
+              ? { /* reach: action edit-report */ id: "save", label: "Save changes", icon: "save", onSelect: update }
               : !saved && !twin && (changed || fresh)
-                ? { id: "save", label: "Save report", icon: "bookmark_add", onSelect: askName }
+                ? { /* reach: action add-report */ id: "save", label: "Save report", icon: "bookmark_add", onSelect: askName }
                 : undefined
           }
-          moreActions={saved ? [{ id: "rename", label: "Rename", icon: "edit", onSelect: () => setNaming("rename") }, { id: "delete", label: RIFT_ACTIONS["delete-report"].label, icon: RIFT_ACTIONS["delete-report"].icon, destructive: true, onSelect: () => act("delete-report", [id]) }] : []}
+          moreActions={saved ? [{ /* reach: action edit-report */ id: "rename", label: "Rename", icon: "edit", onSelect: () => setNaming("rename") }, { /* reach: action delete-report */ id: "delete", label: RIFT_ACTIONS["delete-report"].label, icon: RIFT_ACTIONS["delete-report"].icon, destructive: true, onSelect: () => act("delete-report", [id]) }] : []}
         />
         {!waiting && result.empty ? (
           <EmptyState icon="search_off" title="No orders match" description="Nothing was sold with these settings. Try other dates, or take a filter off." size={size} />

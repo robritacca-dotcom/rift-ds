@@ -72,7 +72,7 @@ export default function Page() {
         />
         <Prose>
           <p>Rift AI and each agent have settings of their own, so allowing one never allows another.</p>
-          <p>A setting covers every way of making a change. Editing a product to set its price follows Change prices, and editing a storefront to pay into another account follows Choose where sales go. Cancelling a paid order refunds it, so blocking Refund blocks Cancel orders too.</p>
+          <p>A setting covers every way of making a change. Editing a product to set its price follows Change prices, and editing a storefront to pay into another account follows Choose payout account. Cancelling a paid order refunds it, so blocking Refund blocks Cancel orders too.</p>
         </Prose>
       </GuideSection>
       <GuideSection id="several" title="Several changes at once" lead="Ask for two or more things in one message, like cancelling an order and changing a price, and you get one card with a section for each, in the order they are made.">

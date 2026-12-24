@@ -34,8 +34,8 @@ export interface ParamFormProps {
   onValuesChange: (values: ParamValues) => void;
   /** The validator's words for each param that failed, by the param's label: shown under its field. */
   problems?: string[];
-  /** The records a `record` param may name, by its entity, as they stand now: what its Dropdown offers. */
-  records?: (entity: string) => { value: string; label: string }[];
+  /** The records a `record` param may name, by its entity, as they stand now: what its Combobox offers. `values` are the form's own, for a param that narrows with another. */
+  records?: (entity: string, values: ParamValues) => { value: string; label: string }[];
   /** A choice as its Dropdown shows it, such as with a company's logo: the option it is given, or one with an `icon`. */
   decorate?: (option: DropdownOption) => DropdownOption;
   currency?: string;
@@ -93,7 +93,7 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
                 size={size}
                 {...common}
                 name={name}
-                options={records?.(kind.entity) ?? []}
+                options={records?.(kind.entity, values) ?? []}
                 value={typeof values[name] === "string" ? (values[name] as string) : ""}
                 onValueChange={(value) => set(name, Array.isArray(value) ? value[0] : value)}
               />

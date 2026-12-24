@@ -12,6 +12,9 @@ import { PAGE_FIGURES, SECTION_DATES, STATS_PERIOD_CONTROL, accountFigures, dash
 import { reportIndexFigures } from "./report-index";
 import { STOREFRONT_CONTROL, storefrontNamed } from "./storefronts";
 import { readReport } from "./report-settings";
+import { calendarSummaryText, calendarText } from "./rift-calendar";
+import { CALENDAR_CONTROLS, calendarShown } from "./rift-plans";
+import { LEDGER_TODAY } from "@/data/order-ledger";
 import { runNow } from "./report-tools";
 import { reportSummaryText, reportText } from "./rift-reports";
 
@@ -21,6 +24,13 @@ const REPORT_LINES = 25;
 const reportReading = (controls: Controls) => {
   const read = readReport(valueIn(controls, "report.open") ?? "");
   return "settings" in read ? reportText(runNow(read.settings), REPORT_LINES) : undefined;
+};
+
+/* The month or the weeks on the reader's calendar: what they add up to and the plans in them. Each day is read_calendar's to give. */
+const calendarReading = (controls: Controls) => {
+  const date = valueIn(controls, CALENDAR_CONTROLS.date) || LEDGER_TODAY;
+  const { from, to } = calendarShown(valueIn(controls, CALENDAR_CONTROLS.view), date);
+  return `${calendarText(currentRows(), from, to, false)} Read the calendar for any one day's own figures.`;
 };
 
 export type Controls = readonly Pick<ControlReading, "id" | "value">[] | null | undefined;
@@ -41,7 +51,11 @@ export const riftReading = (part: string, controls?: Controls): string | undefin
     ? reportReading(controls)
     : part === "report-summary"
     ? reportSummaryText(currentRows(), sectionPeriod(controls)("reports"))
-    :   Object.hasOwn(PAGE_FIGURES, part)
+    : part === "calendar-summary"
+    ? calendarSummaryText(currentRows(), sectionPeriod(controls)("calendar"))
+    : part === "calendar"
+    ? calendarReading(controls)
+    : Object.hasOwn(PAGE_FIGURES, part)
     ? pageFiguresText(part as PageFiguresPart, currentRows(), statsPeriod(statsDatesOf(controls)), storefrontOf(controls))
     : Object.hasOwn(THREE_FIGURES, part)
       ? THREE_FIGURES[part as keyof typeof THREE_FIGURES](currentRows()).map(({ label, value, caption }) => `${label} ${value}, ${caption}`).join("; ")

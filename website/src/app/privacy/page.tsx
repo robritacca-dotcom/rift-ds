@@ -97,11 +97,11 @@ export default function PrivacyPage() {
           <h2 className={styles.sectionTitle}>The Rift demo</h2>
           <p className={styles.body}>
             The Rift demo&apos;s orders, products, customers, storefronts,
-            bank accounts and reports are fictional, and no bank is connected. Until you connect an
+            bank accounts, reports and calendar plans are fictional, and no bank is connected. Until you connect an
             agent, the changes you make to them are kept only in your
             browser tab, and your messages to its assistant go to Anthropic and are not
             stored. With your messages it sends the page you are on, the changes made on it, the record you have open (an order, a customer, a product, a
-            storefront, an account or a report), the text you highlight, the
+            storefront, an account or a report), the plan or day open on the calendar, the text you highlight, the
             rows you tick, the settings of the
             page&apos;s controls (such as its theme, its density and which
             panels are open) and what you have let the assistant do, which are
@@ -111,7 +111,7 @@ export default function PrivacyPage() {
             Connecting an agent opens a store for your page on this site, named
             by a short code, so the page, its assistant and your agent can
             change the same records. The store keeps the list of changes (which
-            records, which action, the amounts, percentages and options you set, when, and whether it came from the page, the
+            records, which action, the amounts, dates, percentages and options you set, when, and whether it came from the page, the
             assistant or an agent, by the name the agent gives), what your page
             shows (which page, the orders you have ticked, the table
             filters you picked from its choices, amounts or dates, and the settings of the page&apos;s controls,

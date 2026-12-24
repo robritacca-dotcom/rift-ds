@@ -111,8 +111,8 @@ const hashOf = (text: string) => {
   return (hash ^ (hash >>> 15)) >>> 0;
 };
 
-/** The day a storefront pays out what it collected on a day. */
-function payoutDay(payout: unknown, day: number): number {
+/** The day a storefront pays out what it collected on a day, both counted in days since 1970. */
+export function payoutDay(payout: unknown, day: number): number {
   if (payout === "Daily") return day + 1;
   if (payout === "Monthly") {
     const date = new Date(day * MS_PER_DAY);

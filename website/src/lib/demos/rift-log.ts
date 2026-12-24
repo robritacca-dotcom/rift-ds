@@ -22,7 +22,7 @@ const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1
 /** The line an undo writes, from the change's own sentence. */
 export const undidLine = (summary: string) => `Undid: ${lowerFirst(summary)}`;
 
-const AREAS: Readonly<Record<RiftEntity, string>> = { orders: "Orders", products: "Products", customers: "Customers", storefronts: "Storefronts", accounts: "Accounts", reports: "Reports" };
+const AREAS: Readonly<Record<RiftEntity, string>> = { orders: "Orders", products: "Products", customers: "Customers", storefronts: "Storefronts", accounts: "Accounts", reports: "Reports", plans: "Calendar" };
 /* The feature a change was to, by the Permissions page's own names; a sequence over several is named by its first. */
 const areaOf = (actions: readonly RiftActionId[]) => AREAS[entityOf(actions[0])];
 

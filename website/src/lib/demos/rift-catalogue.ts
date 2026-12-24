@@ -19,19 +19,23 @@
  */
 
 import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
-import { CATEGORIES, PEOPLE, REGIONS, SEGMENTS, STOREFRONTS, ledgerRows } from "@/data/order-ledger";
+import { CATEGORIES, LEDGER_TODAY, PEOPLE, REGIONS, SEGMENTS, STOREFRONTS, ledgerRows } from "@/data/order-ledger";
 import { ACCOUNT_ALERTS, ACCOUNT_SEEDS, ACCOUNT_USES, LINKED_THROUGH } from "./rift-accounts";
 import { validateParams, type ParamSpec, type ParamValues } from "./engine/params";
+import { CALENDAR_END, LONGEST_PLAN, NEW_PLAN, PLAN_IDS, PLAN_KINDS, PLAN_SEEDS, dayWords, planKind, planName, planWords } from "./rift-plans";
 import { REPORT_DEFAULTS, REPORT_FIELDS, REPORT_IDS, REPORT_NAME, SAVED_IDS, UNSAVED_NAME, reportName, reportSettings, reportWords, settingLabel, type ReportField, type ReportSettings } from "./report-settings";
 
 type Values = Record<string, unknown>;
 
 /** The kinds of record this holds, as the actions and the pages name them. */
-export const CATALOGUE_KINDS = ["products", "customers", "storefronts", "accounts", "reports"] as const;
+export const CATALOGUE_KINDS = ["products", "customers", "storefronts", "accounts", "reports", "plans"] as const;
 export type CatalogueKind = (typeof CATALOGUE_KINDS)[number];
-/** The kinds whose table lists their records alone, so its rows are changed by filter: all but the saved reports, listed with the ones that come with the app. */
-export type TabledKind = Exclude<CatalogueKind, "reports">;
-export const TABLED_KINDS = CATALOGUE_KINDS.filter((kind): kind is TabledKind => kind !== "reports");
+/** The kinds a person makes rather than picks: a saved report and a plan. Each has a pool of places, "New report" or "New plan" being the first one free, and a name written from the rest of the record. */
+export type MadeKind = "reports" | "plans";
+export const isMade = (kind: unknown): kind is MadeKind => kind === "reports" || kind === "plans";
+/** The kinds whose table lists their records alone, so its rows are changed by filter: all but the ones a person makes, which are listed their own way. */
+export type TabledKind = Exclude<CatalogueKind, MadeKind>;
+export const TABLED_KINDS = CATALOGUE_KINDS.filter((kind): kind is TabledKind => !isMade(kind));
 /** Every kind of record a change in the demo can be about. */
 export type RiftEntity = "orders" | CatalogueKind;
 
@@ -217,7 +221,13 @@ function build(): Record<CatalogueKind, Map<string, Values>> {
   const accounts = new Map(ACCOUNT_SEEDS.map((seed) => [slugOf(seed.name), /* What it holds is worked out from what moved through it (rift-money.ts), so the record never carries a second figure. */ { ...seed, balance: undefined, connection: LINKED_THROUGH } as Values]));
   /* The places a report can be saved in. What it holds, and so its name, is written when one is (report-settings.ts). */
   const reports = new Map(SAVED_IDS.map((id) => [id, { id, name: UNSAVED_NAME, named: null, listed: false, ...REPORT_DEFAULTS.custom } as Values]));
-  return { products, customers, storefronts, accounts, reports };
+  /* The calendar's plans, kept the same way: the ones it opens with, then the places left. */
+  const plans = new Map(PLAN_IDS.map((id, at) => {
+    const seed = PLAN_SEEDS[at];
+    const about = seed && (products.get(seed.about) ?? customers.get(seed.about));
+    return [id, (seed ? { id, listed: true, ...seed, name: planName(seed.kind, String(about?.name), seed.date) } : { id, listed: false, kind: PLAN_KINDS[0].value, about: null, date: null, days: 1, name: NEW_PLAN }) as Values];
+  }));
+  return { products, customers, storefronts, accounts, reports, plans };
 }
 
 const all = () => (seeds ??= build());
@@ -248,6 +258,7 @@ export const UNLISTED: Readonly<Record<CatalogueKind, readonly { value: string; 
   storefronts: STOREFRONT_OPTIONS.filter(({ label }) => !(STOREFRONTS as readonly string[]).includes(label)),
   accounts: ACCOUNT_SEEDS.filter(({ listed }) => !listed).map(({ name }) => ({ value: slugOf(name), label: name })),
   reports: SAVED_IDS.map((id) => ({ value: id, label: UNSAVED_NAME })),
+  plans: PLAN_IDS.slice(PLAN_SEEDS.length).map((id) => ({ value: id, label: NEW_PLAN })),
 };
 
 /* ------------------------------------------------------------ the fields a change may write */
@@ -273,6 +284,22 @@ const field = {
   alerts: { kind: "choice", label: "Alerts", description: "Which payments its person is told about.", options: asOptions(ACCOUNT_ALERTS), optional: true },
 } as const satisfies ParamSpec;
 
+/** The kind of record a plan can be about, from its id; undefined for anything else. */
+export const planSubject = (id: unknown) => {
+  const kind = typeof id === "string" ? kindOfId(id) : undefined;
+  return kind === "customers" || kind === "products" ? kind : undefined;
+};
+
+/** The entity a plan's `about` names, for a form's list: a customer or a product, whichever its kind is on. */
+export const PLAN_SUBJECT = "customers or products";
+/* What a plan holds. What it is about is an id the demo holds, never a word someone typed, wherever the param comes from. */
+const PLAN_FIELDS = {
+  kind: { kind: "choice", label: "Plan", description: "What it is: a follow-up with a customer, or a promotion or a restock of a product.", options: PLAN_KINDS.map(({ value, label }) => ({ value, label })), optional: true },
+  about: { kind: "record", label: "About", description: "The customer a follow-up is with, or the product a promotion or a restock is of, by its exact name.", entity: PLAN_SUBJECT, check: (id: string) => (planSubject(id) ? null : "must be one of the business's customers or products, by its exact name"), optional: true },
+  date: { kind: "date", label: "Date", description: `The day it is on, or starts on, as YYYY-MM-DD: ${LEDGER_TODAY} to ${CALENDAR_END}.`, min: LEDGER_TODAY, max: CALENDAR_END, optional: true },
+  days: { kind: "number", label: "Days", description: "How many days it runs, 1 when it is a single day.", min: 1, max: LONGEST_PLAN, optional: true },
+} as const satisfies ParamSpec;
+
 /** What can be set on each kind of record: the one list the form, Rift AI's tool, an agent's preview, the readout and the record's own page are drawn from. */
 export const CATALOGUE_FIELDS = {
   products: { price: field.price, cost: field.cost, category: field.category, description: field.description },
@@ -280,6 +307,7 @@ export const CATALOGUE_FIELDS = {
   storefronts: { status: field.status, kind: field.kind, fee: field.fee, payout: field.payout, into: field.into },
   accounts: { use: field.use, owner: field.owner, spendLimit: field.spendLimit, alerts: field.alerts },
   reports: REPORT_FIELDS,
+  plans: PLAN_FIELDS,
 } as const satisfies Record<CatalogueKind, ParamSpec>;
 
 const money = (value: unknown) => {
@@ -291,6 +319,10 @@ const money = (value: unknown) => {
 export function fieldText(kind: CatalogueKind, name: string, value: unknown): string {
   const spec = (CATALOGUE_FIELDS[kind] as ParamSpec)[name];
   if (kind === "reports") return name === "name" ? String(value) : settingLabel(name as ReportField, value);
+  if (kind === "plans" && value == null) return "Not set";
+  if (name === "about") return String(seededRecord(String(value))?.name ?? value);
+  if (kind === "plans" && name === "date") return dayWords(value);
+  if (name === "days") return `${Number(value)} ${Number(value) === 1 ? "day" : "days"}`;
   if (name === "storefronts") return storefrontNames(value).join(", ") || "None";
   if (spec?.kind === "amount") return money(value);
   if (name === "fee") return `${Number(value)}%`;
@@ -314,6 +346,10 @@ export function cleanEdit(kind: CatalogueKind, edit: Values): Values {
   if (typeof edit.listed === "boolean") clean.listed = edit.listed;
   /* A report's name is worked out here too, from its settings and the name it was given once that is checked, never taken from what was sent. */
   if (kind === "reports") return Object.keys(REPORT_FIELDS).some((name) => name in edit) ? { ...clean, ...reportFields(edit) } : clean;
+  if (kind === "plans") {
+    const checked = validateParams(PLAN_FIELDS, Object.fromEntries(Object.keys(PLAN_FIELDS).flatMap((name) => (name in edit ? [[name, edit[name]]] : []))));
+    return checked.ok && checked.params.about && checked.params.date ? { ...clean, ...planFields(checked.params) } : clean;
+  }
   if (kind === "products" && Array.isArray(edit.storefronts)) clean.storefronts = STOREFRONT_OPTIONS.map(({ value }) => value).filter((id) => (edit.storefronts as unknown[]).includes(id));
   for (const [name, spec] of Object.entries(CATALOGUE_FIELDS[kind] as ParamSpec)) {
     if (!(name in edit)) continue;
@@ -330,6 +366,35 @@ export function reportFields(given: Values): Values {
   const checked = validateParams({ name: REPORT_NAME }, { name: given.named });
   const named = checked.ok && checked.params.name && checked.params.name !== suggested ? String(checked.params.name) : null;
   return { ...settings, named, name: named ?? suggested };
+}
+
+/** What a plan keeps: what it is, who or what it is about, when, and the name those give it. */
+export function planFields(given: Values): Values {
+  const kind = planKind(given.kind).value;
+  return { kind, about: given.about, date: given.date, days: Math.round(Number(given.days)) || 1, name: planName(kind, String(seededRecord(String(given.about))?.name ?? given.about), given.date) };
+}
+
+/** Params as a model or a person gives them, with a record named by its name turned into its id. */
+export const namedIds = (spec: ParamSpec | undefined, params: unknown): unknown => {
+  if (typeof params !== "object" || params === null || !spec) return params;
+  return Object.fromEntries(Object.entries(params).map(([name, value]) => [name, spec[name]?.kind === "record" && typeof value === "string" && kindOfId(slugOf(value)) ? slugOf(value) : value]));
+};
+
+/* Why plans can't stand as an action would leave them: about the wrong kind of record or one that has gone, or the same as another. */
+function planProblem(action: string, params: ParamValues, edits: FlatEdits, ids: readonly string[]): string | null {
+  const adding = action === "add-plan";
+  if (adding && ids.length > 1) return "Add one plan at a time.";
+  const others = new Set(listedRecords("plans", edits).filter(({ id }) => !ids.includes(id)).map(({ values }) => String(values.name)));
+  for (const id of ids.length ? ids : [""]) {
+    const plan = planFields({ ...(adding ? {} : catalogueRecord(id, edits)), ...params });
+    const { on, label } = planKind(plan.kind);
+    const about = String(seededRecord(String(plan.about))?.name ?? plan.about);
+    if (planSubject(plan.about) !== on) return `A ${label.toLowerCase()} is ${on === "customers" ? "with a customer" : "of a product"}, and ${about} is a ${on === "customers" ? "product" : "customer"}.`;
+    if ((adding || params.about) && !catalogueRecord(String(plan.about), edits)?.listed) return `${about} is not in your ${on} now.`;
+    if (others.has(String(plan.name))) return `${String(plan.name)} is already on the calendar.`;
+    others.add(String(plan.name));
+  }
+  return null;
 }
 
 /* Two names a reader would take for one: the same letters in another case. */
@@ -361,6 +426,7 @@ export const savingAs = (settings: ReportSettings, name: string, edits: FlatEdit
 /** Why a change can't be made as things stand, for one that names a place the business does not have (an account not connected, a storefront not added), or gives a report a name that is taken. Null when it can. */
 export function placeProblem(action: string, params: ParamValues | undefined, edits: FlatEdits = {}, ids: readonly string[] = []): string | null {
   if ((action === "add-report" || action === "edit-report") && params?.name) return ids.length > 1 ? "Name one report at a time." : reportNameProblem(String(params.name), edits, action === "edit-report" ? ids[0] : undefined);
+  if ((action === "add-plan" || action === "edit-plan") && params) return planProblem(action, params, edits, ids);
   if (params?.into && !listedRecords("accounts", edits).some(({ values }) => values.name === params.into)) return `${String(params.into)} is not connected, so no sales can be paid into it. Connect it first (add-account).`;
   if (action === "sell-on" && params?.storefront && !catalogueRecord(String(params.storefront), edits)?.listed) return `${storefrontName.get(String(params.storefront)) ?? String(params.storefront)} is not one of the storefronts the business has. Add it first (add-storefront).`;
   return null;
@@ -449,20 +515,25 @@ export function catalogueRows(kind: CatalogueKind, ledger: readonly unknown[], s
 }
 
 /** The column that carries a record's name, in its table and on an order. */
-export const NAME_COLUMN: Readonly<Record<CatalogueKind, string>> = { products: "product", customers: "customer", storefronts: "storefront", accounts: "account", reports: "report" };
+export const NAME_COLUMN: Readonly<Record<CatalogueKind, string>> = { products: "product", customers: "customer", storefronts: "storefront", accounts: "account", reports: "report", plans: "plan" };
+
+/** Where each kind a person makes is kept: its places, and what the first free one is asked for by. */
+export const PLACES: Readonly<Record<MadeKind, { ids: readonly string[]; fresh: string }>> = { reports: { ids: SAVED_IDS, fresh: UNSAVED_NAME }, plans: { ids: PLAN_IDS, fresh: NEW_PLAN } };
 
 /**
  * The id of the record a person or a model names. Anything seeded is its name as
- * a slug; a saved report is found by the name it goes by, or by its
- * id, and "New report" is the first place that is free. Undefined when there is none.
+ * a slug; a saved report or a plan is found by the name it goes by, or by its
+ * id, and "New report" or "New plan" is the first place that is free. A plan is
+ * found without its day too, when only one reads that way. Undefined when there is none.
  */
 export function recordIdNamed(kind: CatalogueKind, name: string, edits: FlatEdits = {}): string | undefined {
   const slug = slugOf(name);
-  if (kind !== "reports") return kindOfId(slug) === kind ? slug : undefined;
-  if (sameName(name.trim(), UNSAVED_NAME)) return SAVED_IDS.find((id) => !catalogueRecord(id, edits)!.listed);
-  if (SAVED_IDS.includes(slug)) return slug;
+  if (!isMade(kind)) return kindOfId(slug) === kind ? slug : undefined;
+  const { ids, fresh } = PLACES[kind];
+  if (sameName(name.trim(), fresh)) return ids.find((id) => !catalogueRecord(id, edits)!.listed);
+  if (ids.includes(slug)) return slug;
   /* As it is written first; then by its letters and numbers alone, when only one report reads that way (a name in another script has none). */
-  const saved = listedRecords("reports", edits);
-  const alike = slug ? saved.filter(({ values }) => slugOf(String(values.name)) === slug) : [];
+  const saved = listedRecords(kind, edits);
+  const alike = slug ? saved.filter(({ values }) => slugOf(String(values.name)) === slug || (kind === "plans" && slugOf(planWords(values.kind, fieldText("plans", "about", values.about))) === slug)) : [];
   return (saved.find(({ values }) => sameName(String(values.name), name.trim())) ?? (alike.length === 1 ? alike[0] : undefined))?.id;
 }

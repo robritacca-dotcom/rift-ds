@@ -19,11 +19,14 @@ import { DropdownMenu } from "rift-ds/components/DropdownMenu/DropdownMenu";
 import { IconButton } from "rift-ds/components/IconButton/IconButton";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { Text } from "rift-ds/components/Text/Text";
+import { useToast } from "rift-ds/components/Toast/Toast";
+import { MOTION_ACTION_DISMISS_MS } from "rift-ds/tokens/motion";
 import { useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
 import { useOrderAction } from "@/components/templates/MerchantSales/useOrderAction";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { validateParams, type ParamSpec, type ParamValues } from "@/lib/demos/engine/params";
-import { catalogueIds, type CatalogueKind } from "@/lib/demos/rift-catalogue";
+import { catalogueIds, isMade, listedRecords, placeProblem, planSubject, type CatalogueKind, type FlatEdits } from "@/lib/demos/rift-catalogue";
+import { NO_PLAN_ROOM, planKind } from "@/lib/demos/rift-plans";
 import { KIND_WORDS, RECORD_ACTIONS, actionsOn, addActionOf, editActionOf, recordsNamed, type RecordActionId } from "@/lib/demos/rift-record-actions";
 import { planAction, readoutFor } from "@/lib/order-actions";
 import { Marked, withMark } from "./BusinessMark";
@@ -46,12 +49,20 @@ function useWaiting(kind: CatalogueKind) {
   });
 }
 
-function RecordActionDialog({ action, ids: given, act, onClose }: { action: RecordActionId; /** None for one that adds a record, which is picked here. */ ids: string[]; act: ReturnType<typeof useOrderAction>["act"]; onClose: () => void }) {
+/* Why an action can't be made as it is set: its params refused, or something else already in its place. */
+const refusal = (action: RecordActionId, params: ParamValues, edits: FlatEdits, ids: readonly string[]) => {
+  const checked = validateParams((RECORD_ACTIONS[action].params ?? {}) as ParamSpec, params);
+  return checked.ok ? placeProblem(action, checked.params, edits, ids) : checked.problems.join(" ");
+};
+
+function RecordActionDialog({ action, ids: given, initial, act, onClose }: { action: RecordActionId; /** None for one that adds a record, which is picked here. */ ids: string[]; /** What the form starts on besides what the record holds. */ initial?: ParamValues; act: ReturnType<typeof useOrderAction>["act"]; onClose: () => void }) {
   const size = useTemplateDensity();
-  const { valuesOf } = useOrderEdits();
+  const { valuesOf, edits } = useOrderEdits();
   const row = RECORD_ACTIONS[action];
   const kind = row.entity;
   const adds = action === addActionOf(kind);
+  /* A plan is made here, not picked from the ones there are to add: it takes the first place that is free. */
+  const makes = adds && isMade(kind);
   const waiting = useWaiting(kind);
   const [picked, setPicked] = React.useState(waiting[0]?.value ?? "");
   const ids = adds && !given.length ? (picked ? [picked] : []) : given;
@@ -66,18 +77,20 @@ function RecordActionDialog({ action, ids: given, act, onClose }: { action: Reco
     return own.storefront?.kind === "choice" ? { ...own, storefront: { ...own.storefront, options: own.storefront.options.filter(({ value }) => valuesOf(value)?.listed) } } : own;
   }, [row, valuesOf]);
   /* One record starts on what it holds now; several start empty, since a field left alone stays as it is on each. */
-  const start = ids.length === 1 && (adds || action === editActionOf(kind) || action === "route-sales") ? asParams(spec, valuesOf(ids[0]) ?? {}) : {};
+  const start = ids.length === 1 && (adds || action === editActionOf(kind) || action === "route-sales") ? { ...asParams(spec, valuesOf(ids[0]) ?? {}), ...initial } : {};
   const [typed, setTyped] = React.useState<ParamValues>({});
   const values = { ...start, ...typed };
   const changed = Object.fromEntries(Object.entries(typed).filter(([name, value]) => value !== "" && value !== null && value !== start[name]));
-  const checked = validateParams(spec, changed);
+  const checked = validateParams(spec, makes ? { ...start, ...changed } : changed);
   const problems = checked.ok ? [] : checked.problems;
   const records = ids.flatMap((id) => {
     const current = valuesOf(id);
     return current ? [{ id, values: current }] : [];
   });
   const plan = checked.ok && (adds || Object.keys(changed).length) ? planAction(action, records, checked.params) : null;
-  const readout = plan?.ids.length ? readoutFor(plan, plan.ids.map((id) => valuesOf(id) ?? {}), "will") : null;
+  /* Said once there is enough to judge: a name that is taken, or a record of the wrong kind. */
+  const taken = plan?.ids.length && checked.ok ? placeProblem(action, checked.params, edits, ids) : null;
+  const readout = plan?.ids.length && !taken ? readoutFor(plan, plan.ids.map((id) => valuesOf(id) ?? {}), "will") : null;
   /* A param not given yet is not a mistake to point out: only what was typed is. */
   const shown = problems.filter((problem) => Object.keys(changed).some((name) => problem.startsWith(`${spec[name]?.label} `)));
   return (
@@ -103,7 +116,8 @@ function RecordActionDialog({ action, ids: given, act, onClose }: { action: Reco
       }
     >
       <Stack gap="400">
-        {adds && !given.length ? (
+        {makes && !ids.length ? <Text tier="paragraph-sm" tone="neutral">{NO_PLAN_ROOM}</Text> : null}
+        {adds && !makes && !given.length ? (
           waiting.length ? (
             <Dropdown
               size={size}
@@ -120,25 +134,41 @@ function RecordActionDialog({ action, ids: given, act, onClose }: { action: Reco
             <Text tier="paragraph-sm" tone="neutral">{`Every ${KIND_WORDS[kind].one} there is to add is already here.`}</Text>
           )
         ) : null}
-        <ParamForm spec={spec} values={values} onValuesChange={(next) => setTyped(Object.fromEntries(Object.entries(next).filter(([name, value]) => value !== start[name])))} problems={shown} decorate={withMark} currency="USD" locale="en-US" size={size} />
+        <ParamForm
+          spec={spec}
+          values={values}
+          /* A plan turned into another kind is about something else, so what it was about goes. */
+          onValuesChange={(next) => setTyped(Object.fromEntries(Object.entries(planSubject(next.about) && planSubject(next.about) !== planKind(next.kind).on ? { ...next, about: "" } : next).filter(([name, value]) => value !== start[name])))}
+          records={(_, { kind: planned }) => listedRecords(planKind(planned).on, edits).map(({ id, values: held }) => ({ value: id, label: String(held.name) }))}
+          problems={shown} decorate={withMark} currency="USD" locale="en-US" size={size}
+        />
+        {taken ? <Text tier="paragraph-sm" tone="neutral" role="status">{taken}</Text> : null}
         {readout && !adds ? <ActionReadout title={readout.title} facts={readout.facts.map(([label, value]) => ({ label, value: typeof value === "string" ? <Marked name={value} /> : value }))} /> : null}
       </Stack>
     </Dialog>
   );
 }
 
-/** The way every table, page and panel makes a change to a record: `start` opens the action's form, or makes the change when it takes nothing; `dialog` is drawn by the caller. */
+/** The way every table, page and panel makes a change to a record: `start` opens the action's form, or makes the change when it takes nothing; `make` makes one whose params are already set (a plan dragged to another day), or says why it can't; `dialog` is drawn by the caller. */
 export function useRecordActions() {
   const { showChange } = useDemo();
   const { act, dialog } = useOrderAction(showChange);
+  const { getEdits } = useOrderEdits();
+  const { toast } = useToast();
   const waiting = useWaiting("accounts");
-  const [open, setOpen] = React.useState<{ action: RecordActionId; ids: string[]; key: number } | null>(null);
-  const start = (action: RecordActionId, ids: string[] = []) => {
-    if (RECORD_ACTIONS[action].params && !(ids.length && action === addActionOf(RECORD_ACTIONS[action].entity))) setOpen((was) => ({ action, ids, key: (was?.key ?? 0) + 1 }));
+  const [open, setOpen] = React.useState<{ action: RecordActionId; ids: string[]; initial?: ParamValues; key: number } | null>(null);
+  const start = (action: RecordActionId, ids: string[] = [], initial?: ParamValues) => {
+    if (RECORD_ACTIONS[action].params && !(ids.length && action === addActionOf(RECORD_ACTIONS[action].entity))) setOpen((was) => ({ action, ids, initial, key: (was?.key ?? 0) + 1 }));
     else act(action, ids);
+  };
+  const make = (action: RecordActionId, ids: string[], params: ParamValues) => {
+    const refused = refusal(action, params, getEdits(), ids);
+    if (refused) toast({ variant: "info", description: refused, duration: MOTION_ACTION_DISMISS_MS });
+    else act(action, ids, params);
   };
   return {
     start,
+    make,
     dialog: (
       <>
         {open?.action === "add-account" ? (
@@ -152,7 +182,7 @@ export function useRecordActions() {
             onClose={() => setOpen(null)}
           />
         ) : null}
-        {open && open.action !== "add-account" ? <RecordActionDialog key={open.key} action={open.action} ids={open.ids} act={act} onClose={() => setOpen(null)} /> : null}
+        {open && open.action !== "add-account" ? <RecordActionDialog key={open.key} action={open.action} ids={open.ids} initial={open.initial} act={act} onClose={() => setOpen(null)} /> : null}
         {dialog}
       </>
     ),

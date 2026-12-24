@@ -268,21 +268,21 @@ function SalesPaidInByMonth() {
 }
 
 /** Where each kind of sale is paid, with the way to change it: a setting of the business, so it is a page under the accounts it fills. */
-function WhereSalesGo() {
+function Payouts() {
   useAppContext("sales-into");
   const edits = editsOf(useEditedRows());
   const { start, dialog } = useRecordActions();
   const density = useTemplateDensity();
   return (
-    <Stack as="section" gap="400" aria-label="Where sales go" {...arrivalBlock}>
+    <Stack as="section" gap="400" aria-label="Payouts" {...arrivalBlock}>
       <Table
         size={density}
         frameless
-        caption="Where sales go"
+        caption="Payouts"
         captionHidden
         columns={[
           { key: "source", header: "Sales from", rowHeader: true },
-          { key: "payout", header: "Payouts" },
+          { key: "payout", header: "Schedule" },
           { key: "into", header: "Paid into" },
           { key: "change", header: <VisuallyHidden>Change</VisuallyHidden>, align: "end" },
         ]}
@@ -315,14 +315,14 @@ export function RiftDemoAccounts() {
   );
 }
 
-/** /demo/accounts/where-sales-go: the account each kind of sale is paid into. */
+/** /demo/accounts/payouts: the account each kind of sale is paid into. */
 export function RiftDemoSalesInto() {
   return (
     <>
-      <DemoPageHeader title={pageOf("where-sales-go").title} description={pageOf("where-sales-go").description} />
+      <DemoPageHeader title={pageOf("payouts").title} description={pageOf("payouts").description} />
       <ThreeFigures part="sales-into-kpis" label="Sales paid in" read={salesIntoFigures} />
       <SalesPaidInByMonth />
-      <WhereSalesGo />
+      <Payouts />
     </>
   );
 }

@@ -1,5 +1,5 @@
 /**
- * What can be done to the Rift demo's products, customers, storefronts, accounts and saved reports: add
+ * What can be done to the Rift demo's products, customers, storefronts, accounts, saved reports and calendar plans: add
  * one, change any of its fields, delete it, and for products, move many prices
  * by a percentage and put them on or take them off a storefront. Each row is an
  * app action like an order's (lib/order-actions.ts lists the two together), so
@@ -14,7 +14,8 @@
 import { defineAppAction, type AppActionRow } from "./engine/actions";
 import type { ActionImpact } from "rift-ds/chat/actions";
 import type { ParamSpec, ParamValues } from "./engine/params";
-import { CATALOGUE_FIELDS, DIRECT_SALES, STOREFRONT_OPTIONS, UNLISTED, fieldText, fieldsFrom, reportFields, storefrontNames, type CatalogueKind } from "./rift-catalogue";
+import { CATALOGUE_FIELDS, DIRECT_SALES, STOREFRONT_OPTIONS, UNLISTED, fieldText, fieldsFrom, isMade, planFields, reportFields, storefrontNames, type CatalogueKind } from "./rift-catalogue";
+import { MOST_PLANS, dayWords } from "./rift-plans";
 import { REPORT_FIELDS, REPORT_NAME, SAVED_REPORTS, reportFacts, reportSettings } from "./report-settings";
 
 type Values = Record<string, unknown>;
@@ -38,7 +39,10 @@ export type RecordActionId =
   | "delete-account"
   | "add-report"
   | "edit-report"
-  | "delete-report";
+  | "delete-report"
+  | "add-plan"
+  | "edit-plan"
+  | "delete-plan";
 
 export type RecordAction = AppActionRow<Values, Values> & { id: RecordActionId; entity: CatalogueKind };
 
@@ -49,6 +53,7 @@ export const KIND_WORDS: Readonly<Record<CatalogueKind, { one: string; many: str
   storefronts: { one: "storefront", many: "storefronts" },
   accounts: { one: "account", many: "accounts" },
   reports: { one: "report", many: "reports" },
+  plans: { one: "plan", many: "plans" },
 };
 
 /** A name as an owner: "eBay's", "Work boots'". */
@@ -59,7 +64,7 @@ const PERCENT = { min: -90, max: 500 };
 const PRICE = { min: 0.01, max: 100_000 };
 
 /** The feature a kind belongs to, as Permissions lists it. */
-export const FEATURE_OF: Readonly<Record<CatalogueKind, string>> = { products: "products", customers: "customers", storefronts: "storefronts", accounts: "accounts", reports: "reports" };
+export const FEATURE_OF: Readonly<Record<CatalogueKind, string>> = { products: "products", customers: "customers", storefronts: "storefronts", accounts: "accounts", reports: "reports", plans: "calendar" };
 
 const gone = (values: Values) => (values.listed ? null : "not in the list");
 
@@ -173,7 +178,7 @@ export const RECORD_ACTIONS: Record<RecordActionId, RecordAction> = {
   "delete-storefront": deleting("storefronts", "delete-storefront", "Its past orders stay, and products stop selling there."),
   "route-sales": row("storefronts", {
     id: "route-sales",
-    label: "Choose where sales go",
+    label: "Choose payout account",
     description: `Chooses the bank account some sales are paid into: any storefronts, and "${DIRECT_SALES}" for what is sold by phone, through a partner or in the field. Name them by record; into is a connected account, never a credit card. It starts with the next payout: money already paid stays where it is.`,
     done: "sent to a new account",
     verb: "Change account",
@@ -216,6 +221,34 @@ export const RECORD_ACTIONS: Record<RecordActionId, RecordAction> = {
     apply: (values, params) => reportFields({ ...values, ...params, named: params?.name ?? values.named }),
   }),
   "delete-report": { ...deleting("reports", "delete-report", "The orders and accounts it reads are untouched."), description: "Deletes saved reports. The orders and accounts they read are untouched, and the reports that come with the app stay.", impact: "medium" },
+  "add-plan": row("plans", {
+    id: "add-plan",
+    label: "Add plan",
+    description: `Puts a plan on the calendar: a follow-up with a customer, or a promotion or a restock of a product, on a day. Name the record "New plan"; it is named from what it is about and its day. One at a time, up to ${MOST_PLANS} in all. It is a note of what is planned: nothing is sent, ordered or discounted.`,
+    done: "added",
+    verb: "Add",
+    icon: "add",
+    confirm: (these) => `Yes, add ${these}`,
+    impact: "low",
+    effect: () => "It goes on your calendar. Nothing is sent, ordered or discounted.",
+    params: { ...CATALOGUE_FIELDS.plans, kind: { ...CATALOGUE_FIELDS.plans.kind, optional: false }, about: { ...CATALOGUE_FIELDS.plans.about, optional: false }, date: { ...CATALOGUE_FIELDS.plans.date, optional: false } },
+    skip: (values) => (values.listed ? "already there" : null),
+    apply: (_values, params) => ({ listed: true, ...planFields(params ?? {}) }),
+  }),
+  "edit-plan": row("plans", {
+    id: "edit-plan",
+    label: "Edit plan",
+    description: "Moves a plan to another day, or changes what it is, who or what it is about, or how long it runs. Give only what changes. Its name follows.",
+    done: "updated",
+    verb: "Update",
+    icon: "edit",
+    confirm: (these) => `Yes, update ${these}`,
+    impact: "low",
+    effect: () => "Its name follows what it is about and its day.",
+    params: CATALOGUE_FIELDS.plans,
+    apply: (values, params) => planFields({ ...values, ...params }),
+  }),
+  "delete-plan": { ...deleting("plans", "delete-plan", "The customer or product it is about is untouched."), description: "Takes plans off the calendar. The customers and products they are about are untouched.", impact: "low" },
 };
 
 export const RECORD_ACTION_IDS = Object.keys(RECORD_ACTIONS) as RecordActionId[];
@@ -238,9 +271,9 @@ const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-
 /** "Work boots", or "3 products". */
 export const recordsNamed = (kind: CatalogueKind, before: readonly Values[]) => (before.length === 1 ? String(before[0].name) : count(before.length, KIND_WORDS[kind].one, KIND_WORDS[kind].many));
 
-/** The records a change is to, as they read once it is made: a report just saved has no name before that. */
+/** The records a change is to, as they read once it is made: a report just saved or a plan just added has no name before that. */
 export const changeNamed = (id: RecordActionId, before: readonly Values[], params?: ParamValues) =>
-  recordsNamed(RECORD_ACTIONS[id].entity, id === "add-report" ? before.map((values) => ({ ...values, ...RECORD_ACTIONS[id].apply(values, params) })) : before);
+  recordsNamed(RECORD_ACTIONS[id].entity, isMade(RECORD_ACTIONS[id].entity) && id === addActionOf(RECORD_ACTIONS[id].entity) ? before.map((values) => ({ ...values, ...RECORD_ACTIONS[id].apply(values, params) })) : before);
 
 /* What a field held across some records: its value, or its range when they differ. */
 function span(kind: CatalogueKind, name: string, records: readonly Values[]) {
@@ -294,6 +327,15 @@ export function recordSummary(id: RecordActionId, before: readonly Values[], aft
   const which = changeNamed(id, before, params);
   const value = (name: string) => fieldText(kind, name, after[0]?.[name]);
   if (id === "delete-product" || id === "delete-customer" || id === "delete-storefront" || id === "delete-report") return `Deleted ${which}${before.length === 1 ? ` from ${many}` : ""}`;
+  if (id === "delete-plan") return `Took ${which} off the calendar`;
+  if (id === "add-plan") return `Added ${which} to the calendar`;
+  if (id === "edit-plan" && before.length === 1) {
+    const [was, now] = [before[0], after[0]];
+    const moved = ["kind", "about", "date", "days"].filter((name) => !same(was[name], now[name]));
+    if (moved.length === 1 && moved[0] === "date") return `Moved ${which} to ${dayWords(now.date)}`;
+    if (moved.length === 1 && moved[0] === "days") return `Changed ${which} to run ${value("days")}`;
+    return `Changed ${which} to ${String(now.name)}`;
+  }
   if (id === "add-report") return `Saved the report ${which}`;
   if (id === "add-product") return `Added ${which} to products${before.length === 1 ? ` at ${value("price")}` : ""}`;
   if (id === "add-customer") return `Added ${which} to customers${before.length === 1 ? `, looked after by ${value("accountOwner")}` : ""}`;

@@ -701,7 +701,7 @@ function createControlLog() {
   };
 }
 
-function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle, openPage = null, showChange, context, renderers, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; demo?: string; pageTitle?: () => string; openPage?: OpenPage | null; showChange?: (ids: string[]) => void; context?: () => Record<string, unknown>; renderers?: ChatRenderers; children: React.ReactNode }) {
+function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle, openPage = null, showChange, context, renderers, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; assistant?: MerchantAssistantName; demo?: string; pageTitle?: () => string; openPage?: OpenPage | null; showChange?: (ids: string[]) => void; context?: (said: readonly string[]) => Record<string, unknown>; renderers?: ChatRenderers; children: React.ReactNode }) {
   const allRenderers = React.useMemo(() => ({ ...RENDERERS, ...renderers }), [renderers]);
   /* A table by its id: the orders table, or one of the app's others. */
   const tableFor = React.useCallback((id: string) => (id === "orders" ? bridge.current : (tables?.get(id) ?? null)), [bridge, tables]);
@@ -773,6 +773,8 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
   );
 
   const transport = React.useMemo<ChatTransport>(() => {
+    /* The reader's messages in the request going now, for the host's part of its context. */
+    const said: string[] = [];
     const inner = createFetchTransport("/api/merchant-chat", {
       getContext: () => {
         /* The table's setup when the page has one; the rest (the focus, the edits, the changes, who the
@@ -780,7 +782,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
         const view = bridge.current?.view;
         const focus = getFocus();
         const also = getAlso().map(focusForRequest).filter((entry) => entry !== undefined);
-        const host = context?.();
+        const host = context?.(said);
         /* A record pointed at from a sent chip, whose panel has since closed, is still the one meant. */
         const record = host?.record ?? (focus?.kind === "record" ? { kind: { orders: "order", customers: "customer", products: "product", storefronts: "storefront", accounts: "account" }[focus.page], id: focus.id } : undefined);
         return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(focus), ...(also.length ? { also } : {}), edits: getEdits(), changes: loggedChanges(), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), agentMessage: agentMessage.get() ?? undefined, ...host, ...(record ? { record } : {}) });
@@ -789,6 +791,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
     return async function* merchantTransport(messages, signal) {
       /* Only the newest message can be the agent's, and only with the words the page was handed. */
       const latest = messages.at(-1);
+      said.splice(0, said.length, ...messages.flatMap((message) => (message.role === "user" ? [message.content] : [])));
       const fromAgent = latest?.role === "user" ? takeAgentMessage(latest.content) : null;
       agentMessage.set(fromAgent);
       /* A confirmation's reply opens with the change's record, worked out on the page, as a lead card under the model's thinking line. */
@@ -960,7 +963,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
  * Inside, the parts on screen report themselves (engine/context.tsx), and each
  * request carries their ids, so the route knows what is in front of the reader.
  */
-export function MerchantChatProvider({ bridge, tables, storeCode, assistant, demo, pageTitle, openPage, showChange, context, renderers, follow, tickedRows, children }: { bridge: BridgeRef; tables?: OtherTables; /** How this host names what the reader points at (chatFocus.tsx); the orders' own by default. */ follow?: React.ComponentProps<typeof ChatFocusProvider>["follow"]; /** Whether ticked rows are the focus. */ tickedRows?: boolean; storeCode?: () => string | null; assistant?: MerchantAssistantName; /** The demo the chat speaks in, by its registry id; the route reads its catalogue, tables and pages from it. */ demo?: string; pageTitle?: () => string; openPage?: OpenPage; showChange?: (ids: string[]) => void; /** More of the page's state for each request, laid over the rest: a demo whose records are not orders sends its own log and its card's marks here. */ context?: () => Record<string, unknown>; /** A demo's own cards, by kind, beside the ones every demo shares. */ renderers?: ChatRenderers; children: React.ReactNode }) {
+export function MerchantChatProvider({ bridge, tables, storeCode, assistant, demo, pageTitle, openPage, showChange, context, renderers, follow, tickedRows, children }: { bridge: BridgeRef; tables?: OtherTables; /** How this host names what the reader points at (chatFocus.tsx); the orders' own by default. */ follow?: React.ComponentProps<typeof ChatFocusProvider>["follow"]; /** Whether ticked rows are the focus. */ tickedRows?: boolean; storeCode?: () => string | null; assistant?: MerchantAssistantName; /** The demo the chat speaks in, by its registry id; the route reads its catalogue, tables and pages from it. */ demo?: string; pageTitle?: () => string; openPage?: OpenPage; showChange?: (ids: string[]) => void; /** More of the page's state for each request, laid over the rest: a demo whose records are not orders sends its own log and its card's marks here. Given the reader's messages so far, the one going now last. */ context?: (said: readonly string[]) => Record<string, unknown>; /** A demo's own cards, by kind, beside the ones every demo shares. */ renderers?: ChatRenderers; children: React.ReactNode }) {
   return (
     <AppContextProvider>
       <ChatFocusProvider bridge={bridge} tables={tables} follow={follow} tickedRows={tickedRows}>

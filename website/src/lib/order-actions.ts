@@ -16,7 +16,7 @@ import { defineAppAction, type AppActionRow } from "@/lib/demos/engine/actions";
 import type { ParamValues } from "@/lib/demos/engine/params";
 import { LEDGER_TODAY } from "@/data/order-ledger";
 import { replayRecords, takenBack } from "@/lib/demos/engine/records";
-import { cleanEdit, kindOfId, slugOf, type RiftEntity } from "@/lib/demos/rift-catalogue";
+import { cleanEdit, isMade, kindOfId, slugOf, type RiftEntity } from "@/lib/demos/rift-catalogue";
 import { RECORD_ACTIONS, KIND_WORDS, changeNamed, factsAsked, fieldFacts, isRecordAction, possessive, recordFacts, recordSummary, recordsNamed, type RecordActionId } from "@/lib/demos/rift-record-actions";
 
 /** The fields an order action may write, and only these. The index is a product's, a customer's or a storefront's own fields (lib/demos/rift-catalogue.ts), which the Rift demo keeps in the same map, by an id no order has. */
@@ -217,10 +217,10 @@ export function applyChange(plan: ActionPlan, valuesOf: (id: string) => Values |
   return { edits: { ...current, ...written }, written, before };
 }
 
-/* An order's fields move together (a refund is a payment and a sum), and a saved report's name is written from the rest, so only its place in the list stands alone. Any other record's fields each do. */
+/* An order's fields move together (a refund is a payment and a sum), and a saved report's or a plan's name is written from the rest, so only its place in the list stands alone. Any other record's fields each do. */
 const ownField = (id: string, field: string) => {
   const kind = id.startsWith("ORD-") ? undefined : kindOfId(id);
-  return kind === "reports" ? field === "listed" : Boolean(kind);
+  return isMade(kind) ? field === "listed" : Boolean(kind);
 };
 
 /**
@@ -401,7 +401,7 @@ export function readoutFor(plan: ActionPlan, before: Values[], tense: "will" | "
   };
 }
 
-/* A saved report carries its id, since its name is written from its settings; anything else's id is its name. */
+/* A saved report or a plan carries its id, since its name is written from the rest; anything else's id is its name. */
 const kindOfRecord = (values: Values) => kindOfId(String(values.id ?? slugOf(String(values.name)))) ?? "products";
 
 /** The record of an undo: the same orders, from what the change left them as (`before`) back to what they are now (`after`). */
@@ -417,7 +417,7 @@ export function undoReadoutFor(before: Values[], after: Values[]): ActionReadout
     const listing = was.some((values, index) => Boolean(values.listed) !== Boolean(now[index].listed));
     const title = listing ? `${recordsNamed(kind, was)} ${now[0].listed ? "restored" : "taken out again"}` : `${recordsNamed(kind, was)} put back`;
     const rest = others.length ? undoReadoutFor(others.map((index) => before[index]), others.map((index) => after[index])) : null;
-    return { title: rest ? `${title}, ${rest.title}` : title, summary: rest ? `${title}, ${rest.title}` : title, facts: [...(listing && kind === "reports" ? [] : fieldFacts(kind, was, now)), ...(rest?.facts ?? [])] };
+    return { title: rest ? `${title}, ${rest.title}` : title, summary: rest ? `${title}, ${rest.title}` : title, facts: [...(listing && isMade(kind) ? [] : fieldFacts(kind, was, now)), ...(rest?.facts ?? [])] };
   }
   const count = before.length;
   const reversed = before.reduce((total, values, index) => total + (Number(values.refund) || 0) - (Number(after[index].refund) || 0), 0);

@@ -348,7 +348,7 @@ const handler = createMcpHandler(
         title: "Query a demo's records",
         description:
           "Reads the store's records (its orders, unless table names another), with every change made so far: a count, sum, average, min or max or margin_rate of a column, " +
-          "optionally grouped by a column; or, with list_orders, the matching orders themselves (at most 25); or, with chart, a planned chart of them with every point worked out; or, with report, a whole report such as a profit and loss statement.",
+          "optionally grouped by a column; or, with list_orders, the matching orders themselves (at most 25); or, with chart, a planned chart of them with every point worked out; or, with report, a whole report such as a profit and loss statement; or, with calendar, what is due, coming in, going out and planned by day.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
           table: z.string().max(30).optional().describe("The table to read, as demo_overview lists them under tables; omit for the demo's main one (the orders in the Rift demo)"),
@@ -383,6 +383,10 @@ const handler = createMcpHandler(
             })
             .optional()
             .describe("Return a report instead of a figure, by its settings, as demo_overview's guide lists them; every figure is worked out from the records as they are now"),
+          calendar: z
+            .object({ from: z.string().max(10).describe("The first day, YYYY-MM-DD"), to: z.string().max(10).optional().describe("The last day; the first alone when left out") })
+            .optional()
+            .describe("Return the calendar over these dates instead of a figure: deliveries due and late, payouts and set costs, customer payments due, and the person's plans"),
           list_orders: z.boolean().optional().describe("Return the matching orders themselves instead of a figure"),
           sort_by: z.string().max(40).optional().describe("With list_orders, the column to sort by; placedOn by default"),
           agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the person's page as the agent connected to it"),

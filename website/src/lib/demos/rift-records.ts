@@ -10,7 +10,7 @@
 
 import { allDemoPages, demoById } from "@/data/demos";
 import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
-import { DIRECT_SALES_ID, kindOfId, seededRecord, seededValues, slugOf, someOf } from "./rift-catalogue";
+import { DIRECT_SALES_ID, isMade, kindOfId, seededRecord, seededValues, slugOf, someOf } from "./rift-catalogue";
 import { accountRows, customerRows, productRows, storefrontRows } from "./rollups";
 
 export const RIFT_RECORD_KINDS = {
@@ -38,7 +38,7 @@ export const riftListPath = (page: RiftRecordPage) => allDemoPages(demoById("rif
 /** The address of a record's own page. */
 export const riftRecordPath = (page: RiftRecordPage, id: string) => `${riftListPath(page)}/${id}`;
 
-/** The record whose own page an address is, by its shape alone, so reading a path never builds the ledger; null for any other page, one of the demo's own under a list (Where sales go, under Accounts) included. */
+/** The record whose own page an address is, by its shape alone, so reading a path never builds the ledger; null for any other page, one of the demo's own under a list (Payouts, under Accounts) included. */
 export function riftRecordAt(path: string): { page: RiftRecordPage; id: string } | null {
   if (allDemoPages(demoById("rift")!).some((page) => page.path === path)) return null;
   for (const page of RIFT_RECORD_PAGES) {
@@ -54,7 +54,7 @@ export function findRiftRecord(text: string): { page: RiftRecordPage; id: string
   if (riftRecordName("orders", order)) return { page: "orders", id: order };
   const slug = slugOf(text);
   const kind = kindOfId(slug);
-  return kind && kind !== "reports" && slug !== DIRECT_SALES_ID ? { page: kind, id: slug } : null;
+  return kind && !isMade(kind) && slug !== DIRECT_SALES_ID ? { page: kind, id: slug } : null;
 }
 
 /** The orders that make up a record, from the rows given: the order itself, or every order naming it. */

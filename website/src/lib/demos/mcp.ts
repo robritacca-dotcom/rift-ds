@@ -204,7 +204,7 @@ export const demoOverview = (input: { store: string; agent_name?: string }) =>
     };
   }, agentName(input.agent_name));
 
-type QueryArgs = { store: string; agent_name?: string; table?: string; filters?: QueryInput["filters"]; search?: string; group_by?: string; metric?: string; metric_column?: string; order?: "asc" | "desc"; limit?: number; list_orders?: boolean; sort_by?: string; report?: Record<string, unknown>; chart?: Partial<Omit<ChartAsk, "filters" | "search">> };
+type QueryArgs = { store: string; agent_name?: string; table?: string; filters?: QueryInput["filters"]; search?: string; group_by?: string; metric?: string; metric_column?: string; order?: "asc" | "desc"; limit?: number; list_orders?: boolean; sort_by?: string; report?: Record<string, unknown>; calendar?: { from?: string; to?: string }; chart?: Partial<Omit<ChartAsk, "filters" | "search">> };
 
 export const demoQuery = (input: QueryArgs) =>
   guarded("agent", input.store, async () => {
@@ -242,6 +242,12 @@ function queryAs(app: DemoApp, edits: unknown, table: string | undefined, input:
     if (input.report) {
       if (!app.reads.report) throw new DemoStoreError("This demo has no reports.");
       const read = app.reads.report(edits, input.report);
+      if ("problem" in read) throw new DemoStoreError(read.problem);
+      return read;
+    }
+    if (input.calendar) {
+      if (!app.reads.calendar) throw new DemoStoreError("This demo has no calendar to read this way.");
+      const read = app.reads.calendar(edits, input.calendar);
       if ("problem" in read) throw new DemoStoreError(read.problem);
       return read;
     }

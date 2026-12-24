@@ -432,10 +432,11 @@ const LATE = [
   { key: "to-90", label: "61 to 90", most: 90 },
   { key: "over-90", label: "Over 90", most: Infinity },
 ] as const;
-const UNPAID = ["Pending", "Overdue", "Failed"];
+/** What an order still to be paid says of its payment. */
+export const UNPAID = ["Pending", "Overdue", "Failed"];
 
 /** The days a customer has to pay, from their terms. */
-const termDays = (terms: unknown) => Number(/^Net (\d+)$/.exec(String(terms))?.[1] ?? 0);
+export const termDays = (terms: unknown) => Number(/^Net (\d+)$/.exec(String(terms))?.[1] ?? 0);
 
 function receivables(rows: readonly Row[], settings: ReportSettings): Omit<ReportResult, "settings" | "title" | "about" | "covers" | "empty"> {
   const fits = matcher(settings);

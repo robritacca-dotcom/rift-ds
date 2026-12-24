@@ -8,6 +8,6 @@
  */
 
 import type { ComponentType } from "react";
-import { AccountsVisuals, CustomersVisuals, OrdersVisuals, ProductsVisuals, ReportsVisuals, StorefrontsVisuals, type SummaryProps } from "./RiftVisuals";
+import { AccountsVisuals, CalendarVisuals, CustomersVisuals, OrdersVisuals, ProductsVisuals, ReportsVisuals, StorefrontsVisuals, type SummaryProps } from "./RiftVisuals";
 
-export const PAGE_SUMMARIES: Record<string, ComponentType<SummaryProps>> = { orders: OrdersVisuals, customers: CustomersVisuals, products: ProductsVisuals, storefronts: StorefrontsVisuals, accounts: AccountsVisuals, reports: ReportsVisuals };
+export const PAGE_SUMMARIES: Record<string, ComponentType<SummaryProps>> = { orders: OrdersVisuals, customers: CustomersVisuals, products: ProductsVisuals, storefronts: StorefrontsVisuals, calendar: CalendarVisuals, accounts: AccountsVisuals, reports: ReportsVisuals };

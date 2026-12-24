@@ -27,6 +27,11 @@
           "about": "Where the business sells online, what each storefront charges and pays out, and every change to one."
         },
         {
+          "id": "calendar",
+          "label": "Calendar",
+          "about": "What is due and coming up by day, and every change to a plan."
+        },
+        {
           "id": "accounts",
           "label": "Accounts",
           "about": "The business's bank accounts, credit cards and spending limits, and every change to one. They are shown as linked through Plaid, but it is sample data: no bank is connected."
@@ -48,6 +53,7 @@
             "customers": "write",
             "products": "write",
             "storefronts": "write",
+            "calendar": "write",
             "accounts": "write",
             "reports": "write"
           }
@@ -164,9 +170,21 @@
         },
         {
           "id": "sales-into",
-          "label": "where sales go",
+          "label": "the payouts",
           "about": "Which bank account each kind of sale is paid into, one row for direct sales (phone, partner and field) and one for each storefront, each with Change. A change starts with the next payout; money already paid stays where it is.",
           "feature": "storefronts"
+        },
+        {
+          "id": "calendar",
+          "label": "the calendar",
+          "about": "Three layers by day, each shown or hidden with its chip: Deliveries (orders promised for the day, and how many ran late), Money (storefront payouts, set costs such as rent and payroll, and what customers owe under their terms; Expected where worked out ahead) and Plans (the person's follow-ups, promotions and restocks). Shown as a day, a week, a month, or a schedule (the agenda view). An event opens its details and the way to what is behind it. A plan drags to another day.",
+          "feature": "calendar"
+        },
+        {
+          "id": "calendar-summary",
+          "label": "the calendar summary",
+          "about": "Two cards on the Dashboard: how many deliveries were due and how many ran late over the section's dates, by month, and what the next seven days hold.",
+          "feature": "calendar"
         },
         {
           "id": "activity-log",
@@ -227,6 +245,7 @@
             "customer-kpis",
             "product-kpis",
             "storefront-summary",
+            "calendar-summary",
             "account-summary",
             "report-summary"
           ]
@@ -317,9 +336,29 @@
           ]
         },
         {
+          "id": "calendar",
+          "path": "/demo/calendar",
+          "title": "Calendar",
+          "icon": "calendar_month",
+          "description": "Deliveries due, money coming in and going out, and your own plans, a day at a time. Show or hide each, and add a plan.",
+          "tryThis": "Ask Rift AI to plan a follow-up with a customer next week. Then drag it to another day.",
+          "feature": "calendar",
+          "chatStarters": [
+            "What is due this week?",
+            "When is payroll due?",
+            "How much is coming in Nov?",
+            "Which day is busiest?",
+            "Who owes us this week?",
+            "Plan a restock of work boots",
+            "Hide the deliveries"
+          ],
+          "shows": [
+            "calendar"
+          ]
+        },
+        {
           "id": "accounts",
           "path": "/demo/accounts",
-          "railGroup": "Money",
           "title": "Accounts",
           "indexTitle": "All accounts",
           "icon": "account_balance",
@@ -339,9 +378,9 @@
           ],
           "children": [
             {
-              "id": "where-sales-go",
-              "path": "/demo/accounts/where-sales-go",
-              "title": "Where sales go",
+              "id": "payouts",
+              "path": "/demo/accounts/payouts",
+              "title": "Payouts",
               "icon": "call_split",
               "description": "The bank account each kind of sale is paid into. A change starts with the next payout.",
               "feature": "accounts",
@@ -362,7 +401,6 @@
         {
           "id": "reports",
           "path": "/demo/reports",
-          "railGroup": "Money",
           "title": "Reports",
           "icon": "description",
           "description": "Reports worked out from the orders and accounts, such as profit and loss, and any you build and save.",
@@ -613,6 +651,22 @@
               ]
             }
           ]
+        },
+        {
+          "id": "get-started",
+          "path": "/demo/get-started",
+          "railGroup": "About",
+          "title": "Get started",
+          "icon": "rocket_launch",
+          "description": "The short way to build your own app with Rift, the system this demo is made of.",
+          "feature": null,
+          "chatStarters": [
+            "How do I install Rift?",
+            "Does it work with Next.js?",
+            "How do I add an assistant?",
+            "Can I change the theme?",
+            "How do I set up my agent?"
+          ]
         }
       ],
       "controls": [
@@ -744,6 +798,22 @@
           ]
         },
         {
+          "id": "calendar-plans",
+          "label": "The calendar",
+          "where": "the Calendar page",
+          "does": "The Layers chips show or hide Deliveries, Money and Plans; the arrows and Today move it; Month and Schedule set how it reads. New plan adds a follow-up with a customer, or a promotion or a restock of a product. A plan opens to Edit and Delete, and drags to another day or out over more. Each lands with a notice: Show and Undo. Deliveries and money are worked out from the records, so they stay where they are and open what is behind them.",
+          "guide": {
+            "group": "The tables",
+            "icon": "calendar_month",
+            "brief": "Shows deliveries, money and your plans by day, and adds, moves or deletes a plan."
+          },
+          "actions": [
+            "add-plan",
+            "edit-plan",
+            "delete-plan"
+          ]
+        },
+        {
           "id": "rift-ai-card",
           "label": "Rift AI's proposal card",
           "where": "in Rift AI's replies",
@@ -775,7 +845,10 @@
             "delete-account",
             "add-report",
             "edit-report",
-            "delete-report"
+            "delete-report",
+            "add-plan",
+            "edit-plan",
+            "delete-plan"
           ]
         },
         {
@@ -814,7 +887,7 @@
         {
           "id": "storefronts",
           "label": "Storefronts",
-          "where": "the side rail, under Money",
+          "where": "the side rail, under its pages",
           "does": "A row for each storefront the business sells through now: its own website, Shopify, TikTok Shop, Instagram and eBay at first. Each opens Orders narrowed to what was bought there, its key stats and its table together, and Orders goes back to all of them. One added since has no orders yet, so its row opens its record. Phone, partner and field sales orders come from no storefront. Rift AI and a connected agent can set it too.",
           "guide": {
             "group": "The side rail",
@@ -831,17 +904,6 @@
             "group": "The side rail",
             "icon": "palette",
             "brief": "Theme, background, mode, shell, density and content width."
-          }
-        },
-        {
-          "id": "get-started",
-          "label": "Get started",
-          "where": "the left rail, under How it works",
-          "does": "Leaves the demo for Rift's get started guide, /docs/get-started: how to install the package and build with it.",
-          "guide": {
-            "group": "The side rail",
-            "icon": "rocket_launch",
-            "brief": "Opens Rift's guide to installing and building with it."
           }
         },
         {

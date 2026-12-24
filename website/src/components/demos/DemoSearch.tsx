@@ -7,7 +7,8 @@
  * - orders, by id, customer or product, read through the page's edits; picking one
  *   shows it alone in the Orders table and pulses its row;
  * - customers, products, storefronts and accounts, by name, each opening beside the
- *   page as a link to it does, and the reports, saved ones first;
+ *   page as a link to it does, the reports, saved ones first, and the plans, each
+ *   opening on the calendar;
  * - the demo's pages, from the registry;
  * - the demo's own actions (connect an agent, ask Rift AI);
  * and a last row hands the query to Rift AI as a question.
@@ -17,19 +18,20 @@ import React from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useChatWidget } from "rift-ds/chat";
 import { CommandPalette, type CommandPaletteCommand, type CommandPaletteGroup } from "rift-ds/components/CommandPalette/CommandPalette";
-import { ledgerRows } from "@/data/order-ledger";
 import type { DemoPage } from "@/data/demos";
 import { listedRecords } from "@/lib/demos/rift-catalogue";
 import { KIND_WORDS } from "@/lib/demos/rift-record-actions";
 import { riftRecordPath } from "@/lib/demos/rift-records";
+import { planPath } from "@/lib/demos/rift-plans";
 import { REPORT_DEFAULTS, REPORT_IDS, reportName, reportPath } from "@/lib/demos/report-settings";
-import { withEdit, type OrderEdits } from "@/lib/order-actions";
+import type { OrderEdits } from "@/lib/order-actions";
+import { findOrders } from "@/lib/demos/record-search";
 import { markOf } from "./BusinessMark";
 
 /** Orders shown for a query: enough to pick from, few enough to read. */
 const MAX_ORDERS = 6;
-/** A query shorter than this lists no orders: one letter matches thousands. */
-const MIN_ORDER_QUERY = 2;
+/** A query shorter than this lists no records. */
+const MIN_QUERY = 2;
 /** The records with a panel of their own, and how many of each a query lists. */
 const RECORD_KINDS = ["customers", "products", "storefronts", "accounts"] as const;
 const MAX_RECORDS = 4;
@@ -58,26 +60,17 @@ export function DemoSearch({ open, onOpenChange, pages, edits, onShowOrder, onOp
   const needle = query.trim().toLowerCase();
 
   const orders = React.useMemo<CommandPaletteCommand[]>(() => {
-    if (needle.length < MIN_ORDER_QUERY) return [];
-    const found: CommandPaletteCommand[] = [];
-    for (const row of ledgerRows()) {
-      const values = withEdit(row.values, edits[row.id]);
-      const haystack = `${row.id} ${values.customer} ${values.product}`.toLowerCase();
-      if (!haystack.includes(needle)) continue;
-      found.push({
-        id: `order-${row.id}`,
-        label: `${row.id} · ${values.customer}`,
-        description: `${values.product}, ${money(values.netRevenue)}, ${values.status}`,
-        icon: "receipt_long",
-        onSelect: () => onShowOrder(row.id),
-      });
-      if (found.length === MAX_ORDERS) break;
-    }
-    return found;
+    return findOrders(needle, edits, MAX_ORDERS).map(({ id, values }) => ({
+      id: `order-${id}`,
+      label: `${id} · ${values.customer}`,
+      description: `${values.product}, ${money(values.netRevenue)}, ${values.status}`,
+      icon: "receipt_long",
+      onSelect: () => onShowOrder(id),
+    }));
   }, [needle, edits, onShowOrder]);
 
   const records = React.useMemo<CommandPaletteCommand[]>(() => {
-    if (needle.length < MIN_ORDER_QUERY) return [];
+    if (needle.length < MIN_QUERY) return [];
     return RECORD_KINDS.flatMap((kind) =>
       listedRecords(kind, edits)
         .filter(({ values }) => String(values.name).toLowerCase().includes(needle))
@@ -94,7 +87,7 @@ export function DemoSearch({ open, onOpenChange, pages, edits, onShowOrder, onOp
 
   const reports = React.useMemo<CommandPaletteCommand[]>(
     () =>
-      needle.length < MIN_ORDER_QUERY
+      needle.length < MIN_QUERY
         ? []
         : [
             ...listedRecords("reports", edits).map(({ id, values }) => ({ id, name: String(values.name), about: "Saved report" })),
@@ -102,6 +95,17 @@ export function DemoSearch({ open, onOpenChange, pages, edits, onShowOrder, onOp
           ]
             .filter(({ name }) => name.toLowerCase().includes(needle))
             .map(({ id, name, about }) => ({ id: `report-${id}`, label: name, description: about, icon: "description", onSelect: () => onOpen(reportPath(id)) })),
+    [needle, edits, onOpen],
+  );
+
+  const plans = React.useMemo<CommandPaletteCommand[]>(
+    () =>
+      needle.length < MIN_QUERY
+        ? []
+        : listedRecords("plans", edits)
+            .filter(({ values }) => String(values.name).toLowerCase().includes(needle))
+            .slice(0, MAX_RECORDS)
+            .map(({ id, values }) => ({ id: `plan-${id}`, label: String(values.name), description: "On the calendar", icon: "event", onSelect: () => onOpen(planPath(id)) })),
     [needle, edits, onOpen],
   );
 
@@ -132,6 +136,7 @@ export function DemoSearch({ open, onOpenChange, pages, edits, onShowOrder, onOp
     return [
       { label: "Records", commands: records },
       { label: "Reports", commands: reports },
+      { label: "Plans", commands: plans },
       { label: "Orders", commands: orders },
       { label: "Pages", commands: pageCommands.filter(matches) },
       { label: "Actions", commands: actions.filter(matches) },
@@ -139,7 +144,7 @@ export function DemoSearch({ open, onOpenChange, pages, edits, onShowOrder, onOp
     ].filter((group) => group.commands.length > 0);
     // matches reads needle, which is listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orders, records, reports, pages, pathname, actions, needle, query, router, setChatOpen, send]);
+  }, [orders, records, reports, plans, pages, pathname, actions, needle, query, router, setChatOpen, send]);
 
   return (
     <CommandPalette

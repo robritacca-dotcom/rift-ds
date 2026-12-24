@@ -32,6 +32,7 @@ import { MERCHANT_WELCOME, useMerchantChatContext } from "@/components/templates
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { backgroundEntry, DEMO_BACKGROUND, NO_BACKGROUND, useBackgroundsShown, useSiteBackground } from "@/lib/shaders/background";
 import { useShaderSceneModule } from "@/lib/shaders/lazy-scene";
+import { useRecordMentions } from "./recordMentions";
 import { arrivalParts, arrivalStill, useArrived } from "./arrival";
 import styles from "./HomeAssistant.module.css";
 
@@ -62,6 +63,7 @@ export function HomeAssistant({ title, pool, poolKey }: { title: string; /** The
   /* The rail's Density row sizes it, as it does the panel's composer. */
   const density = useTemplateDensity();
   const field = useRef<HTMLTextAreaElement | null>(null);
+  const mentions = useRecordMentions();
 
   /* The day's budget can lock a model; a locked pick falls back to the server's default, as in the panel. */
   const locked = modelPolicy?.locked ?? [];
@@ -127,6 +129,9 @@ export function HomeAssistant({ title, pool, poolKey }: { title: string; /** The
               onSubmit={(value) => void ask(value, true)}
               streaming={streaming}
               onStop={stop}
+              mentions={mentions}
+              /* The composer opens the page, so the list has the page under it to open over and the bar above it. */
+              mentionPlacement="bottom"
               actions={
                 <ModelPicker
                   size={density}

@@ -99,6 +99,7 @@ export const MCP_OUTPUT = {
     value: z.unknown().optional(),
     chart: z.unknown().optional().describe("With chart: the kind, title, subtitle, series, and every point, to draw or describe"),
     report: z.string().optional().describe("With report: the report in words, every line and figure"),
+    calendar: z.string().optional().describe("With calendar: what the dates hold, in words, the totals first, then each day"),
     open_with: z.unknown().optional().describe("With report: the control and value demo_show takes to open it on the person's page"),
     needs_approval: z.boolean().optional().describe("True when the person is being asked on their page; call again once they answer"),
     declined: z.boolean().optional(),

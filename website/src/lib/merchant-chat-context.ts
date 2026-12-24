@@ -76,12 +76,17 @@ export function moneyLine(page: RiftRecordPage, id: string): string {
 export function riftRecordLine(record: { kind: string; id: string }, focused: boolean): string | null {
   const page = RIFT_RECORD_PAGES.find((row) => RIFT_RECORD_KINDS[row].noun === record.kind);
   if (!page) return null;
-  const values = riftRecordValues(currentRows(), page, record.id);
+  return `The reader has the ${record.kind} ${riftRecordName(page, record.id)} open: "this ${record.kind}" means it${focused ? ", unless the focus above names another" : ', and so do "this" and "it"'}. ${riftRecordFacts(page, record.id)}`;
+}
+
+/** A record of the Rift demo written out for the model, as the request's edits leave it: its money and its values. */
+export function riftRecordFacts(page: RiftRecordPage, id: string): string {
+  const values = riftRecordValues(currentRows(), page, id);
+  const noun = RIFT_RECORD_KINDS[page].noun;
   return [
-    `The reader has the ${record.kind} ${riftRecordName(page, record.id)} open: "this ${record.kind}" means it${focused ? ", unless the focus above names another" : ', and so do "this" and "it"'}.`,
-    page === "accounts" ? `Its spending by month: ${JSON.stringify(spendingByMonth(currentRows(), riftRecordName(page, record.id)!).map(({ label, amount }) => [label, amount]))}. Over the year by what it went on: ${JSON.stringify(spendingByCategory(currentRows(), riftRecordName(page, record.id)!).map(({ category, amount }) => [category, amount]))}.` : "",
-    moneyLine(page, record.id),
-    values ? `Its values${page === "orders" ? "" : ", for the last 12 months"}:\n${JSON.stringify(values)}` : page === "customers" ? "It had no orders in the last 12 months." : `The business does not have this ${record.kind} now: it was removed, or not added yet.`,
+    page === "accounts" ? `Its spending by month: ${JSON.stringify(spendingByMonth(currentRows(), riftRecordName(page, id)!).map(({ label, amount }) => [label, amount]))}. Over the year by what it went on: ${JSON.stringify(spendingByCategory(currentRows(), riftRecordName(page, id)!).map(({ category, amount }) => [category, amount]))}.` : "",
+    moneyLine(page, id),
+    values ? `Its values${page === "orders" ? "" : ", for the last 12 months"}:\n${JSON.stringify(values)}` : page === "customers" ? "It had no orders in the last 12 months." : `The business does not have this ${noun} now: it was removed, or not added yet.`,
   ].join(" ");
 }
 

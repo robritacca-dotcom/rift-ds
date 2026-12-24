@@ -36,6 +36,9 @@ const GIVEN: Partial<Record<RecordActionId, { records: string[]; params?: Record
   "route-sales": { records: ["Direct sales", "eBay"], params: { into: "Bank of America Savings" } },
   "edit-account": { records: ["Brex Card"], params: { spendLimit: "60000.00" } },
   "delete-account": { records: ["Brex Card"] },
+  "add-plan": { records: ["New plan"], params: { kind: "follow-up", about: "Wayne Industries Ltd", date: "2026-11-10" } },
+  "edit-plan": { records: ["Follow-up with Wonka Supply Co, Nov 4"], params: { date: "2026-11-06" } },
+  "delete-plan": { records: ["Follow-up with Wonka Supply Co"] },
 };
 
 const open = async () => {

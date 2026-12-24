@@ -68,6 +68,9 @@ const PAYEES: Readonly<Record<(typeof ACCOUNT_USES)[number], readonly [to: strin
   Sales: [],
 };
 
+/** What an account pays on the same day every month. */
+export const fixedCosts = (use: AccountSeed["use"]) => PAYEES[use].flatMap(([to, category, , day]) => (day ? [{ to, category, day }] : []));
+
 const MONTHS = 24;
 /* A steady number from some words, between 0 and 1. */
 function steady(text: string) {

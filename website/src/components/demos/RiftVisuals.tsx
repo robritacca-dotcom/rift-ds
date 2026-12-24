@@ -7,7 +7,8 @@
  * who spent most, beside how happy they were, Products a year of units
  * against the one before, beside how often each category comes back, Storefronts
  * the year stacked by storefront beside what each leaves after its fee, Accounts
- * what each holds today beside what the money went on. Every row
+ * what each holds today beside what the money went on, Calendar the deliveries due
+ * and late by month beside each day of the week ahead. Every row
  * is two equal halves, the columns the Sales charts above them on the Dashboard take, so
  * the cards line up down the page (CardGrid), and every card wears one header
  * (CardHead). Every number comes from lib/demos/rollups.ts, over the
@@ -35,6 +36,8 @@ import { Stat } from "rift-ds/components/Stat/Stat";
 import { Table } from "rift-ds/components/Table/Table";
 import { STOREFRONTS } from "@/data/order-ledger";
 import { reportPath } from "@/lib/demos/report-settings";
+import { COMING_DAYS, calendarSummary } from "@/lib/demos/rift-calendar";
+import { CALENDAR_PATH } from "@/lib/demos/rift-plans";
 import { cellText, figureMove, reportSummary } from "@/lib/demos/rift-reports";
 import type { OpenPage } from "@/components/templates/MerchantSales/MerchantChat";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
@@ -47,6 +50,7 @@ import { Marked } from "./BusinessMark";
 import { Arrives } from "./arrival";
 import { RecordLink } from "./RecordLink";
 import { Under } from "./recordPanel";
+import { useDemo } from "./RiftDemo";
 import { useEditedRows } from "./StatBand";
 import { StatusBadge } from "./StatusBadge";
 import { Stack } from "rift-ds/components/Stack/Stack";
@@ -62,6 +66,7 @@ const SCORES_HEIGHT = 190;
 const UNITS_HEIGHT = 230;
 const STOREFRONTS_HEIGHT = 260;
 const SPENDING_HEIGHT = 300;
+const DELIVERIES_HEIGHT = 260;
 const REPORT_CHART_HEIGHT = 230;
 /** The places the accounts' list holds while it is worked out. */
 const ACCOUNTS_HELD = 6;
@@ -69,6 +74,7 @@ const ACCOUNTS_HELD = 6;
 const series = (n: number) => `var(--color-chart-series-${n})`;
 const count = (n: number) => n.toLocaleString(LOCALE);
 const dollars = (n: number) => `$${count(Math.round(n))}`;
+const shortDay = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString(LOCALE, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
 /** What a section of the Dashboard draws, over the dates its filter is set to. */
 export type SummaryProps = { period: StatsPeriod; /** Takes the reader to a page, then runs something on its table. */ openPage: OpenPage };
@@ -548,6 +554,86 @@ export function AccountsVisuals({ period }: SummaryProps) {
                 <Figure loading={loading} kpi={spent} good="neither" against={period.against} />
               </Stack>
               <PieChart bare loading={loading} data={categories.map((slice, at) => ({ ...slice, color: series(at + 1) }))} innerRadius="62%" height={SPENDING_HEIGHT} drawingLabel="Money out by what it went on" valueFormatter={dollars} locale={LOCALE} />
+            </Panel>
+          ),
+        },
+      ]}
+    />
+  );
+}
+
+/** Calendar: how many deliveries were due and how many ran late by month, beside each of the next seven days. */
+export function CalendarVisuals({ period }: SummaryProps) {
+  useAppContext("calendar-summary");
+  const density = useTemplateDensity();
+  const { setCalendar } = useDemo();
+  const rows = useEditedRows();
+  const { due, late, lateShare, move, months, over, ahead } = useMemo(() => calendarSummary(rows, period), [rows, period]);
+  const shown: RollupKpi = { icon: "local_shipping", label: "Late deliveries", value: `${lateShare.toFixed(1)}%`, delta: `${move >= 0 ? "+" : "−"}${Math.abs(move).toFixed(1)} pts`, trend: move >= 0 ? "up" : "down" };
+  return (
+    <CardGrid
+      label={`Calendar, ${period.dates} against ${period.against}`}
+      cards={[
+        {
+          id: "late",
+          node: (loading) => (
+            <Panel bordered className={styles.card}>
+              <CardHead title={shown.label} note={periodName(period)} />
+              <Figure loading={loading} kpi={shown} good="down" against={period.against} />
+              <StackedBarChart
+                bare
+                loading={loading}
+                data={months}
+                xKey="month"
+                series={[
+                  { dataKey: "onTime", label: "On time", color: series(1) },
+                  { dataKey: "late", label: "Late", color: series(2) },
+                ]}
+                height={DELIVERIES_HEIGHT}
+                drawingLabel={`Deliveries due by month, ${over}, on time and late`}
+                valueFormatter={count}
+                locale={LOCALE}
+              />
+              <Grid columns={2} minColumnWidth="8.5rem" gap="200">
+                <LegendTile label="Due" value={count(due)} loading={loading} />
+                <LegendTile label="Late" value={count(late)} loading={loading} />
+              </Grid>
+            </Panel>
+          ),
+        },
+        {
+          id: "ahead",
+          node: (loading) => (
+            <Panel bordered className={styles.card}>
+              <CardHead title="The week ahead" note={`Next ${COMING_DAYS} days`} />
+              <Table
+                size={density}
+                frameless
+                rowLinks
+                loading={loading}
+                caption={`Deliveries due, money expected in and set costs out on each of the next ${COMING_DAYS} days`}
+                captionHidden
+                columns={[
+                  { key: "day", header: "Day", rowHeader: true, noWrap: true },
+                  { key: "due", header: "Due", align: "end" },
+                  { key: "in", header: "In", align: "end" },
+                  { key: "out", header: "Out", align: "end" },
+                ]}
+                rows={loading ? places(COMING_DAYS).map((at) => ({ id: String(at), cells: {} })) : ahead.days.map(({ date, deliveries, payouts, costs }) => ({
+                  id: date,
+                  cells: {
+                    day: <NextLink href={CALENDAR_PATH} onClick={() => setCalendar({ view: "day", date, open: null })}>{shortDay(date)}</NextLink>,
+                    due: count(deliveries?.due ?? 0),
+                    in: dollars(payouts?.amount ?? 0),
+                    out: dollars(costs.reduce((total, { amount }) => total + amount, 0)),
+                  },
+                }))}
+              />
+              <Grid columns={3} minColumnWidth="7.5rem" gap="200">
+                <LegendTile label="Expected in" value={dollars(ahead.payouts)} loading={loading} />
+                <LegendTile label="Set costs out" value={dollars(ahead.costs)} loading={loading} />
+                <LegendTile label="Your plans" value={count(ahead.plans.length)} loading={loading} />
+              </Grid>
             </Panel>
           ),
         },

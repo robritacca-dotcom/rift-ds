@@ -54,7 +54,7 @@ export type ParamKind =
       /** A rule of its own: what is wrong with the text, completing "Title …" ("cannot hold a link"), or null when nothing is. */
       check?: (text: string) => string | null;
     })
-  | (ParamBase & { kind: 'record'; /** The kind of record it names, whose id is the value. */ entity: string })
+  | (ParamBase & { kind: 'record'; /** The kind of record it names, whose id is the value. */ entity: string; /** A rule of its own: what is wrong with the id, completing "Customer …" ("is not a customer"), or null when nothing is. */ check?: (id: string) => string | null })
   | (ParamBase & {
       kind: 'lines';
       /** The most lines a list may hold. */
@@ -174,6 +174,8 @@ function checkScalar(name: string, spec: Exclude<ParamKind, { kind: 'lines' }>, 
     case 'record': {
       const id = typeof raw === 'number' ? String(raw) : typeof raw === 'string' ? raw.trim() : '';
       if (!id) return { refusal: `${spec.label} must be a record's id.` };
+      const wrong = spec.check?.(id);
+      if (wrong) return { refusal: `${spec.label} ${wrong}.` };
       return { value: id };
     }
   }

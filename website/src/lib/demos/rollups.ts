@@ -76,7 +76,7 @@ export function salesDates(period: StatsPeriod) {
 }
 
 /** The dates filter over each of the Dashboard's sections, by the control it registers. */
-export const SECTION_DATES = { sales: "sales.dates", orders: "orders.dates", customers: "customers.dates", products: "products.dates", storefronts: "storefronts.dates", accounts: "accounts.dates", reports: "reports.dates" } as const;
+export const SECTION_DATES = { sales: "sales.dates", orders: "orders.dates", customers: "customers.dates", products: "products.dates", storefronts: "storefronts.dates", calendar: "calendar.dates", accounts: "accounts.dates", reports: "reports.dates" } as const;
 export type DashboardSection = keyof typeof SECTION_DATES;
 
 /* ---------------------------------------------------------------- customers */

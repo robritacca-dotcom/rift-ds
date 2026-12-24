@@ -21,6 +21,7 @@ import { chatWidget } from "rift-ds/chat";
 import { MCP_APP_CLIENTS, MCP_CLIENTS } from "@/lib/mcp-clients";
 import { List, ListItem } from "rift-ds/components/List/List";
 import { DOCS_MCP_TOOLS } from "@/lib/mcp-tools";
+import { AI_APP_SNIPPET, INIT_MCP_SNIPPET, PRESET_SNIPPET, QUICK_START_SNIPPET } from "@/lib/install-snippets";
 import { SITE_URL } from "@/lib/structuredData";
 import { SHOW_FIGMA_LINKS } from "@/config/social";
 import { ASSISTANT_NAME, FIGMA_URL, NPM_URL, REPOSITORY_URL, STORYBOOK_URL } from "@/config/brand.generated";
@@ -77,14 +78,10 @@ const LINKED_TABS: Record<string, string> = {
 
 const INSTALL_SNIPPET = `npm install rift-ds`;
 
-/* The three-command start, and the root layout `init app` prints. The
-   layout is a hand mirror of the lines in src/cli/init.mjs's initApp,
+/* The root layout `init app` prints, shown under the three-command start
+   (QUICK_START_SNIPPET). It is a hand mirror of the lines in src/cli/init.mjs's initApp,
    held to them by scripts/validate-chat-widget.mjs, so the page and the
    terminal never show two layouts. */
-const QUICK_START_SNIPPET = `npm install rift-ds
-npx rift-ds init app
-npx rift-ds init block dashboard`;
-
 const LAYOUT_SNIPPET = `// app/layout.tsx
 import 'rift-ds/tokens/tokens.css';
 import 'rift-ds/tokens/base.css';
@@ -188,10 +185,6 @@ import { TagInput } from 'rift-ds/components/TagInput/TagInput';
    installs beside the package. */
 const CHAT_SNIPPET = `npx rift-ds ${chatWidget.command}`;
 
-/* A whole app with its assistant, then a feature added to it (src/cli/init.mjs). */
-const AI_APP_SNIPPET = `npx rift-ds init app --ai
-npx rift-ds init feature orders`;
-
 const COLOR_MODE_SNIPPET = `// app/layout.tsx: apply the visitor's stored mode before first paint.
 import { colorModeScript } from 'rift-ds/components/ThemeToggle/colorMode';
 
@@ -227,11 +220,6 @@ import { Search } from 'lucide-react';
 <Input iconLeft="search" />
 <Input iconLeft={<Search size={20} />} />`;
 
-const PRESET_SNIPPET = `// Every shipped theme, one generated stylesheet each, plus this aggregate.
-import 'rift-ds/tokens/presets/presets.css';
-
-<html data-brand="terminal">`;
-
 const PRESET_OVERRIDE_SNIPPET = `/* Keep a shipped theme and change one part of it. Your CSS
    outranks every theme stylesheet, in light and dark alike. */
 :root {
@@ -247,10 +235,6 @@ const PRESET_OVERRIDE_SNIPPET = `/* Keep a shipped theme and change one part of 
 }`;
 
 const INIT_SNIPPET = `npx rift-ds init`;
-
-/* The MCP endpoint connected for the project: the bin writes each
-   client's config (MCP_CLIENTS holds the entries, for by hand). */
-const INIT_MCP_SNIPPET = `npx rift-ds init mcp`;
 
 /* The same skills through the skills CLI, for an agent other than Claude
    Code: it reads them from the repository (skills.sh.json names the

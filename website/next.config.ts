@@ -65,6 +65,7 @@ const nextConfig: NextConfig = {
       // Temporary, since the demo's navigation may change again.
       { source: "/demo/sales", destination: "/demo/dashboard", permanent: false },
       { source: "/demo/sales/:page", destination: "/demo/:page", permanent: false },
+      { source: "/demo/accounts/where-sales-go", destination: "/demo/accounts/payouts", permanent: false },
       { source: "/demo/how-it-works/behind-the-scenes", destination: "/demo/how-it-works/how-changes-work", permanent: false },
       // CircularButton was renamed IconButton; its page, markdown, schema and
       // registry item keep resolving at the old URLs.

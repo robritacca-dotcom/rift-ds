@@ -21,7 +21,8 @@ import { blockedBy, makesAtOnce, standingApproval, type ActorSettings, type Appr
 import { CHAT_MESSAGE_CONTROL, sanitiseControls, type ControlRequest } from "./controls";
 import { randomUUID } from "node:crypto";
 import { ROW_COUNT } from "@/data/order-ledger";
-import { kindOfId, placeProblem, recordIdNamed, savingParams, seededValues, slugOf, type TabledKind } from "./rift-catalogue";
+import { PLACES, isMade, kindOfId, namedIds, placeProblem, recordIdNamed, savingParams, seededValues, slugOf, type TabledKind } from "./rift-catalogue";
+import { NO_PLAN_ROOM } from "./rift-plans";
 import { modelTable } from "@/lib/model-tables";
 import { validateParams, type ParamValues } from "./engine/params";
 import {
@@ -70,13 +71,13 @@ const isOn = (action: RiftActionId) => (value: unknown): value is string => (ent
 
 /** What an action was given, checked by its own params; refused in words. */
 function paramsFor(action: RiftActionId, params: unknown): ParamValues | undefined {
-  const checked = validateParams(RIFT_ACTIONS[action].params, params);
+  const checked = validateParams(RIFT_ACTIONS[action].params, namedIds(RIFT_ACTIONS[action].params, params));
   if (!checked.ok) throw new DemoStoreError(checked.problems.join(" "));
   if (action.startsWith("edit-") && !Object.keys(checked.params).length) throw new DemoStoreError(`Say what changes: ${Object.keys(RIFT_ACTIONS[action].params ?? {}).join(", ")}.`);
   return Object.keys(checked.params).length ? checked.params : undefined;
 }
 
-/** Refuses, in words, a change that names an account or a storefront the business does not have as things stand, or gives a report a name that is taken. */
+/** Refuses, in words, a change that names an account or a storefront the business does not have as things stand, gives a report a name that is taken, or a plan that cannot stand. */
 function inPlace(action: RiftActionId, params: ParamValues | undefined, edits: OrderEdits, ids: readonly string[]) {
   const problem = placeProblem(action, params, edits, ids);
   if (problem) throw new DemoStoreError(problem);
@@ -288,11 +289,13 @@ function resolveTargets(record: DemoStoreRecord, edits: OrderEdits, targets: Tar
   if (targets.record_ids?.length) {
     const found = targets.record_ids.map((name) => ({ name, id: recordIdNamed(entity, name, edits) }));
     const unknown = found.flatMap(({ name, id }) => (id ? [] : [name]));
+    if (unknown.length && action === "add-plan") throw new DemoStoreError(found.some(({ name }) => name.trim().toLowerCase() === PLACES.plans.fresh.toLowerCase()) ? NO_PLAN_ROOM : `Name the record "${PLACES.plans.fresh}": a plan is named from what it is about and its day.`, 409);
     if (unknown.length && action === "add-report") throw new DemoStoreError("There is no room for another saved report. Delete one first (delete-report).", 409);
     if (unknown.length) throw new DemoStoreError(`No ${entity} by ${unknown.join(", ")}. Name them as demo_query lists them.`);
     return [...new Set(found.map(({ id }) => id!))];
   }
   if (entity === "reports") throw new DemoStoreError('Name the reports in record_ids: a saved one by its name, or "New report" to save one.');
+  if (isMade(entity)) throw new DemoStoreError(`Name the plans in record_ids: one by its name, or "${PLACES.plans.fresh}" to add one.`);
   if (!filters.length && !targets.search) throw new DemoStoreError(`Name the ${entity} in record_ids, by filters or by a search.`);
   return withLedgerEdits(edits, () => rowsMatching(entity, filters, targets.search ?? ""));
 }

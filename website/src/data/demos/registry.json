@@ -182,7 +182,7 @@
         },
         {
           "id": "calendar-summary",
-          "label": "the calendar summary",
+          "label": "the calendar band",
           "about": "Two cards on the Dashboard: how many deliveries were due and how many ran late over the section's dates, by month, and what the next seven days hold.",
           "feature": "calendar"
         },
@@ -801,7 +801,7 @@
           "id": "calendar-plans",
           "label": "The calendar",
           "where": "the Calendar page",
-          "does": "The Layers chips show or hide Deliveries, Money and Plans; the arrows and Today move it; Month and Schedule set how it reads. New plan adds a follow-up with a customer, or a promotion or a restock of a product. A plan opens to Edit and Delete, and drags to another day or out over more. Each lands with a notice: Show and Undo. Deliveries and money are worked out from the records, so they stay where they are and open what is behind them.",
+          "does": "The Layers chips show or hide Deliveries, Money and Plans; the arrows and Today move it; Day, Week, Month and Schedule set how it reads. New plan adds a follow-up with a customer, or a promotion or a restock of a product. A plan opens to Edit and Delete, and drags to another day or out over more. Each lands with a notice: Show and Undo. Deliveries and money are worked out from the records, so they stay where they are and open what is behind them.",
           "guide": {
             "group": "The tables",
             "icon": "calendar_month",

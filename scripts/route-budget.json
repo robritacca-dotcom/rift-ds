@@ -114,39 +114,39 @@
       "html": 355000
     },
     "/demo/activity": {
-      "js": 774000
+      "js": 782000
     },
     "/demo/customers": {
-      "js": 767000
+      "js": 774000
     },
     "/demo/dashboard": {
-      "js": 764000
+      "js": 771000
     },
     "/demo/how-it-works": {
-      "js": 768000
+      "js": 776000
     },
     "/demo/how-it-works/ai-layer": {
-      "js": 768000
+      "js": 776000
     },
     "/demo/how-it-works/connect": {
-      "js": 769000
+      "js": 777000
     },
     "/demo/how-it-works/design-system": {
-      "js": 768000,
+      "js": 776000,
       "html": 47000
     },
     "/demo/how-it-works/how-changes-work": {
-      "js": 768000,
+      "js": 776000,
       "html": 38000
     },
     "/demo/orders": {
-      "js": 764000
+      "js": 771000
     },
     "/demo/permissions": {
-      "js": 774000
+      "js": 782000
     },
     "/demo/products": {
-      "js": 767000
+      "js": 774000
     },
     "/labs/home-chat": {
       "js": 632000
@@ -181,37 +181,44 @@
       "html": 203000
     },
     "/demo/accounts": {
-      "js": 767000
+      "js": 774000
     },
     "/demo/accounts/payouts": {
-      "js": 767000
+      "js": 774000
     },
     "/demo/reports/delivery-performance": {
-      "js": 771000
+      "js": 779000
     },
     "/demo/reports/new": {
-      "js": 771000
+      "js": 779000
     },
     "/demo/reports/profit-and-loss": {
-      "js": 771000
+      "js": 779000
     },
     "/demo/reports/receivables-aging": {
-      "js": 771000
+      "js": 779000
     },
     "/demo/reports/returns": {
-      "js": 771000
+      "js": 779000
     },
     "/demo/reports/sales-by-product": {
-      "js": 771000
+      "js": 779000
     },
     "/demo/reports/sales-by-storefront": {
-      "js": 771000
+      "js": 779000
     },
     "/demo/reports": {
-      "js": 771000
+      "js": 779000
     },
     "/demo/storefronts": {
-      "js": 767000
+      "js": 774000
+    },
+    "/demo/calendar": {
+      "js": 798000,
+      "css": 204000
+    },
+    "/demo/get-started": {
+      "js": 773000
     }
   },
   "images": {

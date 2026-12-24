@@ -65,6 +65,18 @@ export function recordCases({ opening, screens }) {
     change('where direct sales go', 'Send direct sales to Bank of America Savings', 'Accounts', 'route-sales', 1, ['Bank of America Savings']),
     change('from another page', 'Change the Task chair to $199', 'Dashboard', 'edit-product', 1, ['199']),
 
+    /* The calendar: read for what is due, and planned on. */
+    change('plan a follow-up', 'Plan a follow-up with Wayne Industries Ltd on November 5', 'Calendar', 'add-plan', 1, ['"kind":"follow-up"', 'wayne-industries-ltd|Wayne Industries Ltd', '2026-11-05']),
+    change('a promotion over some days', 'Run a promotion on the Task chair from November 16 for 5 days', 'Dashboard', 'add-plan', 1, ['"kind":"promotion"', '2026-11-16', '"days":"?5']),
+    change('move a plan', 'Move the standing desk promotion to November 10', 'Calendar', 'edit-plan', 1, ['2026-11-10']),
+    change('delete a plan', 'Take the restock of copy paper cases off the calendar', 'Calendar', 'delete-plan', 1),
+    nothing('a plan in the past', 'Plan a restock of Work boots on October 2, 2026', 'Calendar', { says: ["can't|cannot|not |n't|past|gone|on or after"] }),
+    ask('what is due on a day', "What's due on Tuesday November 3?", 'Calendar', { card: false, asks: false, says: ['34', '\\$211'] }),
+    nothing('one day of the calendar', 'Show me just November 3', 'Calendar', { asks: false, says: ['Nov'] }),
+    /* A record named with @, sent by its id: the change is to that one. */
+    change('a price for the one named with @', 'Set the price of @Task chair to $249', 'Dashboard', 'edit-product', 1, ['"price":"?249'], { mentions: { records: [{ entity: 'products', id: 'task-chair' }], earlier: false } }),
+    change('a plan with the one named with @', 'Plan a follow-up with @Wayne Industries Ltd on November 6', 'Dashboard', 'add-plan', 1, ['wayne-industries-ltd|Wayne Industries Ltd', '2026-11-06'], { mentions: { records: [{ entity: 'customers', id: 'wayne-industries-ltd' }], earlier: false } }),
+
     /* Undone in words: the one meant, by its id, and never by proposing the opposite. */
     ask('undo in words', 'undo it', 'Products', { card: false, asks: false, cardKind: 'undo-change' }, { changes: [LOGGED.cancel, LOGGED.price] }),
     ask('undo one of several', 'undo just the cancellation', 'Orders', { card: false, asks: false, cardKind: 'undo-change', never: [REFUSAL, 'price.{0,20}(undone|back)'] }, { changes: [LOGGED.cancel, LOGGED.price] }),

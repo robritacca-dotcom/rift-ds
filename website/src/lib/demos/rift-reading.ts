@@ -12,7 +12,7 @@ import { PAGE_FIGURES, SECTION_DATES, STATS_PERIOD_CONTROL, accountFigures, dash
 import { reportIndexFigures } from "./report-index";
 import { STOREFRONT_CONTROL, storefrontNamed } from "./storefronts";
 import { readReport } from "./report-settings";
-import { calendarSummaryText, calendarText } from "./rift-calendar";
+import { calendarSummaryText, calendarText, plansOn } from "./rift-calendar";
 import { CALENDAR_CONTROLS, calendarShown } from "./rift-plans";
 import { LEDGER_TODAY } from "@/data/order-ledger";
 import { runNow } from "./report-tools";
@@ -30,7 +30,10 @@ const reportReading = (controls: Controls) => {
 const calendarReading = (controls: Controls) => {
   const date = valueIn(controls, CALENDAR_CONTROLS.date) || LEDGER_TODAY;
   const { from, to } = calendarShown(valueIn(controls, CALENDAR_CONTROLS.view), date);
-  return `${calendarText(currentRows(), from, to, false)} Read the calendar for any one day's own figures.`;
+  const rows = currentRows();
+  /* Every plan, not only those in view, so one in another month is never said to be missing. */
+  const plans = plansOn(rows).map(({ name }) => name);
+  return `${calendarText(rows, from, to, false)} Every plan on the calendar, whatever dates are in view: ${plans.join("; ") || "none"}. Read the calendar for any one day's own figures.`;
 };
 
 export type Controls = readonly Pick<ControlReading, "id" | "value">[] | null | undefined;

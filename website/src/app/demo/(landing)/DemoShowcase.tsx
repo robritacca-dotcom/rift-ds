@@ -9,7 +9,10 @@
  *
  * Each screen renders live through TemplateFrame (the shared scaled-iframe
  * window, which owns the mount and theme rules), mounted
- * against the track so only the slides near it load. The slides are the Rift
+ * against the track so only the slides near it load. A touch device shows each
+ * as a picture instead (scripts/capture-template-thumbnails.mjs shoots them),
+ * because the live app in several frames runs a phone's tab out of memory; the
+ * device toggle goes with the live frames. The slides are the Rift
  * demo's pages that carry a `tryThis` in data/demos/registry.json, in its
  * order (and a row opened, where a page names one in `opened`), so a screen the demo gains gets its slide from its own row.
  */
@@ -36,6 +39,9 @@ const SCREENS = allDemoPages(demoById("rift")!)
       ? [screen, { ...opened, id: `${id}-${opened.view}`, path: `${path}#${opened.opens}`, src: `${src ?? path}#${opened.view}` }]
       : [screen];
   });
+
+/** A screen's picture in each mode, held to the registry by scripts/validate-template-thumbnails.mjs. */
+const stillOf = (id: string) => ({ light: `/images/demo/${id}-light.jpg`, dark: `/images/demo/${id}-dark.jpg` });
 
 const SLIDE_COUNT = SCREENS.length;
 
@@ -107,7 +113,7 @@ export default function TemplateShowcase() {
       <div ref={trackRef} className={styles.track} onScroll={onScroll}>
         {SCREENS.map((screen) => (
           <div key={screen.id} className={styles.slide}>
-            <TemplateFrame href={screen.path} src={screen.src} title={screen.title} device={device} rootRef={trackRef} />
+            <TemplateFrame href={screen.path} src={screen.src} title={screen.title} device={device} rootRef={trackRef} still={stillOf(screen.id)} />
             <div className={styles.slideCaption}>
               <div className={styles.slideText}>
                 <h2 className={styles.slideTitle}>{screen.title}</h2>

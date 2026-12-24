@@ -209,7 +209,7 @@ export const QUALITY_GATE: QualityGateGroup[] = [
       },
       {
         "name": "validate-template-thumbnails",
-        "text": "Every template has a still in every mode, and no still is left over."
+        "text": "Every block and demo screen has a still in every mode, and no still is left over."
       },
       {
         "name": "validate-nav-panels",

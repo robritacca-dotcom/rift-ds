@@ -7,6 +7,7 @@ import { ReelCursor } from "@/components/ReelCursor/ReelCursor";
 import { syncTemplateFrame } from "@/components/TemplateFrame/TemplateFrame";
 import { BACKGROUND_ATTR, NO_BACKGROUND } from "@/lib/shaders/background-storage";
 import { REEL_FRAME_NAME } from "@/lib/demos/reel";
+import { useTouchFirst } from "@/lib/use-touch-first";
 import styles from "./HomeDemoFrame.module.css";
 import { replayReplies } from "./replay";
 
@@ -34,7 +35,9 @@ import { replayReplies } from "./replay";
 
    The document loads only as the frame nears the viewport, the script starts
    when it is in view, and out of view it waits at its next beat with the
-   page's own loops paused. Under
+   page's own loops paused. A touch-first device loads it only on screen and
+   lets it go off screen, to start over on the way back, because a phone's tab
+   has no memory to spare for a page nobody sees. Under
    reduced motion there is no script, only the page at rest. If the script
    loses a control it stops, and the page stays as it is.
    ============================================ */
@@ -144,6 +147,8 @@ export default function HomeDemoFrame() {
   /* No script to play: motion is reduced, or a control was lost. */
   const [stopped, setStopped] = useState(false);
 
+  const touch = useTouchFirst();
+
   const scale = width / PAGE_W;
 
   useEffect(() => {
@@ -151,7 +156,14 @@ export default function HomeDemoFrame() {
     if (!el) return;
     const resize = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     resize.observe(el);
-    const load = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), { rootMargin: LOAD_MARGIN });
+    const load = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setNear(true);
+      else if (touch) {
+        setNear(false);
+        setLoaded(false);
+        setReady(false);
+      }
+    }, { rootMargin: touch ? "0px" : LOAD_MARGIN });
     load.observe(el);
     const view = new IntersectionObserver(
       ([entry]) => {
@@ -167,7 +179,7 @@ export default function HomeDemoFrame() {
       load.disconnect();
       view.disconnect();
     };
-  }, []);
+  }, [touch]);
 
   /* The page inside follows the site's theme and preset, live. */
   useEffect(() => {

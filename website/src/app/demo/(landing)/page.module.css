@@ -239,6 +239,14 @@
   margin-bottom: var(--gap-500);
 }
 
+/* A touch device shows the screens as desktop pictures (TemplateFrame's
+   `still`), so there is no live frame to resize. */
+@media (hover: none) {
+  .deviceToggle {
+    display: none;
+  }
+}
+
 .introActions {
   display: flex;
   flex-wrap: wrap;

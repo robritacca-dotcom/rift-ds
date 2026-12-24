@@ -10,13 +10,20 @@
  * follows the site's theme and preset live, and wears the site's shader loader
  * until it has loaded (FrameShimmer). A phone shows the page's own phone
  * layout. The demo page's carousel draws its previews with it.
+ *
+ * Given a `still`, a touch-first device shows that picture and never mounts
+ * the page; without one it runs the page only while the shell is on screen
+ * (lib/use-touch-first.ts says why).
  */
 
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type React from "react";
 import { APP_FRAME_ATTR } from "@/components/templates/AppFrame/AppFrame";
 import { FrameShimmer } from "@/components/FrameShimmer/FrameShimmer";
+import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
+import { useTouchFirst } from "@/lib/use-touch-first";
 import styles from "./TemplateFrame.module.css";
 
 /* The design viewports a template can be drawn at before scaling into
@@ -78,6 +85,7 @@ export function TemplateFrame({
   title,
   device,
   rootRef,
+  still,
   className = "",
 }: {
   /** The template's route. */
@@ -90,6 +98,8 @@ export function TemplateFrame({
   device: DeviceKey;
   /** The scroller the frame mounts against; the viewport when omitted. */
   rootRef?: React.RefObject<HTMLElement | null>;
+  /** A desktop picture of the page in each mode, shown in place of the live page on a touch-first device. */
+  still?: { light: string; dark: string };
   /** Extra class on the shell, for a host that reshapes the window. */
   className?: string;
 }) {
@@ -98,28 +108,31 @@ export function TemplateFrame({
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [live, setLive] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const touch = useTouchFirst();
+  const mode = useSiteTheme();
+  const picture = touch && still ? still[mode === "light" ? "light" : "dark"] : undefined;
+  const pictured = picture !== undefined;
 
-  /* Mount the frame as it nears the viewport (or its scroller's). A touch-first device
-     also releases it once the slide is far again, because that is where
+  /* Mount the frame as it nears the viewport (or its scroller's), unless a picture
+     stands in for it. A touch-first device with no picture waits until it is on screen, and releases it once the slide is far again, because that is where
      memory is tight; elsewhere a loaded preview stays, so scrolling back
      never shows it reloading. */
   useEffect(() => {
     const shell = shellRef.current;
-    if (!shell) return;
-    const release = window.matchMedia("(hover: none)").matches;
+    if (!shell || pictured) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) setLive(true);
-        else if (release) {
+        else if (touch) {
           setLive(false);
           setLoaded(false);
         }
       },
-      { root: rootRef?.current ?? null, rootMargin: LIVE_MARGIN }
+      { root: rootRef?.current ?? null, rootMargin: touch ? "0px" : LIVE_MARGIN }
     );
     observer.observe(shell);
     return () => observer.disconnect();
-  }, [rootRef]);
+  }, [rootRef, pictured, touch]);
 
   const sync = useCallback(() => {
     const doc = frameRef.current?.contentDocument;
@@ -162,7 +175,10 @@ export function TemplateFrame({
       style={{ "--design-w": `${designW}px`, "--design-h": `${designH}px` } as React.CSSProperties}
     >
       <div className={styles.frameViewport}>
-        {live && (
+        {picture && (
+          <Image src={picture} alt="" fill sizes="85vw" className={styles.still} onLoad={() => setLoaded(true)} />
+        )}
+        {live && !pictured && (
           <iframe
             ref={frameRef}
             src={src}
@@ -175,7 +191,7 @@ export function TemplateFrame({
             }}
           />
         )}
-        <FrameShimmer loading={!live || !loaded} />
+        <FrameShimmer loading={!loaded || !(live || pictured)} />
       </div>
       <Link
         href={href}

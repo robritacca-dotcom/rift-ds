@@ -15,6 +15,12 @@
   background-color: var(--color-bg-page-primary);
 }
 
+/* The still a touch-first device shows, from the page's top as the frame does. */
+.still {
+  object-fit: cover;
+  object-position: top;
+}
+
 .frameDoc {
   position: absolute;
   inset-block-start: 0;

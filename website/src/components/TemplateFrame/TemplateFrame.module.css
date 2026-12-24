@@ -68,6 +68,11 @@
   pointer-events: none;
 }
 
+/* The picture a touch-first device shows in the live page's place. */
+.still {
+  object-fit: cover;
+}
+
 .frameLink {
   position: absolute;
   inset: 0;

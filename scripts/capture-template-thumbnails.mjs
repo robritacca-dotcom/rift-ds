@@ -1,8 +1,10 @@
 /**
  * capture-template-thumbnails.mjs
  *
- * Re-shoots the playground's template thumbnails: one small JPEG per
- * template per colour mode, under website/public/images/templates/. The
+ * Re-shoots the site's stills: one JPEG per page per colour mode, in the
+ * sets STILL_SETS lists (template-thumbnails.mjs). The /demo carousel's, under
+ * website/public/images/demo/, stand in for its live frames on a touch device.
+ * The playground's, under website/public/images/templates/, are its rail's: the
  * Templates view's rail shows them so a visitor can see every screen before
  * picking one, while only the picked template runs live in the stage frame.
  * A live preview per template would load every template's whole app at
@@ -19,35 +21,34 @@
  *
  *   node scripts/capture-template-thumbnails.mjs            # serves the build
  *   node scripts/capture-template-thumbnails.mjs <origin>   # shoots a running site
+ *   ... --only demo                                         # one set (blocks or demo)
  *
  * The first form needs `npm run build` in website/ first. Shot in the
- * served theme (no stored pick), at a desktop viewport rendered at half
- * scale, so each file is the thumbnail's own size rather than a full shot
- * the browser shrinks.
+ * served theme (no stored pick), at a desktop viewport rendered at the set's
+ * own scale, so each file is near the size it is shown at rather than a full
+ * shot the browser shrinks.
  */
 import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { startServer } from './served-site.mjs';
-import {
-  THUMBNAIL_DIR,
-  THUMBNAIL_MODES,
-  thumbnailFile,
-  thumbnailTemplates,
-} from './template-thumbnails.mjs';
+import { STILL_SETS, THUMBNAIL_MODES, thumbnailFile } from './template-thumbnails.mjs';
 
 /** The desktop the templates are laid out for, as the stage shows them. */
 const VIEWPORT = { width: 1440, height: 900 };
 
-/** Half scale: a 720x450 file, sharp at the rail's width on a retina screen. */
-const SCALE = 0.5;
-
-/** Entrance animations and charts settle well inside this. */
-const SETTLE_MS = 2_500;
-
 const QUALITY = 78;
 
-let origin = process.argv[2]?.replace(/\/$/, '');
+const args = process.argv.slice(2);
+const onlyAt = args.indexOf('--only');
+const only = onlyAt === -1 ? null : args.splice(onlyAt, 2)[1];
+const sets = STILL_SETS.filter(({ name }) => onlyAt === -1 || name === only);
+if (!sets.length) {
+  console.error(`--only takes one of: ${STILL_SETS.map(({ name }) => name).join(', ')}`);
+  process.exit(1);
+}
+
+let origin = args[0]?.replace(/\/$/, '');
 let stop = () => {};
 if (!origin) {
   const server = await startServer();
@@ -55,13 +56,13 @@ if (!origin) {
   stop = server.stop;
 }
 
-mkdirSync(THUMBNAIL_DIR, { recursive: true });
 const browser = await chromium.launch();
 try {
-  for (const mode of THUMBNAIL_MODES) {
+  for (const { dir, pages, scale, settle, framed } of sets) for (const mode of THUMBNAIL_MODES) {
+    mkdirSync(dir, { recursive: true });
     const context = await browser.newContext({
       viewport: VIEWPORT,
-      deviceScaleFactor: SCALE,
+      deviceScaleFactor: scale,
       colorScheme: mode,
     });
     // layout.tsx reads localStorage('theme') in its pre-paint guard, and
@@ -75,16 +76,29 @@ try {
         /* private mode: the colorScheme hint still applies */
       }
     }, mode);
-    const page = await context.newPage();
-    for (const { href, slug } of thumbnailTemplates()) {
-      await page.goto(`${origin}${href}`, { waitUntil: 'networkidle', timeout: 60_000 });
+    for (const { href, slug } of pages()) {
+      // A page of its own: a hash alone would not load the next one afresh.
+      const page = await context.newPage();
+      if (framed) {
+        // Any light page of the same origin will hold the frame.
+        await page.goto(`${origin}/robots.txt`);
+        await page.evaluate((src) => {
+          const frame = Object.assign(document.createElement('iframe'), { src });
+          frame.style.cssText = 'position: fixed; inset: 0; width: 100%; height: 100%; border: 0;';
+          document.body.replaceChildren(frame);
+        }, href);
+        await page.waitForLoadState('networkidle');
+      } else {
+        await page.goto(`${origin}${href}`, { waitUntil: 'networkidle', timeout: 60_000 });
+      }
       // A dev server's build badge is not part of the page, and at half scale
       // headless Chromium draws a header's backdrop blur as a blot.
-      await page.addStyleTag({ content: 'nextjs-portal, .ds-progressive-blur { display: none !important; }' });
-      await page.waitForTimeout(SETTLE_MS);
-      const out = join(THUMBNAIL_DIR, thumbnailFile(slug, mode));
+      await page.frames().at(-1).addStyleTag({ content: 'nextjs-portal, .ds-progressive-blur { display: none !important; }' });
+      await page.waitForTimeout(settle);
+      const out = join(dir, thumbnailFile(slug, mode));
       await page.screenshot({ path: out, type: 'jpeg', quality: QUALITY });
       console.log(`✓ ${thumbnailFile(slug, mode)} (${(statSync(out).size / 1024).toFixed(0)} KB)`);
+      await page.close();
     }
     await context.close();
   }

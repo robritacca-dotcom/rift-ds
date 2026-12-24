@@ -189,8 +189,8 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
   const propose: AppTool = {
     name: agent ? 'preview_change' : 'propose_change',
     title: 'Preview a change',
-    description: `Works out one change and ${agent ? 'holds it, for you to show the person before apply_change' : 'puts it in front of the person on a card'}. ${agent ? 'It changes nothing: it says' : 'An action on Ask first waits there for the person to allow it; one they always allow is made at once and says so. It says'} which records the change applies to, which it leaves alone and why, and what moves from what to what. Leave out a param the person did not give, to take its default or be told it is needed. The actions are listed with the app's features.`,
-    readOnly: true,
+    description: `Works out one change and ${agent ? 'holds it for apply_change' : 'puts it in front of the person on a card'}. ${agent ? 'It changes nothing: it says' : 'An action on Ask first waits there for the person to allow it; one they always allow is made at once and says so. It says'} which records the change applies to, which it leaves alone and why, and what moves from what to what. Leave out a param the person did not give, to take its default or be told it is needed. The actions are listed with the app's features.`,
+    readOnly: agent,
     input: {
       type: 'object',
       additionalProperties: false,

@@ -28,7 +28,7 @@
  *   permissions   a row for each action, starting where its `impact` puts it, under its feature
  *   the chat      can find each record, propose each action, and open each page
  *   MCP           the same records and actions, for an outside agent
- *   the cards     permission, then from → to, then the record with Undo
+ *   the cards     from → to, asking to be allowed on Ask first, then the record with Undo
  *   activity      a line for every change and every undo, whoever made it
  *
  * A malformed app throws as it is defined, naming what is wrong and where, so a
@@ -41,7 +41,7 @@
 
 import { compareDecimal, formatMoney, sumDecimal } from '../format';
 import type { ActionImpact } from '../chat/permissions';
-import { checkParamSpec, validateParams, type ParamSpec, type ParamsOf, type ParamValues } from './params';
+import { checkParamSpec, isCleared, validateParams, type ParamSpec, type ParamsOf, type ParamValues } from './params';
 
 /** A record's fields. */
 export type RecordValues = Record<string, unknown>;
@@ -383,6 +383,7 @@ const DECIMAL = /^-?\d+(\.\d+)?$/;
 export function writeValue(field: EntityField, value: unknown, locale = 'en-US'): string {
   if (typeof field.format === 'function') return field.format(value);
   if (value === null || value === undefined || value === '') return 'None';
+  if (field.options && Array.isArray(value)) return value.length ? value.map((one) => field.options![String(one)] ?? String(one)).join(', ') : 'None';
   if (field.options && String(value) in field.options) return field.options[String(value)];
   if (field.format === 'money' && DECIMAL.test(String(value))) return field.currency ? formatMoney(String(value), { currency: field.currency, locale }) : String(value);
   if (field.format === 'number' && Number.isFinite(Number(value))) return Number(value).toLocaleString(locale);
@@ -495,7 +496,7 @@ export function startingParams(action: AppAction, records: readonly ActionRecord
 /** One record's params, checked: what it starts from, under what was given. A value left out keeps the record's own; one given empty is cleared, as null, or refused when it is required. */
 export function paramsFor(action: AppAction, record: ActionRecord | undefined, given: ParamValues, today: string) {
   const checked = validateParams(action.params, { ...startingParams(action, record ? [record] : [], today), ...given }, record?.values ?? {});
-  if (checked.ok) for (const [name, kind] of Object.entries(action.params)) if (kind.optional && (given[name] === null || given[name] === '')) checked.params[name] = null;
+  if (checked.ok) for (const [name, kind] of Object.entries(action.params)) if (kind.optional && name in given && given[name] !== undefined && isCleared(kind, given[name])) checked.params[name] = null;
   return checked;
 }
 

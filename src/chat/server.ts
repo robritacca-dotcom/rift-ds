@@ -846,7 +846,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
                   tool_use_id: block.id,
                   is_error: true,
                   content:
-                    'Those questions could not be shown. Each needs a short prompt and 2 to 5 distinct options of at most ' +
+                    'Those questions could not be shown. Each needs a short prompt and 2 to 5 distinct options (one is enough where other is true) of at most ' +
                     `${SUGGESTION_MAX_CHARS} characters, and a set holds at most 4. Fix them, or ask in plain text.`,
                 });
                 continue;

@@ -4,7 +4,7 @@
  * change keeps, whoever asks for it and however badly the request goes.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { defineApp, defineEntity, defineFeature, planChange } from './index';
+import { defineApp, defineEntity, defineFeature, planChange, writeValue } from './index';
 import { paramsSchema, validateParams } from './params';
 import { biggerShop, shop, type Product } from '../stories/app-fixture';
 import { createAppHandler, createAppMcpHandler, createAppServer, createMemoryData, createMemoryStore, type AppPreview, type AppServerOptions, type NothingToChange } from './server';
@@ -535,5 +535,20 @@ describe('a text param', () => {
     const rule = { check: (text: string) => (text.includes('!') ? 'cannot shout' : null) };
     expect(check('Hello!', rule)).toEqual({ ok: false, problems: ['Title cannot shout.'] });
     expect(check('Hello', rule).ok).toBe(true);
+  });
+});
+
+describe('a choice that takes several', () => {
+  const spec = (optional: boolean) => ({ regions: { kind: 'choice', label: 'Regions', description: 'Where.', multiple: true, optional, options: [{ value: 'eu', label: 'Europe' }, { value: 'na', label: 'North America' }] } }) as const;
+
+  it('reads none picked as left out, not as a wrong answer', () => {
+    expect(validateParams(spec(true), { regions: [] })).toEqual({ ok: true, params: {} });
+    expect(validateParams(spec(false), { regions: [] })).toEqual({ ok: false, problems: ['Regions is required.'] });
+  });
+
+  it('is written with its options\' own words', () => {
+    const field = { label: 'Regions', options: { eu: 'Europe', na: 'North America' } };
+    expect(writeValue(field, ['eu', 'na'])).toBe('Europe, North America');
+    expect(writeValue(field, [])).toBe('None');
   });
 });

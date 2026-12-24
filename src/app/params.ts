@@ -180,6 +180,9 @@ function checkScalar(name: string, spec: Exclude<ParamKind, { kind: 'lines' }>, 
   return { refusal: `${name} is not a param this action takes.` };
 }
 
+/** Whether a value says nothing was given: none, an empty box, or no option left picked in a choice that takes several. */
+export const isCleared = (kind: ParamSpec[string], value: unknown): boolean => value === undefined || value === null || value === '' || (kind.kind === 'choice' && Boolean(kind.multiple) && Array.isArray(value) && value.length === 0);
+
 /**
  * Checks what a caller sent against an action's params, for the record it is
  * about to change (whose values set any bound written as a function): the
@@ -195,7 +198,7 @@ export function validateParams(spec: ParamSpec | undefined, raw: unknown, record
   for (const name of Object.keys(entries)) if (!spec?.[name]) problems.push(`${name} is not a param this action takes.`);
   for (const [name, kind] of Object.entries(spec ?? {})) {
     const value = entries[name];
-    if (value === undefined || value === null || value === '') {
+    if (isCleared(kind, value)) {
       if (!kind.optional) problems.push(`${kind.label} is required.`);
       continue;
     }

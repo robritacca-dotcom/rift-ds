@@ -12,7 +12,7 @@
  * empties this list alone: the changes stand, and the Activity page keeps its own.
  */
 
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import type { AppLogEntry } from "rift-ds/app/server";
 import { Button } from "rift-ds/components/Button/Button";
 import { NotificationCenter, NotificationItem } from "rift-ds/components/NotificationCenter/NotificationCenter";
@@ -23,6 +23,10 @@ import { useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
 import { riftHistory } from "@/lib/demos/rift-history";
 import { riftLog } from "@/lib/demos/rift-log";
 import { RIFT_ACTIONS, isRiftAction } from "@/lib/order-actions";
+
+/* The seeded changes are told by how long ago they were, which a page built hours earlier gets wrong, so they are drawn in the browser alone. */
+const never = () => () => {};
+const useInBrowser = () => useSyncExternalStore(never, () => true, () => false);
 
 /** How many changes the panel lists. */
 const MAX_SHOWN = 20;
@@ -50,7 +54,8 @@ export function ActivityPanel({ seenAt, clearedAt, onSeen, onClear, seeAllHref, 
   const { undoChange } = useOrderEdits();
   const { changes, unread } = useActivity(seenAt, clearedAt);
   const shown = changes.slice(0, MAX_SHOWN);
-  const earlier = clearedAt ? [] : riftHistory().slice(0, MAX_SHOWN - shown.length);
+  const inBrowser = useInBrowser();
+  const earlier = clearedAt || !inBrowser ? [] : riftHistory().slice(0, MAX_SHOWN - shown.length);
   return (
     <NotificationCenter
       title="Activity"

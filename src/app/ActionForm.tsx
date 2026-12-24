@@ -95,7 +95,7 @@ function ParamField(props: FieldProps) {
     case 'record':
       return <RecordField {...props} kind={kind} />;
     case 'text':
-      return (kind.maxLength ?? 0) >= LONG_TEXT ? (
+      return !kind.singleLine && (kind.maxLength ?? 0) >= LONG_TEXT ? (
         <Textarea {...common} maxLength={kind.maxLength} value={typeof value === 'string' ? value : ''} onValueChange={onValueChange} />
       ) : (
         <Input {...common} maxLength={kind.maxLength} value={typeof value === 'string' ? value : ''} onValueChange={onValueChange} />

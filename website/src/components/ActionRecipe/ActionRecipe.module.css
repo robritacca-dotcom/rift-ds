@@ -111,7 +111,7 @@
   min-inline-size: 0;
 }
 
-@media (max-width: 959px) {
+@media (max-width: 1080px) {
   .screen,
   .live {
     grid-template-columns: minmax(0, 1fr);

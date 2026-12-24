@@ -20,7 +20,7 @@ import { DataTable, type DataTableColumn, type DataTableRow } from 'rift-ds/comp
 import { Dropdown, type DropdownOption } from 'rift-ds/components/Dropdown/Dropdown';
 import { TableToolbar, type TableToolbarSelection } from 'rift-ds/components/TableToolbar/TableToolbar';
 import type { ActionPermission } from 'rift-ds/chat/actions';
-import { BREAKPOINT_MOBILE_PX, mediaAbove } from 'rift-ds/tokens/breakpoints';
+import { BREAKPOINT_TABLET_PX, mediaAbove } from 'rift-ds/tokens/breakpoints';
 import styles from './PermissionsTable.module.css';
 
 /** One action, as a person decides about it. */
@@ -64,10 +64,10 @@ export interface PermissionsTableProps {
 }
 
 /* What the setting decides, in its header's info button. */
-const PERMISSION_HELP = 'Does each change wait for you to confirm it?';
+const PERMISSION_HELP = 'Does each change wait for you to allow it?';
 
-/* A tick box hangs beside its row, and shows on hover, where the page's margin has room for it; on a phone it is an ordinary first column. */
-const ROOMY = mediaAbove(BREAKPOINT_MOBILE_PX);
+/* A tick box hangs beside its row, and shows on hover, where the page's margin has room for it; on a phone or a tablet it is an ordinary first column. */
+const ROOMY = mediaAbove(BREAKPOINT_TABLET_PX);
 const hasRoom = () => window.matchMedia(ROOMY).matches;
 const watchRoom = (change: () => void) => {
   const media = window.matchMedia(ROOMY);
